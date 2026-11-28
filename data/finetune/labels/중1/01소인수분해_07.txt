@@ -5,7 +5,7 @@
 ② $2 \times 3$, $2^2 \times 3^2 \times 5 \times 7$
 ③ $2^2 \times 3$, $2^2 \times 3^2 \times 5 \times 7$
 ④ $2^2 \times 3$, $2^4 \times 3^3 \times 5 \times 7$
-⑤ $2^1 \times 3^3$, $2^1 \times 3^3 \times 5 \times 7$
+⑤ $2^4 \times 3^3$, $2^4 \times 3^3 \times 5 \times 7$
 
 [표]
 없음

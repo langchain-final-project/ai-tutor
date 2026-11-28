@@ -1,0 +1,56 @@
+{
+  "schema_version": "math-ocr-image-label-pair-v1",
+  "id": "m1_04_coordinates_graph_15",
+  "grade": "중1",
+  "topic": "좌표평면과그래프",
+  "question_number": 15,
+  "target_models": [
+    "Qwen/Qwen3-VL-4B-Instruct",
+    "lhpku20010120/Omni-Edu-4B"
+  ],
+  "image": "data/finetune/images/중1/04좌표평면과그래프_15.png",
+  "image_sha256": "a60d726f7237504e2254f62ee691f91991f4fe47e80831db66bb6ce79470a43d",
+  "image_size": [
+    1050,
+    1341
+  ],
+  "image_mode": "RGB",
+  "image_dpi": 300,
+  "label": "data/finetune/labels/중1/04좌표평면과그래프_15.txt",
+  "label_sha256": "7c28a9b9cc7a8bf41d6a211f0ac9a45e4fce14e64e838d5a656b2d53cf5a6f44",
+  "label_review_status": "user_verified",
+  "label_modified": false,
+  "image_pair_review_status": "assistant_visual_checked_against_pdf_and_user_attachment",
+  "group_id": "m1_u04_q15",
+  "group_review_status": "pending_numeric_variant_review",
+  "split": "unassigned",
+  "training_eligible": false,
+  "preparation_scope": "one_image_label_pair_only_not_a_complete_training_manifest",
+  "source": {
+    "pdf_filename": "중1_1-8단원.pdf",
+    "pdf_local_path_for_provenance_only": "C:\\Users\\gkoh\\Desktop\\수업\\랭체인\\최종프로젝트\\data\\중1_1-8단원.pdf",
+    "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
+    "page_1based": 12,
+    "page_size_points": [
+      595.0,
+      841.0
+    ],
+    "crop_box_pdf_points_bottom_left": [
+      306,
+      170,
+      558,
+      492
+    ],
+    "renderer": "pypdfium2 5.15.2",
+    "render_scale": 4.166666666666667,
+    "grayscale": false,
+    "method": "Native PDF rasterization with crop; no generated content or recoloring"
+  },
+  "preserved_grayscale_image": {
+    "path": "파인튜닝 작업/중1/좌표평면과그래프_15.jpg",
+    "sha256": "63eeeca02db49970165599d09d9b1a8f3c730e6b2a09ea4e96eef12d080b418a"
+  },
+  "created_at": "2026-11-28T22:32:19.432152+09:00",
+  "training_executed": false,
+  "note": "Both models must use this same color image and the same reviewed TXT after the shared training/validation split has been finalized. Existing legacy manifests have not been changed."
+}

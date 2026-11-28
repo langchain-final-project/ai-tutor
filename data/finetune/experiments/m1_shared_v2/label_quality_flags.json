@@ -1,0 +1,63 @@
+{
+  "status": "recorded_six_differences_resolved_by_user",
+  "labels_modified_by_assistant": false,
+  "complete_label_accuracy_audit": false,
+  "flags": [],
+  "resolved_flags": [
+    {
+      "sample_id": "m1_u01_q03",
+      "label": "01소인수분해_03.txt",
+      "source_pdf": "다음 중 옳은 것을 모두 고르면?",
+      "reviewed_txt": "다음 중 틀린 것을 모두 고르면?",
+      "issue": "질문의 긍정/부정이 반대",
+      "verification": "Checked current TXT against the previously recorded original PDF wording/numerals",
+      "current_label_sha256": "72f680abb4446d821826f3785b53e314d255c0540502ed3a7a152942d50b088e"
+    },
+    {
+      "sample_id": "m1_u02_q06",
+      "label": "02정수와유리수_06.txt",
+      "source_pdf": "두 수의 대소 관계가 옳은 것은?",
+      "reviewed_txt": "두 수의 대소 관계가 틀린 것은?",
+      "issue": "질문의 긍정/부정이 반대",
+      "verification": "Checked current TXT against the previously recorded original PDF wording/numerals",
+      "current_label_sha256": "09141877b48766beda5a8c0d0ad7ae088b8ee11fc43b640c2931f54ef387730f"
+    },
+    {
+      "sample_id": "m1_u02_q14",
+      "label": "02정수와유리수_14.txt",
+      "source_pdf": "계산 결과가 옳은 것은?",
+      "reviewed_txt": "계산 결과가 틀린 것은?",
+      "issue": "질문의 긍정/부정이 반대; 숫자도 원본 대조 필요",
+      "verification": "Checked current TXT against the previously recorded original PDF wording/numerals",
+      "current_label_sha256": "92d2dfd1c68b4af890c3d5cd68eaddef2df4853d0ba3dc9978ac5e7e75245e09"
+    },
+    {
+      "sample_id": "m1_u03_q05",
+      "label": "03문자의사용과식_05.txt",
+      "source_pdf": "상수항 3",
+      "reviewed_txt": "상수항 30",
+      "issue": "문제 본문과 선택지의 숫자가 다름",
+      "verification": "Checked current TXT against the previously recorded original PDF wording/numerals",
+      "current_label_sha256": "1793e02aa28e7cf95fd5981146059950f0d54e6ed5b95c67049b725f4a9f94ce"
+    },
+    {
+      "sample_id": "m1_u03_q09",
+      "label": "03문자의사용과식_09.txt",
+      "source_pdf": "-2(1-5x)-(4x-3); 계수와 상수항의 곱",
+      "reviewed_txt": "-2(1-5x)--(4x-3); 계수와 상수항의 값",
+      "issue": "빼기 기호 개수와 질문 내용이 다름",
+      "verification": "Checked current TXT against the previously recorded original PDF wording/numerals",
+      "current_label_sha256": "9121e3713e1f7be4f31b82a2aae337fb30fe032af1eab7fc2f123c73c7fcc09e"
+    },
+    {
+      "sample_id": "m1_u01_q07",
+      "label": "01소인수분해_07.txt",
+      "source_pdf": "⑤의 두 수 모두 2의 지수가 4",
+      "reviewed_txt": "⑤의 두 수 모두 2의 지수가 1",
+      "issue": "지수 오기",
+      "verification": "Checked current TXT against the previously recorded original PDF wording/numerals",
+      "current_label_sha256": "a489d15ed711d6ce6d11d3f0d48d4ff68e0de362501c405e6c434fa1d4d8e81d"
+    }
+  ],
+  "note": "Resolution applies to the six recorded differences only, not a guarantee that every TXT is error-free."
+}

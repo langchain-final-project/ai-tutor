@@ -1,0 +1,27 @@
+{
+  "schema_version": "math-ocr-image-label-pair-v1",
+  "id": "m1_u05_q10",
+  "image": "data/finetune/images/중1/05기본도형과작도_10.png",
+  "image_sha256": "12ab3dd19159cc87c20ec0ee32ddd1ea12b3686d2a50a591535f2cb3387fcb59",
+  "image_size": [
+    1055,
+    517
+  ],
+  "image_mode": "RGB",
+  "image_dpi": 300,
+  "label": "data/finetune/labels/중1/05기본도형과작도_10.txt",
+  "label_sha256": "0436ff883326c65abbf090d7ae84ef914352362e7fbaf0bd303aed98f4ca0991",
+  "source": {
+    "pdf_filename": "중1_1-8단원.pdf",
+    "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
+    "page_1based": 14,
+    "crop_box_pdf_points_bottom_left": [
+      306.0,
+      311.0,
+      559.0,
+      435.0
+    ]
+  },
+  "created_at": "2026-11-28T23:08:47.458923+09:00",
+  "training_executed": false
+}

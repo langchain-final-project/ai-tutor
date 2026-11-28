@@ -1,0 +1,51 @@
+{
+  "status": "source_label_differences_need_review",
+  "source": "Native color PDF and current user-confirmed TXT",
+  "labels_modified": false,
+  "complete_label_accuracy_audit": false,
+  "flags": [
+    {
+      "sample_id": "m1_u01_q03",
+      "label": "01소인수분해_03.txt",
+      "source_pdf": "다음 중 옳은 것을 모두 고르면?",
+      "reviewed_txt": "다음 중 틀린 것을 모두 고르면?",
+      "issue": "질문의 긍정/부정이 반대"
+    },
+    {
+      "sample_id": "m1_u02_q06",
+      "label": "02정수와유리수_06.txt",
+      "source_pdf": "두 수의 대소 관계가 옳은 것은?",
+      "reviewed_txt": "두 수의 대소 관계가 틀린 것은?",
+      "issue": "질문의 긍정/부정이 반대"
+    },
+    {
+      "sample_id": "m1_u02_q14",
+      "label": "02정수와유리수_14.txt",
+      "source_pdf": "계산 결과가 옳은 것은?",
+      "reviewed_txt": "계산 결과가 틀린 것은?",
+      "issue": "질문의 긍정/부정이 반대; 숫자도 원본 대조 필요"
+    },
+    {
+      "sample_id": "m1_u03_q05",
+      "label": "03문자의사용과식_05.txt",
+      "source_pdf": "상수항 3",
+      "reviewed_txt": "상수항 30",
+      "issue": "문제 본문과 선택지의 숫자가 다름"
+    },
+    {
+      "sample_id": "m1_u03_q09",
+      "label": "03문자의사용과식_09.txt",
+      "source_pdf": "-2(1-5x)-(4x-3); 계수와 상수항의 곱",
+      "reviewed_txt": "-2(1-5x)--(4x-3); 계수와 상수항의 값",
+      "issue": "빼기 기호 개수와 질문 내용이 다름"
+    },
+    {
+      "sample_id": "m1_u01_q07",
+      "label": "01소인수분해_07.txt",
+      "source_pdf": "⑤의 두 수 모두 2의 지수가 4",
+      "reviewed_txt": "⑤의 두 수 모두 2의 지수가 1",
+      "issue": "지수 오기"
+    }
+  ],
+  "policy": "User-confirmed TXT remains the exact training target. Findings are reported, not automatically corrected."
+}

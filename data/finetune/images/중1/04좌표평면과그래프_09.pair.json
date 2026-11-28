@@ -1,0 +1,27 @@
+{
+  "schema_version": "math-ocr-image-label-pair-v1",
+  "id": "m1_u04_q09",
+  "image": "data/finetune/images/중1/04좌표평면과그래프_09.png",
+  "image_sha256": "ba63c6b7f5af33d9340b7509c9cec133d6cdbb8da9f21755d6c08ff881adad30",
+  "image_size": [
+    1055,
+    725
+  ],
+  "image_mode": "RGB",
+  "image_dpi": 300,
+  "label": "data/finetune/labels/중1/04좌표평면과그래프_09.txt",
+  "label_sha256": "d1622c385c9fb4c8adb53cc7fd416de5eb6e5938392b0c151979a282225c4c0a",
+  "source": {
+    "pdf_filename": "중1_1-8단원.pdf",
+    "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
+    "page_1based": 11,
+    "crop_box_pdf_points_bottom_left": [
+      306.0,
+      585.497802734375,
+      559.0,
+      759.497802734375
+    ]
+  },
+  "created_at": "2026-11-28T23:08:47.146708+09:00",
+  "training_executed": false
+}
