@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "counts": {
+    "train": 48,
+    "validation": 12,
+    "test": 20,
+    "excluded": 10
+  },
+  "manifest_sha256": "008c338c4af16bbb6bd17e6c13be4892155bcb3f1d78501625a9dfc6f179e9e0",
+  "models": {
+    "qwen": {
+      "name": "qwen",
+      "model_id": "Qwen/Qwen3-VL-4B-Instruct",
+      "expected_revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+      "cached_revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+      "config_sha256": "edac7703329133edfc53e46ac0081835144c99d7eebf28b71c732694d435224d",
+      "weight_files": {
+        "model-00001-of-00002.safetensors": 4967229296,
+        "model-00002-of-00002.safetensors": 3908490048
+      },
+      "weight_integrity_note": "Local file sizes and cached revision checked; full weight content hashes not computed.",
+      "processor": "Qwen3VLProcessor",
+      "max_answer_tokens": 414,
+      "max_pixels": 1048576
+    },
+    "omniedu": {
+      "name": "omniedu",
+      "model_id": "lhpku20010120/Omni-Edu-4B",
+      "expected_revision": "bf842b196ea0f91fe98b5464878b78e0c690fdea",
+      "cached_revision": "bf842b196ea0f91fe98b5464878b78e0c690fdea",
+      "config_sha256": "b7d3a5ba7ffaf0371f2dfc0b059ea5f004f2ad8288089a4cbf72c05e16ef4063",
+      "weight_files": {
+        "model.safetensors": 9078620536
+      },
+      "weight_integrity_note": "Local file sizes and cached revision checked; full weight content hashes not computed.",
+      "processor": "Qwen3VLProcessor",
+      "max_answer_tokens": 401,
+      "max_pixels": 1048576
+    }
+  },
+  "training_executed": false,
+  "label_quality_flag_count": 0,
+  "label_content_accuracy_verified": false,
+  "status_scope": "Technical file/split/processor/module checks, not label semantic accuracy.",
+  "created_at": "2026-11-28T23:34:19.451540+09:00",
+  "recorded_six_label_differences_resolved": true,
+  "split_preserved_from_v1": true,
+  "prior_smoke_evidence": {
+    "qwen": {
+      "smoke_run": ".venv/finetune-runs/m1_shared_qwen_smoke_20261128T232355_271351_0900",
+      "status": "passed",
+      "steps": 3,
+      "reload_status": "passed",
+      "smoke_sample_images_and_labels_unchanged": true,
+      "full_training_on_v2_executed": false,
+      "max_gpu_allocated_gib": 4.835265636444092
+    },
+    "omniedu": {
+      "smoke_run": ".venv/finetune-runs/m1_shared_omniedu_smoke_20261128T232448_656856_0900",
+      "status": "passed",
+      "steps": 3,
+      "reload_status": "passed",
+      "smoke_sample_images_and_labels_unchanged": true,
+      "full_training_on_v2_executed": false,
+      "max_gpu_allocated_gib": 4.724202632904053
+    }
+  },
+  "new_gpu_training_executed": false,
+  "final_test_executed": false
+}

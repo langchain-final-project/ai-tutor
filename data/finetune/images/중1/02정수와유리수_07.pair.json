@@ -1,0 +1,27 @@
+{
+  "schema_version": "math-ocr-image-label-pair-v1",
+  "id": "m1_u02_q07",
+  "image": "data/finetune/images/중1/02정수와유리수_07.png",
+  "image_sha256": "531966fde2a4f941454ceafd54df0d643ba80602e5bdb7c4875e7339b143d1b4",
+  "image_size": [
+    855,
+    450
+  ],
+  "image_mode": "RGB",
+  "image_dpi": 300,
+  "label": "data/finetune/labels/중1/02정수와유리수_07.txt",
+  "label_sha256": "01552e60e89d27a1316acbc7f91bca5a45760b67d4acfb21235c0d7c544763e9",
+  "source": {
+    "pdf_filename": "중1_1-8단원.pdf",
+    "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
+    "page_1based": 4,
+    "crop_box_pdf_points_bottom_left": [
+      36.0,
+      400.9609069824219,
+      241.0,
+      508.9609069824219
+    ]
+  },
+  "created_at": "2026-11-28T23:08:46.515383+09:00",
+  "training_executed": false
+}

@@ -182,6 +182,8 @@ def recognize_layout(source, detection, baseline, primary, formula_backend, read
     }
     try:
         units, formulas, ambiguous = plan_regions(detection)
+        # 그림은 본문 전사로 읽지 않는다. 본문 결합과 독립적인 도형 전용 판독에서 보존한다.
+        units = [node for node in units if node["kind"] != "figure"]
         if formulas:
             yield {"type": "stage", "stage": "formula"}
             with formula_backend.connect() as client:

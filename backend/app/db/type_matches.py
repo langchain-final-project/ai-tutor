@@ -15,21 +15,26 @@ def ensure_type_match_schema(connection):
             connection.execute(statement)
 
 
-def load_type_match(connection, input_version_id):
+def load_type_match(connection, input_version_id, *, scope_key=None):
     if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='problem_input_type_matches'").fetchone():
         return None
-    row = connection.execute(
-        "SELECT result_json FROM problem_input_type_matches WHERE input_version_id=? AND scope_key=? ORDER BY id DESC LIMIT 1",
-        (input_version_id, SCOPE_KEY),
-    ).fetchone()
+    sql = "SELECT result_json FROM problem_input_type_matches WHERE input_version_id=?"
+    parameters = [input_version_id]
+    if scope_key is not None:
+        sql += " AND scope_key=?"
+        parameters.append(scope_key)
+    row = connection.execute(sql + " ORDER BY id DESC LIMIT 1", parameters).fetchone()
     return json.loads(row[0]) if row else None
 
 
 def save_type_match(connection, latest, result):
     result = {**result, "input_version_number": latest["version_number"]}
+    scope = result.get("scope") or {}
+    grade, semester, unit = scope.get("grade"), scope.get("semester"), scope.get("unit_code")
+    key = f"middle{grade}-semester{semester}-unit{unit}" if grade in {1, 2, 3} and semester in {1, 2} and isinstance(unit, str) and unit.isdigit() else "problem-bank-all"
     connection.execute(
         "INSERT INTO problem_input_type_matches(input_version_id,scope_key,input_sha256,result_json) VALUES(?,?,?,?)",
-        (latest["id"], SCOPE_KEY, hashlib.sha256(latest["content_text"].encode()).hexdigest(),
+        (latest["id"], key, hashlib.sha256(latest["content_text"].encode()).hexdigest(),
          json.dumps(result, ensure_ascii=False, allow_nan=False)),
     )
     return result

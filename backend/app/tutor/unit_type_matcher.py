@@ -1,4 +1,4 @@
-"""중1 1학기 문자와 식 문제은행만 읽어 유형과 참고 문항을 제안한다."""
+"""기존 문자와 식 검색기를 확장한 유형별 문항 비교·후보 재정렬."""
 
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -10,14 +10,17 @@ import math
 from pathlib import Path
 import re
 import sqlite3
+from threading import RLock
 import unicodedata
 
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BANK = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 SCOPE = {"grade": 1, "semester": 1, "unit_code": "03", "unit_name": "문자와 식"}
-VERSION = "middle1-1-03-retrieval-v1"
+VERSION = "problem-bank-retrieval-v4"
+SEARCH_SCOPE = {"grade": None, "semester": None, "unit_code": "all", "unit_name": "문제은행 전체"}
 MIN_SIMILARITY = 0.10
+_MATCHER_LOCK = RLock()
 
 
 def canonical(text: str) -> str:
@@ -98,10 +101,13 @@ def equation_focus(text: str) -> tuple[str | None, str | None]:
 
 
 class UnitTypeMatcher:
-    def __init__(self, rows: list[dict]):
+    def __init__(self, rows: list[dict], *, scope=None, focus_selector=None, extra_features=False):
         if not rows:
-            raise ValueError("중1 1학기 문자와 식 문제은행 문항이 없습니다.")
+            raise ValueError("비교할 문제은행 문항이 없습니다.")
         self.rows = rows
+        self.scope = dict(scope or SCOPE)
+        self.focus_selector = focus_selector or equation_focus
+        self.extra_features = extra_features
         self.catalog = {row["source_topic_code"]: row["source_topic_name"] for row in rows}
         self.data_version = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         self.exact = defaultdict(list)
@@ -109,7 +115,7 @@ class UnitTypeMatcher:
         frequencies = Counter()
         for index, row in enumerate(rows):
             self.exact[canonical(row["question_text"])].append(index)
-            terms = features(row["question_text"])
+            terms = self.features(row["question_text"])
             document_features.append(terms)
             frequencies.update(terms.keys())
         self.idf = {term: math.log((1 + len(rows)) / (1 + count)) + 1 for term, count in frequencies.items()}
@@ -122,15 +128,26 @@ class UnitTypeMatcher:
                     self.postings[term].append((index, value / norm))
 
     @classmethod
-    def load(cls, path: Path):
+    def load(cls, path: Path, *, grade=1, semester=1, unit_code="03", unit_name="문자와 식"):
         with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
             connection.row_factory = sqlite3.Row
             rows = [dict(row) for row in connection.execute(
                 """SELECT q.id, q.question_text, q.figure_text, q.source_topic_code, t.source_topic_name
                    FROM questions q JOIN topics t USING(source_topic_code)
-                   WHERE q.grade=1 AND q.semester=1 AND q.unit_code='03' ORDER BY q.id"""
+                   WHERE q.grade=? AND q.semester=? AND q.unit_code=? ORDER BY q.id""", (grade, semester, unit_code)
             )]
-        return cls(rows)
+        if (grade, semester, unit_code) == (1, 1, "02"):
+            from .rational_type_focus import rational_focus
+            return cls(rows, scope={"grade": grade, "semester": semester, "unit_code": unit_code, "unit_name": unit_name if unit_name != "문자와 식" else "정수와 유리수"},
+                       focus_selector=rational_focus, extra_features=True)
+        return cls(rows, scope={"grade": grade, "semester": semester, "unit_code": unit_code, "unit_name": unit_name})
+
+    def features(self, text):
+        terms = features(text)
+        if self.extra_features:
+            from .rational_type_focus import arithmetic_features
+            terms.update(arithmetic_features(text))
+        return terms
 
     def predict(
         self,
@@ -142,7 +159,7 @@ class UnitTypeMatcher:
     ) -> dict:
         result = {
             "classifier_version": VERSION, "data_version": self.data_version,
-            "scope": dict(SCOPE), "bank_question_count": len(self.rows), "bank_type_count": len(self.catalog),
+            "scope": dict(self.scope), "bank_question_count": len(self.rows), "bank_type_count": len(self.catalog),
             "status": "needs_review", "method": "retrieval", "selected_type": None,
             "matched_question_id": None, "candidates": [], "reasons": [],
         }
@@ -153,16 +170,16 @@ class UnitTypeMatcher:
         if not re.search(r"[가-힣A-Za-z0-9]", substance):
             result["reasons"] = ["문제의 조건과 수식을 포함해서 본문을 확인해 주세요."]
             return result
-        if re.search(r"소인수분해|최대공약수|최소공배수|이차함수|이차방정식|연립방정식|삼각비|제곱근|피타고라스|확률", canonical(stem(text))):
+        if self.scope == SCOPE and re.search(r"소인수분해|최대공약수|최소공배수|이차함수|이차방정식|연립방정식|삼각비|제곱근|피타고라스|확률", canonical(stem(text))):
             result.update(status="unsupported", reasons=["현재 분류 범위는 중1 1학기 3단원 문자와 식입니다."])
             return result
         allowed = {index for index, row in enumerate(self.rows) if template(row["question_text"]) not in excluded_templates}
         matches = [index for index in self.exact.get(canonical(text), []) if index in allowed]
-        focus, focus_reason = equation_focus(text)
+        focus, focus_reason = self.focus_selector(text)
         if matches:
             scores = {index: 1.0 for index in matches}
         else:
-            terms = features(text)
+            terms = self.features(text)
             weights = {term: (1 + math.log(count)) * self.idf[term] for term, count in terms.items() if term in self.idf}
             norm = math.sqrt(sum(value * value for value in weights.values()))
             scores = defaultdict(float)
@@ -198,7 +215,7 @@ class UnitTypeMatcher:
             })
         result.update(status="candidates", method="hybrid" if focus and not matches else "retrieval")
         result["reasons"] = ["유사도는 정답 확률이 아닙니다. 참고 문항과 비교해 유형을 선택해 주세요."]
-        if matches and len(grouped) == 1 and not has_visuals and all(not self.rows[index]["figure_text"] for index in matches):
+        if matches and len(grouped) == 1 and not has_visuals and not re.search(r"그림|수직선|그래프|다음표", canonical(stem(text))) and all(not self.rows[index]["figure_text"] for index in matches):
             first = result["candidates"][0]
             result.update(status="classified", method="exact_match", matched_question_id=self.rows[matches[0]]["id"],
                           selected_type={"source_topic_code": first["source_topic_code"], "source_topic_name": first["source_topic_name"]},
@@ -206,7 +223,7 @@ class UnitTypeMatcher:
         return result
 
 
-AUTOMATIC_POLICY_VERSION = "tutoring-top1-v1"
+AUTOMATIC_POLICY_VERSION = "tutoring-top1-v2-bank"
 
 
 def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
@@ -224,6 +241,8 @@ def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
     if result["status"] == "classified":
         return result
     if not result["candidates"]:
+        return result
+    if result.get("auto_select_allowed") is False:
         return result
 
     best = result["candidates"][0]
@@ -244,10 +263,12 @@ def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
 
 @lru_cache(maxsize=4)
 def _cached_matcher(path: str, modified: int, size: int):
-    return UnitTypeMatcher.load(Path(path))
+    from .bank_type_matcher import BankTypeMatcher
+    return BankTypeMatcher.load(Path(path))
 
 
 def get_unit_matcher(path: Path = DEFAULT_BANK):
     path = Path(path).resolve()
     stat = path.stat()
-    return _cached_matcher(str(path), stat.st_mtime_ns, stat.st_size)
+    with _MATCHER_LOCK:
+        return _cached_matcher(str(path), stat.st_mtime_ns, stat.st_size)
