@@ -1,6 +1,12 @@
 2026-11-29 OCR 파인튜닝 / 웹 연결 인계
 ====================================
 
+추가 업데이트: Qwen 본문 + OmniEdu 시각 정보의 hybrid 모드가 추가되었습니다.
+아래 training 모드 기록은 그대로 보존합니다. hybrid 실행 명령과 역할은
+backend/experiments/qwen_beta/HYBRID_OCR.txt를 확인하세요.
+hybrid 모드는 모델 서버의 --enable-omniedu 및 API의
+DIDGO_QWEN_OCR_MODE=hybrid를 명시해야 활성화됩니다.
+
 1. 현재 완료 상태
 
 Qwen과 OmniEdu 모두 공통 검수 데이터로 본 학습 144단계를 완료했습니다.

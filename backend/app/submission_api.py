@@ -29,6 +29,9 @@ from app.db.submissions import (
     submission_connection,
 )
 from app.ocr_api import create_ocr_router
+from app.ocr_training_api import create_training_review_router, training_review_options
+from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
+from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
 from app.ocr_jobs import OCRJobManager, build_qwen_pipeline
 from app.ocr.images import open_image
 from app.ocr.selection import crop_photo_region
@@ -152,11 +155,15 @@ def create_submission_app(
 
     manager = OCRJobManager(database, pipeline_factory=pipeline_factory)
     type_bank = Path(type_bank_database or os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK)))
+    training_options = training_review_options()
 
     @asynccontextmanager
     async def lifespan(_app):
         with submission_connection(database) as connection:
             ensure_type_match_schema(connection)
+            ensure_training_review_schema(connection)
+            ensure_auto_training_schema(connection, training_options['threshold'])
+            collect_existing_confirmed(connection, **training_options)
         # DB 복구와 모델 작업의 종료 대기는 별도 스레드에서 처리한다.
         await run_in_threadpool(manager.start)
         try:
@@ -445,6 +452,9 @@ def create_submission_app(
                 owner_id=student_id,
             )
 
+            try_collect_confirmed(connection, submission_id, student_id,
+                                  expected_version=saved["latest_input"]["version_number"], **training_options)
+
         version = saved["latest_input"]["version_number"]
         classify_confirmed_input(submission_id, student_id, version)
 
@@ -545,6 +555,7 @@ def create_submission_app(
         )
 
     app.include_router(create_ocr_router(manager, current_owner))
+    app.include_router(create_training_review_router(database, current_owner))
 
     return app
 

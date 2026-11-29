@@ -1,0 +1,30 @@
+# Python 3.12: API, CPU OCR, PDF preparation, and bank classification tools.
+# From the repository root:
+# python -X utf8 -m pip install -e "./backend[test]" -r backend/requirements-api.txt
+# Keep this environment separate from requirements-finetune.txt.
+
+# API and database (also declared by pyproject.toml).
+fastapi==0.115.12
+uvicorn==0.34.3
+SQLAlchemy==2.0.48
+psycopg[binary]==3.3.3
+pydantic==2.11.5
+python-multipart==0.0.34
+langgraph==1.2.24
+
+# CPU orientation/layout detection and FormulaNet.
+# NumPy matches the existing Paddle API environment and beta requirements.
+Pillow==13.0.0
+numpy==2.3.5
+paddlepaddle==3.3.1
+paddleocr==3.7.0
+paddlex==3.7.2
+tokenizers==0.23.3
+ftfy==6.3.1
+safetensors==0.8.0
+
+# PDF/image preparation and the existing scikit-learn classification tools.
+pypdfium2==5.15.2
+scikit-learn==1.6.1
+scipy==1.15.2
+threadpoolctl==3.6.0

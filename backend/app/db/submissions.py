@@ -376,6 +376,7 @@ def get_submission(
     result["region_assembly"] = None
     result["figure_extraction"] = None
     result["trained_transcription"] = None
+    result["hybrid_transcription"] = None
     result["condition_extraction"] = {
         "schema_version": "conditions-v1",
         "status": "not_run",
@@ -406,6 +407,8 @@ def get_submission(
                 result["figure_extraction"] = raw["figure_extraction"]
             if isinstance(raw.get("trained_transcription"), dict):
                 result["trained_transcription"] = raw["trained_transcription"]
+            if isinstance(raw.get("hybrid_transcription"), dict):
+                result["hybrid_transcription"] = raw["hybrid_transcription"]
             if "condition_extraction" in raw:
                 from app.ocr.conditions import ConditionExtraction
 

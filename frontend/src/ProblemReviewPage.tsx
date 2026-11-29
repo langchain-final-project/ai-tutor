@@ -24,6 +24,7 @@ import { ProblemConditions } from "./components/ProblemConditions"
 import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
+import { OcrTrainingReview } from "./components/OcrTrainingReview"
 
 function PartContent({ part }: { part: ContentPart }) {
   if (part.kind === "math") {
@@ -788,6 +789,11 @@ function applyMathEdit(latex: string) {
           </div>
         </section>}
 
+        {submission?.latest_input && <OcrTrainingReview
+          key={`${submission.id}:${submission.latest_input.version_number}`}
+          submissionId={submission.id} version={submission.latest_input.version_number}
+          confirmed={!!confirmed} blocked={locked || hasEdits || !confirmed || needsReload}
+        />}
         {submission?.latest_input && (
           <section className="review-completion" aria-label="수정본 저장과 확인 완료" aria-busy={saving !== null}>
             <p className="review-help">
