@@ -10,7 +10,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from . import guided_feedback, step_verifier
-from .problem_target import analyze_target, integer_operation
+from .problem_target import ARITHMETIC_STATUSES, analyze_target, arithmetic_operation
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
     ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
@@ -18,7 +18,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v11"
+POLICY_VERSION = "didgo-tutor-policy-v12"
 
 
 def initial_state():
@@ -190,12 +190,12 @@ def _evidence(turn):
         "status": "open_problem", "normalized_text": None, "choices": [], "message": "",
     }
     expression = target_analysis["status"] == "linear_expression"
-    integer = target_analysis["status"] == "integer_arithmetic"
+    numeric = target_analysis["status"] in ARITHMETIC_STATUSES
     word_problem = analyze_word_problem(raw_target) if target_analysis["status"] == "word_problem" else None
     consecutive = isinstance(word_problem, ConsecutiveSum)
     # 확인한 원문은 보존하고 평문 풀이만 관찰 줄로 옮긴다.
-    inline_work = (expression or integer or "=" in student_text or "＝" in student_text) and re.fullmatch(
-        r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝\[\]{}]+" if expression or integer else r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝]+", student_text,
+    inline_work = (expression or numeric or "=" in student_text or "＝" in student_text) and re.fullmatch(
+        r"[\dA-Za-z\s+*/()=\.\-−‒﹣－×÷（）＝\[\]{}]+" if expression or numeric else r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝]+", student_text,
     )
     if consecutive and integer_answer(student_text) is not None:
         inline_work = True
@@ -217,11 +217,14 @@ def _evidence(turn):
     verification = _generic_verification()
     evidence, source, observed, solution = {}, None, None, None
     supported = False
-    variable = "x" if integer else next(iter(letters)) if len(letters) == 1 else None
+    variable = "x" if numeric else next(iter(letters)) if len(letters) == 1 else None
     if (target_analysis["status"] != "selection_required" and is_math
             and variable is not None and len(target) <= 512):
-        profile = step_verifier.INTEGER_PROFILE if integer else (
-            step_verifier.EXPRESSION_PROFILE if expression else "linear-equation-v1")
+        profile = {
+            "integer_arithmetic": step_verifier.INTEGER_PROFILE,
+            "rational_arithmetic": step_verifier.RATIONAL_PROFILE,
+            "linear_expression": step_verifier.EXPRESSION_PROFILE,
+        }.get(target_analysis["status"], "linear-equation-v1")
         source = {
             "schema_version": "verification-problem-v1", "id": str(problem.get("id", "tutor")),
             "revision": str(problem.get("input_version_number", "1")), "equation": target,
@@ -243,7 +246,7 @@ def _evidence(turn):
                 if first_error := verification["first_error_step_id"]:
                     previous = verification["valid_prefix_until_step_id"]
                     evidence = guided_feedback.expression_error_evidence(lines.get(previous, target), lines[first_error], source["variable"])
-            elif supported and not integer:
+            elif supported and not numeric:
                 if not verification["reason_code"].startswith("word_setup_"):
                     evidence = guided_feedback.error_evidence(source, observed, verification)
                 if consecutive and anchor is not None:
@@ -296,24 +299,30 @@ def _expression_help(observed, action):
     return "괄호가 남아 있으면 먼저 풀어 보세요. 같은 문자끼리, 숫자끼리 각각 어떤 항을 모을 수 있을까요?", "verified_scaffold"
 
 
-def _integer_help(observed, action):
+def _arithmetic_help(observed, action):
     equation = observed["source"]["equation"]
-    _, operator, operands = integer_operation(equation)
-    if action == "answer":
-        _, value = step_verifier.expression_value(equation, "x")
-        explanation = ("빼는 수를 각각 반대 부호로 바꿔 더해요." if operator == "-"
-                       else "같은 부호는 절댓값을 더하고, 다른 부호는 절댓값의 차를 이용해요.")
-        return f"계산한 답은 {value}예요. {explanation} {equation} = {value}입니다.", "verified_answer"
-    if observed["verification"]["judgement"] == "correct":
-        return "여기까지 같은 값을 유지하고 있어요. 계산을 끝내고 마지막 값을 정수로 적어 주세요.", "verified_scaffold"
-    if operator == "-":
+    _, operators, terms, operands = arithmetic_operation(equation)
+    integer = observed["source"]["profile"] == step_verifier.INTEGER_PROFILE
+    if len(set(operators)) > 1:
+        message = "뺄셈을 반대 부호의 수를 더하는 식으로 바꾸고, 계산하기 편한 항끼리 모아 볼까요?"
+    elif operators[0] == "-" and (integer or any(value < 0 for value in operands[1:])):
         message = "뺄셈은 빼는 수의 부호를 바꿔 더할 수 있어요. 빼는 수가 음수라면 어떤 부호로 바뀔까요?"
         if all(value >= 0 for value in operands[1:]):
             message = "빼는 수를 반대 부호로 바꿔 더하는 식으로 적어 보세요."
+    elif any('/' in term for term in terms):
+        message = "분모가 서로 다르면 먼저 통분해요. 분모를 같게 바꾼 다음 분자의 부호와 계산을 확인해 볼까요?"
+    elif not integer:
+        message = "소수점의 자리를 맞춘 뒤, 각 수의 부호를 확인하고 더하거나 빼 볼까요?"
     elif min(operands) < 0 < max(operands):
         message = "부호가 다른 두 수를 더할 때는 절댓값의 차를 구해요. 절댓값이 큰 수의 부호는 무엇인가요?"
     else:
         message = "같은 부호의 수끼리 더할 때는 절댓값을 더해요. 결과에는 어떤 부호가 붙을까요?"
+    if action == "answer":
+        _, value = step_verifier.expression_value(equation, "x")
+        return f"계산한 답은 {value}예요. {message} {equation} = {value}입니다.", "verified_answer"
+    if observed["verification"]["judgement"] == "correct":
+        form = "정수" if integer else "정수, 분수 또는 소수"
+        return f"여기까지 같은 값을 유지하고 있어요. 계산을 끝내고 마지막 값을 {form}로 적어 주세요.", "verified_scaffold"
     source = "verified_error_hint" if observed["verification"]["judgement"] == "incorrect" else "verified_first_hint"
     return message, source
 
@@ -359,7 +368,7 @@ def _policy(turn):
     mode = turn["problem"].get("attempt_mode", "practice")
     assessment = mode in {"independent", "review"}
     expression = observed["tool_supported"] and observed["target_analysis"]["status"] == "linear_expression"
-    integer = observed["tool_supported"] and observed["target_analysis"]["status"] == "integer_arithmetic"
+    numeric = observed["tool_supported"] and observed["target_analysis"]["status"] in ARITHMETIC_STATUSES
     word_problem = observed["tool_supported"] and observed["target_analysis"]["status"] == "word_problem"
     consecutive = observed["word_problem"] if isinstance(observed["word_problem"], ConsecutiveSum) else None
     if needs_selection:
@@ -412,8 +421,8 @@ def _policy(turn):
                    if expression else "입력한 활성 풀이와 마지막 답이 확인한 등식의 해를 유지해요. 다른 문제를 도움 없이 푸는 독립 확인은 별도로 진행해요.")
         if word_problem:
             message = "문장의 조건을 담은 식과 마지막 답을 모두 확인했어요."
-        elif integer:
-            message = "계산한 줄과 마지막 정수 답이 원래 식의 값과 같아요."
+        elif numeric:
+            message = "계산한 줄과 마지막 답이 원래 식의 값과 같아요."
         state.update(help_level=0, needs_independent_check=True)
     elif verification["reason_code"] in {"word_answer_required", "word_answer_mismatch"}:
         reason = verification["reason_code"]
@@ -450,8 +459,8 @@ def _policy(turn):
         action = "first_hint" if not active and not observed["student_text"] else "guide"
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
         state["help_level"] = max(1, min(2, state["help_level"]))
-    if needs_model and integer:
-        message, response_source = _integer_help(observed, action)
+    if needs_model and numeric:
+        message, response_source = _arithmetic_help(observed, action)
         needs_model = False
     elif needs_model and expression:
         message, response_source = _expression_help(observed, action)

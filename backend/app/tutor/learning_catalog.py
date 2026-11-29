@@ -14,15 +14,15 @@ import sqlite3
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
-from .problem_target import INTEGER_TYPES, analyze_target, integer_operation, normalize_expression
+from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, analyze_target, arithmetic_operation, normalize_expression
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v6'
+POLICY_VERSION = 'didgo-learning-cycle-v7'
 EXPRESSION_TYPES = {'7103028', '7103030'}
-_INTEGER_UNIT = (1, 1, '02')
+_NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
 
@@ -42,8 +42,12 @@ TYPES = {
     '7103050': LearningType(_LINEAR_UNIT, '계수에 분수가 있는 일차방정식의 풀이', '양변에 분모의 최소공배수를 곱해 분수를 없앤 뒤 식을 정리해 보세요.'),
     WORD_PROBLEM_TYPE: LearningType(_LINEAR_UNIT, '어떤 수에 대한 문제', '어떤 수를 문자 하나로 놓고, 비교하는 두 값을 각각 식으로 적어 보세요. ‘보다’ 앞의 값을 기준으로 얼마만큼 더하거나 빼야 하는지 확인한 뒤 등식으로 연결해요.'),
     CONSECUTIVE_TYPE: LearningType(_LINEAR_UNIT, '연속하는 둘 이상의 수에 대한 문제', '연속한 자연수의 간격은 1이고, 연속한 홀수나 짝수끼리는 2만큼 차이 나요. 수 하나를 문자로 두고 나머지 수를 나타낸 뒤 합의 등식을 세워요. 끝으로 문제에서 묻는 수를 확인해요.'),
-    INTEGER_TYPES['+']: LearningType(_INTEGER_UNIT, '정수끼리의 덧셈', '부호가 같은 두 수는 절댓값을 더해 같은 부호를 붙여요. 부호가 다르면 절댓값의 차에 절댓값이 큰 수의 부호를 붙여요.'),
-    INTEGER_TYPES['-']: LearningType(_INTEGER_UNIT, '정수끼리의 뺄셈', '빼는 수를 반대 부호로 바꿔 더해요. 빼는 수가 음수라면 더하는 수는 양수가 돼요.'),
+    INTEGER_TYPES['+']: LearningType(_NUMBER_UNIT, '정수끼리의 덧셈', '부호가 같은 두 수는 절댓값을 더해 같은 부호를 붙여요. 부호가 다르면 절댓값의 차에 절댓값이 큰 수의 부호를 붙여요.'),
+    INTEGER_TYPES['-']: LearningType(_NUMBER_UNIT, '정수끼리의 뺄셈', '빼는 수를 반대 부호로 바꿔 더해요. 빼는 수가 음수라면 더하는 수는 양수가 돼요.'),
+    RATIONAL_TYPES['+']: LearningType(_NUMBER_UNIT, '분수, 소수의 덧셈', '분수는 분모를 같게 바꾸고, 소수는 소수점의 자리를 맞춰요. 두 수의 부호를 확인해 더해요.'),
+    RATIONAL_TYPES['-']: LearningType(_NUMBER_UNIT, '분수, 소수의 뺄셈', '빼는 수의 부호를 바꿔 덧셈으로 고쳐요. 분수끼리는 통분하고, 소수끼리는 소수점의 자리를 맞춰요.'),
+    RATIONAL_TYPES['signed']: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈의 혼합 계산 - 부호가 있는 경우', '빼는 수의 부호를 바꿔 모두 덧셈으로 쓴 뒤, 부호나 분모가 같은 항을 모아 계산해요.'),
+    RATIONAL_TYPES['unsigned']: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈의 혼합 계산 - 부호가 없는 경우', '생략된 양수의 부호를 떠올려 보세요. 겹친 부호를 정리하고, 부호나 분모가 같은 항끼리 모아요.'),
 }
 
 
@@ -52,7 +56,7 @@ def _item(row, target, subquestion=None):
     word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
     kind = 'word' if word_problem else 'expression' if expression else 'equation'
-    if row['source_topic_code'] in INTEGER_TYPES.values():
+    if row['source_topic_code'] in ARITHMETIC_CODES:
         instruction = '다음을 계산해 보세요.'
         kind = f'calculation-{subquestion}' if subquestion is not None else 'calculation'
     return {
@@ -79,7 +83,7 @@ def _verified_equation(row):
         return None
 
 
-def _curated_integer(row, entry):
+def _curated_arithmetic(row, entry):
     if row['question_type'] != '단답형' or row['subquestion_number'] is not None:
         return None
     target = entry['target_text']
@@ -94,14 +98,14 @@ def _curated_integer(row, entry):
     answer_hash = hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest()
     if (extracted == target and expected.get('arithmetic_type_code') == entry['type_code']
             and answer_hash == entry['source_answer_sha256']
-            and expression_value(target, 'x')[1] == entry['expected_answer']):
+            and expression_value(target, 'x')[1] == Fraction(entry['expected_answer'])):
         return target
     return None
 
 
 def _curated_target(row, entry):
-    if entry['type_code'] in INTEGER_TYPES.values():
-        return _curated_integer(row, entry)
+    if entry['type_code'] in ARITHMETIC_CODES:
+        return _curated_arithmetic(row, entry)
     if entry['type_code'] == CONSECUTIVE_TYPE:
         problem = analyze_word_problem(row['question_text'])
         if (row['question_type'] == '단답형' and row['subquestion_number'] is None
@@ -156,7 +160,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     items.append(_item(row, target, entry.get('subquestion')))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
-            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - set(INTEGER_TYPES.values())
+            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - ARITHMETIC_CODES
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
             rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
@@ -204,9 +208,11 @@ def _equation_key(text):
 
 
 def problem_key(text):
-    if operation := integer_operation(text):
-        _, operator, operands = operation
-        return 'integer_arithmetic', operator, tuple(sorted(operands)) if operator == '+' else operands
+    if operation := arithmetic_operation(text):
+        _, operators, _, operands = operation
+        # 소수·분수 표기와 항의 순서만 바뀐 식은 같은 연습 문항으로 본다.
+        addends = (operands[0], *(value if op == '+' else -value for op, value in zip(operators, operands[1:])))
+        return 'arithmetic', tuple(sorted(addends))
     word_problem = analyze_word_problem(text)
     if isinstance(word_problem, ConsecutiveSum):
         # 묻는 수의 순서만 다른 문제도 같은 조건을 푼 기록으로 센다.

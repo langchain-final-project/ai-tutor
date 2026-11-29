@@ -18,6 +18,9 @@ import re
 VERIFIER_VERSION = "linear-equation-v1.0.1"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
+RATIONAL_PROFILE = "rational-arithmetic-v1"
+_INTEGER_ANSWER = r"[+-]?[0-9]+"
+_RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
 MAX_TOKENS = 256
 MAX_DEPTH = 32
@@ -244,9 +247,9 @@ def expression_parts(text, variable):
 
 
 def _numeric_parts(text, variable):
-    # 정수 계산에서는 문자가 들어간 답을 정수 계산의 중간 단계로 해석하지 않는다.
+    # 수의 계산에서는 문자가 들어간 줄을 중간 단계로 해석하지 않는다.
     if re.search(r"[A-Za-z]", text):
-        raise _ExpressionIssue("unsupported_variable", "정수 계산에는 숫자로 풀이를 적어 주세요.")
+        raise _ExpressionIssue("unsupported_variable", "수의 계산에는 숫자로 풀이를 적어 주세요.")
     return expression_parts(text.translate(str.maketrans("−‒﹣－", "----")), variable)
 
 
@@ -343,12 +346,12 @@ def verify(problem: dict, work: dict) -> dict:
         return _blocked(result, work, "problem_unconfirmed", "원래 문제의 식과 조건을 먼저 확인해 주세요.")
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
-    integer = profile == INTEGER_PROFILE
-    if problem["domain"] != "real" or profile not in ("linear-equation-v1", EXPRESSION_PROFILE, INTEGER_PROFILE):
+    numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
+    if problem["domain"] != "real" or not (numeric or expression or profile == "linear-equation-v1"):
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        if integer:
+        if numeric:
             parts = _numeric_parts(problem["equation"], variable)
             if len(parts) != 1:
                 raise _ExpressionIssue("invalid_syntax", "계산할 원래 식 하나를 확인해 주세요.")
@@ -364,8 +367,9 @@ def verify(problem: dict, work: dict) -> dict:
     if expression:
         result.update(verification_basis="confirmed_linear_expression_coefficients",
                       verifier_version=EXPRESSION_PROFILE)
-    elif integer:
-        result.update(verification_basis="confirmed_integer_expression_value", verifier_version=INTEGER_PROFILE)
+    elif numeric:
+        basis = "confirmed_integer_expression_value" if profile == INTEGER_PROFILE else "confirmed_rational_expression_value"
+        result.update(verification_basis=basis, verifier_version=profile)
 
     prefix_open, previous, first_error_index, unresolved_index = True, None, None, None
     last_active, final_correct, active_count = None, False, 0
@@ -384,11 +388,12 @@ def verify(problem: dict, work: dict) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if integer:
+                if numeric:
                     parts = _numeric_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
-                    final = ''.join(parts[-1][0].split()).replace("−", "-")
-                    complete = re.fullmatch(r"[+-]?[0-9]+|\([+-]?[0-9]+\)", final) is not None
+                    final = ''.join(parts[-1][0].split())
+                    answer = _INTEGER_ANSWER if profile == INTEGER_PROFILE else _RATIONAL_ANSWER
+                    complete = re.fullmatch(rf"{answer}|\({answer}\)", final) is not None
                 elif expression:
                     parts = expression_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
@@ -396,7 +401,7 @@ def verify(problem: dict, work: dict) -> dict:
                 else:
                     parsed = _equation(step["text"], variable)
                     matches, complete = parsed["root"] == original, parsed["complete"]
-                if integer:
+                if numeric:
                     row.update(judgement="correct" if matches else "incorrect",
                                reason_code="equivalent_numeric_expression" if matches else "numeric_value_changed",
                                reason="원래 식과 값이 같아요." if matches else "이 줄에서 원래 식과 값이 달라졌어요.")

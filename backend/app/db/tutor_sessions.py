@@ -178,8 +178,8 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'target_confirmed': True, 'type_match': _type_reference(source.get('type_match')),
         'condition_extraction': source.get('condition_extraction'),
     }
-    if target_selection['status'] in {'word_problem', 'integer_arithmetic'}:
-        code = target_selection.get('word_type_code') or target_selection['arithmetic_type_code']
+    code = target_selection.get('word_type_code') or target_selection.get('arithmetic_type_code')
+    if code:
         kind = TYPES[code]
         problem['type_match'] = {
             'status': 'classified', 'is_provisional': True,

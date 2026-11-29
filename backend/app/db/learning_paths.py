@@ -10,7 +10,7 @@ from app.db.solution_records import ConflictError
 from app.db.submissions import create_text_submission, confirm_input_version
 from app.tutor import learning_catalog as catalog
 from app.tutor.guided_feedback import negative_distribution_error
-from app.tutor.problem_target import analyze_target, expression_type
+from app.tutor.problem_target import ARITHMETIC_STATUSES, analyze_target, expression_type
 from app.tutor.step_verifier import _equation
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 
@@ -194,13 +194,13 @@ def _new_path_type(source):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
-        raise ValueError('이번 학습 경로는 정수 계산, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
     selected_code = selected.get('source_topic_code')
     target_info = analyze_target(target)
-    if target_info['status'] == 'integer_arithmetic':
+    if target_info['status'] in ARITHMETIC_STATUSES:
         return target_info['arithmetic_type_code']
     if target_info['status'] == 'word_problem':
         return target_info['word_type_code']
@@ -210,7 +210,7 @@ def _new_path_type(source):
         return expression_type(target_info['normalized_text'])
     letters = set(re.findall(r'[A-Za-z]', target))
     if len(letters) != 1:
-        raise ValueError('이번 학습 경로는 정수 계산, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     try:
         if _equation(source['target_text'], next(iter(letters)))['root'] is None:
             raise ValueError

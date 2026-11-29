@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.tutor.session_model import OllamaTutorClient, OpenAICompatibleTutorClient, TutorModelError, _student_message, create_tutor_client
+from app.tutor.problem_target import analyze_target
 from app.tutor.session_service import initial_state, run_turn
 
 
@@ -58,6 +59,34 @@ class TutorPolicyTests(unittest.TestCase):
         parenthesized = dict(PROBLEM, target_text="다음을 계산해 보세요. (1)+(2)")
         self.assertTrue(run_turn(parenthesized, {}, [], request("submit", "3"), model_client=model)["state"]["solved"])
         self.assertEqual(model.calls, 0)
+
+    def test_rational_arithmetic_checks_exact_values_and_stops_at_first_wrong_line(self):
+        problem = dict(PROBLEM, target_text='3/8+(-1/8)')
+        model = Model()
+        hint = run_turn(problem, {}, [], request('hint'), model_client=model)
+        self.assertIn('통분', hint['response']['message'])
+        self.assertNotIn('1/4', hint['response']['message'])
+        wrong = run_turn(problem, {}, [], request('submit', '(3-1)/8', '4/8', '0.25'), model_client=model)
+        self.assertEqual(wrong['response']['verification']['first_error_step_id'], 's2')
+        self.assertFalse(wrong['state']['solved'])
+        for answer in ('0.25', '1/4', '2/8'):
+            with self.subTest(answer=answer):
+                retry = run_turn(problem, {}, [], request('submit', f'(3-1)/8={answer}'), model_client=model)
+                self.assertTrue(retry['state']['solved'])
+        decimal = dict(PROBLEM, target_text='0.1+0.2')
+        self.assertTrue(run_turn(decimal, {}, [], request('submit', '0.3'), model_client=model)['state']['solved'])
+        self.assertFalse(run_turn(decimal, {}, [], request('submit', '0.30000000000000004'), model_client=model)['state']['solved'])
+        self.assertEqual(model.calls, 0)
+
+    def test_numbered_rational_calculations_keep_each_confirmed_target(self):
+        text = r'다음을 계산하여라. ⑴ $ (+5)-[-6.3] $ ⑵ $ \frac{2}{5}-\frac{2}{3}+1-\frac{5}{6} $'
+        parsed = analyze_target(text)
+        self.assertEqual(parsed['status'], 'selection_required')
+        self.assertEqual([analyze_target(choice['target_text'])['arithmetic_type_code']
+                          for choice in parsed['choices']], ['7102023', '7102030'])
+        for outside_scope in ('1/2+3*2-4', '1÷2+3-4', '1/0+2', '1 2+3/4'):
+            with self.subTest(outside_scope=outside_scope):
+                self.assertEqual(analyze_target(outside_scope)['status'], 'open_problem')
 
     def test_consecutive_sum_checks_offsets_and_the_requested_answer(self):
         two = dict(PROBLEM, target_text="연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.")

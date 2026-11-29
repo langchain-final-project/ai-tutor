@@ -313,7 +313,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const wordProblem = snapshot?.target_selection?.status === "word_problem";
   const consecutiveProblem = snapshot?.target_selection?.word_type_code === "7103064";
   const last = snapshot?.events?.at(-1);
-  const currentCheck = !photoSteps && last?.intent === "submit" && JSON.stringify(last.steps) === JSON.stringify(steps.filter((step) => step.text.trim() || step.state === "uncertain")) ? last.response.verification : null;
+  const writtenSteps = steps.filter((step) => step.text.trim() || step.state === "uncertain");
+  const currentCheck = !photoSteps && last?.intent === "submit" && last.steps.length === writtenSteps.length &&
+    last.steps.every((saved, index) => {
+      const current = writtenSteps[index];
+      return saved.id === current.id && saved.text === current.text && saved.state === current.state;
+    }) ? last.response.verification : null;
 
   return <div className="solution-workspace tutor-workspace" aria-busy={disabled}>
     <div className="solution-section-header tutor-top-links">
@@ -423,6 +428,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
             {snapshot.target_selection?.status === "integer_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수로 답을 적어 주세요.</p>}
+            {snapshot.target_selection?.status === "rational_arithmetic" &&
+              <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수, 분수 또는 소수로 답을 적어 주세요.</p>}
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
             <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
               reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps} />
@@ -433,6 +440,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 return <li key={step.id} className={`solution-line ${checked?.judgement === "incorrect" ? "is-error" : ""} ${step.state === "uncertain" ? "is-unresolved" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
                   <span className="solution-line-number">{index + 1}</span><label className="solution-label solution-line-input">풀이 {index + 1}번째 줄
                     <input className="solution-input" value={step.text} maxLength={10000} disabled={editingDisabled}
+                      aria-invalid={checked?.judgement === "incorrect" || undefined}
                       onChange={(event) => updateStep(index, { text: event.target.value })} placeholder="내가 계산한 식 또는 풀이" /></label>
                   <label className="solution-label solution-line-state">줄 상태<select className="solution-input" value={step.state} disabled={editingDisabled}
                     onChange={(event) => updateStep(index, { state: event.target.value as Step["state"] })}>

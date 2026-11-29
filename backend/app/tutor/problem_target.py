@@ -1,6 +1,7 @@
-"""원문은 보존하고 명확한 단일 등식과 선택이 필요한 소문항만 구분한다."""
+"""원문은 보존하고 검증할 수 있는 문제와 선택이 필요한 소문항을 구분한다."""
 
 import re
+from fractions import Fraction
 
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression,
@@ -28,10 +29,15 @@ _EXPRESSION_HEADER = re.compile(
 _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
 _JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
 INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
-_INTEGER = rf'[+-]?[0-9]{{1,{MAX_NUMBER_DIGITS}}}'
-_SIGNED_TERM = rf'(?:\({_INTEGER}\)|{_INTEGER})'
-_INTEGER_OPERATION = re.compile(rf'(?P<first>{_SIGNED_TERM})(?P<rest>(?:[+-]{_SIGNED_TERM})+)')
-_NEXT_INTEGER = re.compile(rf'([+-])({_SIGNED_TERM})')
+RATIONAL_TYPES = {'+': '7102020', '-': '7102023', 'signed': '7102029', 'unsigned': '7102030'}
+ARITHMETIC_CODES = {*INTEGER_TYPES.values(), *RATIONAL_TYPES.values()}
+ARITHMETIC_STATUSES = {'integer_arithmetic', 'rational_arithmetic'}
+_NUMERAL = r'(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)'
+_AMOUNT = rf'{_NUMERAL}(?:/{_NUMERAL})?'
+_SIGNED_TERM = rf'(?:[+-]?{_AMOUNT}|\([+-]?{_AMOUNT}\)|[+-]\({_AMOUNT}\))'
+_ARITHMETIC = re.compile(rf'(?P<first>{_SIGNED_TERM})(?P<rest>(?:[+-]{_SIGNED_TERM})+)')
+_NEXT_TERM = re.compile(rf'([+-])({_SIGNED_TERM})')
+_SUBQUESTION_NUMBERS = str.maketrans({chr(0x2474 + i): f'({i + 1})' for i in range(20)})
 _ANSWER_BOX = re.compile(r'(?:\s|\$|\\q?quad|\{\\q?quad\})*(?:=\s*)?(?:\\square|□)\s*\$?\s*$')
 
 
@@ -123,8 +129,10 @@ def expression_type(text):
     return '7103028'
 
 
-def integer_operation(text):
-    """정수 덧셈과 뺄셈을 피연산자와 연산 기호로 구분한다."""
+def arithmetic_operation(text):
+    """덧셈·뺄셈의 연산 기호와 각 수를 읽는다. 분수의 나눗셈 표기는 한 수로 처리한다."""
+    if '÷' in text:
+        return None
     try:
         raw = _notation(_ANSWER_BOX.sub('', text), expression=True)
         if raw is None:
@@ -134,24 +142,34 @@ def integer_operation(text):
     except ValueError:
         return None
     normalized = ''.join(raw.split())
-    match = _INTEGER_OPERATION.fullmatch(normalized)
-    if not match or len(str(abs(value.numerator))) > MAX_NUMBER_DIGITS:
+    match = _ARITHMETIC.fullmatch(normalized)
+    if not match or max(abs(value.numerator), value.denominator) >= 10 ** MAX_NUMBER_DIGITS:
         return None
-    rest = _NEXT_INTEGER.findall(match['rest'])
-    operator = rest[0][0]
-    if any(symbol != operator for symbol, _ in rest):
-        return None
-    operands = (int(match['first'].strip('()')), *(int(term.strip('()')) for _, term in rest))
-    return normalized, operator, operands
+    operators, terms = zip(*_NEXT_TERM.findall(match['rest']))
+    terms = tuple(term.replace('(', '').replace(')', '') for term in (match['first'], *terms))
+    operands = tuple(expression_value(term, 'x')[1] if '/' in term else Fraction(term) for term in terms)
+    return normalized, operators, terms, operands
 
 
-def _integer_target(text):
-    if operation := integer_operation(text):
-        normalized, operator, _ = operation
-        return {'status': 'integer_arithmetic', 'normalized_text': normalized, 'choices': [],
-                'arithmetic_type_code': INTEGER_TYPES[operator],
-                'message': '확인한 정수 계산의 풀이와 답을 검증할 수 있어요.'}
-    return None
+def _arithmetic_target(text):
+    operation = arithmetic_operation(text)
+    if operation is None:
+        return None
+    normalized, operators, terms, _ = operation
+    operator = operators[0]
+    mixed = len(set(operators)) > 1
+    integer = not mixed and all('.' not in term and '/' not in term for term in terms)
+    if integer:
+        code = INTEGER_TYPES[operator]
+    elif not mixed:
+        code = RATIONAL_TYPES[operator]
+    else:
+        # 맨 앞 음수는 부호를 줄인 식에도 남으므로 그 부호만으로 유형을 바꾸지 않는다.
+        signed = terms[0].startswith('+') or any(term.startswith(('+', '-')) for term in terms[1:])
+        code = RATIONAL_TYPES['signed' if signed else 'unsigned']
+    return {'status': 'integer_arithmetic' if integer else 'rational_arithmetic',
+            'normalized_text': normalized, 'choices': [], 'arithmetic_type_code': code,
+            'message': '확인한 계산식의 풀이와 답을 검증할 수 있어요.'}
 
 
 def _single(text):
@@ -161,7 +179,7 @@ def _single(text):
         if normalized is not None and expression_type(normalized):
             return {'status': 'linear_expression', 'normalized_text': normalized, 'choices': [],
                     'message': '확인한 일차식의 계산을 지원 범위에서 검증할 수 있어요.'}
-        return _integer_target(text) or _open()
+        return _arithmetic_target(text) or _open()
     return {'status': 'single_equation', 'normalized_text': normalized, 'choices': [],
             'message': '확인한 단일 일차방정식을 지원 범위에서 검증할 수 있어요.'}
 
@@ -170,12 +188,12 @@ def analyze_target(text):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
-    original = text.strip()
+    original = text.strip().translate(_SUBQUESTION_NUMBERS)
     if word_problem := analyze_word_problem(original):
         return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
                 'word_type_code': word_problem.type_code,
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
-    if arithmetic := _integer_target(original):
+    if arithmetic := _arithmetic_target(original):
         return arithmetic
     markers = list(_MARKER.finditer(original))
     if len(markers) > MAX_CHOICES:
@@ -211,7 +229,7 @@ def analyze_target(text):
     header = _HEADER.match(original) or _EXPRESSION_HEADER.match(original)
     if header is not None and not _JOINT_OR_CHOICE.search(original):
         body = original[header.end():].strip()
-        if arithmetic := _integer_target(body):
+        if arithmetic := _arithmetic_target(body):
             return arithmetic
         marker = _MARKER.match(body)
         if marker is not None:
