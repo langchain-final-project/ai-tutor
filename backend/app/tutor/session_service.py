@@ -20,7 +20,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v16"
+POLICY_VERSION = "didgo-tutor-policy-v17"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -701,6 +701,14 @@ def _guard_output(response, observed):
         r"|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))|^[ \t]*-[ \t]+",
         lambda match: match.group("literal") or "",
         response["message"],
+    )
+    # 굵게 표시한 문장의 장식만 제거하고 수식·코드 안의 곱셈 기호는 보존한다.
+    check_text = re.sub(
+        r"(?P<literal>```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$"
+        r"|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))"
+        r"|(?<![\w*])\*\*(?P<strong>\S(?:[\s\S]*?\S)?)\*\*(?!\*)",
+        lambda match: match.group("literal") or match.group("strong"),
+        check_text,
     )
     equations, claims, expansions = _output_math(check_text)
     side = observed["evidence"].get("target_side")

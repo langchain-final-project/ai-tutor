@@ -601,6 +601,20 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(result["response"]["output_verification"]["status"], "checked")
         self.assertFalse(result["response"]["output_verification"]["prose_verified"])
 
+    def test_bold_math_keeps_valid_equations_and_still_blocks_invalid_claims(self):
+        for message in ("**2x + 4 = 3x - 3**", "**현재 식**\n**2x+4=3x-3**"):
+            result = run_turn(PROBLEM, {}, [], request("hint"), model_client=Model(message))
+            self.assertEqual(result["response"]["message"], message)
+            self.assertNotIn("output_guard", result["response"])
+        for message, guard in (
+            ("**2x+2=3x-3**", "generated_math_not_verified"),
+            ("**x=7**", "terminal_answer_removed"),
+            ("2**3**2=x", "generated_math_not_verified"),
+            ("`2x**2=3x-3`", "generated_math_not_verified"),
+        ):
+            result = run_turn(PROBLEM, {}, [], request("hint"), model_client=Model(message))
+            self.assertEqual(result["response"]["output_guard"], guard)
+
     def test_correct_equations_in_a_list_keep_the_full_answer(self):
         message = "x = 7\n\n1. 양변을 전개해요.\n   - 2x + 4 = 3x - 3\n   - -x = -7\n- 7 = x"
         result = run_turn(PROBLEM, {}, [], request("answer"), model_client=Model(message))
