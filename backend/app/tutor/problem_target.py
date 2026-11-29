@@ -3,6 +3,7 @@
 import re
 
 from .step_verifier import MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression
+from .word_problem import analyze_word_problem
 
 
 MAX_SOURCE = 24000
@@ -128,6 +129,10 @@ def analyze_target(text):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip()
+    if word_problem := analyze_word_problem(original):
+        return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
+                'word_type_code': word_problem.type_code,
+                'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
     markers = list(_MARKER.finditer(original))
     if len(markers) > MAX_CHOICES:
         return _open('소문항이 많아요. 이번에 풀 소문항 하나를 직접 선택해 주세요.')

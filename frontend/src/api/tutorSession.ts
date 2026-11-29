@@ -29,6 +29,7 @@ export type TutorVerification = {
   judgement: "correct" | "incorrect" | "undetermined";
   action: string;
   completion: string;
+  reason_code?: string;
   first_error_step_id?: string | null;
   earliest_unresolved_step_id?: string | null;
   steps?: { step_id: string; judgement: string; skipped?: boolean }[];
@@ -62,7 +63,8 @@ export type TutorEvent = {
 };
 export type TutorTargetChoice = { id: string; label: string; display_text: string; target_text: string };
 export type TutorTargetSelection = {
-  status: "single_equation" | "linear_expression" | "selection_required" | "open_problem";
+  status: "single_equation" | "linear_expression" | "word_problem" | "selection_required" | "open_problem";
+  word_type_code?: string;
   normalized_text: string | null;
   choices: TutorTargetChoice[];
   message: string;

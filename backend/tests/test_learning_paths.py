@@ -82,10 +82,11 @@ def next_activity(client, path):
     return response.json()
 
 
-def turn(client, session_id, text='', intent='submit'):
+def turn(client, session_id, text='', intent='submit', *, lines=()):
     session = client.get(f'/tutor-sessions/{session_id}').json()
     payload = {'request_id': f"learning-turn-{session['revision']:04}", 'expected_revision': session['revision'],
-               'intent': intent, 'student_text': text, 'steps': []}
+               'intent': intent, 'student_text': text, 'steps': [
+                   {'id': f'line-{i}', 'text': line} for i, line in enumerate(lines, 1)]}
     response = client.post(f'/tutor-sessions/{session_id}/turns', json=payload)
     assert response.status_code == 200, response.text
     return response.json(), payload
@@ -226,6 +227,93 @@ def test_expression_uses_equation_error_for_remediation_and_completes_learning_c
         assert read(restored, path) == path
 
 
+def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner):
+    database, _, client, _, clock = learner
+    source = new_tutor(client, '연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.')
+    assert source['target_selection']['word_type_code'] == '7103064'
+    assert source['target_selection']['normalized_text'] is None
+    gap_error, _ = turn(client, source['id'], lines=('x+(x+1)=58', '30'))
+    assert gap_error['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    assert gap_error['state']['solved'] is False
+    fixed, _ = turn(client, source['id'], lines=('x+(x+2)=58', 'x=28', '30'))
+    assert fixed['state']['solved'] is True
+    path = start(client, source)
+    assert path['type']['code'] == '7103064' and path['remediation']['concept_cards']
+    assert learning_catalog.problem_key(source['target_text']) == learning_catalog.problem_key(
+        '연속하는 두 짝수의 합이 58일 때, 이 두 짝수를 구하여라.')
+    path = next_activity(client, path)
+    practice = path['history'][-1]
+    assert practice['target_text'] == practice['question_text'] and '홀수' in practice['target_text']
+    turn(client, practice['session_id'], lines=('x+(x+2)=48', 'x=23', '23, 25'))
+
+    path = next_activity(client, read(client, path))
+    assert path['phase'] == 'independent' and path['history'][-1]['is_new_question'] is True
+    assert path['history'][-1]['question_text'].endswith('구하여라.')
+    independent_id = path['active_session_id']
+    intermediate, _ = turn(client, independent_id, lines=('(n-2)+n+(n+2)=84', 'n=28'))
+    assert intermediate['state']['independent_verified'] is False and intermediate['state']['assisted'] is False
+    completed, _ = turn(client, independent_id, lines=('(n-2)+n+(n+2)=84', 'n=28', '26,28,30'))
+    assert completed['state']['independent_verified'] is True
+    path = read(client, path)
+    assert path['status'] == 'review_scheduled'
+
+    clock['now'] += timedelta(days=1)
+    path = next_activity(client, read(client, path))
+    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
+    turn(client, path['active_session_id'], lines=('(x-2)+(x-1)+x=30', 'x=11'))
+    path = read(client, path)
+    assert path['history'][-1]['outcome']['code'] == 'review_pass'
+    with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
+        login(restored, register=False)
+        assert read(restored, path) == path
+
+
+def test_word_problem_lifecycle_requires_setup_and_preserves_question(learner):
+    database, _, client, _, clock = learner
+    text = '어떤 수를 4배 하여 2를 뺀 수는 그 수의 3배보다 8만큼 크다. 어떤 수를 구하여라.'
+    source = new_tutor(client, text)
+    reversed_text = '그 수의 3배는 어떤 수를 4배 하여 2를 뺀 수보다 8만큼 작다. 어떤 수를 구하여라.'
+    assert learning_catalog.problem_key(text) == learning_catalog.problem_key(reversed_text)
+    session_url = f"/submissions/{source['submission_id']}/tutor-sessions"
+    reopened = client.post(session_url, json={'expected_input_version_number': 1, 'target_text': 'x=10'})
+    assert reopened.status_code == 201 and reopened.json()['id'] == source['id']
+    assert source['target_selection']['status'] == 'word_problem' and source['target_text'] == text
+
+    wrong, _ = turn(client, source['id'], lines=('4x-2=3x-8', 'x=10'))
+    check = wrong['events'][-1]['response']['verification']
+    assert check['first_error_step_id'] == 'line-1' and check['reason_code'] == 'word_setup_mismatch'
+    corrected, _ = turn(client, source['id'], lines=('4x-2=3x+8', 'x=10'))
+    assert corrected['state']['solved'] is True
+
+    path = start(client, source)
+    assert path['type']['code'] == '7103063' and path['remediation']['concept_cards']
+    path = next_activity(client, path)
+    practice = path['history'][-1]
+    assert practice['target_text'] == practice['question_text'] and '어떤 수' in practice['target_text']
+    assert '2(x+5)=4x-6' not in client.get(f"/tutor-sessions/{practice['session_id']}").text
+    turn(client, practice['session_id'], lines=('2(x+5)=4x-6', 'x=8'))
+    path = next_activity(client, read(client, path))
+    independent_id = path['active_session_id']
+    assert path['history'][-1]['is_new_question'] is True
+    answer_only, _ = turn(client, independent_id, lines=('x=18',))
+    assert answer_only['state']['solved'] is False and answer_only['state']['assisted'] is False
+    verified, _ = turn(client, independent_id, lines=('x+40=3x+4', 'x=18'))
+    assert verified['state']['independent_verified'] is True
+    path = read(client, path)
+    assert path['status'] == 'review_scheduled'
+
+    clock['now'] += timedelta(days=1)
+    path = next_activity(client, read(client, path))
+    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is False
+    assert path['history'][-1]['source_question_id'] == practice['source_question_id']
+    turn(client, path['active_session_id'], lines=('2(x+5)=4x-6', 'x=8'))
+    path = read(client, path)
+    assert path['history'][-1]['outcome']['code'] == 'review_pass'
+    with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
+        login(restored, register=False)
+        assert read(restored, path) == path
+
+
 def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner):
     _, _, client, source, clock = learner
     path = independent(client, source)
@@ -348,7 +436,8 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
     assert error is None and len(items) >= 14
-    assert {item['type_code'] for item in items} == {'7103028', '7103030', '7103047', '7103048', '7103050'}
+    assert {item['type_code'] for item in items} == {'7103028', '7103030', '7103047', '7103048', '7103050', '7103063', '7103064'}
+    assert sum(item['type_code'] == '7103064' for item in items) == 6
     assert all('answer' not in item for item in items)
     # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',

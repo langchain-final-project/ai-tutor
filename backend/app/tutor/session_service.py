@@ -12,9 +12,13 @@ from langgraph.graph import END, START, StateGraph
 from . import guided_feedback, step_verifier
 from .problem_target import analyze_target
 from .session_model import create_tutor_client, TutorModelError, _student_message
+from .word_problem import (
+    ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
+    mark_setup_issue,
+)
 
 
-POLICY_VERSION = "didgo-tutor-policy-v8"
+POLICY_VERSION = "didgo-tutor-policy-v10"
 
 
 def initial_state():
@@ -186,13 +190,28 @@ def _evidence(turn):
         "status": "open_problem", "normalized_text": None, "choices": [], "message": "",
     }
     expression = target_analysis["status"] == "linear_expression"
+    word_problem = analyze_word_problem(raw_target) if target_analysis["status"] == "word_problem" else None
+    consecutive = isinstance(word_problem, ConsecutiveSum)
     # 확인한 원문은 보존하고 평문 풀이만 관찰 줄로 옮긴다.
     inline_work = (expression or "=" in student_text or "＝" in student_text) and re.fullmatch(
         r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝\[\]{}]+" if expression else r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝]+", student_text,
     )
+    if consecutive and integer_answer(student_text) is not None:
+        inline_work = True
     if not steps and request["intent"] == "submit" and inline_work:
         steps = [{"id": "response", "text": student_text, "state": "active"}]
     target = target_analysis["normalized_text"] or raw_target
+    anchor, setup_issue = None, None
+    if word_problem is not None:
+        first = next((step for step in steps if step["state"] != "deleted"), None)
+        first_letters = set(re.findall(r"[A-Za-z]", first["text"])) if first else set()
+        variable = next(iter(first_letters)) if len(first_letters) == 1 else "x"
+        if consecutive:
+            if first and first["state"] == "active":
+                anchor, setup_issue = consecutive_setup(word_problem, first["text"], variable)
+            target = word_problem.equation(anchor or 0, variable)
+        else:
+            target = word_problem.equation.replace("x", variable)
     letters = set(re.findall(r"[A-Za-z]", target))
     verification = _generic_verification()
     evidence, source, observed, solution = {}, None, None, None
@@ -212,13 +231,20 @@ def _evidence(turn):
         try:
             verification = step_verifier.verify(source, observed)
             supported = verification["action"] != "unsupported"
+            if consecutive and setup_issue and supported:
+                mark_setup_issue(verification, setup_issue, "연속하는 수를 나타낸 첫 식을 확인해 주세요.")
+            elif word_problem is not None and not consecutive and supported:
+                check_setup(word_problem, source["variable"], verification)
             if supported and expression:
                 lines = {row["step_id"]: row["text"] for row in verification["steps"]}
                 if first_error := verification["first_error_step_id"]:
                     previous = verification["valid_prefix_until_step_id"]
                     evidence = guided_feedback.expression_error_evidence(lines.get(previous, target), lines[first_error], source["variable"])
             elif supported:
-                evidence = guided_feedback.error_evidence(source, observed, verification)
+                if not verification["reason_code"].startswith("word_setup_"):
+                    evidence = guided_feedback.error_evidence(source, observed, verification)
+                if consecutive and anchor is not None:
+                    check_consecutive_answer(word_problem, anchor, verification)
                 solution = step_verifier._equation(target, source["variable"])["root"]
             else:
                 # 정상적인 다른 종류의 문제를 등호 누락 등 입력 오류로 안내하지 않는다.
@@ -246,7 +272,7 @@ def _evidence(turn):
                                 ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     return {"observation": {"steps": steps, "student_text": student_text, "verification": verification,
                             "evidence": evidence, "tool_supported": supported, "source": source,
-                            "target_analysis": target_analysis,
+                            "target_analysis": target_analysis, "word_problem": word_problem,
                             "solution": solution, "fingerprint": fingerprint,
                             "help_comment": bool(re.search(r"모르겠|힌트|어떻게|막혔|도와", student_text)) and not inline_work}}
 
@@ -265,6 +291,23 @@ def _expression_help(observed, action):
     if evidence.get("coefficient_changed"):
         return "표시된 줄에서 문자항의 계수가 달라졌어요. 같은 문자가 있는 항의 계수를 다시 모아 볼까요?", "verified_error_hint"
     return "괄호가 남아 있으면 먼저 풀어 보세요. 같은 문자끼리, 숫자끼리 각각 어떤 항을 모을 수 있을까요?", "verified_scaffold"
+
+
+def _word_setup_help(verification, word_problem, *, give_hint):
+    code = verification["reason_code"]
+    if code == "word_setup_unreadable":
+        return "첫 식에서 문자 한 개와 등호 하나를 써서 양쪽 값을 적어 주세요."
+    if isinstance(word_problem, ConsecutiveSum):
+        if code == "word_setup_required" or not give_hint:
+            return "연속하는 수를 각각 나타내고, 그 수들의 합을 첫 줄에 등식으로 적어 주세요."
+        if code == "word_setup_total":
+            return "나타낸 수들을 더한 값이 문제에서 주어진 합과 같은지 확인해 볼까요?"
+        return f"수 하나를 문자로 놓고 이웃한 {word_problem.kind} 사이의 간격을 확인해 보세요. 나머지 수를 그 문자로 어떻게 나타낼 수 있을까요?"
+    if code == "word_setup_required":
+        return "답을 구하기 전에 문장에서 비교한 두 값을 첫 줄에 식으로 적어 주세요."
+    if give_hint:
+        return "어떤 수를 문자로 두고 두 값을 각각 적어 보세요. ‘보다’ 앞의 값이 비교 기준이에요. 크거나 작다는 차이를 어느 쪽에 반영해야 할까요?"
+    return "문장에서 비교한 두 값을 첫 줄의 식으로 확인해 주세요."
 
 
 def _policy(turn):
@@ -291,6 +334,8 @@ def _policy(turn):
     mode = turn["problem"].get("attempt_mode", "practice")
     assessment = mode in {"independent", "review"}
     expression = observed["tool_supported"] and observed["target_analysis"]["status"] == "linear_expression"
+    word_problem = observed["tool_supported"] and observed["target_analysis"]["status"] == "word_problem"
+    consecutive = observed["word_problem"] if isinstance(observed["word_problem"], ConsecutiveSum) else None
     if needs_selection:
         # 여러 문항의 풀이를 한 문제의 연속 과정으로 추측하거나 첫 문제를 대신 고르지 않는다.
         action, reason, needs_model = "select_target", "multiple_subquestions", False
@@ -302,6 +347,24 @@ def _policy(turn):
     elif request["intent"] == "answer":
         action, reason, message, needs_model = "answer", "explicit_answer_request", "", True
         state.update(answer_revealed=True, assisted=True, help_level=3, needs_independent_check=True)
+        if consecutive is not None and word_problem:
+            equation = consecutive.equation(0, "x")
+            numbers = ", ".join(map(str, consecutive.numbers))
+            answer = ", ".join(map(str, consecutive.answer))
+            message = f"가장 작은 수를 x로 두면 {equation}이에요. 이 식에서 x={consecutive.numbers[0]}이고, 연속하는 수는 {numbers}예요. 문제에서 묻는 답은 {answer}예요."
+            needs_model, response_source = False, "verified_answer"
+        elif word_problem:
+            message = f"문장의 관계를 식으로 쓰면 {observed['source']['equation']}이에요. " + _verified_answer(observed)
+            needs_model, response_source = False, "verified_answer"
+    elif word_problem and (verification["reason_code"].startswith("word_setup_") or verification["completion"] == "no_work"):
+        reason = verification["reason_code"]
+        incorrect = verification["judgement"] == "incorrect"
+        give_hint = request["intent"] != "submit" or (not assessment and incorrect)
+        action, message, needs_model = "retry", _word_setup_help(verification, observed["word_problem"], give_hint=give_hint), False
+        if give_hint:
+            action = "error_hint" if incorrect else "first_hint"
+            state["help_level"] = max(1, state["help_level"])
+            response_source = "verified_" + action
     elif assessment and request["intent"] == "submit":
         # 독립·복습 평가는 도움을 요청하기 전까지 모델이나 자동 힌트를 호출하지 않는다.
         needs_model = False
@@ -321,7 +384,14 @@ def _policy(turn):
         action, reason, needs_model = "complete", "verified_current_work", False
         message = ("입력한 풀이가 원래 식과 같은 값을 유지했고, 문자항과 상수항을 정리했어요."
                    if expression else "입력한 활성 풀이와 마지막 답이 확인한 등식의 해를 유지해요. 다른 문제를 도움 없이 푸는 독립 확인은 별도로 진행해요.")
+        if word_problem:
+            message = "문장의 조건을 담은 식과 마지막 답을 모두 확인했어요."
         state.update(help_level=0, needs_independent_check=True)
+    elif verification["reason_code"] in {"word_answer_required", "word_answer_mismatch"}:
+        reason = verification["reason_code"]
+        action = "retry" if reason == "word_answer_mismatch" else "continue"
+        message = "세운 식을 확인했어요. 미지수가 나타내는 수를 확인한 뒤, 문제에서 묻는 수를 마지막 줄에 적어 주세요."
+        needs_model = False
     elif request["intent"] == "submit" and verification["action"] == "unsupported" and has_work:
         # 풀이를 자동 확인할 수 없으면 저장 사실을 알리고 도움 요청은 학생에게 맡긴다.
         action, reason, needs_model = "undetermined", "submitted_work_not_verified", False
@@ -365,6 +435,11 @@ def _policy(turn):
         if verified_hint is not None:
             message, needs_model = verified_hint, False
             response_source = "verified_error_hint"
+    if needs_model and word_problem:
+        message = ("표시된 줄이 그 앞의 식과 같은 해를 갖는지, 양변에 한 계산을 확인해 보세요."
+                   if verification["judgement"] == "incorrect" else
+                   "세운 식은 문장의 조건과 맞아요. 양변에 같은 계산을 해서 문자를 혼자 남겨 보세요.")
+        needs_model, response_source = False, "verified_scaffold"
     if (needs_model or response_source in {"verified_first_hint", "verified_scaffold", "verified_error_hint"}) and action != "answer":
         state["hint_count"] += 1
         state["assisted"] = True

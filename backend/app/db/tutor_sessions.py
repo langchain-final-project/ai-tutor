@@ -157,6 +157,9 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     target_text = target_text.strip()
     if not target_text:
         raise ValueError('이번에 풀 문제 또는 소문항을 확인해 주세요.')
+    if _target_info(latest['content_text'], subject)['status'] == 'word_problem':
+        # 문장제의 첫 식은 풀이에서 확인한다. 시작할 때 입력한 식으로 원문을 대체하지 않는다.
+        target_text = latest['content_text'].strip()
     target_input_text = target_text
     target_selection = _target_info(target_text, subject)
     if target_selection['status'] == 'selection_required':
@@ -175,7 +178,14 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'target_confirmed': True, 'type_match': _type_reference(source.get('type_match')),
         'condition_extraction': source.get('condition_extraction'),
     }
-    if target_selection['status'] == 'linear_expression':
+    if target_selection['status'] == 'word_problem':
+        code = target_selection['word_type_code']
+        problem['type_match'] = {
+            'status': 'classified', 'is_provisional': True,
+            'selected_type': {'source_topic_code': code, 'source_topic_name': TYPES[code][0]},
+            'reasons': ['확인한 문장의 수 관계를 문제은행 유형에 연결했어요.'],
+        }
+    elif target_selection['status'] == 'linear_expression':
         reference = source.get('type_match') or {}
         current_type = (reference.get('selected_type') or {}).get('source_topic_code')
         if current_type not in EXPRESSION_TYPES or not reference.get('matched_question_id'):

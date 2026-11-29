@@ -76,6 +76,12 @@ function verdict(event: TutorEvent) {
     label: event.response.model ? "판정 보류 · 모델 안내" : "판정 보류", tone: "is-warning",
   };
   if (value.action === "ask_confirmation") return { label: "입력 확인 필요", tone: "is-warning" };
+  if (value.reason_code === "word_setup_required" || value.reason_code === "word_setup_unreadable") {
+    return { label: "첫 식을 확인해 주세요", tone: "is-warning" };
+  }
+  if (value.reason_code?.startsWith("word_setup_")) return { label: "문장과 첫 식을 다시 비교해 주세요", tone: "is-error" };
+  if (value.reason_code === "word_answer_required") return { label: "문제에서 묻는 답을 적어 주세요", tone: "is-warning" };
+  if (value.reason_code === "word_answer_mismatch") return { label: "마지막 답을 다시 확인해 주세요", tone: "is-error" };
   if (value.completion === "no_work") return { label: "첫 풀이를 위한 도움", tone: "" };
   if (value.judgement === "incorrect") return { label: "다시 확인할 풀이가 있어요", tone: "is-error" };
   if (value.judgement === "correct" && value.completion === "complete") return { label: "지원 범위에서 정답 확인", tone: "is-success" };
@@ -292,7 +298,9 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const running = snapshot?.pending_request?.status === "running" &&
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
+  const sourceWordProblem = targetPreview?.status === "word_problem" ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
+  const hasWordSession = !!sourceWordProblem && savedForSource.some((item) => item.target_text === sourceWordProblem.trim());
   const showTargetForm = !savedForSource.length || choosingNewTarget;
   const confirmedPhotoText = source?.input_kind === "photo" && source.latest_input?.confirmed_at
     && targetPreview?.status === "open_problem" ? source.latest_input.content_text : "";
@@ -301,7 +309,9 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const canSubmit = snapshot?.is_current === true && snapshot.can_submit !== false && !requiresTarget;
   const editingDisabled = disabled || !canSubmit || !!retry || readingPhoto;
   const submittingDisabled = editingDisabled || photoSteps !== null;
-  const startTarget = source ? target.trim() : target.trim() || question.trim();
+  const startTarget = sourceWordProblem ?? (source ? target.trim() : target.trim() || question.trim());
+  const wordProblem = snapshot?.target_selection?.status === "word_problem";
+  const consecutiveProblem = snapshot?.target_selection?.word_type_code === "7103064";
   const last = snapshot?.events?.at(-1);
   const currentCheck = !photoSteps && last?.intent === "submit" && JSON.stringify(last.steps) === JSON.stringify(steps.filter((step) => step.text.trim() || step.state === "uncertain")) ? last.response.verification : null;
 
@@ -343,10 +353,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   <span>이어서 풀기</span><TutorText text={item.target_text} />
                 </a>
               </li>)}</ul>
-              <button type="button" className="solution-button is-secondary" aria-expanded={choosingNewTarget}
+              {!hasWordSession && <button type="button" className="solution-button is-secondary" aria-expanded={choosingNewTarget}
                 onClick={() => setChoosingNewTarget(!choosingNewTarget)}>
-                {choosingNewTarget ? "새 풀이 입력 닫기" : "이 사진에서 다른 부분 풀기"}
-              </button>
+                {choosingNewTarget ? "새 풀이 입력 닫기" : sourceWordProblem ? "이 사진으로 문장제 풀기" : "이 사진에서 다른 부분 풀기"}
+              </button>}
             </section>}
             {showTargetForm && <>
               {targetPreview && <div className={`tutor-target-preview ${targetPreview.status === "selection_required" ? "is-selection-required" : ""}`}>
@@ -359,11 +369,11 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   확인한 문제 전체 사용
                 </button>}
               </div>}
-              <label className="solution-label" htmlFor="tutor-target">이번에 풀 부분 또는 식
+              {!sourceWordProblem && <><label className="solution-label" htmlFor="tutor-target">이번에 풀 부분 또는 식
                 <textarea id="tutor-target" className="solution-input" rows={3} value={target} maxLength={24000} disabled={disabled || sourceLoading || !!selectedSource && !source}
                   placeholder={source?.input_kind === "photo" ? "위에서 소문항을 선택하거나, 이번에 풀 한 문제·식을 직접 적어 주세요." : "한 문제 전체 또는 선택한 소문항·식을 적어 주세요."}
                   onChange={(event) => { setTarget(event.target.value); setConfirmed(false); }} /></label>
-              <p className="solution-help">사진에 여러 문제가 있으면 이번에 풀 소문항을 명확히 적어 주세요. 식 검증을 받으려면 2(x+2)=3(x-1)처럼 평문 등식을 사용할 수 있어요.</p>
+              <p className="solution-help">문장제는 문제 전체를 입력해 주세요. 사진에 여러 문제가 있으면 이번에 풀 소문항을 골라 주세요.</p></>}
               <label className="tutor-confirm"><input type="checkbox" checked={confirmed} disabled={disabled || sourceLoading || !!selectedSource && !source || sourceUnconfirmed || !startTarget}
                 onChange={(event) => setConfirmed(event.target.checked)} />문제 내용과 이번에 풀 대상을 확인했어요.</label>
               {sourceUnconfirmed && <p className="solution-notice is-warning">사진 확인 화면에서 인식한 문제를 먼저 확인해 주세요.</p>}
@@ -408,6 +418,9 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           </section>
           <section className="solution-card"><p className="solution-eyebrow">02 · 내 시도</p><h2>풀이와 생각을 적어 주세요</h2>
             <p className="solution-help">{independentAttempt ? "먼저 도움 없이 풀어보세요. 막히면 도움을 요청할 수 있어요." : "풀이를 아직 시작하지 않았다면 바로 첫 힌트를 요청해도 돼요."} 수정한 줄은 다시 제출하면 새 기록으로 남아요.</p>
+            {wordProblem && <p className="solution-help">{consecutiveProblem
+              ? "수 하나를 문자로 두고, 첫 줄에 각 수를 더한 등식을 적어 주세요. 마지막 줄에는 문제에서 묻는 수를 적고, 여러 수는 쉼표로 구분해 주세요."
+              : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
             <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
               reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps} />

@@ -36,6 +36,60 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_consecutive_sum_checks_offsets_and_the_requested_answer(self):
+        two = dict(PROBLEM, target_text="연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.")
+        three = dict(PROBLEM, target_text="연속하는 세 짝수의 합이 84일 때, 이 세 짝수를 구하여라.")
+        model = Model()
+        cases = (
+            (two, ("30",), "word_setup_required", False),
+            (two, ("x+(x+1)=58", "30"), "word_setup_gap", False),
+            (two, ("x+(x+2)=56",), "word_setup_total", False),
+            (two, ("x+(x+2)=58", "x=28"), "word_answer_required", False),
+            (two, ("x+(x+2)=58", "28"), "word_answer_mismatch", False),
+            (two, ("x+(x+2)=58", "x=32", "30"), "observed_error", False),
+            (two, ("x+(x+2)=58", "x=28", "답: 30"), "word_answer_verified", True),
+            (two, ("58=(y-2)+y", "y=30"), "verified_observed_steps", True),
+            (three, ("x+(x+1)+(x+5)=84", "26, 28, 30"), "word_setup_gap", False),
+            (three, ("(m-2)+m+(m+2)=84", "m=28", "30,26,28"), "word_answer_verified", True),
+        )
+        for problem, lines, reason, solved in cases:
+            with self.subTest(lines=lines):
+                out = run_turn(problem, {}, [], request("submit", *lines), model_client=model)
+                self.assertEqual(out["response"]["verification"]["reason_code"], reason)
+                self.assertEqual(out["state"]["solved"], solved)
+        new_problem = dict(PROBLEM, target_text="연속하는 두 자연수의 합은 21이다. 이때 두 자연수 중 큰 수를 구하세요.")
+        out = run_turn(new_problem, {}, [], request("submit", "(n-1)+n=21", "n=11"), model_client=model)
+        self.assertTrue(out["state"]["solved"])
+        negative = dict(PROBLEM, target_text="연속한 두 홀수의 합이 −8일 때 이 두 홀수를 구하여라.")
+        out = run_turn(negative, {}, [], request("submit", "x+(x+2)=-8", "-5, -3"), model_client=model)
+        self.assertTrue(out["state"]["solved"])
+        hint = run_turn(two, {}, [], request("hint"), model_client=model)
+        self.assertIn("짝수 사이의 간격", hint["response"]["message"])
+        self.assertNotIn("30", hint["response"]["message"])
+        answer = run_turn(two, {}, [], request("answer"), model_client=model)
+        self.assertIn("묻는 답은 30", answer["response"]["message"])
+        self.assertTrue(answer["state"]["answer_revealed"])
+        self.assertEqual(model.calls, 0)
+
+    def test_word_problem_checks_new_numbers_and_accepts_equivalent_setups(self):
+        problem = dict(PROBLEM, target_text="어떤 수에 6을 더한 값은 그 수의 2배보다 5만큼 작다. 어떤 수를 구하세요.")
+        model = Model()
+        hint = run_turn(problem, {}, [], request("hint"), model_client=model)
+        self.assertIn("비교 기준", hint["response"]["message"])
+        self.assertNotIn("=", hint["response"]["message"])
+        self.assertTrue(hint["state"]["assisted"])
+        for setup, final in (("n+6=2n-5", "n=11"), ("2n=n+11", "n=11"), ("2m-(m+6)=5", "m=11")):
+            with self.subTest(setup=setup):
+                out = run_turn(problem, {}, [], request("submit", setup, final), model_client=model)
+                self.assertTrue(out["state"]["solved"])
+        for first, reason in (("n=11", "word_setup_required"), ("3n=33", "word_setup_mismatch"),
+                              ("n+6=2n+5", "word_setup_mismatch"), ("n+=2n-5", "word_setup_unreadable")):
+            with self.subTest(first=first):
+                out = run_turn(problem, {}, [], request("submit", first, "n=11"), model_client=model)
+                self.assertEqual(out["response"]["verification"]["reason_code"], reason)
+                self.assertFalse(out["state"]["solved"])
+        self.assertEqual(model.calls, 0)
+
     def test_first_hint_has_no_student_attempt_and_keeps_input_unchanged(self):
         state, model = initial_state(), Model()
         before = deepcopy((PROBLEM, state))

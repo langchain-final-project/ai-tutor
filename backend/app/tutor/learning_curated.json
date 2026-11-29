@@ -136,5 +136,62 @@
     "source_expression": "3 x+\\{10+2(2 x-1)\\}",
     "expected_answer": "7x+8",
     "source_answer_sha256": "c049527833d033aaba94180615b99fb487f894edab60c379a6514adab030f3a2"
+  },
+  {
+    "question_id": "M1_1_03_00043_01576.png",
+    "type_code": "7103063",
+    "target_text": "4x-2=3x+8",
+    "source_text_sha256": "976721d244ca4b251969f75177500605211f38bf3be48b758d7a9e20881bbe11",
+    "expected_answer": "10"
+  },
+  {
+    "question_id": "M1_1_03_00043_06279.png",
+    "type_code": "7103063",
+    "target_text": "2(x+5)=4x-6",
+    "source_text_sha256": "f4623209271f76fc61cb0835bdf03c7aa4cf3cd4ec5596dcf7cc9e3f462fe07e",
+    "expected_answer": "8"
+  },
+  {
+    "question_id": "M1_1_03_00043_06280.png",
+    "type_code": "7103063",
+    "target_text": "x+40=3x+4",
+    "source_text_sha256": "525f4f8922d686f8baa453702279d49da11ae07b11eacd9771736a5a9ed3638d",
+    "expected_answer": "18"
+  },
+  {
+    "question_id": "M1_1_03_00041_61555.png",
+    "type_code": "7103064",
+    "source_text_sha256": "bc95517d7de43783c66a1ab7657dba2054993494aaf291d6d58b38e9d8b656a1",
+    "expected_answer": [23, 25]
+  },
+  {
+    "question_id": "M1_1_03_00041_61557.png",
+    "type_code": "7103064",
+    "source_text_sha256": "965d94804688e47fa9635547f83cff0ede8890a6c250b826233a81726356603e",
+    "expected_answer": [30]
+  },
+  {
+    "question_id": "M1_1_03_00041_63221.png",
+    "type_code": "7103064",
+    "source_text_sha256": "13c3677abf24788425b8b7645dd1570a52bdeb6850ac292bf4c58fd354f76c3f",
+    "expected_answer": [26, 28, 30]
+  },
+  {
+    "question_id": "M1_1_03_00041_64472.png",
+    "type_code": "7103064",
+    "source_text_sha256": "b273a5d847fcd7ee7f8be674c07f4c1661e78e83486db0ab8818da5b275a61d2",
+    "expected_answer": [11]
+  },
+  {
+    "question_id": "M1_1_03_00042_97041.png",
+    "type_code": "7103064",
+    "source_text_sha256": "3af8efeae117274ff4be6bf05fb97d206b280ec9497069afe330e33959ba8cbf",
+    "expected_answer": [15]
+  },
+  {
+    "question_id": "M1_1_03_00043_06282.png",
+    "type_code": "7103064",
+    "source_text_sha256": "b0e9ff2fe4619d9f63bfa515592b2bc3a519c047a35fd0b35d185dcd505de4b0",
+    "expected_answer": [25, 26, 27]
   }
 ]

@@ -16,9 +16,10 @@ from .guided_feedback import _sides
 from .problem_target import analyze_target, normalize_expression
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression
 from .unit_type_matcher import DEFAULT_BANK, canonical
+from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v3'
+POLICY_VERSION = 'didgo-learning-cycle-v5'
 EXPRESSION_TYPES = {'7103028', '7103030'}
 TYPES = {
     '7103028': ('간단한 일차식의 덧셈, 뺄셈', '같은 문자가 들어 있는 항끼리 모으고, 숫자만 있는 항은 따로 계산해요.'),
@@ -26,20 +27,24 @@ TYPES = {
     '7103047': ('간단한 일차방정식의 풀이', '양변에 같은 계산을 해도 해가 유지되는지 확인해 보세요. 문자가 있는 항과 상수항을 정리한 다음 원래 등식에 대입해 확인해요.'),
     '7103048': ('괄호가 있는 일차방정식의 풀이', '괄호 앞의 수를 괄호 안의 각 항에 곱해 보세요. 부호를 확인하고 양변에 같은 계산을 하며 문자를 혼자 남겨요.'),
     '7103050': ('계수에 분수가 있는 일차방정식의 풀이', '양변에 분모의 최소공배수를 곱해 분수를 없앤 뒤 식을 정리해 보세요.'),
+    WORD_PROBLEM_TYPE: ('어떤 수에 대한 문제', '어떤 수를 문자 하나로 놓고, 비교하는 두 값을 각각 식으로 적어 보세요. ‘보다’ 앞의 값을 기준으로 얼마만큼 더하거나 빼야 하는지 확인한 뒤 등식으로 연결해요.'),
+    CONSECUTIVE_TYPE: ('연속하는 둘 이상의 수에 대한 문제', '연속한 자연수의 간격은 1이고, 연속한 홀수나 짝수끼리는 2만큼 차이 나요. 수 하나를 문자로 두고 나머지 수를 나타낸 뒤 합의 등식을 세워요. 끝으로 문제에서 묻는 수를 확인해요.'),
 }
 UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
 
 
-def _item(row, equation):
+def _item(row, target):
     expression = row['source_topic_code'] in EXPRESSION_TYPES
+    word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
+    kind = 'word' if word_problem else 'expression' if expression else 'equation'
     return {
-        'id': row['id'] + (':expression' if expression else ':equation'), 'source_question_id': row['id'],
+        'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
         'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
-        'type_name': row['source_topic_name'], 'target_text': equation,
-        'question_text': instruction + '\n' + equation,
+        'type_name': row['source_topic_name'], 'target_text': target,
+        'question_text': target if word_problem else instruction + '\n' + target,
     }
 
 
@@ -58,7 +63,27 @@ def _verified_equation(row):
 
 
 def _curated_target(row, entry):
+    if entry['type_code'] == CONSECUTIVE_TYPE:
+        problem = analyze_word_problem(row['question_text'])
+        if (row['question_type'] == '단답형' and row['subquestion_number'] is None
+                and isinstance(problem, ConsecutiveSum)
+                and problem.answer == tuple(entry['expected_answer'])
+                and integer_answer(canonical(row['answer'] or '').removesuffix(r'\\')) == problem.answer):
+            # 앱에서는 풀이 줄을 사용하므로 문제은행 끝의 빈 답칸과 여분의 구두점만 정리한다.
+            display_text = re.sub(r'\s*\$\s*\\square(?:\s*[,，]\s*\\square)*\s*\$\s*$', '', row['question_text'])
+            return display_text.rstrip(' \t\r\n.,。，') + '.'
+        return None
     target = entry['target_text']
+    if entry['type_code'] == WORD_PROBLEM_TYPE:
+        # 문제은행 원문과 답을 다시 대조하고, 학생에게는 식 대신 원문만 전달한다.
+        answer = entry['expected_answer']
+        comparison = analyze_word_problem(row['question_text'])
+        if (row['question_type'] == '단답형' and row['subquestion_number'] is None
+                and comparison is not None and comparison.type_code == WORD_PROBLEM_TYPE
+                and comparison.equation == target and canonical(row['answer'] or '') == answer
+                and _equation(target, 'x')['root'] == Fraction(answer)):
+            return row['question_text']
+        return None
     if entry['type_code'] not in EXPRESSION_TYPES:
         return target if canonical(target) in canonical(row['question_text']) and _equation_key(target) else None
     source = entry['source_expression']
@@ -90,7 +115,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     items.append(_item(row, target))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
-            equation_types = TYPES.keys() - EXPRESSION_TYPES
+            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
             placeholders = ','.join('?' for _ in equation_types)
             rows = connection.execute(scope + f'''AND q.source_topic_code IN ({placeholders})
                 AND q.review_status='verified' AND q.question_type='단답형'
@@ -137,6 +162,14 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    word_problem = analyze_word_problem(text)
+    if isinstance(word_problem, ConsecutiveSum):
+        # 묻는 수의 순서만 다른 문제도 같은 조건을 푼 기록으로 센다.
+        return 'consecutive_sum', word_problem.kind, len(word_problem.numbers), word_problem.total
+    if comparison := word_problem:
+        left, right = _equation_key(comparison.left + '=' + comparison.baseline)
+        difference = comparison.difference
+        return 'word_problem', min((left, right, difference), (right, left, -difference))
     equation = _equation_key(text)
     if equation is not None:
         return 'equation', equation
