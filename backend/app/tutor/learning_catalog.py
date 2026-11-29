@@ -1,6 +1,7 @@
-"""검수한 문제은행 등식과 팀 개념 카드를 학생 학습에 연결한다."""
+"""검수한 문항과 같은 단원의 개념 카드를 학생 학습에 연결한다."""
 
 from contextlib import closing
+from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
 import hashlib
@@ -13,38 +14,54 @@ import sqlite3
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
-from .problem_target import analyze_target, normalize_expression
+from .problem_target import INTEGER_TYPES, analyze_target, integer_operation, normalize_expression
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v5'
+POLICY_VERSION = 'didgo-learning-cycle-v6'
 EXPRESSION_TYPES = {'7103028', '7103030'}
-TYPES = {
-    '7103028': ('간단한 일차식의 덧셈, 뺄셈', '같은 문자가 들어 있는 항끼리 모으고, 숫자만 있는 항은 따로 계산해요.'),
-    '7103030': ('복잡한 괄호가 포함된 일차식의 덧셈, 뺄셈', '안쪽 괄호부터 정리하고, 괄호 앞의 수와 부호가 안쪽의 각 항에 적용되는지 확인해요.'),
-    '7103047': ('간단한 일차방정식의 풀이', '양변에 같은 계산을 해도 해가 유지되는지 확인해 보세요. 문자가 있는 항과 상수항을 정리한 다음 원래 등식에 대입해 확인해요.'),
-    '7103048': ('괄호가 있는 일차방정식의 풀이', '괄호 앞의 수를 괄호 안의 각 항에 곱해 보세요. 부호를 확인하고 양변에 같은 계산을 하며 문자를 혼자 남겨요.'),
-    '7103050': ('계수에 분수가 있는 일차방정식의 풀이', '양변에 분모의 최소공배수를 곱해 분수를 없앤 뒤 식을 정리해 보세요.'),
-    WORD_PROBLEM_TYPE: ('어떤 수에 대한 문제', '어떤 수를 문자 하나로 놓고, 비교하는 두 값을 각각 식으로 적어 보세요. ‘보다’ 앞의 값을 기준으로 얼마만큼 더하거나 빼야 하는지 확인한 뒤 등식으로 연결해요.'),
-    CONSECUTIVE_TYPE: ('연속하는 둘 이상의 수에 대한 문제', '연속한 자연수의 간격은 1이고, 연속한 홀수나 짝수끼리는 2만큼 차이 나요. 수 하나를 문자로 두고 나머지 수를 나타낸 뒤 합의 등식을 세워요. 끝으로 문제에서 묻는 수를 확인해요.'),
-}
-UNIT = (1, 1, '03')
+_INTEGER_UNIT = (1, 1, '02')
+_LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
 
 
-def _item(row, target):
+@dataclass(frozen=True)
+class LearningType:
+    unit: tuple[int, int, str]
+    name: str
+    remediation: str
+
+
+TYPES = {
+    '7103028': LearningType(_LINEAR_UNIT, '간단한 일차식의 덧셈, 뺄셈', '같은 문자가 들어 있는 항끼리 모으고, 숫자만 있는 항은 따로 계산해요.'),
+    '7103030': LearningType(_LINEAR_UNIT, '복잡한 괄호가 포함된 일차식의 덧셈, 뺄셈', '안쪽 괄호부터 정리하고, 괄호 앞의 수와 부호가 안쪽의 각 항에 적용되는지 확인해요.'),
+    '7103047': LearningType(_LINEAR_UNIT, '간단한 일차방정식의 풀이', '양변에 같은 계산을 해도 해가 유지되는지 확인해 보세요. 문자가 있는 항과 상수항을 정리한 다음 원래 등식에 대입해 확인해요.'),
+    '7103048': LearningType(_LINEAR_UNIT, '괄호가 있는 일차방정식의 풀이', '괄호 앞의 수를 괄호 안의 각 항에 곱해 보세요. 부호를 확인하고 양변에 같은 계산을 하며 문자를 혼자 남겨요.'),
+    '7103050': LearningType(_LINEAR_UNIT, '계수에 분수가 있는 일차방정식의 풀이', '양변에 분모의 최소공배수를 곱해 분수를 없앤 뒤 식을 정리해 보세요.'),
+    WORD_PROBLEM_TYPE: LearningType(_LINEAR_UNIT, '어떤 수에 대한 문제', '어떤 수를 문자 하나로 놓고, 비교하는 두 값을 각각 식으로 적어 보세요. ‘보다’ 앞의 값을 기준으로 얼마만큼 더하거나 빼야 하는지 확인한 뒤 등식으로 연결해요.'),
+    CONSECUTIVE_TYPE: LearningType(_LINEAR_UNIT, '연속하는 둘 이상의 수에 대한 문제', '연속한 자연수의 간격은 1이고, 연속한 홀수나 짝수끼리는 2만큼 차이 나요. 수 하나를 문자로 두고 나머지 수를 나타낸 뒤 합의 등식을 세워요. 끝으로 문제에서 묻는 수를 확인해요.'),
+    INTEGER_TYPES['+']: LearningType(_INTEGER_UNIT, '정수끼리의 덧셈', '부호가 같은 두 수는 절댓값을 더해 같은 부호를 붙여요. 부호가 다르면 절댓값의 차에 절댓값이 큰 수의 부호를 붙여요.'),
+    INTEGER_TYPES['-']: LearningType(_INTEGER_UNIT, '정수끼리의 뺄셈', '빼는 수를 반대 부호로 바꿔 더해요. 빼는 수가 음수라면 더하는 수는 양수가 돼요.'),
+}
+
+
+def _item(row, target, subquestion=None):
     expression = row['source_topic_code'] in EXPRESSION_TYPES
     word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
     kind = 'word' if word_problem else 'expression' if expression else 'equation'
+    if row['source_topic_code'] in INTEGER_TYPES.values():
+        instruction = '다음을 계산해 보세요.'
+        kind = f'calculation-{subquestion}' if subquestion is not None else 'calculation'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
         'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
         'type_name': row['source_topic_name'], 'target_text': target,
         'question_text': target if word_problem else instruction + '\n' + target,
+        'unit': TYPES[row['source_topic_code']].unit,
     }
 
 
@@ -62,7 +79,29 @@ def _verified_equation(row):
         return None
 
 
+def _curated_integer(row, entry):
+    if row['question_type'] != '단답형' or row['subquestion_number'] is not None:
+        return None
+    target = entry['target_text']
+    original = analyze_target(row['question_text'])
+    subquestion = entry.get('subquestion')
+    if subquestion is None:
+        extracted = original['normalized_text']
+    else:
+        extracted = next((choice['target_text'] for choice in original['choices']
+                          if choice['id'] == f'subquestion-{subquestion}'), None)
+    expected = analyze_target(target)
+    answer_hash = hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest()
+    if (extracted == target and expected.get('arithmetic_type_code') == entry['type_code']
+            and answer_hash == entry['source_answer_sha256']
+            and expression_value(target, 'x')[1] == entry['expected_answer']):
+        return target
+    return None
+
+
 def _curated_target(row, entry):
+    if entry['type_code'] in INTEGER_TYPES.values():
+        return _curated_integer(row, entry)
     if entry['type_code'] == CONSECUTIVE_TYPE:
         problem = analyze_word_problem(row['question_text'])
         if (row['question_type'] == '단답형' and row['subquestion_number'] is None
@@ -103,23 +142,26 @@ def load_catalog(bank_database=DEFAULT_BANK):
         with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
             connection.row_factory = sqlite3.Row
             scope = '''SELECT q.* FROM questions q
-                WHERE (q.grade,q.semester,q.unit_code)=(?,?,?)
-                AND NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
+                WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
                 AND coalesce(trim(q.figure_text),'')='' '''
             for entry in curated:
-                row = connection.execute(scope + 'AND q.id=?', (*UNIT, entry['question_id'])).fetchone()
-                if (row is None or row['source_topic_code'] != entry['type_code']
+                code = entry['type_code']
+                row = connection.execute(scope + '''AND q.id=? AND q.source_topic_code=?
+                    AND (q.grade,q.semester,q.unit_code)=(?,?,?)''',
+                    (entry['question_id'], code, *TYPES[code].unit)).fetchone()
+                if (row is None
                         or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest() != entry['source_text_sha256']):
                     continue
                 if target := _curated_target(row, entry):
-                    items.append(_item(row, target))
+                    items.append(_item(row, target, entry.get('subquestion')))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
-            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
-            placeholders = ','.join('?' for _ in equation_types)
-            rows = connection.execute(scope + f'''AND q.source_topic_code IN ({placeholders})
+            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - set(INTEGER_TYPES.values())
+            placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
+            scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
+            rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
                 AND q.review_status='verified' AND q.question_type='단답형'
-                AND q.subquestion_number IS NULL ORDER BY q.id''', (*UNIT, *equation_types))
+                AND q.subquestion_number IS NULL ORDER BY q.id''', scopes)
             for row in rows:
                 if row['id'] in used_ids:
                     continue
@@ -143,7 +185,7 @@ def concept_cards(type_code, *, prerequisite_ids=()):
     root = Path(os.getenv('DIDGO_CONCEPT_BANK_DIR', str(DEFAULT_CONCEPTS))).resolve()
     try:
         _, by_id, mapping, _ = _concept_index(root)
-        match = mapping.get((*UNIT, type_code), {})
+        match = mapping.get((*TYPES[type_code].unit, type_code), {})
         identifiers = dict.fromkeys((*prerequisite_ids, *match.get('concept_ids', [])))
         cards = [by_id[ident][1] for ident in identifiers]
     except (OSError, KeyError, TypeError, ValueError):
@@ -162,6 +204,9 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    if operation := integer_operation(text):
+        _, operator, operands = operation
+        return 'integer_arithmetic', operator, tuple(sorted(operands)) if operator == '+' else operands
     word_problem = analyze_word_problem(text)
     if isinstance(word_problem, ConsecutiveSum):
         # 묻는 수의 순서만 다른 문제도 같은 조건을 푼 기록으로 센다.

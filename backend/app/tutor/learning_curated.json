@@ -193,5 +193,94 @@
     "type_code": "7103064",
     "source_text_sha256": "b0e9ff2fe4619d9f63bfa515592b2bc3a519c047a35fd0b35d185dcd505de4b0",
     "expected_answer": [25, 26, 27]
+  },
+  {
+    "question_id": "M1_1_02_00041_60205.png",
+    "type_code": "7102018",
+    "subquestion": 4,
+    "target_text": "(+6)+(-11)",
+    "source_text_sha256": "fe3c55a9b6cb419a8222b38999c2f589081b3d9b976735a100f33fae43db1f3a",
+    "source_answer_sha256": "32445e1e3575542618b00f338dacc58d61a0aa51db419a064427d1446fff0900",
+    "expected_answer": -5
+  },
+  {
+    "question_id": "M1_1_02_00041_60213.png",
+    "type_code": "7102018",
+    "subquestion": 2,
+    "target_text": "(-4)+(-5)",
+    "source_text_sha256": "eaed2f006a5ad8e3e7e2ad621d97fdcedee8512bb63d48f9895365c93e46e9b6",
+    "source_answer_sha256": "373ee353a1ace074ae3e1e3ca3a4c5ef62567670a71fde98b09d6242efad4df4",
+    "expected_answer": -9
+  },
+  {
+    "question_id": "M1_1_02_00042_94418.png",
+    "type_code": "7102018",
+    "subquestion": 3,
+    "target_text": "(+11)+(-15)",
+    "source_text_sha256": "352a4f85115c0daaa0f500e82efca51c042ef3e96cd98cc982d528b287dca12e",
+    "source_answer_sha256": "e87248750d6189d18a95825a37ce3500eb8e731b175b70b4ea78864cdd108e64",
+    "expected_answer": -4
+  },
+  {
+    "question_id": "M1_1_02_00042_94421.png",
+    "type_code": "7102018",
+    "subquestion": 1,
+    "target_text": "(+6)+(+3)+(+9)",
+    "source_text_sha256": "4197ffbe74796b191e7eed08e41ca5dbdf75f5e0d224ff910b40104e3b5caf72",
+    "source_answer_sha256": "cd73608fa75d1914517a400cf0349d091f57d838bb82b622b14afb32425ff613",
+    "expected_answer": 18
+  },
+  {
+    "question_id": "M1_1_02_00043_00825.png",
+    "type_code": "7102018",
+    "target_text": "(+3)+(-7)+(-11)",
+    "source_text_sha256": "d987ac81863969fab61b6745c89593eca48d228c9ecb8f6e21600c5f6e87902c",
+    "source_answer_sha256": "5e37b37c842d8df7106ee92e2e45beefef71ca60f51f7bb5cb50cb1e81c355a8",
+    "expected_answer": -15
+  },
+  {
+    "question_id": "M1_1_02_00041_60215.png",
+    "type_code": "7102022",
+    "subquestion": 2,
+    "target_text": "0-(-10)",
+    "source_text_sha256": "051e0d190447b474246436765e3db40324c93052546fc4263903dfb9bcecef07",
+    "source_answer_sha256": "737a906d37207019968489aee9e14b272eb0f9978bf07be863a99a4623468bc7",
+    "expected_answer": 10
+  },
+  {
+    "question_id": "M1_1_02_00041_60208.png",
+    "type_code": "7102022",
+    "subquestion": 3,
+    "target_text": "(-8)-(+2)",
+    "source_text_sha256": "c20431408ea44744868252651f2ce4fbd9b89653eff44c39beb50ceda104e5b6",
+    "source_answer_sha256": "157d04868fa7047861b82f25b53900da6f84d7779930a082671b6f72a3428b3d",
+    "expected_answer": -10
+  },
+  {
+    "question_id": "M1_1_02_00041_60210.png",
+    "type_code": "7102022",
+    "subquestion": 2,
+    "target_text": "(+4)-(-7)",
+    "source_text_sha256": "8f22a32d76b5b901f3db40d85454fbc82abfe80e9e9b895acb7db1b62433d4a6",
+    "source_answer_sha256": "5e9537cfcee1406e1f6c60c1765477132346fbb00d9ea479f654ae625f92b520",
+    "expected_answer": 11
+  },
+  {
+    "question_id": "M1_1_02_00041_62138.png",
+    "type_code": "7102022",
+    "subquestion": 4,
+    "target_text": "(-2)-(-5)",
+    "source_text_sha256": "6e3d00025edd1ffa8552e1ea4f78ae87372af272894b0d91928dc083d91e45f2",
+    "source_answer_sha256": "8bfe2a023e1b4643c35fd10e4bd69e21ef49e5ca17dc2e550b8a3cbec1439471",
+    "expected_answer": 3
+  },
+  {
+    "question_id": "M1_1_02_00042_94423.png",
+    "type_code": "7102022",
+    "subquestion": 1,
+    "target_text": "(+7)-(+10)",
+    "source_text_sha256": "863f6869d06643584b4f37e1a1b119ee2441fe237b67a4284d67fcae25246279",
+    "source_answer_sha256": "07c0e32037b833550b0d2c5e1116b49a497be58e7a50edc5edd058831e126b39",
+    "expected_answer": -3
   }
 ]

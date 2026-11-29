@@ -17,6 +17,7 @@ import re
 
 VERIFIER_VERSION = "linear-equation-v1.0.1"
 EXPRESSION_PROFILE = "linear-expression-v1"
+INTEGER_PROFILE = "integer-arithmetic-v1"
 MAX_TEXT = 512
 MAX_TOKENS = 256
 MAX_DEPTH = 32
@@ -242,6 +243,13 @@ def expression_parts(text, variable):
     return [(part, expression_value(part, variable)) for part in parts]
 
 
+def _numeric_parts(text, variable):
+    # 정수 계산에서는 문자가 들어간 답을 정수 계산의 중간 단계로 해석하지 않는다.
+    if re.search(r"[A-Za-z]", text):
+        raise _ExpressionIssue("unsupported_variable", "정수 계산에는 숫자로 풀이를 적어 주세요.")
+    return expression_parts(text.translate(str.maketrans("−‒﹣－", "----")), variable)
+
+
 def _mapping(value, fields, label):
     if type(value) is not dict or set(value) != fields:
         raise ValueError(label + " 필드가 계약과 다릅니다.")
@@ -335,11 +343,20 @@ def verify(problem: dict, work: dict) -> dict:
         return _blocked(result, work, "problem_unconfirmed", "원래 문제의 식과 조건을 먼저 확인해 주세요.")
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
-    if problem["domain"] != "real" or profile not in ("linear-equation-v1", EXPRESSION_PROFILE):
+    integer = profile == INTEGER_PROFILE
+    if problem["domain"] != "real" or profile not in ("linear-equation-v1", EXPRESSION_PROFILE, INTEGER_PROFILE):
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        original = expression_value(problem["equation"], variable) if expression else _equation(problem["equation"], variable)["root"]
+        if integer:
+            parts = _numeric_parts(problem["equation"], variable)
+            if len(parts) != 1:
+                raise _ExpressionIssue("invalid_syntax", "계산할 원래 식 하나를 확인해 주세요.")
+            original = parts[0][1]
+        elif expression:
+            original = expression_value(problem["equation"], variable)
+        else:
+            original = _equation(problem["equation"], variable)["root"]
     except _ExpressionIssue as error:
         return _blocked(result, work, error.code, str(error), "unsupported")
     if original is None:
@@ -347,6 +364,8 @@ def verify(problem: dict, work: dict) -> dict:
     if expression:
         result.update(verification_basis="confirmed_linear_expression_coefficients",
                       verifier_version=EXPRESSION_PROFILE)
+    elif integer:
+        result.update(verification_basis="confirmed_integer_expression_value", verifier_version=INTEGER_PROFILE)
 
     prefix_open, previous, first_error_index, unresolved_index = True, None, None, None
     last_active, final_correct, active_count = None, False, 0
@@ -365,14 +384,23 @@ def verify(problem: dict, work: dict) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if expression:
+                if integer:
+                    parts = _numeric_parts(step["text"], variable)
+                    matches = all(value == original for _, value in parts)
+                    final = ''.join(parts[-1][0].split()).replace("−", "-")
+                    complete = re.fullmatch(r"[+-]?[0-9]+|\([+-]?[0-9]+\)", final) is not None
+                elif expression:
                     parts = expression_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
                     complete = is_simplified_expression(parts[-1][0], variable)
                 else:
                     parsed = _equation(step["text"], variable)
                     matches, complete = parsed["root"] == original, parsed["complete"]
-                if expression and matches:
+                if integer:
+                    row.update(judgement="correct" if matches else "incorrect",
+                               reason_code="equivalent_numeric_expression" if matches else "numeric_value_changed",
+                               reason="원래 식과 값이 같아요." if matches else "이 줄에서 원래 식과 값이 달라졌어요.")
+                elif expression and matches:
                     row.update(judgement="correct", reason_code="equivalent_expression",
                                reason="원래 식과 문자항의 계수와 상수항이 같아요.")
                 elif expression:

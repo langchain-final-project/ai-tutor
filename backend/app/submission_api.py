@@ -42,6 +42,8 @@ from app.ocr.llama import OCRError
 from app.ocr.selection import crop_photo_region
 from app.ocr.quality import check_photo_quality, requires_photo_retake
 from app.db.type_matches import ensure_type_match_schema, load_type_match, save_type_match
+from app.tutor.learning_catalog import TYPES
+from app.tutor.problem_target import analyze_target
 from app.tutor.unit_type_matcher import (
     AUTOMATIC_POLICY_VERSION,
     DEFAULT_BANK,
@@ -568,13 +570,31 @@ def create_submission_app(
             )
             cached = load_type_match(connection, latest["id"])
 
+        scope = dict(SCOPE)
         try:
-            matcher = get_unit_matcher(type_bank)
+            text = latest["content_text"]
+            layout = (current.get("layout_detection") or {}).get("layout") or {}
+            has_visuals = any(region["kind"] in {"figure", "graph", "table"} for region in layout.get("regions", []))
+            target = analyze_target(text)
+            subjects = [analyze_target(choice["target_text"]) for choice in target["choices"]] or [target]
+            arithmetic_codes = {item.get("arithmetic_type_code") for item in subjects}
+            units = {TYPES[code].unit for code in arithmetic_codes if code is not None}
+            focused_type = None
+            if not has_visuals and None not in arithmetic_codes and len(units) == 1:
+                unit = next(iter(units))
+                scope = dict(zip(("grade", "semester", "unit_code"), unit))
+                matcher = get_unit_matcher(type_bank, unit=unit)
+                if len(arithmetic_codes) == 1:
+                    focused_type = next(iter(arithmetic_codes))
+            else:
+                matcher = get_unit_matcher(type_bank)
 
             def reusable(value):
                 return (
                     value
                     and value.get("data_version") == matcher.data_version
+                    and all(value.get("scope", {}).get(key) == scope[key]
+                            for key in ("grade", "semester", "unit_code"))
                     and value.get("classifier_version") == TYPE_MATCH_VERSION
                     and value.get("selection_policy_version") == AUTOMATIC_POLICY_VERSION
                     and value.get("method") != "manual"
@@ -583,13 +603,8 @@ def create_submission_app(
             if reusable(cached):
                 result = cached
             else:
-                layout = (current.get("layout_detection") or {}).get("layout") or {}
-                has_visuals = any(
-                    region["kind"] in {"figure", "graph", "table"}
-                    for region in layout.get("regions", [])
-                )
                 result = classify_for_tutoring(
-                    matcher, latest["content_text"], has_visuals=has_visuals,
+                    matcher, text, has_visuals=has_visuals, focused_type=focused_type,
                 )
         except Exception:
             logger.exception("내부 유형 분류 실패: submission_id=%s", submission_id)
@@ -600,7 +615,7 @@ def create_submission_app(
                 "purpose": "tutoring_reference",
                 "status": "needs_review",
                 "method": "retrieval",
-                "scope": dict(SCOPE),
+                "scope": scope,
                 "bank_question_count": 0,
                 "bank_type_count": 0,
                 "selected_type": None,
@@ -622,6 +637,7 @@ def create_submission_app(
                 and existing.get("classifier_version") == TYPE_MATCH_VERSION
                 and existing.get("data_version") is not None
                 and existing.get("method") != "manual"
+                and all(existing.get("scope", {}).get(key) == scope[key] for key in ("grade", "semester", "unit_code"))
                 and (
                     result["data_version"] is None
                     or existing["data_version"] == result["data_version"]

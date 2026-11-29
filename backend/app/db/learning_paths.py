@@ -163,7 +163,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     if path['phase'] == 'remediation' or repeated:
         remediation = {
             'title': '음수 곱셈과 분배법칙 다시 보기' if repeated else path['type_name'] + ' 다시 보기',
-            'text': _SIGN_REVIEW_TEXT if repeated else catalog.TYPES[path['type_code']][1],
+            'text': _SIGN_REVIEW_TEXT if repeated else catalog.TYPES[path['type_code']].remediation,
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=_SIGN_PREREQUISITES if repeated else ()),
         }
     return {
@@ -194,12 +194,14 @@ def _new_path_type(source):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
-        raise ValueError('이번 학습 경로는 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 정수 계산, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
     selected_code = selected.get('source_topic_code')
     target_info = analyze_target(target)
+    if target_info['status'] == 'integer_arithmetic':
+        return target_info['arithmetic_type_code']
     if target_info['status'] == 'word_problem':
         return target_info['word_type_code']
     if target_info['status'] == 'linear_expression':
@@ -208,7 +210,7 @@ def _new_path_type(source):
         return expression_type(target_info['normalized_text'])
     letters = set(re.findall(r'[A-Za-z]', target))
     if len(letters) != 1:
-        raise ValueError('이번 학습 경로는 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 정수 계산, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     try:
         if _equation(source['target_text'], next(iter(letters)))['root'] is None:
             raise ValueError
@@ -247,7 +249,7 @@ def create(connection, *, source_session_id, owner_id, bank_database=DEFAULT_BAN
         pass
     code = _new_path_type(source)
     cursor = connection.execute('''INSERT INTO learning_paths(source_session_id,type_code,type_name,policy_version)
-        VALUES(?,?,?,?)''', (source_session_id, code, catalog.TYPES[code][0], catalog.POLICY_VERSION))
+        VALUES(?,?,?,?)''', (source_session_id, code, catalog.TYPES[code].name, catalog.POLICY_VERSION))
     return snapshot(connection, path_id=cursor.lastrowid, owner_id=owner_id, bank_database=bank_database, now=now)
 
 

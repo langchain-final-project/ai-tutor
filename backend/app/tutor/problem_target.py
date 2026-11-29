@@ -2,7 +2,9 @@
 
 import re
 
-from .step_verifier import MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression
+from .step_verifier import (
+    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression,
+)
 from .word_problem import analyze_word_problem
 
 
@@ -19,9 +21,18 @@ _HEADER = re.compile(
     r'\s*(?:\d{1,3}[.)]\s*)?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
     r'(?:을\s*풀(?:어라|어보세요|어보자|으시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
 )
-_EXPRESSION_HEADER = re.compile(r'\s*(?:다음\s*(?:일차)?식(?:을)?|다음을)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.:：]?\s*')
+_EXPRESSION_HEADER = re.compile(
+    r'\s*(?:다음\s*(?:일차)?식(?:을)?|다음을)\s*'
+    r'(?:(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)|계산해\s*보세요)[.:：]?\s*'
+)
 _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
 _JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
+INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
+_INTEGER = rf'[+-]?[0-9]{{1,{MAX_NUMBER_DIGITS}}}'
+_SIGNED_TERM = rf'(?:\({_INTEGER}\)|{_INTEGER})'
+_INTEGER_OPERATION = re.compile(rf'(?P<first>{_SIGNED_TERM})(?P<rest>(?:[+-]{_SIGNED_TERM})+)')
+_NEXT_INTEGER = re.compile(rf'([+-])({_SIGNED_TERM})')
+_ANSWER_BOX = re.compile(r'(?:\s|\$|\\q?quad|\{\\q?quad\})*(?:=\s*)?(?:\\square|□)\s*\$?\s*$')
 
 
 def _open(message='이번에 풀 문제나 식을 확인해 주세요.'):
@@ -112,6 +123,37 @@ def expression_type(text):
     return '7103028'
 
 
+def integer_operation(text):
+    """정수 덧셈과 뺄셈을 피연산자와 연산 기호로 구분한다."""
+    try:
+        raw = _notation(_ANSWER_BOX.sub('', text), expression=True)
+        if raw is None:
+            return None
+        # 공백을 정리하기 전에 파싱해 띄어 쓴 두 숫자를 하나로 해석하지 않는다.
+        _, value = expression_value(raw, 'x')
+    except ValueError:
+        return None
+    normalized = ''.join(raw.split())
+    match = _INTEGER_OPERATION.fullmatch(normalized)
+    if not match or len(str(abs(value.numerator))) > MAX_NUMBER_DIGITS:
+        return None
+    rest = _NEXT_INTEGER.findall(match['rest'])
+    operator = rest[0][0]
+    if any(symbol != operator for symbol, _ in rest):
+        return None
+    operands = (int(match['first'].strip('()')), *(int(term.strip('()')) for _, term in rest))
+    return normalized, operator, operands
+
+
+def _integer_target(text):
+    if operation := integer_operation(text):
+        normalized, operator, _ = operation
+        return {'status': 'integer_arithmetic', 'normalized_text': normalized, 'choices': [],
+                'arithmetic_type_code': INTEGER_TYPES[operator],
+                'message': '확인한 정수 계산의 풀이와 답을 검증할 수 있어요.'}
+    return None
+
+
 def _single(text):
     normalized = _normalize(text)
     if normalized is None:
@@ -119,7 +161,7 @@ def _single(text):
         if normalized is not None and expression_type(normalized):
             return {'status': 'linear_expression', 'normalized_text': normalized, 'choices': [],
                     'message': '확인한 일차식의 계산을 지원 범위에서 검증할 수 있어요.'}
-        return _open()
+        return _integer_target(text) or _open()
     return {'status': 'single_equation', 'normalized_text': normalized, 'choices': [],
             'message': '확인한 단일 일차방정식을 지원 범위에서 검증할 수 있어요.'}
 
@@ -133,6 +175,8 @@ def analyze_target(text):
         return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
                 'word_type_code': word_problem.type_code,
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
+    if arithmetic := _integer_target(original):
+        return arithmetic
     markers = list(_MARKER.finditer(original))
     if len(markers) > MAX_CHOICES:
         return _open('소문항이 많아요. 이번에 풀 소문항 하나를 직접 선택해 주세요.')
@@ -167,6 +211,8 @@ def analyze_target(text):
     header = _HEADER.match(original) or _EXPRESSION_HEADER.match(original)
     if header is not None and not _JOINT_OR_CHOICE.search(original):
         body = original[header.end():].strip()
+        if arithmetic := _integer_target(body):
+            return arithmetic
         marker = _MARKER.match(body)
         if marker is not None:
             body = body[marker.end():].strip()

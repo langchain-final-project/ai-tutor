@@ -178,12 +178,14 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'target_confirmed': True, 'type_match': _type_reference(source.get('type_match')),
         'condition_extraction': source.get('condition_extraction'),
     }
-    if target_selection['status'] == 'word_problem':
-        code = target_selection['word_type_code']
+    if target_selection['status'] in {'word_problem', 'integer_arithmetic'}:
+        code = target_selection.get('word_type_code') or target_selection['arithmetic_type_code']
+        kind = TYPES[code]
         problem['type_match'] = {
             'status': 'classified', 'is_provisional': True,
-            'selected_type': {'source_topic_code': code, 'source_topic_name': TYPES[code][0]},
-            'reasons': ['확인한 문장의 수 관계를 문제은행 유형에 연결했어요.'],
+            'scope': dict(zip(('grade', 'semester', 'unit_code'), kind.unit)),
+            'selected_type': {'source_topic_code': code, 'source_topic_name': kind.name},
+            'reasons': ['확인한 풀이 대상을 문제은행 유형에 연결했어요.'],
         }
     elif target_selection['status'] == 'linear_expression':
         reference = source.get('type_match') or {}
@@ -192,7 +194,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
             code = expression_type(target_text)
             problem['type_match'] = {
                 'status': 'classified', 'is_provisional': True,
-                'selected_type': {'source_topic_code': code, 'source_topic_name': TYPES[code][0]},
+                'selected_type': {'source_topic_code': code, 'source_topic_name': TYPES[code].name},
                 'reasons': ['확인한 일차식의 구조를 문제은행 유형에 연결했어요.'],
             }
     if learning_context is not None:

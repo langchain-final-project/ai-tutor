@@ -36,6 +36,29 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_integer_arithmetic_checks_each_number_and_uses_sign_hints(self):
+        problem = dict(PROBLEM, target_text="다음을 계산하여라. (-8)-(-3)")
+        model = Model()
+        wrong = run_turn(problem, {}, [], request("submit", "-8-3=-11", "-5"), model_client=model)
+        check = wrong["response"]["verification"]
+        self.assertEqual(check["first_error_step_id"], "s1")
+        self.assertIn("빼는 수의 부호", wrong["response"]["message"])
+        self.assertFalse(wrong["state"]["solved"])
+        partial = run_turn(problem, {}, [], request("submit", "-8+3"), model_client=model)
+        self.assertEqual(partial["response"]["verification"]["completion"], "incomplete")
+        retry = run_turn(problem, wrong["state"], [], request("submit", "(-8)-(-3)=-8+3=-5"), model_client=model)
+        self.assertTrue(retry["state"]["solved"] and retry["state"]["assisted"])
+        solution = run_turn(problem, {}, [], request("answer"), model_client=model)
+        self.assertIn("-5", solution["response"]["message"])
+        self.assertTrue(solution["state"]["answer_revealed"])
+        addition = dict(PROBLEM, target_text="(+18)+(-9)")
+        hint = run_turn(addition, {}, [], request("hint"), model_client=model)
+        self.assertIn("절댓값의 차", hint["response"]["message"])
+        self.assertTrue(run_turn(addition, {}, [], request("submit", "+9"), model_client=model)["state"]["solved"])
+        parenthesized = dict(PROBLEM, target_text="다음을 계산해 보세요. (1)+(2)")
+        self.assertTrue(run_turn(parenthesized, {}, [], request("submit", "3"), model_client=model)["state"]["solved"])
+        self.assertEqual(model.calls, 0)
+
     def test_consecutive_sum_checks_offsets_and_the_requested_answer(self):
         two = dict(PROBLEM, target_text="연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.")
         three = dict(PROBLEM, target_text="연속하는 세 짝수의 합이 84일 때, 이 세 짝수를 구하여라.")

@@ -1,4 +1,4 @@
-"""중1 1학기 문자와 식 문제은행만 읽어 유형과 참고 문항을 제안한다."""
+"""선택한 단원의 문제은행에서 유형과 참고 문항을 찾는다."""
 
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -16,6 +16,7 @@ import unicodedata
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BANK = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 SCOPE = {"grade": 1, "semester": 1, "unit_code": "03", "unit_name": "문자와 식"}
+DEFAULT_UNIT = (SCOPE["grade"], SCOPE["semester"], SCOPE["unit_code"])
 VERSION = "middle1-1-03-retrieval-v1"
 MIN_SIMILARITY = 0.10
 
@@ -98,9 +99,10 @@ def equation_focus(text: str) -> tuple[str | None, str | None]:
 
 
 class UnitTypeMatcher:
-    def __init__(self, rows: list[dict]):
+    def __init__(self, rows: list[dict], *, scope=None):
         if not rows:
-            raise ValueError("중1 1학기 문자와 식 문제은행 문항이 없습니다.")
+            raise ValueError("선택한 단원에 문제은행 문항이 없습니다.")
+        self.scope = dict(SCOPE if scope is None else scope)
         self.rows = rows
         self.catalog = {row["source_topic_code"]: row["source_topic_name"] for row in rows}
         self.data_version = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
@@ -122,15 +124,23 @@ class UnitTypeMatcher:
                     self.postings[term].append((index, value / norm))
 
     @classmethod
-    def load(cls, path: Path):
+    def load(cls, path: Path, *, unit=DEFAULT_UNIT):
         with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
             connection.row_factory = sqlite3.Row
+            scope = SCOPE
+            if unit != DEFAULT_UNIT:
+                scope = connection.execute(
+                    """SELECT grade,semester,unit_code,unit_name FROM units
+                       WHERE (grade,semester,unit_code)=(?,?,?)""", unit
+                ).fetchone()
+                if scope is None:
+                    raise ValueError("문제은행에서 선택한 단원을 찾지 못했습니다.")
             rows = [dict(row) for row in connection.execute(
                 """SELECT q.id, q.question_text, q.figure_text, q.source_topic_code, t.source_topic_name
                    FROM questions q JOIN topics t USING(source_topic_code)
-                   WHERE q.grade=1 AND q.semester=1 AND q.unit_code='03' ORDER BY q.id"""
+                   WHERE (q.grade,q.semester,q.unit_code)=(?,?,?) ORDER BY q.id""", unit
             )]
-        return cls(rows)
+        return cls(rows, scope=scope)
 
     def predict(
         self,
@@ -139,10 +149,11 @@ class UnitTypeMatcher:
         has_visuals=False,
         excluded_templates=frozenset(),
         minimum_similarity=MIN_SIMILARITY,
+        focused_type=None,
     ) -> dict:
         result = {
             "classifier_version": VERSION, "data_version": self.data_version,
-            "scope": dict(SCOPE), "bank_question_count": len(self.rows), "bank_type_count": len(self.catalog),
+            "scope": dict(self.scope), "bank_question_count": len(self.rows), "bank_type_count": len(self.catalog),
             "status": "needs_review", "method": "retrieval", "selected_type": None,
             "matched_question_id": None, "candidates": [], "reasons": [],
         }
@@ -153,12 +164,15 @@ class UnitTypeMatcher:
         if not re.search(r"[가-힣A-Za-z0-9]", substance):
             result["reasons"] = ["문제의 조건과 수식을 포함해서 본문을 확인해 주세요."]
             return result
-        if re.search(r"소인수분해|최대공약수|최소공배수|이차함수|이차방정식|연립방정식|삼각비|제곱근|피타고라스|확률", canonical(stem(text))):
+        if self.scope == SCOPE and re.search(r"소인수분해|최대공약수|최소공배수|이차함수|이차방정식|연립방정식|삼각비|제곱근|피타고라스|확률", canonical(stem(text))):
             result.update(status="unsupported", reasons=["현재 분류 범위는 중1 1학기 3단원 문자와 식입니다."])
             return result
         allowed = {index for index, row in enumerate(self.rows) if template(row["question_text"]) not in excluded_templates}
         matches = [index for index in self.exact.get(canonical(text), []) if index in allowed]
-        focus, focus_reason = equation_focus(text)
+        if focused_type in self.catalog:
+            focus, focus_reason = focused_type, "확인한 계산 기호와 피연산자의 구조를 참고했습니다."
+        else:
+            focus, focus_reason = equation_focus(text) if self.scope == SCOPE else (None, None)
         if matches:
             scores = {index: 1.0 for index in matches}
         else:
@@ -206,14 +220,16 @@ class UnitTypeMatcher:
         return result
 
 
-AUTOMATIC_POLICY_VERSION = "tutoring-top1-v1"
+AUTOMATIC_POLICY_VERSION = "tutoring-top1-v2"
 
 
-def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
+def classify_for_tutoring(matcher, text: str, *, has_visuals=False, focused_type=None) -> dict:
+    focus = {"focused_type": focused_type} if focused_type is not None else {}
     result = matcher.predict(
         text,
         has_visuals=has_visuals,
         minimum_similarity=0.0,
+        **focus,
     )
     result = {
         **result,
@@ -243,11 +259,11 @@ def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
 
 
 @lru_cache(maxsize=4)
-def _cached_matcher(path: str, modified: int, size: int):
-    return UnitTypeMatcher.load(Path(path))
+def _cached_matcher(path: str, modified: int, size: int, unit):
+    return UnitTypeMatcher.load(Path(path), unit=unit)
 
 
-def get_unit_matcher(path: Path = DEFAULT_BANK):
+def get_unit_matcher(path: Path = DEFAULT_BANK, *, unit=DEFAULT_UNIT):
     path = Path(path).resolve()
     stat = path.stat()
-    return _cached_matcher(str(path), stat.st_mtime_ns, stat.st_size)
+    return _cached_matcher(str(path), stat.st_mtime_ns, stat.st_size, unit)
