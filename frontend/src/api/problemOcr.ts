@@ -97,7 +97,7 @@ export type UnitTypeMatch = {
   error_code?: string
   status: "classified" | "candidates" | "needs_review" | "unsupported"
   method: "exact_match" | "retrieval" | "hybrid" | "manual"
-  scope: { grade: number; semester: number; unit_code: string; unit_name: string }
+  scope: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
   bank_question_count: number
   bank_type_count: number
   input_version_number: number
@@ -107,6 +107,7 @@ export type UnitTypeMatch = {
   candidates: {
     source_topic_code: string
     source_topic_name: string
+    scope?: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
     score: number
     score_name: string
     reasons: string[]

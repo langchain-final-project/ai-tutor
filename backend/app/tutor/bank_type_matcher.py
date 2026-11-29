@@ -1,0 +1,233 @@
+"""전체 문제은행 검색 → 기존 유형 비교 알고리즘으로 후보 재정렬. CPU 전용."""
+
+from collections import Counter, defaultdict
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import re
+import sqlite3
+from threading import RLock
+
+from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
+from .unit_type_matcher import (
+    MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
+)
+
+
+def query_text(text):
+    text = re.sub(r"</?(?:table|tbody|thead|tr|td|th|p|br|div|span)\b[^>]*>", " ", text, flags=re.I)
+    return canonical(text).lower()
+
+
+def requested_scope(text):
+    body = canonical(stem(text))
+    for pattern, key in (
+        (r"이차방정식", (3, 1, "03")), (r"연립(?:일차)?방정식", (2, 1, "04")),
+        (r"제곱근|실수의|\\sqrt|√|루트", (3, 1, "01")), (r"이차함수", (3, 1, "04")),
+        (r"일차함수", (2, 1, "05")), (r"소인수분해|최대공약수|최소공배수", (1, 1, "01")),
+        (r"피타고라스", (2, 2, "08")), (r"삼각비", (3, 2, "05")),
+        (r"확률", (2, 2, "09")), (r"일차방정식|일차식|항등식", (1, 1, "03")),
+    ):
+        if re.search(pattern, body):
+            return key
+    # 요구 문장이 같더라도 선택지의 수 자체에 제곱근이 있으면
+    # 중1 유리수 비교 규칙으로 범위를 좁히지 않는다.
+    if re.search(r"대소관계|대소비교", body) and re.search(r"\\sqrt|√", text):
+        return (3, 1, "01")
+    # 숫자 계산과 문자식 계산을 같은 연산 기호만으로 묶지 않는다.
+    without_commands = re.sub(r"\\[A-Za-z]+", "", stem(text))
+    variables = re.search(r"[a-z]", without_commands)
+    nonlinear = re.search(r"[a-z]\s*\^\s*\{?\s*(?:[2-9]|\d{2,})|[a-z]{2,}", without_commands)
+    rational_context = re.search(r"절댓값|수직선|역수", body) or (not variables and re.search(r"정수|유리수|양수|음수", body))
+    if rational_context and not re.search(r"방정식|함수|다항식|일차식|좌표평면", body):
+        return (1, 1, "02")
+    if variables and not nonlinear and not re.search(r"함수|좌표|그래프|다항식|단항식|부등식|제곱", body):
+        if re.search(r"방정식|등식|대입|식의값", body) or (re.search(r"계산|값을구|값은", body) and re.search(r"[a-z]\s*(?:=|[+\-])|\d\s*[a-z]", without_commands)):
+            return (1, 1, "03")
+    return None
+
+
+def question_focus(text):
+    explicit = requested_scope(text)
+    if explicit == (1, 1, "02"):
+        return rational_focus(text)
+    if explicit is not None and explicit != (1, 1, "03"):
+        return None, None
+    if explicit == (1, 1, "03"):
+        return equation_focus(text)
+    without_commands = re.sub(r"\\[A-Za-z]+", "", text)
+    if re.search(r"[a-zA-Z]\s*\^\s*\{?\s*(?:[2-9]|\d{2,})|[a-z]{2,}|다항식|단항식", without_commands):
+        # 기존 일차식 규칙을 이차식·단항식의 곱셈에 강제로 적용하지 않는다.
+        return None, None
+    if re.search(r"[a-zA-Z]", without_commands):
+        return equation_focus(text)
+    code, reason = rational_focus(text)
+    return (code, reason) if code else equation_focus(text)
+
+
+class BankTypeMatcher:
+    def __init__(self, rows):
+        if not rows:
+            raise ValueError("검색할 문제은행 문항이 없습니다.")
+        self.rows = []
+        self.invalid_metadata_count = 0
+        for row in rows:
+            expected = f"{row['grade'] + 6}{row['semester']}{row['unit_code']}"
+            if not row["source_topic_code"].startswith(expected):
+                self.invalid_metadata_count += 1
+                continue
+            self.rows.append(row)
+        if not self.rows:
+            raise ValueError("학년·학기·단원과 유형 코드가 일치하는 문항이 없습니다.")
+        self.catalog = {row["source_topic_code"]: row["source_topic_name"] for row in self.rows}
+        self.scopes, self.unit_counts = {}, Counter()
+        self.exact, self.by_code = defaultdict(list), defaultdict(list)
+        for index, row in enumerate(self.rows):
+            scope = {key: row[key] for key in ("grade", "semester", "unit_code", "unit_name")}
+            self.scopes[row["source_topic_code"]] = scope
+            self.unit_counts[self.scope_key(scope)] += 1
+            self.exact[canonical(row["question_text"])].append(index)
+            self.by_code[row["source_topic_code"]].append(index)
+        self.data_version = hashlib.sha256(json.dumps(self.rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        self.lock = RLock()
+        self.search = sqlite3.connect(":memory:", check_same_thread=False)
+        try:
+            self.search.execute("CREATE VIRTUAL TABLE docs USING fts5(body, topic, shape, scope UNINDEXED, tokenize='trigram')")
+            self.search.executemany("INSERT INTO docs(rowid,body,topic,shape,scope) VALUES(?,?,?,?,?)", (
+                (index + 1, query_text(row["question_text"]), query_text(row["source_topic_name"]), template(row["question_text"]).lower(),
+                 f"{row['grade']}:{row['semester']}:{row['unit_code']}")
+                for index, row in enumerate(self.rows)
+            ))
+            self.search.execute("CREATE VIRTUAL TABLE vocabulary USING fts5vocab(docs,'row')")
+            self.search.commit()
+        except Exception:
+            self.search.close()
+            raise
+
+    @staticmethod
+    def scope_key(scope):
+        return scope["grade"], scope["semester"], scope["unit_code"]
+
+    @classmethod
+    def load(cls, path):
+        with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+            connection.row_factory = sqlite3.Row
+            # 정답·해설 열은 검색 입력이나 결과에 포함하지 않는다.
+            has_units = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='units'").fetchone()
+            unit_column = ",u.unit_name" if has_units else ""
+            unit_join = " JOIN units u USING(grade,semester,unit_code)" if has_units else ""
+            rows = [dict(row) for row in connection.execute(
+                "SELECT q.id,q.question_text,q.figure_text,q.source_topic_code,t.source_topic_name,"
+                "q.grade,q.semester,q.unit_code" + unit_column +
+                " FROM questions q JOIN topics t USING(source_topic_code)" + unit_join + " ORDER BY q.id"
+            )]
+            for row in rows:
+                if not has_units:
+                    row["unit_name"] = {"02": "정수와 유리수", "03": "문자와 식"}.get(row["unit_code"], "단원 " + row["unit_code"])
+        return cls(rows)
+
+    def _retrieve(self, text, focus, requested=None):
+        value = query_text(text)
+        shaped = template(text).lower()
+        terms = sorted({value[index:index+3] for index in range(len(value)-2)} |
+                       {shaped[index:index+3] for index in range(len(shaped)-2)})
+        terms = [term for term in terms if re.search(r"[가-힣A-Za-z0-9]", term)][:800]
+        if not terms:
+            return []
+        with self.lock:
+            frequencies = dict(self.search.execute(
+                "SELECT term,doc FROM vocabulary WHERE term IN (" + ",".join("?" for _ in terms) + ")", terms
+            ))
+            terms = sorted((term for term in terms if term in frequencies), key=lambda term: (frequencies[term], term))[:48]
+            if not terms:
+                return []
+            expression = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
+            scope_value = ":".join(map(str, requested)) if requested else None
+            indices = [row[0] - 1 for row in self.search.execute(
+                "SELECT rowid FROM docs WHERE docs MATCH ? AND (? IS NULL OR scope=?) "
+                "ORDER BY bm25(docs,1.0,0.7,0.4),rowid LIMIT 180", (expression, scope_value, scope_value)
+            )]
+        # 명시적인 요구가 있으면 해당 유형의 실제 참고 문항도 함께 비교한다.
+        if focus in self.by_code:
+            indices.extend(self.by_code[focus][:20])
+        return list(dict.fromkeys(indices))
+
+    def predict(self, text, *, has_visuals=False, excluded_templates=frozenset(), minimum_similarity=MIN_SIMILARITY):
+        result = {"classifier_version": VERSION, "data_version": self.data_version, "scope": dict(SEARCH_SCOPE),
+                  "bank_question_count": len(self.rows), "bank_type_count": len(self.catalog),
+                  "searched_bank_question_count": len(self.rows), "searched_bank_type_count": len(self.catalog),
+                  "status": "needs_review", "method": "retrieval", "selected_type": None,
+                  "matched_question_id": None, "candidates": [], "reasons": [], "auto_select_allowed": False}
+        if not text.strip() or re.search(r"\[UNREADABLE\]|\[판독\s*불가\]", text, re.I):
+            result["reasons"] = ["문제 내용과 판독하지 못한 부분을 먼저 확인해 주세요."]
+            return result
+        if len(text) > 16000:
+            result["reasons"] = ["문제 한 개의 본문과 수식을 넣어 주세요."]
+            return result
+        substance = re.sub(r"다음(?:을|의)?|중|옳지않은|옳은|것은|것을|모두|고르면|구하여라|구하시오|계산하여라|계산하시오|알맞은|보기|[\W_]", "", canonical(text))
+        if not substance or not re.search(r"[가-힣A-Za-z0-9]", substance):
+            result["reasons"] = ["계산할 식이나 문제의 조건이 필요합니다."]
+            return result
+        exact = [index for index in self.exact.get(canonical(text), []) if template(self.rows[index]["question_text"]) not in excluded_templates]
+        focus, reason = question_focus(text)
+        requested = requested_scope(text)
+        if not exact and requested is None and focus in self.scopes:
+            # 요구를 통해 단원을 찾았다면 보조 후보도 동일 범위에서 검색한다.
+            # 본문에 '유리수'가 없는 대소 비교 등에서도 다른 학년이 섞이지 않는다.
+            requested = self.scope_key(self.scopes[focus])
+        indices = exact or self._retrieve(text, focus, requested)
+        if requested:
+            indices = [index for index in indices if self.scope_key(self.rows[index]) == requested]
+        filtered = [index for index in indices if suspect_rational_label(self.rows[index])]
+        if not exact:
+            indices = [index for index in indices if index not in set(filtered)]
+        indices = [index for index in indices if template(self.rows[index]["question_text"]) not in excluded_templates]
+        if not indices:
+            result["reasons"] = ["문제은행에서 비교 가능한 문항을 찾지 못했습니다. 본문·수식 또는 문제은행 유형 자료를 확인해 주세요."]
+            if requested:
+                result["status"] = "unsupported"
+            return result
+        reranker = UnitTypeMatcher([self.rows[index] for index in indices], scope=SEARCH_SCOPE,
+                                  focus_selector=question_focus, extra_features=True)
+        ranked = reranker.predict(text, has_visuals=has_visuals, minimum_similarity=minimum_similarity)
+        result.update(ranked, classifier_version=VERSION, data_version=self.data_version,
+                      searched_bank_question_count=len(self.rows), searched_bank_type_count=len(self.catalog),
+                      retrieval_candidate_count=len(indices), auto_select_allowed=True)
+        for candidate in result["candidates"]:
+            candidate["scope"] = dict(self.scopes[candidate["source_topic_code"]])
+        if result["candidates"]:
+            result["scope"] = dict(result["candidates"][0]["scope"])
+            key = self.scope_key(result["scope"])
+            result["bank_question_count"] = self.unit_counts[key]
+            result["bank_type_count"] = sum(self.scope_key(scope) == key for scope in self.scopes.values())
+            if not exact and result["candidates"][0]["score"] < MIN_SIMILARITY and focus != result["candidates"][0]["source_topic_code"]:
+                result["auto_select_allowed"] = False
+                result["reasons"] = ["참고 후보는 있지만 유사도가 낮아 유형 자동 선택을 보류했습니다."]
+            if exact and len({self.scope_key(self.rows[index]) for index in exact}) > 1:
+                result.update(status="candidates", selected_type=None, matched_question_id=None, auto_select_allowed=False)
+                result["reasons"] = ["같은 본문이 여러 학년·단원에 있습니다. 조건이나 그림 확인이 필요합니다."]
+            elif exact and len({self.rows[index]["source_topic_code"] for index in exact}) > 1:
+                result.update(status="candidates", selected_type=None, matched_question_id=None, auto_select_allowed=False)
+                result["reasons"] = ["같은 본문에 서로 다른 문제은행 유형이 등록되어 있어 유형 확인이 필요합니다."]
+            elif not exact and not focus and len(result["candidates"]) > 1 and result["candidates"][0]["score"] - result["candidates"][1]["score"] < 0.03:
+                result["auto_select_allowed"] = False
+                result["reasons"] = ["서로 다른 유형의 유사도가 비슷해 자동 선택을 보류했습니다."]
+        body = canonical(stem(text))
+        gaps = []
+        if "역수" in body and not any("역수" in name for name in self.catalog.values()):
+            gaps.append("문제은행에 역수를 명시한 유형명이 없어 유형 확인이 필요합니다.")
+        if result["candidates"] and not focus and result["scope"] == {"grade": 1, "semester": 1, "unit_code": "02", "unit_name": "정수와 유리수"}:
+            name = result["candidates"][0]["source_topic_name"]
+            multiplying = bool(arithmetic_profile(text)["ops"] & {"*", "/"} or re.search(r"곱이|곱을|나눈", body))
+            if multiplying and not re.search(r"곱|나눗셈|혼합|분배|계산순서|계산기호", canonical(name)):
+                gaps.append("곱셈·나눗셈 조건과 추천 유형이 맞지 않아 자동 선택을 보류했습니다.")
+            elif multiplying and result["candidates"][0]["source_topic_code"] == "7102029":
+                gaps.append("곱셈·나눗셈 문제를 덧셈·뺄셈 유형으로 확정할 수 없습니다. 문제은행 유형 보강이 필요합니다.")
+        if gaps or (exact and filtered):
+            result.update(status="candidates" if result["candidates"] else "needs_review", selected_type=None, matched_question_id=None, auto_select_allowed=False)
+            result["reasons"] = gaps or ["본문은 일치하지만 문제은행의 유형명과 연산이 다를 수 있어 유형 라벨 확인이 필요합니다."]
+        result["reference_quality"] = {"suspect_labels_filtered": 0 if exact else len(filtered),
+                                       "invalid_scope_metadata_excluded": self.invalid_metadata_count,
+                                       "source_labels_semantically_verified": False}
+        return result

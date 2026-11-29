@@ -37,7 +37,7 @@ from app.db.type_matches import ensure_type_match_schema, load_type_match, save_
 from app.tutor.unit_type_matcher import (
     AUTOMATIC_POLICY_VERSION,
     DEFAULT_BANK,
-    SCOPE,
+    SEARCH_SCOPE as SCOPE,
     VERSION as TYPE_MATCH_VERSION,
     classify_for_tutoring,
     get_unit_matcher,
