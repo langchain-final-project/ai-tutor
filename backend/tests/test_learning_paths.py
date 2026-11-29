@@ -321,7 +321,8 @@ def test_number_problems_support_verified_retry_and_delayed_review(learner, code
         assert read(restored, path) == path
 
 
-def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner):
+@pytest.mark.parametrize("ask_for_help", [False, True])
+def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner, ask_for_help):
     database, _, client, _, clock = learner
     source = new_tutor(client, '연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.')
     assert source['target_selection']['word_type_code'] == '7103064'
@@ -346,17 +347,28 @@ def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner
     independent_id = path['active_session_id']
     intermediate, _ = turn(client, independent_id, lines=('(n-2)+n+(n+2)=84', 'n=28'))
     assert intermediate['state']['independent_verified'] is False and intermediate['state']['assisted'] is False
+    if ask_for_help:
+        helped, payload = turn(client, independent_id, intent='more_help')
+        response = helped['events'][-1]['response']
+        assert response['verification']['reason_code'] == 'word_answer_required'
+        assert helped['state']['hint_count'] == 1 and helped['state']['assisted'] is True
+        replay = client.post(f'/tutor-sessions/{independent_id}/turns', json=payload)
+        assert replay.status_code == 200 and replay.json()['state']['hint_count'] == 1
     completed, _ = turn(client, independent_id, lines=('(n-2)+n+(n+2)=84', 'n=28', '26,28,30'))
-    assert completed['state']['independent_verified'] is True
+    assert completed['state']['solved'] is True
+    assert completed['state']['independent_verified'] == (not ask_for_help)
     path = read(client, path)
-    assert path['status'] == 'review_scheduled'
-
-    clock['now'] += timedelta(days=1)
-    path = next_activity(client, read(client, path))
-    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
-    turn(client, path['active_session_id'], lines=('(x-2)+(x-1)+x=30', 'x=11'))
-    path = read(client, path)
-    assert path['history'][-1]['outcome']['code'] == 'review_pass'
+    if ask_for_help:
+        assert path['phase'] == 'remediation' and path['review_due_at'] is None
+        assert path['history'][-1]['outcome']['code'] == 'assisted_complete'
+    else:
+        assert path['status'] == 'review_scheduled'
+        clock['now'] += timedelta(days=1)
+        path = next_activity(client, read(client, path))
+        assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
+        turn(client, path['active_session_id'], lines=('(x-2)+(x-1)+x=30', 'x=11'))
+        path = read(client, path)
+        assert path['history'][-1]['outcome']['code'] == 'review_pass'
     with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
         login(restored, register=False)
         assert read(restored, path) == path
