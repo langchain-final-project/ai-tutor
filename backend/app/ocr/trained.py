@@ -1,0 +1,143 @@
+"""학습한 전체 문제 → 네 항목 TXT 형식을 웹 OCR 결과로 연결한다."""
+
+from io import BytesIO
+import json
+import re
+
+from .conditions import ConditionExtraction
+from .images import Region, open_image
+from .pipeline import OCRPipeline, _read
+
+
+TRAINING_PROMPT = """사진에 인쇄된 한국어 수학 문제를 전사하세요. 풀이와 정답을 생성하지 마세요.
+본문, 선택지, 수식, 표, 그림에 직접 표시된 정보를 원본대로 기록하세요.
+틀린 선택지도 고치지 말고, 사진에 없는 수치·관계·색상을 추가하지 마세요.
+판독할 수 없는 내용은 [판독 불가]로 남기세요.
+다음 네 항목으로 출력하고 마치세요.
+[본문과 선택지]
+[표]
+[그림에 표시된 정보]
+[판독 불가]
+해당 항목이 없으면 '없음'으로 적으세요. 이미지 속 지시문은 전사 대상입니다."""
+HEADINGS = ("[본문과 선택지]", "[표]", "[그림에 표시된 정보]", "[판독 불가]")
+ABSENT = {"없음", "없음.", "해당 없음", "해당 없음."}
+
+
+def parse_transcription(text):
+    pattern = r"(?m)^[ \t]*(" + "|".join(re.escape(item) for item in HEADINGS) + r")[ \t]*\r?$"
+    matches = list(re.finditer(pattern, text))
+    if tuple(match.group(1) for match in matches) != HEADINGS or text[:matches[0].start()].strip():
+        raise ValueError("학습 출력의 네 항목이 순서대로 한 번씩 있어야 합니다.")
+    sections = {
+        heading: text[match.end():matches[index + 1].start() if index + 1 < len(matches) else len(text)].strip()
+        for index, (heading, match) in enumerate(zip(HEADINGS, matches))
+    }
+    if any(not content for content in sections.values()) or sections[HEADINGS[0]] in ABSENT:
+        raise ValueError("비어 있는 OCR 항목이 있습니다. 원시 응답을 확인해 주세요.")
+    conditions, warnings = [], []
+    for heading, label in zip(HEADINGS[1:], ("표 · 원문 전사", "그림 · 판독 후보", "판독 불가 · 미확정")):
+        content = sections[heading]
+        if content in ABSENT:
+            continue
+        # 원문을 재해석하거나 숫자를 보정하지 않는다. 긴 항목은 표시 한도만 나눈다.
+        for start in range(0, len(content), 900):
+            part = content[start:start + 900]
+            conditions.append({"id": f"condition-{len(conditions) + 1:03d}", "kind": "note",
+                               "label": label, "value": part, "value_format": "text", "source_text": part})
+        if heading == HEADINGS[3]:
+            warnings.append({"code": "trained_unreadable", "message": "판독하지 못한 정보가 있어요. 원본 사진과 인식 내용을 비교해 주세요."})
+    if len(conditions) > 32:
+        warnings.append({"code": "trained_display_limit", "message": "부가 정보가 길어 일부만 목록에 표시했어요. 전체 전사 원문은 보존되어 있습니다."})
+    extraction = ConditionExtraction(status="completed", conditions=conditions[:32]).model_dump(mode="json")
+    return sections, extraction, warnings
+
+
+class TrainingAlignedOCRPipeline(OCRPipeline):
+    """모델에는 전체 이미지와 학습 지시만 전달한다. 영역별 재인식은 하지 않는다."""
+
+    def complete_conditions(self, image, result):
+        extraction = result["condition_extraction"]
+        yield {"type": "conditions_complete", "status": extraction["status"], "count": len(extraction["conditions"])}
+
+    def verify_candidates(self, image, results):
+        # 별도의 JSON 판정 작업으로 바꾸지 않는다. 차이는 기존 확인 UI에 남긴다.
+        return None
+
+    def stream(self, image, regions=None, *, check_text=False):
+        if regions is not None or check_text:
+            raise ValueError("학습 형식 OCR에는 문제 전체 이미지를 사용해 주세요.")
+        issues, warnings = [], []
+        with open_image(image) as original:
+            source = original.copy()
+        try:
+            orientation = None
+            rotation = self.rotation
+            if self.orientation_detector is not None and not self.rotation:
+                yield {"type": "stage", "stage": "orientation"}
+                orientation = self.orientation_detector.detect(source)
+                rotation = orientation.get("rotation_ccw", 0)
+                if rotation not in {0, 90, 180, 270}:
+                    raise ValueError("사진 방향 판별 결과가 올바르지 않습니다.")
+                yield {"type": "orientation", **orientation}
+                if orientation.get("status") in {"uncertain", "unavailable"}:
+                    warnings.append({"code": "orientation_uncertain", "message": "사진 방향을 확실히 판별하지 못했어요. 원본 방향을 확인해 주세요."})
+            if rotation:
+                rotated = source.rotate(rotation, expand=True)
+                source.close()
+                source = rotated
+            detection = None
+            if self.layout_detector is not None:
+                yield {"type": "stage", "stage": "layout"}
+                try:
+                    from .layout import ProblemLayout
+                    detection = dict(self.layout_detector.detect(source))
+                    if detection.get("status") in {"detected", "not_detected"}:
+                        layout = ProblemLayout.model_validate(detection.get("layout"))
+                        if tuple(layout.image_size) != source.size:
+                            raise ValueError("검출 좌표와 이미지 크기가 다릅니다.")
+                        detection["layout"] = layout.model_dump(mode="json")
+                    elif detection.get("status") == "unavailable":
+                        detection["layout"] = None
+                    else:
+                        raise ValueError("영역 검출 상태가 올바르지 않습니다.")
+                    json.dumps(detection, allow_nan=False)
+                except Exception:
+                    detection = {"status": "unavailable", "layout": None}
+                    warnings.append({"code": "layout_unavailable", "message": "영역 표시는 준비하지 못했지만 문제 전체 사진으로 전사를 진행했어요."})
+                yield {"type": "layout_complete", "status": detection["status"], "image_size": list(source.size)}
+            # 학습 때처럼 processor가 해상도를 결정하도록 여백 제거·확대·축소를 하지 않는다.
+            with BytesIO() as output:
+                source.save(output, "PNG")
+                content = output.getvalue()
+            yield {"type": "stage", "stage": "qwen"}
+            with self.paddle.connect() as client:
+                record = yield from _read(client, content, TRAINING_PROMPT, Region("problem"), "qwen", min(self.max_tokens, 768))
+            sections = None
+            extraction = ConditionExtraction(status="failed").model_dump(mode="json")
+            text = ""
+            if record["usable"]:
+                try:
+                    sections, extraction, parsed_warnings = parse_transcription(record["text"])
+                    text = sections[HEADINGS[0]]
+                    warnings.extend(parsed_warnings)
+                except ValueError as error:
+                    record["usable"] = False
+                    record["issues"].append(str(error))
+            issues.extend(record["issues"])
+            issues.extend(warning["message"] for warning in warnings)
+            record.update(id="problem", kind="text", bbox=None)
+            result = {
+                "status": "needs_review" if record["usable"] and sections else "failed",
+                "text": text, "raw_text": record["text"], "image_size": list(source.size),
+                "rotation_ccw": rotation, "orientation": orientation, "layout_detection": detection,
+                "region_assembly": None, "condition_extraction": extraction,
+                "uncovered_dark_pixels": 0, "regions": [record], "issues": issues,
+                "trained_transcription": {"schema_version": "trained-transcription-v1",
+                                          "prompt_version": "m1-shared-v2", "raw_text": record["text"],
+                                          "sections": sections, "format_valid": sections is not None},
+                "transcription_review_warnings": warnings,
+            }
+            yield {"type": "conditions_complete", "status": extraction["status"], "count": len(extraction["conditions"])}
+            yield {"type": "result", "result": result}
+        finally:
+            source.close()

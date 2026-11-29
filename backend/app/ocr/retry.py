@@ -54,6 +54,7 @@ def assess_result(result: dict) -> dict:
     ):
         reasons = []
     warnings = []
+    warnings.extend(result.get("transcription_review_warnings", []))
     if unreadable:
         warnings.append({"code": "unreadable", "message": "판독하지 못한 부분을 원본과 비교해 수정해 주세요."})
     if syntax:
@@ -61,6 +62,9 @@ def assess_result(result: dict) -> dict:
     if missing:
         warnings.append({"code": "choice_gaps", "message": "선택지 번호 사이에 빠진 항목이 있는지 확인해 주세요."})
     assembly = result.get("region_assembly") or {}
+    for warning in result.get("figure_review_warnings", []):
+        if warning not in warnings:
+            warnings.append(warning)
     for warning in assembly.get("warnings", []):
         if warning not in warnings:
             warnings.append(warning)

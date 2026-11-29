@@ -13,6 +13,7 @@ from .images import Region, open_image, prepare, region_box, uncovered_content
 from .llama import Backend, OCRError
 from .tables import parse_table
 from .assembly import recognize_layout
+from .figures import extract_figures
 
 logger = logging.getLogger(__name__)
 
@@ -154,11 +155,59 @@ class OCRPipeline:
         with open_image(image) as original:
             source = original.rotate(result.get("rotation_ccw", 0), expand=True)
             try:
-                result["condition_extraction"] = yield from self.read_conditions(source)
+                result["condition_extraction"] = yield from self.read_visual_conditions(source, result)
             finally:
                 source.close()
         if result["condition_extraction"]["status"] == "failed":
             result["issues"].append("그림 조건을 읽지 못했습니다. 원본 사진과 본문을 확인해 주세요.")
+
+    def read_visual_conditions(self, source, result):
+        """본문 조건과 도형 관찰을 합치되 본문 결합 실패로 도형 정보를 버리지 않는다."""
+        from .conditions import ConditionExtraction
+
+        extraction = yield from self.read_conditions(source)
+        backend = getattr(self.condition_extractor, "backend", None)
+        if backend is None:
+            return extraction
+        yield {"type": "stage", "stage": "figure_conditions"}
+        try:
+            report, additions, warnings = extract_figures(
+                source, result.get("layout_detection"), backend, result.get("text", ""),
+            )
+            result["figure_extraction"] = report
+            items = [{**item, "id": f"condition-{index:03d}"}
+                     for index, item in enumerate(extraction["conditions"], start=1)]
+            seen = {(item["value_format"], item["value"].strip()) for item in items}
+            for item in additions:
+                key = (item["value_format"], item["value"].strip())
+                if key not in seen:
+                    items.append({**item, "id": f"condition-{len(items) + 1:03d}"})
+                    seen.add(key)
+            if len(items) > 32:
+                warnings.append({"code": "figure_condition_limit", "message": "읽은 조건이 많아 일부만 목록에 표시했어요. 원본의 나머지 그림 정보도 확인해 주세요."})
+            status = "completed" if additions else extraction["status"]
+            if not items and report["status"] == "failed":
+                status = "failed"
+            extraction = ConditionExtraction.model_validate({"status": status, "conditions": items[:32]}).model_dump(mode="json")
+            if report["status"] != "not_run" and not additions:
+                warnings.append({"code": "figure_conditions_missing", "message": "도형은 검출됐지만 추가 조건을 확정하지 못했어요. 조건이 없다는 뜻은 아닙니다."})
+            if warnings:
+                result.setdefault("issues", []).extend(warning["message"] for warning in warnings)
+                result.setdefault("figure_review_warnings", []).extend(warnings)
+                summary = result.get("retry_summary")
+                if isinstance(summary, dict):
+                    summary.setdefault("review_warnings", []).extend(warnings)
+            yield {"type": "conditions_complete", "status": extraction["status"], "count": len(extraction["conditions"])}
+        except Exception:
+            logger.exception("도형 영역 조건을 처리하지 못했습니다.")
+            warning = {"code": "figure_read_failed", "message": "도형의 추가 정보를 처리하지 못했어요. 본문만으로 조건이 충분하다고 간주하지 마세요."}
+            result.setdefault("issues", []).append(warning["message"])
+            result.setdefault("figure_review_warnings", []).append(warning)
+            if not extraction["conditions"]:
+                extraction = ConditionExtraction(status="failed").model_dump(mode="json")
+            if isinstance(result.get("retry_summary"), dict):
+                result["retry_summary"].setdefault("review_warnings", []).append(warning)
+        return extraction
 
     def recognize(self, image: bytes, regions: list[Region] | None = None, *, check_text: bool = False) -> dict:
         """최종 결과만 반환한다. 증분 출력은 stream()을 사용한다."""
@@ -382,12 +431,13 @@ class OCRPipeline:
 
         # 웹에서는 선택한 범위를 먼저 자른 뒤 이 파이프라인을 호출합니다.
         # 명시적인 영역 목록을 사용하는 CLI에서는 범위 밖을 읽지 않습니다.
+        visual_result = {"text": text, "layout_detection": layout_detection, "issues": issues}
         if (
             self.condition_extractor is not None
             and regions is None
             and text.strip()
         ):
-            condition_extraction = yield from self.read_conditions(source)
+            condition_extraction = yield from self.read_visual_conditions(source, visual_result)
 
             if condition_extraction["status"] == "failed":
                 issues.append(
@@ -404,5 +454,7 @@ class OCRPipeline:
                "layout_detection": layout_detection,
                "region_assembly": region_assembly,
                "condition_extraction": condition_extraction,
+               "figure_extraction": visual_result.get("figure_extraction"),
+               "figure_review_warnings": visual_result.get("figure_review_warnings", []),
                "uncovered_dark_pixels": outside,
                "issues": issues, "regions": list(results.values())}}
