@@ -1,0 +1,42 @@
+diddo-ocr: Qwen 본문·수식 + 원본 그림 이미지 실험
+
+이 실험은 루트 diddo-ocr 브랜치의 별도 명령이다. beta 웹/API는 변경하지 않는다.
+PP-DocLayout_plus-L로 영역을 검출하고, 본문·수식은 실행 중인 Qwen 서버로 읽는다.
+그림·수직선·그래프·표는 원본 좌표의 PNG로 보존한다. OmniEdu를 호출하지 않는다.
+FormulaNet은 --formula-check를 지정한 경우 보조 판독을 저장한다. Qwen 전사를 대체하지 않는다.
+EXIF 방향만 반영한다. 사진의 수평 방향은 사용자가 확인해야 한다.
+
+실행 위치: 프로젝트 루트 PowerShell. 현재 Qwen 모델 서버 8091을 유지한다.
+CPU 모델은 api312에서 실행하며, 별도의 GPU 모델을 중복 로딩하지 않는다.
+
+1. 입력·모델 파일 경로만 확인 (모델/OCR/유형분류/학습/풀이 호출 없음)
+  .\.venv\api312\Scripts\python.exe -B -X utf8 backend/experiments/run_middle1_text_images.py --check-only
+
+2. 우선 4장의 영역 분리만 실행
+  .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/experiments/run_middle1_text_images.py --limit 4 --layout-only
+  결과: .venv/ocr-results/diddo_text_images/problems/<문제 이름>/images/layout_preview.png
+
+3. 같은 4장의 Qwen 전사·패키지·중1 유형 후보 저장
+  .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/experiments/run_middle1_text_images.py --limit 4
+  보기: .venv/ocr-results/diddo_text_images/index.html
+  단원 선택: --topic 기본도형과작도 --limit 4
+  전체 실행: --all (4장 검토 후 사용)
+  다른 설정/코드로 비교: --output-dir .venv/ocr-results/diddo_text_images_trial2
+
+문제별 파일
+  problem.txt: Qwen 본문·선택지·수식. 사용자가 수정할 수 있고 재실행 시 덮어쓰지 않는다.
+  problem.json: 같은 문제 ID의 텍스트·이미지·해시·좌표 연결. 그림 설명을 조건으로 추가하지 않는다.
+  images/source.png: EXIF를 반영한 전체 원본. 검출 누락 시에도 시각 자료가 보존된다.
+  images/regions/: 검출 영역의 PNG. 여백을 포함한 자르기 좌표도 기록한다.
+  type_preview.json: 중1 전체 문제은행의 본문 기준 후보. 그림 조건은 사용하지 않는다.
+  review.html: 원본·본문·잘라낸 그림·표·유형 후보 비교.
+  readings/source_qwen_text.json: 원시 응답과 종료 상태. 중단된 전사는 패키지로 확정하지 않는다.
+
+4. 풀이 모델용 JSON 내보내기 (전송/풀이 실행 없음)
+  .\.venv\api312\Scripts\python.exe -B -X utf8 backend/experiments/run_middle1_text_images.py --export ".venv/ocr-results/diddo_text_images/problems/정수와유리수_10"
+  solver_messages.json에 본문과 전체 원본·그림·표의 base64 이미지 입력을 저장한다.
+  이미지 한도(기본 8개)를 넘으면 중단한다. 자동으로 그림을 생략하지 않는다.
+  현재 텍스트 전용 튜터에는 직접 연결되지 않는다. 이미지 입력이 가능한 풀이 모델/연결기가 필요하다.
+
+검수 TXT, 기존 OCR 결과, 학생 DB, 학습 어댑터는 변경하지 않는다.
+이 결과는 새 OCR 후보이며 학습 정답이나 분류 정확도 평가가 아니다.

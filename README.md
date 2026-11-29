@@ -23,6 +23,10 @@
 
 ## 로컬 개발 환경
 
+`diddo-ocr`의 본문·수식 + 원본 그림 이미지 실험은
+[TEXT_IMAGE_OCR.txt](backend/experiments/TEXT_IMAGE_OCR.txt)에 실행 순서가 있습니다.
+현재 beta 웹과 분리된 명령이며, 문제 패키지·유형 후보·이미지 입력 JSON을 저장합니다.
+
 팀 내부 실험 및 검증 진행할 때 공통된 환경에서 진행하기 위해 Docker Compose 로 진행 
 저장소 루트에서 다음 명령을 실행하면 API와 SQLite를 사용 가능 (로컬 개발 환경에서 검증 후 PostgreSQL로 전환 가능 compose.postgres.yaml)
 
