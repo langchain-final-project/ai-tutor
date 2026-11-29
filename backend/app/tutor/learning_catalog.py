@@ -14,17 +14,30 @@ import sqlite3
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
-from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, analyze_target, arithmetic_operation, normalize_expression
+from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
+from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, normalize_expression
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v7'
+POLICY_VERSION = 'didgo-learning-cycle-v8'
 EXPRESSION_TYPES = {'7103028', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
+
+
+def type_options(bank_database, *, unit_code=None, topic_code=None):
+    """팀 문제은행 뷰에서 두 단원에 속하는 분류 정보만 조회한다."""
+    with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
+        connection.row_factory = sqlite3.Row
+        return [dict(row) for row in connection.execute('''
+            SELECT grade, semester, unit_code, unit_name, source_topic_code, source_topic_name
+            FROM problem_topic_catalog
+            WHERE grade=1 AND semester=1 AND unit_code IN ('02','03')
+              AND (? IS NULL OR unit_code=?) AND (? IS NULL OR source_topic_code=?)
+            ORDER BY unit_code, source_topic_code''', (unit_code, unit_code, topic_code, topic_code))]
 
 
 @dataclass(frozen=True)
@@ -48,12 +61,14 @@ TYPES = {
     RATIONAL_TYPES['-']: LearningType(_NUMBER_UNIT, '분수, 소수의 뺄셈', '빼는 수의 부호를 바꿔 덧셈으로 고쳐요. 분수끼리는 통분하고, 소수끼리는 소수점의 자리를 맞춰요.'),
     RATIONAL_TYPES['signed']: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈의 혼합 계산 - 부호가 있는 경우', '빼는 수의 부호를 바꿔 모두 덧셈으로 쓴 뒤, 부호나 분모가 같은 항을 모아 계산해요.'),
     RATIONAL_TYPES['unsigned']: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈의 혼합 계산 - 부호가 없는 경우', '생략된 양수의 부호를 떠올려 보세요. 겹친 부호를 정리하고, 부호나 분모가 같은 항끼리 모아요.'),
+    BLANK_TYPE: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈 사이의 관계(□ 안의 수 구하기)', '빈칸을 문자로 두고, 양변에 같은 연산을 해서 문자를 혼자 남겨요. 마지막으로 구한 수를 원래 빈칸에 넣어 보세요.'),
+    CORRECTION_TYPE: LearningType(_NUMBER_UNIT, '바르게 계산한 답 구하기 - 덧셈과 뺄셈', '잘못 계산한 식으로 처음 수를 구해요. 처음 수를 다시 출발점으로 삼아 문제에서 원래 요구한 연산을 적용해요.'),
 }
 
 
 def _item(row, target, subquestion=None):
     expression = row['source_topic_code'] in EXPRESSION_TYPES
-    word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES
+    word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES | NUMBER_PROBLEM_TYPES
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
     kind = 'word' if word_problem else 'expression' if expression else 'equation'
     if row['source_topic_code'] in ARITHMETIC_CODES:
@@ -106,6 +121,14 @@ def _curated_arithmetic(row, entry):
 def _curated_target(row, entry):
     if entry['type_code'] in ARITHMETIC_CODES:
         return _curated_arithmetic(row, entry)
+    if entry['type_code'] in NUMBER_PROBLEM_TYPES:
+        problem = analyze_number_problem(row['question_text'])
+        if (row['question_type'] == '단답형' and row['subquestion_number'] is None
+                and problem and problem.type_code == entry['type_code']
+                and str(problem.answer) == entry['expected_answer']
+                and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() == entry['source_answer_sha256']):
+            return row['question_text']
+        return None
     if entry['type_code'] == CONSECUTIVE_TYPE:
         problem = analyze_word_problem(row['question_text'])
         if (row['question_type'] == '단답형' and row['subquestion_number'] is None
@@ -160,7 +183,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     items.append(_item(row, target, entry.get('subquestion')))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
-            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - ARITHMETIC_CODES
+            equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
             rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
@@ -213,6 +236,9 @@ def problem_key(text):
         # 소수·분수 표기와 항의 순서만 바뀐 식은 같은 연습 문항으로 본다.
         addends = (operands[0], *(value if op == '+' else -value for op, value in zip(operators, operands[1:])))
         return 'arithmetic', tuple(sorted(addends))
+    if problem := analyze_number_problem(text):
+        sides = _sides(problem.equation, 'x')
+        return problem.type_code, min(sides, sides[::-1]), problem.adjustment
     word_problem = analyze_word_problem(text)
     if isinstance(word_problem, ConsecutiveSum):
         # 묻는 수의 순서만 다른 문제도 같은 조건을 푼 기록으로 센다.

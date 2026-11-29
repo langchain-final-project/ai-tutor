@@ -3,6 +3,7 @@
 import re
 from fractions import Fraction
 
+from .number_problem import BLANK_TYPE, is_blank_prompt, read_number_problem
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression,
 )
@@ -75,7 +76,7 @@ def _notation(text, *, expression=False):
         before, after = value[:match.start()].rstrip(), value[match.end():].lstrip()
         grouped = '(' + numerator + '/' + denominator + ')'
         # LaTeX의 분수 계수만 명시 곱셈으로 옮긴다. 평문 4/3x는 그대로 보류한다.
-        if after and (after[0].isalpha() or after[0] == '('):
+        if after and (re.match(r'[A-Za-z]', after[0]) or after[0] == '('):
             return grouped if before.endswith('/') else grouped + '*'
         if not before or before[-1] in '+-=(':
             return numerator + '/' + denominator
@@ -172,7 +173,27 @@ def _arithmetic_target(text):
             'message': '확인한 계산식의 풀이와 답을 검증할 수 있어요.'}
 
 
+def analyze_number_problem(text):
+    if not re.search(r'□|\\square|(?:일\s*때)|잘못하여', text):
+        return None
+    try:
+        value = _notation(text, expression=True)
+    except ValueError:
+        return None
+    return read_number_problem(value) if value and not re.search(r'\d\s+\d', value) else None
+
+
+def _number_target(problem):
+    blank = problem.type_code == BLANK_TYPE
+    return {'status': 'blank_equation' if blank else 'corrected_calculation', 'normalized_text': None,
+            'number_type_code': problem.type_code, 'choices': [],
+            'message': ('빈칸을 문자 하나로 놓고 풀이를 적어 보세요.' if blank else
+                        '잘못 계산한 식에서 처음 수를 구하고 바른 계산을 해 보세요.')}
+
+
 def _single(text):
+    if problem := analyze_number_problem(text):
+        return _number_target(problem)
     normalized = _normalize(text)
     if normalized is None:
         normalized = normalize_expression(text)
@@ -193,6 +214,8 @@ def analyze_target(text):
         return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
                 'word_type_code': word_problem.type_code,
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
+    if problem := analyze_number_problem(original):
+        return _number_target(problem)
     if arithmetic := _arithmetic_target(original):
         return arithmetic
     markers = list(_MARKER.finditer(original))
@@ -203,7 +226,8 @@ def analyze_target(text):
         prefix = original[:markers[0].start()]
         equation_header = _HEADER.fullmatch(prefix) is not None
         expression_header = _EXPRESSION_HEADER.fullmatch(prefix) is not None
-        clear_header = equation_header or expression_header
+        right_to_choose_blank = is_blank_prompt(prefix)
+        clear_header = equation_header or expression_header or right_to_choose_blank
         separate = not prefix.strip() or clear_header
         sequential = numbers == list(range(numbers[0], numbers[0] + len(numbers)))
         if separate and sequential and not _JOINT_OR_CHOICE.search(original):
@@ -216,7 +240,8 @@ def analyze_target(text):
                 # 명확한 풀이 지시가 있으면 표기 미지원도 먼저 소문항을 고르게 한다.
                 # 이때 모호한 4/3x 등에 괄호를 넣어 정답 검증 대상으로 바꾸지 않는다.
                 if (not part or len(part) > MAX_CHOICE_TEXT
-                        or (normalized is None and not (equation_header and part.count('=') + part.count('＝') == 1))):
+                        or (normalized is None and not parsed.get('number_type_code')
+                            and not (equation_header and part.count('=') + part.count('＝') == 1))):
                     valid = False
                     break
                 number = marker.group(1)

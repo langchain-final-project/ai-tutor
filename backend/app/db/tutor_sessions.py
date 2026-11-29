@@ -77,9 +77,13 @@ def target_options(connection, *, owner_id, submission_id):
     saved_sessions = []
     if latest['confirmed_at'] and source['input_kind'] == 'photo':
         # 확인한 같은 사진 입력 버전에서 시작한 풀이만 이어갈 수 있게 표시한다.
-        saved_sessions = _rows(connection, '''SELECT id,target_text FROM tutor_sessions
+        saved_sessions = _rows(connection, '''SELECT id,target_text,json_extract(problem_json,'$.target_choice_id') AS target_choice_id
+            FROM tutor_sessions
             WHERE submission_id=? AND input_version_id=? AND subject='mathematics'
             ORDER BY updated_at DESC,id DESC''', (submission_id, latest['id']))
+        for session in saved_sessions:
+            if session['target_choice_id'] is None:
+                session.pop('target_choice_id')
     return {'submission_id': submission_id, 'input_version_number': latest['version_number'],
             'input_confirmed': bool(latest['confirmed_at']),
             'saved_sessions': saved_sessions,
@@ -145,7 +149,7 @@ def snapshot(connection, *, session_id, owner_id):
 
 
 def create(connection, *, owner_id, submission_id, expected_input_version_number, target_text,
-           subject='mathematics', learning_context=None):
+           subject='mathematics', learning_context=None, manual_type=None, target_choice_id=None):
     from app.tutor.session_service import initial_state
 
     source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
@@ -157,7 +161,12 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     target_text = target_text.strip()
     if not target_text:
         raise ValueError('이번에 풀 문제 또는 소문항을 확인해 주세요.')
-    if _target_info(latest['content_text'], subject)['status'] == 'word_problem':
+    source_target = _target_info(latest['content_text'], subject)
+    if target_choice_id:
+        choice = next((item for item in source_target['choices'] if item['id'] == target_choice_id), None)
+        if choice is None or choice['target_text'] != target_text:
+            raise ValueError('확인한 원문에서 이번에 풀 소문항을 다시 선택해 주세요.')
+    if source_target['status'] in {'word_problem', 'blank_equation', 'corrected_calculation'}:
         # 문장제의 첫 식은 풀이에서 확인한다. 시작할 때 입력한 식으로 원문을 대체하지 않는다.
         target_text = latest['content_text'].strip()
     target_input_text = target_text
@@ -165,7 +174,11 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     if target_selection['status'] == 'selection_required':
         raise ValueError(target_selection['message'])
     target_text = target_selection['normalized_text'] or target_text
-    digest = hashlib.sha256(target_text.encode()).hexdigest()
+    digest_text = target_text
+    # 식이 똑같은 소문항만 번호를 함께 써서 기존 풀이와 충돌하지 않게 저장한다.
+    if target_choice_id and sum(item['target_text'] == target_text for item in source_target['choices']) > 1:
+        digest_text = target_choice_id + '\n' + target_text
+    digest = hashlib.sha256(digest_text.encode()).hexdigest()
     previous = _row(connection, '''SELECT id FROM tutor_sessions
         WHERE input_version_id=? AND subject=? AND target_sha256=?''', (latest['id'], subject, digest))
     if previous:
@@ -178,7 +191,10 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'target_confirmed': True, 'type_match': _type_reference(source.get('type_match')),
         'condition_extraction': source.get('condition_extraction'),
     }
-    code = target_selection.get('word_type_code') or target_selection.get('arithmetic_type_code')
+    if target_choice_id:
+        problem['target_choice_id'] = target_choice_id
+    code = (target_selection.get('word_type_code') or target_selection.get('arithmetic_type_code')
+            or target_selection.get('number_type_code'))
     if code:
         kind = TYPES[code]
         problem['type_match'] = {
@@ -197,6 +213,13 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                 'selected_type': {'source_topic_code': code, 'source_topic_name': TYPES[code].name},
                 'reasons': ['확인한 일차식의 구조를 문제은행 유형에 연결했어요.'],
             }
+    if manual_type is not None:
+        problem['type_match'] = {
+            'status': 'classified', 'method': 'manual', 'is_provisional': True,
+            'scope': {key: manual_type[key] for key in ('grade', 'semester', 'unit_code', 'unit_name')},
+            'selected_type': {key: manual_type[key] for key in ('source_topic_code', 'source_topic_name')},
+            'reasons': ['이번 풀이에서 학생이 선택한 참고 유형이에요.'],
+        }
     if learning_context is not None:
         # 학습 시도 종류는 학습 경로가 서버에서 정한다. 학생 요청으로 독립 평가를 위조하지 않는다.
         if learning_context.get('mode') not in {'practice', 'independent', 'review'}:

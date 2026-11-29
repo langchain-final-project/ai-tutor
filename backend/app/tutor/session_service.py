@@ -10,7 +10,8 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from . import guided_feedback, step_verifier
-from .problem_target import ARITHMETIC_STATUSES, analyze_target, arithmetic_operation
+from .number_problem import CORRECTION_TYPE, verify_number_problem
+from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
     ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
@@ -18,7 +19,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v12"
+POLICY_VERSION = "didgo-tutor-policy-v13"
 
 
 def initial_state():
@@ -191,6 +192,7 @@ def _evidence(turn):
     }
     expression = target_analysis["status"] == "linear_expression"
     numeric = target_analysis["status"] in ARITHMETIC_STATUSES
+    number_problem = analyze_number_problem(raw_target) if target_analysis.get("number_type_code") else None
     word_problem = analyze_word_problem(raw_target) if target_analysis["status"] == "word_problem" else None
     consecutive = isinstance(word_problem, ConsecutiveSum)
     # 확인한 원문은 보존하고 평문 풀이만 관찰 줄로 옮긴다.
@@ -199,10 +201,17 @@ def _evidence(turn):
     )
     if consecutive and integer_answer(student_text) is not None:
         inline_work = True
+    if number_problem and re.fullmatch(r"(?:답\s*[:：]\s*)?[\dA-Za-z.\s+*/()=\-−‒×÷（）＝□\[\]{}]+", student_text):
+        inline_work = True
     if not steps and request["intent"] == "submit" and inline_work:
         steps = [{"id": "response", "text": student_text, "state": "active"}]
     target = target_analysis["normalized_text"] or raw_target
     anchor, setup_issue = None, None
+    if number_problem is not None:
+        letters = next((set(re.findall(r'[A-Za-z]', step['text'])) for step in steps
+                        if step['state'] == 'active' and re.search(r'[=＝]', step['text'])
+                        and re.search(r'[A-Za-z]', step['text'])), set())
+        target = number_problem.equation.replace('x', next(iter(letters)) if len(letters) == 1 else 'x')
     if word_problem is not None:
         first = next((step for step in steps if step["state"] != "deleted"), None)
         first_letters = set(re.findall(r"[A-Za-z]", first["text"])) if first else set()
@@ -235,7 +244,14 @@ def _evidence(turn):
                         dict(step, confirmed=step["state"] != "uncertain") for step in steps
                     ]}
         try:
-            verification = step_verifier.verify(source, observed)
+            if number_problem is None:
+                verification = step_verifier.verify(source, observed)
+            else:
+                verification = verify_number_problem(number_problem, source, observed)
+                verification['input_fingerprint'] = step_verifier.input_fingerprint(source, observed)
+                raw_lines = {step['id']: step['text'] for step in steps}
+                for row in verification['steps']:
+                    row['text'] = raw_lines[row['step_id']]
             supported = verification["action"] != "unsupported"
             if consecutive and setup_issue and supported:
                 mark_setup_issue(verification, setup_issue, "연속하는 수를 나타낸 첫 식을 확인해 주세요.")
@@ -247,7 +263,7 @@ def _evidence(turn):
                     previous = verification["valid_prefix_until_step_id"]
                     evidence = guided_feedback.expression_error_evidence(lines.get(previous, target), lines[first_error], source["variable"])
             elif supported and not numeric:
-                if not verification["reason_code"].startswith("word_setup_"):
+                if number_problem is None and not verification["reason_code"].startswith("word_setup_"):
                     evidence = guided_feedback.error_evidence(source, observed, verification)
                 if consecutive and anchor is not None:
                     check_consecutive_answer(word_problem, anchor, verification)
@@ -278,7 +294,7 @@ def _evidence(turn):
                                 ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     return {"observation": {"steps": steps, "student_text": student_text, "verification": verification,
                             "evidence": evidence, "tool_supported": supported, "source": source,
-                            "target_analysis": target_analysis, "word_problem": word_problem,
+                            "target_analysis": target_analysis, "word_problem": word_problem, "number_problem": number_problem,
                             "solution": solution, "fingerprint": fingerprint,
                             "help_comment": bool(re.search(r"모르겠|힌트|어떻게|막혔|도와", student_text)) and not inline_work}}
 
@@ -370,6 +386,8 @@ def _policy(turn):
     expression = observed["tool_supported"] and observed["target_analysis"]["status"] == "linear_expression"
     numeric = observed["tool_supported"] and observed["target_analysis"]["status"] in ARITHMETIC_STATUSES
     word_problem = observed["tool_supported"] and observed["target_analysis"]["status"] == "word_problem"
+    number_problem = observed["number_problem"] if observed["tool_supported"] else None
+    correction = number_problem is not None and number_problem.type_code == CORRECTION_TYPE
     consecutive = observed["word_problem"] if isinstance(observed["word_problem"], ConsecutiveSum) else None
     if needs_selection:
         # 여러 문항의 풀이를 한 문제의 연속 과정으로 추측하거나 첫 문제를 대신 고르지 않는다.
@@ -391,6 +409,20 @@ def _policy(turn):
         elif word_problem:
             message = f"문장의 관계를 식으로 쓰면 {observed['source']['equation']}이에요. " + _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+        elif number_problem:
+            if correction:
+                message = (f"잘못 계산한 식은 {observed['source']['equation']}이고, 처음 수는 {observed['solution']}이에요. "
+                           f"그 수에 ({number_problem.adjustment})를 더하면 바르게 계산한 답은 {number_problem.answer}예요.")
+            else:
+                message = _verified_answer(observed)
+            needs_model, response_source = False, "verified_answer"
+    elif correction and verification["reason_code"].startswith("word_setup_"):
+        action, reason, needs_model = "retry", verification["reason_code"], False
+        message = "잘못 계산한 식을 첫 줄에 적어 주세요."
+        if request["intent"] != "submit" or not assessment and verification["judgement"] == "incorrect":
+            action, response_source = "error_hint", "verified_error_hint"
+            state["help_level"] = max(1, state["help_level"])
+            message += "처음 수에 실제로 더하거나 뺀 수와 그 결과를 확인해 볼까요?"
     elif word_problem and (verification["reason_code"].startswith("word_setup_") or verification["completion"] == "no_work"):
         reason = verification["reason_code"]
         incorrect = verification["judgement"] == "incorrect"
@@ -421,6 +453,9 @@ def _policy(turn):
                    if expression else "입력한 활성 풀이와 마지막 답이 확인한 등식의 해를 유지해요. 다른 문제를 도움 없이 푸는 독립 확인은 별도로 진행해요.")
         if word_problem:
             message = "문장의 조건을 담은 식과 마지막 답을 모두 확인했어요."
+        elif number_problem:
+            message = ("처음 수를 구한 식과 바르게 계산한 최종 답을 확인했어요." if correction
+                       else "빈칸에 넣은 수가 원래 등식을 만족해요.")
         elif numeric:
             message = "계산한 줄과 마지막 답이 원래 식의 값과 같아요."
         state.update(help_level=0, needs_independent_check=True)
@@ -428,6 +463,11 @@ def _policy(turn):
         reason = verification["reason_code"]
         action = "retry" if reason == "word_answer_mismatch" else "continue"
         message = "세운 식을 확인했어요. 미지수가 나타내는 수를 확인한 뒤, 문제에서 묻는 수를 마지막 줄에 적어 주세요."
+        if correction:
+            message = "처음 수를 구했어요. 그 수로 원래 해야 했던 계산을 하고 마지막 줄을 확인해 주세요."
+            if request["intent"] != "submit":
+                action, response_source = "scaffold", "verified_scaffold"
+                state["help_level"] = max(1, state["help_level"])
         needs_model = False
     elif request["intent"] == "submit" and verification["action"] == "unsupported" and has_work:
         # 풀이를 자동 확인할 수 없으면 저장 사실을 알리고 도움 요청은 학생에게 맡긴다.
@@ -465,6 +505,14 @@ def _policy(turn):
     elif needs_model and expression:
         message, response_source = _expression_help(observed, action)
         needs_model = False
+    elif needs_model and number_problem:
+        if correction and not active:
+            message = "처음 수를 문자로 두고, 실제로 잘못 계산한 과정을 등식으로 적어 볼까요?"
+        elif not active:
+            message = "빈칸을 문자로 두고, 문자 없이 계산할 수 있는 항부터 정리해 볼까요?"
+        else:
+            message = "양변에 같은 계산을 했는지 확인해 보세요. 미지수를 혼자 남기려면 어떤 연산을 할까요?"
+        needs_model, response_source = False, "verified_error_hint" if verification["judgement"] == "incorrect" else "verified_scaffold"
     elif action == "first_hint":
         verified_hint = _verified_first_hint(observed)
         if verified_hint is not None:

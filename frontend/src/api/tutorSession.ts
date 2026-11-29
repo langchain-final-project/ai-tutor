@@ -39,6 +39,10 @@ export type TypeMatch = {
   candidates?: { source_topic_name: string; source_topic_code: string }[];
   reasons?: string[];
   status?: string;
+  method?: string;
+};
+export type TutorTypeOption = {
+  unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
 export type TutorResponse = {
   action: string;
@@ -63,7 +67,7 @@ export type TutorEvent = {
 };
 export type TutorTargetChoice = { id: string; label: string; display_text: string; target_text: string };
 export type TutorTargetSelection = {
-  status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "selection_required" | "open_problem";
+  status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "selection_required" | "open_problem";
   word_type_code?: string;
   normalized_text: string | null;
   choices: TutorTargetChoice[];
@@ -72,7 +76,7 @@ export type TutorTargetSelection = {
 export type TutorTargetPreview = TutorTargetSelection & {
   submission_id: number;
   input_version_number: number;
-  saved_sessions?: { id: number; target_text: string }[];
+  saved_sessions?: { id: number; target_text: string; target_choice_id?: string | null }[];
 };
 export type TutorSnapshot = {
   id: number;
@@ -117,10 +121,14 @@ export const tutorApi = {
     return Array.isArray(value) ? value : value.sessions;
   },
   get: (id: number, signal?: AbortSignal) => request<TutorSnapshot>(`/tutor-sessions/${id}`, signal),
+  types: (signal?: AbortSignal) => request<TutorTypeOption[]>("/tutor-types", signal),
   targets: (submissionId: number, signal?: AbortSignal) => request<TutorTargetPreview>(`/submissions/${submissionId}/tutor-targets`, signal),
-  start: (submissionId: number, version: number, target: string, signal?: AbortSignal) =>
+  start: (submissionId: number, version: number, target: string, signal?: AbortSignal,
+    options?: { type?: TutorTypeOption | null; choiceId?: string | null }) =>
     request<TutorSnapshot>(`/submissions/${submissionId}/tutor-sessions`, signal, {
       expected_input_version_number: version, target_text: target, subject: "mathematics",
+      ...(options?.type && { unit_code: options.type.unit_code, topic_code: options.type.source_topic_code }),
+      ...(options?.choiceId && { target_choice_id: options.choiceId }),
     }),
   turn: (id: number, body: TutorTurn, signal?: AbortSignal) =>
     request<TutorSnapshot>(`/tutor-sessions/${id}/turns`, signal, body),

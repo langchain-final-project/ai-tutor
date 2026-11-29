@@ -119,6 +119,40 @@ def turn(request_id="tutor-request-001", *, revision=0, intent="hint"):
             "steps": []}
 
 
+def test_type_picker_validates_catalog_and_keeps_each_subquestion_selection(tutor):
+    _, app, client, _, _ = tutor
+    with TestClient(app) as anonymous:
+        assert anonymous.get('/tutor-types').status_code == 401
+    rows = client.get('/tutor-types').json()
+    assert {code: sum(row['unit_code'] == code for row in rows) for code in ('02', '03')} == {'02': 42, '03': 81}
+    assert all(set(row) == {'grade','semester','unit_code','unit_name','source_topic_code','source_topic_name'} for row in rows)
+
+    text = '다음 방정식을 풀어라.\n(1) 2x=8\n(2) 2x=8'
+    submitted = client.post('/submissions/text', json={'content_text': text}).json()
+    ident = submitted['id']
+    confirmed = client.post(f'/submissions/{ident}/confirm', json={'expected_version_number': 1, 'content_text': text})
+    assert confirmed.status_code == 200
+    automatic = confirmed.json()['type_match']
+    target_url = f'/submissions/{ident}/tutor-sessions'
+    first_request = dict(expected_input_version_number=1, target_text='2x=8',
+                         target_choice_id='subquestion-1', unit_code='03', topic_code='7103047')
+    assert client.post(target_url, json=dict(first_request, unit_code='02')).status_code == 422
+    assert client.post(target_url, json=dict(first_request, target_text='2x=9')).status_code == 422
+    first = client.post(target_url, json=first_request)
+    assert first.status_code == 201, first.text
+    other = client.post(target_url, json=dict(first_request, target_choice_id='subquestion-2', unit_code='02', topic_code='7102026'))
+    assert other.status_code == 201, other.text
+    assert first.json()['id'] != other.json()['id']
+    for result, code in ((first, '7103047'), (other, '7102026')):
+        snapshot = client.get(f"/tutor-sessions/{result.json()['id']}").json()
+        assert snapshot['type_match']['method'] == 'manual'
+        assert snapshot['type_match']['selected_type']['source_topic_code'] == code
+        # 선택한 이름으로 수식의 실제 판정 프로필을 바꾸지 않는다.
+        assert snapshot['target_selection']['status'] == 'single_equation'
+    assert client.post(target_url, json=first_request).json()['id'] == first.json()['id']
+    assert client.get(f'/submissions/{ident}').json()['type_match'] == automatic
+
+
 def test_tutor_requires_cookie_and_keeps_other_students_out(tutor):
     _, app, client, runner, _ = tutor
     ident = problem(client)

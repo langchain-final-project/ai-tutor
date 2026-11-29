@@ -198,12 +198,14 @@ def _new_path_type(source):
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
-    selected_code = selected.get('source_topic_code')
+    selected_code = selected.get('source_topic_code') if reference.get('method') != 'manual' else None
     target_info = analyze_target(target)
     if target_info['status'] in ARITHMETIC_STATUSES:
         return target_info['arithmetic_type_code']
     if target_info['status'] == 'word_problem':
         return target_info['word_type_code']
+    if target_info.get('number_type_code'):
+        return target_info['number_type_code']
     if target_info['status'] == 'linear_expression':
         if selected_code in catalog.EXPRESSION_TYPES and (reference.get('status') == 'curated_reference' or reference.get('is_provisional') is False):
             return selected_code

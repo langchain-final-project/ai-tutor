@@ -658,7 +658,7 @@ def create_submission_app(
 
     app.include_router(create_ocr_router(manager, current_owner))
     app.include_router(create_solution_router(database, current_owner))
-    app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner))
+    app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
 
     return app

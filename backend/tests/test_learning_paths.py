@@ -276,6 +276,49 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
         assert read(restored, path) == path
 
 
+@pytest.mark.parametrize('code, text, wrong, corrected, attempts', [
+    ('7102026', '6-(2-5)+□=7', ('x+9=8', '-2'), ('x+9=7', '-2'),
+     (('-9',), ('0.25',), ('4.75',))),
+    ('7102027', '어떤 수에서 -3을 빼야 할 것을 잘못하여 더했더니 -1이 되었다. 바르게 계산한 답을 구하여라.',
+     ('y+(-3)=-1', 'y=2', '2'), ('y+(-3)=-1', 'y=2', '2-(-3)=5'), (
+         ('x-(-5)=-2', 'x=-7', '-12'), ('y-(-4)=13', 'y=9', '9+(-4)=5'), ('x+(-16)=-2', 'x=14', '30'))),
+])
+def test_number_problems_support_verified_retry_and_delayed_review(learner, code, text, wrong, corrected, attempts):
+    database, _, client, _, clock = learner
+    source = new_tutor(client, text)
+    assert source['target_text'] == text and source['target_selection']['number_type_code'] == code
+    hint, _ = turn(client, source['id'], intent='hint')
+    assert hint['events'][-1]['response']['model'] is None and hint['state']['assisted']
+    wrong_turn, _ = turn(client, source['id'], lines=wrong)
+    verification = wrong_turn['events'][-1]['response']['verification']
+    assert verification['first_error_step_id'] == ('line-1' if code == '7102026' else 'line-3')
+    assert not wrong_turn['state']['solved']
+    if code == '7102027':
+        partial, _ = turn(client, source['id'], lines=corrected[:-1])
+        assert partial['events'][-1]['response']['verification']['reason_code'] == 'word_answer_required'
+        assert not partial['state']['solved']
+    solved, _ = turn(client, source['id'], lines=corrected)
+    assert solved['state']['solved']
+
+    path = start(client, source)
+    assert path['type']['code'] == code and path['remediation']['concept_cards']
+    for mode, lines in zip(('practice', 'independent', 'review'), attempts):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled'
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, path)
+        assert path['phase'] == mode and path['history'][-1]['is_new_question']
+        result, _ = turn(client, path['active_session_id'], lines=lines)
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] == (mode != 'practice')
+        path = read(client, path)
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+    assert len({item['source_question_id'] for item in path['history']}) == 3
+    with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
+        login(restored, register=False)
+        assert read(restored, path) == path
+
+
 def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner):
     database, _, client, _, clock = learner
     source = new_tutor(client, '연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.')
@@ -486,7 +529,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None and len(items) >= 14
     assert {item['type_code'] for item in items} == {
-        '7102018', '7102020', '7102022', '7102023', '7102029', '7102030',
+        '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7103028', '7103030', '7103047', '7103048', '7103050', '7103063', '7103064',
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {

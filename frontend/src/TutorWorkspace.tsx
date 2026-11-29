@@ -4,7 +4,7 @@ import { ApiError } from "./auth";
 import { solutionApi } from "./api/solutionFlow";
 import type { Step, Submission } from "./api/solutionFlow";
 import { tutorApi, tutorMessage } from "./api/tutorSession";
-import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TypeMatch } from "./api/tutorSession";
+import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
 import { MathFormula } from "./components/MathFormula";
 import { ProblemConditions } from "./components/ProblemConditions";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
@@ -46,21 +46,57 @@ function TypeReference({ match }: { match?: TypeMatch | null }) {
   if (!match) return null;
   const names = match.selected_type ? [match.selected_type.source_topic_name] : match.candidates?.slice(0, 3).map((item) => item.source_topic_name) ?? [];
   return <div className="tutor-type-reference">
-    <strong>학습 참고 유형</strong>
+    <strong>{match.method === "manual" ? "직접 선택한 참고 유형" : "학습 참고 유형"}</strong>
     <p>{names.length ? names.join(" · ") : "현재 연결된 단원에서 유형을 확인하지 못했어요."}</p>
     <p className="solution-help">유형은 도움을 위한 참고 정보예요. 풀이의 정오 판정과는 구분해요.</p>
   </div>;
 }
-function TargetChoices({ choices, selected = "", disabled, onSelect }: {
-  choices: TutorTargetChoice[]; selected?: string; disabled: boolean; onSelect: (choice: TutorTargetChoice) => void;
+function TargetChoices({ choices, selectedId, disabled, onSelect }: {
+  choices: TutorTargetChoice[]; selectedId?: string | null; disabled: boolean; onSelect: (choice: TutorTargetChoice) => void;
 }) {
   return <div className="tutor-target-choices" role="group" aria-label="이번에 풀 소문항 선택">{choices.map((choice) =>
     <button key={choice.id} type="button" className="solution-button is-secondary" disabled={disabled}
-      aria-pressed={selected === choice.target_text} onClick={() => onSelect(choice)}>
+      aria-pressed={selectedId === choice.id} onClick={() => onSelect(choice)}>
       <strong>{choice.label}</strong>{/\$|\\[([]/.test(choice.display_text)
         ? <TutorText text={choice.display_text} inline />
         : /\\[a-zA-Z]+/.test(choice.display_text) ? <MathFormula latex={choice.display_text} /> : <span>{choice.display_text}</span>}
     </button>)}</div>;
+}
+function TutorTypePicker({ value, onChange, disabled }: {
+  value: TutorTypeOption | null; onChange: (type: TutorTypeOption | null) => void; disabled: boolean;
+}) {
+  const [options, setOptions] = useState<TutorTypeOption[] | null>(null);
+  const [unit, setUnit] = useState(value?.unit_code ?? "");
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!open || options) return;
+    const controller = new AbortController();
+    setError(false);
+    tutorApi.types(controller.signal).then(setOptions).catch(() => {
+      if (!controller.signal.aborted) setError(true);
+    });
+    return () => controller.abort();
+  }, [open, options]);
+  const units = new Map(options?.map((item) => [item.unit_code, item.unit_name]));
+  return <details className="tutor-details" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>단원과 유형 직접 선택{value ? ` · ${value.source_topic_name}` : " (선택 사항)"}</summary>
+    {error ? <p role="status">유형 목록을 불러오지 못했어요. 접었다 다시 열거나 유형 선택 없이 시작할 수 있어요.</p> :
+      !options ? <p role="status">유형 목록을 불러오고 있어요…</p> :
+        <div className="solution-form">
+          <label className="solution-label">단원<select className="solution-input" value={unit} disabled={disabled}
+            onChange={(event) => { setUnit(event.target.value); onChange(null); }}>
+            <option value="">단원 선택</option>
+            {[...units].map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select></label>
+          {unit && <label className="solution-label">유형<select className="solution-input" value={value?.source_topic_code ?? ""} disabled={disabled}
+            onChange={(event) => onChange(options.find((item) => item.unit_code === unit && item.source_topic_code === event.target.value) ?? null)}>
+            <option value="">유형 선택 없이 시작</option>
+            {options.filter((item) => item.unit_code === unit).map((item) =>
+              <option key={item.source_topic_code} value={item.source_topic_code}>{item.source_topic_name}</option>)}
+          </select></label>}
+        </div>}
+  </details>;
 }
 async function readSource(id: number, signal?: AbortSignal) {
   const submission = await solutionApi.get(id, signal);
@@ -103,6 +139,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const [choosingNewTarget, setChoosingNewTarget] = useState(false);
   const [question, setQuestion] = useState("");
   const [target, setTarget] = useState("");
+  const [choiceId, setChoiceId] = useState<string | null>(null);
+  const [manualType, setManualType] = useState<TutorTypeOption | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [steps, setSteps] = useState<Step[]>([newStep()]);
   const [photoSteps, setPhotoSteps] = useState<Step[] | null>(null);
@@ -175,7 +213,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           const { submission: value, preview } = await readSource(sourceId, signal);
           if (!alive.current) return;
           setSelectedSource(String(value.id)); setSource(value); setTargetPreview(preview);
-          setTarget(preview?.normalized_text ?? ""); setConfirmed(false);
+          setTarget(preview?.normalized_text ?? ""); setConfirmed(false); setChoiceId(null); setManualType(null);
         }
       }
     } catch (reason) { fail(reason); }
@@ -228,12 +266,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         if (!alive.current) return;
         setTargetPreview(preview);
         if (preview.status === "selection_required" && !target.trim()) {
-          setTarget(""); setConfirmed(false); setNotice("문제 원문을 저장했어요. 이번에 풀 소문항을 선택하고 내용을 확인한 뒤 시작해 주세요.");
+          setTarget(""); setConfirmed(false); setManualType(null); setNotice("문제 원문을 저장했어요. 이번에 풀 소문항을 선택하고 내용을 확인한 뒤 시작해 주세요.");
           return;
         }
         if (!target.trim()) setTarget(preview.normalized_text ?? startTarget);
       }
-      const value = await tutorApi.start(current.id, current.latest_input!.version_number, startTarget, signal);
+      const value = await tutorApi.start(current.id, current.latest_input!.version_number, startTarget, signal, {type: manualType, choiceId});
       if (alive.current) location.hash = `#tutor/${value.id}`;
     } catch (reason) { fail(reason); }
     finally { busy.current = false; if (alive.current) setPending(""); }
@@ -241,6 +279,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   async function chooseSource(value: string) {
     const request = ++sourceRequest.current;
     setSelectedSource(value); setSource(null); setTargetPreview(null); setTarget(""); setError(""); setConfirmed(false);
+    setChoiceId(null); setManualType(null);
     setChoosingNewTarget(false);
     setSourceLoading(!!value);
     if (!value) return;
@@ -257,7 +296,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     if (busy.current || !snapshot?.is_current) return;
     busy.current = true; setPending("선택한 소문항으로 새 튜터를 준비하고 있어요…"); setError("");
     try {
-      const value = await tutorApi.start(snapshot.submission_id, snapshot.input_version_number, choice.target_text, controller.current?.signal);
+      const value = await tutorApi.start(snapshot.submission_id, snapshot.input_version_number, choice.target_text,
+        controller.current?.signal, {choiceId: choice.id});
       if (alive.current) location.hash = `#tutor/${value.id}`;
     } catch (reason) { fail(reason); }
     finally { busy.current = false; if (alive.current) setPending(""); }
@@ -298,7 +338,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const running = snapshot?.pending_request?.status === "running" &&
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
-  const sourceWordProblem = targetPreview?.status === "word_problem" ? source?.latest_input?.content_text : undefined;
+  const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation"].includes(targetPreview?.status ?? "");
+  const sourceWordProblem = wholeProblem ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
   const hasWordSession = !!sourceWordProblem && savedForSource.some((item) => item.target_text === sourceWordProblem.trim());
   const showTargetForm = !savedForSource.length || choosingNewTarget;
@@ -311,6 +352,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const submittingDisabled = editingDisabled || photoSteps !== null;
   const startTarget = sourceWordProblem ?? (source ? target.trim() : target.trim() || question.trim());
   const wordProblem = snapshot?.target_selection?.status === "word_problem";
+  const blankProblem = snapshot?.target_selection?.status === "blank_equation";
+  const correctedCalculation = snapshot?.target_selection?.status === "corrected_calculation";
   const consecutiveProblem = snapshot?.target_selection?.word_type_code === "7103064";
   const last = snapshot?.events?.at(-1);
   const writtenSteps = steps.filter((step) => step.text.trim() || step.state === "uncertain");
@@ -350,12 +393,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               <TypeReference match={source.type_match} />
             </> : selectedSource ? <p className="solution-help" role="status">{sourceLoading ? "선택한 문제를 불러오고 있어요…" : "문제를 불러오지 못했어요. 저장한 문제를 다시 선택해 주세요."}</p> : <label className="solution-label" htmlFor="tutor-question">문제의 본문·식
               <textarea id="tutor-question" className="solution-input" rows={4} value={question} maxLength={10000} required disabled={disabled}
-                placeholder="예시 (4x+5)+(2x-6)을 간단히 하세요." onChange={(event) => { setQuestion(event.target.value); setConfirmed(false); }} /></label>}
+                placeholder="예시 (4x+5)+(2x-6)을 간단히 하세요." onChange={(event) => { setQuestion(event.target.value); setConfirmed(false); setManualType(null); }} /></label>}
             {savedForSource.length > 0 && <section className="tutor-target-preview" aria-labelledby="tutor-saved-source-title">
               <h3 id="tutor-saved-source-title">이 사진으로 풀던 기록</h3>
               <ul className="solution-list">{savedForSource.map((item) => <li key={item.id}>
                 <a className="solution-list-item" href={`#tutor/${item.id}`}>
-                  <span>이어서 풀기</span><TutorText text={item.target_text} />
+                  <span>{item.target_choice_id ? `(${item.target_choice_id.replace("subquestion-", "")}) 이어서 풀기` : "이어서 풀기"}</span><TutorText text={item.target_text} />
                 </a>
               </li>)}</ul>
               {!hasWordSession && <button type="button" className="solution-button is-secondary" aria-expanded={choosingNewTarget}
@@ -367,8 +410,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               {targetPreview && <div className={`tutor-target-preview ${targetPreview.status === "selection_required" ? "is-selection-required" : ""}`}>
                 <p><strong>{targetPreview.status === "selection_required" ? "이번에 풀 소문항을 선택해 주세요" : "이번에 풀 대상 확인"}</strong></p>
                 <p className="solution-help">{targetPreview.message}</p>
-                <TargetChoices choices={targetPreview.choices} selected={target} disabled={disabled || sourceLoading}
-                  onSelect={(choice) => { setTarget(choice.target_text); setConfirmed(false); }} />
+                <TargetChoices choices={targetPreview.choices} selectedId={choiceId} disabled={disabled || sourceLoading}
+                  onSelect={(choice) => { setTarget(choice.target_text); setChoiceId(choice.id); setManualType(null); setConfirmed(false); }} />
                 {confirmedPhotoText && <button type="button" className="solution-button is-secondary" disabled={disabled || sourceLoading}
                   onClick={() => { setTarget(confirmedPhotoText); setConfirmed(true); }}>
                   확인한 문제 전체 사용
@@ -377,8 +420,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               {!sourceWordProblem && <><label className="solution-label" htmlFor="tutor-target">이번에 풀 부분 또는 식
                 <textarea id="tutor-target" className="solution-input" rows={3} value={target} maxLength={24000} disabled={disabled || sourceLoading || !!selectedSource && !source}
                   placeholder={source?.input_kind === "photo" ? "위에서 소문항을 선택하거나, 이번에 풀 한 문제·식을 직접 적어 주세요." : "한 문제 전체 또는 선택한 소문항·식을 적어 주세요."}
-                  onChange={(event) => { setTarget(event.target.value); setConfirmed(false); }} /></label>
+                  onChange={(event) => { setTarget(event.target.value); setChoiceId(null); setManualType(null); setConfirmed(false); }} /></label>
               <p className="solution-help">문장제는 문제 전체를 입력해 주세요. 사진에 여러 문제가 있으면 이번에 풀 소문항을 골라 주세요.</p></>}
+              {startTarget && <TutorTypePicker key={`${source?.id ?? "text"}:${choiceId ?? "whole"}`} value={manualType}
+                onChange={setManualType} disabled={disabled || sourceLoading || sourceUnconfirmed} />}
               <label className="tutor-confirm"><input type="checkbox" checked={confirmed} disabled={disabled || sourceLoading || !!selectedSource && !source || sourceUnconfirmed || !startTarget}
                 onChange={(event) => setConfirmed(event.target.checked)} />문제 내용과 이번에 풀 대상을 확인했어요.</label>
               {sourceUnconfirmed && <p className="solution-notice is-warning">사진 확인 화면에서 인식한 문제를 먼저 확인해 주세요.</p>}
@@ -426,6 +471,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {wordProblem && <p className="solution-help">{consecutiveProblem
               ? "수 하나를 문자로 두고, 첫 줄에 각 수를 더한 등식을 적어 주세요. 마지막 줄에는 문제에서 묻는 수를 적고, 여러 수는 쉼표로 구분해 주세요."
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
+            {blankProblem && <p className="solution-help">빈칸을 문자로 놓고, 마지막 줄에 구한 수를 적어 주세요.</p>}
+            {correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
             {snapshot.target_selection?.status === "integer_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수로 답을 적어 주세요.</p>}
             {snapshot.target_selection?.status === "rational_arithmetic" &&
