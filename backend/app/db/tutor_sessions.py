@@ -8,8 +8,8 @@ import uuid
 
 from app.db.solution_records import ConflictError, solution_connection
 from app.db.submissions import get_submission
-from app.tutor.learning_catalog import EXPRESSION_TYPES, TYPES
-from app.tutor.problem_target import analyze_target, expression_type
+from app.tutor.problem_target import analyze_target
+from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
 def _json(value):
@@ -39,7 +39,7 @@ def _type_reference(value):
         return None
     # 참고 문항 본문·정답 대신 유형과 그 출처만 세션에 전달한다.
     output = {key: value[key] for key in (
-        'status', 'scope', 'selected_type', 'is_provisional', 'reasons',
+        'status', 'scope', 'selected_type', 'is_provisional', 'reasons', 'method',
         'classifier_version', 'data_version', 'selection_policy_version',
     ) if key in value}
     output['candidates'] = [{key: candidate[key] for key in (
@@ -149,7 +149,8 @@ def snapshot(connection, *, session_id, owner_id):
 
 
 def create(connection, *, owner_id, submission_id, expected_input_version_number, target_text,
-           subject='mathematics', learning_context=None, manual_type=None, target_choice_id=None):
+           subject='mathematics', learning_context=None, manual_type=None, target_choice_id=None,
+           bank_database=DEFAULT_BANK):
     from app.tutor.session_service import initial_state
 
     source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
@@ -193,26 +194,13 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     }
     if target_choice_id:
         problem['target_choice_id'] = target_choice_id
-    code = (target_selection.get('word_type_code') or target_selection.get('arithmetic_type_code')
-            or target_selection.get('number_type_code'))
-    if code:
-        kind = TYPES[code]
-        problem['type_match'] = {
-            'status': 'classified', 'is_provisional': True,
-            'scope': dict(zip(('grade', 'semester', 'unit_code'), kind.unit)),
-            'selected_type': {'source_topic_code': code, 'source_topic_name': kind.name},
-            'reasons': ['확인한 풀이 대상을 문제은행 유형에 연결했어요.'],
-        }
-    elif target_selection['status'] == 'linear_expression':
-        reference = source.get('type_match') or {}
-        current_type = (reference.get('selected_type') or {}).get('source_topic_code')
-        if current_type not in EXPRESSION_TYPES or not reference.get('matched_question_id'):
-            code = expression_type(target_text)
-            problem['type_match'] = {
-                'status': 'classified', 'is_provisional': True,
-                'selected_type': {'source_topic_code': code, 'source_topic_name': TYPES[code].name},
-                'reasons': ['확인한 일차식의 구조를 문제은행 유형에 연결했어요.'],
-            }
+    original_target = source_target['normalized_text'] or latest['content_text'].strip()
+    if subject == 'mathematics' and target_text != original_target and manual_type is None:
+        # 학생이 선택한 소문항도 같은 팀 분류기에 전달한다. 판정 프로필은 별도로 계산한다.
+        try:
+            problem['type_match'] = _type_reference(classify_for_tutoring(get_unit_matcher(bank_database), target_input_text))
+        except (OSError, ValueError, sqlite3.Error):
+            problem['type_match'] = None
     if manual_type is not None:
         problem['type_match'] = {
             'status': 'classified', 'method': 'manual', 'is_provisional': True,

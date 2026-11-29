@@ -46,9 +46,10 @@ function TypeReference({ match }: { match?: TypeMatch | null }) {
   if (!match) return null;
   const names = match.selected_type ? [match.selected_type.source_topic_name] : match.candidates?.slice(0, 3).map((item) => item.source_topic_name) ?? [];
   return <div className="tutor-type-reference">
-    <strong>{match.method === "manual" ? "직접 선택한 참고 유형" : "학습 참고 유형"}</strong>
+    <strong>{match.method === "manual" ? "직접 선택한 참고 유형" : match.selected_type ? "학습 참고 유형" : "유형 후보 · 확인 필요"}</strong>
     <p>{names.length ? names.join(" · ") : "현재 연결된 단원에서 유형을 확인하지 못했어요."}</p>
     <p className="solution-help">유형은 도움을 위한 참고 정보예요. 풀이의 정오 판정과는 구분해요.</p>
+    {!match.selected_type && <p className="solution-help">유형을 자동으로 정하지 못했어요. 새 튜터를 시작할 때 ‘단원과 유형 직접 선택’에서 고르거나, 선택 없이 이어갈 수 있어요.</p>}
   </div>;
 }
 function TargetChoices({ choices, selectedId, disabled, onSelect }: {

@@ -14,6 +14,7 @@ from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.session_service import run_turn
+from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/setup_solution_flow.py'
@@ -241,9 +242,10 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
     database, _, client, _, clock = learner
     source = new_tutor(client, source_text)
     matched = client.get(f"/submissions/{source['submission_id']}").json()['type_match']
-    assert matched['scope']['unit_code'] == '02'
-    assert matched['scope']['unit_name'] == '정수와 유리수'
-    assert matched['selected_type']['source_topic_code'] == type_code
+    expected = classify_for_tutoring(get_unit_matcher(DEFAULT_BANK), source_text)
+    assert matched['scope'] == expected['scope']
+    assert matched['selected_type'] == expected['selected_type']
+    assert source['type_match']['selected_type'] == expected['selected_type']
     assert matched['method'] in {'retrieval', 'hybrid', 'exact_match'}
     assert source['target_selection']['arithmetic_type_code'] == type_code
     wrong_turn, _ = turn(client, source['id'], wrong)

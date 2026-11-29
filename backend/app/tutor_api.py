@@ -109,7 +109,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             if len(matches) != 1:
                 raise HTTPException(422, '선택한 단원에서 유형을 찾을 수 없어요.')
             values['manual_type'] = matches[0]
-        return call(records.create, owner_id, write=True, submission_id=submission_id, **values)
+        return call(records.create, owner_id, write=True, submission_id=submission_id, bank_database=bank_database, **values)
 
     @router.get('/tutor-sessions')
     def sessions(owner_id: Annotated[str, Depends(current_owner)],
