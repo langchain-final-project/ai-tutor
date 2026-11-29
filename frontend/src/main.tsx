@@ -5,6 +5,7 @@ import "@fontsource-variable/noto-sans-kr";
 import { ApiError, auth, authMessage } from "./auth";
 import { AdminPage } from "./AdminPage";
 import { HomePage } from "./HomePage";
+import { PasswordField } from "./PasswordField";
 import logo from "./assets/didgo.svg";
 import "./styles.css";
 
@@ -62,11 +63,12 @@ function Introduction({ signup }: { signup: boolean }) {
   );
 }
 
-function Field({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+function Field({ label, type, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  if (type === "password") return <PasswordField label={label} required {...props} />;
   return (
     <label className="field">
       <span>{label}</span>
-      <input required {...props} />
+      <input required type={type} {...props} />
     </label>
   );
 }

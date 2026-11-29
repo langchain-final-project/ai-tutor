@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import create_auth_router
 from app.db.connection import build_engine
+from migrations.auth_initial import initialize_database
 
 
 # FastAPI 애플리케이션 생성 함수
@@ -23,6 +24,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
+            initialize_database(engine)
             yield
         finally:
             engine.dispose()

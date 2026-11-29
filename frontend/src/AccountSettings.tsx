@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { ApiError, auth, authMessage } from "./auth";
 import { AccountInquiry } from "./AccountInquiry";
 import { AccountInquiryHistory } from "./AccountInquiryHistory";
+import { PasswordField } from "./PasswordField";
 import chevron from "./assets/settings-chevron.svg";
 import dangerChevron from "./assets/settings-chevron-danger.svg";
 import "./account-settings.css";
@@ -126,20 +127,14 @@ export function AccountSettings({ loginUrl, email }: { loginUrl: string; email: 
         {withdrawing ? "탈퇴하면 계정을 삭제하고 모든 기기에서 로그아웃해요." : "변경하면 모든 기기에서 로그아웃돼요."}
       </p>
       <form ref={accountForm} className="account-form" onSubmit={handleSubmit}>
-        <label className="field">
-          <span>현재 비밀번호</span>
-          <input type="password" name="current_password" autoComplete="current-password" required autoFocus disabled={pending !== null} />
-        </label>
+        <PasswordField label="현재 비밀번호" name="current_password" autoComplete="current-password"
+          required autoFocus disabled={pending !== null} />
         {!withdrawing && (
           <>
-            <label className="field">
-              <span>새 비밀번호</span>
-              <input type="password" name="new_password" autoComplete="new-password" required disabled={pending !== null} />
-            </label>
-            <label className="field">
-              <span>새 비밀번호 확인</span>
-              <input type="password" name="password_confirmation" autoComplete="new-password" required disabled={pending !== null} />
-            </label>
+            <PasswordField label="새 비밀번호" name="new_password" autoComplete="new-password"
+              required disabled={pending !== null} />
+            <PasswordField label="새 비밀번호 확인" name="password_confirmation" autoComplete="new-password"
+              required disabled={pending !== null} />
           </>
         )}
         {error && <p className="error" role="alert">{error}</p>}
