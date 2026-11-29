@@ -20,7 +20,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v15"
+POLICY_VERSION = "didgo-tutor-policy-v16"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -285,9 +285,6 @@ def _evidence(turn):
         # 학생이 확인한 표현을 도구가 읽지 못하는 경우와 OCR 확인 필요를 구분한다.
         verification.update(action="unsupported", judgement="undetermined", reason_code="unsupported_observation",
                             reason="현재 풀이 표현은 자동 검증 범위 밖이에요. 오답으로 판단하지 않았어요.")
-        for row in verification["steps"]:
-            if row["judgement"] == "undetermined":
-                row.update(reason_code="unsupported_observation", reason="이 표현은 현재 자동으로 확인할 수 없어요.")
         evidence, supported = {}, False
     if uncertain and not supported:
         verification.update(action="ask_confirmation", reason_code="uncertain_step",
@@ -383,6 +380,33 @@ def _previous_event_for_work(turn):
     return event if prior_steps == observed["steps"] else None
 
 
+def _input_check_message(observed):
+    """채점에 앞서 확인할 줄과 표기만 안내한다."""
+    result = observed["verification"]
+    unresolved = result["earliest_unresolved_step_id"]
+    if unresolved is None and result["reason_code"] == "word_setup_unreadable":
+        unresolved = next((row["step_id"] for row in result["steps"]
+                           if row["reason_code"] == "word_setup_unreadable"), None)
+    line = next(((index, step) for index, step in enumerate(observed["steps"], 1)
+                 if step["id"] == unresolved), None)
+    if line is None:
+        return None
+    index, step = line
+    prefix = f"풀이 {index}번째 줄"
+    if step["state"] == "uncertain":
+        return (f"{prefix}이 아직 ‘확인 필요’예요. 사진과 대조해 수정한 뒤 ‘사용’을 선택해 주세요. "
+                "아래 줄에 다시 적었다면 원래 줄을 ‘지운 줄’로 바꾸고 제출해 주세요.")
+    row = next((row for row in result["steps"] if row["step_id"] == unresolved), {})
+    code = row.get("reason_code")
+    if code == "unsupported_variable" and observed["target_analysis"]["status"] not in ARITHMETIC_STATUSES:
+        variable = observed["source"]["variable"] if observed["source"] else None
+        if variable:
+            return f"{prefix}에 다른 문자가 있어요. 같은 미지수라면 대소문자까지 ‘{variable}’로 맞춰 주세요."
+    if code in {"invalid_syntax", "ambiguous_notation", "ambiguous_division", "word_setup_unreadable"}:
+        return f"{prefix}의 수식을 읽기 어려워요. 괄호와 연산 기호를 확인하고, 생략한 곱셈은 × 또는 *로 적어 주세요."
+    return f"{prefix}의 수식을 자동으로 확인하기 어려워요. 숫자와 기호를 확인한 뒤 다시 제출해 주세요."
+
+
 def _policy(turn):
     request, previous, observed = turn["request"], turn["state"], turn["observation"]
     state = deepcopy(previous)
@@ -418,7 +442,8 @@ def _policy(turn):
         message = observed["target_analysis"]["message"] or "여러 소문항이 있어요. 이번에 풀 소문항 하나를 먼저 선택해 주세요."
     elif turn["problem"].get("needs_confirmation") or verification["action"] == "ask_confirmation":
         action, reason = "ask_confirmation", "unconfirmed_input"
-        message = "표시된 문제 조건이나 풀이 기호를 먼저 확인해 주세요. 읽기 불확실한 부분을 오답으로 판단하지 않았어요."
+        message = ("확인한 문제 조건을 검토한 뒤 다시 제출해 주세요." if turn["problem"].get("needs_confirmation")
+                   else _input_check_message(observed) or "풀이 기호를 확인한 뒤 다시 제출해 주세요.")
         needs_model = False
     elif request["intent"] == "answer":
         action, reason, message, needs_model = "answer", "explicit_answer_request", "", True
@@ -453,7 +478,8 @@ def _policy(turn):
             message = "여기까지 입력한 풀이를 확인했어요. 마지막 답까지 작성해 주세요."
         else:
             action, reason = "undetermined", "assessment_not_verified"
-            message = "이 표현은 자동 판정 범위 밖이라 독립 수행을 확인하지 않았어요. 오답으로 판단하지 않았어요."
+            message = (_input_check_message(observed)
+                       or "이 문제는 자동 판정 범위 밖이라 이번 독립 수행은 판정을 보류했어요.")
     elif completed:
         action, reason, needs_model = "complete", "verified_current_work", False
         message = ("입력한 풀이가 원래 식과 같은 값을 유지했고, 문자항과 상수항을 정리했어요."
@@ -497,11 +523,11 @@ def _policy(turn):
     elif request["intent"] == "submit" and verification["action"] == "unsupported" and has_work:
         # 풀이를 자동 확인할 수 없으면 저장 사실을 알리고 도움 요청은 학생에게 맡긴다.
         action, reason, needs_model = "undetermined", "submitted_work_not_verified", False
-        detail = {
+        detail = _input_check_message(observed) or {
             "variable_denominator": "원래 식의 분모에 문자가 있어 현재 자동 채점할 수 없어요.",
             "unsupported_observation": "입력한 풀이 표현을 현재 자동 채점으로 확인하기 어려워요.",
         }.get(verification["reason_code"], "이 문제는 현재 자동 채점 범위 밖이에요.")
-        message = detail + " 풀이를 저장했어요. 도움이 필요하면 막힌 부분을 적고 ‘조금 더 도와주세요’를 눌러 주세요."
+        message = detail + " 이번 풀이의 판정은 보류했어요."
     elif verification["judgement"] == "incorrect":
         signature = str(observed["evidence"].get("target_side", "unknown"))
         if new_attempt:

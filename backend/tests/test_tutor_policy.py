@@ -401,6 +401,39 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(result["response"]["verification"]["judgement"], "undetermined")
         self.assertEqual(model.calls, 0)
 
+    def test_independent_word_problem_recovers_after_input_checks(self):
+        problem = dict(PROBLEM, attempt_mode="independent",
+                       target_text="어떤 수에 5를 더하고 2배 한 값은 어떤 수의 4배보다 6만큼 작다고 한다. 어떤 수를 구하여라.")
+        correct = ("(x+5)*2=4x-6", "2x+10=4x-6", "16=2x", "8=x")
+        unreadable = request("submit", "(x+5)2=4x-6", *correct[1:])
+        different_case = request("submit", correct[0], *(line.replace("x", "X") for line in correct[1:]))
+        uncertain = request("submit", "□로 읽은 줄", *correct)
+        uncertain["steps"][0]["state"] = "uncertain"
+        for body, line, reason in (
+            (unreadable, "1번째 줄", "곱셈"),
+            (different_case, "2번째 줄", "대소문자"),
+            (uncertain, "1번째 줄", "지운 줄"),
+        ):
+            with self.subTest(reason=reason):
+                model = Model()
+                blocked = run_turn(problem, initial_state(), [], body, model_client=model)
+                self.assertIn(line, blocked["response"]["message"])
+                self.assertIn(reason, blocked["response"]["message"])
+                self.assertEqual(blocked["response"]["verification"]["judgement"], "undetermined")
+                self.assertFalse(blocked["state"]["independent_verified"])
+                fixed = request("submit", *correct)
+                if body is uncertain:
+                    fixed = deepcopy(uncertain)
+                    fixed["steps"][0]["state"] = "deleted"
+                result = run_turn(problem, blocked["state"], [], fixed, model_client=model)
+                self.assertTrue(result["state"]["independent_verified"])
+                self.assertFalse(result["state"]["assisted"])
+                self.assertEqual(result["state"]["hint_count"], 0)
+                self.assertEqual(model.calls, 0)
+        incorrect = run_turn(problem, initial_state(), [], request("submit", *correct[:3], "9=x"), model_client=Model())
+        self.assertEqual(incorrect["response"]["verification"]["first_error_step_id"], "s4")
+        self.assertEqual(incorrect["response"]["verification"]["judgement"], "incorrect")
+
     def test_unsupported_problem_still_allows_guidance_without_tool_proof(self):
         problem = dict(PROBLEM, target_text="(4x^2+5)+(2x-6)을 간단히 하세요.")
         model = Model()

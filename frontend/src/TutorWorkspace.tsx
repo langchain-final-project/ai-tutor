@@ -488,18 +488,26 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
             <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
               reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps} />
-            {photoSteps && <p className="solution-notice" role="status">사진과 대조해서 줄을 고쳐 주세요. 읽기 어려운 줄은 ‘확인 필요’로 남겨 주세요.</p>}
+            {photoSteps && <p className="solution-notice" role="status">사진과 대조해 사용하려는 줄을 확인해 주세요. ‘확인 필요’가 남아 있으면 풀이 판정을 보류해요.</p>}
             <form className="solution-form" onSubmit={(event) => { event.preventDefault(); void send("submit"); }}>
               <ol className="solution-work-lines">{(photoSteps ?? steps).map((step, index) => {
                 const checked = currentCheck?.steps?.find((item) => item.step_id === step.id);
-                return <li key={step.id} className={`solution-line ${checked?.judgement === "incorrect" ? "is-error" : ""} ${step.state === "uncertain" ? "is-unresolved" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
+                const needsInput = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id
+                  || checked?.reason_code === "word_setup_unreadable";
+                const wrong = checked?.judgement === "incorrect";
+                const lineMessage = step.state === "uncertain"
+                  ? "사진과 대조해 고친 뒤 ‘사용’을 선택해 주세요. 아래에 다시 적었다면 이 줄을 ‘지운 줄’로 바꿔 주세요."
+                  : needsInput ? last?.response.message : wrong ? checked?.reason : undefined;
+                const lineMessageId = lineMessage ? `tutor-line-result-${step.id}` : undefined;
+                return <li key={step.id} className={`solution-line ${needsInput ? "is-unresolved" : wrong ? "is-error" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
                   <span className="solution-line-number">{index + 1}</span><label className="solution-label solution-line-input">풀이 {index + 1}번째 줄
                     <input className="solution-input" value={step.text} maxLength={10000} disabled={editingDisabled}
-                      aria-invalid={checked?.judgement === "incorrect" || undefined}
+                      aria-invalid={wrong && !needsInput || undefined} aria-describedby={lineMessageId}
                       onChange={(event) => updateStep(index, { text: event.target.value })} placeholder="내가 계산한 식 또는 풀이" /></label>
                   <label className="solution-label solution-line-state">줄 상태<select className="solution-input" value={step.state} disabled={editingDisabled}
                     onChange={(event) => updateStep(index, { state: event.target.value as Step["state"] })}>
                     <option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label>
+                  {lineMessage && <p id={lineMessageId} className="solution-line-result">{lineMessage}</p>}
                 </li>;
               })}</ol>
               <button className="solution-button is-secondary" type="button" disabled={editingDisabled || (photoSteps ?? steps).length >= 100} onClick={() => {
@@ -510,13 +518,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 <button className="solution-button" type="button" disabled={editingDisabled} onClick={() => {
                   setSteps(photoSteps);
                   setPhotoSteps(null);
-                  setNotice("확인한 사진 풀이를 입력했어요. 제출하면 튜터 기록에 저장돼요.");
+                  setNotice(photoSteps.some((step) => step.state === "uncertain")
+                    ? "사진 풀이를 입력했어요. 노란 줄을 확인하거나 제외한 뒤 제출해 주세요."
+                    : "확인한 사진 풀이를 입력했어요. 제출하면 튜터 기록에 저장돼요.");
                 }}>{steps.some((step) => step.text.trim()) ? "사진 속 줄로 풀이 바꾸기" : "확인한 줄 사용하기"}</button>
                 <button className="solution-button is-secondary" type="button" onClick={() => setPhotoSteps(null)}>사진 풀이 취소</button>
               </div>}
               <label className="solution-label" htmlFor="tutor-student-text">궁금한 점·내 생각<textarea id="tutor-student-text" className="solution-input" rows={3} maxLength={10000}
                 value={studentText} disabled={editingDisabled} onChange={(event) => setStudentText(event.target.value)} placeholder="어디에서 막혔는지 자유롭게 적어 주세요." /></label>
-              <p className="solution-help">도움을 요청하거나 제출하면 입력한 풀이를 확인한 것으로 기록해요. 읽기 어려운 줄은 ‘확인 필요’로 표시해 주세요.</p>
               <div className="tutor-actions">
                 <button className="solution-button" disabled={submittingDisabled}>{
                   independentAttempt ? "풀이 확인 (자동 힌트 없음)" :
