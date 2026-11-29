@@ -11,8 +11,8 @@ from langgraph.graph import END, START, StateGraph
 
 from . import guided_feedback, step_verifier
 from .number_problem import CORRECTION_TYPE, verify_number_problem
-from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation
-from .scaffold_help import additional_scaffold
+from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation
+from .scaffold_help import additional_scaffold, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
     ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
@@ -20,7 +20,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v14"
+POLICY_VERSION = "didgo-tutor-policy-v15"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -321,7 +321,11 @@ def _arithmetic_help(observed, action):
     equation = observed["source"]["equation"]
     _, operators, terms, operands = arithmetic_operation(equation)
     integer = observed["source"]["profile"] == step_verifier.INTEGER_PROFILE
-    if len(set(operators)) > 1:
+    if product_operation(equation):
+        prefix = observed['verification']['valid_prefix_until_step_id']
+        current = next((row['text'] for row in observed['verification']['steps'] if row['step_id'] == prefix), equation)
+        message = product_help(current.split('=')[-1], detailed=action == 'scaffold')
+    elif len(set(operators)) > 1:
         message = "뺄셈을 반대 부호의 수를 더하는 식으로 바꾸고, 계산하기 편한 항끼리 모아 볼까요?"
     elif operators[0] == "-" and (integer or any(value < 0 for value in operands[1:])):
         message = "뺄셈은 빼는 수의 부호를 바꿔 더할 수 있어요. 빼는 수가 음수라면 어떤 부호로 바뀔까요?"

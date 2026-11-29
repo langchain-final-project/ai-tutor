@@ -15,13 +15,13 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
-from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, normalize_expression
+from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v8'
+POLICY_VERSION = 'didgo-learning-cycle-v9'
 EXPRESSION_TYPES = {'7103028', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
@@ -48,6 +48,8 @@ class LearningType:
 
 
 TYPES = {
+    PRODUCT_TYPES['*']: LearningType(_NUMBER_UNIT, '분수, 소수가 있는 복잡한 곱셈', '음수인 인수가 짝수 개면 양수, 홀수 개면 음수예요. 분수는 약분한 뒤 분자끼리, 분모끼리 곱해요.'),
+    PRODUCT_TYPES['/']: LearningType(_NUMBER_UNIT, '곱셈과 나눗셈의 혼합 계산', '나누는 수가 0인지 확인하고, 그 수의 역수를 곱해요. 곱셈과 나눗셈은 같은 순위이므로 왼쪽부터 계산해요.'),
     '7103028': LearningType(_LINEAR_UNIT, '간단한 일차식의 덧셈, 뺄셈', '같은 문자가 들어 있는 항끼리 모으고, 숫자만 있는 항은 따로 계산해요.'),
     '7103030': LearningType(_LINEAR_UNIT, '복잡한 괄호가 포함된 일차식의 덧셈, 뺄셈', '안쪽 괄호부터 정리하고, 괄호 앞의 수와 부호가 안쪽의 각 항에 적용되는지 확인해요.'),
     '7103047': LearningType(_LINEAR_UNIT, '간단한 일차방정식의 풀이', '양변에 같은 계산을 해도 해가 유지되는지 확인해 보세요. 문자가 있는 항과 상수항을 정리한 다음 원래 등식에 대입해 확인해요.'),
@@ -66,7 +68,7 @@ TYPES = {
 }
 
 
-def _item(row, target, subquestion=None):
+def _item(row, target, subquestion=None, source_choice=None):
     expression = row['source_topic_code'] in EXPRESSION_TYPES
     word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES | NUMBER_PROBLEM_TYPES
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
@@ -74,6 +76,9 @@ def _item(row, target, subquestion=None):
     if row['source_topic_code'] in ARITHMETIC_CODES:
         instruction = '다음을 계산해 보세요.'
         kind = f'calculation-{subquestion}' if subquestion is not None else 'calculation'
+        if source_choice is not None:
+            instruction = f'원문 보기 {source_choice}번에서 가져온 계산식을 계산해 보세요.'
+            kind = f'calculation-choice-{source_choice}'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
@@ -99,12 +104,22 @@ def _verified_equation(row):
 
 
 def _curated_arithmetic(row, entry):
-    if row['question_type'] != '단답형' or row['subquestion_number'] is not None:
+    if row['subquestion_number'] is not None:
         return None
     target = entry['target_text']
     original = analyze_target(row['question_text'])
     subquestion = entry.get('subquestion')
-    if subquestion is None:
+    if choice_number := entry.get('source_choice'):
+        if row['question_type'] != '선택형' or entry['type_code'] != PRODUCT_TYPES['/']:
+            return None
+        parts = re.split(r'[①-⑳]', row['question_text'])
+        if not 1 <= choice_number < len(parts):
+            return None
+        excerpt = parts[choice_number].split('=')[0].strip().strip('$').strip()
+        extracted = analyze_target(excerpt)['normalized_text']
+    elif row['question_type'] != '단답형':
+        return None
+    elif subquestion is None:
         extracted = original['normalized_text']
     else:
         extracted = next((choice['target_text'] for choice in original['choices']
@@ -180,7 +195,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                         or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest() != entry['source_text_sha256']):
                     continue
                 if target := _curated_target(row, entry):
-                    items.append(_item(row, target, entry.get('subquestion')))
+                    items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES
@@ -233,6 +248,9 @@ def _equation_key(text):
 def problem_key(text):
     if operation := arithmetic_operation(text):
         _, operators, _, operands = operation
+        if product_operation(text):
+            factors = (operands[0], *(value if op == '*' else 1 / value for op, value in zip(operators, operands[1:])))
+            return 'product', tuple(sorted(factors))
         # 소수·분수 표기와 항의 순서만 바뀐 식은 같은 연습 문항으로 본다.
         addends = (operands[0], *(value if op == '+' else -value for op, value in zip(operators, operands[1:])))
         return 'arithmetic', tuple(sorted(addends))

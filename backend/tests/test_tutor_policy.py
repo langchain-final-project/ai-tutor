@@ -37,6 +37,30 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_products_and_division_use_exact_values_and_current_work_for_help(self):
+        cases = (
+            ('(-3/5)*(-10/9)', '7102035', ('-2/3',), ('2/3',), '약분'),
+            ('(-3/4)÷(1/2)*(-2)', '7102042', ('(-3/8)*(-2)',), ('(-3/2)*(-2)', '3'), '역수'),
+            ('8÷2*3', '7102042', ('4/3',), ('4*3', '12'), '왼쪽'),
+            (r'\frac{3}{4}\div\frac{1}{2}', '7102042', ('3/8',), ('3/2',), '역수'),
+        )
+        for text, code, wrong_lines, correct_lines, hint in cases:
+            with self.subTest(text=text):
+                p = dict(PROBLEM, target_text=text)
+                model = Model()
+                first = run_turn(p, {}, [], request('hint'), model_client=model)
+                self.assertEqual(first['response']['target_analysis']['arithmetic_type_code'], code)
+                self.assertIn(hint, first['response']['message'])
+                wrong = run_turn(p, first['state'], [], request('submit', *wrong_lines), model_client=model)
+                self.assertEqual(wrong['response']['verification']['first_error_step_id'], 's1')
+                more = run_turn(p, wrong['state'], [], request('more_help'), model_client=model)
+                self.assertNotEqual(more['response']['message'], first['response']['message'])
+                fixed = run_turn(p, more['state'], [], request('submit', *correct_lines), model_client=model)
+                self.assertTrue(fixed['state']['solved'] and fixed['state']['assisted'])
+                self.assertEqual(model.calls, 0)
+        for text in ('3÷0', '1/(2-2)', '2*3+1', '(-2)^3', '2**3', '1 2*3'):
+            self.assertEqual(analyze_target(text)['status'], 'open_problem', text)
+
     def test_additional_help_without_work_advances_using_the_problem(self):
         cases = (
             ("어떤 수에 6을 더한 값은 그 수의 2배보다 5만큼 작다. 어떤 수를 구하세요.", r"6|2|5", r"x\s*=\s*11"),

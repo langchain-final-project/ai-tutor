@@ -31,7 +31,8 @@ _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)
 _JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
 INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
 RATIONAL_TYPES = {'+': '7102020', '-': '7102023', 'signed': '7102029', 'unsigned': '7102030'}
-ARITHMETIC_CODES = {*INTEGER_TYPES.values(), *RATIONAL_TYPES.values()}
+PRODUCT_TYPES = {'*': '7102035', '/': '7102042'}
+ARITHMETIC_CODES = {*INTEGER_TYPES.values(), *RATIONAL_TYPES.values(), *PRODUCT_TYPES.values()}
 ARITHMETIC_STATUSES = {'integer_arithmetic', 'rational_arithmetic'}
 _NUMERAL = r'(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)'
 _AMOUNT = rf'{_NUMERAL}(?:/{_NUMERAL})?'
@@ -46,12 +47,12 @@ def _open(message='이번에 풀 문제나 식을 확인해 주세요.'):
     return {'status': 'open_problem', 'normalized_text': None, 'choices': [], 'message': message}
 
 
-def _notation(text, *, expression=False):
+def _notation(text, *, expression=False, preserve_division=False):
     """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
     if len(text) > MAX_CHOICE_TEXT:
         return None
     value = text.strip().translate(str.maketrans({
-        '−': '-', '‒': '-', '﹣': '-', '－': '-', '×': '*', '÷': '/',
+        '−': '-', '‒': '-', '﹣': '-', '－': '-', '×': '*', '÷': '÷' if preserve_division else '/',
         '（': '(', '）': ')', '＝': '=',
     }))
     value = value.replace(r'\{', '{').replace(r'\}', '}')
@@ -62,6 +63,7 @@ def _notation(text, *, expression=False):
     value = re.sub(r'\\[()[\]]', ' ', value).replace('$', ' ')
     value = re.sub(r'\\(?:displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', value)
     value = re.sub(r'\\(?:cdot|times)\b', '*', value)
+    value = re.sub(r'\\div\b', '/', value)
     # 숫자 바로 뒤 분수는 대분수인지 곱셈인지 확인 없이 정하지 않는다.
     for match in _FRACTION.finditer(value):
         before = value[:match.start()].rstrip()
@@ -130,9 +132,39 @@ def expression_type(text):
     return '7103028'
 
 
+def product_operation(text):
+    """수의 곱과 나눗셈을 읽는다. 괄호 안 분수는 한 피연산자로 보존한다."""
+    try:
+        raw = _notation(_ANSWER_BOX.sub('', text).replace(r'\div', '÷'), expression=True, preserve_division=True)
+        if raw is None:
+            return None
+        expression_value(raw, 'x')
+    except ValueError:
+        return None
+    normalized = ''.join(raw.split())
+    atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL}(?:/{_NUMERAL})?)'
+    match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
+    if match is None:
+        # 6/3은 한 분수 표기인 동시에 나눗셈 문제로도 계산할 수 있다.
+        atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL})'
+        match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
+    if match is None:
+        return None
+    rest = re.findall(rf'([*/÷])({atom})', match[2])
+    operators, tail = zip(*rest)
+    terms = (match[1], *tail)
+    operands = tuple(expression_value(term, 'x')[1] for term in terms)
+    division = any(op in {'/', '÷'} for op in operators)
+    operators = tuple('/' if op == '÷' else op for op in operators)
+    normalized = terms[0] + ''.join(('÷' if op == '/' else op) + term for op, term in zip(operators, terms[1:]))
+    return normalized, operators, terms, operands, division
+
+
 def arithmetic_operation(text):
-    """덧셈·뺄셈의 연산 기호와 각 수를 읽는다. 분수의 나눗셈 표기는 한 수로 처리한다."""
-    if '÷' in text:
+    """지원하는 수 계산의 연산 기호와 피연산자를 읽는다."""
+    if product := product_operation(text):
+        return product[:4]
+    if '÷' in text or r'\div' in text:
         return None
     try:
         raw = _notation(_ANSWER_BOX.sub('', text), expression=True)
@@ -157,10 +189,14 @@ def _arithmetic_target(text):
     if operation is None:
         return None
     normalized, operators, terms, _ = operation
+    product = product_operation(text)
     operator = operators[0]
     mixed = len(set(operators)) > 1
     integer = not mixed and all('.' not in term and '/' not in term for term in terms)
-    if integer:
+    if product:
+        integer = False
+        code = PRODUCT_TYPES['/' if product[4] else '*']
+    elif integer:
         code = INTEGER_TYPES[operator]
     elif not mixed:
         code = RATIONAL_TYPES[operator]

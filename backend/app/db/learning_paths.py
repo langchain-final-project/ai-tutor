@@ -194,7 +194,7 @@ def _new_path_type(source):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
-        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈·곱셈·나눗셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
@@ -212,7 +212,7 @@ def _new_path_type(source):
         return expression_type(target_info['normalized_text'])
     letters = set(re.findall(r'[A-Za-z]', target))
     if len(letters) != 1:
-        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈·곱셈·나눗셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     try:
         if _equation(source['target_text'], next(iter(letters)))['root'] is None:
             raise ValueError

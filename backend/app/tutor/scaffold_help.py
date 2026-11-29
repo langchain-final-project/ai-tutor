@@ -5,9 +5,28 @@ import re
 
 from .guided_feedback import _sides
 from .number_problem import CORRECTION_TYPE
-from .problem_target import ARITHMETIC_STATUSES, arithmetic_operation
+from .problem_target import ARITHMETIC_STATUSES, arithmetic_operation, product_operation
 from .step_verifier import expression_notation
 from .word_problem import ConsecutiveSum
+
+
+def product_help(text, *, detailed=False):
+    """확인된 첫 두 수에서 부호·약분·역수 중 다음 계산을 안내한다."""
+    operation = product_operation(text)
+    if operation is None:
+        return f"‘{text}’에서 아직 계산하지 않은 곱셈이나 나눗셈 한 곳을 골라 볼까요?"
+    _, operators, terms, operands, division = operation
+    if not detailed:
+        if division:
+            return "곱셈과 나눗셈은 왼쪽부터 계산해요. 나눗셈을 나누는 수의 역수를 곱하는 식으로 바꿔 볼까요?"
+        return "음수인 인수의 개수로 결과의 부호를 정해요. 분자와 분모에서 약분할 수 있는 수도 찾아볼까요?"
+    first, second = terms[:2]
+    if operators[0] == '/':
+        return f"{first}를 {second}로 나누는 부분부터 보세요. 나누는 수 {second}의 역수 ({1 / operands[1]})를 곱하는 식으로 바꿔 볼까요?"
+    sign = "같으므로 양수" if operands[0] * operands[1] > 0 else "다르므로 음수"
+    if not operands[0] or not operands[1]:
+        return f"첫 두 수 {first}, {second} 중 0이 있어요. 0과 다른 수를 곱하면 어떻게 될까요?"
+    return f"첫 두 수 {first}, {second}의 부호가 {sign}예요. 두 수를 분수로 쓰고 분자와 분모에서 약분한 곱을 다음 줄에 적어 볼까요?"
 
 
 def _arithmetic_step(text):
@@ -15,6 +34,8 @@ def _arithmetic_step(text):
     if operation is None:
         return f"‘{text}’에서 먼저 계산할 부분 하나를 골라, 그 부분의 계산만 다음 줄에 적어 볼까요?"
     _, operators, terms, operands = operation
+    if product_operation(text):
+        return product_help(text, detailed=True)
     first, second = terms[:2]
     if operators[0] == "-":
         return f"처음 두 항 {first} − ({second})에서 빼는 수는 {second}예요. 두 번째 수의 부호를 바꾸고 덧셈으로 다시 써 볼까요?"

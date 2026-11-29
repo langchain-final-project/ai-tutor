@@ -229,6 +229,9 @@ def test_expression_uses_equation_error_for_remediation_and_completes_learning_c
 
 
 @pytest.mark.parametrize('type_code, source_text, wrong, corrected, concept_ids, answers', [
+    ('7102035', '(-3/5)*(-10/9)', '-2/3', '2/3', {'m1.s1.u02.c015', 'm1.s1.u02.c017'}, ('1/8', '-2/3', '-9/8')),
+    ('7102042', '(-3/4)÷(1/2)*(-2)', '-3/4', '3',
+     {'m1.s1.u02.c015', 'm1.s1.u02.c020', 'm1.s1.u02.c022', 'm1.s1.u02.c023', 'm1.s1.u02.c024'}, ('12/5', '-9', '21')),
     ('7102018', '(+18)+(-9)', '27', '9', {'m1.s1.u02.c009', 'm1.s1.u02.c010'}, ('-5', '-9', '-4')),
     ('7102022', '(-8)-(-3)', '-11', '-5', {'m1.s1.u02.c012'}, ('10', '-10', '11')),
     ('7102020', r'다음을 계산하여라. $\frac{3}{8}+(-\frac{1}{8})$', '1/8', '0.25',
@@ -544,7 +547,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert error is None and len(items) >= 14
     assert {item['type_code'] for item in items} == {
         '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
-        '7103028', '7103030', '7103047', '7103048', '7103050', '7103063', '7103064',
+        '7102035', '7102042', '7103028', '7103030', '7103047', '7103048', '7103050', '7103063', '7103064',
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -566,3 +569,19 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert path['status'] == 'unavailable' and path['next_action']['available'] is False
     assert '문제은행' in path['next_action']['reason']
     assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': 0}).status_code == 409
+
+
+def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_history():
+    items, error = learning_catalog.load_catalog()
+    assert error is None
+    products = [item for item in items if item['type_code'] == '7102035']
+    divisions = [item for item in items if item['type_code'] == '7102042']
+    assert len(products) == 4 and len(divisions) == 3
+    assert len({item['source_question_id'] for item in divisions}) == 3
+    assert all('원문 보기' in item['question_text'] for item in divisions)
+    assert all(item['source_question_text'] != item['question_text'] for item in divisions)
+    # 표기·순서만 바꾼 곱셈과 역수로 고친 나눗셈은 새 독립 문제로 세지 않는다.
+    key = learning_catalog.problem_key
+    assert key('0.5*(-3)') == key('(-3)*(1/2)')
+    assert key('6÷(3/4)') == key('6*(4/3)')
+    assert key('8÷2*3') != key('8÷(2*3)')
