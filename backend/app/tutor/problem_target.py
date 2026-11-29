@@ -5,7 +5,7 @@ from fractions import Fraction
 
 from .number_problem import BLANK_TYPE, is_blank_prompt, read_number_problem
 from .step_verifier import (
-    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression,
+    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
 from .word_problem import analyze_word_problem
 
@@ -28,6 +28,10 @@ _EXPRESSION_HEADER = re.compile(
     r'(?:(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)|계산해\s*보세요)[.:：]?\s*'
 )
 _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
+_DISPLAYED_EQUATION = re.compile(
+    r'\s*(?:일차\s*)?방정식\s*\$([^$]+)\$\s*'
+    r'(?:(?:을|를)\s*풀(?:어라|으시오|어보세요)|의\s*해를\s*구(?:하여라|하시오|하세요))[.。]?\s*'
+)
 _JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
 INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
 RATIONAL_TYPES = {'+': '7102020', '-': '7102023', 'signed': '7102029', 'unsigned': '7102030'}
@@ -127,6 +131,22 @@ def expression_type(text):
     variable = re.search(r'[A-Za-z]', text or '')
     if variable is None or is_simplified_expression(text, variable[0]):
         return None
+    depth, operations, previous = 0, set(), None
+    for token in _tokens(text, variable[0]):
+        symbol = token.value
+        # 괄호 안의 합과 단항 부호는 식 전체의 덧셈·뺄셈으로 세지 않는다.
+        if depth == 0 and (symbol in {'*', '/'} or
+                          (symbol in {'+', '-'} and previous not in {None, '+', '-', '*', '/'})):
+            operations.add(symbol)
+        depth += (symbol == '(') - (symbol == ')')
+        previous = symbol
+    if operations & {'+', '-'}:
+        if '/' in text:
+            return '7103029'
+    elif operations == {'/'}:
+        return '7103025'
+    elif operations == {'*'}:
+        return '7103024'
     if re.search(r'\([^()]*\(|\d\*?\(', text):
         return '7103030'
     return '7103028'
@@ -252,6 +272,10 @@ def analyze_target(text):
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
     if problem := analyze_number_problem(original):
         return _number_target(problem)
+    if displayed := _DISPLAYED_EQUATION.fullmatch(original):
+        parsed = _single(displayed[1])
+        if parsed['status'] == 'single_equation':
+            return parsed
     if arithmetic := _arithmetic_target(original):
         return arithmetic
     markers = list(_MARKER.finditer(original))

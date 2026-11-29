@@ -584,5 +584,203 @@
     "source_text_sha256": "2ffc66c3c2b396779e7062448e4a59064f9fbd0e4f8b9557f4b1a2fbf8418c9d",
     "source_answer_sha256": "539804c85f335a08aac99d090631e408d42d78c8c245d9ec9ebd23d05e2da9f3",
     "expected_answer": "-30"
+  },
+  {
+    "question_id": "M1_1_03_00041_62821.png",
+    "type_code": "7103024",
+    "target_text": "2(3a+5)",
+    "source_text_sha256": "af70e11e090431808f4a0e8410d44c9bd9e51e3a6477d2591779484ea6514794",
+    "source_answer_sha256": "5033d0e4cc3b42b8b4cc7791684c814fe7597e185728d0dd85097a89ee7c2d80",
+    "source_expression": "2(3a+5)",
+    "expected_answer": "6a+10",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00041_42029.png",
+    "type_code": "7103024",
+    "target_text": "(-2y)*(-7)",
+    "source_text_sha256": "572303a3cb324cd1756377fded9bd3a5b0a4af8ebaa8db3e49cb3e6c3a55a5b4",
+    "source_answer_sha256": "e6db9e4527a6b7e8dfa15e6394c141c16aed7374770f38a83130af479342eb1d",
+    "source_expression": "[-2 y] \\times[-7]",
+    "expected_answer": "14y",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_61418.png",
+    "type_code": "7103024",
+    "target_text": "(x-1)*(1/5)",
+    "source_text_sha256": "d76962ae167e50afa9d046242b9943ed9cac747d115d1f1fe1468c9d6a53f2d1",
+    "source_answer_sha256": "daca296958491cf257f887c2b020fb6bbe66da124e4a7379ac44536c16e2e0de",
+    "source_expression": "(x-1) \\times \\frac{1}{5}",
+    "expected_answer": "(1/5)*x-1/5",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00042_97086.png",
+    "type_code": "7103024",
+    "target_text": "4(5x-1)",
+    "source_text_sha256": "fa7439dfdc5905f280c0a7455c60a7177b9afecf5fac85bd99524c5218123a78",
+    "source_answer_sha256": "f57eff5562a7f197777131c97d884c731328236c186b95d14e2d70d5f2d68a7e",
+    "source_expression": "4[5 x-1]",
+    "expected_answer": "20x-4",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_42030.png",
+    "type_code": "7103025",
+    "target_text": "(-2y-3)/2",
+    "source_text_sha256": "c7ba9b674647634547f138e2f3b010b4b8b1d8c7db91d0ff49f6d0f348e32edd",
+    "source_answer_sha256": "06dc0e698412764b93db85d46e6a02bc2ddf914b6ce39b467c94deee2901ecdc",
+    "source_expression": "[-2 y-3] \\div 2",
+    "expected_answer": "-y-3/2",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_45842.png",
+    "type_code": "7103025",
+    "target_text": "(12a-6)/(-3)",
+    "source_text_sha256": "aad28f3b43214016a8360361023bef2a82714864211d7c2e477a03221f40ab56",
+    "source_answer_sha256": "809efd08ea07a24e714a0a261e4ccc1f67e901ae18f39e382c83942ab4368a9f",
+    "source_expression": "(12a-6)/(-3)",
+    "expected_answer": "-4a+2"
+  },
+  {
+    "question_id": "M1_1_03_00041_61925.png",
+    "type_code": "7103025",
+    "target_text": "(-2x+6)/(-2/3)",
+    "source_text_sha256": "28dd7b73b6a15381155529ee279c999bb9463c31cfcfc00704f4552d902b9b2b",
+    "source_answer_sha256": "4cbf04bd8aa78e47c5c328776caaddff85c9eb3df2e7e8b382e7321a6f3b8168",
+    "source_expression": "(‒2x+6)\\div(‒\\frac{2}{3})",
+    "expected_answer": "3x-9"
+  },
+  {
+    "question_id": "M1_1_03_00041_62822.png",
+    "type_code": "7103025",
+    "target_text": "(-8x-1/5)/(2/5)",
+    "source_text_sha256": "573ae9cda25b30015a41e0cbb0717ad437f749dac3d3fba6f130bab5b3191b62",
+    "source_answer_sha256": "b2aeaf7e55527306dde1d7ed712d2d3ba24ac53ece7a2017074607e9485d6ec9",
+    "source_expression": "\\left(-8 x-\\frac{1}{5}\\right) \\div \\frac{2}{5}",
+    "expected_answer": "-20x-1/2",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M1_1_03_00041_42044.png",
+    "type_code": "7103029",
+    "target_text": "(x)/2+(x+1)/3",
+    "source_text_sha256": "d094736cce6918b0da850a4b98769709f72b2d9e6d13ed5b2203a0107b6c588b",
+    "source_answer_sha256": "17800a6e9f0ee9c833f299be4a1d6752534e2c4253f7a2f94df209a589e99f1d",
+    "source_expression": "\\frac{x}{2}+\\frac{x+1}{3}",
+    "expected_answer": "(5/6)*x+1/3",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00041_61427.png",
+    "type_code": "7103029",
+    "target_text": "-(3/4)*a+(1/3)*a",
+    "source_text_sha256": "a41d33d9255eff9a0618ebae2f06f723d41cf9440eef08f040c91cb5564069a4",
+    "source_answer_sha256": "92df8664c59ba0cddda3f2be6bd87e3aa80f51dc497548e3270f6c01cb325d53",
+    "source_expression": "-\\frac{3}{4} a+\\frac{1}{3} a",
+    "expected_answer": "-(5/12)*a",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_64218.png",
+    "type_code": "7103029",
+    "target_text": "(x-3)/5-(2x+3)/4-(x-1)/2",
+    "source_text_sha256": "a714d8ea1103eb3b2822d5bf55bdc7062d9ddd5e8df68f79f5a7b1bc8ece532e",
+    "source_answer_sha256": "afee58c81ad40326704059f411c12e6261062c9c98a48579e38c3b971f355ca5",
+    "source_expression": "\\frac{x-3}{5}-\\frac{2 x+3}{4}-\\frac{x-1}{2}",
+    "expected_answer": "-(4/5)*x-17/20"
+  },
+  {
+    "question_id": "M1_1_03_00041_64335.png",
+    "type_code": "7103029",
+    "target_text": "(x-3)/5-(2x-3)/4-(-x+1)/2",
+    "source_text_sha256": "76388580a99c9631282906f0332aae9085611970ddd3221cb1bd80cc736291f0",
+    "source_answer_sha256": "34b138073e9d729d978f174b472c2f8aa53bfb834f347f8c5efd8484b6f72592",
+    "source_expression": "\\frac{x-3}{5}-\\frac{2 x-3}{4}-\\frac{-x+1}{2}",
+    "expected_answer": "(1/5)*x-7/20"
+  },
+  {
+    "question_id": "M1_1_03_00041_61930.png",
+    "type_code": "7103029",
+    "target_text": "(x+3)/2+(2x-3)/3-(-x+1)/6",
+    "source_text_sha256": "221f04c7d9c1bd19f015efc67641835f4f36ea5f80565c96366e19815094d714",
+    "source_answer_sha256": "c7096140bf8ea1b73e5150e9c7d2ad92fcd2e9bc23ce4ffb48af7490c70183e1",
+    "source_expression": "\\frac{x+3}{2}+\\frac{2x‒3}{3}-\\frac{-x+1}{6}",
+    "expected_answer": "(4/3)*x+1/3"
+  },
+  {
+    "question_id": "M1_1_03_00041_42105.png",
+    "type_code": "7103049",
+    "target_text": "0.04+0.28x=0.2x-0.32",
+    "source_text_sha256": "1b4f239a3fe8d18961091d17deea7f801edece722e6f23b65efe757e33d32205",
+    "source_answer_sha256": "df5b732cb7f80fb6fa60fa4f7d86056c067e66d7a978e2ead0e7e62199317c6a",
+    "expected_answer": "-9/2"
+  },
+  {
+    "question_id": "M1_1_03_00041_45943.png",
+    "type_code": "7103049",
+    "target_text": "2(x-0.4)=0.3(x+3)",
+    "source_text_sha256": "95d3428ed988e0d2892869c40bbc6bcce8b3fee21ff2a6f5a150bdbbf489ee03",
+    "source_answer_sha256": "1f206b11c23e28cc250ded7fc0098d3823a8467a54340f1ac4e535cb8544493f",
+    "expected_answer": "1"
+  },
+  {
+    "question_id": "M1_1_03_00041_61497.png",
+    "type_code": "7103049",
+    "target_text": "0.4(2-3x)=-1.6",
+    "source_text_sha256": "581f0db72e9143693eec1ec77900ec40b584c34c29841c3aac532b5f535b3d19",
+    "source_answer_sha256": "f5a9db0225d3c0002e15c342cee92d1b25556b82b942742353ccc986564d8dd3",
+    "expected_answer": "2",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_64434.png",
+    "type_code": "7103049",
+    "target_text": "0.4(x+2)+0.1=0.3(x-2)",
+    "source_text_sha256": "5d0654eb06ea4c9abae5aff9c467f12d88805c1d3e2fa0816f8d7acad3a2c504",
+    "source_answer_sha256": "1df8e3f83f347acd40e1ac8b619934bb922d4e202181be59f77029da5b882667",
+    "expected_answer": "-15"
+  },
+  {
+    "question_id": "M1_1_03_00041_42119.png",
+    "type_code": "7103051",
+    "target_text": "(3/4)*(x-3)=0.05",
+    "source_text_sha256": "3bd58d37edfb08759e782b75786d5085b4099c78149e84cf0450be056fd500be",
+    "source_answer_sha256": "65c7c624b53e2c2987bb52d993a3ae7c5b51e18547ae953967ffd10735a480f6",
+    "expected_answer": "46/15"
+  },
+  {
+    "question_id": "M1_1_03_00041_42200.png",
+    "type_code": "7103051",
+    "target_text": "(3x-2)/2-0.2(x-1)=2+(3/5)*x",
+    "source_text_sha256": "4d5909505b540797c3ed3b7b6a66f397372cd541c7a1c8ed3cccd4ed305ad784",
+    "source_answer_sha256": "19f76add26bb0c89c4b3259d8f2f60b144ce6b7e44ad9ef38ba35773eb58dd41",
+    "expected_answer": "4"
+  },
+  {
+    "question_id": "M1_1_03_00041_61528.png",
+    "type_code": "7103051",
+    "target_text": "(4x-1)/3-(0.5x+1)=0.7x+2+(3x-2)/5",
+    "source_text_sha256": "63bfb8f08216af392033706375e424b0db70762351a92c51da825521b3a101f0",
+    "source_answer_sha256": "90bda3b9f4d0569c8bdc86c56210a830658236aa2b014b6164f92a959d01d934",
+    "expected_answer": "-44/7"
+  },
+  {
+    "question_id": "M1_1_03_00043_06117.png",
+    "type_code": "7103051",
+    "target_text": "x-(x-1)/8=0.5(3-x)",
+    "source_text_sha256": "a74bcb08ea306d8501019285808d4b5a2f8b945b7418b16f49d528ebff7d0f2f",
+    "source_answer_sha256": "1f206b11c23e28cc250ded7fc0098d3823a8467a54340f1ac4e535cb8544493f",
+    "expected_answer": "1"
+  },
+  {
+    "question_id": "M1_1_03_00041_63095.png",
+    "type_code": "7103051",
+    "target_text": "(3x-4)/5=0.4x-1.3",
+    "source_text_sha256": "d7e0de1c8702725c81a6c78484c5b7032660ebc41ee719b409de7b4d0120322b",
+    "source_answer_sha256": "7615fc1ab4e65dc9c8dfe69364e9159b36422903d499d3f4a7846cb0310adec3",
+    "expected_answer": "-5/2"
   }
 ]

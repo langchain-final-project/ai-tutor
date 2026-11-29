@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import importlib.util
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -473,9 +474,9 @@ def test_fraction_uses_bank_questions_and_concept_cards(learner):
     clock['now'] += timedelta(days=1)
     assert next_activity(client, read(client, path))['phase'] == 'review'
 
-    unsupported = new_tutor(client, '0.5x=4')
+    unsupported = new_tutor(client, 'x=x+1')
     assert client.get(f"/tutor-sessions/{unsupported['id']}/learning-availability").json() == {
-        'available': False, 'reason': '이 풀이 유형의 추가 학습 문항은 아직 준비되지 않았어요.',
+        'available': False, 'reason': '검수한 유일해 일차방정식에서만 학습 경로를 시작할 수 있어요.',
     }
 
 
@@ -547,7 +548,8 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert error is None and len(items) >= 14
     assert {item['type_code'] for item in items} == {
         '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
-        '7102035', '7102042', '7103028', '7103030', '7103047', '7103048', '7103050', '7103063', '7103064',
+        '7102035', '7102042', '7103024', '7103025', '7103028', '7103029', '7103030',
+        '7103047', '7103048', '7103049', '7103050', '7103051', '7103063', '7103064',
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -585,3 +587,45 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
     assert key('0.5*(-3)') == key('(-3)*(1/2)')
     assert key('6÷(3/4)') == key('6*(4/3)')
     assert key('8÷2*3') != key('8÷(2*3)')
+
+
+@pytest.mark.parametrize('code, text, wrong, correct', [
+    ('7103024', '-4(2a-3)', '-8a-12', '-8a+12'),
+    ('7103025', '(-6a+9)/3', '-2a+9', '-2a+3'),
+    ('7103029', 'x/3+(x+2)/6', 'x/2+2', 'x/2+1/3'),
+    ('7103049', '방정식 $0.3x+1.2=2.7$를 풀어라.', 'x=4', 'x=5'),
+    ('7103051', '(x+1)/2=0.75x', 'x=1', 'x=2'),
+])
+def test_linear_types_follow_curated_paths(learner, code, text, wrong, correct):
+    _, _, client, _, clock = learner
+    source = new_tutor(client, text)
+    miss, _ = turn(client, source['id'], wrong)
+    feedback = miss['events'][-1]['response']
+    assert feedback['action'] == 'error_hint'
+    assert feedback['verification']['first_error_step_id'] == 'response'
+    solved, _ = turn(client, source['id'], correct)
+    assert solved['state']['solved']
+
+    path = start(client, source)
+    assert path['type']['code'] == code
+    assert path['remediation']['concept_cards']
+    entries = json.loads(learning_catalog.CURATED_DATA.read_text(encoding='utf-8'))
+    answers = {entry['question_id']: entry['expected_answer'] for entry in entries if entry['type_code'] == code}
+    for mode in ('practice', 'independent', 'review'):
+        path = next_activity(client, path)
+        assert path['phase'] == mode
+        session_id = path['active_session_id']
+        session = client.get(f'/tutor-sessions/{session_id}').json()
+        answer = answers[path['history'][-1]['source_question_id']]
+        if code not in learning_catalog.EXPRESSION_TYPES:
+            answer = 'x=' + answer
+        assert session['type_match']['selected_type']['source_topic_code'] == code
+        result, _ = turn(client, session_id, answer)
+        assert result['state']['solved']
+        path = read(client, path)
+        if mode == 'independent':
+            assert result['state']['independent_verified'] and not result['state']['assisted']
+            assert path['status'] == 'review_scheduled'
+            clock['now'] += timedelta(days=1)
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+    assert len({item['source_question_id'] for item in path['history']}) == 3
