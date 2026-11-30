@@ -8,11 +8,8 @@ import uuid
 
 from app.db.solution_records import ConflictError, solution_connection
 from app.db.submissions import get_submission
-from app.tutor.problem_target import analyze_target
+from app.tutor.problem_target import analyze_target, prepare_target
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
-from app.tutor.expression_recovery import RECOVERY_STATUS
-from app.tutor.linear_transform import TRANSFORM_STATUS
-from app.tutor.linear_inequality import INEQUALITY_STATUS
 
 
 def _json(value):
@@ -165,17 +162,15 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     target_text = target_text.strip()
     if not target_text:
         raise ValueError('이번에 풀 문제 또는 소문항을 확인해 주세요.')
-    source_target = _target_info(latest['content_text'], subject)
+    prepared = prepare_target(latest['content_text']) if subject == 'mathematics' else None
+    source_target = prepared.analysis if prepared else _target_info(latest['content_text'], subject)
     if target_choice_id:
         choice = next((item for item in source_target['choices'] if item['id'] == target_choice_id), None)
         if choice is None or choice['target_text'] != target_text:
             raise ValueError('확인한 원문에서 이번에 풀 소문항을 다시 선택해 주세요.')
-    if source_target['status'] in {'word_problem', 'blank_equation', 'corrected_calculation', RECOVERY_STATUS, TRANSFORM_STATUS, INEQUALITY_STATUS}:
-        # 문장제의 첫 식은 풀이에서 확인한다. 시작할 때 입력한 식으로 원문을 대체하지 않는다.
-        target_text = latest['content_text'].strip()
-    elif source_target['status'] in {'substitution', 'rational_order'}:
-        # 확인한 수와 조건까지 풀이 대상에 포함한다.
-        target_text = source_target['normalized_text']
+    if prepared:
+        # 확인한 문제의 조건은 시작할 때 입력한 식으로 대체하지 않는다.
+        target_text = prepared.retain_source(latest['content_text']) or target_text
     target_input_text = target_text
     target_selection = _target_info(target_text, subject)
     if target_selection['status'] == 'selection_required':

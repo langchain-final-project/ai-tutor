@@ -24,6 +24,7 @@ ORDER_PROFILE = "rational-order-v1"
 RECOVERY_PROFILE = "linear-expression-recovery-v1"
 TRANSFORM_PROFILE = "linear-equation-transform-v1"
 INEQUALITY_PROFILE = "linear-inequality-v1"
+GRAPH_PROFILE = "linear-graph-v1"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -58,11 +59,12 @@ class _Linear:
     constant: Fraction
     contains_variable: bool = False
     bare_variable: bool = False
+    second_coefficient: Fraction | int = 0
 
 
 def _bounded(value):
-    for item in (value.coefficient, value.constant):
-        if max(item.numerator.bit_length(), item.denominator.bit_length()) > MAX_FRACTION_BITS:
+    for item in (value.coefficient, value.constant, value.second_coefficient):
+        if item and max(item.numerator.bit_length(), item.denominator.bit_length()) > MAX_FRACTION_BITS:
             raise _ExpressionIssue("expression_limit", "수식 계산 범위를 넘었습니다. 더 짧은 식을 확인해 주세요.")
     return value
 
@@ -127,7 +129,8 @@ class _Parser:
             sign = 1 if op == "+" else -1
             value = _bounded(_Linear(value.coefficient + sign * other.coefficient,
                                      value.constant + sign * other.constant,
-                                     value.contains_variable or other.contains_variable))
+                                     value.contains_variable or other.contains_variable,
+                                     second_coefficient=value.second_coefficient + sign * other.second_coefficient))
         return value
 
     def product(self, depth):
@@ -145,14 +148,18 @@ class _Parser:
                     raise _ExpressionIssue("nonlinear_expression", "변수끼리의 곱은 현재 검증 범위 밖입니다.")
                 value = _bounded(_Linear(value.coefficient * other.constant + other.coefficient * value.constant,
                                          value.constant * other.constant,
-                                         value.contains_variable or other.contains_variable))
+                                         value.contains_variable or other.contains_variable,
+                                         second_coefficient=(value.second_coefficient * other.constant
+                                         + other.second_coefficient * value.constant)
+                                         if value.second_coefficient or other.second_coefficient else 0))
             else:
                 if other.contains_variable:
                     raise _ExpressionIssue("variable_denominator", "변수가 분모에 있는 식은 현재 검증 범위 밖입니다.")
                 if other.constant == 0:
                     raise _ExpressionIssue("division_by_zero", "확인된 식에 0으로 나누는 연산이 있습니다.")
                 value = _bounded(_Linear(value.coefficient / other.constant, value.constant / other.constant,
-                                         value.contains_variable))
+                                         value.contains_variable,
+                                         second_coefficient=value.second_coefficient and value.second_coefficient / other.constant))
             previous_op = token.value
         return value
 
@@ -165,7 +172,8 @@ class _Parser:
             inner = self.factor(depth + 1)
             sign = 1 if current == "+" else -1
             return _bounded(_Linear(sign * inner.coefficient, sign * inner.constant,
-                                    inner.contains_variable, inner.bare_variable and sign == 1))
+                                    inner.contains_variable, inner.bare_variable and sign == 1,
+                                    sign * inner.second_coefficient))
         if current == "(":
             self.index += 1
             value = self.expression(depth + 1)
@@ -173,9 +181,12 @@ class _Parser:
                 raise _ExpressionIssue("invalid_syntax", "괄호의 짝을 확인해 주세요.")
             self.index += 1
             return value
-        if current == self.variable:
+        if current and current == self.variable[:1]:
             self.index += 1
             return _Linear(Fraction(1), Fraction(0), True, True)
+        if current and current == self.variable[1:]:
+            self.index += 1
+            return _Linear(Fraction(0), Fraction(0), True, second_coefficient=Fraction(1))
         if current is not None and (current[0].isdigit() or current[0] == "."):
             self.index += 1
             try:
@@ -395,15 +406,23 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    substitution, order, recovery, transform, inequality = None, None, None, None, None
+    substitution, order, recovery, transform, inequality, graph = None, None, None, None, None, None
     if problem["domain"] != "real" or profile not in {
         INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE,
-        TRANSFORM_PROFILE, INEQUALITY_PROFILE, "linear-equation-v1",
+        TRANSFORM_PROFILE, INEQUALITY_PROFILE, GRAPH_PROFILE, "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        if profile == INEQUALITY_PROFILE:
+        if profile == GRAPH_PROFILE:
+            from .linear_function import GraphProblem, check_graph_step, read_graph_problem
+
+            graph = (prepared_problem if isinstance(prepared_problem, GraphProblem)
+                     and prepared_problem.source_text == problem['equation'] else read_graph_problem(problem['equation']))
+            if graph is None:
+                return _blocked(result, work, 'unsupported_graph', '함수식 또는 두 점의 좌표를 확인해 주세요.', 'unsupported')
+            original = graph.answers
+        elif profile == INEQUALITY_PROFILE:
             from .linear_inequality import LinearInequality, check_inequality_step, read_linear_inequality
 
             inequality = (prepared_problem if isinstance(prepared_problem, LinearInequality)
@@ -459,7 +478,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
         return _blocked(result, work, error.code, str(error), "unsupported")
     if original is None:
         return _blocked(result, work, "nonunique_problem", "해가 없거나 무수히 많은 원문은 현재 검증 범위 밖입니다.", "unsupported")
-    if inequality is not None:
+    if graph is not None:
+        result.update(verification_basis='confirmed_linear_graph_conditions', verifier_version=GRAPH_PROFILE)
+    elif inequality is not None:
         result.update(verification_basis="confirmed_linear_inequality_range", verifier_version=INEQUALITY_PROFILE)
     elif transform is not None:
         result.update(verification_basis="confirmed_transformed_equation", verifier_version=TRANSFORM_PROFILE)
@@ -480,6 +501,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     last_active, final_correct, active_count = None, False, 0
     applying = False
     setup_checked = False
+    resolved = set()
     for index, step in enumerate(work["steps"]):
         row = {"step_id": step["id"], "text": step["text"], "state": step["state"],
                "previous_step_id": previous, "judgement": "undetermined", "skipped": False}
@@ -495,7 +517,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if inequality is not None:
+                if graph is not None:
+                    matches, complete, code, reason = check_graph_step(graph, step['text'], resolved)
+                elif inequality is not None:
                     matches, complete, code, reason = check_inequality_step(inequality, step["text"])
                 elif transform is not None:
                     matches, complete, code, setup_checked = check_transform_step(transform, step["text"], setup_checked)
@@ -525,6 +549,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                         reason = '확인한 조건과 해를 유지하는 등식이에요.'
                     elif code == 'transform_setup':
                         reason = '첫 등식이 원래 문제의 조건을 옮긴 식과 달라요.'
+                    elif code == 'transform_first_equation':
+                        reason = '미지수가 하나인 식의 해가 이 줄에서 유지돼요.'
+                    elif code == 'transform_first_error':
+                        reason = '미지수가 하나인 식의 해가 이 줄에서 달라졌어요.'
                     else:
                         reason = '이 줄에서 확인한 등식의 해가 달라졌어요.'
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
@@ -541,7 +569,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                         "numeric_value_changed": "이 줄에서 원래 식에 값을 넣어 계산한 결과와 값이 달라졌어요.",
                     }
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
-                elif order is not None or inequality is not None:
+                elif order is not None or inequality is not None or graph is not None:
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
                 elif numeric:
                     row.update(judgement="correct" if matches else "incorrect",

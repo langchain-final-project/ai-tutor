@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
-from .linear_function import LINEAR_FUNCTION_TYPE, linear_function_choice_stem, read_linear_function
+from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
 from .linear_transform import PARAMETER_TYPE, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
@@ -29,6 +29,12 @@ _MARKER = re.compile(r'(?<![A-Za-z0-9\\])\(([1-9]\d?)\)')
 _HEADER = re.compile(
     r'\s*(?:\d{1,3}[.)]\s*)?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
     r'(?:을\s*풀(?:어라|어보세요|어보자|으시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
+)
+EQUALITY_PROPERTY_TYPE = '7103042'
+EQUALITY_PROPERTY_HEADER = re.compile(
+    r'\s*(?:등식의\s*성질을\s*이용하여\s*(?:다음\s*)?(?:일차\s*)?방정식을\s*'
+    r'|(?:다음\s*)?(?:일차\s*)?방정식을\s*등식의\s*성질을\s*이용하여\s*)'
+    r'풀(?:어라|으시오|어보세요)\s*[.。:：]?\s*'
 )
 _EXPRESSION_HEADER = re.compile(
     r'\s*(?:다음\s*(?:일차)?식(?:을)?|다음을)\s*'
@@ -271,14 +277,28 @@ def _single(text):
             'message': '확인한 단일 일차방정식을 지원 범위에서 검증할 수 있어요.'}
 
 
+def _equality_property_part(text):
+    answer_box = re.search(r'\s+([A-Za-z])\s*=\s*(?:\\square|□)\s*\$?\s*$', text)
+    if answer_box and text[:answer_box.start()].count('=') == 1:
+        equation = text[:answer_box.start()].rstrip()
+        if set(re.findall(r'[A-Za-z]', _notation(equation) or '')) == {answer_box[1]}:
+            return equation
+    return text
+
+
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | None
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | None
 
     @property
     def learning_type_code(self):
         return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
+
+    def retain_source(self, original):
+        if self.problem is not None:
+            return self.analysis['normalized_text'] or original.strip()
+        return None
 
 
 def prepare_target(text):
@@ -297,12 +317,17 @@ def _analyze_target(text):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if graph := read_graph_problem(original):
+        return {'status': GRAPH_STATUS, 'normalized_text': None, 'choices': [], '_problem': graph,
+                'work_instruction': graph.instruction, 'message': graph.instruction}
     function = read_linear_function(original)
     transform = function if isinstance(function, LinearTransform) else read_linear_transform(original)
     if transform:
         return {'status': TRANSFORM_STATUS, 'normalized_text': None, 'choices': [],
                 'transform_type_code': transform.type_code, '_problem': transform,
-                'message': ('주어진 함숫값과 함수식을 등호로 연결한 뒤, 입력값을 구해 보세요.'
+                'message': ('미지수가 하나인 식의 해를 먼저 구하고, 그 해를 다른 식에 대입해 보세요.'
+                            if transform.first_equation else
+                            '주어진 함숫값과 함수식을 등호로 연결한 뒤, 입력값을 구해 보세요.'
                             if transform.type_code == LINEAR_FUNCTION_TYPE else
                             '주어진 해를 원래 식에 넣은 등식을 먼저 적고 미지수를 구해 보세요.'
                             if transform.type_code == PARAMETER_TYPE else
@@ -355,6 +380,20 @@ def _analyze_target(text):
     if len(markers) >= 2:
         numbers = [int(match.group(1)) for match in markers]
         prefix = original[:markers[0].start()]
+        if numbers == list(range(1, len(markers) + 1)) and graph_choice(prefix, '') is not None:
+            choices = []
+            for index, marker in enumerate(markers):
+                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
+                part = original[marker.end():end].strip()
+                target = graph_choice(prefix, part)
+                if not read_graph_problem(target):
+                    break
+                number = marker[1]
+                choices.append({'id': f'subquestion-{number}', 'label': f'({number})',
+                                'display_text': part, 'target_text': target})
+            if len(choices) == len(markers):
+                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
+                        'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
         if numbers == list(range(1, len(markers) + 1)) and (stem := linear_function_choice_stem(prefix)):
             choices = []
             for index, marker in enumerate(markers):
@@ -370,7 +409,8 @@ def _analyze_target(text):
             if len(choices) == len(markers):
                 return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
                         'message': '여러 함숫값 문제가 있어요. 이번에 풀 번호를 골라 주세요.'}
-        equation_header = _HEADER.fullmatch(prefix) is not None
+        property_header = EQUALITY_PROPERTY_HEADER.fullmatch(prefix) is not None
+        equation_header = property_header or _HEADER.fullmatch(prefix) is not None
         inequality_header = INEQUALITY_HEADER.fullmatch(prefix) is not None
         expression_header = _EXPRESSION_HEADER.fullmatch(prefix) is not None
         right_to_choose_blank = is_blank_prompt(prefix)
@@ -382,7 +422,7 @@ def _analyze_target(text):
             for index, marker in enumerate(markers):
                 end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
                 part = original[marker.end():end].strip(' \t\r\n;；')
-                parsed = _single(part)
+                parsed = _single(_equality_property_part(part) if property_header else part)
                 normalized = parsed['normalized_text']
                 # 명확한 풀이 지시가 있으면 표기 미지원도 먼저 소문항을 고르게 한다.
                 # 이때 모호한 4/3x 등에 괄호를 넣어 정답 검증 대상으로 바꾸지 않는다.
@@ -399,7 +439,8 @@ def _analyze_target(text):
                 return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
                         'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
     # 명확한 풀이 지시 뒤의 단일 식만 분리한다. 일반 서술의 조건은 지우지 않는다.
-    header = _HEADER.match(original) or _EXPRESSION_HEADER.match(original) or INEQUALITY_HEADER.match(original)
+    property_header = EQUALITY_PROPERTY_HEADER.match(original)
+    header = property_header or _HEADER.match(original) or _EXPRESSION_HEADER.match(original) or INEQUALITY_HEADER.match(original)
     if header is not None and not _JOINT_OR_CHOICE.search(original):
         body = original[header.end():].strip()
         if arithmetic := _arithmetic_target(body):
@@ -407,6 +448,9 @@ def _analyze_target(text):
         marker = _MARKER.match(body)
         if marker is not None:
             body = body[marker.end():].strip()
+        if property_header:
+            parsed = _single(_equality_property_part(body))
+            return parsed if parsed['status'] == 'single_equation' else _open()
         return _single(body)
     if len(markers) == 1 and markers[0].start() == 0:
         after = original[markers[0].end():].lstrip()

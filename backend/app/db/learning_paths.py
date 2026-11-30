@@ -10,16 +10,29 @@ from app.db.solution_records import ConflictError
 from app.db.submissions import create_text_submission, confirm_input_version
 from app.tutor import learning_catalog as catalog
 from app.tutor.guided_feedback import negative_distribution_error
-from app.tutor.problem_target import expression_type, prepare_target
+from app.tutor.problem_target import EQUALITY_PROPERTY_HEADER, EQUALITY_PROPERTY_TYPE, expression_type, prepare_target
+from app.tutor.substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES
 from app.tutor.step_verifier import _equation
 from app.tutor.expression_recovery import RECOVERY_TYPES
+from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 
 
-_SIGN_REVIEW_PROMPT = '서로 다른 문제에서 음수끼리 곱한 항의 부호를 놓쳤어요. 음수 곱셈과 분배법칙을 함께 복습해 볼까요?'
-_SIGN_REVIEW_TEXT = '음수끼리 곱하면 양수가 돼요. 괄호 앞의 음수를 안쪽 각 항에 곱하고, 상수항의 부호를 하나씩 확인해 보세요.'
-_SIGN_PREREQUISITES = ('m1.s1.u02.c015', 'm1.s1.u02.c019', 'm1.s1.u03.c007')
+_REPEATED_REMEDIATION = {
+    'negative_distribution': {
+        'prompt': '서로 다른 문제에서 음수끼리 곱한 항의 부호를 놓쳤어요. 음수 곱셈과 분배법칙을 함께 복습해 볼까요?',
+        'title': '음수 곱셈과 분배법칙 다시 보기',
+        'text': '음수끼리 곱하면 양수가 돼요. 괄호 앞의 음수를 안쪽 각 항에 곱하고, 상수항의 부호를 하나씩 확인해 보세요.',
+        'concept_ids': ('m1.s1.u02.c015', 'm1.s1.u02.c019', 'm1.s1.u03.c007'),
+    },
+    'slope_point_order': {
+        'prompt': '서로 다른 문제에서 두 점을 빼는 순서를 섞었어요. 기울기를 구하는 방법을 다시 볼까요?',
+        'title': '기울기의 변화량 순서 다시 보기',
+        'text': '분자에서 두 번째 점의 y값에서 첫 번째 점의 y값을 뺐다면, 분모에서도 같은 점 순서로 x값을 빼요.',
+        'concept_ids': ('m2.s1.u05.c006',),
+    },
+}
 _RECOVERY_CARDS = {'recovery_inverse': ('m1.s1.u03.c012',), 'recovery_apply': ('m1.s1.u03.c011', 'm1.s1.u03.c010')}
 _INEQUALITY_CARDS = {
     'inequality_direction': ('m2.s1.u03.c003',),
@@ -87,6 +100,8 @@ def _concept_cards_by_error(type_code):
         return _RECOVERY_CARDS
     if type_code in INEQUALITY_TYPES:
         return _INEQUALITY_CARDS
+    if type_code == SLOPE_TYPE:
+        return {'slope_point_order': _REPEATED_REMEDIATION['slope_point_order']['concept_ids']}
     return {}
 
 
@@ -121,14 +136,25 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
                                           for row in previous])
 
 
-def _repeated_distribution_error(connection, source, owner_id):
+def _remediation_error(target, response):
+    evidence = response.get('evidence', {})
+    verification = response.get('verification', {})
+    if (verification.get('judgement') == 'incorrect' and verification.get('first_error_step_id')
+            and evidence.get('concept_error') == 'slope_point_order'):
+        return 'slope_point_order'
+    if negative_distribution_error(target, response):
+        return 'negative_distribution'
+    return None
+
+
+def _repeated_concept(connection, source, owner_id):
     latest = next((event for event in reversed(source['events']) if event['intent'] == 'submit'), None)
-    if (source['attempt_mode'] != 'practice' or latest is None
-            or not negative_distribution_error(source['target_text'], latest['response'])):
-        return False
+    if source['attempt_mode'] != 'practice' or latest is None:
+        return None
+    error = _remediation_error(source['target_text'], latest['response'])
     current_key = _error_problem_key(source['target_text'])
-    if current_key is None:
-        return False
+    if not error or current_key is None:
+        return None
     # 이전 버전의 검증 기록에서도 근거를 확인하고, 같은 식의 재업로드는 한 문제로 센다.
     with closing(connection.execute('''SELECT t.target_text, r.response_json
         FROM problem_submissions s JOIN tutor_sessions t ON t.submission_id=s.id
@@ -136,15 +162,15 @@ def _repeated_distribution_error(connection, source, owner_id):
         WHERE s.owner_id=? AND t.id<>? AND r.id<? AND t.subject='mathematics' AND r.status='completed'
           AND json_extract(r.request_json,'$.intent')='submit'
           AND json_extract(r.response_json,'$.verification.judgement')='incorrect'
-          AND json_extract(r.response_json,'$.evidence.reason_code') IN ('one_side_expression_changed','linear_expression_changed')
+          AND json_extract(r.response_json,'$.evidence.reason_code') IN ('one_side_expression_changed','linear_expression_changed','slope_point_order')
           AND t.input_version_id=(SELECT i.id FROM problem_input_versions i
               WHERE i.submission_id=s.id ORDER BY i.version_number DESC LIMIT 1)
         ''', (owner_id, source['id'], latest['id']))) as rows:
         for target, response in rows:
             key = _error_problem_key(target)
-            if key is not None and key != current_key and negative_distribution_error(target, json.loads(response)):
-                return True
-    return False
+            if key is not None and key != current_key and _remediation_error(target, json.loads(response)) == error:
+                return _REPEATED_REMEDIATION[error]
+    return None
 
 
 def _error_problem_key(text):
@@ -190,15 +216,15 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     remediation = None
     repeat_source = source if path['phase'] == 'remediation' else active_session if path['phase'] == 'practice' else None
     repeated = (repeat_source and repeat_source['is_current']
-                and _repeated_distribution_error(connection, repeat_source, owner_id))
+                and _repeated_concept(connection, repeat_source, owner_id))
     if path['phase'] == 'remediation' or repeated:
         cards = _concept_cards_by_error(path['type_code'])
         focus = _concept_error(cards, active_session, source)
         remediation = {
-            'title': '음수 곱셈과 분배법칙 다시 보기' if repeated else path['type_name'] + ' 다시 보기',
-            'text': _SIGN_REVIEW_TEXT if repeated else catalog.TYPES[path['type_code']].remediation,
+            'title': repeated['title'] if repeated else path['type_name'] + ' 다시 보기',
+            'text': repeated['text'] if repeated else catalog.TYPES[path['type_code']].remediation,
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
-                _SIGN_PREREQUISITES if repeated else cards.get(focus, ()))),
+                repeated['concept_ids'] if repeated else cards.get(focus, ()))),
         }
     return {
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
@@ -234,6 +260,9 @@ def _new_path_type(source):
     selected = reference.get('selected_type') or {}
     selected_code = selected.get('source_topic_code') if reference.get('method') != 'manual' else None
     prepared = prepare_target(target)
+    if (prepared.learning_type_code in SUBSTITUTION_TYPES
+            and selected.get('source_topic_code') == MIDDLE_2_SUBSTITUTION_TYPE):
+        return MIDDLE_2_SUBSTITUTION_TYPE
     if code := prepared.learning_type_code:
         return code
     target_info = prepared.analysis
@@ -241,6 +270,10 @@ def _new_path_type(source):
         if selected_code in catalog.EXPRESSION_TYPES and (reference.get('status') == 'curated_reference' or reference.get('is_provisional') is False):
             return selected_code
         return expression_type(target_info['normalized_text'])
+    if target_info['status'] == 'single_equation' and (
+            selected.get('source_topic_code') == EQUALITY_PROPERTY_TYPE
+            or EQUALITY_PROPERTY_HEADER.match(source['source_text'])):
+        return EQUALITY_PROPERTY_TYPE
     equation = target_info['normalized_text'] if target_info['status'] == 'single_equation' else target
     letters = set(re.findall(r'[A-Za-z]', equation))
     if len(letters) != 1:
@@ -269,8 +302,8 @@ def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK
         return {'available': False, 'reason': str(error)}
     item, _, reason = _candidate(connection, {'type_code': code}, source, 'practice', bank_database, owner_id)
     result = {'available': item is not None, 'reason': reason}
-    if _repeated_distribution_error(connection, source, owner_id):
-        result['remediation_suggestion'] = _SIGN_REVIEW_PROMPT
+    if repeated := _repeated_concept(connection, source, owner_id):
+        result['remediation_suggestion'] = repeated['prompt']
     return result
 
 

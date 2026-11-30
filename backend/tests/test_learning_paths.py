@@ -14,7 +14,10 @@ from app.db.connection import build_engine
 from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
-from app.tutor.linear_function import LINEAR_FUNCTION_TYPE, read_linear_function
+from app.tutor.linear_function import (
+    GRAPH_TYPES, LINEAR_FUNCTION_TYPE, SLOPE_INTERCEPT_TYPE, SLOPE_POINT_TYPE, SLOPE_TYPE,
+    read_graph_problem, read_linear_function,
+)
 from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
 from app.tutor.linear_transform import read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
@@ -51,12 +54,12 @@ def login(client, email='learning-first@example.com', register=True):
     assert client.post('/auth/login', json={'email': email, 'password': PASSWORD}).status_code == 200
 
 
-def new_tutor(client, text):
+def new_tutor(client, text, **selection):
     submitted = client.post('/submissions/text', json={'content_text': text}).json()
     assert client.post(f"/submissions/{submitted['id']}/confirm", json={
         'content_text': text, 'expected_version_number': 1}).status_code == 200
     started = client.post(f"/submissions/{submitted['id']}/tutor-sessions", json={
-        'expected_input_version_number': 1, 'target_text': text})
+        'expected_input_version_number': 1, 'target_text': text, **selection})
     assert started.status_code == 201, started.text
     return started.json()
 
@@ -549,9 +552,9 @@ def test_word_problem_lifecycle_requires_setup_and_preserves_question(learner):
 
     clock['now'] += timedelta(days=1)
     path = next_activity(client, read(client, path))
-    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is False
-    assert path['history'][-1]['source_question_id'] == practice['source_question_id']
-    turn(client, path['active_session_id'], lines=('2(x+5)=4x-6', 'x=8'))
+    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
+    assert path['history'][-1]['source_question_id'] not in {activity['source_question_id'] for activity in path['history'][:-1]}
+    turn(client, path['active_session_id'], lines=('5x-3=4x+1', 'x=4'))
     path = read(client, path)
     assert path['history'][-1]['outcome']['code'] == 'review_pass'
     with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
@@ -882,15 +885,123 @@ def test_linear_function_learns_in_the_requested_direction(learner, text, wrong_
     assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
 
 
+def test_graph_help_and_learning_path(learner):
+    _, app, client, _, clock = learner
+    first = new_tutor(client, '두 점 (8,1),(10,9)을 지나는 직선의 기울기를 구하여라.')
+    turn(client, first['id'], lines=('(9-1)/(8-10)',))
+    url = f"/tutor-sessions/{first['id']}/learning-availability"
+    assert not client.get(url).json().get('remediation_suggestion')
+    source = new_tutor(client, '두 점 (3,4),(7,12)을 지나는 직선의 기울기를 구하여라.')
+    wrong, _ = turn(client, source['id'], lines=('(12-4)/(3-7)', '2'))
+    response = wrong['events'][-1]['response']
+    assert response['verification']['first_error_step_id'] == 'line-1'
+    assert response['evidence']['concept_error'] == 'slope_point_order'
+    assert response['action'] == 'error_hint' and response['model'] is None
+    assert '같은 점' in response['message'] and not wrong['state']['solved']
+    assert '순서' in client.get(f"/tutor-sessions/{source['id']}/learning-availability").json()['remediation_suggestion']
+    path = start(client, source)
+    assert path['type']['code'] == SLOPE_TYPE
+    assert path['remediation']['concept_cards'][0]['concept_id'] == 'm2.s1.u05.c006'
+    fixed, _ = turn(client, source['id'], lines=('(4-12)/(3-7)', '2'))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled'
+            with TestClient(app) as restored:
+                login(restored, register=False)
+                assert read(restored, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, path)
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        problem = read_graph_problem(attempt['target_text'])
+        assert problem.type_code == SLOPE_TYPE and path['history'][-1]['is_new_question']
+        solved, _ = turn(client, attempt['id'], lines=(str(problem.answers[0]),))
+        assert solved['state']['solved'] and not solved['state']['assisted']
+        assert solved['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len({item['source_question_id'] for item in path['history']}) == 3
+
+
+def test_graph_intercepts_require_both_answers(learner):
+    _, _, client, _, _ = learner
+    source = new_tutor(client, '일차함수 y=2x-8의 그래프에서 x절편과 y절편을 각각 구하여라.')
+    assert source['target_selection']['work_instruction']
+    partial, _ = turn(client, source['id'], lines=('0=2x-8', 'x=4'))
+    assert partial['events'][-1]['response']['verification']['completion'] == 'incomplete'
+    wrong, _ = turn(client, source['id'], lines=('x=4', 'y=8', 'y=-8'))
+    assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'line-2'
+    assert not wrong['state']['solved']
+    solved, _ = turn(client, source['id'], lines=('y=2(0)-8', 'x=4'))
+    assert solved['state']['solved']
+
+
+@pytest.mark.parametrize(('code', 'text', 'wrong_lines', 'code_of_error', 'partial_lines', 'final'), (
+    (SLOPE_INTERCEPT_TYPE, '기울기가 4이고 y절편이 -7인 일차함수의 식을 구하여라.',
+     ('y=4x+7',), 'line_intercept_changed', ('a=4', 'b=-7'), '4x-7=y'),
+    (SLOPE_POINT_TYPE, '기울기가 -3이고 점 (2,5)를 지나는 일차함수의 식을 구하여라.',
+     ('y=-3x+b', '5=-3*(-2)+b', 'y=-3x+11'), 'line_intercept_changed',
+     ('y=-3x+b', '5=-3*2+b', 'b=11'), 'y=-3x+11'),
+))
+def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
+    learner, code, text, wrong_lines, code_of_error, partial_lines, final,
+):
+    _, app, client, _, clock = learner
+    source = new_tutor(client, text)
+    assert 'y를 x의 식' in source['target_selection']['work_instruction']
+    wrong, _ = turn(client, source['id'], lines=wrong_lines)
+    response = wrong['events'][-1]['response']
+    verification = response['verification']
+    assert response['action'] == 'error_hint' and response['model'] is None
+    assert verification['first_error_step_id'] == f'line-{1 if code == SLOPE_INTERCEPT_TYPE else 2}'
+    assert code_of_error in {row['reason_code'] for row in verification['steps']}
+
+    partial, _ = turn(client, source['id'], lines=partial_lines)
+    assert partial['events'][-1]['response']['action'] == 'next_step'
+    assert '구한 상수항' in partial['events'][-1]['response']['message']
+    assert not partial['state']['solved']
+    fixed, _ = turn(client, source['id'], lines=(*partial_lines, final))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    assert path['type']['code'] == code
+    assert path['remediation']['concept_cards'][0]['concept_id'] == 'm2.s1.u05.c009'
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled' and not path['next_action']['available']
+            with TestClient(app) as restored:
+                login(restored, register=False)
+                assert read(restored, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, path)
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        problem = read_graph_problem(attempt['target_text'])
+        slope, intercept = problem.answers
+        assert problem.type_code == code and path['history'][-1]['is_new_question']
+        solved, _ = turn(client, attempt['id'], lines=(f'y=({slope})*x+({intercept})',))
+        assert solved['state']['solved'] and not solved['state']['assisted']
+        assert solved['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+    assert len({item['source_question_id'] for item in path['history']}) == 3
+
+
+def test_equivalent_line_equations_share_recommendation_identity():
+    from_intercept = '기울기가 2이고 y절편이 -1인 일차함수의 식을 구하여라.'
+    from_point = '기울기가 2이고 점 (1,1)을 지나는 일차함수의 식을 구하여라.'
+    assert learning_catalog.problem_key(from_intercept) == learning_catalog.problem_key(from_point)
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) == 206
+    assert error is None and len(items) == 279
+    assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
-        '7103032', '7103033', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103063', '7103064',
-        *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE,
+        '7103032', '7103033', '7103042', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103058',
+        '7103063', '7103064', '8102043',
+        *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE, *GRAPH_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -929,6 +1040,51 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
     assert key('0.5*(-3)') == key('(-3)*(1/2)')
     assert key('6÷(3/4)') == key('6*(4/3)')
     assert key('8÷2*3') != key('8÷(2*3)')
+
+
+@pytest.mark.parametrize('code, text, wrong, correct, selection', [
+    ('7103042', '등식의 성질을 이용하여 다음 방정식을 풀어라. 3x-7=20',
+     ('3x=13',), ('3x=27', 'x=9'), {}),
+    ('7103058', '두 일차방정식 2x+3=11, 3x+a=20의 해가 같을 때, 상수 a의 값은?',
+     ('x=3',), ('2x=8', 'x=4', '3*4+a=20', 'a=8'), {}),
+    ('8102043', 'a=2, b=-3일 때, [2a-b]-3[a-2b]의 값을 구하여라.',
+     ('(2*2-3)-3*(2-2*3)',), ('(2*2-(-3))-3*(2-2*(-3))', '-17'),
+     {'grade': 2, 'semester': 1, 'unit_code': '02', 'topic_code': '8102043'}),
+    ('8105047', '두 점 (2,5), (5,-4)를 지나는 직선을 그래프로 하는 일차함수의 식을 구하여라.',
+     ('m=3',), ('m=(-4-5)/(5-2)', '3x+y=11', 'y=-3x+11'), {}),
+    ('8105050', 'x절편이 4이고 y절편이 -8인 직선을 그래프로 하는 일차함수의 식을 구하여라.',
+     ('y=-2x-8',), ('m=(0-(-8))/(4-0)', 'y=2x-8'), {}),
+])
+def test_new_types_use_shared_tutor_and_recommendations(learner, code, text, wrong, correct, selection):
+    _, _, client, _, _ = learner
+    source = new_tutor(client, text, **selection)
+    ident = source['id']
+    wrong_turn, _ = turn(client, ident, lines=wrong)
+    verdict = wrong_turn['events'][-1]['response']['verification']
+    assert verdict['judgement'] == 'incorrect' and verdict['first_error_step_id'] == 'line-1'
+    if code == '7103058':
+        partial, _ = turn(client, ident, lines=correct[:2])
+        response = partial['events'][-1]['response']
+        assert response['verification']['completion'] != 'complete'
+        assert '대입' in response['message'] and 'a=8' not in response['message']
+    if code == '8105047':
+        for unsupported in ('3xy=11', '3x+y=11+(x-x)*y'):
+            hold, _ = turn(client, ident, lines=(unsupported,))
+            assert hold['events'][-1]['response']['verification']['judgement'] == 'undetermined'
+        partial, _ = turn(client, ident, lines=correct[:-1])
+        assert partial['events'][-1]['response']['verification']['completion'] != 'complete'
+    solved, _ = turn(client, ident, lines=correct)
+    assert solved['state']['solved'] and solved['state']['assisted']
+    path = start(client, source)
+    assert path['type']['code'] == code and path['next_action']['available']
+    items, error = learning_catalog.load_catalog()
+    assert not error
+    first, _, _ = learning_catalog.choose(items, type_code=code, source_text=text, source_target=source['target_text'],
+                                          used_ids=[], mode='practice')
+    assert first
+    second, fresh, _ = learning_catalog.choose(items, type_code=code, source_text=text, source_target=source['target_text'],
+                                              used_ids=[first['id']], mode='independent')
+    assert fresh and second['source_id'] != first['source_id']
 
 
 @pytest.mark.parametrize('code, text, wrong, correct', [

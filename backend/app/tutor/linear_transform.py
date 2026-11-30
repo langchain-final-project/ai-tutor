@@ -12,7 +12,8 @@ from .step_verifier import (
 
 PARAMETER_TYPE = '7103057'
 PROPORTION_TYPE = '7103052'
-TRANSFORM_TYPES = {PARAMETER_TYPE, PROPORTION_TYPE}
+SHARED_ROOT_TYPE = '7103058'
+TRANSFORM_TYPES = {PARAMETER_TYPE, PROPORTION_TYPE, SHARED_ROOT_TYPE}
 TRANSFORM_STATUS = 'linear_equation_transform'
 _FORMULA = r'[A-Za-z0-9\s.()+*/-]+'
 _EQUATION = rf'{_FORMULA}={_FORMULA}'
@@ -29,6 +30,15 @@ _PROPORTION = (
     re.compile(rf'다음\s*비례식을\s*만족(?:시키는|하는)\s*{_ASK}[.。]?\s*(?P<ratio>{_RATIO})'),
     re.compile(rf'(?:다음\s*)?비례식\s*(?P<ratio>{_RATIO})\s*[을를]\s*풀(?:어라|으시오|어보세요)[.。]?'),
     re.compile(rf'(?:다음\s*)?비례식을\s*풀(?:어라|으시오|어보세요)[.。]?\s*(?P<ratio>{_RATIO})'),
+)
+_ASK_SHARED = r'(?:상수\s*)?(?P<variable>[A-Za-z])\s*의\s*값(?:을\s*구(?:하여라|하시오|하세요)|은)'
+_SHARED_ROOT = (
+    re.compile(rf'(?:다음\s*)?(?:일차\s*방정식\s*)?(?P<first>{_EQUATION})\s*의\s*해가\s*'
+               rf'(?:일차\s*방정식\s*)?(?P<second>{_EQUATION})\s*의\s*해와\s*같을\s*때\s*[,，]?\s*{_ASK_SHARED}[.。?]?'),
+    re.compile(rf'(?:다음\s*)?두\s*(?:일차\s*)?방정식\s*(?P<first>{_EQUATION})\s*[,，]\s*'
+               rf'(?P<second>{_EQUATION})\s*의\s*해가\s*(?:서로\s*)?같을\s*때\s*[,，]?\s*{_ASK_SHARED}[.。?]?'),
+    re.compile(rf'(?:다음\s*)?(?:[A-Za-z]\s*에\s*대한\s*)?두\s*(?:일차\s*)?방정식의\s*해가\s*(?:서로\s*)?같을\s*때\s*[,，]?\s*'
+               rf'{_ASK_SHARED}[.。?]?\s*(?P<first>{_EQUATION})\s*[,，]\s*(?P<second>{_EQUATION})'),
 )
 
 
@@ -56,9 +66,10 @@ class LinearTransform:
     answer: Fraction
     given: tuple[str, Fraction] | None = None
     divisors: tuple[str, ...] = ()
+    first_equation: str | None = None
 
     @classmethod
-    def from_equation(cls, source_text, type_code, variable, original_relation, equation, *, given=None, divisors=()):
+    def from_equation(cls, source_text, type_code, variable, original_relation, equation, *, given=None, divisors=(), first_equation=None):
         sides = _equation_sides(equation, variable)
         answer = _equation_result(*sides)['root']
         if answer is None:
@@ -67,7 +78,28 @@ class LinearTransform:
                (expression_value(divisor, variable) for divisor in divisors)):
             return None
         values = tuple((side.coefficient, side.constant) for side in sides)
-        return cls(source_text, type_code, variable, original_relation, equation, values, answer, given, divisors)
+        return cls(source_text, type_code, variable, original_relation, equation, values, answer, given, divisors, first_equation)
+
+
+def _shared_root_problem(source_text, match):
+    variable = match['variable']
+    first, second = match['first'].strip(), match['second'].strip()
+    first_names, second_names = (set(re.findall(r'[A-Za-z]', equation)) for equation in (first, second))
+    if variable in first_names:
+        first, second, first_names, second_names = second, first, second_names, first_names
+    if len(first_names) != 1 or variable in first_names or second_names != first_names | {variable}:
+        return None
+    name = next(iter(first_names))
+    root = _equation(first, name)['root']
+    if root is None:
+        return None
+    problem = LinearTransform.from_equation(source_text, SHARED_ROOT_TYPE, variable, second,
+                                             _substitute(second, name, root, variable),
+                                             given=(name, root), first_equation=first)
+    # 상수를 되넣었을 때 두 번째 식에도 같은 유일해가 남아야 한다.
+    if problem and _equation(_substitute(second, variable, problem.answer, name), name)['root'] == root:
+        return problem
+    return None
 
 
 def read_linear_transform(source_text):
@@ -75,6 +107,9 @@ def read_linear_transform(source_text):
         return None
     try:
         text = re.sub(r'\s*(?:\\square|□)\s*$', '', _notation(source_text)).strip()
+        if '같' in text and (match := next((m for pattern in _SHARED_ROOT
+                                          if (m := pattern.fullmatch(text.split('①', 1)[0].strip()))), None)):
+            return _shared_root_problem(source_text, match)
         given, divisors = None, ()
         if match := next((m for pattern in _PARAMETER if (m := pattern.fullmatch(text))), None):
             fields = match.groupdict()
@@ -117,6 +152,11 @@ def check_transform_step(problem, text, setup_checked):
             return True, False, 'transform_given', False
         if problem.given:
             name, value = problem.given
+            if problem.first_equation and set(re.findall(r'[A-Za-z]', text)) == {name}:
+                equation = _equation(text, name)
+                matches = equation['root'] == value
+                code = 'transform_given' if equation['complete'] else 'transform_first_equation'
+                return matches, False, code if matches else 'transform_first_error', False
             if match := re.fullmatch(rf'{re.escape(name)}\s*=\s*([0-9.\s()+*/-]+)', text):
                 matches = expression_value(match[1], '') == (0, value)
                 return matches, False, 'transform_given' if matches else 'transform_setup', False

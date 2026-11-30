@@ -11,10 +11,12 @@ from .step_verifier import (
 
 
 SUBSTITUTION_TYPES = ('7103016', '7103017', '7103018')
+MIDDLE_2_SUBSTITUTION_TYPE = '8102043'
 _NUMBER = rf'(?:{_RATIONAL_ANSWER}|[+-]?\({_RATIONAL_ANSWER}\))'
 _ASSIGNMENT = re.compile(r'\s*([A-Za-z])\s*=\s*(.+?)\s*')
 _HEAD = r'다음\s*(?:식)?의\s*값을\s*구(?:하여라|하시오|하세요)\s*[.。:：]?'
-_TAIL = r'\s*(?:의\s*값(?:을\s*구(?:하여라|하시오|하세요))?)\s*[.。?]?\s*$'
+_VALUE_QUESTION = r'다음\s*식의\s*값은\s*\?\s*'
+_TAIL = r'\s*의\s*값(?:은|을\s*구(?:하여라|하시오|하세요))?\s*[.。?]?\s*$'
 _CONDITION = re.compile(r'^([A-Za-z][^가-힣]*?)\s*일\s*때\s*[,.，]?\s*(.*)$', re.S)
 _LABEL = re.compile(r'(?<![A-Za-z0-9])\(\s*([1-9][0-9]?)\s*\)')
 _LABELS = str.maketrans({chr(first+i): f'({i+1})' for first in (0x2460, 0x2474) for i in range(20)})
@@ -75,16 +77,17 @@ def read_substitution(text):
     if len(text) > 2000 or not re.search(r'일\s*때', text):
         return None
     try:
-        cleaned = _math(text)
+        cleaned = _math(text.split('①', 1)[0])
         heading = re.match(_HEAD, cleaned)
         if heading:
             cleaned = cleaned[heading.end():].strip()
         match = _CONDITION.fullmatch(cleaned)
         if match is None or (values := _values(match[1])) is None:
             return None
-        expression = re.sub(r'^식\s+', '', match[2])
+        question = re.match(_VALUE_QUESTION, match[2])
+        expression = match[2][question.end():] if question else re.sub(r'^식\s+', '', match[2])
         tail = re.search(_TAIL, expression)
-        if heading or tail:
+        if heading or question or tail:
             return _parse(values, (expression[:tail.start()] if tail else expression).strip(' .。'))
     except _ExpressionIssue:
         return None

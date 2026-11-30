@@ -37,6 +37,41 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_graph_follow_up_uses_verified_concepts_and_keeps_safe_fallback(self):
+        cases = (
+            ('두 점 (-4,5),(2,-7)을 지나는 직선의 기울기를 구하여라.', '(5-(-7))/(-4-2)',
+             '두 점을 반대 순서로 빼도 왜 되나요?', '나눈 값이 같아요', '분자의 값을 분모'),
+            ('기울기가 -3이고 점 (2,5)를 지나는 일차함수의 식을 구하여라.', 'b=11',
+             '왜 점의 두 좌표를 대입하나요?', '함수식을 만족해요', '구한 상수항'),
+            ('기울기가 4이고 y절편이 -7인 일차함수의 식을 구하여라.', 'a=4',
+             '상수항이 y절편인 이유가 궁금해요.', 'x항이 사라져요', '기울기를 확인했어요'),
+        )
+        for text, work, question, reason, next_step in cases:
+            with self.subTest(text=text):
+                problem = dict(PROBLEM, target_text=text, attempt_mode='independent')
+                model = Model()
+                payload = request('submit', work)
+                first = run_turn(problem, {}, [], payload, model_client=model)
+                self.assertEqual(first['response']['action'], 'continue')
+                self.assertFalse(first['state']['assisted'])
+                events = [{**payload, 'response': first['response']}]
+                follow_up = dict(request('more_help', work), student_text=question)
+                result = run_turn(problem, first['state'], events, follow_up, model_client=model)
+                self.assertEqual(result['response']['reason'], 'verified_concept_follow_up')
+                self.assertIn(reason, result['response']['message'])
+                self.assertIn(next_step, result['response']['message'])
+                self.assertEqual(model.calls, 0)
+                self.assertEqual(result['state']['hint_count'], 1)
+                self.assertTrue(result['state']['assisted'])
+                self.assertFalse(result['state']['answer_revealed'])
+
+                with patch.object(Model, 'generate', side_effect=TutorModelError('생성 중단')):
+                    fallback = run_turn(problem, first['state'], events,
+                                        dict(follow_up, student_text='다른 형태의 식도 쓸 수 있나요?'), model_client=model)
+                self.assertEqual(fallback['response']['output_guard'], 'verified_follow_up_after_model_failure')
+                self.assertEqual(fallback['response']['source'], 'verified_scaffold')
+                self.assertEqual(fallback['state']['hint_count'], 1)
+
     def test_inequality_help_uses_the_actual_side_and_first_changed_term(self):
         problem = dict(PROBLEM, target_text='0.4x-0.5<0.5x+0.5')
         current = run_turn(problem, {}, [], request('submit', '-1<0.1x'), model_client=Model())
@@ -603,6 +638,65 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(result["response"]["source"], "guarded_model")
         self.assertFalse(result["state"]["answer_revealed"])
 
+    def test_guarded_hints_use_the_confirmed_problem_or_current_correct_line(self):
+        cases = (
+            (request("hint"), "2(x+2)를 전개하면 2x+2가 돼요.", "generated_math_not_verified", "괄호 앞의 2"),
+            (request("more_help"), "정답은 x=7이에요.", "terminal_answer_removed", "괄호 앞의 2"),
+            (request("submit", "2x+4=3x-3"), "다음은 x=7이에요.", "terminal_answer_removed", "(3)×x를 빼면"),
+        )
+        for inputs, text, guard, hint in cases:
+            with self.subTest(intent=inputs["intent"]):
+                model = Model(text)
+                result = run_turn(PROBLEM, {}, [], inputs, model_client=model)
+                self.assertEqual(model.calls, 1)
+                self.assertEqual(result["response"]["output_guard"], guard)
+                self.assertIn(hint, result["response"]["message"])
+                self.assertFalse(result["state"]["answer_revealed"])
+
+    def test_guard_recognizes_only_checked_student_equation_quoted_for_review(self):
+        inputs = request("submit", "x+4=3x-3")
+        quote = "현재 식 `x + 4 = 3x - 3`을 확인해 보세요."
+        text = quote + " 왼쪽 괄호 앞의 2를 두 항에 모두 곱해 볼까요?"
+        model = Model(text)
+        result = run_turn(PROBLEM, {}, [], inputs, model_client=model)
+        self.assertEqual(model.calls, 1)
+        self.assertEqual(result["response"]["message"], text)
+        self.assertEqual(result["response"]["verification"]["judgement"], "incorrect")
+        for message, guard in (
+            ("현재 식 `x+4=3x-3`이 맞아요.", "generated_math_not_verified"),
+            ("현재 식 `x+5=3x-3`을 확인해 보세요.", "generated_math_not_verified"),
+            (quote + " 새 식 2x+2=3x-3을 쓰세요.", "generated_math_not_verified"),
+            (quote + " 정답은 x=7이에요.", "terminal_answer_removed"),
+        ):
+            with self.subTest(message=message):
+                result = run_turn(PROBLEM, {}, [], inputs, model_client=Model(message))
+                self.assertEqual(result["response"]["output_guard"], guard)
+                self.assertIn("괄호 앞의 2", result["response"]["message"])
+                self.assertFalse(result["state"]["answer_revealed"])
+
+        # 학생이 적은 식이라도 답 형태라면 답 공개 검사에 남긴다.
+        model = Model("현재 식 `x=8`을 확인해 보세요.")
+        result = run_turn(PROBLEM, {}, [], request("submit", "x=8"), model_client=model)
+        self.assertEqual(model.calls, 1)
+        self.assertEqual(result["response"]["output_guard"], "terminal_answer_removed")
+        self.assertNotIn("x=8", result["response"]["message"])
+
+    def test_correction_problem_continues_from_verified_initial_number(self):
+        cases = (
+            ("어떤 수에 4를 더해야 할 것을 잘못하여 빼었더니 3이 되었다.", "x-4=3", "x=7", "4만큼 더해서"),
+            ("어떤 수에서 4를 빼야 할 것을 잘못하여 더했더니 3이 되었다.", "x+4=3", "x=-1", "4만큼 빼서"),
+        )
+        for stem, setup, initial, hint in cases:
+            with self.subTest(stem=stem):
+                problem = dict(PROBLEM, target_text=stem + " 바르게 계산한 답을 구하여라.")
+                model = Model()
+                result = run_turn(problem, {}, [], request("submit", setup, initial, "3"), model_client=model)
+                self.assertEqual(model.calls, 0)
+                self.assertIn("처음 수는 맞아요", result["response"]["message"])
+                self.assertIn(hint, result["response"]["message"])
+                self.assertEqual(result["response"]["verification"]["reason_code"], "word_answer_mismatch")
+                self.assertFalse(result["state"]["answer_revealed"])
+
     def test_latex_reversed_and_prose_answers_are_blocked_without_exposure(self):
         for text in (r"답은 \(x=\frac{7}{1}\)입니다.", "7=x입니다.", "해는 7이에요.", "x의 값은 (7/1)이에요.", "정답=7", "x는 7이에요."):
             with self.subTest(text=text):
@@ -610,6 +704,48 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertEqual(result["response"]["output_guard"], "terminal_answer_removed")
                 self.assertTrue(result["response"]["answer_exposure_blocked"])
                 self.assertFalse(result["state"]["answer_revealed"])
+
+    def test_hint_can_refer_to_a_condition_in_the_confirmed_problem(self):
+        text = '그래프에서 세로축 한 칸은 2 cm예요. x=3일 때 점이 원점보다 4칸 높아요. 높이를 구하세요.'
+        problem = dict(PROBLEM, target_text=text, target_confirmed=True)
+        for hint in (
+            '한 칸이 2 cm라면 x=3일 때의 4칸은 몇 cm일까요?',
+            r'한 칸이 2 cm예요. \(x = 3\)일 때 4칸을 어떻게 환산할까요?',
+            'x=3.0일 때의 4칸은 몇 cm일까요?',
+        ):
+            with self.subTest(hint=hint):
+                result = run_turn(problem, {}, [], request('more_help'), model_client=Model(hint))
+                self.assertEqual(result['response']['message'], hint)
+                self.assertEqual(result['response']['output_verification']['status'], 'not_verified')
+                self.assertFalse(result['state']['answer_revealed'])
+
+        missing = dict(problem, target_text='그래프에서 x=3일 때 점은 4칸 위에 있어요. 세로축 눈금은 읽을 수 없어요.')
+        hint = '눈금이 빠져 x=3일 때의 정확한 높이를 구할 수 없어요. 세로축의 한 칸은 얼마인가요?'
+        result = run_turn(missing, {}, [], request('more_help'), model_client=Model(hint))
+        self.assertEqual(result['response']['message'], hint)
+
+    def test_given_condition_does_not_exempt_an_answer_or_a_new_assignment(self):
+        text = '세로축 한 칸은 2 cm예요. x=3일 때 점은 4칸 위에 있어요. 높이를 구하세요.'
+        problem = dict(PROBLEM, target_text=text, target_confirmed=True)
+        quote = 'x=3일 때의 4칸은 몇 cm인가요?'
+        for alternate, hint in (
+            (problem, quote + ' 정답은 8 cm예요.'),
+            (problem, quote + ' y=4예요.'),
+            (problem, quote + ' 높이는 8 cm예요.'),
+            (problem, quote + ' 높이는 4 cm예요.'),
+            (problem, 'x=3일 때 높이는 8 cm인데, 몇 칸인가요?'),
+            (problem, 'x=3일 때 높이는 4 cm입니다. 어떤 식을 쓰면 될까요?'),
+            (problem, 'x=-3일 때의 4칸은 몇 cm인가요?'),
+            (problem, '정답은 x=3일 때의 높이인 4 cm예요.'),
+            (problem, 'x=3이에요.'),
+            (dict(problem, target_confirmed=False), quote),
+            (dict(problem, target_text='높이를 구하세요. ① x=3일 때의 높이', source_text=text), quote),
+            (dict(problem, target_text='높이를 구하세요.', condition_extraction={'text': text}), quote),
+        ):
+            with self.subTest(hint=hint, target=alternate['target_text']):
+                result = run_turn(alternate, {}, [], request('more_help'), model_client=Model(hint))
+                self.assertEqual(result['response']['output_guard'], 'terminal_answer_removed')
+                self.assertFalse(result['state']['answer_revealed'])
 
     def test_wrong_generated_answer_or_work_is_replaced_by_calculated_answer(self):
         for text in ("정답은 x=8이에요.", "정답은 7이에요. 전개하면 2x+2=3x-3이에요.", "정답은 8이에요.", "정답은 7이에요. 2+2=5예요.", "y는 7이에요."):

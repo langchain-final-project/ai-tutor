@@ -362,7 +362,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const running = snapshot?.pending_request?.status === "running" &&
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
-  const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation", "expression_recovery", "linear_equation_transform", "linear_inequality"].includes(targetPreview?.status ?? "");
+  const wholeProblem = !!targetPreview?.work_instruction ||
+    ["word_problem", "blank_equation", "corrected_calculation", "expression_recovery", "linear_equation_transform", "linear_inequality"].includes(targetPreview?.status ?? "");
   const wholeTarget = targetPreview && ["substitution", "rational_order"].includes(targetPreview.status)
     ? targetPreview.normalized_text : wholeProblem ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
@@ -494,6 +495,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           </section>
           <section className="solution-card"><p className="solution-eyebrow">02 · 내 시도</p><h2>풀이와 생각을 적어 주세요</h2>
             <p className="solution-help">{independentAttempt ? "먼저 도움 없이 풀어보세요. 막히면 도움을 요청할 수 있어요." : "풀이를 아직 시작하지 않았다면 바로 첫 힌트를 요청해도 돼요."} 수정한 줄은 다시 제출하면 새 기록으로 남아요.</p>
+            {snapshot.target_selection?.work_instruction && <p className="solution-help">{snapshot.target_selection.work_instruction}</p>}
             {wordProblem && <p className="solution-help">{consecutiveProblem
               ? "수 하나를 문자로 두고, 첫 줄에 각 수를 더한 등식을 적어 주세요. 마지막 줄에는 문제에서 묻는 수를 적고, 여러 수는 쉼표로 구분해 주세요."
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
@@ -602,6 +604,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   <p className={`tutor-verdict ${summary.tone}`}>{title}</p>
                   <TutorText text={event.response.message} generated />
                   {event.response.output_verification && <p className="solution-help">{
+                    event.response.output_verification.scope === "unsupported" && event.response.output_verification.status === "replaced"
+                      ? "답 공개를 제한하는 기준에 따라 안내를 바꿨어요. 이 문제는 자동 판정 범위 밖이에요." :
                     event.response.output_verification.status === "checked" ? "표시된 지원 수식·답을 계산 근거와 대조했어요. 문장 설명은 함께 확인해 주세요." :
                     event.response.output_verification.status === "replaced" ? "확인 기준에 맞지 않은 출력을 계산 근거에 따라 바꿨어요." :
                     event.response.output_verification.status === "not_verified" ? "모델 안내의 수학 내용은 도구로 검증하지 못했어요." : "대조할 수식·답이 없는 안내예요."

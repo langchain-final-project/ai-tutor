@@ -18,6 +18,10 @@ _CONDITION = re.compile(
     rf'(?P<left>.+?)[은는](?P<right>.+?)보다(?P<amount>{_NUMBER})만큼'
     r'(?P<direction>크|작)다(?:고한다)?[.。](?:이때[,，]?)?어떤수를구(?:하여라|하시오|하세요)[.。]?'
 )
+_SUBTRACT_COMPARISON = re.compile(
+    rf'(?P<base>{_UNKNOWN}(?:의|를|을){_NUMBER}배)에서(?P<subtract>{_NUMBER})(?:을|를)빼면[,，]?'
+    rf'(?P<right>.+?)보다(?P<amount>{_NUMBER})만큼(?P<direction>클|작을)때[,，]?어떤수는[?？]'
+)
 _SHIFT_THEN_SCALE = re.compile(
     rf'{_UNKNOWN}(?:에|에서){_AMOUNT}(?:(?P<add>더하고|더하여|더해서)|빼고|빼서)(?P<factor>{_NUMBER})배한(?:수|값)'
 )
@@ -89,13 +93,19 @@ def _quantity(text):
 
 def _number_comparison(text):
     match = _CONDITION.fullmatch(text)
-    if not match:
+    if match:
+        left = _quantity(match['left'])
+        larger = match['direction'] == '크'
+    elif match := _SUBTRACT_COMPARISON.fullmatch(text):
+        left = f"{_quantity(match['base'])}-{match['subtract']}"
+        larger = match['direction'] == '클'
+    else:
         return None
-    left, right = _quantity(match['left']), _quantity(match['right'])
+    right = _quantity(match['right'])
     if left is None or right is None:
         return None
     amount = int(match['amount'])
-    comparison = NumberComparison(left, right, amount if match['direction'] == '크' else -amount)
+    comparison = NumberComparison(left, right, amount if larger else -amount)
     return comparison if _equation(comparison.equation, 'x')['root'] is not None else None
 
 
@@ -127,7 +137,7 @@ def analyze_word_problem(text):
     if len(text) > 512 or re.search(r'\d(?:\s|\$|\\[()[\]])+\d', text):
         return None
     normalized = canonical(text)
-    return _consecutive_sum(normalized) or _number_comparison(normalized)
+    return _consecutive_sum(normalized) or _number_comparison(canonical(text.split('①', 1)[0]))
 
 
 def integer_answer(text):
