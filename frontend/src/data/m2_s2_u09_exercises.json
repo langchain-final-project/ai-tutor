@@ -1,0 +1,585 @@
+{
+  "unit": "m2.s2.u09",
+  "sources": [
+    {
+      "id": "3-1",
+      "filename": "[2-2개념서]3-1.경우의 수.hwp",
+      "title": "경우의 수"
+    },
+    {
+      "id": "3-2",
+      "filename": "[2-2개념서]3-2.확률.hwp",
+      "title": "확률"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s2.u09.c001": [
+      {
+        "id": "hwp-m2-s2-u09-5-1-1",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (5-1)",
+        "question": "1부터 10까지의 자연수가 각각 적힌 공 10개가 주머니에 들어 있다. 공 하나를 꺼낼 때 소수가 적힌 공이 나오는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "1부터 10까지의 자연수 중 소수는 2, 3, 5, 7이다. 1은 소수가 아니다.",
+            "latex": ""
+          },
+          {
+            "text": "소수가 적힌 공이 4개이므로 경우의 수는 4가지이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "4가지"
+      }
+    ],
+    "m2.s2.u09.c002": [
+      {
+        "id": "hwp-m2-s2-u09-5-1-2",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (5-1)",
+        "question": "자연수 a의 제곱 a²이 두 자리 자연수일 때 십의 자리 숫자를 b, 일의 자리 숫자를 c라 하자. (1) a²이 두 자리 자연수가 되는 경우의 수, (2) 그중 b+c가 두 자리 자연수가 되는 경우의 수를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "3²=9이고 10²=100이므로 a는 4부터 9까지이다.",
+            "latex": "a^2=16,25,36,49,64,81"
+          },
+          {
+            "text": "각 수의 자리 숫자를 더한다.",
+            "latex": "b+c=7,7,9,13,10,9"
+          },
+          {
+            "text": "두 자리 합은 13과 10인 두 경우이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) 6가지 (2) 2가지"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-1-3",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (5-1)",
+        "question": "숫자 1, 2, 3을 각각 한 번씩 사용하여 만들 수 있는 세 자리 자연수는 모두 몇 개인지 수형도를 이용하여 구하여라.",
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u09/1_BIN0007.png",
+            "alt": "5-1 예제 3의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "백의 자리 숫자별로 가지를 나누고 남은 두 숫자의 순서를 정한다.",
+            "latex": "123,132,213,231,312,321"
+          },
+          {
+            "text": "수형도의 마지막 가지에 적힌 서로 다른 수는 모두 6개이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "6개"
+      }
+    ],
+    "m2.s2.u09.c003": [
+      {
+        "id": "hwp-m2-s2-u09-5-1-6",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (5-1)",
+        "question": "편의점에 마음에 드는 도시락 3가지와 햄버거 2가지가 있다. 도시락이나 햄버거 중 하나만 사서 먹는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "도시락을 고르는 경우와 햄버거를 고르는 경우는 겹치지 않으므로 합의 법칙을 적용한다.",
+            "latex": "3+2=5"
+          }
+        ],
+        "answer_text": "5가지"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-1-7",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (5-1)",
+        "question": "주사위 한 개를 한 번 던져 짝수 또는 3의 배수의 눈이 나오는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "짝수는 2, 4, 6이고 3의 배수는 3, 6이다. 두 경우에 공통인 6을 한 번만 센다.",
+            "latex": "3+2-1=4"
+          },
+          {
+            "text": "해당하는 눈은 2, 3, 4, 6이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "4가지"
+      }
+    ],
+    "m2.s2.u09.c004": [
+      {
+        "id": "hwp-m2-s2-u09-5-1-8",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8 (5-1)",
+        "question": "편의점에 마음에 드는 컵라면 3가지와 음료수 2가지가 있다. 컵라면과 음료수를 각각 하나씩 고르는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "컵라면을 고르는 각 경우마다 음료수를 2가지 중 하나로 고를 수 있다. 곱의 법칙을 적용한다.",
+            "latex": "3\\times2=6"
+          }
+        ],
+        "answer_text": "6가지"
+      }
+    ],
+    "m2.s2.u09.c005": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-1",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (5-2)",
+        "question": "친구 4명이 차량의 운전석, 조수석, 운전석 뒷자리, 조수석 뒷자리에 한 명씩 앉는 방법의 수를 구하여라. 단, 네 사람 모두 운전을 할 수 있다.",
+        "solution": [
+          {
+            "text": "네 좌석은 서로 구별되므로 네 사람을 한 줄로 세우는 것과 같다.",
+            "latex": "4\\times3\\times2\\times1=24"
+          }
+        ],
+        "answer_text": "24가지"
+      }
+    ],
+    "m2.s2.u09.c006": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-3",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (5-2)",
+        "question": "어머니가 운전하는 차량에서 아버지, 아들, 딸이 조수석, 운전석 뒷자리, 조수석 뒷자리에 각각 한 명씩 앉는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "어머니의 자리는 운전석으로 고정되어 있다. 남은 세 사람을 서로 다른 세 좌석에 배치한다.",
+            "latex": "3\\times2\\times1=6"
+          }
+        ],
+        "answer_text": "6가지"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-2-5",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (5-2)",
+        "question": "아버지, 어머니, 아들, 딸이 네 좌석에 각각 한 명씩 앉는다. 모두 운전을 할 수 있고, 아버지와 어머니가 같은 줄의 좌우 좌석에 나란히 앉아야 할 때 경우의 수를 구하여라. 좌석은 앞줄의 운전석·조수석과 뒷줄의 좌우 좌석이다.",
+        "solution": [
+          {
+            "text": "부모님이 앉을 줄을 앞줄과 뒷줄 중에서 고르는 방법은 2가지이다.",
+            "latex": ""
+          },
+          {
+            "text": "부모님의 좌우 자리 배치가 2가지이고 남은 줄에 자녀들이 앉는 배치도 2가지이다.",
+            "latex": "2\\times2\\times2=8"
+          }
+        ],
+        "answer_text": "8가지"
+      }
+    ],
+    "m2.s2.u09.c007": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-6",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (5-2)",
+        "question": "후보 5명 중에서 회장 1명과 부회장 1명을 뽑는 경우의 수를 구하여라. 한 사람이 두 역할을 겸하지 않는다.",
+        "solution": [
+          {
+            "text": "회장을 뽑는 방법은 5가지이고, 남은 4명 중 부회장을 뽑는다. 역할이 달라 순서를 구별한다.",
+            "latex": "5\\times4=20"
+          }
+        ],
+        "answer_text": "20가지"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-2-7",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (5-2)",
+        "question": "남자 3명, 여자 4명의 후보 중에서 남자 부회장 1명, 여자 부회장 1명, 성별에 관계없는 회장 1명을 뽑는 경우의 수를 구하여라. 한 사람이 두 역할을 겸하지 않는다.",
+        "solution": [
+          {
+            "text": "남자 부회장을 뽑는 방법은 3가지, 여자 부회장을 뽑는 방법은 4가지이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 부회장을 뽑고 남은 5명 중 회장을 뽑는다.",
+            "latex": "3\\times4\\times5=60"
+          }
+        ],
+        "answer_text": "60가지"
+      }
+    ],
+    "m2.s2.u09.c008": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-8",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8 (5-2)",
+        "question": "남자 3명, 여자 3명 중 성별에 관계없이 자격이 같은 대표 3명을 뽑는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "6명 중 3명을 순서대로 뽑은 뒤, 뽑힌 세 사람의 순서를 바꿔 생기는 중복을 나눈다.",
+            "latex": "\\frac{6\\times5\\times4}{3\\times2\\times1}=20"
+          }
+        ],
+        "answer_text": "20가지"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-2-9",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (5-2)",
+        "question": "남자 5명, 여자 4명 중에서 자격이 같은 남자 대표 2명과 자격이 같은 여자 대표 2명을 뽑는 경우의 수를 구하여라.",
+        "solution": [
+          {
+            "text": "남자 대표 두 명을 뽑는 방법을 구한다.",
+            "latex": "\\frac{5\\times4}{2\\times1}=10"
+          },
+          {
+            "text": "여자 대표 두 명을 뽑는 방법과 곱한다.",
+            "latex": "\\frac{4\\times3}{2\\times1}=6,\\quad10\\times6=60"
+          }
+        ],
+        "answer_text": "60가지"
+      }
+    ],
+    "m2.s2.u09.c009": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-12",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12 (5-2)",
+        "question": "0, 1, 2, 3, 4가 각각 적힌 카드 5장 중 4장을 뽑아 만들 수 있는 네 자리 짝수의 개수를 구하여라. 각 카드는 한 번씩만 사용할 수 있다.",
+        "solution": [
+          {
+            "text": "일의 자리가 0이면 천의 자리는 1, 2, 3, 4 중 하나이고 나머지 두 자리도 남은 카드로 채운다.",
+            "latex": "4\\times3\\times2=24"
+          },
+          {
+            "text": "일의 자리가 2 또는 4이면, 천의 자리는 0과 일의 자리 숫자를 제외한 3가지이다. 백의 자리에는 0을 포함한 남은 3가지, 십의 자리에는 2가지가 온다.",
+            "latex": "2\\times3\\times3\\times2=36"
+          },
+          {
+            "text": "두 경우는 겹치지 않으므로 더한다.",
+            "latex": "24+36=60"
+          }
+        ],
+        "answer_text": "60개"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-2-13",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13 (5-2)",
+        "question": "1, 2, 3, 4, 5가 각각 적힌 카드 5장 중 3장을 뽑아 세 자리 자연수를 만든다. 250보다 크고 450보다 작은 수의 개수를 구하여라. 각 카드는 한 번씩만 사용할 수 있다.",
+        "solution": [
+          {
+            "text": "백의 자리가 2이면 십의 자리는 5이고 일의 자리는 1, 3, 4 중 하나이다.",
+            "latex": "1\\times3=3"
+          },
+          {
+            "text": "백의 자리가 3이면 남은 네 숫자 중 두 숫자를 순서대로 고른다.",
+            "latex": "4\\times3=12"
+          },
+          {
+            "text": "백의 자리가 4이면 십의 자리는 1, 2, 3 중 하나이다. 일의 자리는 남은 세 숫자 중 하나이다.",
+            "latex": "3\\times3=9"
+          },
+          {
+            "text": "각 경우를 더한다.",
+            "latex": "3+12+9=24"
+          }
+        ],
+        "answer_text": "24개"
+      }
+    ],
+    "m2.s2.u09.c010": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-14",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 14 (5-2)",
+        "question": "그림은 정사각형의 네 꼭짓점 A, B, C, D와 각 변의 중점 P, Q, R, S이다. 여덟 점 중 세 점을 선택하여 만들 수 있는 삼각형의 개수를 구하여라. 삼각형의 변 위에 선택하지 않은 점이 있어도 괜찮다.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u09/1_BIN0003.png",
+            "alt": "5-2 예제 14의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "고른 점의 순서를 구별하지 않으므로 자격이 같은 대표 세 명을 뽑는 방법으로 센다.",
+            "latex": "\\frac{8\\times7\\times6}{3\\times2\\times1}=56"
+          },
+          {
+            "text": "원 위의 점과 달리 이 그림에는 세 점이 한 직선 위에 놓이는 경우가 있다. 같은 변 위의 (A,P,B), (B,Q,C), (C,R,D), (D,S,A)는 삼각형이 되지 않는다.",
+            "latex": ""
+          },
+          {
+            "text": "네 경우를 제외한다.",
+            "latex": "56-4=52"
+          }
+        ],
+        "answer_text": "52개"
+      }
+    ],
+    "m2.s2.u09.c011": [
+      {
+        "id": "hwp-m2-s2-u09-5-2-15",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 15 (5-2)",
+        "question": "그림의 도로망에서 A에서 B까지 선을 따라 최단 거리로 가는 방법의 수를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u09/1_BIN0005.png",
+            "alt": "5-2 예제 15의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "A에서 B까지 가려면 반드시 P를 지나야 한다. A에서 P까지는 오른쪽 2번, 위쪽 2번 이동한다.",
+            "latex": "\\frac{4\\times3\\times2\\times1}{(2\\times1)(2\\times1)}=6"
+          },
+          {
+            "text": "P에서 B까지는 오른쪽 3번, 위쪽 3번 이동한다.",
+            "latex": "\\frac{6\\times5\\times4\\times3\\times2\\times1}{(3\\times2\\times1)(3\\times2\\times1)}=20"
+          },
+          {
+            "text": "앞뒤의 경로를 하나씩 짝지으므로 곱의 법칙을 적용한다.",
+            "latex": "6\\times20=120"
+          }
+        ],
+        "answer_text": "120가지"
+      }
+    ],
+    "m2.s2.u09.c013": [
+      {
+        "id": "hwp-m2-s2-u09-5-3-1",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (5-3)",
+        "question": "1부터 10까지의 자연수가 각각 적힌 공 10개가 주머니에 들어 있다. 각 공이 뽑힐 가능성이 같도록 하나를 꺼낼 때, (1) 짝수, (2) 3의 배수, (3) 소수가 적힌 공이 나올 확률을 각각 구하여라.",
+        "solution": [
+          {
+            "text": "짝수는 2, 4, 6, 8, 10의 다섯 개이다.",
+            "latex": "\\frac5{10}=\\frac12"
+          },
+          {
+            "text": "3의 배수는 3, 6, 9의 세 개이다.",
+            "latex": "\\frac3{10}"
+          },
+          {
+            "text": "소수는 2, 3, 5, 7의 네 개이다.",
+            "latex": "\\frac4{10}=\\frac25"
+          }
+        ],
+        "answer_text": "(1) 1/2 (2) 3/10 (3) 2/5"
+      }
+    ],
+    "m2.s2.u09.c015": [
+      {
+        "id": "hwp-m2-s2-u09-5-3-3",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (5-3)",
+        "question": "서로 다른 공정한 동전 4개를 독립적으로 던질 때, 적어도 한 개는 뒷면이 나올 확률을 구하여라.",
+        "solution": [
+          {
+            "text": "‘적어도 한 개가 뒷면’의 여사건은 ‘네 개 모두 앞면’이다.",
+            "latex": ""
+          },
+          {
+            "text": "전체 경우의 수는 16가지이고 모두 앞면인 경우는 한 가지이다.",
+            "latex": "2^4=16,\\quad 1-\\frac1{16}=\\frac{15}{16}"
+          }
+        ],
+        "answer_text": "15/16"
+      }
+    ],
+    "m2.s2.u09.c016": [
+      {
+        "id": "hwp-m2-s2-u09-5-4-1",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (5-4)",
+        "question": "공정한 주사위 한 개를 던질 때 짝수 또는 5의 배수의 눈이 나올 확률을 구하여라.",
+        "solution": [
+          {
+            "text": "짝수는 2, 4, 6이고 5의 배수는 5뿐이다. 두 사건은 겹치지 않는다.",
+            "latex": ""
+          },
+          {
+            "text": "각 확률을 더한다.",
+            "latex": "\\frac36+\\frac16=\\frac46=\\frac23"
+          }
+        ],
+        "answer_text": "2/3"
+      }
+    ],
+    "m2.s2.u09.c017": [
+      {
+        "id": "hwp-m2-s2-u09-5-4-4",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (5-4)",
+        "question": "공정한 주사위 한 개를 세 번 연달아 던질 때 처음에는 홀수, 다음에는 짝수, 마지막에는 소수의 눈이 나올 확률을 구하여라.",
+        "solution": [
+          {
+            "text": "홀수는 1, 3, 5이고 짝수는 2, 4, 6이며 소수는 2, 3, 5이다. 각 확률은 1/2이다.",
+            "latex": ""
+          },
+          {
+            "text": "각 시행은 서로 영향을 주지 않으므로 곱한다.",
+            "latex": "\\frac12\\times\\frac12\\times\\frac12=\\frac18"
+          }
+        ],
+        "answer_text": "1/8"
+      },
+      {
+        "id": "hwp-m2-s2-u09-5-4-6",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (5-4)",
+        "question": "어느 지역에서 하루에 비가 내릴 확률이 75%이고 전날의 날씨는 다음 날의 날씨에 영향을 주지 않는다고 한다. 일주일의 마지막 3일 동안 비가 한 번도 내리지 않을 확률을 기약분수로 구하여라.",
+        "solution": [
+          {
+            "text": "하루에 비가 내리지 않을 확률을 구한다.",
+            "latex": "1-\\frac{75}{100}=\\frac14"
+          },
+          {
+            "text": "서로 영향을 주지 않는 세 날에 모두 비가 오지 않을 확률은 각 확률의 곱이다.",
+            "latex": "\\frac14\\times\\frac14\\times\\frac14=\\frac1{64}"
+          }
+        ],
+        "answer_text": "1/64"
+      }
+    ],
+    "m2.s2.u09.c020": [
+      {
+        "id": "hwp-m2-s2-u09-5-4-7",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (5-4)",
+        "question": "그림처럼 정사각형 고무판을 넓이가 같은 네 부분으로 나누어 동·서·남·북을 적었다. 동전을 던져 ‘남’ 부분에 떨어질 확률을 구하여라. 고무판 안의 어느 위치에나 같은 가능성으로 떨어지며, 밖으로 떨어지거나 경계선에 닿는 경우는 제외한다.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u09/2_BIN0003.png",
+            "alt": "5-4 예제 7의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "확률은 해당 부분의 넓이를 전체 넓이로 나눈 값이다. 네 부분의 넓이가 같으므로 남 부분은 전체의 1/4이다.",
+            "latex": "\\frac{\\text{남 부분의 넓이}}{\\text{고무판 전체의 넓이}}=\\frac14"
+          }
+        ],
+        "answer_text": "1/4"
+      }
+    ],
+    "m2.s2.u09.c014": [
+      {
+        "id": "hwp-m2-s2-u09-5-3-2-14",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (2)~(3) (5-3)",
+        "question": "공정한 주사위 한 개를 던질 때 다음 확률을 각각 백분율로 나타내어라.",
+        "solution": [
+          {
+            "text": "전체 여섯 눈 중 짝수는 2, 4, 6의 세 가지이다.",
+            "latex": "\\frac36=\\frac12=0.5=50\\%"
+          },
+          {
+            "text": "주사위에는 7의 눈이 없으므로 절대 일어나지 않는 사건이다.",
+            "latex": "\\frac06=0=0\\%"
+          },
+          {
+            "text": "1부터 6까지 모든 눈은 자연수이므로 반드시 일어나는 사건이다.",
+            "latex": "\\frac66=1=100\\%"
+          }
+        ],
+        "merged_from": [
+          "hwp-m2-s2-u09-5-3-2-12",
+          "hwp-m2-s2-u09-5-3-2-14"
+        ],
+        "source_exercise_key": "3-2||5-3|2|",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "짝수의 눈이 나올 확률"
+          },
+          {
+            "label": "(2)",
+            "text": "7의 눈이 나올 확률"
+          },
+          {
+            "label": "(3)",
+            "text": "자연수의 눈이 나올 확률"
+          }
+        ],
+        "answer_text": "(1) 50% / (2) 0% / (3) 100%"
+      }
+    ],
+    "m2.s2.u09.c019": [
+      {
+        "id": "hwp-m2-s2-u09-5-4-5-19",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (2) (5-4)",
+        "question": "빨간 공 3개와 파란 공 3개가 든 주머니에서 공을 차례로 두 개 꺼낸다. 각 공이 뽑힐 가능성이 같을 때 다음 경우에 두 공 모두 빨간 공일 확률을 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u09/2_BIN0001.png",
+            "alt": "5-4 예제 5 (1)의 그림"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u09/2_BIN0002.png",
+            "alt": "5-4 예제 5 (2)의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "공을 다시 넣으므로 매번 전체 공은 6개이고 빨간 공은 3개이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 번 모두 빨간 공일 확률을 곱해 구한다.",
+            "latex": "\\frac36\\times\\frac36=\\frac14"
+          },
+          {
+            "text": "첫 번째 공이 빨간 공일 확률은 3/6이다.",
+            "latex": ""
+          },
+          {
+            "text": "첫 번째에 빨간 공을 뽑았다면 다음에는 전체 5개 중 빨간 공 2개가 남아 있다.",
+            "latex": "\\frac36\\times\\frac25=\\frac15"
+          }
+        ],
+        "merged_from": [
+          "hwp-m2-s2-u09-5-4-5-18",
+          "hwp-m2-s2-u09-5-4-5-19"
+        ],
+        "source_exercise_key": "3-2||5-4|5|",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "첫 번째 공을 다시 넣고 잘 섞은 뒤 두 번째 공을 꺼내는 경우"
+          },
+          {
+            "label": "(2)",
+            "text": "첫 번째 공을 다시 넣지 않고 두 번째 공을 꺼내는 경우"
+          }
+        ],
+        "answer_text": "(1) 1/4 / (2) 1/5"
+      }
+    ]
+  }
+}

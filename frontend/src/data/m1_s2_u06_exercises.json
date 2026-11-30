@@ -1,0 +1,501 @@
+{
+  "scope": "중1-2 · 2. 평면도형",
+  "sources": [
+    {
+      "id": "2-1",
+      "filename": "[1-2개념서]2-1.다각형.hwp",
+      "title": "다각형"
+    },
+    {
+      "id": "2-2",
+      "filename": "[1-2개념서]2-2.원과 부채꼴.hwp",
+      "title": "원과 부채꼴"
+    }
+  ],
+  "by_concept_id": {
+    "m1.s2.u06.c001": [
+      {
+        "id": "hwp-u06-2-1-대각선-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "대각선 · 원문 예제 2",
+        "question": "a각형은 변이 7개, b각형은 내각이 5개입니다. c각형 내부의 한 점에서 각 꼭짓점에 선분을 그으면 4개가 생깁니다. d각형의 모든 변을 양쪽으로 연장하여 센 외각은 6개입니다. a+b+c+d를 구하세요.",
+        "solution": [
+          {
+            "text": "변, 꼭짓점, 내각의 개수는 각각 n개이며, 양쪽 외각을 모두 세면 2n개입니다.",
+            "latex": "a=7,\\quad b=5,\\quad c=4,\\quad 2d=6"
+          },
+          {
+            "text": "네 수를 더합니다.",
+            "latex": "7+5+4+3=19"
+          }
+        ],
+        "answer_text": "19"
+      }
+    ],
+    "m1.s2.u06.c002": [
+      {
+        "id": "hwp-u06-2-1-대각선-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "대각선 · 원문 예제 3",
+        "question": "정다각형에 대한 설명 중 옳은 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "정칠각형은 존재하지 않는다."
+          },
+          {
+            "label": "②",
+            "text": "정다각형의 종류는 무수히 많다."
+          },
+          {
+            "label": "③",
+            "text": "내각이 가장 적은 정다각형은 정이각형이다."
+          },
+          {
+            "label": "④",
+            "text": "변의 개수가 많을수록 한 내각은 작아진다."
+          },
+          {
+            "label": "⑤",
+            "text": "같은 한 변을 갖는 정삼각형과 정육각형의 넓이의 비는 1:2이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "n이 3 이상의 자연수일 때 정n각형이 있으므로 종류는 무수히 많습니다.",
+            "latex": ""
+          },
+          {
+            "text": "정칠각형도 존재하며 정이각형은 없습니다. 변의 개수가 많아질수록 한 내각은 커집니다. 같은 한 변을 갖는 정삼각형과 정육각형의 넓이의 비는 1:6입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "②"
+      }
+    ],
+    "m1.s2.u06.c003": [
+      {
+        "id": "hwp-u06-2-1-대각선-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "대각선 · 원문 예제 4",
+        "question": "(1) 십일각형의 한 꼭짓점에서 그을 수 있는 대각선 수, (2) 칠각형의 전체 대각선 수, (3) 대각선이 77개인 n각형의 n(10≤n≤15), (4) 한 꼭짓점의 대각선으로 8개의 삼각형으로 나뉘는 다각형의 대각선 수, (5) 내부의 한 점에서 꼭짓점을 연결하여 8개의 삼각형으로 나뉘는 다각형의 대각선 수를 구하세요.",
+        "solution": [
+          {
+            "text": "한 꼭짓점의 대각선은 n-3개, 전체는 n(n-3)/2개입니다.",
+            "latex": "(1)\\ 11-3=8,\\qquad(2)\\ \\frac{7(7-3)}2=14"
+          },
+          {
+            "text": "n=14일 때 전체 대각선이 77개입니다.",
+            "latex": "\\frac{14(14-3)}2=77"
+          },
+          {
+            "text": "한 꼭짓점에서 나누면 삼각형 수는 n-2이고, 내부 한 점에서 나누면 n입니다.",
+            "latex": "(4)\\ n=10,\\ \\frac{10\\times7}2=35,\\qquad(5)\\ n=8,\\ \\frac{8\\times5}2=20"
+          }
+        ],
+        "answer_text": "(1) 8개 (2) 14개 (3) 14 (4) 35개 (5) 20개"
+      }
+    ],
+    "m1.s2.u06.c004": [
+      {
+        "id": "hwp-u06-2-1-내각과 외각-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "내각과 외각 · 원문 예제 1",
+        "question": "평행선을 이용하여 삼각형 내각의 합이 180°임을 보이는 그림입니다. 옳지 않은 설명을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u06/1_BIN0003.png",
+            "alt": "AB와 CD가 평행하며 삼각형 ABC의 각 a,b,c와 C 바깥의 각 d,e가 표시된 그림"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "AB∥CD"
+          },
+          {
+            "label": "②",
+            "text": "a=d (엇각)"
+          },
+          {
+            "label": "③",
+            "text": "b=e (동위각)"
+          },
+          {
+            "label": "④",
+            "text": "c=e (맞꼭지각)"
+          },
+          {
+            "label": "⑤",
+            "text": "c+d+e=180°"
+          }
+        ],
+        "solution": [
+          {
+            "text": "AB와 CD는 평행합니다. a와 d는 엇각, b와 e는 동위각으로 같습니다.",
+            "latex": ""
+          },
+          {
+            "text": "c와 e는 맞꼭지각이 아니며 크기도 다를 수 있습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m1.s2.u06.c005": [
+      {
+        "id": "hwp-u06-2-1-내각과 외각-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "내각과 외각 · 원문 예제 2",
+        "question": "그림에서 각 x의 크기를 구해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u06/1_BIN0005.png",
+            "alt": "직선 BCD 위에 두 삼각형 ABC, ECD가 있으며 A=80°, E=40°, D=20°, B의 외각이 x"
+          }
+        ],
+        "solution": [
+          {
+            "text": "삼각형 CDE의 외각을 구합니다.",
+            "latex": "\\angle ECB=40^\\circ+20^\\circ=60^\\circ"
+          },
+          {
+            "text": "삼각형 ABC의 외각을 구합니다.",
+            "latex": "x=80^\\circ+60^\\circ=140^\\circ"
+          }
+        ],
+        "answer_text": "140°"
+      }
+    ],
+    "m1.s2.u06.c006": [
+      {
+        "id": "hwp-u06-2-1-내각과 외각-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "내각과 외각 · 원문 예제 4",
+        "question": "n각형의 내각의 합에서 꼭짓점마다 하나씩 택한 외각의 합을 뺐더니 3600°입니다. n을 구해 보세요.",
+        "solution": [
+          {
+            "text": "내각의 합은 180(n-2)°, 외각의 합은 360°입니다.",
+            "latex": "180(n-2)-360=3600"
+          },
+          {
+            "text": "식을 정리합니다.",
+            "latex": "n-4=20\\quad\\Rightarrow\\quad n=24"
+          }
+        ],
+        "answer_text": "24"
+      }
+    ],
+    "m1.s2.u06.c008": [
+      {
+        "id": "hwp-u06-2-1-내각과 외각-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "내각과 외각 · 원문 예제 3",
+        "question": "직각삼각형 ABC에서 ∠A=2∠C일 때, 꼭짓점마다 하나씩 택한 세 외각의 합을 구해 보세요.",
+        "solution": [
+          {
+            "text": "삼각형의 세 내각 구성이 달라도 세 외각의 합은 항상 같습니다.",
+            "latex": "180^\\circ\\times3-180^\\circ=360^\\circ"
+          }
+        ],
+        "answer_text": "360°"
+      }
+    ],
+    "m1.s2.u06.c012": [
+      {
+        "id": "hwp-u06-2-2-호와 현-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "호와 현 · 원문 예제 2",
+        "question": "원의 중심을 지나지 않는 할선으로 원을 두 부분으로 나누었습니다. 두 부분은 각각 어떤 도형인가요?",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u06/2_BIN0009.png",
+            "alt": "중심 O를 지나지 않는 직선 AB가 원을 두 활꼴로 나눈 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "각 부분은 현과 호로 둘러싸여 있으므로 활꼴입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "활꼴과 활꼴"
+      }
+    ],
+    "m1.s2.u06.c013": [
+      {
+        "id": "hwp-u06-2-2-호와 현-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "호와 현 · 원문 예제 3",
+        "question": "같은 원에서 두 부채꼴 AOB, COD의 중심각이 각각 40°, 100°일 때 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u06/2_BIN0007.png",
+            "alt": "같은 원의 40° 부채꼴 AOB와 100° 부채꼴 COD"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "호 AB의 중심각은 40°이다."
+          },
+          {
+            "label": "②",
+            "text": "현 CD의 중심각은 100°이다."
+          },
+          {
+            "label": "③",
+            "text": "두 중심각의 크기의 비는 2:5이다."
+          },
+          {
+            "label": "④",
+            "text": "COD의 넓이는 AOB의 2.5배이다."
+          },
+          {
+            "label": "⑤",
+            "text": "호 AB와 호 CD의 길이의 비는 1:5이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "같은 원에서 호의 길이와 부채꼴의 넓이는 중심각에 정비례합니다.",
+            "latex": "40:100=2:5"
+          },
+          {
+            "text": "COD의 넓이는 AOB의 2.5배이며, 두 호의 길이 비는 2:5입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤"
+      },
+      {
+        "id": "hwp-u06-2-2-호와 현-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "호와 현 · 원문 예제 4",
+        "question": "그림에서 호 AB와 BC의 중심각이 같습니다. (1) AB=BC인 이유, (2) AC≠2AB인 이유를 설명해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u06/2_BIN0006.png",
+            "alt": "원 O 위의 A,B,C와 같은 중심각 AOB, BOC 및 현 AB, BC, AC"
+          }
+        ],
+        "solution": [
+          {
+            "text": "OA=OB=OC이고 ∠AOB=∠BOC이므로 △AOB와 △BOC는 SAS 합동입니다. 따라서 대응변 AB=BC입니다.",
+            "latex": ""
+          },
+          {
+            "text": "삼각형 ABC에서 두 변의 합은 나머지 변보다 큽니다.",
+            "latex": "AC<AB+BC=2AB"
+          }
+        ],
+        "answer_text": "(1) SAS 합동의 대응변 (2) AC<2AB이므로 같지 않다."
+      }
+    ],
+    "m1.s2.u06.c014": [
+      {
+        "id": "hwp-u06-2-2-원주율-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원주율 · 원문 예제 1",
+        "question": "원주율 π에 대한 설명으로 옳지 않은 것을 두 개 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "π는 원주율을 나타내는 기호이다."
+          },
+          {
+            "label": "②",
+            "text": "π를 하나의 수로 생각할 수 있다."
+          },
+          {
+            "label": "③",
+            "text": "π는 3.14와 같은 값이다."
+          },
+          {
+            "label": "④",
+            "text": "지름에 π를 곱하면 원의 둘레이다."
+          },
+          {
+            "label": "⑤",
+            "text": "원의 크기에 따라 원주율은 π, 2π, 3π 등으로 변한다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "π는 모든 원에서 일정한 원주와 지름의 비입니다. 3.14는 근삿값이며 정확한 π와 같지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③, ⑤"
+      }
+    ],
+    "m1.s2.u06.c015": [
+      {
+        "id": "hwp-u06-2-2-원주율-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원주율 · 원문 예제 2",
+        "question": "반지름이 3cm인 원의 둘레와 넓이를 각각 구해 보세요.",
+        "solution": [
+          {
+            "text": "원의 둘레는 2πr, 넓이는 πr²입니다.",
+            "latex": "l=2\\pi\\times3=6\\pi,\\qquad S=\\pi\\times3^2=9\\pi"
+          }
+        ],
+        "answer_text": "둘레 6π cm, 넓이 9π cm²"
+      },
+      {
+        "id": "hwp-u06-2-2-원주율-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원주율 · 원문 예제 3",
+        "question": "(1) 지름이 2인 반원의 둘레, (2) 반지름이 1/2인 사분원의 넓이를 각각 구해 보세요.",
+        "solution": [
+          {
+            "text": "반원의 둘레는 반원호의 길이에 지름을 더한 값입니다.",
+            "latex": "\\frac12\\times2\\pi\\times1+2=\\pi+2"
+          },
+          {
+            "text": "사분원의 넓이는 원 넓이의 1/4입니다.",
+            "latex": "\\frac14\\times\\pi\\left(\\frac12\\right)^2=\\frac{\\pi}{16}"
+          }
+        ],
+        "answer_text": "(1) π+2 (2) π/16"
+      }
+    ],
+    "m1.s2.u06.c016": [
+      {
+        "id": "hwp-u06-2-2-원주율-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원주율 · 원문 예제 4",
+        "question": "(1) 반지름 r, 중심각 30°인 부채꼴의 호는 같은 반지름인 원의 둘레의 몇 배인가요? (2) 반지름 6, 중심각 60°인 부채꼴의 넓이를 구하세요.",
+        "solution": [
+          {
+            "text": "호의 길이는 중심각에 정비례합니다.",
+            "latex": "\\frac{30}{360}=\\frac1{12}"
+          },
+          {
+            "text": "원의 넓이에 중심각의 비를 곱합니다.",
+            "latex": "\\pi\\times6^2\\times\\frac{60}{360}=6\\pi"
+          }
+        ],
+        "answer_text": "(1) 1/12배 (2) 6π"
+      },
+      {
+        "id": "hwp-u06-2-2-원주율-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원주율 · 원문 예제 5",
+        "question": "(1) 반지름 6, 중심각 240°인 부채꼴의 넓이, (2) 반지름 6, 호의 길이 8π인 부채꼴의 넓이를 구해 보세요.",
+        "solution": [
+          {
+            "text": "중심각의 비를 이용합니다.",
+            "latex": "S=\\pi\\times6^2\\times\\frac{240}{360}=24\\pi"
+          },
+          {
+            "text": "반지름과 호의 길이를 이용합니다.",
+            "latex": "S=\\frac12rl=\\frac12\\times6\\times8\\pi=24\\pi"
+          }
+        ],
+        "answer_text": "(1) 24π (2) 24π"
+      }
+    ],
+    "m1.s2.u06.c009": [
+      {
+        "id": "hwp-u06-2-1-내각과 외각-5-(2)",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "내각과 외각 · 원문 예제 5",
+        "question": "정십각형의 다음 각의 크기를 구하여라.",
+        "solution": [
+          {
+            "text": "내각의 합을 내각의 개수 10으로 나눕니다.",
+            "latex": "\\frac{180^\\circ(10-2)}{10}=144^\\circ"
+          },
+          {
+            "text": "외각의 합 360°를 10으로 나눕니다.",
+            "latex": "\\frac{360^\\circ}{10}=36^\\circ"
+          }
+        ],
+        "merged_from": [
+          "hwp-u06-2-1-내각과 외각-5-(1)",
+          "hwp-u06-2-1-내각과 외각-5-(2)"
+        ],
+        "source_exercise_key": "2-1|내각과 외각||5|",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "한 내각"
+          },
+          {
+            "label": "(2)",
+            "text": "한 외각"
+          }
+        ],
+        "answer_text": "(1) 144° / (2) 36°"
+      }
+    ],
+    "m1.s2.u06.c011": [
+      {
+        "id": "hwp-u06-2-2-호와 현-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "호와 현 · 원문 예제 1",
+        "question": "그림에 대한 설명 중 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u06/2_BIN000A.png",
+            "alt": "AB가 지름이고 위쪽에 C,D가 있는 원 O"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "점 O는 원의 중심이다."
+          },
+          {
+            "label": "②",
+            "text": "현 CD의 길이는 호 CD의 길이보다 길다."
+          },
+          {
+            "label": "③",
+            "text": "AB=2CD이면 현 CD의 길이는 반지름과 같다."
+          },
+          {
+            "label": "④",
+            "text": "지름 AB를 양 끝점으로 하는 두 호의 길이는 같다."
+          },
+          {
+            "label": "⑤",
+            "text": "호 ABD의 길이는 호 ACD의 길이보다 길다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 점 C, D를 잇는 선 중 가장 짧은 것은 선분 CD입니다. 그러므로 현 CD가 호 CD보다 짧습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "②",
+        "merged_from": [
+          "hwp-u06-2-2-호와 현-1-③",
+          "hwp-u06-2-2-호와 현-1"
+        ],
+        "source_exercise_key": "2-2|호와 현||1|"
+      }
+    ]
+  }
+}

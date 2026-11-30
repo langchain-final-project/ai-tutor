@@ -1,0 +1,815 @@
+{
+  "scope": "중1-1 · 1. 수와 계산 · 정수와 유리수",
+  "by_concept_id": {
+    "m1.s1.u02.c002": [
+      {
+        "id": "hwp-2-1-example-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "다음 중 옳은 내용을 하나만 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "-2는 ‘플러스 이’라고 읽는다."
+          },
+          {
+            "label": "②",
+            "text": "a가 양수일 때 a는 자연수이다."
+          },
+          {
+            "label": "③",
+            "text": "속도가 시속 60km에서 50km로 변한 것을 부호로 나타내면 +시속 10km이다."
+          },
+          {
+            "label": "④",
+            "text": "모든 자연수는 0보다 크다."
+          },
+          {
+            "label": "⑤",
+            "text": "0은 정수가 아니다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "-2는 ‘마이너스 이’라고 읽고, 양수 중 자연수가 아닌 수도 있습니다.",
+            "latex": ""
+          },
+          {
+            "text": "속도가 시속 60km에서 50km로 바뀐 것은 시속 10km 감소입니다. 자연수는 모두 0보다 크고, 0도 정수입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m1.s1.u02.c003": [
+      {
+        "id": "hwp-2-3-example-1",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "다음 중 유리수에 대한 내용으로 옳은 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "0/1은 유리수가 아니다."
+          },
+          {
+            "label": "②",
+            "text": "1/0은 유리수이다."
+          },
+          {
+            "label": "③",
+            "text": "모든 자연수는 유리수이다."
+          },
+          {
+            "label": "④",
+            "text": "모든 유리수는 정수이다."
+          },
+          {
+            "label": "⑤",
+            "text": "모든 유리수는 양수 아니면 음수이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "분모가 0이 아닌 정수이고 분자가 정수인 분수로 나타낼 수 있으면 유리수입니다.",
+            "latex": "\\frac01=0,\\quad\\frac12\\notin\\mathbb Z"
+          },
+          {
+            "text": "모든 자연수는 정수이고, 모든 정수는 유리수입니다. 0은 양수도 음수도 아닙니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③"
+      },
+      {
+        "id": "hwp-2-3-example-2",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "다음 보기에서 (1) 음의 유리수, (2) 정수가 아닌 유리수를 각각 모두 골라 보세요. ㄹ에서 a는 0이 아닌 정수입니다.",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "\\frac03"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "-\\frac42"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "+0.8"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "\\frac{a}{2a}"
+          }
+        ],
+        "solution": [
+          {
+            "text": "각 수를 정리합니다.",
+            "latex": "\\frac03=0,\\quad-\\frac42=-2,\\quad+0.8=\\frac45,\\quad\\frac{a}{2a}=\\frac12"
+          },
+          {
+            "text": "음의 유리수는 -2인 ㄴ이고, 정수가 아닌 유리수는 4/5와 1/2인 ㄷ, ㄹ입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) ㄴ  (2) ㄷ, ㄹ"
+      }
+    ],
+    "m1.s1.u02.c004": [
+      {
+        "id": "hwp-2-3-example-3",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "수직선과 유리수에 대한 설명 중 옳은 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "수직선에서 음의 유리수는 원점의 오른쪽에 위치한다."
+          },
+          {
+            "label": "②",
+            "text": "유리수의 절댓값은 양수이거나 0이거나 음수이다."
+          },
+          {
+            "label": "③",
+            "text": "수직선은 모든 유리수를 나타낼 수 있다."
+          },
+          {
+            "label": "④",
+            "text": "수직선에서 정수 2는 유리수 5/2보다 오른쪽에 있다."
+          },
+          {
+            "label": "⑤",
+            "text": "수직선에서 -1/2은 -1보다 왼쪽에 있다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "음의 유리수는 원점 왼쪽에 있고, 절댓값은 항상 0 이상입니다.",
+            "latex": ""
+          },
+          {
+            "text": "수직선은 모든 유리수를 나타낼 수 있습니다. 수가 클수록 오른쪽에 위치합니다.",
+            "latex": "2<\\frac52,\\quad-1<-\\frac12"
+          }
+        ],
+        "answer_text": "③"
+      }
+    ],
+    "m1.s1.u02.c007": [
+      {
+        "id": "hwp-2-3-example-4",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "아래 네 유리수에 대하여 (1) 네 수의 대소 관계, (2) 네 수의 절댓값의 대소 관계를 각각 부등호로 나타내 보세요.",
+        "latex": "a=0.3,\\quad b=-\\frac27,\\quad c=\\left|-\\frac13\\right|,\\quad d=-\\frac14",
+        "solution": [
+          {
+            "text": "음수끼리는 통분하여 비교하고, 양수끼리는 소수로 나타내어 비교합니다.",
+            "latex": "-\\frac27=-\\frac8{28}<-\\frac7{28}=-\\frac14,\\quad0.3<\\frac13=0.333\\ldots"
+          },
+          {
+            "text": "절댓값을 소수로 나타내어 비교합니다.",
+            "latex": "|d|=0.25<|b|=0.285\\ldots<|a|=0.3<|c|=0.333\\ldots"
+          }
+        ],
+        "answer_latex": "\\begin{aligned}(1)&\\ b<d<a<c\\\\(2)&\\ |d|<|b|<|a|<|c|\\end{aligned}"
+      }
+    ],
+    "m1.s1.u02.c008": [
+      {
+        "id": "hwp-2-1-example-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "다음을 부등호로 나타내 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "a는 2 초과 8 이하이다."
+          },
+          {
+            "label": "(2)",
+            "text": "b는 5보다 작지 않다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "초과는 >, 이하는 ≤, 작지 않다는 ≥로 나타냅니다.",
+            "latex": "(1)\\ 2<a\\le8,\\qquad(2)\\ b\\ge5"
+          }
+        ],
+        "answer_latex": "(1)\\ 2<a\\le8,\\qquad(2)\\ b\\ge5"
+      }
+    ],
+    "m1.s1.u02.c011": [
+      {
+        "id": "hwp-2-2-example-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "다음을 계산해 보세요.",
+        "latex": "(-85)+(+57)+(+43)+(-15)",
+        "solution": [
+          {
+            "text": "교환법칙과 결합법칙을 이용하여 계산하기 편한 수끼리 모읍니다.",
+            "latex": "\\{(-85)+(-15)\\}+\\{(+57)+(+43)\\}=(-100)+(+100)=0"
+          }
+        ],
+        "answer_latex": "0"
+      },
+      {
+        "id": "hwp-2-4-example-2",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "다음을 계산해 보세요.",
+        "latex": "\\left(-\\frac32\\right)+(+2)+\\left(+\\frac12\\right)",
+        "solution": [
+          {
+            "text": "분모가 같은 수끼리 모아 계산합니다.",
+            "latex": "(+2)+\\left\\{\\left(-\\frac32\\right)+\\left(+\\frac12\\right)\\right\\}=(+2)+(-1)=+1"
+          }
+        ],
+        "answer_latex": "+1"
+      }
+    ],
+    "m1.s1.u02.c012": [
+      {
+        "id": "hwp-2-2-example-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "다음을 계산해 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "(+12)-(-24)"
+          },
+          {
+            "label": "(2)",
+            "latex": "(-12)-(+24)"
+          },
+          {
+            "label": "(3)",
+            "latex": "(+24)-(-12)"
+          },
+          {
+            "label": "(4)",
+            "latex": "(-24)-(+12)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "빼는 수의 부호를 바꾸어 덧셈으로 계산합니다.",
+            "latex": "\\begin{aligned}(1)&\\ (+12)+(+24)=+36\\\\(2)&\\ (-12)+(-24)=-36\\\\(3)&\\ (+24)+(+12)=+36\\\\(4)&\\ (-24)+(-12)=-36\\end{aligned}"
+          }
+        ],
+        "answer_latex": "(1)\\ +36,\\quad(2)\\ -36,\\quad(3)\\ +36,\\quad(4)\\ -36"
+      },
+      {
+        "id": "hwp-2-4-example-3",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "다음을 계산해 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "\\left(-\\frac12\\right)-\\left(+\\frac14\\right)"
+          },
+          {
+            "label": "(2)",
+            "latex": "\\left(+\\frac14\\right)-\\left(-\\frac12\\right)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "빼는 수의 부호를 바꾸고 통분하여 더합니다.",
+            "latex": "\\begin{aligned}(1)&\\ \\left(-\\frac12\\right)+\\left(-\\frac14\\right)=-\\frac34\\\\(2)&\\ \\left(+\\frac14\\right)+\\left(+\\frac12\\right)=+\\frac34\\end{aligned}"
+          }
+        ],
+        "answer_latex": "(1)\\ -\\frac34,\\qquad(2)\\ +\\frac34"
+      }
+    ],
+    "m1.s1.u02.c013": [
+      {
+        "id": "hwp-2-2-example-6",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "다음을 계산해 보세요.",
+        "latex": "3+(-4)-5",
+        "solution": [
+          {
+            "text": "생략된 양의 부호를 붙이고 뺄셈을 덧셈으로 바꿉니다.",
+            "latex": "(+3)+(-4)+(-5)"
+          },
+          {
+            "text": "음수끼리 먼저 더합니다.",
+            "latex": "(+3)+(-9)=-6"
+          }
+        ],
+        "answer_latex": "-6"
+      },
+      {
+        "id": "hwp-2-4-example-5",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "다음을 계산해 보세요.",
+        "latex": "\\left(-\\frac23\\right)-\\left(+\\frac34\\right)-\\left(+\\frac86\\right)-\\left(-\\frac{10}8\\right)+\\left(-\\frac{12}9\\right)+\\left(+\\frac{15}{12}\\right)",
+        "solution": [
+          {
+            "text": "뺄셈을 덧셈으로 고치고 약분합니다.",
+            "latex": "-\\frac23-\\frac34-\\frac43+\\frac54-\\frac43+\\frac54"
+          },
+          {
+            "text": "분모가 같은 수끼리 모아 계산합니다.",
+            "latex": "-\\frac{10}3+\\frac74=-\\frac{40}{12}+\\frac{21}{12}=-\\frac{19}{12}"
+          }
+        ],
+        "answer_latex": "-\\frac{19}{12}"
+      }
+    ],
+    "m1.s1.u02.c014": [
+      {
+        "id": "hwp-2-2-example-7",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "부호를 줄여 다음을 계산해 보세요.",
+        "latex": "12-(-3)+\\{-3+(-6)-4\\}-(+5)",
+        "solution": [
+          {
+            "text": "겹친 부호를 줄이고 괄호 안을 계산합니다.",
+            "latex": "12+3+(-3-6-4)-5=12+3-13-5"
+          },
+          {
+            "text": "양수끼리, 음수끼리 모아 계산합니다.",
+            "latex": "15-18=-3"
+          }
+        ],
+        "answer_latex": "-3"
+      }
+    ],
+    "m1.s1.u02.c015": [
+      {
+        "id": "hwp-2-2-example-8",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "다음 중 계산이 옳지 않은 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "(+2)\\times(+7)=14"
+          },
+          {
+            "label": "②",
+            "latex": "-4\\times(+8)=-32"
+          },
+          {
+            "label": "③",
+            "latex": "(-3)\\times(-9)=-27"
+          },
+          {
+            "label": "④",
+            "latex": "7\\times(-5)=-35"
+          },
+          {
+            "label": "⑤",
+            "latex": "0\\times0=0"
+          }
+        ],
+        "solution": [
+          {
+            "text": "음수끼리 곱하면 결과가 양수입니다. 따라서 ③이 옳지 않습니다.",
+            "latex": "(-3)\\times(-9)=+27"
+          }
+        ],
+        "answer_text": "③"
+      }
+    ],
+    "m1.s1.u02.c016": [
+      {
+        "id": "hwp-2-2-example-9",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "곱셈의 계산 법칙을 이용하여 다음을 계산해 보세요.",
+        "latex": "(-2)\\times(+7)\\times(-5)",
+        "solution": [
+          {
+            "text": "교환법칙과 결합법칙을 이용하여 -2와 -5를 먼저 곱합니다.",
+            "latex": "(+7)\\times\\{(-2)\\times(-5)\\}=(+7)\\times(+10)=+70"
+          }
+        ],
+        "answer_latex": "+70"
+      }
+    ],
+    "m1.s1.u02.c017": [
+      {
+        "id": "hwp-2-2-example-10",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "다음을 계산해 보세요.",
+        "latex": "(-1)\\times\\{(+1)\\times(-2)\\}\\times(+2)\\times(-3)",
+        "solution": [
+          {
+            "text": "음수가 세 개이므로 결과는 음수입니다. 절댓값을 모두 곱합니다.",
+            "latex": "-(1\\times1\\times2\\times2\\times3)=-12"
+          }
+        ],
+        "answer_latex": "-12"
+      }
+    ],
+    "m1.s1.u02.c018": [
+      {
+        "id": "hwp-2-2-example-11-08-정수의-거듭제곱",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11 · 08 정수의 거듭제곱",
+        "question": "보기의 수를 계산하여 (1) 음수인 것, (2) 값이 가장 큰 것, (3) -8 이상 8 미만인 것을 각각 모두 골라 보세요.",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "(-2)^4"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "(+4)^2"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "-(+2)^4"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "-(-4)^2"
+          },
+          {
+            "label": "ㅁ",
+            "latex": "0^{100}"
+          },
+          {
+            "label": "ㅂ",
+            "latex": "(-1)^{101}"
+          }
+        ],
+        "solution": [
+          {
+            "text": "음수를 짝수 번 곱하면 양수, 홀수 번 곱하면 음수입니다. 괄호 밖의 마이너스는 거듭제곱 뒤에 적용합니다.",
+            "latex": ""
+          },
+          {
+            "text": "각 값을 계산한 뒤 조건에 맞는 것을 고릅니다.",
+            "latex": "(-2)^4=16,\\quad(+4)^2=16,\\quad-(+2)^4=-16,\\quad-(-4)^2=-16,\\quad0^{100}=0,\\quad(-1)^{101}=-1"
+          }
+        ],
+        "answer_text": "(1) ㄷ, ㄹ, ㅂ  (2) ㄱ, ㄴ  (3) ㅁ, ㅂ"
+      },
+      {
+        "id": "hwp-2-4-example-8",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "다음을 계산해 보세요.",
+        "latex": "\\left(+\\frac23\\right)\\times\\left(-\\frac54\\right)\\times\\left(-\\frac12\\right)^2",
+        "solution": [
+          {
+            "text": "거듭제곱을 먼저 계산합니다.",
+            "latex": "\\left(-\\frac12\\right)^2=\\frac14"
+          },
+          {
+            "text": "남은 곱에서 음수는 하나입니다. 절댓값을 곱하고 음의 부호를 붙입니다.",
+            "latex": "-\\left(\\frac23\\times\\frac54\\times\\frac14\\right)=-\\frac5{24}"
+          }
+        ],
+        "answer_latex": "-\\frac5{24}"
+      }
+    ],
+    "m1.s1.u02.c019": [
+      {
+        "id": "hwp-2-2-example-12",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12",
+        "question": "분배법칙을 이용하여 다음을 계산해 보세요.",
+        "latex": "(-17)\\times(+4)+(-17)\\times(+6)",
+        "solution": [
+          {
+            "text": "공통인 -17을 묶습니다.",
+            "latex": "(-17)\\times\\{(+4)+(+6)\\}=(-17)\\times(+10)=-170"
+          }
+        ],
+        "answer_latex": "-170"
+      },
+      {
+        "id": "hwp-2-4-example-7",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "분배법칙을 이용하여 다음을 계산해 보세요.",
+        "latex": "12\\times\\left(\\frac73-\\frac54\\right)",
+        "solution": [
+          {
+            "text": "12를 괄호 안의 각 항에 곱합니다.",
+            "latex": "12\\times\\frac73-12\\times\\frac54=28-15=13"
+          }
+        ],
+        "answer_latex": "13"
+      }
+    ],
+    "m1.s1.u02.c020": [
+      {
+        "id": "hwp-2-2-example-11-09-두-정수의-나눗셈",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11 · 09 두 정수의 나눗셈",
+        "question": "다음 중 옳은 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "-36\\div(+6)=-6"
+          },
+          {
+            "label": "②",
+            "latex": "(-20)\\div(-4)=-5"
+          },
+          {
+            "label": "③",
+            "text": "0÷(-3)의 계산은 정수로 답할 수 없다."
+          },
+          {
+            "label": "④",
+            "latex": "(+7)\\div0=0"
+          },
+          {
+            "label": "⑤",
+            "latex": "(24\\div4)\\div2=24\\div(4\\div2)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "음수를 양수로 나눈 결과는 음수이므로 ①이 옳습니다.",
+            "latex": "-36\\div(+6)=-6"
+          },
+          {
+            "text": "음수끼리 나누면 양수이고, 0을 0이 아닌 수로 나누면 0입니다. 0으로 나누는 계산은 정의되지 않습니다.",
+            "latex": "(-20)\\div(-4)=+5,\\quad0\\div(-3)=0"
+          },
+          {
+            "text": "나눗셈에는 결합법칙이 성립하지 않습니다.",
+            "latex": "(24\\div4)\\div2=3,\\quad24\\div(4\\div2)=12"
+          }
+        ],
+        "answer_text": "①"
+      }
+    ],
+    "m1.s1.u02.c021": [
+      {
+        "id": "hwp-2-4-example-9",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "4.2의 역수를 a, 아래 음의 대분수의 역수를 b라 할 때, b÷a의 값을 구해 보세요.",
+        "latex": "4.2,\\quad-1\\frac34,\\qquad b\\div a",
+        "solution": [
+          {
+            "text": "소수와 대분수를 가분수로 바꾸어 역수를 구합니다.",
+            "latex": "4.2=\\frac{21}5\\Rightarrow a=\\frac5{21},\\quad-1\\frac34=-\\frac74\\Rightarrow b=-\\frac47"
+          },
+          {
+            "text": "나누는 수를 역수로 바꾸어 곱합니다.",
+            "latex": "b\\div a=-\\frac47\\div\\frac5{21}=-\\frac47\\times\\frac{21}5=-\\frac{12}5"
+          }
+        ],
+        "answer_latex": "-\\frac{12}5"
+      }
+    ],
+    "m1.s1.u02.c022": [
+      {
+        "id": "hwp-2-4-illustration-06-유리수의-나눗셈-역수를-이용하는-예",
+        "source_id": "2-4",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 06 유리수의 나눗셈 · 역수를 이용하는 예",
+        "question": "나누는 수의 역수를 이용하여 다음을 계산해 보세요.",
+        "latex": "\\frac45\\div\\left(-\\frac56\\right)",
+        "solution": [
+          {
+            "text": "나누는 수 -5/6을 역수 -6/5로 바꾸고 곱합니다.",
+            "latex": "\\frac45\\times\\left(-\\frac65\\right)=-\\frac{24}{25}"
+          }
+        ],
+        "answer_latex": "-\\frac{24}{25}"
+      }
+    ],
+    "m1.s1.u02.c023": [
+      {
+        "id": "hwp-2-4-illustration-06-유리수의-나눗셈-대분수와-소수의-혼합-계산-예",
+        "source_id": "2-4",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 06 유리수의 나눗셈 · 대분수와 소수의 혼합 계산 예",
+        "question": "다음을 역수를 이용한 곱셈으로 바꾸어 계산해 보세요.",
+        "latex": "\\frac35\\div\\left(2\\frac12\\right)\\div(-0.2)",
+        "solution": [
+          {
+            "text": "대분수와 소수를 분수로 바꿉니다.",
+            "latex": "\\frac35\\div\\frac52\\div\\left(-\\frac15\\right)"
+          },
+          {
+            "text": "나누는 수의 역수를 곱합니다. 음수 인수가 하나이므로 결과는 음수입니다.",
+            "latex": "\\frac35\\times\\frac25\\times(-5)=-\\frac65"
+          }
+        ],
+        "answer_latex": "-\\frac65"
+      }
+    ],
+    "m1.s1.u02.c024": [
+      {
+        "id": "hwp-2-2-example-13",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13",
+        "question": "계산 순서에 주의하여 다음을 계산해 보세요.",
+        "latex": "4-2\\times\\left[\\{(-2)^2+(-10)\\div2\\}+3\\right]",
+        "solution": [
+          {
+            "text": "거듭제곱과 괄호 안의 나눗셈을 계산합니다.",
+            "latex": "(-2)^2=4,\\quad(-10)\\div2=-5"
+          },
+          {
+            "text": "괄호 안을 계산한 뒤 곱셈, 뺄셈을 계산합니다.",
+            "latex": "4-2\\times\\{(4-5)+3\\}=4-2\\times2=0"
+          }
+        ],
+        "answer_latex": "0"
+      },
+      {
+        "id": "hwp-2-4-example-10",
+        "source_id": "2-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "계산 순서에 주의하여 다음을 계산해 보세요.",
+        "latex": "3-\\left[2\\times\\left\\{\\left(-\\frac13\\right)^2-6\\div\\frac34\\right\\}+\\frac49\\right]",
+        "solution": [
+          {
+            "text": "거듭제곱을 계산하고, 나눗셈을 역수를 이용한 곱셈으로 바꿉니다.",
+            "latex": "\\left(-\\frac13\\right)^2=\\frac19,\\quad6\\div\\frac34=6\\times\\frac43=8"
+          },
+          {
+            "text": "괄호 안을 차례로 계산합니다.",
+            "latex": "3-\\left\\{2\\left(\\frac19-8\\right)+\\frac49\\right\\}=3-\\left(\\frac29-16+\\frac49\\right)"
+          },
+          {
+            "text": "남은 덧셈과 뺄셈을 계산합니다.",
+            "latex": "3+16-\\frac69=19-\\frac23=\\frac{55}3"
+          }
+        ],
+        "answer_latex": "\\frac{55}3"
+      }
+    ],
+    "m1.s1.u02.c006": [
+      {
+        "id": "hwp-2-1-example-5-(1)~(4)",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "□ 안에 알맞은 부등호 또는 등호를 써넣어 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "+4\\ \\square\\ +7"
+          },
+          {
+            "label": "(2)",
+            "latex": "-3\\ \\square\\ -5"
+          },
+          {
+            "label": "(3)",
+            "latex": "0\\ \\square\\ +8"
+          },
+          {
+            "label": "(4)",
+            "latex": "0\\ \\square\\ -1"
+          },
+          {
+            "label": "(5)",
+            "latex": "|-7|\\ \\square\\ 6"
+          },
+          {
+            "label": "(6)",
+            "latex": "|-7|\\ \\square\\ 7"
+          }
+        ],
+        "solution": [
+          {
+            "text": "양수는 절댓값이 클수록 크고, 음수는 절댓값이 클수록 작습니다.",
+            "latex": "+4<+7,\\quad-3>-5"
+          },
+          {
+            "text": "양수는 0보다 크고, 음수는 0보다 작습니다.",
+            "latex": "0<+8,\\quad0>-1"
+          },
+          {
+            "text": "-7의 절댓값은 7입니다. 이를 6, 7과 각각 비교합니다.",
+            "latex": "|-7|=7>6,\\quad|-7|=7"
+          }
+        ],
+        "answer_latex": "(1)\\ <,\\quad(2)\\ >,\\quad(3)\\ <,\\quad(4)\\ >\\qquad(5)\\ >,\\qquad(6)\\ =",
+        "merged_from": [
+          "hwp-2-1-example-5-(1)~(4)",
+          "hwp-2-1-example-5-(5)~(6)"
+        ],
+        "source_exercise_key": "2-1|||5|"
+      }
+    ],
+    "m1.s1.u02.c010": [
+      {
+        "id": "hwp-2-2-example-2-(3)~(6)",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "다음을 계산해 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "(+23)+(+17)"
+          },
+          {
+            "label": "(2)",
+            "latex": "(-23)+(-17)"
+          },
+          {
+            "label": "(3)",
+            "latex": "(+23)+(-17)"
+          },
+          {
+            "label": "(4)",
+            "latex": "(-23)+(+17)"
+          },
+          {
+            "label": "(5)",
+            "latex": "(+23)+(-23)"
+          },
+          {
+            "label": "(6)",
+            "latex": "(-17)+(+17)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "부호가 같으면 절댓값을 더하고 공통인 부호를 붙입니다.",
+            "latex": "(+23)+(+17)=+40,\\quad(-23)+(-17)=-40"
+          },
+          {
+            "text": "부호가 다르면 절댓값의 차에 절댓값이 큰 수의 부호를 붙입니다.",
+            "latex": "(+23)+(-17)=+6,\\quad(-23)+(+17)=-6"
+          },
+          {
+            "text": "절댓값이 같고 부호가 다르면 합은 0입니다.",
+            "latex": "(+23)+(-23)=0,\\quad(-17)+(+17)=0"
+          }
+        ],
+        "answer_latex": "(1)\\ +40,\\qquad(2)\\ -40\\qquad(3)\\ +6,\\quad(4)\\ -6,\\quad(5)\\ 0,\\quad(6)\\ 0",
+        "merged_from": [
+          "hwp-2-2-example-2-(1)~(2)",
+          "hwp-2-2-example-2-(3)~(6)"
+        ],
+        "source_exercise_key": "2-2|||2|"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "2-1",
+      "filename": "[1-1개념서]1-2.정수와 유리수.hwp",
+      "title": "2-1. 정수"
+    },
+    {
+      "id": "2-2",
+      "filename": "[1-1개념서]1-2.정수와 유리수.hwp",
+      "title": "2-2. 정수의 계산"
+    },
+    {
+      "id": "2-3",
+      "filename": "[1-1개념서]1-2.정수와 유리수.hwp",
+      "title": "2-3. 유리수"
+    },
+    {
+      "id": "2-4",
+      "filename": "[1-1개념서]1-2.정수와 유리수.hwp",
+      "title": "2-4. 유리수의 계산"
+    }
+  ]
+}

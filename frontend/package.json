@@ -1,0 +1,25 @@
+{
+  "name": "didgo-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:concepts": "node --test concepts.test.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:exams": "node --test exams.test.mjs exam-grading.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^5.2.0",
+    "katex": "^0.19.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

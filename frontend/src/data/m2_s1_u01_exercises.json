@@ -1,0 +1,307 @@
+{
+  "scope": "중2-1 · 1. 수와 계산 · 유리수와 순환소수",
+  "sources": [
+    {
+      "id": "1-1",
+      "filename": "[2-1개념서]1-1.유리수와 순환소수.hwp",
+      "title": "유리수와 순환소수"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s1.u01.c001": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (1)-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (1) 1",
+        "question": "다음 중 수를 잘못 분류한 것을 고르세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "−3.24 → 정수가 아닌 유리수"
+          },
+          {
+            "label": "②",
+            "text": "37 → 자연수"
+          },
+          {
+            "label": "③",
+            "text": "0 → 정수"
+          },
+          {
+            "label": "④",
+            "text": "−10.2 → 음수"
+          },
+          {
+            "label": "⑤",
+            "text": "5.3400 → 유한소수"
+          },
+          {
+            "label": "⑥",
+            "text": "1.010010001…(1 사이의 0이 하나씩 늘어남) → 무한소수"
+          },
+          {
+            "label": "⑦",
+            "text": "π → 유리수"
+          }
+        ],
+        "solution": [
+          {
+            "text": "원주율 π는 순환하지 않는 무한소수이므로 정수의 비인 분수로 나타낼 수 없습니다. 나머지 분류는 옳습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑦"
+      }
+    ],
+    "m2.s1.u01.c002": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (1)-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (1) 3",
+        "question": "순환마디를 잘못 말한 학생을 고르세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "A: 0.232323…의 순환마디는 23이다."
+          },
+          {
+            "label": "②",
+            "text": "B: 0.456456…의 순환마디는 456이다."
+          },
+          {
+            "label": "③",
+            "text": "C: 0.00424242…의 순환마디는 42이다."
+          },
+          {
+            "label": "④",
+            "text": "D: 0.0102102102…의 순환마디는 12이다."
+          },
+          {
+            "label": "⑤",
+            "text": "E: 0.01020304…(01, 02, 03, …을 차례로 붙임)은 순환마디를 말할 수 없다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "0.0102102102…는 처음의 0 다음부터 102가 반복됩니다. 순환마디는 ‘일영이’입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      },
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (1)-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (1) 4",
+        "question": "점으로 나타낸 순환소수의 표현 중 옳은 것을 고르세요.",
+        "solution": [
+          {
+            "text": "③은 소수점 아래의 두 0 다음부터 123이 반복되므로 순환마디의 처음 1과 끝 3에만 점을 찍었습니다.",
+            "latex": "0.00123123\\ldots=0.00\\dot{1}2\\dot{3}"
+          }
+        ],
+        "answer_text": "③",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "3.1414\\ldots=\\dot{3}.\\dot{1}\\dot{4}"
+          },
+          {
+            "label": "②",
+            "latex": "0.02323\\ldots=0.\\dot{0}2\\dot{3}"
+          },
+          {
+            "label": "③",
+            "latex": "0.00123123\\ldots=0.00\\dot{1}2\\dot{3}"
+          },
+          {
+            "label": "④",
+            "latex": "5.125125\\ldots=\\dot{5}.12\\dot{5}"
+          },
+          {
+            "label": "⑤",
+            "latex": "2.334334\\ldots=2.\\dot{3}\\dot{3}\\dot{4}"
+          }
+        ]
+      }
+    ],
+    "m2.s1.u01.c003": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (1)-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (1) 6",
+        "question": "유한소수인지 순환소수인지 확인한 후 소수로 나타내세요.",
+        "latex": "\\frac3{40}",
+        "solution": [
+          {
+            "text": "기약분수의 분모에 소인수 2와 5만 있으므로 유한소수입니다.",
+            "latex": "40=2^3\\times5"
+          },
+          {
+            "text": "분모를 1000으로 바꾸어 계산합니다.",
+            "latex": "\\frac3{40}=\\frac{75}{1000}=0.075"
+          }
+        ],
+        "answer_text": "유한소수, 0.075"
+      },
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (1)-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (1) 7",
+        "question": "유한소수인지 순환소수인지 확인한 후 소수로 나타내세요.",
+        "latex": "\\frac2{30}",
+        "solution": [
+          {
+            "text": "약분한 분모에 소인수 3이 있으므로 순환소수입니다.",
+            "latex": "\\frac2{30}=\\frac1{15}=\\frac1{3\\times5}"
+          },
+          {
+            "text": "1을 15로 나누면 소수점 아래 첫 자리 0 다음부터 6이 반복됩니다.",
+            "latex": "\\frac1{15}=0.0666\\ldots=0.0\\dot{6}"
+          }
+        ],
+        "answer_text": "순환소수, 0.0666…"
+      }
+    ],
+    "m2.s1.u01.c004": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (1)-8",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (1) 8",
+        "question": "분수를 소수로 나타낼 때 소수점 아래 29번째 자리의 숫자를 구하세요.",
+        "latex": "\\frac4{37}",
+        "solution": [
+          {
+            "text": "순환마디는 세 자리인 108입니다.",
+            "latex": "\\frac4{37}=0.108108\\ldots"
+          },
+          {
+            "text": "29를 3으로 나눈 나머지가 2이므로 순환마디의 두 번째 숫자를 찾습니다.",
+            "latex": "29=3\\times9+2"
+          }
+        ],
+        "answer_text": "0"
+      }
+    ],
+    "m2.s1.u01.c005": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (2)-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (2) 1",
+        "question": "순환소수를 기약분수로 나타내세요.",
+        "latex": "2.\\dot{1}\\dot{5}",
+        "solution": [
+          {
+            "text": "소수 부분을 같게 만들어 두 식을 뺍니다.",
+            "latex": "x=2.151515\\ldots,\\quad100x=215.151515\\ldots"
+          },
+          {
+            "text": "99로 나눈 뒤 약분합니다.",
+            "latex": "99x=213,\\quad x=\\frac{213}{99}=\\frac{71}{33}"
+          }
+        ],
+        "answer_text": "71/33"
+      },
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (2)-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (2) 3",
+        "question": "순환소수를 기약분수로 나타내세요.",
+        "latex": "0.01\\dot{7}0\\dot{2}",
+        "solution": [
+          {
+            "text": "순환마디는 702이고 반복 전 소수 부분은 01입니다. 분모에는 9 세 개와 0 두 개를 씁니다.",
+            "latex": "\\frac{1702-1}{99900}=\\frac{1701}{99900}"
+          },
+          {
+            "text": "분자와 분모를 27로 나누어 약분합니다.",
+            "latex": "\\frac{1701}{99900}=\\frac{63}{3700}"
+          }
+        ],
+        "answer_text": "63/3700"
+      }
+    ],
+    "m2.s1.u01.c006": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (2)-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (2) 5",
+        "question": "두 수의 대소 관계를 부등호로 나타내세요.",
+        "latex": "0.2\\dot{6},\\quad\\frac5{17}",
+        "solution": [
+          {
+            "text": "순환소수를 분수로 바꾸어 통분합니다.",
+            "latex": "0.2\\dot{6}=\\frac{26-2}{90}=\\frac4{15}=\\frac{68}{255},\\quad\\frac5{17}=\\frac{75}{255}"
+          }
+        ],
+        "answer_text": "0.2666… < 5/17"
+      },
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (2)-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (2) 6",
+        "question": "두 수의 대소 관계를 부등호로 나타내세요.",
+        "latex": "\\frac{67}{99},\\quad0.675",
+        "solution": [
+          {
+            "text": "분수를 순환소수로 바꾸어 소수점 아래 셋째 자리부터 비교합니다.",
+            "latex": "\\frac{67}{99}=0.676767\\ldots>0.675"
+          }
+        ],
+        "answer_text": "67/99 > 0.675"
+      }
+    ],
+    "m2.s1.u01.c007": [
+      {
+        "id": "hwp-m2-u01-유리수와 소수 (2)-8",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 유리수와 소수 (2) 8",
+        "question": "유리수와 소수에 관한 설명 중 옳지 않은 것을 고르세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "모든 순환소수는 유리수이다."
+          },
+          {
+            "label": "②",
+            "text": "모든 유한소수는 유리수이다."
+          },
+          {
+            "label": "③",
+            "text": "기약분수인 유리수를 소수로 나타내면 무한소수가 되는 경우가 있다."
+          },
+          {
+            "label": "④",
+            "text": "모든 자연수는 순환소수 형태로 나타낼 수 있다."
+          },
+          {
+            "label": "⑤",
+            "text": "제곱하여 2가 되는 양수는 순환소수이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "유한소수와 순환소수는 모두 유리수입니다. 자연수도 0.999…=1을 이용해 순환마디가 9인 표현을 만들 수 있습니다.",
+            "latex": ""
+          },
+          {
+            "text": "제곱하여 2가 되는 양수는 순환하지 않는 무한소수이므로 ⑤가 옳지 않습니다.",
+            "latex": "\\sqrt2=1.4142135\\ldots"
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ]
+  }
+}

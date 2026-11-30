@@ -1,0 +1,2889 @@
+[
+  {
+    "id": "m1-s2-midterm",
+    "semester": "m1-s2",
+    "kind": "midterm",
+    "version": 3,
+    "title": "중1 · 2학기 중간고사",
+    "scope": "기본도형 · 위치 관계 · 평행선 · 작도와 합동",
+    "calibration": "제공된 중1-2 중급 PDF와 HWP 모의고사의 조건 해석·도형 추론·복합 계산 수준을 참고한 문항",
+    "questions": [
+      {
+        "id": "m1-s2-midterm-01",
+        "number": 1,
+        "concept_ids": [
+          "m1.s2.u05.c003"
+        ],
+        "topic": "한 직선 위의 점과 직선의 개수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "서로 다른 여섯 점 중 네 점만 한 직선 위에 있다. 이 직선 이외에는 어느 세 점도 한 직선 위에 있지 않다. 여섯 점 중 두 점을 지나는 서로 다른 직선의 개수는?",
+        "latex": "",
+        "choices": [
+          "8개",
+          "9개",
+          "10개",
+          "11개",
+          "12개"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "두 점을 고르는 경우는 6×5÷2=15가지이다. 같은 직선 위의 네 점에서는 4×3÷2=6가지를 세었지만 직선은 한 개이다.",
+            "latex": ""
+          },
+          {
+            "text": "중복해서 센 6개를 빼고 한 개를 더한다.",
+            "latex": "15-6+1=10"
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-02",
+        "number": 2,
+        "concept_ids": [
+          "m1.s2.u05.c007"
+        ],
+        "topic": "맞꼭지각과 이웃한 각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 직선 AB, CD가 O에서 만난다. 그림에서 x+y의 값은?",
+        "latex": "",
+        "choices": [
+          "100",
+          "110",
+          "120",
+          "130",
+          "140"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "맞꼭지각의 크기가 같으므로 3x−10=x+30이다. 따라서 x=20이고 이 각은 50°이다.",
+            "latex": ""
+          },
+          {
+            "text": "이웃한 두 각의 합은 180°이다.",
+            "latex": "(y+20)+50=180\\Rightarrow y=110"
+          },
+          {
+            "text": "따라서 x+y=20+110=130이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "두 직선 AB, CD의 교점 O",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              -3,
+              0
+            ],
+            "B": [
+              3,
+              0
+            ],
+            "C": [
+              1.9283628290596182,
+              2.298133329356934
+            ],
+            "D": [
+              -1.9283628290596184,
+              -2.2981333293569337
+            ]
+          },
+          "lines": [
+            {
+              "kind": "line",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "line",
+              "through": [
+                "D",
+                "C"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "B",
+                "C"
+              ],
+              "mark": "arc",
+              "label": "(3x−10)°"
+            },
+            {
+              "vertex": "O",
+              "arms": [
+                "A",
+                "D"
+              ],
+              "mark": "arc",
+              "label": "(x+30)°"
+            },
+            {
+              "vertex": "O",
+              "arms": [
+                "C",
+                "A"
+              ],
+              "mark": "arc",
+              "label": "(y+20)°"
+            }
+          ],
+          "arcs": [],
+          "point_label_offsets": {
+            "O": [
+              12,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "id": "m1-s2-midterm-03",
+        "number": 3,
+        "concept_ids": [
+          "m1.s2.u05.c012",
+          "m1.s2.u05.c013",
+          "m1.s2.u05.c014"
+        ],
+        "topic": "공간에서의 위치 관계 판단",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "공간에서 다음 중 항상 옳은 것만 모두 고른 것은? (직선과 평면은 각각 서로 다르다.)\nㄱ. 한 평면에 수직인 두 직선은 서로 평행하다.\nㄴ. 한 평면에 평행한 두 직선은 서로 평행하다.\nㄷ. 한 직선에 수직인 두 평면은 서로 평행하다.\nㄹ. 한 직선에 수직인 두 직선은 서로 평행하다.",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ",
+          "ㄴ, ㄹ",
+          "ㄱ, ㄷ, ㄹ",
+          "ㄱ, ㄴ, ㄷ, ㄹ",
+          "ㄱ, ㄷ"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "ㄱ, ㄷ은 각각 같은 평면의 수직 방향, 같은 직선에 수직인 평면의 방향이 정해지므로 옳다.",
+            "latex": ""
+          },
+          {
+            "text": "ㄴ의 두 직선은 방향이 다르거나 꼬일 수 있다. ㄹ은 공간에서 여러 방향의 직선이 한 직선에 수직일 수 있으므로 거짓이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-04",
+        "number": 4,
+        "concept_ids": [
+          "m1.s2.u05.c021"
+        ],
+        "topic": "같은 각의 작도와 길이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠XOY와 같은 각을 반직선 PQ를 한 변으로 하여 작도한다. O를 중심으로 그린 원호가 OX, OY와 A, B에서 만나게 하고, 같은 반지름으로 P에서 그린 원호가 PQ와 C에서 만나게 한다. 컴퍼스 폭을 AB로 하여 C에서 그린 원호와 P의 원호의 교점을 D로 정했다. 항상 옳은 것만 모두 고른 것은?\nㄱ. OA=PC\nㄴ. AB=CD\nㄷ. OA=CD\nㄹ. ∠AOB=∠CPD",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ",
+          "ㄱ, ㄴ, ㄹ",
+          "ㄱ, ㄷ",
+          "ㄴ, ㄹ",
+          "ㄱ, ㄴ, ㄷ, ㄹ"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "두 중심 O, P에서 같은 반지름을 사용하므로 OA=OB=PC=PD이다. 컴퍼스 폭 AB를 옮겼으므로 AB=CD이다.",
+            "latex": ""
+          },
+          {
+            "text": "△OAB와 △PCD는 SSS 합동이므로 두 각도 같다. 반지름과 현의 길이는 항상 같지는 않으므로 ㄷ은 보장되지 않는다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-05",
+        "number": 5,
+        "concept_ids": [
+          "m1.s2.u05.c004"
+        ],
+        "topic": "길이의 비와 두 중점",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "한 직선 위에 A, B, C, D가 이 순서로 있고 AB:BC:CD=4:2:3이다. M, N이 각각 AC, BD의 중점이고 MN=21 cm일 때 BM의 길이는?",
+        "latex": "",
+        "choices": [
+          "8 cm",
+          "9 cm",
+          "12 cm",
+          "18 cm",
+          "6 cm"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "AB=4t, BC=2t, CD=3t라 하면 AM=3t이고 AN=4t+5t/2=13t/2이다.",
+            "latex": ""
+          },
+          {
+            "text": "MN=7t/2=21이므로 t=6이다. BM=AB−AM=t이므로 6 cm이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "A, B, C, D와 중점 M, N (위치 관계를 나타낸 그림)",
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4,
+              0
+            ],
+            "C": [
+              6,
+              0
+            ],
+            "D": [
+              9,
+              0
+            ],
+            "M": [
+              3,
+              0
+            ],
+            "N": [
+              6.5,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "D"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m1-s2-midterm-06",
+        "number": 6,
+        "concept_ids": [
+          "m1.s2.u05.c024"
+        ],
+        "topic": "세 막대기로 삼각형 만들기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "길이가 3 cm, 4 cm, 5 cm, 7 cm, 10 cm인 막대가 한 개씩 있다. 세 개를 골라 만들 수 있는 서로 다른 삼각형의 개수는?",
+        "latex": "",
+        "choices": [
+          "3개",
+          "4개",
+          "6개",
+          "5개",
+          "7개"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "가장 긴 변보다 나머지 두 변의 길이의 합이 커야 한다.",
+            "latex": ""
+          },
+          {
+            "text": "가능한 세 길이는 (3,4,5), (3,5,7), (4,5,7), (4,7,10), (5,7,10)으로 모두 5가지이다. 합이 같은 경우는 삼각형이 아니다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-07",
+        "number": 7,
+        "concept_ids": [
+          "m1.s2.u05.c036"
+        ],
+        "topic": "평행한 보조선과 꺾은선",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림에서 l∥m이다. AV가 l의 오른쪽 방향과 이루는 각은 40°이고 ∠AVB=110°이다. B에서 m의 오른쪽 방향과 BV가 이루는 각 x의 크기는?",
+        "latex": "",
+        "choices": [
+          "70°",
+          "50°",
+          "60°",
+          "80°",
+          "90°"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "V를 지나 l, m에 평행한 보조선을 긋는다. VA와 보조선의 왼쪽 방향이 이루는 각은 엇각으로 40°이다.",
+            "latex": ""
+          },
+          {
+            "text": "보조선 아래쪽의 나머지 각은 110°−40°=70°이다. 이 각은 B의 x와 엇각이므로 x=70°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "서로 평행한 l, m과 꺾은선 AVB",
+          "points": {
+            "A": [
+              -2.2981333293569337,
+              1.9283628290596184
+            ],
+            "V": [
+              0,
+              0
+            ],
+            "B": [
+              -1.0260604299770058,
+              -2.8190778623577253
+            ],
+            "L": [
+              -3.2981333293569337,
+              1.9283628290596184
+            ],
+            "R": [
+              0.7018666706430663,
+              1.9283628290596184
+            ],
+            "S": [
+              -3.0260604299770058,
+              -2.8190778623577253
+            ],
+            "T": [
+              0.9739395700229942,
+              -2.8190778623577253
+            ]
+          },
+          "lines": [
+            {
+              "kind": "line",
+              "through": [
+                "L",
+                "R"
+              ],
+              "label": "l"
+            },
+            {
+              "kind": "line",
+              "through": [
+                "S",
+                "T"
+              ],
+              "label": "m"
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "V"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "V",
+                "B"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "R",
+                "V"
+              ],
+              "mark": "arc",
+              "label": "40°"
+            },
+            {
+              "vertex": "V",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "110°"
+            },
+            {
+              "vertex": "B",
+              "arms": [
+                "T",
+                "V"
+              ],
+              "mark": "arc",
+              "label": "x"
+            }
+          ],
+          "arcs": [],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "V": "V"
+          },
+          "point_label_offsets": {
+            "V": [
+              28,
+              -20
+            ]
+          }
+        }
+      },
+      {
+        "id": "m1-s2-midterm-08",
+        "number": 8,
+        "concept_ids": [
+          "m1.s2.u05.c032"
+        ],
+        "topic": "합동인 도형의 대응변",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC≡△DEF이고 AB=2x+1, DE=3x−3, BC=3x−2, AC=5이다. DF+EF의 값은?",
+        "latex": "",
+        "choices": [
+          "13",
+          "15",
+          "14",
+          "16",
+          "17"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "AB와 DE가 대응하므로 2x+1=3x−3에서 x=4이다.",
+            "latex": ""
+          },
+          {
+            "text": "DF는 AC와, EF는 BC와 길이가 같다.",
+            "latex": "DF+EF=5+(3\\times4-2)=15"
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-09",
+        "number": 9,
+        "concept_ids": [
+          "m1.s2.u05.c012",
+          "m1.s2.u05.c013"
+        ],
+        "topic": "직육면체의 직선과 평면",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림의 직육면체에서 모서리를 포함하는 직선 중 직선 AE와 꼬인 위치에 있는 개수를 a, 면을 포함하는 평면 중 AE와 한 점에서 만나는 개수를 b, AE와 평행한 개수를 c라 한다. a+b−c의 값은?",
+        "latex": "",
+        "choices": [
+          "2",
+          "4",
+          "3",
+          "5",
+          "6"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "AE와 꼬인 직선은 BC, CD, FG, GH를 포함하는 네 직선이므로 a=4이다. BF, CG, DH는 AE와 평행하다.",
+            "latex": ""
+          },
+          {
+            "text": "AE는 평면 ABCD, EFGH와 한 점에서 만나므로 b=2이다. 평면 BCGF, CDHG와 평행하므로 c=2이다. AE를 포함하는 평면은 세지 않는다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 a+b−c=4+2−2=4이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_3d",
+          "caption": "직육면체 ABCD-EFGH",
+          "points": {
+            "A": [
+              0,
+              0,
+              0
+            ],
+            "B": [
+              4,
+              0,
+              0
+            ],
+            "C": [
+              4,
+              3,
+              0
+            ],
+            "D": [
+              0,
+              3,
+              0
+            ],
+            "E": [
+              0,
+              0,
+              3
+            ],
+            "F": [
+              4,
+              0,
+              3
+            ],
+            "G": [
+              4,
+              3,
+              3
+            ],
+            "H": [
+              0,
+              3,
+              3
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "E",
+                "F"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "F",
+                "G"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "G",
+                "H"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "F"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "G"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "H"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m1-s2-midterm-10",
+        "number": 10,
+        "concept_ids": [
+          "m1.s2.u05.c028",
+          "m1.s2.u05.c029"
+        ],
+        "topic": "삼각형의 결정 조건 비교",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠A=40°인 △ABC에 다음 조건을 각각 추가한다. 모양과 크기가 하나로 정해지는 경우만 모두 고른 것은?\nㄱ. ∠B=60°, ∠C=80°\nㄴ. AB=4 cm, AC=6 cm\nㄷ. BC=7 cm, ∠B=60°\nㄹ. AB=3 cm, BC=7 cm, CA=4 cm",
+        "latex": "",
+        "choices": [
+          "ㄴ, ㄷ",
+          "ㄱ, ㄴ",
+          "ㄱ, ㄷ",
+          "ㄴ, ㄹ",
+          "ㄱ, ㄴ, ㄷ"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "ㄱ은 세 각만 같아서 크기는 정해지지 않는다. ㄴ은 두 변과 끼인각이 주어져 하나로 정해진다.",
+            "latex": ""
+          },
+          {
+            "text": "ㄷ은 ∠C=80°를 구할 수 있어 한 변 BC와 양 끝 각이 정해진다. ㄹ은 3+4=7이므로 삼각형을 만들 수 없다. 따라서 ㄴ, ㄷ이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-11",
+        "number": 11,
+        "concept_ids": [
+          "m1.s2.u05.c034"
+        ],
+        "topic": "움직이는 시침과 분침",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "오후 2시 40분에 시침과 분침이 이루는 작은 각의 크기는?",
+        "latex": "",
+        "choices": [
+          "120°",
+          "130°",
+          "140°",
+          "160°",
+          "150°"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "분침은 12시 방향에서 40×6=240° 이동한다. 시침은 2×30+40×0.5=80° 위치에 있다.",
+            "latex": ""
+          },
+          {
+            "text": "두 위치의 차이는 160°이고 180°보다 작으므로 작은 각은 160°이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-12",
+        "number": 12,
+        "concept_ids": [
+          "m1.s2.u05.c043"
+        ],
+        "topic": "수직이등분선 위의 점",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "AB=8 cm이고 P는 선분 AB의 수직이등분선 위의 점이다. PA=3x+1 cm, PB=5x−7 cm일 때 △PAB의 둘레는?",
+        "latex": "",
+        "choices": [
+          "26 cm",
+          "30 cm",
+          "32 cm",
+          "34 cm",
+          "38 cm"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "수직이등분선 위의 점은 양 끝점에서 같은 거리에 있으므로 3x+1=5x−7에서 x=4이다.",
+            "latex": ""
+          },
+          {
+            "text": "PA=PB=13 cm이므로 둘레는 13+13+8=34 cm이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-13",
+        "number": 13,
+        "concept_ids": [
+          "m1.s2.u05.c017"
+        ],
+        "topic": "평행선이 되기 위한 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "한 직선이 서로 다른 두 직선 l, m을 가로지른다. l∥m임을 보장하는 조건만 모두 고른 것은?\nㄱ. 한 쌍의 동위각이 각각 65°이다.\nㄴ. 한 쌍의 엇각의 합이 180°이다.\nㄷ. 한 쌍의 동위각의 합이 180°이다.\nㄹ. 같은 쪽에 있는 두 내각이 각각 70°, 110°이다.",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ",
+          "ㄴ, ㄷ",
+          "ㄷ, ㄹ",
+          "ㄱ, ㄷ, ㄹ",
+          "ㄱ, ㄹ"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "동위각이 같으면 평행하므로 ㄱ이 맞다. 같은 쪽의 두 내각의 합이 180°이면 평행하므로 ㄹ도 맞다.",
+            "latex": ""
+          },
+          {
+            "text": "엇각이나 동위각은 합이 아니라 크기가 같아야 한다. ㄴ, ㄷ의 합만으로는 평행을 보장할 수 없다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-14",
+        "number": 14,
+        "concept_ids": [
+          "m1.s2.u05.c021"
+        ],
+        "topic": "작도 과정의 첫 오류",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠XOY=40°인 각과 같은 각을 반직선 PQ에 옮기려 한다. 처음으로 잘못된 단계는?\n1단계: O를 중심으로 원호를 그려 OX, OY와의 교점을 A, B라 한다.\n2단계: O에서 사용한 반지름 그대로 P에서 원호를 그려 PQ와의 교점을 C라 한다.\n3단계: 컴퍼스의 두 끝을 O, A에 놓아 폭을 맞춘다.\n4단계: 그 폭으로 C를 중심으로 원호를 그려 P의 원호와의 교점을 D라 한다.\n5단계: P에서 D로 반직선을 긋는다.",
+        "latex": "",
+        "choices": [
+          "3단계",
+          "1단계",
+          "2단계",
+          "4단계",
+          "5단계"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "두 원호의 반지름을 같게 옮기는 1, 2단계는 맞다.",
+            "latex": ""
+          },
+          {
+            "text": "같은 각을 만들려면 현 AB의 길이를 CD로 옮겨야 한다. 40°인 각에서 현 AB와 반지름 OA는 같지 않다. 3단계에서 AB가 아니라 OA로 폭을 맞추었으므로 첫 오류는 3단계이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-15",
+        "number": 15,
+        "concept_ids": [
+          "m1.s2.u05.c032"
+        ],
+        "topic": "대응각의 식과 나머지 각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC≡△DEF에서 ∠A=(2x+10)°, ∠D=(3x−20)°, ∠E=70°이다. ∠F의 크기는?",
+        "latex": "",
+        "choices": [
+          "30°",
+          "50°",
+          "60°",
+          "70°",
+          "40°"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "대응각 A, D가 같으므로 2x+10=3x−20에서 x=30이다. 따라서 ∠A=∠D=70°이다.",
+            "latex": ""
+          },
+          {
+            "text": "∠E=70°이므로 ∠F=180°−70°−70°=40°이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-16",
+        "number": 16,
+        "concept_ids": [
+          "m1.s2.u05.c006",
+          "m1.s2.u05.c045"
+        ],
+        "topic": "종이를 접을 때의 각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "직선 AB 위의 점 O에서 OC를 접는 선으로 하여 종이를 접었더니 반직선 OB가 OD에 겹쳐졌다. D는 ∠AOC의 내부에 있고 ∠AOC=118°이다. ∠AOD의 크기는?",
+        "latex": "",
+        "choices": [
+          "28°",
+          "42°",
+          "56°",
+          "62°",
+          "76°"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "∠COB=180°−118°=62°이다. 접는 선 양쪽의 각이 같으므로 ∠COD=62°이다.",
+            "latex": ""
+          },
+          {
+            "text": "∠AOD=∠AOC−∠COD=118°−62°=56°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "OC를 접는 선으로 하여 OB가 OD에 겹쳐진 그림",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              -3.0,
+              3.6739403974420594e-16
+            ],
+            "B": [
+              3.0,
+              0.0
+            ],
+            "C": [
+              1.4084146883576727,
+              2.6488427785767805
+            ],
+            "D": [
+              -1.6775787104122402,
+              2.4871127176651253
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "D"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "A",
+                "C"
+              ],
+              "mark": "arc",
+              "label": "118°"
+            },
+            {
+              "vertex": "O",
+              "arms": [
+                "C",
+                "D"
+              ],
+              "mark": "arc",
+              "label": "",
+              "arc_marks": 1
+            },
+            {
+              "vertex": "O",
+              "arms": [
+                "C",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "",
+              "arc_marks": 1
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m1-s2-midterm-17",
+        "number": 17,
+        "concept_ids": [
+          "m1.s2.u05.c003"
+        ],
+        "topic": "선분·반직선·직선의 개수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "한 직선 위에 서로 다른 다섯 점 A, B, C, D, E가 이 순서로 있다. 이 점 중 두 점으로 이름 붙일 수 있는 서로 다른 선분, 반직선, 직선의 개수를 각각 a, b, c라 할 때 a+b−c는?",
+        "latex": "",
+        "choices": [
+          "15",
+          "17",
+          "16",
+          "18",
+          "19"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "선분은 두 점을 고르는 5×4÷2=10개이다. 직선은 모두 같으므로 1개이다.",
+            "latex": ""
+          },
+          {
+            "text": "양 끝점에서는 각각 한 방향, 내부의 세 점에서는 각각 두 방향의 반직선이 생긴다. 따라서 반직선은 1+2×3+1=8개이다.",
+            "latex": ""
+          },
+          {
+            "text": "a+b−c=10+8−1=17이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-18",
+        "number": 18,
+        "concept_ids": [
+          "m1.s2.u05.c033"
+        ],
+        "topic": "두 정삼각형의 합동 활용",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "한 변이 4 cm인 정삼각형 ABC에서 BC를 C 쪽으로 연장해 CD=6 cm인 D를 잡았다. AD를 한 변으로 하는 정삼각형 ADE를 B와 E가 직선 AD의 서로 다른 쪽에 오도록 그렸다. CE의 길이는?",
+        "latex": "",
+        "choices": [
+          "6 cm",
+          "8 cm",
+          "10 cm",
+          "12 cm",
+          "14 cm"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "AB=AC이고 AD=AE이다. ∠BAC=∠DAE=60°이므로 공통인 ∠CAD를 더하면 ∠BAD=∠CAE이다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 △BAD≡△CAE(SAS)이고 BD=CE이다. BD=BC+CD=4+6=10 cm이므로 CE=10 cm이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "정삼각형 ABC와 ADE (B, E는 직선 AD의 서로 다른 쪽)",
+          "points": {
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              4,
+              0
+            ],
+            "A": [
+              2,
+              3.4641016151377544
+            ],
+            "D": [
+              10,
+              0
+            ],
+            "E": [
+              9.0,
+              8.660254037844387
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "E"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m1-s2-midterm-19",
+        "number": 19,
+        "concept_ids": [
+          "m1.s2.u05.c024",
+          "m1.s2.u05.c025"
+        ],
+        "topic": "두 원호의 교점과 삼각형",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "AB=10 cm이다. A에서 반지름 6 cm, B에서 반지름 r cm인 원을 그린다. r이 1 이상 14 이하의 자연수일 때 두 원이 서로 다른 두 점에서 만나는 r의 개수는?",
+        "latex": "",
+        "choices": [
+          "10개",
+          "8개",
+          "9개",
+          "11개",
+          "12개"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "교점 P가 존재해 삼각형 APB를 만들려면 두 반지름의 차보다 AB가 크고, 합보다 AB가 작아야 한다. 접하는 경우는 제외한다.",
+            "latex": "|6-r|<10<6+r"
+          },
+          {
+            "text": "따라서 4<r<16이다. 주어진 범위 안에서는 5부터 14까지 10개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-20",
+        "number": 20,
+        "concept_ids": [
+          "m1.s2.u05.c033"
+        ],
+        "topic": "합동을 보장하는 추가 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "AB=DE, BC=EF인 두 삼각형 ABC, DEF에 다음 조건을 하나씩 추가한다. 합동을 항상 보장하지는 못하는 것은?",
+        "latex": "",
+        "choices": [
+          "AC=DF",
+          "∠B=∠E",
+          "∠A=∠D",
+          "두 삼각형의 둘레가 같다.",
+          "∠A=∠D이고 ∠C=∠F이다."
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "AC=DF이면 SSS, ∠B=∠E이면 SAS이다. 둘레가 같으면 나머지 변 AC와 DF도 같아져 SSS가 된다.",
+            "latex": ""
+          },
+          {
+            "text": "두 각 A, C가 대응각과 같으면 B와 E도 같아지므로 ASA로 확인할 수 있다.",
+            "latex": ""
+          },
+          {
+            "text": "∠A=∠D만 추가하면 같은 두 변 사이의 끼인각이 아니므로 SSA에 해당하며 합동을 항상 보장하지는 않는다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-21",
+        "number": 21,
+        "concept_ids": [
+          "m1.s2.u05.c045"
+        ],
+        "topic": "각의 이등분과 비",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠AOB=84°이고 OC는 이 각의 이등분선이다. OD는 ∠COB 내부에 있고 ∠COD:∠DOB=2:5이다. ∠AOD의 크기를 구하여라. (단위: °)",
+        "latex": "",
+        "choices": [],
+        "answer": "54",
+        "solution": [
+          {
+            "text": "∠AOC=∠COB=42°이다. ∠COD는 42°의 2/7이므로 12°이다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 ∠AOD=42°+12°=54°이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-22",
+        "number": 22,
+        "concept_ids": [
+          "m1.s2.u05.c045"
+        ],
+        "topic": "일직선 위 세 각과 이등분선",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반직선 OA, OB가 일직선을 이루고, 그 위쪽에 OC, OD가 A, C, D, B 순으로 놓여 있다. ∠AOC:∠COD:∠DOB=2:3:4이다. OM, ON이 각각 ∠AOC, ∠DOB의 이등분선일 때 ∠MON의 크기를 구하여라. (단위: °)",
+        "latex": "",
+        "choices": [],
+        "answer": "120",
+        "solution": [
+          {
+            "text": "일직선 위 세 각의 합은 180°이므로 각각 40°, 60°, 80°이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 이등분선 사이에는 첫 각의 절반, 가운데 각, 마지막 각의 절반이 들어간다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 ∠MON=20°+60°+40°=120°이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-23",
+        "number": 23,
+        "concept_ids": [
+          "m1.s2.u05.c024"
+        ],
+        "topic": "변의 조건과 둘레의 동시 적용",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "삼각형의 세 변의 길이가 x+2 cm, 2x−1 cm, 8 cm이고 둘레가 24 cm보다 작다. x가 자연수일 때 가능한 모든 x의 합을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "7",
+        "solution": [
+          {
+            "text": "둘레는 3x+9 cm이다. 자연수 x가 5 이상이면 둘레가 24 cm 이상이므로 가능한 x는 1, 2, 3, 4 중 하나이다.",
+            "latex": ""
+          },
+          {
+            "text": "x=1이면 세 변이 3, 1, 8이고 x=2이면 4, 3, 8이므로 짧은 두 변의 합이 가장 긴 변보다 작아 삼각형을 만들 수 없다.",
+            "latex": ""
+          },
+          {
+            "text": "x=3이면 5, 5, 8이고 x=4이면 6, 7, 8이어서 두 경우 모두 삼각형이 된다. 가능한 x의 합은 3+4=7이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-24",
+        "number": 24,
+        "concept_ids": [
+          "m1.s2.u05.c004"
+        ],
+        "topic": "여러 중점의 위치 추론",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "AB=64 cm이고 M은 AB의 중점, N은 MB의 중점, P는 AN의 중점이다. MP의 길이를 구하여라. (단위: cm)",
+        "latex": "",
+        "choices": [],
+        "answer": "8",
+        "solution": [
+          {
+            "text": "A로부터의 거리를 차례로 구한다. AM=32 cm이고 MN=16 cm이므로 AN=48 cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "P는 AN의 중점이므로 AP=24 cm이다. 따라서 MP=AM−AP=32−24=8 cm이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-midterm-25",
+        "number": 25,
+        "concept_ids": [
+          "m1.s2.u05.c033"
+        ],
+        "topic": "두 정사각형과 합동의 활용",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "한 변이 10 cm인 정사각형 ABCD와 한 변이 13 cm인 정사각형 EFBG가 그림처럼 놓여 있다. G는 선분 AD 위의 점이고 F는 직선 AB의 왼쪽에 있다. △AFB의 넓이를 구하여라. (단위: cm²)",
+        "latex": "",
+        "choices": [],
+        "answer": "50",
+        "solution": [
+          {
+            "text": "B를 중심으로 BG를 BF에 겹치도록 90° 회전하면 BA는 AB에 수직인 반직선으로 옮겨진다. A의 옮겨진 점을 H라 하면 BH=BA=10 cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "AG는 AB와 수직이므로 옮겨진 HF는 HB와 수직이다. 따라서 HF∥AB이고 F에서 직선 AB까지의 거리는 BH=10 cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "밑변 AB와 높이가 모두 10 cm이므로 넓이는 10×10÷2=50 cm²이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "정사각형 ABCD와 EFBG (G는 AD 위, F는 AB의 왼쪽)",
+          "points": {
+            "A": [
+              0,
+              10
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              10,
+              0
+            ],
+            "D": [
+              10,
+              10
+            ],
+            "G": [
+              8.306623862918075,
+              10
+            ],
+            "F": [
+              -10,
+              8.306623862918075
+            ],
+            "E": [
+              -1.6933761370819251,
+              18.306623862918073
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "E",
+                "F"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "F",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "G"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "G",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "F"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": [],
+          "point_label_offsets": {
+            "G": [
+              -10,
+              -16
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "m1-s2-final",
+    "semester": "m1-s2",
+    "kind": "final",
+    "version": 2,
+    "title": "중1 · 2학기 기말고사",
+    "scope": "다각형 · 원과 부채꼴 · 입체도형 · 통계",
+    "calibration": "제공된 중1-2 중급 PDF와 HWP 모의고사의 조건 해석·도형 추론·복합 계산 수준을 참고한 문항",
+    "questions": [
+      {
+        "id": "m1-s2-final-01",
+        "number": 1,
+        "concept_ids": [
+          "m1.s2.u06.c003"
+        ],
+        "topic": "대각선 개수로 다각형 찾기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "한 볼록다각형의 대각선의 개수는 변의 개수의 5배이다. 이 다각형의 꼭짓점 수는?",
+        "latex": "",
+        "choices": [
+          "10",
+          "11",
+          "13",
+          "12",
+          "14"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "변의 개수를 n이라 하면 대각선의 개수는 n(n−3)/2개이다.",
+            "latex": "\\frac{n(n-3)}2=5n"
+          },
+          {
+            "text": "n은 0이 아니므로 양변을 n으로 나누면 n−3=10이다. 따라서 꼭짓점은 13개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-02",
+        "number": 2,
+        "concept_ids": [
+          "m1.s2.u08.c003",
+          "m1.s2.u08.c006"
+        ],
+        "topic": "도수의 빈칸과 백분율",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "학생 30명의 몸무게 도수분포표이다. 50 kg 이상 70 kg 미만인 학생은 전체의 몇 %인가?",
+        "latex": "",
+        "choices": [
+          "30%",
+          "50%",
+          "40%",
+          "60%",
+          "70%"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "50 kg 이상 70 kg 미만의 도수는 6+9=15명이다. 전체 30명 중 15명이므로 50%이다.",
+            "latex": ""
+          },
+          {
+            "text": "빈칸 a는 30−(6+9+3)=12명이며 전체 도수와도 일치한다.",
+            "latex": ""
+          }
+        ],
+        "table": {
+          "caption": "학생 30명의 몸무게",
+          "headers": [
+            "몸무게(kg, 이상~미만)",
+            "도수(명)"
+          ],
+          "rows": [
+            [
+              "40~50",
+              "a"
+            ],
+            [
+              "50~60",
+              "6"
+            ],
+            [
+              "60~70",
+              "9"
+            ],
+            [
+              "70~80",
+              "3"
+            ],
+            [
+              "합계",
+              "30"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-03",
+        "number": 3,
+        "concept_ids": [
+          "m1.s2.u07.c010"
+        ],
+        "topic": "가운데가 뚫린 원기둥의 겉넓이",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "높이가 6 cm인 원기둥의 중앙을 같은 축의 원기둥 모양으로 뚫었다. 바깥 반지름은 5 cm, 구멍의 반지름은 3 cm이며 위아래가 모두 열려 있다. 안쪽 벽을 포함한 전체 겉넓이는?",
+        "latex": "",
+        "choices": [
+          "96π cm²",
+          "112π cm²",
+          "120π cm²",
+          "144π cm²",
+          "128π cm²"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "바깥 옆넓이는 2π×5×6=60π, 안쪽 옆넓이는 2π×3×6=36π이다.",
+            "latex": ""
+          },
+          {
+            "text": "위아래의 고리 모양 면은 각각 π(5²−3²)=16π이다.",
+            "latex": ""
+          },
+          {
+            "text": "모든 노출된 면을 더하면 60π+36π+2×16π=128π cm²이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-04",
+        "number": 4,
+        "concept_ids": [
+          "m1.s2.u06.c003",
+          "m1.s2.u06.c009"
+        ],
+        "topic": "내각·외각의 비와 대각선",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "정다각형의 한 내각과 한 외각의 크기의 비가 5:1이다. 이 다각형의 대각선의 개수는?",
+        "latex": "",
+        "choices": [
+          "35개",
+          "44개",
+          "54개",
+          "65개",
+          "77개"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "내각과 외각의 합은 180°이므로 한 외각은 30°이다. 꼭짓점 수는 360÷30=12이다.",
+            "latex": ""
+          },
+          {
+            "text": "대각선 개수 공식을 적용한다.",
+            "latex": "\\frac{12(12-3)}2=54"
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-05",
+        "number": 5,
+        "concept_ids": [
+          "m1.s2.u08.c001",
+          "m1.s2.u08.c003"
+        ],
+        "topic": "도수분포표의 평균 추정",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "어떤 자료의 도수분포표이다. 각 계급의 자료를 계급값으로 대표하여 구한 평균은?",
+        "latex": "",
+        "choices": [
+          "29",
+          "30",
+          "32",
+          "31",
+          "33"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "전체 도수가 20이므로 a=20−(2+6+4)=8이다. 계급값은 15, 25, 35, 45이다.",
+            "latex": ""
+          },
+          {
+            "text": "계급값과 도수의 곱을 모두 더하여 전체 도수로 나눈다.",
+            "latex": "\\frac{15\\times2+25\\times8+35\\times6+45\\times4}{20}=31"
+          },
+          {
+            "text": "이는 계급값으로 추정한 평균이며 원자료의 정확한 평균을 뜻하지는 않는다.",
+            "latex": ""
+          }
+        ],
+        "table": {
+          "caption": "계급값을 이용한 평균",
+          "headers": [
+            "계급(이상~미만)",
+            "도수"
+          ],
+          "rows": [
+            [
+              "10~20",
+              "2"
+            ],
+            [
+              "20~30",
+              "a"
+            ],
+            [
+              "30~40",
+              "6"
+            ],
+            [
+              "40~50",
+              "4"
+            ],
+            [
+              "합계",
+              "20"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-06",
+        "number": 6,
+        "concept_ids": [
+          "m1.s2.u07.c001",
+          "m1.s2.u07.c004"
+        ],
+        "topic": "정다면체의 구성 요소",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "합동인 정오각형 12개로 이루어지고 한 꼭짓점에 면이 3개씩 모이는 정다면체가 있다. 이 입체도형의 모서리 수와 꼭짓점 수의 합은?",
+        "latex": "",
+        "choices": [
+          "50",
+          "40",
+          "44",
+          "48",
+          "60"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "각 면에서 센 변은 모두 12×5=60개이지만 한 모서리를 두 면이 함께 쓰므로 모서리는 60÷2=30개이다.",
+            "latex": ""
+          },
+          {
+            "text": "각 면에서 센 꼭짓점 역시 60개이고 한 꼭짓점에 면이 3개 모이므로 꼭짓점은 60÷3=20개이다. 따라서 합은 30+20=50이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-07",
+        "number": 7,
+        "concept_ids": [
+          "m1.s2.u06.c016"
+        ],
+        "topic": "넓이와 호로 중심각 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "어떤 부채꼴의 넓이는 30π cm²이고 호의 길이는 5π cm이다. 중심각의 크기는?",
+        "latex": "",
+        "choices": [
+          "60°",
+          "90°",
+          "120°",
+          "150°",
+          "75°"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "부채꼴의 넓이 S=rl/2에서 반지름을 구한다.",
+            "latex": "30\\pi=\\frac12r\\times5\\pi\\Rightarrow r=12"
+          },
+          {
+            "text": "전체 원주 24π에 대한 호 5π의 비율로 중심각을 구한다.",
+            "latex": "360^\\circ\\times\\frac{5\\pi}{24\\pi}=75^\\circ"
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-08",
+        "number": 8,
+        "concept_ids": [
+          "m1.s2.u08.c001",
+          "m1.s2.u08.c002"
+        ],
+        "topic": "줄기와 잎 그림의 미지수와 대푯값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "줄기와 잎 그림에 나타난 일곱 자료의 평균은 7이다. x는 0 이상 9 이하의 정수인 잎이다. 이 자료의 중앙값에서 최빈값을 뺀 값은?",
+        "latex": "",
+        "choices": [
+          "0",
+          "2",
+          "1",
+          "3",
+          "4"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "x가 있는 자료는 10+x이다. 전체 합은 7×7=49이고 나머지 여섯 자료의 합은 38이므로 10+x=11, x=1이다.",
+            "latex": ""
+          },
+          {
+            "text": "크기순으로 3, 5, 5, 7, 8, 10, 11이다. 중앙값은 7, 최빈값은 5이므로 차는 2이다.",
+            "latex": ""
+          }
+        ],
+        "table": {
+          "caption": "줄기와 잎 그림 (읽는 법: 1 | 0 → 10)",
+          "headers": [
+            "줄기",
+            "잎"
+          ],
+          "rows": [
+            [
+              "0",
+              "3  5  5  7  8"
+            ],
+            [
+              "1",
+              "0  x"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-09",
+        "number": 9,
+        "concept_ids": [
+          "m1.s2.u07.c007"
+        ],
+        "topic": "회전체의 단면 비교",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원기둥·원뿔·구에 대한 설명 중 항상 옳은 것만 모두 고른 것은?\nㄱ. 원기둥을 회전축에 수직으로 잘라 생기는 원은 자르는 높이와 관계없이 합동이다.\nㄴ. 원뿔을 회전축을 포함하는 평면으로 자른 단면은 이등변삼각형이다.\nㄷ. 구를 회전축에 수직으로 잘라 생기는 원은 모두 합동이다.\nㄹ. 구를 중심을 지나는 평면으로 자른 단면은 모두 합동이다.\n(잘라 생기는 단면은 면적이 0이 아닌 경우를 말한다.)",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ, ㄹ",
+          "ㄱ, ㄴ",
+          "ㄴ, ㄷ",
+          "ㄱ, ㄷ, ㄹ",
+          "ㄱ, ㄴ, ㄷ, ㄹ"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "원기둥의 가로 단면은 밑면과 합동이며, 원뿔의 축을 포함하는 단면은 두 모선의 길이가 같은 이등변삼각형이다.",
+            "latex": ""
+          },
+          {
+            "text": "구는 중심을 지나면 원래 구의 반지름과 같은 원이지만, 중심에서 떨어진 평면으로 자르면 더 작은 원이다. 따라서 ㄱ, ㄴ, ㄹ이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-10",
+        "number": 10,
+        "concept_ids": [
+          "m1.s2.u06.c008"
+        ],
+        "topic": "여러 외각의 비",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "볼록오각형의 각 꼭짓점에서 한 개씩 택한 외각의 크기의 비가 1:2:3:4:5이다. 가장 큰 외각에 이웃한 내각의 크기는?",
+        "latex": "",
+        "choices": [
+          "48°",
+          "60°",
+          "72°",
+          "96°",
+          "120°"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "외각의 합은 360°이고 비의 합은 15이므로 가장 큰 외각은 360×5/15=120°이다.",
+            "latex": ""
+          },
+          {
+            "text": "이웃한 내각과 외각의 합은 180°이므로 구하는 내각은 60°이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-11",
+        "number": 11,
+        "concept_ids": [
+          "m1.s2.u08.c004",
+          "m1.s2.u08.c006"
+        ],
+        "topic": "히스토그램과 상위 비율",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "히스토그램은 학생 40명의 점수이다. 점수가 높은 순서대로 정렬했을 때 상위 25%에 해당하는 학생 중 순위가 가장 낮은 학생의 점수가 속한 계급은?",
+        "latex": "",
+        "choices": [
+          "0점 이상 10점 미만",
+          "30점 이상 40점 미만",
+          "10점 이상 20점 미만",
+          "20점 이상 30점 미만",
+          "40점 이상 50점 미만"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "40명의 25%는 10명이므로 높은 순서로 10번째 학생을 찾는다.",
+            "latex": ""
+          },
+          {
+            "text": "40점 이상 50점 미만이 4명이고, 여기에 30점 이상 40점 미만 8명을 더하면 12명이다. 따라서 10번째 학생은 30점 이상 40점 미만 계급에 있다.",
+            "latex": ""
+          }
+        ],
+        "statistics": {
+          "type": "statistics_chart",
+          "caption": "40명의 시험 점수 히스토그램",
+          "x_label": "점수(점, 이상~미만)",
+          "y_label": "도수(명)",
+          "class_boundaries": [
+            0,
+            10,
+            20,
+            30,
+            40,
+            50
+          ],
+          "series": [
+            {
+              "name": "학생 수",
+              "mark": "bars",
+              "values": [
+                6,
+                10,
+                12,
+                8,
+                4
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-12",
+        "number": 12,
+        "concept_ids": [
+          "m1.s2.u07.c015"
+        ],
+        "topic": "전개도로 원뿔의 겉넓이 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원뿔의 옆면을 펼친 부채꼴의 반지름은 15 cm이고 중심각은 144°이다. 이 원뿔의 밑면을 포함한 겉넓이는?",
+        "latex": "",
+        "choices": [
+          "126π cm²",
+          "90π cm²",
+          "108π cm²",
+          "120π cm²",
+          "144π cm²"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "부채꼴의 호가 밑면의 원주이므로 밑면 반지름은 15×144/360=6 cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "옆넓이는 π×15²×144/360=90π, 밑넓이는 π×6²=36π이다. 따라서 겉넓이는 126π cm²이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "원뿔 옆면의 전개도인 부채꼴 (밑면은 생략)",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              15,
+              0
+            ],
+            "B": [
+              -12.13525491562421,
+              8.816778784387099
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ],
+              "label": "15 cm"
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "B"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "144°"
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                144
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-13",
+        "number": 13,
+        "concept_ids": [
+          "m1.s2.u06.c007"
+        ],
+        "topic": "붙인 정다각형 바깥의 각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "한 변의 길이가 같은 정육각형과 정십각형을 공통인 한 변의 서로 반대쪽에 붙였다. 공통 꼭짓점 A에서 두 다각형 밖에 남는 각 x의 크기는?",
+        "latex": "",
+        "choices": [
+          "84°",
+          "90°",
+          "96°",
+          "108°",
+          "120°"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "정육각형의 한 내각은 120°, 정십각형의 한 내각은 144°이다.",
+            "latex": ""
+          },
+          {
+            "text": "한 점 주위의 각은 360°이므로 x=360°−120°−144°=96°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "한 변을 공유하며 서로 반대쪽에 놓인 정육각형과 정십각형",
+          "points": {
+            "H0": [
+              0.0,
+              0.0
+            ],
+            "H1": [
+              2.0,
+              0.0
+            ],
+            "H2": [
+              3.0,
+              1.7320508075688772
+            ],
+            "H3": [
+              2.0000000000000004,
+              3.4641016151377544
+            ],
+            "H4": [
+              4.440892098500626e-16,
+              3.464101615137755
+            ],
+            "H5": [
+              -1.0000000000000004,
+              1.7320508075688779
+            ],
+            "D0": [
+              0.0,
+              0.0
+            ],
+            "D1": [
+              2.0,
+              0.0
+            ],
+            "D2": [
+              3.618033988749895,
+              -1.1755705045849463
+            ],
+            "D3": [
+              4.23606797749979,
+              -3.077683537175253
+            ],
+            "D4": [
+              3.618033988749895,
+              -4.97979656976556
+            ],
+            "D5": [
+              2.0,
+              -6.155367074350507
+            ],
+            "D6": [
+              0.0,
+              -6.155367074350507
+            ],
+            "D7": [
+              -1.618033988749895,
+              -4.979796569765561
+            ],
+            "D8": [
+              -2.23606797749979,
+              -3.077683537175254
+            ],
+            "D9": [
+              -1.6180339887498953,
+              -1.1755705045849467
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "H0",
+                "H1"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H1",
+                "H2"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H2",
+                "H3"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H3",
+                "H4"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H4",
+                "H5"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H5",
+                "H0"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D0",
+                "D1"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D1",
+                "D2"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D2",
+                "D3"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D3",
+                "D4"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D4",
+                "D5"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D5",
+                "D6"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D6",
+                "D7"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D7",
+                "D8"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D8",
+                "D9"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D9",
+                "D0"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "H0",
+              "arms": [
+                "H5",
+                "D9"
+              ],
+              "mark": "arc",
+              "label": "x"
+            }
+          ],
+          "arcs": [],
+          "point_labels": {
+            "H0": "A",
+            "H1": "B"
+          }
+        }
+      },
+      {
+        "id": "m1-s2-final-14",
+        "number": 14,
+        "concept_ids": [
+          "m1.s2.u08.c006"
+        ],
+        "topic": "다른 집단의 상대도수 합치기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "A반 40명, B반 60명의 몸무게 상대도수표이다. 두 반을 합쳐 60 kg 이상인 학생의 비율은?",
+        "latex": "",
+        "choices": [
+          "49%",
+          "52%",
+          "55%",
+          "57%",
+          "60%"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "A반은 60 kg 이상 비율이 0.4+0.2=0.6이므로 24명이다. B반은 0.35+0.2=0.55이므로 33명이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 반을 합친 100명 중 57명이므로 비율은 57%이다. 반별 상대도수를 단순 평균하지 않는다.",
+            "latex": ""
+          }
+        ],
+        "table": {
+          "caption": "두 반의 몸무게 상대도수",
+          "headers": [
+            "몸무게(kg, 이상~미만)",
+            "A반(40명)",
+            "B반(60명)"
+          ],
+          "rows": [
+            [
+              "40~50",
+              "0.10",
+              "0.20"
+            ],
+            [
+              "50~60",
+              "0.30",
+              "0.25"
+            ],
+            [
+              "60~70",
+              "0.40",
+              "0.35"
+            ],
+            [
+              "70~80",
+              "0.20",
+              "0.20"
+            ],
+            [
+              "합계",
+              "1.00",
+              "1.00"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-15",
+        "number": 15,
+        "concept_ids": [
+          "m1.s2.u07.c016",
+          "m1.s2.u07.c020"
+        ],
+        "topic": "구를 녹여 원뿔 만들기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반지름 3 cm인 쇠구 하나를 녹여 밑면 반지름이 1 cm, 높이가 3 cm인 같은 원뿔들을 만든다. 쇠의 손실이 없을 때 만들 수 있는 원뿔은 몇 개인가?",
+        "latex": "",
+        "choices": [
+          "12개",
+          "18개",
+          "36개",
+          "24개",
+          "27개"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "쇠구의 부피는 (4/3)π×3³=36π cm³이다. 원뿔 한 개의 부피는 (1/3)π×1²×3=π cm³이다.",
+            "latex": ""
+          },
+          {
+            "text": "전체 부피를 한 개의 부피로 나누면 36π÷π=36개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-16",
+        "number": 16,
+        "concept_ids": [
+          "m1.s2.u06.c013"
+        ],
+        "topic": "중심각과 호·현·넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "같은 원에서 두 부채꼴 AOB, COD의 중심각은 각각 135°, 45°이다. 항상 옳은 것만 모두 고른 것은?\nㄱ. 호 AB의 길이는 호 CD의 길이의 3배이다.\nㄴ. 부채꼴 AOB의 넓이는 부채꼴 COD의 넓이의 3배이다.\nㄷ. 현 AB의 길이는 현 CD의 길이의 3배이다.",
+        "latex": "",
+        "choices": [
+          "ㄱ",
+          "ㄴ",
+          "ㄱ, ㄷ",
+          "ㄱ, ㄴ, ㄷ",
+          "ㄱ, ㄴ"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "같은 원의 호의 길이와 부채꼴의 넓이는 중심각에 정비례한다. 135°:45°=3:1이므로 ㄱ, ㄴ은 옳다.",
+            "latex": ""
+          },
+          {
+            "text": "현의 길이는 중심각에 정비례하지 않으므로 ㄷ은 옳지 않다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-17",
+        "number": 17,
+        "concept_ids": [
+          "m1.s2.u07.c018"
+        ],
+        "topic": "잘라낸 원뿔대의 부피",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "밑면 반지름 6 cm, 높이 9 cm인 원뿔에서 꼭짓점을 포함하는 작은 원뿔을 밑면에 평행하게 잘라냈다. 잘라낸 원뿔의 밑면 반지름은 2 cm, 높이는 3 cm이다. 남은 원뿔대의 부피는?",
+        "latex": "",
+        "choices": [
+          "96π cm³",
+          "100π cm³",
+          "108π cm³",
+          "112π cm³",
+          "104π cm³"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "큰 원뿔과 작은 원뿔의 부피를 각각 구한다.",
+            "latex": "V_1=\\frac13\\pi\\times6^2\\times9=108\\pi,\\quad V_2=\\frac13\\pi\\times2^2\\times3=4\\pi"
+          },
+          {
+            "text": "원뿔대는 두 부피의 차이이므로 108π−4π=104π cm³이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-18",
+        "number": 18,
+        "concept_ids": [
+          "m1.s2.u07.c009"
+        ],
+        "topic": "삼각기둥의 겉넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "밑면은 두 직각변의 길이가 6 cm, 8 cm이고 빗변이 10 cm인 직각삼각형이다. 기둥의 높이가 7 cm일 때 겉넓이는?",
+        "latex": "",
+        "choices": [
+          "168 cm²",
+          "192 cm²",
+          "204 cm²",
+          "216 cm²",
+          "240 cm²"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "한 밑면 넓이는 6×8÷2=24 cm²이다. 밑면 둘레는 6+8+10=24 cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "옆넓이는 24×7=168 cm²이다. 두 밑면까지 더하면 2×24+168=216 cm²이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_3d",
+          "caption": "밑면이 직각삼각형인 삼각기둥",
+          "points": {
+            "A": [
+              0,
+              0,
+              0
+            ],
+            "B": [
+              6,
+              0,
+              0
+            ],
+            "C": [
+              0,
+              8,
+              0
+            ],
+            "D": [
+              0,
+              0,
+              7
+            ],
+            "E": [
+              6,
+              0,
+              7
+            ],
+            "F": [
+              0,
+              8,
+              7
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "E",
+                "F"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "F",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "F"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m1-s2-final-19",
+        "number": 19,
+        "concept_ids": [
+          "m1.s2.u08.c005"
+        ],
+        "topic": "도수분포다각형에서 알 수 있는 사실",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "도수분포다각형만 보고 반드시 알 수 있는 사실을 모두 고른 것은? (각 계급은 아래 경계 이상, 위 경계 미만이다.)\nㄱ. 전체 자료 수는 20개이다.\nㄴ. 자료의 최댓값은 정확히 50이다.\nㄷ. 30 미만인 자료는 전체의 50%이다.\nㄹ. 원자료의 정확한 평균은 29.5이다.",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄷ",
+          "ㄱ, ㄴ",
+          "ㄴ, ㄹ",
+          "ㄱ, ㄷ, ㄹ",
+          "ㄱ, ㄴ, ㄷ, ㄹ"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "계급값 15, 25, 35, 45에 대응하는 도수가 3, 7, 8, 2이다. 전체 도수는 20이고 30 미만 도수는 3+7=10이므로 ㄱ, ㄷ이 옳다.",
+            "latex": ""
+          },
+          {
+            "text": "마지막 계급은 40 이상 50 미만이므로 최댓값은 50보다 작다. 각 계급 안의 실제 값은 알 수 없어 정확한 평균도 결정할 수 없다.",
+            "latex": ""
+          }
+        ],
+        "statistics": {
+          "type": "statistics_chart",
+          "caption": "계급의 폭이 10인 도수분포다각형 (끝의 두 점은 도수 0으로 닫은 점)",
+          "x_label": "변량(계급값)",
+          "y_label": "도수",
+          "class_boundaries": [
+            10,
+            20,
+            30,
+            40,
+            50
+          ],
+          "zero_endpoints": [
+            5,
+            55
+          ],
+          "series": [
+            {
+              "name": "도수",
+              "mark": "line",
+              "values": [
+                3,
+                7,
+                8,
+                2
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-20",
+        "number": 20,
+        "concept_ids": [
+          "m1.s2.u06.c015"
+        ],
+        "topic": "구멍이 있는 원의 넓이와 둘레",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반지름 10 cm인 원 안에 반지름 4 cm인 작은 원이 내접한다. 큰 원의 내부에서 작은 원의 내부를 제외한 영역의 넓이는 aπ cm², 경계의 전체 길이는 bπ cm이다. a+b는? (안쪽 원의 경계도 포함한다.)",
+        "latex": "",
+        "choices": [
+          "96",
+          "104",
+          "120",
+          "112",
+          "128"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "넓이는 두 원의 넓이의 차이이므로 (10²−4²)π=84π cm²이다.",
+            "latex": ""
+          },
+          {
+            "text": "전체 경계에는 바깥 원주와 안쪽 원주가 모두 포함되어 2π×10+2π×4=28π cm이다. 따라서 a+b=84+28=112이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "큰 원 안에서 작은 원의 내부를 제외한 영역",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              10,
+              0
+            ],
+            "P": [
+              0,
+              6
+            ],
+            "B": [
+              4,
+              6
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ],
+              "label": "10 cm"
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "P",
+                "B"
+              ],
+              "label": "4 cm"
+            }
+          ],
+          "angles": [],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            },
+            {
+              "center": "P",
+              "through": "B",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "O": "O",
+            "P": "P"
+          }
+        }
+      },
+      {
+        "id": "m1-s2-final-21",
+        "number": 21,
+        "concept_ids": [
+          "m1.s2.u06.c003",
+          "m1.s2.u06.c009"
+        ],
+        "topic": "내각·외각 조건에서 대각선 수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "정다각형의 한 내각이 한 외각의 4배이다. 이 다각형의 대각선의 개수를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "35",
+        "solution": [
+          {
+            "text": "내각과 외각의 합은 180°이므로 외각은 180°÷5=36°이다. 변의 수는 360°÷36°=10이다.",
+            "latex": ""
+          },
+          {
+            "text": "대각선은 10×(10−3)÷2=35개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-22",
+        "number": 22,
+        "concept_ids": [
+          "m1.s2.u08.c006"
+        ],
+        "topic": "상대도수로 두 계급의 도수 찾기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "어떤 도수분포표에서 한 계급의 도수는 12, 상대도수는 0.15이다. 이 계급과 다른 한 계급의 상대도수가 0.225일 때 두 계급의 도수의 합을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "30",
+        "solution": [
+          {
+            "text": "전체 도수는 12÷0.15=80이다. 다른 계급의 도수는 80×0.225=18이다.",
+            "latex": ""
+          },
+          {
+            "text": "서로 다른 두 계급의 도수를 더하면 12+18=30이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-23",
+        "number": 23,
+        "concept_ids": [
+          "m1.s2.u07.c012",
+          "m1.s2.u07.c020"
+        ],
+        "topic": "원기둥 안 반구가 차지하는 부피",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "밑면 반지름 3 cm, 높이 8 cm인 원기둥 모양 용기 안에 반지름 3 cm인 고체 반구를 넣었다. 반구는 용기 안에 완전히 들어 있고, 반구를 제외한 공간을 가득 채우는 데 필요한 물의 부피는 aπ cm³이다. a의 값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "54",
+        "solution": [
+          {
+            "text": "원기둥의 부피는 π×3²×8=72π cm³이다. 고체 반구의 부피는 구 부피의 절반이므로 (1/2)×(4/3)π×3³=18π cm³이다.",
+            "latex": ""
+          },
+          {
+            "text": "물을 채울 수 있는 부피는 72π−18π=54π cm³이므로 a=54이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s2-final-24",
+        "number": 24,
+        "concept_ids": [
+          "m1.s2.u06.c016"
+        ],
+        "topic": "부채꼴 사이 영역의 둘레",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "중심이 같은 반지름 8 cm, 4 cm인 두 부채꼴의 중심각은 모두 135°이다. 그림처럼 두 호와 길이 4 cm인 두 선분으로 둘러싸인 영역의 둘레를 a+bπ cm로 나타낼 때 자연수 a, b의 합을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "17",
+        "solution": [
+          {
+            "text": "바깥 호의 길이는 2π×8×135/360=6π cm, 안쪽 호는 2π×4×135/360=3π cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 선분은 각각 8−4=4 cm이다. 둘레는 6π+3π+4+4=8+9π cm이므로 a+b=17이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "중심각이 같은 두 부채꼴 사이의 영역",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              8.0,
+              0.0
+            ],
+            "B": [
+              -5.65685424949238,
+              5.656854249492381
+            ],
+            "C": [
+              4.0,
+              0.0
+            ],
+            "D": [
+              -2.82842712474619,
+              2.8284271247461903
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "B"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "135°"
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                135
+              ]
+            },
+            {
+              "center": "O",
+              "through": "C",
+              "sweep_offsets_degrees": [
+                0,
+                135
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m1-s2-final-25",
+        "number": 25,
+        "concept_ids": [
+          "m1.s2.u07.c010",
+          "m1.s2.u07.c012",
+          "m1.s2.u07.c019",
+          "m1.s2.u07.c020"
+        ],
+        "topic": "겉넓이로 높이를 찾아 부피 구하기",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "반지름 3 cm인 원기둥의 두 밑면에 같은 반지름의 반구를 하나씩 붙였다. 붙인 면은 겉에 드러나지 않는다. 이 입체도형의 겉넓이가 84π cm²일 때 부피는 aπ cm³이다. a의 값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "108",
+        "solution": [
+          {
+            "text": "반구 두 개의 곡면 넓이 합은 구 한 개의 겉넓이 4π×3²=36π이다. 원기둥의 높이를 h라 하면 옆넓이 6πh를 더해 6πh+36π=84π이므로 h=8이다.",
+            "latex": ""
+          },
+          {
+            "text": "부피는 원기둥과 구 한 개의 부피를 더한다.",
+            "latex": ""
+          },
+          {
+            "text": "π×3²×8+(4/3)π×3³=72π+36π=108π cm³이므로 a=108이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "회전축을 포함하는 단면: 직사각형의 위아래에 반원을 붙인 모양",
+          "points": {
+            "O": [
+              0,
+              4
+            ],
+            "P": [
+              0,
+              -4
+            ],
+            "A": [
+              3,
+              4
+            ],
+            "B": [
+              -3,
+              4
+            ],
+            "C": [
+              -3,
+              -4
+            ],
+            "D": [
+              3,
+              -4
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ],
+              "label": "3 cm"
+            }
+          ],
+          "angles": [],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                180
+              ]
+            },
+            {
+              "center": "P",
+              "through": "C",
+              "sweep_offsets_degrees": [
+                0,
+                180
+              ]
+            }
+          ],
+          "point_labels": {}
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,523 @@
+{
+  "scope": "중2-1 · 2. 부등식과 연립방정식 · 연립일차방정식",
+  "sources": [
+    {
+      "id": "2-2",
+      "filename": "[2-1개념서]2-2.연립일차방정식.hwp",
+      "title": "연립일차방정식"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s1.u04.c001": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식 1",
+        "question": "미지수가 2개인 일차방정식을 고르고, x와 y가 자연수일 때 그 해를 순서쌍으로 모두 나타내세요.",
+        "solution": [
+          {
+            "text": "⑤만 두 미지수를 포함하는 일차방정식입니다. x=10−2y가 자연수여야 하므로 y는 1, 2, 3, 4입니다.",
+            "latex": "(x,y)=(2,4),(4,3),(6,2),(8,1)"
+          }
+        ],
+        "answer_text": "⑤, (2,4), (4,3), (6,2), (8,1)",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "\\frac1x+\\frac1y=1"
+          },
+          {
+            "label": "②",
+            "latex": "x-4y\\ge9"
+          },
+          {
+            "label": "③",
+            "latex": "3x+2y+7"
+          },
+          {
+            "label": "④",
+            "latex": "x^2+y^2=1"
+          },
+          {
+            "label": "⑤",
+            "latex": "x+2y=10"
+          }
+        ]
+      }
+    ],
+    "m2.s1.u04.c002": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식 2",
+        "question": "x와 y가 자연수일 때 연립방정식의 해를 구하세요.",
+        "latex": "\\begin{cases}x+y=3\\\\x-y=1\\end{cases}",
+        "solution": [
+          {
+            "text": "첫째 식을 만족하는 자연수 순서쌍은 (1,2), (2,1)입니다. 둘째 식에도 대입하여 확인합니다.",
+            "latex": "2+1=3,\\quad2-1=1"
+          }
+        ],
+        "answer_text": "x=2, y=1"
+      },
+      {
+        "id": "hwp-m2-u04-연립일차방정식-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식 3",
+        "question": "x와 y가 자연수일 때 두 방정식을 동시에 만족하는 순서쌍을 구하세요.",
+        "latex": "\\begin{cases}x+y=7\\\\2x+y=9\\end{cases}",
+        "solution": [
+          {
+            "text": "첫째 식의 자연수 해 중 둘째 식까지 만족하는 순서쌍은 (2,5)입니다.",
+            "latex": "2+5=7,\\quad2\\times2+5=9"
+          }
+        ],
+        "answer_text": "(x,y)=(2,5)"
+      }
+    ],
+    "m2.s1.u04.c003": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식 4",
+        "question": "가감법으로 푸세요.",
+        "latex": "\\begin{cases}2x+y=1\\\\x-2y=3\\end{cases}",
+        "solution": [
+          {
+            "text": "첫째 식에 2를 곱해 둘째 식과 더하면 y가 소거됩니다.",
+            "latex": "(4x+2y)+(x-2y)=2+3\\ \\Rightarrow\\ x=1"
+          },
+          {
+            "text": "x=1을 첫째 식에 대입합니다.",
+            "latex": "2+y=1\\ \\Rightarrow\\ y=-1"
+          }
+        ],
+        "answer_text": "x=1, y=−1"
+      },
+      {
+        "id": "hwp-m2-u04-연립일차방정식-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식 5",
+        "question": "가감법으로 푸세요.",
+        "latex": "\\begin{cases}2x-6y=5\\\\3x-4y=8\\end{cases}",
+        "solution": [
+          {
+            "text": "첫째 식에는 3, 둘째 식에는 2를 곱합니다.",
+            "latex": "\\begin{cases}6x-18y=15\\\\6x-8y=16\\end{cases}"
+          },
+          {
+            "text": "둘째 식에서 첫째 식을 빼고, 구한 값을 원래 식에 대입합니다.",
+            "latex": "10y=1\\ \\Rightarrow\\ y=\\frac1{10},\\quad2x-\\frac6{10}=5\\ \\Rightarrow\\ x=\\frac{14}{5}"
+          }
+        ],
+        "answer_text": "x=14/5, y=1/10"
+      }
+    ],
+    "m2.s1.u04.c004": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식-6",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식 6",
+        "question": "대입법으로 푸세요.",
+        "latex": "\\begin{cases}2x+3y=1\\\\x-2y=-3\\end{cases}",
+        "solution": [
+          {
+            "text": "둘째 식을 x=2y−3으로 정리해 첫째 식에 대입합니다.",
+            "latex": "2(2y-3)+3y=1\\ \\Rightarrow\\ 7y=7\\ \\Rightarrow\\ y=1"
+          },
+          {
+            "text": "x=2y−3에 y=1을 대입합니다.",
+            "latex": "x=2\\times1-3=-1"
+          }
+        ],
+        "answer_text": "x=−1, y=1"
+      }
+    ],
+    "m2.s1.u04.c005": [
+      {
+        "id": "hwp-m2-u04-여러 가지 연립방정식-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 연립방정식 2",
+        "question": "다음 연립방정식을 푸세요.",
+        "latex": "\\begin{cases}0.1x+0.2y=3\\\\0.1x+0.3y=2\\end{cases}",
+        "solution": [
+          {
+            "text": "각 식의 양변에 10을 곱합니다.",
+            "latex": "\\begin{cases}x+2y=30\\\\x+3y=20\\end{cases}"
+          },
+          {
+            "text": "둘째 식에서 첫째 식을 빼면 y=−10입니다. 첫째 식에 대입하면 x=50입니다.",
+            "latex": "x+2(-10)=30\\ \\Rightarrow\\ x=50"
+          }
+        ],
+        "answer_text": "x=50, y=−10"
+      },
+      {
+        "id": "hwp-m2-u04-여러 가지 연립방정식-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 연립방정식 3",
+        "question": "다음 연립방정식을 푸세요.",
+        "latex": "\\begin{cases}\\frac13x+\\frac14y=3\\\\\\frac12x+\\frac13y=2\\end{cases}",
+        "solution": [
+          {
+            "text": "첫째 식에는 12, 둘째 식에는 6을 곱해 분모를 없앱니다.",
+            "latex": "\\begin{cases}4x+3y=36\\\\3x+2y=12\\end{cases}"
+          },
+          {
+            "text": "첫째 식을 2배, 둘째 식을 3배 한 뒤 빼면 x=−36입니다. 이를 대입해 y=60을 구합니다.",
+            "latex": "(9x+6y)-(8x+6y)=36-72\\ \\Rightarrow\\ x=-36,\\quad3(-36)+2y=12"
+          }
+        ],
+        "answer_text": "x=−36, y=60"
+      }
+    ],
+    "m2.s1.u04.c006": [
+      {
+        "id": "hwp-m2-u04-여러 가지 연립방정식-7",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 연립방정식 7",
+        "question": "다음 연립방정식의 해를 구하세요.",
+        "latex": "\\begin{cases}2x+y=2\\\\4x+2y=4\\end{cases}",
+        "solution": [
+          {
+            "text": "둘째 식을 2로 나누면 첫째 식과 같습니다. 2x+y=2를 만족하는 모든 순서쌍이 두 식을 동시에 만족합니다.",
+            "latex": "y=2-2x"
+          }
+        ],
+        "answer_text": "해가 무수히 많다: y=2−2x를 만족하는 모든 (x,y)"
+      },
+      {
+        "id": "hwp-m2-u04-여러 가지 연립방정식-8",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 연립방정식 8",
+        "question": "다음 연립방정식의 해를 구하세요.",
+        "latex": "\\begin{cases}2x+y=3\\\\4x+2y=4\\end{cases}",
+        "solution": [
+          {
+            "text": "첫째 식에 2를 곱하면 좌변이 같은데 우변은 서로 달라집니다.",
+            "latex": "\\begin{cases}4x+2y=6\\\\4x+2y=4\\end{cases}"
+          },
+          {
+            "text": "같은 값이 동시에 6과 4일 수 없으므로 두 식을 함께 만족하는 해가 없습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "해가 없다"
+      }
+    ],
+    "m2.s1.u04.c007": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 1",
+        "question": "A와 B가 1년 동안 3000만원을 모으려고 합니다. 각각 매월 100만원 초과 200만원 미만의 일정한 금액을 모으고, A는 B보다 매월 10만원 더 모읍니다. B가 12개월 동안 모은 금액을 구하세요. 이자는 고려하지 않습니다.",
+        "solution": [
+          {
+            "text": "매월 저축액을 각각 a만원, b만원으로 놓습니다.",
+            "latex": "\\begin{cases}12(a+b)=3000\\\\a=b+10\\end{cases}"
+          },
+          {
+            "text": "a+b=250이므로 b=120, a=130입니다. 두 금액 모두 월 저축액 조건을 만족합니다.",
+            "latex": "2b+10=250\\ \\Rightarrow\\ b=120"
+          },
+          {
+            "text": "묻는 값은 월 저축액이 아닌 12개월 저축액입니다.",
+            "latex": "12\\times120=1440"
+          }
+        ],
+        "answer_text": "1440만원"
+      }
+    ],
+    "m2.s1.u04.c008": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 2",
+        "question": "합이 132이고 차가 46인 두 수 중 큰 수를 구하세요.",
+        "solution": [
+          {
+            "text": "큰 수를 x, 작은 수를 y로 놓습니다.",
+            "latex": "\\begin{cases}x+y=132\\\\x-y=46\\end{cases}"
+          },
+          {
+            "text": "두 식을 더하면 큰 수를 구할 수 있습니다.",
+            "latex": "2x=178\\ \\Rightarrow\\ x=89,\\quad y=43"
+          }
+        ],
+        "answer_text": "89"
+      }
+    ],
+    "m2.s1.u04.c009": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 4",
+        "question": "서로 다른 두 자연수에서 큰 수를 작은 수로 나누면 몫은 5, 나머지는 2이고 두 수의 차는 30입니다. 두 수의 합을 구하세요.",
+        "solution": [
+          {
+            "text": "큰 수를 A, 작은 수를 B로 놓고 나눗셈 관계를 식으로 씁니다.",
+            "latex": "\\begin{cases}A=5B+2\\\\A-B=30\\end{cases}"
+          },
+          {
+            "text": "대입하면 B=7, A=37입니다. 나머지 2는 나누는 수 7보다 작습니다.",
+            "latex": "4B+2=30\\ \\Rightarrow\\ B=7,\\quad A+B=44"
+          }
+        ],
+        "answer_text": "44"
+      }
+    ],
+    "m2.s1.u04.c010": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 5",
+        "question": "어떤 두 자리 자연수와 십의 자리·일의 자리를 바꾸어 만든 두 자리 자연수의 합이 110입니다. 처음 수에서 바꾼 수를 빼면 36일 때 처음 수를 구하세요.",
+        "solution": [
+          {
+            "text": "십의 자리를 x, 일의 자리를 y로 놓습니다.",
+            "latex": "\\begin{cases}(10x+y)+(10y+x)=110\\\\(10x+y)-(10y+x)=36\\end{cases}"
+          },
+          {
+            "text": "정리하면 x+y=10, x−y=4이므로 x=7, y=3입니다.",
+            "latex": "10x+y=73"
+          }
+        ],
+        "answer_text": "73"
+      }
+    ],
+    "m2.s1.u04.c011": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-7",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 7",
+        "question": "A와 B가 같은 위치에서 가위바위보를 하여 이기면 앞으로 두 걸음, 지면 앞으로 한 걸음 갑니다. 비긴 경우를 제외하고 12회 겨뤘더니 B가 A보다 여섯 걸음 앞에 있습니다. A는 처음 위치에서 몇 걸음 이동했나요? 두 사람의 한 걸음 길이는 같습니다.",
+        "solution": [
+          {
+            "text": "A가 이긴 횟수를 x, 진 횟수를 y라 하면 B는 y번 이기고 x번 집니다.",
+            "latex": "\\begin{cases}x+y=12\\\\x+2y=(2x+y)+6\\end{cases}"
+          },
+          {
+            "text": "y=x+6이므로 x=3, y=9입니다. A의 이동량은 2x+y입니다.",
+            "latex": "2\\times3+9=15"
+          }
+        ],
+        "answer_text": "15걸음"
+      }
+    ],
+    "m2.s1.u04.c012": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-9",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 9",
+        "question": "사다리꼴의 윗변과 아랫변의 길이 차는 2cm, 높이는 3cm, 넓이는 15cm²입니다. 두 밑변 중 짧은 변의 길이를 구하세요.",
+        "solution": [
+          {
+            "text": "짧은 변을 x cm, 긴 변을 y cm로 놓습니다.",
+            "latex": "\\begin{cases}y=x+2\\\\\\frac12(x+y)\\times3=15\\end{cases}"
+          },
+          {
+            "text": "x+y=10이므로 두 식을 풀면 x=4, y=6입니다.",
+            "latex": "2x+2=10\\ \\Rightarrow\\ x=4"
+          }
+        ],
+        "answer_text": "4cm"
+      }
+    ],
+    "m2.s1.u04.c013": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (1)-10",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (1) 10",
+        "question": "언니와 동생이 함께 하면 2일 걸리는 일이 있습니다. 언니가 먼저 1일 일하고 남은 일을 동생이 혼자 하면 4일 걸립니다. 동생 혼자 전체 일을 하면 며칠 걸리나요? 각자의 하루 작업량은 일정합니다.",
+        "solution": [
+          {
+            "text": "전체 일을 1, 각자의 하루 작업량을 x와 y로 놓습니다.",
+            "latex": "\\begin{cases}2(x+y)=1\\\\x+4y=1\\end{cases}"
+          },
+          {
+            "text": "첫째 식을 2로 나누고 둘째 식과 비교합니다.",
+            "latex": "3y=\\frac12\\ \\Rightarrow\\ y=\\frac16"
+          },
+          {
+            "text": "동생은 하루에 전체의 1/6을 하므로 6일 걸립니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "6일"
+      }
+    ],
+    "m2.s1.u04.c014": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 1",
+        "question": "7% 소금물과 12% 소금물을 섞어 10% 소금물 500g을 만들었습니다. 섞은 두 소금물의 양을 각각 구하세요.",
+        "solution": [
+          {
+            "text": "7% 소금물을 x g, 12% 소금물을 y g로 놓고 전체 양과 소금의 양을 나타냅니다.",
+            "latex": "\\begin{cases}x+y=500\\\\0.07x+0.12y=50\\end{cases}"
+          },
+          {
+            "text": "둘째 식을 100배 한 식에서 첫째 식을 7배 한 식을 뺍니다.",
+            "latex": "5y=1500\\ \\Rightarrow\\ y=300,\\quad x=200"
+          }
+        ],
+        "answer_text": "7% 소금물 200g, 12% 소금물 300g"
+      }
+    ],
+    "m2.s1.u04.c015": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 2",
+        "question": "작년 팬클럽의 10대·20대 회원은 합계 967명이었습니다. 올해 10대는 25% 늘고 20대는 20% 줄어 합계 968명이 되었습니다. 작년 10대와 올해 20대 회원 수를 각각 구하세요.",
+        "solution": [
+          {
+            "text": "작년 10대와 20대 회원 수를 x명, y명으로 놓습니다.",
+            "latex": "\\begin{cases}x+y=967\\\\1.25x+0.8y=968\\end{cases}"
+          },
+          {
+            "text": "증감분을 비교해 정리하면 5x−4y=20입니다. 풀면 x=432, y=535입니다.",
+            "latex": "5x-4y=20,\\quad x+y=967\\ \\Rightarrow\\ x=432,\\ y=535"
+          },
+          {
+            "text": "올해 20대 회원 수는 작년의 80%입니다.",
+            "latex": "0.8\\times535=428"
+          }
+        ],
+        "answer_text": "작년 10대 432명, 올해 20대 428명"
+      }
+    ],
+    "m2.s1.u04.c016": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 3",
+        "question": "서점이 두 책 A, B를 합계 100000원에 구매했습니다. A에는 30%, B에는 20%의 이익을 붙여 정가를 정한 뒤 각각 정가에서 10% 할인해 팔았더니 전체 이익이 11240원이었습니다. 두 책의 원가를 구하세요.",
+        "solution": [
+          {
+            "text": "원가를 a원, b원이라 하면 할인가가 각각 1.17a원, 1.08b원입니다. 이익은 0.17a원, 0.08b원입니다.",
+            "latex": "\\begin{cases}a+b=100000\\\\0.17a+0.08b=11240\\end{cases}"
+          },
+          {
+            "text": "둘째 식에서 첫째 식의 0.08배를 뺍니다.",
+            "latex": "0.09a=3240\\ \\Rightarrow\\ a=36000,\\quad b=64000"
+          }
+        ],
+        "answer_text": "A 36000원, B 64000원"
+      }
+    ],
+    "m2.s1.u04.c017": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 4",
+        "question": "40km 떨어진 두 지점에서 A와 B가 동시에 서로를 향해 출발했습니다. A는 시속 4km, B는 시속 6km로 이동할 때 만날 때까지 이동한 거리를 각각 구하세요.",
+        "solution": [
+          {
+            "text": "각자의 이동 거리를 a km, b km로 놓습니다. 두 사람이 이동한 시간은 같습니다.",
+            "latex": "\\begin{cases}a+b=40\\\\\\frac a4=\\frac b6\\end{cases}"
+          },
+          {
+            "text": "b=3a/2를 대입하면 a=16, b=24입니다.",
+            "latex": "\\frac52a=40\\ \\Rightarrow\\ a=16"
+          }
+        ],
+        "answer_text": "A 16km, B 24km"
+      }
+    ],
+    "m2.s1.u04.c018": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 5",
+        "question": "한 바퀴가 2400m인 원형 산책로의 같은 곳에서 형과 동생이 동시에 출발합니다. 반대 방향으로 가면 15분 후 처음 다시 만나고, 같은 방향이면 더 빠른 동생이 30분 후 형을 처음 따라잡습니다. 두 사람의 속력을 구하세요.",
+        "solution": [
+          {
+            "text": "형의 속력을 분속 x m, 동생의 속력을 분속 y m로 놓습니다.",
+            "latex": "\\begin{cases}15(x+y)=2400\\\\30(y-x)=2400\\end{cases}"
+          },
+          {
+            "text": "거리의 합과 차를 이용해 연립방정식을 풉니다.",
+            "latex": "\\begin{cases}x+y=160\\\\y-x=80\\end{cases}"
+          },
+          {
+            "text": "두 식을 더해 y=120을 구하고 x=40을 얻습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "형 분속 40m, 동생 분속 120m"
+      }
+    ],
+    "m2.s1.u04.c019": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-6",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 6",
+        "question": "일정한 속력의 배로 강 위의 60km 구간을 왕복합니다. 하류로 내려갈 때는 1시간 40분, 거슬러 올라갈 때는 2시간 30분 걸립니다. 정지한 물에서 배의 속력을 구하세요.",
+        "solution": [
+          {
+            "text": "배의 속력을 시속 x km, 강물의 속력을 시속 y km로 놓고 시간 단위를 맞춥니다.",
+            "latex": "\\begin{cases}\\frac53(x+y)=60\\\\\\frac52(x-y)=60\\end{cases}"
+          },
+          {
+            "text": "하류와 상류의 실제 속력은 각각 36km/h와 24km/h입니다.",
+            "latex": "\\begin{cases}x+y=36\\\\x-y=24\\end{cases}"
+          },
+          {
+            "text": "두 식을 더하여 x를 구합니다.",
+            "latex": "2x=60\\ \\Rightarrow\\ x=30"
+          }
+        ],
+        "answer_text": "시속 30km"
+      }
+    ],
+    "m2.s1.u04.c020": [
+      {
+        "id": "hwp-m2-u04-연립일차방정식의 활용 (2)-7",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 연립일차방정식의 활용 (2) 7",
+        "question": "초속 40m인 기차가 철교를 완전히 통과하는 데 30초 걸렸습니다. 철교보다 200m 짧은 터널에서는 기차 전체가 완전히 감춰진 시간이 20초였습니다. 기차와 터널의 길이를 구하세요.",
+        "solution": [
+          {
+            "text": "기차 길이를 x m, 터널 길이를 y m라 하면 철교는 y+200 m입니다.",
+            "latex": "\\begin{cases}40\\times30=(y+200)+x\\\\40\\times20=y-x\\end{cases}"
+          },
+          {
+            "text": "완전히 통과할 때는 길이의 합, 완전히 감춰져 있을 때는 길이의 차를 씁니다.",
+            "latex": "\\begin{cases}y+x=1000\\\\y-x=800\\end{cases}"
+          },
+          {
+            "text": "두 식을 더하면 y=900, 대입하면 x=100입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "기차 100m, 터널 900m"
+      }
+    ]
+  }
+}

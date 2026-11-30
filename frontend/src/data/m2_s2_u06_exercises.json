@@ -1,0 +1,969 @@
+{
+  "scope": "중2-2 · 1. 도형의 성질",
+  "sources": [
+    {
+      "id": "1-1",
+      "filename": "[2-2개념서]1-1.삼각형의 성질.hwp",
+      "title": "삼각형의 성질"
+    },
+    {
+      "id": "1-2",
+      "filename": "[2-2개념서]1-2.사각형의 성질.hwp",
+      "title": "사각형의 성질"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s2.u06.c001": [
+      {
+        "id": "hwp-m2-s2-u06-이등변삼각형-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 이등변삼각형 1",
+        "question": "이등변삼각형이 되지 않을 수도 있는 것을 고르세요.",
+        "solution": [
+          {
+            "text": "직사각형이 정사각형이 아니면 한 대각선으로 나눈 삼각형의 두 직각변 길이가 다릅니다. 따라서 ⑤는 이등변삼각형이 아닐 수 있습니다.",
+            "latex": ""
+          },
+          {
+            "text": "①, ②는 같은 길이의 두 변이 있고, ③, ④도 원래 사각형의 같은 길이인 두 변을 포함합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤",
+        "choices": [
+          {
+            "label": "①",
+            "text": "AB=BC인 삼각형 ABC"
+          },
+          {
+            "label": "②",
+            "text": "세 변이 3cm, 4cm, 4cm인 삼각형"
+          },
+          {
+            "label": "③",
+            "text": "정사각형을 한 대각선으로 나눈 두 삼각형"
+          },
+          {
+            "label": "④",
+            "text": "마름모를 한 대각선으로 나눈 두 삼각형"
+          },
+          {
+            "label": "⑤",
+            "text": "직사각형을 한 대각선으로 나눈 두 삼각형"
+          }
+        ]
+      }
+    ],
+    "m2.s2.u06.c002": [
+      {
+        "id": "hwp-m2-s2-u06-이등변삼각형-2",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 이등변삼각형 2",
+        "question": "AB=AC이고 ∠A=56°일 때 ∠B를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0039.png",
+            "alt": "꼭지각이 56도이고 AB와 AC의 길이가 같은 삼각형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "이등변삼각형의 두 밑각은 같으므로 내각의 합을 이용합니다.",
+            "latex": "\\angle B=\\angle C=\\frac{180^\\circ-56^\\circ}{2}=62^\\circ"
+          }
+        ],
+        "answer_text": "62°"
+      },
+      {
+        "id": "hwp-m2-s2-u06-이등변삼각형-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 이등변삼각형 4",
+        "question": "AB=AC인 삼각형 ABC에서 AD는 ∠A의 이등분선이고 D는 BC 위에 있습니다. AD=4, BC=6일 때 삼각형 ACD의 넓이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0035.png",
+            "alt": "밑변 BC 위의 D와 꼭짓점 A를 이은 삼각형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0034.png",
+            "alt": "AD가 밑변에 수직이고 BD=DC=3, AD=4인 풀이 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "꼭지각의 이등분선은 밑변을 수직이등분하므로 CD=3이고 AD는 높이입니다.",
+            "latex": "[\\triangle ACD]=\\frac12\\times3\\times4=6"
+          }
+        ],
+        "answer_text": "6"
+      }
+    ],
+    "m2.s2.u06.c003": [
+      {
+        "id": "hwp-m2-s2-u06-이등변삼각형-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 이등변삼각형 5",
+        "question": "이등변삼각형이 아닌 것을 고르세요.",
+        "solution": [
+          {
+            "text": "⑤의 나머지 각은 50°이므로 세 각이 50°, 60°, 70°로 모두 다릅니다.",
+            "latex": ""
+          },
+          {
+            "text": "①~④에는 크기가 같은 두 내각이 있어 이등변삼각형입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤",
+        "choices": [
+          {
+            "label": "①",
+            "text": "∠A=∠B인 삼각형 ABC"
+          },
+          {
+            "label": "②",
+            "text": "∠A=∠C인 삼각형 ABC"
+          },
+          {
+            "label": "③",
+            "text": "한 예각이 45°인 직각삼각형"
+          },
+          {
+            "label": "④",
+            "text": "두 내각이 50°, 80°인 삼각형"
+          },
+          {
+            "label": "⑤",
+            "text": "두 내각이 60°, 70°인 삼각형"
+          }
+        ]
+      }
+    ],
+    "m2.s2.u06.c004": [
+      {
+        "id": "hwp-m2-s2-u06-직각삼각형-1-parts-1-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 직각삼각형 1",
+        "question": "기준 삼각형 ABC와 (1)~(5)의 삼각형은 각각 어떤 합동 조건에 의해 합동이 되는지 말하여라. 같은 표시가 된 변과 각은 서로 같다.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0005.png",
+            "alt": "기준 삼각형 ABC",
+            "caption": "기준 삼각형 ABC"
+          },
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0006.png",
+            "alt": "원문 (1)의 삼각형",
+            "caption": "(1)"
+          },
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0007.png",
+            "alt": "원문 (2)의 삼각형",
+            "caption": "(2)"
+          },
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0008.png",
+            "alt": "원문 (3)의 삼각형",
+            "caption": "(3)"
+          },
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0009.png",
+            "alt": "원문 (4)의 삼각형",
+            "caption": "(4)"
+          },
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN000A.png",
+            "alt": "원문 (5)의 삼각형",
+            "caption": "(5)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "(1) 빗변과 다른 한 변이 각각 같으므로 RHS 합동이다.",
+            "latex": ""
+          },
+          {
+            "text": "(2) 두 변과 끼인각이 각각 같으므로 SAS 합동이다.",
+            "latex": ""
+          },
+          {
+            "text": "(3) 빗변과 한 예각이 각각 같으므로 RHA 합동이다.",
+            "latex": ""
+          },
+          {
+            "text": "(4) 세 변이 각각 같으므로 SSS 합동이다.",
+            "latex": ""
+          },
+          {
+            "text": "(5) 한 변과 양 끝 각이 각각 같으므로 ASA 합동이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) RHS / (2) SAS / (3) RHA / (4) SSS / (5) ASA"
+      }
+    ],
+    "m2.s2.u06.c005": [
+      {
+        "id": "hwp-m2-s2-u06-직각삼각형-2",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 직각삼각형 2",
+        "question": "AC=BC인 직각이등변삼각형 ABC에서 A를 지나 AB에 수직인 직선과 ∠B의 이등분선이 만나는 점을 E라 합니다. E에서 BC의 연장선에 내린 수선의 발은 F입니다. BC=a, CF=b, EF=c일 때 사각형 ACFE의 둘레를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN000C.png",
+            "alt": "∠B의 이등분선 위 E에서 AB와 BC 연장선에 수직인 AE, EF를 그린 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "E는 ∠B의 이등분선 위에 있으므로 두 변을 포함하는 직선까지의 거리가 같아 AE=EF=c입니다.",
+            "latex": ""
+          },
+          {
+            "text": "AC=BC=a를 이용해 네 변을 더합니다.",
+            "latex": "AC+CF+FE+EA=a+b+c+c=a+b+2c"
+          }
+        ],
+        "answer_text": "a+b+2c"
+      },
+      {
+        "id": "hwp-m2-s2-u06-직각삼각형-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 직각삼각형 3",
+        "question": "∠A=80°인 삼각형 ABC의 내부에 세 변까지의 거리가 모두 같은 점 P가 있습니다. ∠BPC를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN000D.png",
+            "alt": "세 변까지의 수선 길이가 같고 ∠A=80도인 내부 점 P"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN000E.png",
+            "alt": "BP와 CP가 각을 이등분한다는 표시를 추가한 풀이 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "P에서 두 변까지의 거리가 같으므로 BP와 CP는 각각 ∠B와 ∠C를 이등분합니다.",
+            "latex": "\\angle PBC+\\angle PCB=\\frac{180^\\circ-80^\\circ}{2}=50^\\circ"
+          },
+          {
+            "text": "삼각형 PBC의 내각의 합을 이용합니다.",
+            "latex": "\\angle BPC=180^\\circ-50^\\circ=130^\\circ"
+          }
+        ],
+        "answer_text": "130°"
+      }
+    ],
+    "m2.s2.u06.c006": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-외심-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 외심 1",
+        "question": "삼각형 ABC의 세 꼭짓점이 원 O 위에 있습니다. ㉠ 원 O는 삼각형에 무엇을 한다고 하나요? ㉡ 이 원의 이름은 무엇인가요? ㉢ 원의 중심 O를 삼각형의 무엇이라고 하나요?",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0010.png",
+            "alt": "삼각형의 세 꼭짓점 A, B, C가 원 O 위에 있는 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "세 꼭짓점을 모두 지나는 원은 삼각형에 외접하며 외접원이라고 합니다. 그 중심이 외심입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "㉠ 외접 ㉡ 외접원 ㉢ 외심"
+      }
+    ],
+    "m2.s2.u06.c007": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-외심-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 외심 3",
+        "question": "이등변삼각형의 외심이 꼭지각의 이등분선 위에 있음을 설명하세요.",
+        "solution": [
+          {
+            "text": "이등변삼각형의 꼭지각의 이등분선은 밑변의 수직이등분선입니다.",
+            "latex": ""
+          },
+          {
+            "text": "외심은 세 변의 수직이등분선의 교점이므로 밑변의 수직이등분선인 꼭지각의 이등분선 위에 있습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "꼭지각의 이등분선이 밑변의 수직이등분선이므로 외심을 지난다"
+      },
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-외심-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 외심 4",
+        "question": "∠A=90°인 직각삼각형 ABC의 외심이 O이고 빗변 BC=10cm입니다. OA의 길이를 구하세요.",
+        "solution": [
+          {
+            "text": "직각삼각형의 외심은 빗변의 중점입니다. OA, OB, OC는 외접원의 반지름입니다.",
+            "latex": "OA=OB=OC=\\frac12BC=5\\text{cm}"
+          }
+        ],
+        "answer_text": "5cm"
+      }
+    ],
+    "m2.s2.u06.c008": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-외심-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 외심 5",
+        "question": "O가 삼각형 ABC의 외심일 때 그림의 x의 크기를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0016.png",
+            "alt": "외심 O와 꼭짓점을 이은 그림에 30도, 27도와 x가 표시됨"
+          }
+        ],
+        "solution": [
+          {
+            "text": "OA=OB=OC이므로 세 작은 삼각형은 이등변삼각형입니다. 전체 삼각형의 각을 밑각 두 개씩으로 나누면 그 세 밑각의 합은 90°입니다.",
+            "latex": "x+30^\\circ+27^\\circ=90^\\circ"
+          },
+          {
+            "text": "두 각을 빼서 구합니다.",
+            "latex": "x=33^\\circ"
+          }
+        ],
+        "answer_text": "33°"
+      },
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-외심-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 외심 6",
+        "question": "O가 삼각형 ABC의 외심이고 ∠OBC=25°일 때 그림에서 표시한 ∠A를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0019.png",
+            "alt": "삼각형 내부의 외심 O와 B, C를 연결하고 ∠OBC=25도로 표시한 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "OB=OC이므로 ∠OCB도 25°입니다.",
+            "latex": "\\angle BOC=180^\\circ-25^\\circ-25^\\circ=130^\\circ"
+          },
+          {
+            "text": "그림의 중심각은 ∠A의 두 배입니다.",
+            "latex": "\\angle A=\\frac{130^\\circ}{2}=65^\\circ"
+          }
+        ],
+        "answer_text": "65°"
+      }
+    ],
+    "m2.s2.u06.c009": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-내심-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 내심 1",
+        "question": "AB를 지름으로 하는 원 O와 직선 TP가 T에서만 만납니다. (1) 직선 TP와 점 T의 이름 (2) AB=10cm일 때 OT의 길이 (3) ∠OTP의 크기를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN001B.png",
+            "alt": "지름 AB인 원의 접점 T를 지나는 접선 TP와 반지름 OT"
+          }
+        ],
+        "solution": [
+          {
+            "text": "원과 한 점에서 만나는 직선은 접선이고 그 점은 접점입니다.",
+            "latex": ""
+          },
+          {
+            "text": "OT는 반지름이므로 지름의 절반입니다. 접선은 접점에서 반지름과 수직입니다.",
+            "latex": "OT=5\\text{cm},\\qquad\\angle OTP=90^\\circ"
+          }
+        ],
+        "answer_text": "(1) 접선, 접점 (2) 5cm (3) 90°"
+      }
+    ],
+    "m2.s2.u06.c010": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-내심-2",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 내심 2",
+        "question": "삼각형 ABC의 세 변 모두가 원 I에 접합니다. ㉠ 원 I는 삼각형에 무엇을 한다고 하나요? ㉡ 이 원의 이름은 무엇인가요? ㉢ 그 중심 I는 삼각형의 무엇인가요?",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN001D.png",
+            "alt": "삼각형 ABC의 세 변에 모두 접하는 원과 그 중심 I"
+          }
+        ],
+        "solution": [
+          {
+            "text": "모든 변에 접하는 원은 삼각형에 내접하며 내접원이라고 합니다. 내접원의 중심은 내심입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "㉠ 내접 ㉡ 내접원 ㉢ 내심"
+      }
+    ],
+    "m2.s2.u06.c011": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-내심-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 내심 6",
+        "question": "I가 삼각형 ABC의 내심일 때 그림의 x를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0024.png",
+            "alt": "내심 I에서 꼭짓점을 잇고 두 반각 35도, 25도와 x가 표시된 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "내심은 세 내각의 이등분선의 교점이므로 원래 내각의 절반씩을 더하면 90°입니다.",
+            "latex": "x+35^\\circ+25^\\circ=90^\\circ"
+          },
+          {
+            "text": "두 각을 빼면 x=30°입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "30°"
+      },
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-내심-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 내심 7",
+        "question": "I가 삼각형 ABC의 내심이고 ∠AIC=125°일 때 x=∠B의 크기를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN002A.png",
+            "alt": "내심 I의 ∠AIC가 125도이고 ∠B에 x를 표시한 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "내심을 이용한 각의 관계를 적용합니다.",
+            "latex": "\\angle AIC=90^\\circ+\\frac12\\angle B"
+          },
+          {
+            "text": "125°에서 90°를 뺀 값을 두 배 합니다.",
+            "latex": "125^\\circ=90^\\circ+\\frac{x}{2}\\ \\Rightarrow\\ x=70^\\circ"
+          }
+        ],
+        "answer_text": "70°"
+      }
+    ],
+    "m2.s2.u06.c012": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-내심-8",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 내심 8",
+        "question": "∠C=90°, AB=10, BC=8, AC=6인 삼각형 ABC의 내심이 I입니다. 삼각형 BIC의 넓이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN002C.png",
+            "alt": "직각삼각형 ABC의 내심 I와 삼각형 BIC"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN002D.png",
+            "alt": "내심에서 세 변에 내린 수선과 원래 삼각형의 분할 풀이 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "원래 삼각형의 넓이는 24입니다. 내접원 반지름을 r라 하면 세 변을 밑변으로 한 작은 삼각형 넓이의 합은 12r입니다.",
+            "latex": "[\\triangle ABC]=\\frac12\\times8\\times6=24=\\frac12(10+8+6)r\\ \\Rightarrow\\ r=2"
+          },
+          {
+            "text": "BC=8을 밑변으로 한 삼각형 BIC의 높이는 r입니다.",
+            "latex": "[\\triangle BIC]=\\frac12\\times8\\times2=8"
+          }
+        ],
+        "answer_text": "8"
+      }
+    ],
+    "m2.s2.u06.c013": [
+      {
+        "id": "hwp-m2-s2-u06-삼각형의-내심-9",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 삼각형의 내심 9",
+        "question": "삼각형 ABC의 내접원과 AB, BC, CA의 접점을 각각 D, E, F라고 합니다. BC=4, CF=1, AF=2일 때 AB의 길이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN002F.png",
+            "alt": "AB, BC, CA 위의 접점을 각각 D, E, F로 표시한 삼각형과 내접원"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u06/1_BIN0030.png",
+            "alt": "접선 길이를 각각 1, 2, 3으로 표시한 풀이 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "한 꼭짓점에서 원에 그은 두 접선의 길이는 같습니다.",
+            "latex": "CE=CF=1,\\quad BD=BE=4-1=3,\\quad AD=AF=2"
+          },
+          {
+            "text": "AB의 두 부분을 더합니다.",
+            "latex": "AB=AD+DB=2+3=5"
+          }
+        ],
+        "answer_text": "5"
+      }
+    ],
+    "m2.s2.u06.c015": [
+      {
+        "id": "hwp-m2-s2-u06-평행사변형-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 평행사변형 6",
+        "question": "사각형 ABCD가 반드시 평행사변형이 되는 조건을 고르세요. O는 두 대각선 AC, BD의 교점입니다.",
+        "solution": [
+          {
+            "text": "④에서 AO=AC/2이므로 AO=OC이고 BD=2DO이므로 BO=DO입니다. 두 대각선이 서로를 이등분하므로 평행사변형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "①은 평행한 변의 쌍과 길이가 같은 변의 쌍이 달라 충분하지 않습니다. ②·③·⑤도 각각 평행사변형을 보장하지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④",
+        "choices": [
+          {
+            "label": "①",
+            "text": "AD∥BC이고 AB=CD"
+          },
+          {
+            "label": "②",
+            "text": "AB=BC이고 AD=CD"
+          },
+          {
+            "label": "③",
+            "text": "∠A=∠B이고 ∠C=∠D"
+          },
+          {
+            "label": "④",
+            "text": "AO=AC/2이고 BD=2DO"
+          },
+          {
+            "label": "⑤",
+            "text": "AC=BD"
+          }
+        ]
+      }
+    ],
+    "m2.s2.u06.c016": [
+      {
+        "id": "hwp-m2-s2-u06-평행사변형의-활용-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 평행사변형의 활용 1",
+        "question": "평행사변형 ABCD에서 ∠B의 이등분선과 AD의 교점이 P입니다. BC 위에 BP∥QD인 Q를 잡을 때 삼각형 CDQ의 종류를 가장 적절히 고르세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0002.png",
+            "alt": "평행사변형 ABCD에서 ∠B를 이등분하는 BP와 이와 평행한 QD, 삼각형 CDQ"
+          }
+        ],
+        "solution": [
+          {
+            "text": "PD∥BQ이고 BP∥QD이므로 PBQD는 평행사변형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "∠PBQ를 α라 하면 ∠PDQ=α이고 ∠CDA=2α이므로 ∠CDQ=α입니다. 또한 BP∥QD에서 ∠CQD=α입니다.",
+            "latex": "\\angle CDQ=\\angle CQD"
+          },
+          {
+            "text": "두 각이 같으므로 그 대변도 같아 이등변삼각형입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③ 이등변삼각형",
+        "choices": [
+          {
+            "label": "①",
+            "text": "예각삼각형"
+          },
+          {
+            "label": "②",
+            "text": "둔각삼각형"
+          },
+          {
+            "label": "③",
+            "text": "이등변삼각형"
+          },
+          {
+            "label": "④",
+            "text": "직각삼각형"
+          },
+          {
+            "label": "⑤",
+            "text": "직각이등변삼각형"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m2-s2-u06-평행사변형의-활용-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 평행사변형의 활용 2",
+        "question": "평행사변형 ABCD의 대각선 AC의 삼등분점이 P, Q이고 두 대각선의 교점이 O입니다. ∠BPD=a°일 때 ∠PDQ를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0005.png",
+            "alt": "대각선 AC의 삼등분점 P, Q와 교점 O, 내부 사각형 PBQD"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0006.png",
+            "alt": "OP=OQ 및 OB=OD 표시로 PBQD가 평행사변형임을 설명하는 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "AC의 중점 O는 PQ의 중점이기도 합니다. BO=DO이므로 PBQD의 두 대각선이 서로를 이등분해 PBQD는 평행사변형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "평행사변형의 이웃한 두 내각의 합은 180°입니다.",
+            "latex": "\\angle PDQ=180^\\circ-a^\\circ=(180-a)^\\circ"
+          }
+        ],
+        "answer_text": "(180−a)°"
+      }
+    ],
+    "m2.s2.u06.c017": [
+      {
+        "id": "hwp-m2-s2-u06-평행사변형의-활용-5",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 평행사변형의 활용 5",
+        "question": "평행사변형 ABCD의 넓이는 40cm²이고 O는 두 대각선의 교점, M은 BC의 중점입니다. 삼각형 OBM의 넓이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN000D.png",
+            "alt": "평행사변형 두 대각선의 교점 O와 BC의 중점 M, 색칠된 삼각형 OBM"
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 대각선은 넓이를 사등분하므로 삼각형 OBC의 넓이는 10cm²입니다.",
+            "latex": "[\\triangle OBC]=\\frac{40}{4}=10"
+          },
+          {
+            "text": "BM=MC이고 높이가 같으므로 OBM과 OMC의 넓이가 같습니다.",
+            "latex": "[\\triangle OBM]=\\frac{10}{2}=5"
+          }
+        ],
+        "answer_text": "5cm²"
+      }
+    ],
+    "m2.s2.u06.c018": [
+      {
+        "id": "hwp-m2-s2-u06-평행사변형의-활용-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 평행사변형의 활용 6",
+        "question": "평행사변형 ABCD에서 M, N은 각각 AB, CD의 중점이고 내부 점 P가 MN 위에 있습니다. 삼각형 PAB의 넓이가 10cm², PCD의 넓이가 30cm²일 때 PBC의 넓이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN000E.png",
+            "alt": "AB와 CD의 중점 M, N을 이은 선 위의 P와 색칠한 삼각형 PBC"
+          }
+        ],
+        "solution": [
+          {
+            "text": "마주 보는 두 삼각형의 넓이 합은 같습니다.",
+            "latex": "[\\triangle PAD]+[\\triangle PBC]=10+30=40"
+          },
+          {
+            "text": "MN 위의 P에서 AD, BC까지의 거리가 같고 두 밑변 AD, BC의 길이도 같으므로 PAD와 PBC의 넓이가 같습니다.",
+            "latex": "[\\triangle PBC]=\\frac{40}{2}=20"
+          }
+        ],
+        "answer_text": "20cm²"
+      }
+    ],
+    "m2.s2.u06.c019": [
+      {
+        "id": "hwp-m2-s2-u06-직사각형,-마름모,-정사각형-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 직사각형, 마름모, 정사각형 2",
+        "question": "평행사변형 ABCD의 두 대각선 AC, BD의 길이가 같을 때 ∠ABC의 크기를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0011.png",
+            "alt": "평행사변형 ABCD와 두 대각선의 교점 O"
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 대각선의 길이가 같은 평행사변형은 직사각형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "직사각형의 내각은 모두 직각이므로 ∠ABC=90°입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "90°"
+      }
+    ],
+    "m2.s2.u06.c020": [
+      {
+        "id": "hwp-m2-s2-u06-직사각형,-마름모,-정사각형-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 직사각형, 마름모, 정사각형 4",
+        "question": "평행사변형 ABCD에서 AB=2이고 두 대각선 AC와 BD가 서로 수직입니다. ABCD의 둘레를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0017.png",
+            "alt": "평행사변형 ABCD와 대각선 AC, BD의 교점 O"
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 대각선이 수직인 평행사변형은 마름모입니다. 네 변의 길이가 모두 2입니다.",
+            "latex": "2+2+2+2=8"
+          }
+        ],
+        "answer_text": "8"
+      }
+    ],
+    "m2.s2.u06.c021": [
+      {
+        "id": "hwp-m2-s2-u06-직사각형,-마름모,-정사각형-5",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 직사각형, 마름모, 정사각형 5",
+        "question": "다음 중 옳지 않은 것을 고르세요.",
+        "solution": [
+          {
+            "text": "③의 조건은 마름모를 보장하지만 두 대각선의 길이가 같다는 조건은 없어 정사각형이라고 할 수 없습니다.",
+            "latex": ""
+          },
+          {
+            "text": "나머지 조건은 직사각형이면서 마름모가 되도록 하므로 정사각형을 보장합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③",
+        "choices": [
+          {
+            "label": "①",
+            "text": "두 대각선이 수직인 직사각형은 정사각형이다."
+          },
+          {
+            "label": "②",
+            "text": "두 대각선의 길이가 같은 마름모는 정사각형이다."
+          },
+          {
+            "label": "③",
+            "text": "두 대각선이 서로를 수직이등분하는 평행사변형은 정사각형이다."
+          },
+          {
+            "label": "④",
+            "text": "네 변의 길이가 같은 직사각형은 정사각형이다."
+          },
+          {
+            "label": "⑤",
+            "text": "네 내각의 크기가 같은 마름모는 정사각형이다."
+          }
+        ]
+      }
+    ],
+    "m2.s2.u06.c022": [
+      {
+        "id": "hwp-m2-s2-u06-여러-가지-사각형의-관계-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 사각형의 관계 1",
+        "question": "첨부 개념서의 사다리꼴 포함 관계를 기준으로, 옳은 설명을 고르세요.",
+        "solution": [
+          {
+            "text": "이 개념서에서는 한 쌍의 대변이 평행한 사각형을 사다리꼴로 분류하므로 직사각형과 정사각형도 사다리꼴에 포함됩니다.",
+            "latex": ""
+          },
+          {
+            "text": "두 도형 모두 아랫변의 양 끝 각이 90°로 같으므로 등변사다리꼴의 정의도 만족합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤",
+        "choices": [
+          {
+            "label": "①",
+            "text": "두 쌍의 대변이 평행하면 사다리꼴이 아니다."
+          },
+          {
+            "label": "②",
+            "text": "평행한 두 대변의 길이가 같으면 등변사다리꼴이다."
+          },
+          {
+            "label": "③",
+            "text": "등변사다리꼴은 윗변 양 끝 각의 크기가 다를 수도 있다."
+          },
+          {
+            "label": "④",
+            "text": "등변사다리꼴의 두 대각선은 항상 서로를 이등분한다."
+          },
+          {
+            "label": "⑤",
+            "text": "정사각형과 직사각형은 모두 등변사다리꼴이다."
+          }
+        ]
+      }
+    ],
+    "m2.s2.u06.c023": [
+      {
+        "id": "hwp-m2-s2-u06-여러-가지-사각형의-관계-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 사각형의 관계 4",
+        "question": "보기에서 각 성질을 항상 만족하는 사각형을 모두 고르세요. (1) 두 대각선의 길이가 같다. (2) 두 대각선이 서로를 이등분한다. (3) 두 대각선이 서로를 수직이등분한다.",
+        "solution": [
+          {
+            "text": "길이가 같은 대각선을 갖는 도형은 등변사다리꼴, 직사각형, 정사각형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "평행사변형과 그 특수한 경우인 직사각형·마름모·정사각형은 서로를 이등분합니다.",
+            "latex": ""
+          },
+          {
+            "text": "수직이등분까지 성립하는 도형은 마름모와 정사각형입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) ㄱ, ㄷ, ㅁ (2) ㄴ, ㄷ, ㄹ, ㅁ (3) ㄹ, ㅁ",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "text": "등변사다리꼴"
+          },
+          {
+            "label": "ㄴ",
+            "text": "평행사변형"
+          },
+          {
+            "label": "ㄷ",
+            "text": "직사각형"
+          },
+          {
+            "label": "ㄹ",
+            "text": "마름모"
+          },
+          {
+            "label": "ㅁ",
+            "text": "정사각형"
+          }
+        ]
+      }
+    ],
+    "m2.s2.u06.c024": [
+      {
+        "id": "hwp-m2-s2-u06-여러-가지-사각형의-관계-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 사각형의 관계 6",
+        "question": "다음 단계를 모두 거친 뒤 얻는 사각형을 최대한 구체적으로 말하세요. 1단계: 어느 대변도 평행하지 않은 사각형을 그린다. 2단계: 각 변의 중점을 연결한다. 3단계: 다시 각 변의 중점을 연결한다. 4단계: 3단계 도형의 한 내각이 90°임을 확인했다. 5단계: 그 도형의 각 변의 중점을 연결한다.",
+        "solution": [
+          {
+            "text": "일반 사각형의 각 변의 중점을 연결하면 평행사변형이므로 2·3단계 도형은 평행사변형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "3단계 도형은 한 내각이 직각인 평행사변형이므로 직사각형입니다.",
+            "latex": ""
+          },
+          {
+            "text": "직사각형의 각 변의 중점을 연결하면 마름모입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "마름모"
+      }
+    ],
+    "m2.s2.u06.c025": [
+      {
+        "id": "hwp-m2-s2-u06-여러-가지-사각형의-관계-7",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 사각형의 관계 7",
+        "question": "AC∥DE이고 B, C, E가 한 직선 위에 있습니다. 사각형 ABCD와 넓이가 같은 삼각형 하나를 찾으세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0026.png",
+            "alt": "B, C, E가 일직선이고 AC와 DE가 평행한 사각형 ABCD 및 삼각형 ABE"
+          }
+        ],
+        "solution": [
+          {
+            "text": "삼각형 ACD와 ACE는 밑변 AC를 공유하고 D와 E가 AC에 평행한 직선 위에 있으므로 높이가 같습니다.",
+            "latex": "[\\triangle ACD]=[\\triangle ACE]"
+          },
+          {
+            "text": "사각형을 대각선 AC로 나눈 뒤 같은 넓이의 삼각형으로 바꿉니다.",
+            "latex": "[ABCD]=[\\triangle ABC]+[\\triangle ACD]=[\\triangle ABC]+[\\triangle ACE]=[\\triangle ABE]"
+          }
+        ],
+        "answer_text": "삼각형 ABE"
+      },
+      {
+        "id": "hwp-m2-s2-u06-여러-가지-사각형의-관계-8",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 여러 가지 사각형의 관계 8",
+        "question": "넓이가 24cm²인 평행사변형 ABCD에서 O는 두 대각선의 교점이고 P, Q는 BD의 삼등분점입니다. 삼각형 APO의 넓이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u06/2_BIN0027.png",
+            "alt": "평행사변형 ABCD에서 BD를 삼등분하는 P, Q와 중점 O, 삼각형 APO"
+          }
+        ],
+        "solution": [
+          {
+            "text": "대각선 BD는 넓이를 이등분하므로 ABD의 넓이는 12cm²입니다.",
+            "latex": ""
+          },
+          {
+            "text": "BP=PQ=QD이고 높이가 같으므로 APQ의 넓이는 ABD의 1/3입니다.",
+            "latex": "[\\triangle APQ]=\\frac{12}{3}=4"
+          },
+          {
+            "text": "O는 PQ의 중점이기도 하므로 APO의 넓이는 APQ의 절반입니다.",
+            "latex": "[\\triangle APO]=\\frac42=2"
+          }
+        ],
+        "answer_text": "2cm²"
+      }
+    ]
+  }
+}

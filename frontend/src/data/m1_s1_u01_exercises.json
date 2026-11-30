@@ -1,0 +1,581 @@
+{
+  "scope": "중1-1 · 1. 수와 계산 · 소인수분해",
+  "by_concept_id": {
+    "m1.s1.u01.c004": [
+      {
+        "id": "hwp-1-1-example-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "다음 거듭제곱의 밑과 지수를 각각 말해 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "2^3"
+          },
+          {
+            "label": "(2)",
+            "latex": "3^6"
+          },
+          {
+            "label": "(3)",
+            "latex": "4^{100}"
+          },
+          {
+            "label": "(4)",
+            "latex": "10^{10}"
+          }
+        ],
+        "solution": [
+          {
+            "text": "거듭제곱 aⁿ에서 a가 밑이고 n이 지수입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) 밑 2, 지수 3  (2) 밑 3, 지수 6  (3) 밑 4, 지수 100  (4) 밑 10, 지수 10"
+      }
+    ],
+    "m1.s1.u01.c005": [
+      {
+        "id": "hwp-1-1-example-5-소인수",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 · 소인수",
+        "question": "54를 소인수분해하여 소인수를 모두 말해 보세요.",
+        "latex": "54",
+        "solution": [
+          {
+            "text": "소수가 될 때까지 나누어 소인수분해합니다.",
+            "latex": "54=2\\times27=2\\times3^3"
+          },
+          {
+            "text": "거듭제곱 전체가 아닌 소수인 밑을 고릅니다.",
+            "latex": "2,\\ 3"
+          }
+        ],
+        "answer_latex": "2,\\ 3"
+      }
+    ],
+    "m1.s1.u01.c006": [
+      {
+        "id": "hwp-1-1-example-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "120을 소인수분해하고 소인수를 모두 말해 보세요.",
+        "latex": "120",
+        "solution": [
+          {
+            "text": "합성수인 인수를 계속 분해합니다.",
+            "latex": "120=12\\times10=3\\times4\\times2\\times5=2^3\\times3\\times5"
+          },
+          {
+            "text": "소인수는 소수인 2, 3, 5입니다.",
+            "latex": "2,\\ 3,\\ 5"
+          }
+        ],
+        "answer_latex": "120=2^3\\times3\\times5",
+        "answer_text": "소인수: 2, 3, 5"
+      }
+    ],
+    "m1.s1.u01.c008": [
+      {
+        "id": "hwp-1-1-example-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "다음 수의 약수의 개수를 구해 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "2^3"
+          },
+          {
+            "label": "(2)",
+            "latex": "81"
+          },
+          {
+            "label": "(3)",
+            "latex": "128"
+          },
+          {
+            "label": "(4)",
+            "latex": "137"
+          }
+        ],
+        "solution": [
+          {
+            "text": "한 소수의 거듭제곱이면 지수에 1을 더합니다.",
+            "latex": "2^3:\\ 3+1=4,\\quad81=3^4:\\ 4+1=5"
+          },
+          {
+            "text": "128도 소수의 거듭제곱으로 나타냅니다.",
+            "latex": "128=2^7:\\ 7+1=8"
+          },
+          {
+            "text": "137은 소수이므로 약수는 1과 137의 두 개입니다.",
+            "latex": "137=137^1:\\ 1+1=2"
+          }
+        ],
+        "answer_text": "(1) 4개  (2) 5개  (3) 8개  (4) 2개"
+      },
+      {
+        "id": "hwp-1-1-example-10",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "다음 수의 약수의 개수를 구해 보세요.",
+        "latex": "2^3\\times3\\times7^2",
+        "solution": [
+          {
+            "text": "각 소인수의 지수에 1을 더한 뒤 모두 곱합니다.",
+            "latex": "(3+1)(1+1)(2+1)=4\\times2\\times3=24"
+          }
+        ],
+        "answer_text": "24개"
+      }
+    ],
+    "m1.s1.u01.c009": [
+      {
+        "id": "hwp-1-1-example-12",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12",
+        "question": "72의 모든 양의 약수의 합을 구해 보세요.",
+        "latex": "72",
+        "solution": [
+          {
+            "text": "72를 소인수분해합니다.",
+            "latex": "72=2^3\\times3^2"
+          },
+          {
+            "text": "각 소인수의 거듭제곱을 더한 뒤 곱합니다.",
+            "latex": "(1+2+2^2+2^3)(1+3+3^2)=15\\times13=195"
+          }
+        ],
+        "answer_latex": "195"
+      }
+    ],
+    "m1.s1.u01.c010": [
+      {
+        "id": "hwp-1-1-example-11-(1)~(2)",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11",
+        "question": "다음 수는 어떤 자연수의 제곱인지 구해 보세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "3^6"
+          },
+          {
+            "label": "(2)",
+            "latex": "2^6\\times3^2"
+          },
+          {
+            "label": "(3)",
+            "latex": "3^4\\times5^6"
+          },
+          {
+            "label": "(4)",
+            "latex": "2^4\\times3^4\\times5^2"
+          }
+        ],
+        "solution": [
+          {
+            "text": "각 소인수의 지수를 반으로 나눕니다.",
+            "latex": "3^6=(3^3)^2=27^2"
+          },
+          {
+            "text": "두 소인수의 지수를 각각 반으로 나눕니다.",
+            "latex": "2^6\\times3^2=(2^3\\times3)^2=24^2"
+          },
+          {
+            "text": "(3) 소인수 지수를 절반으로 나눈다.",
+            "latex": "3^4\\times5^6=(3^2\\times5^3)^2=1125^2"
+          },
+          {
+            "text": "(4) 각 소인수 지수를 절반으로 나눈다.",
+            "latex": "2^4\\times3^4\\times5^2=(2^2\\times3^2\\times5)^2=180^2"
+          }
+        ],
+        "answer_text": "(1) 27 / (2) 24 / (3) 1125 / (4) 180"
+      }
+    ],
+    "m1.s1.u01.c012": [
+      {
+        "id": "hwp-1-2-example-1-(3)~(5)",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "두 자연수 24와 56에 대하여 다음 물음에 답하여라.",
+        "solution": [
+          {
+            "text": "각 수를 소인수분해한 뒤 소인수의 지수를 조합합니다.",
+            "latex": "24=2^3\\times3,\\quad56=2^3\\times7"
+          },
+          {
+            "text": "24의 약수입니다.",
+            "latex": "1,\\ 2,\\ 3,\\ 4,\\ 6,\\ 8,\\ 12,\\ 24"
+          },
+          {
+            "text": "56의 약수입니다.",
+            "latex": "1,\\ 2,\\ 4,\\ 7,\\ 8,\\ 14,\\ 28,\\ 56"
+          },
+          {
+            "text": "두 수에 공통인 약수는 1, 2, 4, 8입니다.",
+            "latex": "1,\\ 2,\\ 4,\\ 8"
+          },
+          {
+            "text": "그중 가장 큰 수는 8이고, 공약수는 8의 약수입니다.",
+            "latex": "8"
+          }
+        ],
+        "merged_from": [
+          "hwp-1-2-example-1-(1)~(2)",
+          "hwp-1-2-example-1-(3)~(5)"
+        ],
+        "source_exercise_key": "1-2|||1|",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "24의 약수를 모두 구하여라."
+          },
+          {
+            "label": "(2)",
+            "text": "56의 약수를 모두 구하여라."
+          },
+          {
+            "label": "(3)",
+            "text": "24와 56의 공약수를 모두 구하여라."
+          },
+          {
+            "label": "(4)",
+            "text": "24와 56의 최대공약수를 구하여라."
+          },
+          {
+            "label": "(5)",
+            "text": "24와 56의 공약수는 최대공약수의 무엇인지 말하여라."
+          }
+        ],
+        "answer_text": "(1) 1, 2, 3, 4, 6, 8, 12, 24 / (2) 1, 2, 4, 7, 8, 14, 28, 56 / (3) 1, 2, 4, 8 / (4) 8 / (5) 약수"
+      },
+      {
+        "id": "hwp-1-2-example-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "두 자연수 A, B의 최대공약수가 다음과 같을 때, 두 수의 공약수의 개수를 구해 보세요.",
+        "latex": "5^3\\times7^6",
+        "solution": [
+          {
+            "text": "공약수의 개수는 최대공약수의 약수의 개수와 같습니다.",
+            "latex": "(3+1)(6+1)=4\\times7=28"
+          }
+        ],
+        "answer_text": "28개"
+      }
+    ],
+    "m1.s1.u01.c013": [
+      {
+        "id": "hwp-1-2-example-2-(2)",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "주어진 수에 대하여 다음 물음에 답하여라.",
+        "latex": "3,\\ 4,\\ 6,\\ 14,\\ 21,\\ 35",
+        "solution": [
+          {
+            "text": "(1) 공약수는 최대공약수 18의 약수이므로 주어진 수 중에서는 3과 6이다.",
+            "latex": ""
+          },
+          {
+            "text": "10의 소인수인 2나 5를 인수로 갖지 않는 수를 고릅니다.",
+            "latex": "10=2\\times5,\\quad21=3\\times7"
+          },
+          {
+            "text": "3과 21은 10과의 공약수가 1뿐입니다.",
+            "latex": "3,\\ 21"
+          }
+        ],
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "두 자연수 A, B의 최대공약수가 18일 때, A와 B의 공약수를 주어진 수 중에서 모두 골라라."
+          },
+          {
+            "label": "(2)",
+            "text": "10과 서로소인 수를 주어진 수 중에서 모두 골라라."
+          }
+        ],
+        "answer_text": "(1) 3, 6 / (2) 3, 21"
+      }
+    ],
+    "m1.s1.u01.c014": [
+      {
+        "id": "hwp-1-2-example-3",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "소인수분해를 이용하여 최대공약수를 구해 보세요. 답은 소인수분해 형태로 나타내세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "2^3\\times3^4,\\quad2\\times3^3"
+          },
+          {
+            "label": "(2)",
+            "latex": "2\\times3^2\\times5^3,\\quad3^2\\times5^2"
+          },
+          {
+            "label": "(3)",
+            "latex": "2^2\\times3^3\\times5^2,\\quad2^2\\times3\\times5^3"
+          },
+          {
+            "label": "(4)",
+            "latex": "2^3\\times7^2,\\quad2\\times3^3\\times7^4,\\quad2^2\\times3\\times7^2"
+          }
+        ],
+        "solution": [
+          {
+            "text": "공통 소인수에서 가장 작은 지수를 택해 곱합니다.",
+            "latex": "\\begin{aligned}(1)&\\ 2\\times3^3\\\\(2)&\\ 3^2\\times5^2\\\\(3)&\\ 2^2\\times3\\times5^2\\\\(4)&\\ 2\\times7^2\\end{aligned}"
+          }
+        ],
+        "answer_latex": "\\begin{aligned}(1)&\\ 2\\times3^3\\\\(2)&\\ 3^2\\times5^2\\\\(3)&\\ 2^2\\times3\\times5^2\\\\(4)&\\ 2\\times7^2\\end{aligned}"
+      }
+    ],
+    "m1.s1.u01.c015": [
+      {
+        "id": "hwp-1-2-example-5",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "공약수로 나누는 방법으로 24와 60의 최대공약수를 구해 보세요.",
+        "latex": "24,\\ 60",
+        "solution": [
+          {
+            "text": "몫이 서로소가 될 때까지 공약수로 나눕니다.",
+            "latex": "(24,60)\\xrightarrow{\\div2}(12,30)\\xrightarrow{\\div2}(6,15)\\xrightarrow{\\div3}(2,5)"
+          },
+          {
+            "text": "나눈 공약수들을 곱합니다.",
+            "latex": "2\\times2\\times3=12"
+          }
+        ],
+        "answer_latex": "12"
+      },
+      {
+        "id": "hwp-1-2-example-7",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "108, 126, 180의 최대공약수를 구해 보세요.",
+        "latex": "108,\\ 126,\\ 180",
+        "solution": [
+          {
+            "text": "세 수 모두의 공약수로 나눕니다.",
+            "latex": "(108,126,180)\\xrightarrow{\\div2}(54,63,90)\\xrightarrow{\\div9}(6,7,10)"
+          },
+          {
+            "text": "6, 7, 10 모두의 공약수는 1뿐입니다. 나눈 공약수를 곱합니다.",
+            "latex": "2\\times9=18"
+          }
+        ],
+        "answer_latex": "18"
+      }
+    ],
+    "m1.s1.u01.c016": [
+      {
+        "id": "hwp-1-2-example-9",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "18과 24의 공배수는 모두 □의 배수입니다. □에 들어갈 수 있는 가장 큰 자연수를 구해 보세요.",
+        "solution": [
+          {
+            "text": "두 수의 공배수는 최소공배수의 배수입니다.",
+            "latex": "18=2\\times3^2,\\quad24=2^3\\times3"
+          },
+          {
+            "text": "두 수의 최소공배수를 구합니다.",
+            "latex": "2^3\\times3^2=72"
+          }
+        ],
+        "answer_latex": "72"
+      }
+    ],
+    "m1.s1.u01.c017": [
+      {
+        "id": "hwp-1-2-example-8",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "소인수분해를 이용하여 최소공배수를 구해 보세요. 답은 소인수분해 형태로 나타내세요.",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "2^3\\times3^4,\\quad2\\times3^5"
+          },
+          {
+            "label": "(2)",
+            "latex": "2\\times3^2\\times5^4,\\quad3^2\\times5^7"
+          },
+          {
+            "label": "(3)",
+            "latex": "2^2\\times3^3\\times5^2,\\quad2^2\\times3\\times5^3"
+          },
+          {
+            "label": "(4)",
+            "latex": "2^3\\times7^2,\\quad2\\times3^3\\times7^4,\\quad2^2\\times3\\times7^2"
+          }
+        ],
+        "solution": [
+          {
+            "text": "공통 소인수는 가장 큰 지수를 택하고, 공통이 아닌 소인수도 모두 곱합니다.",
+            "latex": "\\begin{aligned}(1)&\\ 2^3\\times3^5\\\\(2)&\\ 2\\times3^2\\times5^7\\\\(3)&\\ 2^2\\times3^3\\times5^3\\\\(4)&\\ 2^3\\times3^3\\times7^4\\end{aligned}"
+          }
+        ],
+        "answer_latex": "\\begin{aligned}(1)&\\ 2^3\\times3^5\\\\(2)&\\ 2\\times3^2\\times5^7\\\\(3)&\\ 2^2\\times3^3\\times5^3\\\\(4)&\\ 2^3\\times3^3\\times7^4\\end{aligned}"
+      }
+    ],
+    "m1.s1.u01.c018": [
+      {
+        "id": "hwp-1-2-example-10",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "36과 54의 최소공배수를 구해 보세요.",
+        "latex": "36,\\ 54",
+        "solution": [
+          {
+            "text": "공약수로 나누어 몫이 서로소가 되도록 합니다.",
+            "latex": "(36,54)\\xrightarrow{\\div6}(6,9)\\xrightarrow{\\div3}(2,3)"
+          },
+          {
+            "text": "나눈 공약수와 마지막 몫을 모두 곱합니다.",
+            "latex": "6\\times3\\times2\\times3=108"
+          }
+        ],
+        "answer_latex": "108"
+      },
+      {
+        "id": "hwp-1-2-example-11",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11",
+        "question": "14, 21, 70의 최소공배수를 구해 보세요.",
+        "latex": "14,\\ 21,\\ 70",
+        "solution": [
+          {
+            "text": "두 수만이라도 공약수가 있으면 계속 나눕니다. 나누어지지 않는 수는 그대로 내립니다.",
+            "latex": "(14,21,70)\\xrightarrow{\\div7}(2,3,10)\\xrightarrow{\\div2}(1,3,5)"
+          },
+          {
+            "text": "어느 두 몫도 서로소이므로 멈추고, 공약수와 마지막 몫을 모두 곱합니다.",
+            "latex": "7\\times2\\times1\\times3\\times5=210"
+          }
+        ],
+        "answer_latex": "210"
+      }
+    ],
+    "m1.s1.u01.c019": [
+      {
+        "id": "hwp-1-2-example-13",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13",
+        "question": "두 자연수 N, 60의 최대공약수가 12이고 최소공배수가 240일 때, N을 구해 보세요.",
+        "solution": [
+          {
+            "text": "두 자연수의 곱은 최대공약수와 최소공배수의 곱과 같습니다.",
+            "latex": "N\\times60=12\\times240"
+          },
+          {
+            "text": "양변을 60으로 나눕니다.",
+            "latex": "N=\\frac{12\\times240}{60}=48"
+          }
+        ],
+        "answer_latex": "N=48"
+      }
+    ],
+    "m1.s1.u01.c020": [
+      {
+        "id": "hwp-1-2-example-14",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 14",
+        "question": "사탕 60개, 초콜릿 48개, 젤리 126개를 남김없이 최대한 많은 유리병에 나누어 담으려고 합니다. 어느 유리병이든 사탕, 초콜릿, 젤리의 개수가 각각 같도록 할 때 유리병의 개수를 구해 보세요. 유리병의 부피는 충분히 큽니다.",
+        "solution": [
+          {
+            "text": "유리병의 개수는 세 수의 공약수이고 최대한 많아야 하므로 최대공약수를 구합니다.",
+            "latex": "60=6\\times10,\\quad48=6\\times8,\\quad126=6\\times21"
+          },
+          {
+            "text": "10, 8, 21 모두의 공약수는 1뿐이므로 최대공약수는 6입니다.",
+            "latex": "6"
+          }
+        ],
+        "answer_text": "6개"
+      }
+    ],
+    "m1.s1.u01.c021": [
+      {
+        "id": "hwp-1-2-example-15",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 15",
+        "question": "온라인 게임에서 한 달은 항상 30일이고 1년은 360일입니다. 일주일은 달·불·물·풀·쇠·흙·해의 날이 반복됩니다. A 이벤트는 매월 15일, B 이벤트는 매주 물의 날에 열립니다. 2월 15일에 두 이벤트가 동시에 열렸다면, 다음으로 동시에 열리는 날은 며칠 후일까요?",
+        "solution": [
+          {
+            "text": "A 이벤트는 30일마다, B 이벤트는 7일마다 반복되므로 두 주기의 최소공배수를 구합니다.",
+            "latex": "30=2\\times3\\times5,\\quad7=7"
+          },
+          {
+            "text": "30과 7은 서로소이므로 두 수를 곱합니다.",
+            "latex": "30\\times7=210"
+          }
+        ],
+        "answer_text": "210일 후"
+      }
+    ],
+    "m1.s1.u01.c002": [
+      {
+        "id": "hwp-1-1-example-1-합성수",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 · 합성수",
+        "question": "다음 자연수를 소수와 합성수로 구분하여라.",
+        "solution": [
+          {
+            "text": "1과 자기 자신만을 약수로 가지는 수를 고릅니다.",
+            "latex": "2,\\ 37,\\ 23,\\ 19"
+          },
+          {
+            "text": "1과 자기 자신 외에도 약수가 있는 수를 고릅니다.",
+            "latex": "6=2\\times3,\\quad12=3\\times4,\\quad14=2\\times7"
+          }
+        ],
+        "merged_from": [
+          "hwp-1-1-example-1-소수",
+          "hwp-1-1-example-1-합성수"
+        ],
+        "source_exercise_key": "1-1|||1|",
+        "answer_text": "소수: 2, 37, 23, 19 / 합성수: 6, 12, 14",
+        "latex": "2,\\ 6,\\ 37,\\ 12,\\ 14,\\ 23,\\ 19"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "1-1",
+      "filename": "[1-1개념서]1-1.소인수분해.hwp",
+      "title": "1-1. 소인수분해"
+    },
+    {
+      "id": "1-2",
+      "filename": "[1-1개념서]1-1.소인수분해.hwp",
+      "title": "1-2. 최대공약수와 최소공배수"
+    }
+  ]
+}

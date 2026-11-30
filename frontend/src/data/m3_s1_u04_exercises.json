@@ -1,0 +1,454 @@
+{
+  "unit": "m3.s1.u04",
+  "sources": [
+    {
+      "id": "4-1",
+      "filename": "[3-1개념서]3.이차함수.hwp",
+      "title": "이차함수의 그래프와 평행이동"
+    },
+    {
+      "id": "4-2",
+      "filename": "[3-1개념서]3.이차함수.hwp",
+      "title": "이차함수의 그래프와 식 구하기"
+    }
+  ],
+  "by_concept_id": {
+    "m3.s1.u04.c001": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-1",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (4-1)",
+        "question": "보기에서 x에 대한 이차함수인 것을 모두 골라라.",
+        "solution": [
+          {
+            "text": "식을 정리한 뒤 x의 이차항의 계수가 0이 아닌 다항식인지 확인한다. ㄴ, ㄹ, ㅁ은 이차함수이다.",
+            "latex": "y=-x^2+3x+2,\\quad y=\\frac23x^2-1,\\quad y=(x+1)^2-2=x^2+2x-1"
+          },
+          {
+            "text": "ㄱ은 삼차항이 있고, ㄷ은 분모에 x가 있어 이차함수가 아니다. ㅂ은 전개하면 이차항이 없어져 일차함수가 된다.",
+            "latex": "(3x-2)^2-9x^2=-12x+4"
+          }
+        ],
+        "answer_text": "ㄴ, ㄹ, ㅁ",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "y=x^3+x^2+3"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "y=-x^2+3x+2"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "y=x^2-\\frac1x+3"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "y=\\frac23x^2-1"
+          },
+          {
+            "label": "ㅁ",
+            "latex": "y=(x+1)^2-2"
+          },
+          {
+            "label": "ㅂ",
+            "latex": "y=(3x-2)^2-9x^2"
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c003": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-4",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (4-1)",
+        "question": "그림의 포물선 y=x²에서 선분 AB는 x축에 평행하고 B의 x좌표는 2이다. A의 x좌표를 구하여라.",
+        "solution": [
+          {
+            "text": "포물선 y=x²은 y축에 대하여 대칭이다. 같은 높이에 있는 A와 B의 x좌표는 부호가 반대이고 절댓값은 같다.",
+            "latex": "x_A=-x_B=-2"
+          }
+        ],
+        "answer_text": "−2",
+        "images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN000D.png",
+            "alt": "y=x² 위의 점 A, B를 잇는 수평선분. B의 x좌표는 2이다."
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN000E.png",
+            "alt": "선분 AB와 y축의 교점 M을 표시한 대칭성 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c004": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-2",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (4-1)",
+        "question": "다음 중 이차함수 y=x²의 그래프가 지나는 점의 좌표가 아닌 것은?",
+        "solution": [
+          {
+            "text": "각 점의 x좌표를 대입해 y좌표와 비교한다. x=−1이면 y=1이므로 (−1, −1)은 그래프 위의 점이 아니다.",
+            "latex": "(-1)^2=1\\ne-1"
+          },
+          {
+            "text": "나머지 네 점은 모두 식을 만족한다.",
+            "latex": "0=0^2,\\quad1=1^2,\\quad4=(-2)^2,\\quad9=3^2"
+          }
+        ],
+        "answer_text": "③ (−1, −1)",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "(0,0)"
+          },
+          {
+            "label": "②",
+            "latex": "(1,1)"
+          },
+          {
+            "label": "③",
+            "latex": "(-1,-1)"
+          },
+          {
+            "label": "④",
+            "latex": "(-2,4)"
+          },
+          {
+            "label": "⑤",
+            "latex": "(3,9)"
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c005": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-6",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (4-1)",
+        "question": "점선은 y=x²과 y=−x²의 그래프이다. 실선 y=ax²과 y=bx²을 포함한 네 그래프가 원점에서만 만날 때, 옳지 않은 설명을 골라라.",
+        "solution": [
+          {
+            "text": "y=ax²은 아래로 볼록하고 y=x²보다 폭이 넓다. y=bx²은 위로 볼록하고 y=−x²보다 폭이 좁다.",
+            "latex": "0<a<1,\\qquad b<-1"
+          },
+          {
+            "text": "따라서 a>0, b<0, |a|<|b|, b<−1은 옳고, a>1이라는 설명은 옳지 않다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "a>0"
+          },
+          {
+            "label": "②",
+            "latex": "b<0"
+          },
+          {
+            "label": "③",
+            "latex": "|a|<|b|"
+          },
+          {
+            "label": "④",
+            "latex": "a>1"
+          },
+          {
+            "label": "⑤",
+            "latex": "b<-1"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN000C.png",
+            "alt": "원점을 지나는 네 포물선. 양의 a에 해당하는 실선은 y=x²보다 넓고 음의 b에 해당하는 실선은 y=−x²보다 좁다."
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c006": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-8",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8 (4-1)",
+        "question": "이차함수 y=2x²+3의 그래프를 x축에 대하여 대칭이동한 그래프의 식을 구하여라.",
+        "solution": [
+          {
+            "text": "x축 대칭이동은 각 점 (x, y)를 (x, −y)로 옮기는 것이다. 원래 식의 y 대신 −y를 대입한다.",
+            "latex": "-y=2x^2+3"
+          },
+          {
+            "text": "양변에 −1을 곱한다. 꼭짓점은 (0, −3), 이차항의 계수는 −2가 된다.",
+            "latex": "y=-2x^2-3"
+          }
+        ],
+        "answer_text": "y=−2x²−3",
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN000B.png",
+            "alt": "y=2x²+3과 y=−2x²−3이 x축에 대하여 대칭인 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c007": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-9",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (4-1)",
+        "question": "이차함수 y=2x²의 그래프를 x축의 음의 방향으로 3만큼 평행이동할 때, (1) 그래프의 식 (2) 꼭짓점의 좌표 (3) 축의 방정식을 구하여라.",
+        "solution": [
+          {
+            "text": "왼쪽으로 3만큼 옮기므로 x 대신 x+3을 대입한다.",
+            "latex": "y=2\\{x-(-3)\\}^2=2(x+3)^2"
+          },
+          {
+            "text": "꼭짓점 형태에서 p=−3, q=0이므로 꼭짓점과 축을 읽을 수 있다.",
+            "latex": "\\text{꼭짓점 }(-3,0),\\qquad \\text{축 }x=-3"
+          }
+        ],
+        "answer_text": "(1) y=2(x+3)²  (2) (−3, 0)  (3) x=−3",
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN000A.png",
+            "alt": "y=2x²을 왼쪽으로 3만큼 옮긴 y=2(x+3)²의 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c008": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-14",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 14 (4-1)",
+        "question": "그림의 이차함수가 y=a(x−p)²+q일 때 a, p, q의 부호를 부등호로 각각 나타내어라.",
+        "solution": [
+          {
+            "text": "그래프가 위로 볼록하므로 a<0이다. 꼭짓점 (p, q)가 제2사분면에 있으므로 p<0, q>0이다.",
+            "latex": "a<0,\\quad p<0,\\quad q>0"
+          }
+        ],
+        "answer_text": "a<0, p<0, q>0",
+        "images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN0009.png",
+            "alt": "위로 볼록하며 꼭짓점이 제2사분면에 있는 포물선"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s1-u04-4-1-15",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 15 (4-1)",
+        "question": "이차함수 y=3(x+1)²−2의 y절편을 확인하여 그래프가 지나는 사분면을 모두 말하여라.",
+        "solution": [
+          {
+            "text": "아래로 볼록하고 꼭짓점은 (−1, −2)이다. x=0을 대입하면 y절편은 1이다.",
+            "latex": "y(0)=3(0+1)^2-2=1"
+          },
+          {
+            "text": "꼭짓점 근처에서 제3사분면을 지나고, x의 절댓값이 충분히 크면 제1·2사분면을 지난다. x>0이면 y>1이므로 제4사분면은 지나지 않는다.",
+            "latex": "x>0\\ \\Rightarrow\\ 3(x+1)^2-2>1"
+          }
+        ],
+        "answer_text": "y절편은 1, 지나는 사분면은 제1·2·3사분면"
+      }
+    ],
+    "m3.s1.u04.c009": [
+      {
+        "id": "hwp-m3-s1-u04-4-1-11",
+        "source_id": "4-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11 (4-1)",
+        "question": "이차함수 y=(1/2)x²의 그래프를 x축 방향으로 1만큼, y축 방향으로 3만큼 평행이동한 그래프의 식을 y=ax²+bx+c 형태로 나타내어라.",
+        "solution": [
+          {
+            "text": "x 대신 x−1을 대입하고 함수값에 3을 더한다.",
+            "latex": "y=\\frac12(x-1)^2+3"
+          },
+          {
+            "text": "괄호를 풀고 동류항을 정리한다.",
+            "latex": "y=\\frac12(x^2-2x+1)+3=\\frac12x^2-x+\\frac72"
+          }
+        ],
+        "answer_text": "y=(1/2)x²−x+7/2"
+      }
+    ],
+    "m3.s1.u04.c010": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-1",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (4-2)",
+        "question": "일반형으로 나타낸 이차함수 y=2x²+4x+3을 표준형 y=a(x−p)²+q로 나타내어라.",
+        "solution": [
+          {
+            "text": "이차항과 일차항을 2로 묶은 뒤 완전제곱식을 만든다.",
+            "latex": "y=2(x^2+2x)+3=2\\{(x+1)^2-1\\}+3"
+          },
+          {
+            "text": "상수항을 정리한다.",
+            "latex": "y=2(x+1)^2+1"
+          }
+        ],
+        "answer_text": "y=2(x+1)²+1"
+      },
+      {
+        "id": "hwp-m3-s1-u04-4-2-3",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (4-2)",
+        "question": "다음 이차함수의 축의 방정식을 구하여라.",
+        "solution": [
+          {
+            "text": "일반형 y=ax²+bx+c의 축은 x=−b/(2a)이다.",
+            "latex": "x=-\\frac{b}{2a}=-\\frac{\\frac13}{2\\cdot\\frac14}=-\\frac23"
+          }
+        ],
+        "latex": "y=\\frac14x^2+\\frac13x+\\frac15",
+        "answer_text": "x=−2/3"
+      }
+    ],
+    "m3.s1.u04.c011": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-5",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (4-2)",
+        "question": "이차함수 y=x²−3x+2의 x절편의 값을 모두 구하여라.",
+        "solution": [
+          {
+            "text": "x축 위에서는 y=0이므로 다음 이차방정식을 푼다.",
+            "latex": "x^2-3x+2=0\\quad\\Rightarrow\\quad(x-1)(x-2)=0"
+          },
+          {
+            "text": "해가 1, 2이므로 두 교점은 (1, 0), (2, 0)이다. 따라서 x절편은 1과 2이다.",
+            "latex": "x=1\\quad\\text{또는}\\quad x=2"
+          }
+        ],
+        "answer_text": "1, 2"
+      }
+    ],
+    "m3.s1.u04.c012": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-6",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (4-2)",
+        "question": "그림이 이차함수 y=ax²+bx+c의 그래프일 때 a, b, c의 부호를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "위로 볼록하므로 a<0이다. 대칭축이 y축 오른쪽에 있으므로 −b/(2a)>0이다. 분모 2a가 음수이므로 b>0이다.",
+            "latex": "a<0,\\quad-\\frac{b}{2a}>0\\quad\\Rightarrow\\quad b>0"
+          },
+          {
+            "text": "y축과의 교점이 x축 위쪽에 있으므로 y절편 c는 양수이다.",
+            "latex": "c>0"
+          }
+        ],
+        "answer_text": "a<0, b>0, c>0",
+        "images": [
+          {
+            "src": "/concepts/m3-s1-u04/1_BIN0008.png",
+            "alt": "위로 볼록하고 대칭축이 y축 오른쪽에 있으며 y절편이 양수인 포물선"
+          }
+        ]
+      }
+    ],
+    "m3.s1.u04.c014": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-9",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (4-2)",
+        "question": "꼭짓점의 좌표가 (1, −2)이고 점 (3, −6)을 지나는 이차함수의 식을 구하여라.",
+        "solution": [
+          {
+            "text": "꼭짓점으로부터 식을 y=a(x−1)²−2로 놓고 점 (3, −6)을 대입한다.",
+            "latex": "-6=a(3-1)^2-2\\quad\\Rightarrow\\quad4a=-4\\quad\\Rightarrow\\quad a=-1"
+          },
+          {
+            "text": "a=−1을 대입하고 필요하면 일반형으로 전개한다.",
+            "latex": "y=-(x-1)^2-2=-x^2+2x-3"
+          }
+        ],
+        "answer_text": "y=−(x−1)²−2 = −x²+2x−3"
+      }
+    ],
+    "m3.s1.u04.c015": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-10",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10 (4-2)",
+        "question": "축의 방정식이 x=−1이고 두 점 (−2, −1), (1, 5)를 지나는 이차함수의 식을 구하여라.",
+        "solution": [
+          {
+            "text": "대칭축이 x=−1이므로 식을 y=a(x+1)²+q로 놓고 두 점을 대입한다.",
+            "latex": "\\begin{cases}-1=a+q\\\\5=4a+q\\end{cases}"
+          },
+          {
+            "text": "두 식을 빼면 3a=6이므로 a=2, q=−3이다.",
+            "latex": "y=2(x+1)^2-3=2x^2+4x-1"
+          }
+        ],
+        "answer_text": "y=2(x+1)²−3 = 2x²+4x−1"
+      }
+    ],
+    "m3.s1.u04.c016": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-11",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11 (4-2)",
+        "question": "y절편이 2이고 두 점 (−1, 6), (1, 0)을 지나는 이차함수의 식을 구하여라.",
+        "solution": [
+          {
+            "text": "y절편이 2이므로 식을 y=ax²+bx+2로 놓고 두 점을 대입한다.",
+            "latex": "\\begin{cases}6=a-b+2\\\\0=a+b+2\\end{cases}\\quad\\Rightarrow\\quad\\begin{cases}a-b=4\\\\a+b=-2\\end{cases}"
+          },
+          {
+            "text": "연립방정식을 풀면 a=1, b=−3이다.",
+            "latex": "y=x^2-3x+2"
+          }
+        ],
+        "answer_text": "y=x²−3x+2"
+      }
+    ],
+    "m3.s1.u04.c017": [
+      {
+        "id": "hwp-m3-s1-u04-4-2-12",
+        "source_id": "4-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12 (4-2)",
+        "question": "세 점 (1, 0), (2, 0), (3, 6)을 지나는 이차함수의 식을 구하여라.",
+        "solution": [
+          {
+            "text": "x축과의 교점이 (1, 0), (2, 0)이므로 y=a(x−1)(x−2)로 놓는다. 나머지 점 (3, 6)을 대입한다.",
+            "latex": "6=a(3-1)(3-2)=2a\\quad\\Rightarrow\\quad a=3"
+          },
+          {
+            "text": "a=3을 대입하여 전개한다.",
+            "latex": "y=3(x-1)(x-2)=3x^2-9x+6"
+          }
+        ],
+        "answer_text": "y=3(x−1)(x−2) = 3x²−9x+6"
+      }
+    ]
+  }
+}
