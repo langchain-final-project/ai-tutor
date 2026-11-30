@@ -159,3 +159,37 @@
   .solution-workspace .solution-list-item { align-items: flex-start; padding: 14px; }
   .solution-workspace .solution-actions .solution-button { flex: 1 1 auto; }
 }
+
+/* Scope fluid sizing to the home and solution pages. */
+.solution-page-workspace {
+  max-width: none;
+  min-width: 0;
+  container: solution-page / inline-size;
+}
+
+.solution-page-workspace .solution-grid { grid-template-columns: minmax(0, 1fr); }
+
+@container solution-page (min-width: 760px) {
+  .solution-page-workspace .solution-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+.solution-page-workspace .solution-resume-card { container: resume-card / inline-size; }
+.solution-page-workspace .solution-resume-card .solution-list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: 10px;
+}
+
+.solution-page-workspace .solution-resume-card .solution-equation {
+  font-family: inherit;
+  font-size: clamp(16px, 3.5cqi, 20px);
+  line-height: 1.75;
+  word-break: normal;
+}
+
+.solution-page-workspace .solution-resume-card h2 { font-size: clamp(20px, 4.5cqi, 24px); }
+.solution-page-workspace .solution-resume-card .solution-help { font-size: clamp(13px, 2.8cqi, 15px); }
+.solution-page-workspace .solution-resume-card .solution-meta { font-size: clamp(12px, 2.6cqi, 14px); }
