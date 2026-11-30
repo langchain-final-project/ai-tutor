@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
+from .linear_function import LINEAR_FUNCTION_TYPE, linear_function_choice_stem, read_linear_function
 from .linear_transform import PARAMETER_TYPE, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
@@ -296,10 +297,14 @@ def _analyze_target(text):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
-    if transform := read_linear_transform(original):
+    function = read_linear_function(original)
+    transform = function if isinstance(function, LinearTransform) else read_linear_transform(original)
+    if transform:
         return {'status': TRANSFORM_STATUS, 'normalized_text': None, 'choices': [],
                 'transform_type_code': transform.type_code, '_problem': transform,
-                'message': ('주어진 해를 원래 식에 넣은 등식을 먼저 적고 미지수를 구해 보세요.'
+                'message': ('주어진 함숫값과 함수식을 등호로 연결한 뒤, 입력값을 구해 보세요.'
+                            if transform.type_code == LINEAR_FUNCTION_TYPE else
+                            '주어진 해를 원래 식에 넣은 등식을 먼저 적고 미지수를 구해 보세요.'
                             if transform.type_code == PARAMETER_TYPE else
                             '비례식의 내항과 외항의 곱을 등식으로 적고 미지수를 구해 보세요.')}
     if recovery := read_expression_recovery(original):
@@ -320,7 +325,8 @@ def _analyze_target(text):
                              'target_text': problem.target_text if problem else '부등호를 써넣어라. ' + part}
                             for number, part, problem in choices],
                 'message': '여러 소문항이 있어요. 이번에 비교할 번호를 골라 주세요.'}
-    if substitution := read_substitution(original):
+    substitution = function if isinstance(function, Substitution) else read_substitution(original)
+    if substitution:
         return {'status': 'substitution', 'normalized_text': substitution.target_text,
                 'substitution_type_code': substitution.type_code, 'choices': [], '_problem': substitution,
                 'message': '주어진 값을 식에 넣는 과정과 계산 결과를 확인할 수 있어요.'}
@@ -349,6 +355,21 @@ def _analyze_target(text):
     if len(markers) >= 2:
         numbers = [int(match.group(1)) for match in markers]
         prefix = original[:markers[0].start()]
+        if numbers == list(range(1, len(markers) + 1)) and (stem := linear_function_choice_stem(prefix)):
+            choices = []
+            for index, marker in enumerate(markers):
+                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
+                part = original[marker.end():end].strip()
+                task = part if re.search(r'[가-힣]', part) else part + '의 값을 구하여라.'
+                target = stem + task
+                if not read_linear_function(target):
+                    break
+                number = marker[1]
+                choices.append({'id': 'subquestion-' + number, 'label': '(' + number + ')',
+                                'display_text': part, 'target_text': target})
+            if len(choices) == len(markers):
+                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
+                        'message': '여러 함숫값 문제가 있어요. 이번에 풀 번호를 골라 주세요.'}
         equation_header = _HEADER.fullmatch(prefix) is not None
         inequality_header = INEQUALITY_HEADER.fullmatch(prefix) is not None
         expression_header = _EXPRESSION_HEADER.fullmatch(prefix) is not None

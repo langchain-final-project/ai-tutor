@@ -57,6 +57,18 @@ class LinearTransform:
     given: tuple[str, Fraction] | None = None
     divisors: tuple[str, ...] = ()
 
+    @classmethod
+    def from_equation(cls, source_text, type_code, variable, original_relation, equation, *, given=None, divisors=()):
+        sides = _equation_sides(equation, variable)
+        answer = _equation_result(*sides)['root']
+        if answer is None:
+            return None
+        if any(coefficient * answer + constant == 0 for coefficient, constant in
+               (expression_value(divisor, variable) for divisor in divisors)):
+            return None
+        values = tuple((side.coefficient, side.constant) for side in sides)
+        return cls(source_text, type_code, variable, original_relation, equation, values, answer, given, divisors)
+
 
 def read_linear_transform(source_text):
     if '해' not in source_text and not any(symbol in source_text for symbol in ':：∶'):
@@ -90,18 +102,10 @@ def read_linear_transform(source_text):
         else:
             return None
 
-        sides = _equation_sides(equation, variable)
-        answer = _equation_result(*sides)['root']
-        if answer is None:
+        problem = LinearTransform.from_equation(source_text, code, variable, raw, equation, given=given, divisors=divisors)
+        if problem and given and not _equation(_substitute(raw, variable, problem.answer, given[0]), given[0])['coefficient']:
             return None
-        if given and not _equation(_substitute(raw, variable, answer, given[0]), given[0])['coefficient']:
-            return None
-        for divisor in divisors:
-            coefficient, constant = expression_value(divisor, variable)
-            if coefficient * answer + constant == 0:
-                return None
-        values = tuple((side.coefficient, side.constant) for side in sides)
-        return LinearTransform(source_text, code, variable, raw, equation, values, answer, given, divisors)
+        return problem
     except _ExpressionIssue:
         return None
 
@@ -113,7 +117,7 @@ def check_transform_step(problem, text, setup_checked):
             return True, False, 'transform_given', False
         if problem.given:
             name, value = problem.given
-            if match := re.fullmatch(rf'{name}\s*=\s*([0-9.\s()+*/-]+)', text):
+            if match := re.fullmatch(rf'{re.escape(name)}\s*=\s*([0-9.\s()+*/-]+)', text):
                 matches = expression_value(match[1], '') == (0, value)
                 return matches, False, 'transform_given' if matches else 'transform_setup', False
     if '=' not in text and not re.search('[A-Za-z:]', text):

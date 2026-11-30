@@ -11,6 +11,7 @@ from langgraph.graph import END, START, StateGraph
 
 from . import guided_feedback, step_verifier
 from .expression_recovery import RECOVERY_STATUS
+from .linear_function import LINEAR_FUNCTION_TYPE
 from .linear_transform import TRANSFORM_STATUS
 from .linear_inequality import INEQUALITY_STATUS, read_inequality_step
 from .number_problem import CORRECTION_TYPE, verify_number_problem
@@ -24,7 +25,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v24"
+POLICY_VERSION = "didgo-tutor-policy-v25"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -530,6 +531,11 @@ def _transform_help(observed, *, additional=False):
         if additional:
             return '남은 미지수의 항을 한쪽에 모아 보세요. 한쪽에서 더하거나 뺀 항을 반대쪽에도 같은 방식으로 계산해요.'
         return '첫 등식은 확인했어요. 표시된 줄에서 양변에 같은 연산을 했는지 살펴보세요.'
+    if problem.type_code == LINEAR_FUNCTION_TYPE:
+        label, value = problem.given
+        if additional:
+            return f'{label}의 자리에 {value}를 놓아 보세요. 어떤 문자에 대한 등식을 풀어야 할까요?'
+        return f'문제에서 {label}의 값이 {value}예요. 그 값과 함수식을 등호로 이어 볼까요?'
     if problem.given:
         name, value = problem.given
         if additional:
@@ -664,7 +670,8 @@ def _policy(turn):
             needs_model, response_source = False, 'verified_answer'
         elif transform:
             problem = observed['transform']
-            operation = '주어진 해를 대입하면' if problem.given else '내항과 외항의 곱을 등식으로 쓰면'
+            operation = ('주어진 함숫값을 넣으면' if problem.type_code == LINEAR_FUNCTION_TYPE else
+                         '주어진 해를 대입하면' if problem.given else '내항과 외항의 곱을 등식으로 쓰면')
             message = f"{operation} {problem.equation}이에요. 이 등식을 풀면 {problem.variable}={problem.answer}예요."
             if problem.divisors:
                 message += " 이 값을 넣었을 때 두 비에서 나누는 수도 모두 0이 아니에요."

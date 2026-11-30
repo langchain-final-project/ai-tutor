@@ -15,13 +15,14 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
+from .linear_function import LINEAR_FUNCTION_TYPE, LINEAR_FUNCTION_UNIT, read_linear_function
 from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
 from .linear_transform import PARAMETER_TYPE, PROPORTION_TYPE, TRANSFORM_TYPES, read_linear_transform
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
-from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
+from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
 from .rational_order import ORDER_TYPES, PAIR_TYPE, RANGE_TYPE, SORT_TYPE, read_order_problem
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
-from .substitution_problem import SUBSTITUTION_TYPES, read_substitution
+from .substitution_problem import SUBSTITUTION_TYPES, Substitution, read_substitution
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
@@ -87,6 +88,8 @@ TYPES = {
     CORRECTED_EXPRESSION: LearningType(_LINEAR_UNIT, '바르게 계산한 식 구하기', '실제로 한 연산을 되돌려 빠진 식을 구해요. 그 식으로 원래 요구한 계산을 한 뒤 문자항과 상수항을 각각 정리해요.'),
     PARAMETER_TYPE: LearningType(_LINEAR_UNIT, '해가 주어지고 미지수 구하기', '주어진 해를 그 문자가 들어 있는 모든 자리에 넣어요. 남은 미지수에 대한 등식을 풀어요.'),
     PROPORTION_TYPE: LearningType(_LINEAR_UNIT, '비례식으로 주어진 일차방정식의 풀이', '양쪽 비에서 나누는 수가 0이 될 수 없어요. 내항끼리 곱한 식과 외항끼리 곱한 식을 등호로 이어 보세요.'),
+    LINEAR_FUNCTION_TYPE: LearningType(LINEAR_FUNCTION_UNIT, '일차함수의 함숫값 구하기',
+                                      '입력값이 주어지면 함수식에 대입해요. 함숫값이 주어지면 그 값과 함수식을 등호로 잇고 입력값을 구해요.'),
     **{code: LearningType(INEQUALITY_UNIT, name, '문자를 한쪽에 모은 뒤 계수로 나눠요. 음수로 나눌 때 부등호 방향을 바꾸고, 경계값이 해에 포함되는지 확인해요.')
        for code, name in INEQUALITY_TYPES.items()},
 }
@@ -112,12 +115,15 @@ def _item(row, target, subquestion=None, source_choice=None):
     inequality = row['source_topic_code'] in INEQUALITY_TYPES
     if inequality:
         kind = 'linear-inequality'
+    function = row['source_topic_code'] == LINEAR_FUNCTION_TYPE
+    if function:
+        kind = f'linear-function-{subquestion}' if subquestion is not None else 'linear-function'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
         'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
         'type_name': row['source_topic_name'], 'target_text': target,
-        'question_text': target if word_problem or substitution or order or inequality else instruction + '\n' + target,
+        'question_text': target if word_problem or substitution or order or inequality or function else instruction + '\n' + target,
         'unit': TYPES[row['source_topic_code']].unit,
     }
 
@@ -170,7 +176,7 @@ def _curated_arithmetic(row, entry):
 def _curated_target(row, entry):
     code = entry['type_code']
     comparison_types = ORDER_TYPES | set(SUBSTITUTION_TYPES)
-    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES | INEQUALITY_TYPES.keys()
+    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES | INEQUALITY_TYPES.keys() | {LINEAR_FUNCTION_TYPE}
     if code in short_answer_types and (row['question_type'] != '단답형' or row['subquestion_number'] is not None):
         return None
     # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
@@ -179,6 +185,27 @@ def _curated_target(row, entry):
     if needs_answer_hash and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry['source_answer_sha256']:
         return None
 
+    if code == LINEAR_FUNCTION_TYPE:
+        subquestion = entry.get('subquestion')
+        target, answer = row['question_text'], row['answer']
+        if subquestion is not None:
+            target = _selected_target(target, subquestion)
+            markers = list(_MARKER.finditer(answer))
+            if not target or [int(marker[1]) for marker in markers] != list(range(1, len(markers) + 1)):
+                return None
+            if not 1 <= subquestion <= len(markers):
+                return None
+            end = markers[subquestion].start() if subquestion < len(markers) else len(answer)
+            answer = answer[markers[subquestion - 1].end():end]
+        prepared = prepare_target(target)
+        if prepared.learning_type_code == code:
+            try:
+                value = normalize_math_text(answer).strip(' \\')
+                if expression_value(value, '') == (0, prepared.problem.answer):
+                    return target
+            except ValueError:
+                pass
+        return None
     if code in INEQUALITY_TYPES:
         prepared = prepare_target(row['question_text'])
         if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, row['answer']):
@@ -277,7 +304,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
                               - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
-                              - INEQUALITY_TYPES.keys())
+                              - INEQUALITY_TYPES.keys() - {LINEAR_FUNCTION_TYPE})
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
             rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
@@ -325,6 +352,11 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    if function := read_linear_function(text):
+        # 같은 함수에서 같은 입력·출력 쌍을 뒤집어 묻는 경우도 이미 본 대응으로 센다.
+        if isinstance(function, Substitution):
+            return 'linear_function', expression_value(function.expression, 'x'), function.values['x']
+        return 'linear_function', function.setup_sides[1], function.answer
     if inequality := read_linear_inequality(text):
         step = inequality.original
         return 'linear_inequality', step.solution, abs(step.coefficient)
@@ -388,6 +420,9 @@ def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen
                   and canonical(item['target_text']) != equation
                   and canonical(item['source_question_text']) != original
                   and item['source_id'] not in source_families]
+    if type_code == LINEAR_FUNCTION_TYPE:
+        direction = type(read_linear_function(source_target))
+        candidates = [item for item in candidates if type(read_linear_function(item['target_text'])) is direction]
     fresh = [item for item in candidates if item['id'] not in used_ids]
     if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
         for item in fresh:

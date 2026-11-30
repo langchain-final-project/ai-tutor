@@ -412,12 +412,13 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                 return _blocked(result, work, "unsupported_inequality", "해의 경계가 하나인 일차부등식을 확인해 주세요.", "unsupported")
             original = inequality.original.solution
         elif profile == TRANSFORM_PROFILE:
+            from .linear_function import read_linear_function
             from .linear_transform import LinearTransform, check_transform_step, read_linear_transform
 
             transform = (prepared_problem if isinstance(prepared_problem, LinearTransform)
                          and prepared_problem.source_text == problem['equation']
-                         else read_linear_transform(problem['equation']))
-            if transform is None:
+                         else read_linear_transform(problem['equation']) or read_linear_function(problem['equation']))
+            if not isinstance(transform, LinearTransform):
                 return _blocked(result, work, "unsupported_transform", "확인한 해 또는 비례식의 조건을 확인해 주세요.", "unsupported")
             original = transform.answer
         elif profile == RECOVERY_PROFILE:
@@ -429,11 +430,12 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                 return _blocked(result, work, "unsupported_recovery", "빈칸과 주어진 연산을 확인해 주세요.", "unsupported")
             original = recovery.answer
         elif profile == SUBSTITUTION_PROFILE:
+            from .linear_function import read_linear_function
             from .substitution_problem import Substitution, check_step, read_substitution
 
             substitution = (prepared_problem if isinstance(prepared_problem, Substitution) and prepared_problem.target_text == problem['equation']
-                            else read_substitution(problem['equation']))
-            if substitution is None:
+                            else read_substitution(problem['equation']) or read_linear_function(problem['equation']))
+            if not isinstance(substitution, Substitution):
                 return _blocked(result, work, "unsupported_substitution", "식과 문자에 주어진 값을 확인해 주세요.", "unsupported")
             original = substitution.answer
         elif profile == ORDER_PROFILE:

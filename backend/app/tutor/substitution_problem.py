@@ -27,9 +27,14 @@ class Substitution:
     expression: str
     substituted: str
     answer: Fraction
+    source_text: str | None = None
+    result_label: str | None = None
+    learning_type: str | None = None
 
     @property
     def type_code(self):
+        if self.learning_type is not None:
+            return self.learning_type
         index = 2 if any(value.denominator != 1 for value in self.values.values()) else int(len(self.values) > 1)
         return SUBSTITUTION_TYPES[index]
 
@@ -39,7 +44,7 @@ class Substitution:
 
     @property
     def target_text(self):
-        return '$' + self.condition + '$일 때, $' + self.expression + '$의 값을 구하여라.'
+        return self.source_text or '$' + self.condition + '$일 때, $' + self.expression + '$의 값을 구하여라.'
 
 
 def _values(text):
@@ -141,6 +146,10 @@ def check_step(problem, text):
         if values.keys() <= problem.values.keys():
             correct = all(problem.values[name] == value for name, value in values.items())
             return correct, False, 'equivalent_substitution' if correct else 'substitution_value_changed'
+    if problem.result_label:
+        label, equals, value = expression_notation(text).partition('=')
+        if equals and ''.join(label.split()) == problem.result_label:
+            text = value
     for index, part in enumerate(text.split('=')):
         if re.search(r'[A-Za-z]', part):
             if index == 0 and tuple(token.value for token in _tokens(expression_notation(part), problem.values)) == problem.tokens:

@@ -14,12 +14,13 @@ from app.db.connection import build_engine
 from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
+from app.tutor.linear_function import LINEAR_FUNCTION_TYPE, read_linear_function
 from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
 from app.tutor.linear_transform import read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
 from app.tutor.rational_order import check_order_step, read_order_problem
 from app.tutor.session_service import _linear_text, run_turn
-from app.tutor.substitution_problem import read_substitution
+from app.tutor.substitution_problem import Substitution, read_substitution
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
@@ -833,15 +834,63 @@ def test_inequality_feedback_transfers_to_new_type_and_review(learner):
     assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
 
 
+@pytest.mark.parametrize(('text', 'wrong_lines', 'right_lines', 'reason'), (
+    ('일차함수 y=-2x+3에서 x=-2일 때 y의 값을 구하여라.',
+     ('y=-2*(2)+3',), ('y=-2*(-2)+3', 'y=7'), 'substitution_value_changed'),
+    ('일차함수 f(x)=2x-3에서 f(k)=5일 때 k의 값을 구하여라.',
+     ('2k-3=-5',), ('2k-3=5', 'k=4'), 'transform_setup'),
+))
+def test_linear_function_learns_in_the_requested_direction(learner, text, wrong_lines, right_lines, reason):
+    _, app, client, _, clock = learner
+    source = new_tutor(client, text)
+    source_problem = read_linear_function(text)
+    if isinstance(source_problem, Substitution):
+        wrong_calc, _ = turn(client, source['id'], lines=('y=-2*(-2)+3', 'y=-1'))
+        check = wrong_calc['events'][-1]['response']['verification']
+        assert check['first_error_step_id'] == 'line-2' and check['steps'][1]['reason_code'] == 'numeric_value_changed'
+    wrong, _ = turn(client, source['id'], lines=wrong_lines)
+    response = wrong['events'][-1]['response']
+    assert response['verification']['steps'][0]['reason_code'] == reason and response['model'] is None
+    assert not wrong['state']['solved']
+    fixed, _ = turn(client, source['id'], lines=right_lines)
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    assert path['type']['code'] == LINEAR_FUNCTION_TYPE
+
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled' and not path['next_action']['available']
+            with TestClient(app) as restored:
+                login(restored, register=False)
+                assert read(restored, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, path)
+        session_id = path['active_session_id']
+        attempt = client.get(f"/tutor-sessions/{session_id}").json()
+        problem = read_linear_function(attempt['target_text'])
+        assert type(problem) is type(source_problem) and path['history'][-1]['is_new_question']
+        if isinstance(problem, Substitution):
+            label = problem.result_label
+            lines = (f'{label}={problem.substituted}', f'{label}={problem.answer}')
+        else:
+            lines = (problem.equation, f'{problem.variable}={problem.answer}')
+        solved, _ = turn(client, session_id, lines=lines)
+        assert solved['state']['solved'] and not solved['state']['assisted']
+        assert solved['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len({item['source_question_id'] for item in path['history']}) == 3
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) == 195
+    assert error is None and len(items) == 206
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
         '7103032', '7103033', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103063', '7103064',
-        *INEQUALITY_TYPES,
+        *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
