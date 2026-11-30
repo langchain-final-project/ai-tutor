@@ -20,6 +20,7 @@ EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
 SUBSTITUTION_PROFILE = "substitution-v1"
+ORDER_PROFILE = "rational-order-v1"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -31,6 +32,7 @@ MAX_STEPS = 100
 PROBLEM_FIELDS = {"schema_version", "id", "revision", "equation", "variable", "domain", "confirmed", "profile"}
 WORK_FIELDS = {"schema_version", "problem_id", "problem_revision", "steps"}
 STEP_FIELDS = {"id", "text", "state", "confirmed"}
+_FRACTION = re.compile(r'\\(?:dfrac|tfrac|frac)\s*(?:\{([^{}]+)\}|([0-9]))\s*(?:\{([^{}]+)\}|([0-9]))')
 
 
 class _ExpressionIssue(ValueError):
@@ -203,6 +205,33 @@ def _equation(text, variable):
     return {"coefficient": coefficient, "constant": constant, "root": root, "complete": complete}
 
 
+def normalize_math_text(text):
+    """대입과 수 비교에서 읽는 LaTeX 수식 표기를 평문으로 옮긴다."""
+    text = text.translate(str.maketrans('−‒﹣－×÷（）＝', '----*/()='))
+    text = re.sub(r'\\(?:left|right|displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', text)
+    text = re.sub(r'\\(?:cdot|times)\b', '*', text)
+    text = re.sub(r'\\div\b', '/', text)
+    text = re.sub(r'\\[()[\]]|\$', '', text)
+    for _ in range(12):
+        before = text
+
+        def fraction(match):
+            numerator = (match[1] or match[2]).strip()
+            denominator = (match[3] or match[4]).strip()
+            if re.fullmatch(r'[+-]?\d+', numerator) and re.fullmatch(r'\d+', denominator):
+                # 대분수와 분수 계수의 생략 곱셈을 구분할 수 있게 괄호를 남긴다.
+                prefix = text[:match.start()].rstrip()
+                if prefix and prefix[-1].isdigit():
+                    raise _ExpressionIssue('ambiguous_notation', '대분수인지 곱셈인지 확인해 주세요.')
+                return f'({numerator}/{denominator})'
+            return f'(({numerator})/({denominator}))'
+
+        text = _FRACTION.sub(fraction, text)
+        if text == before:
+            break
+    return text.strip()
+
+
 def expression_notation(text):
     """종류가 맞는 괄호를 확인한 뒤 같은 계산 기호로 읽는다."""
     text = text.translate(str.maketrans({"（": "(", "）": ")"}))
@@ -354,9 +383,9 @@ def verify(problem: dict, work: dict) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    substitution = None
+    substitution, order = None, None
     if problem["domain"] != "real" or profile not in {
-        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, "linear-equation-v1",
+        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
@@ -368,6 +397,13 @@ def verify(problem: dict, work: dict) -> dict:
             if substitution is None:
                 return _blocked(result, work, "unsupported_substitution", "식과 문자에 주어진 값을 확인해 주세요.", "unsupported")
             original = substitution.answer
+        elif profile == ORDER_PROFILE:
+            from .rational_order import check_order_step, read_order_problem
+
+            order = read_order_problem(problem["equation"])
+            if order is None:
+                return _blocked(result, work, "unsupported_order", "비교할 수와 문제 조건을 확인해 주세요.", "unsupported")
+            original = order.answer
         elif numeric:
             parts = _numeric_parts(problem["equation"], variable)
             if len(parts) != 1:
@@ -387,8 +423,10 @@ def verify(problem: dict, work: dict) -> dict:
     elif numeric:
         basis = "confirmed_integer_expression_value" if profile == INTEGER_PROFILE else "confirmed_rational_expression_value"
         result.update(verification_basis=basis, verifier_version=profile)
-    elif substitution is not None:
-        result.update(verification_basis="confirmed_values_substituted_into_expression", verifier_version=profile)
+    elif substitution is not None or order is not None:
+        basis = ("confirmed_values_substituted_into_expression" if substitution is not None
+                 else "confirmed_rational_order_or_interval")
+        result.update(verification_basis=basis, verifier_version=profile)
 
     prefix_open, previous, first_error_index, unresolved_index = True, None, None, None
     last_active, final_correct, active_count = None, False, 0
@@ -409,6 +447,8 @@ def verify(problem: dict, work: dict) -> dict:
             try:
                 if substitution is not None:
                     matches, complete, code = check_step(substitution, step["text"])
+                elif order is not None:
+                    matches, complete, code, reason = check_order_step(order, step["text"])
                 elif numeric:
                     parts = _numeric_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
@@ -429,6 +469,8 @@ def verify(problem: dict, work: dict) -> dict:
                         "numeric_value_changed": "이 줄에서 원래 식에 값을 넣어 계산한 결과와 값이 달라졌어요.",
                     }
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
+                elif order is not None:
+                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
                 elif numeric:
                     row.update(judgement="correct" if matches else "incorrect",
                                reason_code="equivalent_numeric_expression" if matches else "numeric_value_changed",

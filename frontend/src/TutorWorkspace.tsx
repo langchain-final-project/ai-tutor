@@ -347,7 +347,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
   const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation"].includes(targetPreview?.status ?? "");
-  const wholeTarget = targetPreview?.status === "substitution"
+  const wholeTarget = targetPreview && ["substitution", "rational_order"].includes(targetPreview.status)
     ? targetPreview.normalized_text : wholeProblem ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
   const hasWholeTargetSession = !!wholeTarget && savedForSource.some((item) => item.target_text === wholeTarget.trim());
@@ -484,6 +484,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
             {snapshot.target_selection?.status === "substitution" &&
               <p className="solution-help">문자마다 주어진 값을 넣은 전체 식을 적고 계산해 보세요. 음수와 분수는 괄호로 묶어 넣을 수 있어요.</p>}
+            {snapshot.target_selection?.status === "rational_order" &&
+              <p className="solution-help">{snapshot.target_selection.order_type_code === "7102013"
+                ? "빈칸에 넣을 부등호를 적거나, 두 수를 부등호로 연결해 주세요."
+                : snapshot.target_selection.order_type_code === "7102014"
+                  ? "수들을 문제에서 요구한 순서로 적고 쉼표로 구분해 주세요."
+                  : "문장의 양쪽 경계를 부등호로 연결해 한 줄에 범위를 적어 주세요."}</p>}
             {snapshot.target_selection?.status === "integer_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수로 답을 적어 주세요.</p>}
             {snapshot.target_selection?.status === "rational_arithmetic" &&

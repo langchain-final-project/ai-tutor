@@ -16,13 +16,14 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 from .guided_feedback import _sides
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
 from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression
+from .rational_order import ORDER_TYPES, PAIR_TYPE, RANGE_TYPE, SORT_TYPE, read_order_problem
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression
 from .substitution_problem import SUBSTITUTION_TYPES, read_substitution
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v10'
+POLICY_VERSION = 'didgo-learning-cycle-v11'
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
@@ -49,6 +50,9 @@ class LearningType:
 
 
 TYPES = {
+    PAIR_TYPE: LearningType(_NUMBER_UNIT, '두 유리수의 대소 관계', '서로 부호가 다르면 양수가 더 커요. 두 수가 모두 음수이면 절댓값이 큰 수가 더 작아요.'),
+    SORT_TYPE: LearningType(_NUMBER_UNIT, '세 개 이상의 유리수의 대소 관계', '음수, 0, 양수로 나눈 뒤 같은 부호의 수끼리 비교해요. 문제에서 요구한 방향으로 이웃한 수를 한 쌍씩 확인해요.'),
+    RANGE_TYPE: LearningType(_NUMBER_UNIT, '부등호를 사용한 대소 관계', '이상과 이하는 경계값을 포함해요. 초과와 미만은 경계값을 포함하지 않아요. 두 경계를 따로 적은 뒤 하나의 부등식으로 이어요.'),
     SUBSTITUTION_TYPES[0]: LearningType(_LINEAR_UNIT, '간단한 식의 값 구하기', '문자가 나오는 자리에 주어진 수를 넣어요. 음수를 괄호로 묶고 계산 순서를 확인해요.'),
     SUBSTITUTION_TYPES[1]: LearningType(_LINEAR_UNIT, '문자가 2개 이상인 식의 값 구하기', '각 문자에 어떤 값이 주어졌는지 먼저 짝지어요. 같은 문자가 나올 때마다 그 값을 넣고 계산해요.'),
     SUBSTITUTION_TYPES[2]: LearningType(_LINEAR_UNIT, '주어진 값이 분수일 때 식의 값 구하기', '분수 값을 괄호로 묶어 대입해요. 괄호와 곱셈·나눗셈을 먼저 계산하고, 필요한 곳에서 통분해요.'),
@@ -91,12 +95,15 @@ def _item(row, target, subquestion=None, source_choice=None):
     substitution = row['source_topic_code'] in SUBSTITUTION_TYPES
     if substitution:
         kind = f'substitution-{subquestion}' if subquestion is not None else 'substitution'
+    order = row['source_topic_code'] in ORDER_TYPES
+    if order:
+        kind = f'rational-order-{subquestion}' if subquestion is not None else 'rational-order'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
         'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
         'type_name': row['source_topic_name'], 'target_text': target,
-        'question_text': target if word_problem or substitution else instruction + '\n' + target,
+        'question_text': target if word_problem or substitution or order else instruction + '\n' + target,
         'unit': TYPES[row['source_topic_code']].unit,
     }
 
@@ -152,10 +159,11 @@ def _curated_arithmetic(row, entry):
 def _curated_target(row, entry):
     if entry['type_code'] in ARITHMETIC_CODES:
         return _curated_arithmetic(row, entry)
-    if entry['type_code'] in SUBSTITUTION_TYPES:
+    if entry['type_code'] in ORDER_TYPES | set(SUBSTITUTION_TYPES):
         target = _selected_target(row['question_text'], entry.get('subquestion'))
+        reader = read_order_problem if entry['type_code'] in ORDER_TYPES else read_substitution
         if (row['question_type'] == '단답형' and row['subquestion_number'] is None
-                and target == entry['target_text'] and (problem := read_substitution(target))
+                and target == entry['target_text'] and (problem := reader(target))
                 and problem.type_code == entry['type_code'] and str(problem.answer) == entry['expected_answer']
                 and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() == entry['source_answer_sha256']):
             return target
@@ -231,7 +239,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
-                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES))
+                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES)
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
             rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
@@ -279,6 +287,8 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    if order := read_order_problem(text):
+        return order.key
     if substitution := read_substitution(text):
         return 'substitution', tuple(substitution.values.get(token, token) for token in substitution.tokens)
     if operation := arithmetic_operation(text):

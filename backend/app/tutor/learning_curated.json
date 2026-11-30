@@ -913,5 +913,163 @@
     "source_text_sha256": "57dba31b3d6a01bddce905dfdfe25820ca996c6ad57c0270dbce01c1f487c8c6",
     "source_answer_sha256": "bbd37cd8255380beb5f94a0284de60cf1e60bda0f21e534ebc1826bbbd3de9d3",
     "expected_answer": "5"
+  },
+  {
+    "question_id": "M1_1_02_00041_45033.png",
+    "type_code": "7102013",
+    "target_text": "다음 □ 안에 알맞은 부등호를 써넣어라. $4 \\square -5$",
+    "subquestion": 1,
+    "source_text_sha256": "1b47052de195cc596326fe1283b7e47c8993a00ffc11728a99a531e197e5669f",
+    "source_answer_sha256": "b482ba8ce739ab874088d7c052b434f1dfd19a323d086445a71bc7645e9ab1af",
+    "expected_answer": ">"
+  },
+  {
+    "question_id": "M1_1_02_00041_60297.png",
+    "type_code": "7102013",
+    "target_text": "다음 □ 안에 알맞은 부등호를 써넣어라. $-(1/3) \\square -(1/4)$",
+    "subquestion": 3,
+    "source_text_sha256": "cbafc9f3a38d404d9c7bcbe27d8d8d4066474b0e3b58f319abb1f0aafbad0893",
+    "source_answer_sha256": "4b174c6fd4f968716843ecb4a50e9f9e8e66f0228a1d3e84cf2a057d0ff3f666",
+    "expected_answer": "<"
+  },
+  {
+    "question_id": "M1_1_02_00041_62151.png",
+    "type_code": "7102013",
+    "target_text": "다음 □ 안에 알맞은 부등호를 써넣어라. $-(7/2) \\square -(7/6)$",
+    "subquestion": 2,
+    "source_text_sha256": "d05fed75266c2adedf42dacfafcc786656acd994c084d1163fc6b83142f8aa68",
+    "source_answer_sha256": "596bb57d6ae3be01fe003f20b43d4652ffe4d3ed3a37086264e2edd363f1ec5a",
+    "expected_answer": "<"
+  },
+  {
+    "question_id": "M1_1_02_00042_94412.png",
+    "type_code": "7102013",
+    "target_text": "다음 □ 안에 알맞은 부등호를 써넣어라. $-4 \\square 0$",
+    "subquestion": 1,
+    "source_text_sha256": "d6b4fdf467a925af552752e8d3814bb7b12cbca272eebd073d47dc92aa9fbec3",
+    "source_answer_sha256": "6675ed6ce7774122b37c5d2cd7a606353d087f0a7d52189f6f4c05c9d460c869",
+    "expected_answer": "<"
+  },
+  {
+    "question_id": "M1_1_02_00042_94413.png",
+    "type_code": "7102013",
+    "target_text": "다음 □ 안에 알맞은 부등호를 써넣어라. $+(7/9) \\square +1.5$",
+    "subquestion": 2,
+    "source_text_sha256": "a4f00cc8fcae30dfaab21743af0cf509c8c23c03959698d16b96183a859a40ac",
+    "source_answer_sha256": "24977d0dbfee327b847ac222797b8bf8065ca9f25e765444edbd196c68c552e9",
+    "expected_answer": "<"
+  },
+  {
+    "question_id": "M1_1_02_00042_95874.png",
+    "type_code": "7102013",
+    "target_text": "다음 □ 안에 알맞은 부등호를 써넣어라. $-1.9 \\square +2.3$",
+    "subquestion": 4,
+    "source_text_sha256": "f1284e298fd3ffbd7785a63b5b9d73d25d43ac7b7f9701bbf859724d82e22101",
+    "source_answer_sha256": "7bef53eb3d16dc23f8182254901179fda4a0baf2f4427915f742b88cf1ae539d",
+    "expected_answer": "<"
+  },
+  {
+    "question_id": "M1_1_02_00041_41169.png",
+    "type_code": "7102014",
+    "target_text": "다음 수를 작은 수부터 차례로 나열하여라. $-1, (1/2), -0.5, 0, 1, -(3/2), 1.5$",
+    "source_text_sha256": "b8aa0fce1142387ce2cba26c6a58504bd90bb75ab93695531b3eba63e95c2016",
+    "source_answer_sha256": "26f1efa2e8f895711083a0b38a462274466910dab6fd3764e1a60250924697ae",
+    "expected_answer": "-3/2, -1, -1/2, 0, 1/2, 1, 3/2"
+  },
+  {
+    "question_id": "M1_1_02_00041_41171.png",
+    "type_code": "7102014",
+    "target_text": "다음 수를 큰 수부터 차례로 나열하여라. $-5, 2, -(2/3), 0, +4.26, -27, (7/12), -0.4$",
+    "source_text_sha256": "43415d35e43a931fc34a113666d3920dca6a9bf397e5080228ff42a367f05679",
+    "source_answer_sha256": "8634b2a9e7281db47919d0ebfe39756326e87dee89532c547b72a61ac3fcd131",
+    "expected_answer": "213/50, 2, 7/12, 0, -2/5, -2/3, -5, -27"
+  },
+  {
+    "question_id": "M1_1_02_00041_45023.png",
+    "type_code": "7102014",
+    "target_text": "다음 수를 작은 수부터 차례로 나열하여라. $-6, 3.5, 0.1, 0, -2, 2$",
+    "source_text_sha256": "6be4f93c8901ba99b62c02583752c5b1ddedb3e3bff236e7122fc52020e1b6ba",
+    "source_answer_sha256": "f339ff944bd0dc690950b28d7bba5137c71328827e7d4c0d59bb805b0d4f6165",
+    "expected_answer": "-6, -2, 0, 1/10, 2, 7/2"
+  },
+  {
+    "question_id": "M1_1_02_00041_60178.png",
+    "type_code": "7102014",
+    "target_text": "다음 수를 작은 수부터 차례로 나열하여라. $+7, -11, +9, -7, +3, 0, -3, +2$",
+    "source_text_sha256": "b8d88dfd788f5c76416288e3a8f4b58b8e65f6c2a69a5d8eb32a099426d0314e",
+    "source_answer_sha256": "dc7a64f6a9dcc57fa70f4e58f505f3d0f0676d35ae22c682114b3321bb3714c6",
+    "expected_answer": "-11, -7, -3, 0, 2, 3, 7, 9"
+  },
+  {
+    "question_id": "M1_1_02_00041_64153.png",
+    "type_code": "7102014",
+    "target_text": "다음 수를 큰 수부터 차례로 나열하여라. $-1.4, 2.4, -(1/4), (7/3), (3/2)$",
+    "source_text_sha256": "32ac7d68f993cdd4e1de6ddf95f93cf94563528e098a89cb4df5128b6ce0c126",
+    "source_answer_sha256": "ffe59cb96d421e89526d2c392ded33a6355b8b2d32f48025f6c7233e56130910",
+    "expected_answer": "12/5, 7/3, 3/2, -1/4, -7/5"
+  },
+  {
+    "question_id": "M1_1_02_00043_04011.png",
+    "type_code": "7102014",
+    "target_text": "다음 수를 큰 수부터 차례로 나열하여라. $-1.3, (7/10), 0.2, 4, -(3/2)$",
+    "source_text_sha256": "112e0fa313c395b70b63e7f899d907f4b823558fd7694d4c94d465f68ec5c185",
+    "source_answer_sha256": "d20e3b2196622d2ff6fe667ae0b99a2323aae34f1ade31debaa4fb120599e9da",
+    "expected_answer": "4, 7/10, 1/5, -13/10, -3/2"
+  },
+  {
+    "question_id": "M1_1_02_00041_45027.png",
+    "type_code": "7102015",
+    "target_text": "a  는 -3 보다 크고 2 보다 크지 않다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "8c32cb3c33006f00ba61acc4dd7634ab5b2e2367e73e23eb7216f055be6542a6",
+    "source_answer_sha256": "9fa8596e5c00357b7fb13b82897232b7e2ed2b8dbf22a3618acf0ffb4d3e8288",
+    "expected_answer": "-3 < a <= 2"
+  },
+  {
+    "question_id": "M1_1_02_00041_45056.png",
+    "type_code": "7102015",
+    "target_text": "a는 -2보다 크고 4보다 작거나 같다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "42a0fd8729ec440f9258f9b5e34e2375cf541a7328078bb9c080afc22dcb5a40",
+    "source_answer_sha256": "aecbae115b59c2cf86ffe1c1ddd45e8244d834cea5b6e33f5d59f8b67aa63e0e",
+    "expected_answer": "-2 < a <= 4"
+  },
+  {
+    "question_id": "M1_1_02_00041_60602.png",
+    "type_code": "7102015",
+    "target_text": "a는 -5보다 작지 않고 2 이하이다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "e201731618b210d3294887643c19ae463077bba9ff8ac67264fc1a09809a46e6",
+    "source_answer_sha256": "784ae952bfba10272e8ac44cebf896d67e60e085e2bdb155d55e5932611385ad",
+    "expected_answer": "-5 <= a <= 2"
+  },
+  {
+    "question_id": "M1_1_02_00043_01135.png",
+    "type_code": "7102015",
+    "target_text": "a는  (1/4)  초과이고  (4/5) 보다 크지 않다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "fec93dbbe4e918c8eaa92f999c63b17d39bf4d83587da1b69d2b363b1444b8a6",
+    "source_answer_sha256": "bf93959708ac2a52a3583a141b468018e287d440ef7b4db46f10a3931c5b9065",
+    "expected_answer": "1/4 < a <= 4/5"
+  },
+  {
+    "question_id": "M1_1_02_00043_03988.png",
+    "type_code": "7102015",
+    "target_text": "x  는  -(5/4)  이상이고  (10/3)  보다 크지 않다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "c93f016e6dd91399859b9a6c4f86ed9130b829b0f9c21202d14dc1dd4032bf3e",
+    "source_answer_sha256": "7869f1ef3f3a062d6242b5636f068709260d1bbe6ad244594b79ed831c991c52",
+    "expected_answer": "-5/4 <= x <= 10/3"
+  },
+  {
+    "question_id": "M1_1_02_00043_04012.png",
+    "type_code": "7102015",
+    "target_text": "x는 4 이하이고  -(2/3) 보다 작지 않다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "cabddd45a2902bf88947540ec442f007afb6e965007857caf591aa2e2ab0b733",
+    "source_answer_sha256": "e52b8a43b40eb36eda235c1f4d21045e747365947e8629cfeb25a54e84a9c282",
+    "expected_answer": "-2/3 <= x <= 4"
+  },
+  {
+    "question_id": "M1_1_02_00043_04016.png",
+    "type_code": "7102015",
+    "target_text": "x  는  -(1/3) 보다 작지 않고 3.2보다 크지 않다. 부등호를 사용하여 나타내어라.",
+    "source_text_sha256": "ac5842b602ad42b0f009e7e48efc082ac5b3ff1a86849f81b9994d285a5b34e2",
+    "source_answer_sha256": "42f56c9627cb0f7e3f353db5333a00f0e4fc279634d132d0cb70758baa180108",
+    "expected_answer": "-1/3 <= x <= 16/5"
   }
 ]

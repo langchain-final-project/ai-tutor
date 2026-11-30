@@ -6,7 +6,7 @@ import re
 
 from .step_verifier import (
     MAX_TEXT, _ExpressionIssue, _RATIONAL_ANSWER, _expression_value_from_tokens,
-    _tokens, expression_notation, expression_value,
+    _tokens, expression_notation, expression_value, normalize_math_text as _math,
 )
 
 
@@ -18,7 +18,6 @@ _TAIL = r'\s*(?:의\s*값(?:을\s*구(?:하여라|하시오|하세요))?)\s*[.�
 _CONDITION = re.compile(r'^([A-Za-z][^가-힣]*?)\s*일\s*때\s*[,.，]?\s*(.*)$', re.S)
 _LABEL = re.compile(r'(?<![A-Za-z0-9])\(\s*([1-9][0-9]?)\s*\)')
 _LABELS = str.maketrans({chr(first+i): f'({i+1})' for first in (0x2460, 0x2474) for i in range(20)})
-_FRACTION = re.compile(r'\\(?:dfrac|tfrac|frac)\s*(?:\{([^{}]+)\}|([0-9]))\s*(?:\{([^{}]+)\}|([0-9]))')
 
 
 @dataclass(frozen=True)
@@ -41,32 +40,6 @@ class Substitution:
     @property
     def target_text(self):
         return '$' + self.condition + '$일 때, $' + self.expression + '$의 값을 구하여라.'
-
-
-def _math(text):
-    text = text.translate(str.maketrans('−‒﹣－×÷（）＝', '----*/()='))
-    text = re.sub(r'\\(?:left|right|displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', text)
-    text = re.sub(r'\\(?:cdot|times)\b', '*', text)
-    text = re.sub(r'\\div\b', '/', text)
-    text = re.sub(r'\\[()[\]]|\$', '', text)
-    for _ in range(12):
-        before = text
-
-        def fraction(match):
-            numerator = (match[1] or match[2]).strip()
-            denominator = (match[3] or match[4]).strip()
-            if re.fullmatch(r'[+-]?\d+', numerator) and re.fullmatch(r'\d+', denominator):
-                # 대분수와 분수 계수의 생략 곱셈을 구분할 수 있게 괄호를 남긴다.
-                prefix = text[:match.start()].rstrip()
-                if prefix and prefix[-1].isdigit():
-                    raise _ExpressionIssue('ambiguous_notation', '대분수인지 곱셈인지 확인해 주세요.')
-                return f'({numerator}/{denominator})'
-            return f'(({numerator})/({denominator}))'
-
-        text = _FRACTION.sub(fraction, text)
-        if text == before:
-            break
-    return text.strip()
 
 
 def _values(text):

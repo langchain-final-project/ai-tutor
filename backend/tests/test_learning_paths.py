@@ -14,6 +14,7 @@ from app.db.connection import build_engine
 from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
+from app.tutor.rational_order import check_order_step, read_order_problem
 from app.tutor.session_service import run_turn
 from app.tutor.substitution_problem import read_substitution
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
@@ -165,6 +166,76 @@ def test_substitution_selection_preserves_assignments_and_leaves_unknown_notatio
         session = created.json()
         assert 'a=-2' in session['target_text'] and 'b=3' in session['target_text']
         assert session['target_selection']['status'] == status
+
+
+@pytest.mark.parametrize(('code', 'text', 'wrong', 'right'), (
+    ('7102013', r'다음 □ 안에 알맞은 부등호를 써넣어라. $-0.4 \square -1/2$', '<', '-1/2 < -2/5'),
+    ('7102014', '다음 수를 작은 수부터 차례로 나열하여라. -0.5, 0, -1.25', '-0.5, -1.25, 0', '-1.25, -1/2, 0'),
+    ('7102015', 'a는 -3보다 크고 2 이하이다. 부등호를 사용하여 나타내어라.', '-3<=a<=2', '2≥a>-3'),
+))
+def test_rational_order_feedback_and_learning_cycle(learner, code, text, wrong, right):
+    _, _, client, _, clock = learner
+    source = new_tutor(client, text)
+    assert source['target_selection']['order_type_code'] == code
+    invalid, _ = turn(client, source['id'], lines=('?',))
+    assert invalid['events'][-1]['response']['verification']['earliest_unresolved_step_id'] == 'line-1'
+    incorrect, _ = turn(client, source['id'], lines=(wrong,))
+    response = incorrect['events'][-1]['response']
+    assert response['action'] == 'error_hint' and response['model'] is None
+    assert not incorrect['state']['answer_revealed']
+    assert response['verification']['first_error_step_id'] == 'line-1'
+    fixed, _ = turn(client, source['id'], lines=(right,))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+
+    path = next_activity(client, start(client, source))
+    assert path['type']['code'] == code
+    used = set()
+    for mode in ('practice', 'independent', 'review'):
+        assert path['phase'] == mode
+        activity = path['history'][-1]
+        problem = read_order_problem(activity['target_text'])
+        assert problem.type_code == code and activity['source_question_id'] not in used
+        used.add(activity['source_question_id'])
+        result, _ = turn(client, path['active_session_id'], lines=(problem.answer,))
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+        if mode == 'independent':
+            assert path['status'] == 'review_scheduled' and not path['next_action']['available']
+            clock['now'] += timedelta(days=1)
+        if mode != 'review':
+            path = next_activity(client, path)
+    assert path['history'][-1]['outcome']['code'] == 'review_pass'
+
+
+def test_rational_order_keeps_source_notation_and_distinguishes_partial_answers(learner):
+    _, _, client, _, _ = learner
+    source = r'다음 □ 안에 알맞은 부등호를 써넣어라. (1) $-1/2 \square -0.5$ (2) $1 \square -2$'
+    submission = client.post('/submissions/text', json={'content_text': source}).json()
+    prefix = f"/submissions/{submission['id']}"
+    assert client.post(f'{prefix}/confirm', json={'content_text': source, 'expected_version_number': 1}).status_code == 200
+    targets = client.get(f'{prefix}/tutor-targets').json()
+    assert targets['status'] == 'selection_required'
+    choice = targets['choices'][0]
+    assert '-0.5' in choice['target_text'] and '-1/2' in choice['target_text']
+    session = client.post(f'{prefix}/tutor-sessions', json={
+        'expected_input_version_number': 1, 'target_text': choice['target_text'], 'target_choice_id': choice['id'],
+    }).json()
+    result, _ = turn(client, session['id'], lines=('=',))
+    assert result['state']['solved']
+
+    interval = read_order_problem('x는 -2보다 작지 않고 3보다 작다. 부등호를 사용하여 나타내어라.')
+    assert '작지 않고' in interval.target_text
+    assert check_order_step(interval, 'x >= -2')[:2] == (True, False)
+    assert check_order_step(interval, 'x>=-2, x<3')[:2] == (True, True)
+    with pytest.raises(ValueError):
+        check_order_step(interval, '-2<=x<1 2')
+
+    sort = read_order_problem('다음 수를 작은 수부터 차례로 나열하여라. -0.5, 0, 1')
+    assert check_order_step(sort, '-1/2, 0')[:2] == (True, False)
+    assert check_order_step(sort, '1>0>-1/2')[:2] == (True, True)
+    with pytest.raises(ValueError):
+        check_order_step(sort, '-0.5, -1/2, 1')
 
 
 def test_repeated_sign_error_across_distinct_problems_offers_existing_remediation(learner):
@@ -607,7 +678,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None and len(items) >= 14
     assert {item['type_code'] for item in items} == {
-        '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
+        '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
         '7103047', '7103048', '7103049', '7103050', '7103051', '7103063', '7103064',
     }

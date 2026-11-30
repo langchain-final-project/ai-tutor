@@ -4,6 +4,7 @@ import re
 from fractions import Fraction
 
 from .number_problem import BLANK_TYPE, is_blank_prompt, read_number_problem
+from .rational_order import order_choices, read_order_problem
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
@@ -267,6 +268,17 @@ def analyze_target(text):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if comparison := read_order_problem(original):
+        return {'status': 'rational_order', 'normalized_text': comparison.target_text,
+                'order_type_code': comparison.type_code, 'choices': [],
+                'message': '확인한 유리수의 크기와 순서 또는 범위를 검증할 수 있어요.'}
+    if choices := order_choices(original):
+        return {'status': 'selection_required', 'normalized_text': None,
+                'choices': [{'id': f'subquestion-{number}', 'label': f'({number})',
+                             'display_text': part,
+                             'target_text': problem.target_text if problem else '부등호를 써넣어라. ' + part}
+                            for number, part, problem in choices],
+                'message': '여러 소문항이 있어요. 이번에 비교할 번호를 골라 주세요.'}
     if substitution := read_substitution(original):
         return {'status': 'substitution', 'normalized_text': substitution.target_text,
                 'substitution_type_code': substitution.type_code, 'choices': [],
