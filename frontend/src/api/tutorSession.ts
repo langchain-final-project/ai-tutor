@@ -42,6 +42,7 @@ export type TypeMatch = {
   method?: string;
 };
 export type TutorTypeOption = {
+  grade: number; semester: number;
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
 export type TutorResponse = {
@@ -67,7 +68,7 @@ export type TutorEvent = {
 };
 export type TutorTargetChoice = { id: string; label: string; display_text: string; target_text: string };
 export type TutorTargetSelection = {
-  status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "expression_recovery" | "linear_equation_transform" | "substitution" | "rational_order" | "selection_required" | "open_problem";
+  status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "expression_recovery" | "linear_equation_transform" | "linear_inequality" | "substitution" | "rational_order" | "selection_required" | "open_problem";
   word_type_code?: string;
   order_type_code?: string;
   normalized_text: string | null;
@@ -128,7 +129,8 @@ export const tutorApi = {
     options?: { type?: TutorTypeOption | null; choiceId?: string | null }) =>
     request<TutorSnapshot>(`/submissions/${submissionId}/tutor-sessions`, signal, {
       expected_input_version_number: version, target_text: target, subject: "mathematics",
-      ...(options?.type && { unit_code: options.type.unit_code, topic_code: options.type.source_topic_code }),
+      ...(options?.type && { grade: options.type.grade, semester: options.type.semester,
+        unit_code: options.type.unit_code, topic_code: options.type.source_topic_code }),
       ...(options?.choiceId && { target_choice_id: options.choiceId }),
     }),
   turn: (id: number, body: TutorTurn, signal?: AbortSignal) =>

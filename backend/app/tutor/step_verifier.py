@@ -23,6 +23,7 @@ SUBSTITUTION_PROFILE = "substitution-v1"
 ORDER_PROFILE = "rational-order-v1"
 RECOVERY_PROFILE = "linear-expression-recovery-v1"
 TRANSFORM_PROFILE = "linear-equation-transform-v1"
+INEQUALITY_PROFILE = "linear-inequality-v1"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -394,15 +395,23 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    substitution, order, recovery, transform = None, None, None, None
+    substitution, order, recovery, transform, inequality = None, None, None, None, None
     if problem["domain"] != "real" or profile not in {
         INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE,
-        TRANSFORM_PROFILE, "linear-equation-v1",
+        TRANSFORM_PROFILE, INEQUALITY_PROFILE, "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        if profile == TRANSFORM_PROFILE:
+        if profile == INEQUALITY_PROFILE:
+            from .linear_inequality import LinearInequality, check_inequality_step, read_linear_inequality
+
+            inequality = (prepared_problem if isinstance(prepared_problem, LinearInequality)
+                          and prepared_problem.source_text == problem['equation'] else read_linear_inequality(problem['equation']))
+            if inequality is None or inequality.variable != variable:
+                return _blocked(result, work, "unsupported_inequality", "해의 경계가 하나인 일차부등식을 확인해 주세요.", "unsupported")
+            original = inequality.original.solution
+        elif profile == TRANSFORM_PROFILE:
             from .linear_transform import LinearTransform, check_transform_step, read_linear_transform
 
             transform = (prepared_problem if isinstance(prepared_problem, LinearTransform)
@@ -448,7 +457,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
         return _blocked(result, work, error.code, str(error), "unsupported")
     if original is None:
         return _blocked(result, work, "nonunique_problem", "해가 없거나 무수히 많은 원문은 현재 검증 범위 밖입니다.", "unsupported")
-    if transform is not None:
+    if inequality is not None:
+        result.update(verification_basis="confirmed_linear_inequality_range", verifier_version=INEQUALITY_PROFILE)
+    elif transform is not None:
         result.update(verification_basis="confirmed_transformed_equation", verifier_version=TRANSFORM_PROFILE)
     elif recovery is not None:
         result.update(verification_basis="confirmed_expression_recovery", verifier_version=RECOVERY_PROFILE)
@@ -482,7 +493,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if transform is not None:
+                if inequality is not None:
+                    matches, complete, code, reason = check_inequality_step(inequality, step["text"])
+                elif transform is not None:
                     matches, complete, code, setup_checked = check_transform_step(transform, step["text"], setup_checked)
                 elif recovery is not None:
                     matches, complete, code, applying = check_recovery_step(recovery, step["text"], applying)
@@ -526,7 +539,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                         "numeric_value_changed": "이 줄에서 원래 식에 값을 넣어 계산한 결과와 값이 달라졌어요.",
                     }
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
-                elif order is not None:
+                elif order is not None or inequality is not None:
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
                 elif numeric:
                     row.update(judgement="correct" if matches else "incorrect",
@@ -546,7 +559,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                                reason="이 줄의 식은 확인된 원래 식과 해집합이 다릅니다.")
             except _ExpressionIssue as error:
                 row.update(reason_code=error.code, reason=str(error))
-                if error.code == "division_by_zero":
+                if error.code in {"division_by_zero", "inequality_variable_cancelled"}:
                     row["judgement"] = "incorrect"
         if row["judgement"] == "incorrect" and first_error_index is None:
             first_error_index = index

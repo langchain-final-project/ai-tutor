@@ -22,7 +22,9 @@ class StartTutorBody(BaseModel):
     expected_input_version_number: int = Field(ge=1, strict=True)
     target_text: str = Field(min_length=1, max_length=24000, strict=True)
     subject: str = Field(default='mathematics', min_length=1, max_length=80, strict=True)
-    unit_code: Literal['02', '03'] | None = None
+    grade: int | None = Field(default=None, ge=1, le=3, strict=True)
+    semester: int | None = Field(default=None, ge=1, le=2, strict=True)
+    unit_code: str | None = Field(default=None, pattern=r'^[0-9]{2}$', strict=True)
     topic_code: str | None = Field(default=None, pattern=r'^[0-9]{7}$', strict=True)
     target_choice_id: str | None = Field(default=None, pattern=r'^subquestion-[1-9][0-9]?$', strict=True)
 
@@ -37,6 +39,9 @@ class StartTutorBody(BaseModel):
     def paired_type(self):
         if (self.unit_code is None) != (self.topic_code is None):
             raise ValueError('선택한 단원과 유형을 함께 보내 주세요.')
+        if self.grade is not None or self.semester is not None:
+            if self.grade is None or self.semester is None or self.topic_code is None:
+                raise ValueError('학년과 학기를 선택한 단원·유형과 함께 보내 주세요.')
         if self.topic_code and self.subject != 'mathematics':
             raise ValueError('수학 문제에서 유형을 선택할 수 있어요.')
         return self
@@ -99,10 +104,12 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.post('/submissions/{submission_id}/tutor-sessions', status_code=201)
     def start(submission_id: Annotated[int, Path(ge=1)], body: StartTutorBody,
               owner_id: Annotated[str, Depends(current_owner)]):
-        values = body.model_dump(exclude={'unit_code', 'topic_code'})
+        values = body.model_dump(exclude={'grade', 'semester', 'unit_code', 'topic_code'})
         if body.topic_code:
             try:
-                matches = type_options(bank_database, unit_code=body.unit_code, topic_code=body.topic_code)
+                # 이전 화면의 요청은 중1 1학기 단원에서 해석한다.
+                matches = type_options(bank_database, grade=body.grade or 1, semester=body.semester or 1,
+                                       unit_code=body.unit_code, topic_code=body.topic_code)
             except (sqlite3.Error, OSError) as error:
                 logger.warning('튜터 선택 유형 확인 실패: %s', error)
                 raise HTTPException(503, '선택한 유형을 확인할 수 없어요. 선택 없이 시작할 수 있어요.') from None

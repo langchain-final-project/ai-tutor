@@ -37,6 +37,48 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_inequality_help_uses_the_actual_side_and_first_changed_term(self):
+        problem = dict(PROBLEM, target_text='0.4x-0.5<0.5x+0.5')
+        current = run_turn(problem, {}, [], request('submit', '-1<0.1x'), model_client=Model())
+        self.assertEqual(current['response']['action'], 'next_step')
+        self.assertIn('오른쪽 문자항의 계수는 양수 1/10', current['response']['message'])
+
+        problem = dict(PROBLEM, target_text='3x+5<=4x-9')
+        wrong = run_turn(problem, {}, [], request('submit', '3x+5<=4x-9', '14<=7x', '2<=x'), model_client=Model())
+        self.assertEqual(wrong['response']['verification']['first_error_step_id'], 's2')
+        self.assertIn('오른쪽의 4x에서 3x를 빼면', wrong['response']['message'])
+        self.assertNotIn('14<=x', wrong['response']['message'])
+
+        problem = dict(PROBLEM, target_text='0.3x-1/2*x<=1.2+1/3*x')
+        missing_variable = run_turn(problem, {}, [], request('submit', '3/10-1/2*x<=12/10+1/3*x'), model_client=Model())
+        self.assertEqual(missing_variable['response']['verification']['first_error_step_id'], 's1')
+        self.assertIn('문자도 그대로 남겼는지', missing_variable['response']['message'])
+
+    def test_new_inequality_question_is_answered_after_repeated_scaffold(self):
+        problem = dict(PROBLEM, target_text='3x+5<=4x-9', attempt_mode='independent')
+        model = Model('양변에서 같은 항을 빼면 대소 관계가 유지돼요. 한쪽의 문자항을 없애는 데 이 성질을 써 볼까요?')
+        state, events = {}, []
+        for intent in ('submit', 'more_help', 'more_help'):
+            payload = request(intent, '3x+5<=4x-9', '14<=7x')
+            result = run_turn(problem, state, events, payload, model_client=model)
+            state = result['state']
+            events.append({**payload, 'response': result['response']})
+        self.assertEqual(result['response']['action'], 'request_attempt')
+        count = state['hint_count']
+        payload['student_text'] = '왜 왼쪽 문자항을 빼나요?'
+        answered = run_turn(problem, state, events, payload, model_client=model)
+        self.assertEqual(answered['response']['reason'], 'student_follow_up')
+        self.assertEqual(answered['response']['message'], model.message)
+        self.assertEqual(model.context['student_text'], payload['student_text'])
+        self.assertEqual(model.context['verified_work_reference']['first_error_step']['step_id'], 's2')
+        self.assertEqual(answered['state']['hint_count'], count + 1)
+        self.assertTrue(answered['state']['assisted'])
+        self.assertFalse(answered['state']['independent_verified'])
+        model.message = '그렇게 계산하면 x≥14예요.'
+        guarded = run_turn(problem, state, events, payload, model_client=model)['response']
+        self.assertEqual(guarded['output_guard'], 'verified_follow_up_used')
+        self.assertNotIn('x≥14', guarded['message'])
+
     def test_products_and_division_use_exact_values_and_current_work_for_help(self):
         cases = (
             ('(-3/5)*(-10/9)', '7102035', ('-2/3',), ('2/3',), '약분'),

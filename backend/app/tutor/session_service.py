@@ -12,6 +12,7 @@ from langgraph.graph import END, START, StateGraph
 from . import guided_feedback, step_verifier
 from .expression_recovery import RECOVERY_STATUS
 from .linear_transform import TRANSFORM_STATUS
+from .linear_inequality import INEQUALITY_STATUS, read_inequality_step
 from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, prepare_target, arithmetic_operation, product_operation
 from .rational_order import PAIR_TYPE, RANGE_TYPE
@@ -23,7 +24,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v22"
+POLICY_VERSION = "didgo-tutor-policy-v24"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -79,12 +80,12 @@ def _verified_scaffold(observed):
     if (not observed["tool_supported"] or result["judgement"] != "correct"
             or result["completion"] != "incomplete" or source is None):
         return None
-    active = [step for step in observed["steps"] if step["state"] == "active" and step["text"].strip()]
-    if not active:
+    preceding, _ = guided_feedback.verified_hint_steps(result)
+    if not preceding:
         return None
     variable = source["variable"]
     try:
-        (left_coefficient, left_constant), (right_coefficient, right_constant) = guided_feedback._sides(active[-1]["text"], variable)
+        (left_coefficient, left_constant), (right_coefficient, right_constant) = guided_feedback._sides(preceding["text"], variable)
         if not left_coefficient or not right_coefficient:
             return None
         equation = (_linear_text(0, left_constant, variable) + "="
@@ -142,9 +143,11 @@ def _verified_error_hint(observed, *, show_calculation):
     if not observed["tool_supported"] or source is None or result["first_error_step_id"] is None:
         return None
     variable = source["variable"]
-    lines = {row["step_id"]: row["text"] for row in result["steps"]}
-    preceding = lines.get(result["valid_prefix_until_step_id"], source["equation"])
-    error_text = lines[result["first_error_step_id"]]
+    correct_step, error_step = guided_feedback.verified_hint_steps(result)
+    if error_step is None:
+        return None
+    preceding = correct_step["text"] if correct_step else source["equation"]
+    error_text = error_step["text"]
     try:
         before = guided_feedback._sides(preceding, variable)
         after = guided_feedback._sides(error_text, variable)
@@ -200,6 +203,7 @@ def _evidence(turn):
     parsed_problem = prepared.problem if prepared is not None else None
     recovery = parsed_problem if target_analysis["status"] == RECOVERY_STATUS else None
     transform = parsed_problem if target_analysis["status"] == TRANSFORM_STATUS else None
+    inequality = parsed_problem if target_analysis["status"] == INEQUALITY_STATUS else None
     numeric = target_analysis["status"] in ARITHMETIC_STATUSES
     substitution = parsed_problem if target_analysis["status"] == "substitution" else None
     order = parsed_problem if target_analysis["status"] == "rational_order" else None
@@ -216,7 +220,7 @@ def _evidence(turn):
         inline_work = True
     if substitution and re.fullmatch(r"[\dA-Za-z\s+*/()=.,\-−‒×÷（）＝\[\]{}$\\]+", student_text):
         inline_work = True
-    if order and re.fullmatch(r"(?:답\s*[:：]\s*)?[\dA-Za-z\s+*/()=.,，\-−‒×÷（）＝<>≤≥＜＞\[\]{}$\\]+", student_text):
+    if (order or inequality) and re.fullmatch(r"(?:답\s*[:：]\s*)?[\dA-Za-z\s+*/()=.,，\-−‒×÷（）＝<>≤≥＜＞≦≧\[\]{}$\\]+", student_text):
         inline_work = True
     if recovery and re.fullmatch(r"(?:답\s*[:：]\s*)?[\dA-Za-z\s+*/()=.\-−‒×÷（）＝□\[\]{}$\\]+", student_text):
         inline_work = True
@@ -246,8 +250,10 @@ def _evidence(turn):
     variable = "x" if numeric or substitution or order or recovery else next(iter(letters)) if len(letters) == 1 else None
     if transform:
         variable = transform.variable
+    elif inequality:
+        variable, target = inequality.variable, inequality.source_text
     if (target_analysis["status"] != "selection_required" and is_math
-            and variable is not None and (len(target) <= 512 or substitution or order)):
+            and variable is not None and (len(target) <= 512 or substitution or order or inequality)):
         profile = {
             "integer_arithmetic": step_verifier.INTEGER_PROFILE,
             "rational_arithmetic": step_verifier.RATIONAL_PROFILE,
@@ -256,6 +262,7 @@ def _evidence(turn):
             "rational_order": step_verifier.ORDER_PROFILE,
             RECOVERY_STATUS: step_verifier.RECOVERY_PROFILE,
             TRANSFORM_STATUS: step_verifier.TRANSFORM_PROFILE,
+            INEQUALITY_STATUS: step_verifier.INEQUALITY_PROFILE,
         }.get(target_analysis["status"], "linear-equation-v1")
         source = {
             "schema_version": "verification-problem-v1", "id": str(problem.get("id", "tutor")),
@@ -280,7 +287,13 @@ def _evidence(turn):
                 mark_setup_issue(verification, setup_issue, "연속하는 수를 나타낸 첫 식을 확인해 주세요.")
             elif word_problem is not None and not consecutive and supported:
                 check_setup(word_problem, source["variable"], verification)
-            if supported and transform:
+            if supported and inequality:
+                error = next((row for row in verification['steps'] if row['step_id'] == verification['first_error_step_id']), None)
+                if error:
+                    evidence = {'step_id': error['step_id'], 'reason_code': error['reason_code'], 'target_side': 'inequality'}
+                    if error['reason_code'] in {'inequality_direction', 'inequality_boundary', 'inequality_inclusion'}:
+                        evidence['concept_error'] = error['reason_code']
+            elif supported and transform:
                 error = next((row for row in verification['steps']
                               if row['step_id'] == verification['first_error_step_id']), None)
                 if error and error['reason_code'] in {'transform_setup', 'transform_solve'}:
@@ -313,7 +326,7 @@ def _evidence(turn):
             and _variable_denominator_in_stem(raw_target)):
         verification["reason_code"] = "variable_denominator"
     uncertain = any(step["state"] == "uncertain" for step in steps)
-    if supported and not (expression or substitution or order or recovery or transform) and not uncertain and verification["action"] == "ask_confirmation":
+    if supported and not (expression or substitution or order or recovery or transform or inequality) and not uncertain and verification["action"] == "ask_confirmation":
         # 학생이 확인한 표현을 도구가 읽지 못하는 경우와 OCR 확인 필요를 구분한다.
         verification.update(action="unsupported", judgement="undetermined", reason_code="unsupported_observation",
                             reason="현재 풀이 표현은 자동 검증 범위 밖이에요. 오답으로 판단하지 않았어요.")
@@ -328,6 +341,7 @@ def _evidence(turn):
                             "target_analysis": target_analysis, "word_problem": word_problem, "number_problem": number_problem,
                             "recovery": recovery,
                             "transform": transform,
+                            "inequality": inequality,
                             "substitution": substitution, "order": order, "solution": solution, "fingerprint": fingerprint,
                             "help_comment": bool(re.search(r"모르겠|힌트|어떻게|막혔|도와", student_text)) and not inline_work}}
 
@@ -439,7 +453,7 @@ def _input_check_message(observed):
             return f"{prefix}에 다른 문자가 있어요. 같은 미지수라면 대소문자까지 ‘{variable}’로 맞춰 주세요."
     if code in {"invalid_syntax", "ambiguous_notation", "ambiguous_division", "word_setup_unreadable"}:
         return f"{prefix}의 수식을 읽기 어려워요. 괄호와 연산 기호를 확인하고, 생략한 곱셈은 × 또는 *로 적어 주세요."
-    if code in {"order_notation", "order_values"}:
+    if code in {"order_notation", "order_values", "inequality_notation"}:
         return f"{prefix}을 확인해 주세요. {row['reason']}"
     return f"{prefix}의 수식을 자동으로 확인하기 어려워요. 숫자와 기호를 확인한 뒤 다시 제출해 주세요."
 
@@ -526,6 +540,65 @@ def _transform_help(observed, *, additional=False):
     return '비례식에서 내항끼리, 외항끼리 곱한 값은 같아요. 어떤 항끼리 곱해야 하는지 첫 줄을 확인해 보세요.'
 
 
+def _inequality_help(observed, *, additional=False):
+    problem = observed['inequality']
+    preceding, error = guided_feedback.verified_hint_steps(observed['verification'])
+    code = error['reason_code'] if error else None
+    before = read_inequality_step(preceding['text'], problem.variable) if preceding else problem.original
+    left, right = before.left, before.right
+    if code == 'inequality_direction':
+        after = read_inequality_step(error['text'], problem.variable)
+        if before.coefficient * after.coefficient < 0 and before.boundary == after.boundary and (
+                left.coefficient * after.left.coefficient < 0 or right.coefficient * after.right.coefficient < 0):
+            if additional:
+                return '양변에 같은 음수를 곱하거나 나누면 수의 순서가 뒤집혀요. 이 줄의 부등호를 반대 방향으로 써 볼까요?'
+            return '표시된 줄에서 양변을 음수로 곱하거나 나눌 때 부등호가 어느 방향을 가리켜야 할까요?'
+        return '표시된 줄과 바로 앞 식에 같은 수를 넣어 비교해 보세요. 두 식에서 같은 쪽의 값들이 해가 되나요?'
+    if code == 'inequality_boundary':
+        after = read_inequality_step(error['text'], problem.variable)
+        if left.coefficient and right.coefficient:
+            if not after.left.coefficient and after.right.coefficient != right.coefficient - left.coefficient:
+                left_term = _linear_text(left.coefficient, 0, problem.variable)
+                right_term = _linear_text(right.coefficient, 0, problem.variable)
+                return f'문자를 오른쪽에 모으려면 양변에서 {left_term}를 빼요. 오른쪽의 {right_term}에서 {left_term}를 빼면 몇 {problem.variable}가 남을까요?'
+            if not after.right.coefficient and after.left.coefficient != left.coefficient - right.coefficient:
+                left_term = _linear_text(left.coefficient, 0, problem.variable)
+                right_term = _linear_text(right.coefficient, 0, problem.variable)
+                return f'문자를 왼쪽에 모으려면 양변에서 {right_term}를 빼요. 왼쪽의 {left_term}에서 {right_term}를 빼면 몇 {problem.variable}가 남을까요?'
+        for label, old_side, new_side, old_other, new_other in (
+            ('왼쪽', left, after.left, right, after.right),
+            ('오른쪽', right, after.right, left, after.left),
+        ):
+            if (old_other.coefficient, old_other.constant) != (new_other.coefficient, new_other.constant):
+                continue
+            if old_side.coefficient - new_side.coefficient == new_side.constant - old_side.constant:
+                return f'{label}에서 문자항과 상수항이 함께 달라졌어요. 숫자를 바꾸어 적을 때 {problem.variable}가 붙은 항에 문자도 그대로 남겼는지 확인해 볼까요?'
+        return ('문자항을 한쪽, 상수항을 다른 쪽에 모은 식에서 양쪽이 같아지는 값을 다시 구해 보세요.' if additional else
+                '표시된 줄에서 경계값이 달라졌어요. 양변에 같은 계산을 했는지 확인해 볼까요?')
+    if code == 'inequality_inclusion':
+        return ('양변이 같아지는 값을 원래 부등식에 대입해 보세요. 그때 등호가 허용되는지 확인해 볼까요?' if additional else
+                '표시된 줄에서 부등호에 붙은 등호가 바뀌었어요. 경계값이 원래 부등식도 만족하는지 확인해 보세요.')
+    if error:
+        return error['reason']
+    if not additional and not preceding:
+        if '/' in problem.expression or re.search(r'\.\d+', problem.expression):
+            return '분모나 소수 자릿수를 확인해 보세요. 양변에 어떤 양수를 곱하면 계산을 정수로 시작할 수 있을까요?'
+        if '(' in problem.expression:
+            return '먼저 괄호 앞의 수를 안쪽의 각 항에 곱해 보세요. 그다음 문자항을 한쪽에 모아 볼까요?'
+        return '문자항을 한쪽에 모으려면 양변에서 어떤 항을 빼거나 더하면 될까요?'
+    if left.coefficient and right.coefficient:
+        return '아직 양변에 문자항이 있어요. 어느 쪽에 모을지 먼저 정하고, 양변에 어떤 같은 계산을 할지 골라 볼까요?'
+    side = 0 if left.coefficient else 1
+    term, other = (left, right) if side == 0 else (right, left)
+    if term.constant:
+        return _constant_removal_hint(term.constant, other.constant, side, show_calculation=additional)
+    if term.coefficient == 1:
+        return '문자는 이미 한쪽에 있어요. 반대쪽 수를 계산해 다음 줄에 정리해 볼까요?'
+    sign = '양수' if term.coefficient > 0 else '음수'
+    label = '왼쪽' if side == 0 else '오른쪽'
+    return f'{label} 문자항의 계수는 {sign} {term.coefficient}예요. 그 계수로 양변을 나누면 부등호의 방향은 어떻게 될까요?'
+
+
 def _policy(turn):
     request, previous, observed = turn["request"], turn["state"], turn["observation"]
     state = deepcopy(previous)
@@ -552,6 +625,7 @@ def _policy(turn):
     expression = observed["tool_supported"] and observed["target_analysis"]["status"] == "linear_expression"
     recovery = observed["tool_supported"] and observed['recovery'] is not None
     transform = observed["tool_supported"] and observed['transform'] is not None
+    inequality = observed['inequality'] if observed['tool_supported'] else None
     numeric = observed["tool_supported"] and observed["target_analysis"]["status"] in ARITHMETIC_STATUSES
     substitution = observed["tool_supported"] and observed["substitution"]
     order = observed["tool_supported"] and observed["order"]
@@ -580,6 +654,14 @@ def _policy(turn):
         elif word_problem:
             message = f"문장의 관계를 식으로 쓰면 {observed['source']['equation']}이에요. " + _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+        elif inequality:
+            step = inequality.original
+            isolated = _linear_text(step.coefficient, 0, inequality.variable)
+            direction = '부등호의 방향을 바꿔요' if step.coefficient < 0 else '부등호의 방향을 유지해요'
+            message = (f"문자항과 상수항을 나누어 모으면 {isolated} {step.original_relation} {-step.constant}이에요. "
+                       f"양변을 {step.coefficient}(으)로 나누면 {direction}. "
+                       f"따라서 해는 {inequality.variable} {step.relation} {step.boundary}예요.")
+            needs_model, response_source = False, 'verified_answer'
         elif transform:
             problem = observed['transform']
             operation = '주어진 해를 대입하면' if problem.given else '내항과 외항의 곱을 등식으로 쓰면'
@@ -629,6 +711,8 @@ def _policy(turn):
             message = "주어진 조건을 되돌리는 과정과 마지막 식을 확인했어요."
         elif transform:
             message = "주어진 조건을 등식으로 옮긴 과정과 마지막 해를 확인했어요."
+        elif inequality:
+            message = "입력한 풀이와 마지막 답이 원래 부등식과 같은 해의 범위를 유지해요."
         elif number_problem:
             message = ("처음 수를 구한 식과 바르게 계산한 최종 답을 확인했어요." if correction
                        else "빈칸에 넣은 수가 원래 등식을 만족해요.")
@@ -648,6 +732,8 @@ def _policy(turn):
             message = _recovery_help(observed, additional=True)
         elif transform:
             message = _transform_help(observed, additional=True)
+        elif inequality:
+            message = _inequality_help(observed, additional=True)
         else:
             message = _verified_scaffold(observed) or additional_scaffold(observed)
         needs_model = message is None
@@ -683,7 +769,7 @@ def _policy(turn):
         }.get(verification["reason_code"], "이 문제는 현재 자동 채점 범위 밖이에요.")
         message = detail + " 이번 풀이의 판정은 보류했어요."
     elif verification["judgement"] == "incorrect":
-        signature = (observed['evidence'].get('reason_code') if recovery or transform else None) or str(
+        signature = (observed['evidence'].get('reason_code') if recovery or transform or inequality else None) or str(
             observed['evidence'].get('target_side', 'unknown'))
         if new_attempt:
             state["consecutive_errors"] = state["consecutive_errors"] + 1 if signature == state.get("last_error_signature") else 1
@@ -718,6 +804,10 @@ def _policy(turn):
         message = _transform_help(observed, additional=action == 'scaffold')
         response_source = "verified_" + action
         needs_model = False
+    elif needs_model and inequality:
+        message = _inequality_help(observed, additional=action == 'scaffold')
+        response_source = 'verified_' + action
+        needs_model = False
     elif needs_model and number_problem:
         if correction and not active:
             message = "처음 수를 문자로 두고, 실제로 잘못 계산한 과정을 등식으로 적어 볼까요?"
@@ -741,15 +831,18 @@ def _policy(turn):
                    if verification["judgement"] == "incorrect" else
                    "세운 식은 문장의 조건과 맞아요. 양변에 같은 계산을 해서 문자를 혼자 남겨 보세요.")
         needs_model, response_source = False, "verified_scaffold"
+    follow_up_hint = None
     if action == "scaffold" and request["intent"] == "more_help" and (prior_event := _previous_event_for_work(turn)):
         prior = prior_event.get("response") or {}
-        if prior.get("action") == "request_attempt" or (not needs_model and prior.get("message") == message):
-            if not (substitution or order or recovery or transform) and observed["student_text"] and observed["student_text"] != prior_event.get("student_text", ""):
-                # 같은 풀이에 새 질문이 있으면 그 질문과 최근 안내를 모델에 함께 전달한다.
-                needs_model, response_source, reason, message = True, "policy", "student_follow_up", ""
-            else:
-                action, response_source, reason = "request_attempt", "policy", "scaffold_already_shown"
-                message, needs_model = REQUEST_ATTEMPT_MESSAGE, False
+        student_question = observed["student_text"].split()
+        prior_question = prior_event.get("student_text", "").split()
+        if student_question and student_question != prior_question:
+            # 같은 풀이에 관해 새로 묻는 내용은 기존 발판과 함께 전달한다.
+            follow_up_hint = message if not needs_model else None
+            needs_model, response_source, reason, message = True, "policy", "student_follow_up", ""
+        elif prior.get("action") == "request_attempt" or (not needs_model and prior.get("message") == message):
+            action, response_source, reason = "request_attempt", "policy", "scaffold_already_shown"
+            message, needs_model = REQUEST_ATTEMPT_MESSAGE, False
     independent = completed and assessment and not state["assisted"] and not state["answer_revealed"]
     state["independent_verified"] = independent
     if completed:
@@ -789,6 +882,12 @@ def _policy(turn):
         )},
         "recent_dialogue": history,
     }
+    if follow_up_hint:
+        context["verified_follow_up_hint"] = follow_up_hint
+    if needs_model:
+        preceding, first_error = guided_feedback.verified_hint_steps(verification)
+        if preceding or first_error:
+            context["verified_work_reference"] = {"last_correct_step": preceding, "first_error_step": first_error}
     if observed["target_analysis"]["status"] == "single_equation":
         context["normalized_target_text"] = observed["target_analysis"]["normalized_text"]
     if action == "next_step":
@@ -879,8 +978,8 @@ def _replacement_hint(observed):
         return hint
     if observed["solution"] is None or result["completion"] == "complete":
         return "막힌 부분이나 지금까지 계산한 한 줄을 적어 볼까요?"
-    prefix = result["valid_prefix_until_step_id"]
-    current = next((row["text"] for row in result["steps"] if row["step_id"] == prefix), source["equation"])
+    preceding, _ = guided_feedback.verified_hint_steps(result)
+    current = preceding["text"] if preceding else source["equation"]
     variable = source["variable"]
     sides = current.replace("＝", "=").split("=")
     if side in {"lhs", "rhs"}:
@@ -1041,7 +1140,13 @@ def _generate(turn):
                     source="guarded_model", output_guard="repeated_hint_replaced",
                 )
     response = _guard_output(response, observed)
-    if response["action"] == "scaffold" and turn["request"]["intent"] == "more_help" and (prior := _previous_event_for_work(turn)):
+    if response['reason'] == 'student_follow_up' and (verified_hint := turn['context'].get('verified_follow_up_hint')):
+        # 기존 수식 검사로 확인할 수 없는 유형의 후속 응답은 개념 설명으로 한정한다.
+        if response.get('output_guard') or (observed['solution'] is None and re.search(r'\d|[<>≤≥=]', message)):
+            response.update(message=verified_hint, source='guarded_model', output_guard='verified_follow_up_used')
+            response['output_verification']['status'] = 'replaced'
+    if (response["action"] == "scaffold" and response["reason"] != "student_follow_up"
+            and turn["request"]["intent"] == "more_help" and (prior := _previous_event_for_work(turn))):
         previous_message = (prior.get("response") or {}).get("message", "")
         if response["message"].split() == previous_message.split():
             response.update(action="request_attempt", reason="scaffold_already_shown", message=REQUEST_ATTEMPT_MESSAGE,

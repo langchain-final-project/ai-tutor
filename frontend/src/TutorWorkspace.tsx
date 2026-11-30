@@ -67,6 +67,8 @@ function TutorTypePicker({ value, onChange, disabled }: {
   value: TutorTypeOption | null; onChange: (type: TutorTypeOption | null) => void; disabled: boolean;
 }) {
   const [options, setOptions] = useState<TutorTypeOption[] | null>(null);
+  const [grade, setGrade] = useState(value?.grade ?? 0);
+  const [semester, setSemester] = useState(value?.semester ?? 0);
   const [unit, setUnit] = useState(value?.unit_code ?? "");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
@@ -79,21 +81,35 @@ function TutorTypePicker({ value, onChange, disabled }: {
     });
     return () => controller.abort();
   }, [open, options]);
-  const units = new Map(options?.map((item) => [item.unit_code, item.unit_name]));
+  const termOptions = options?.filter((item) => item.grade === grade && item.semester === semester) ?? [];
+  const units = new Map(termOptions.map((item) => [item.unit_code, item.unit_name]));
+  const unitOptions = termOptions.filter((item) => item.unit_code === unit);
   return <details className="tutor-details" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>단원과 유형 직접 선택{value ? ` · ${value.source_topic_name}` : " (선택 사항)"}</summary>
     {error ? <p role="status">유형 목록을 불러오지 못했어요. 접었다 다시 열거나 유형 선택 없이 시작할 수 있어요.</p> :
       !options ? <p role="status">유형 목록을 불러오고 있어요…</p> :
         <div className="solution-form">
-          <label className="solution-label">단원<select className="solution-input" value={unit} disabled={disabled}
+          <label className="solution-label">학년<select className="solution-input" value={grade} disabled={disabled}
+            onChange={(event) => { setGrade(Number(event.target.value)); setSemester(0); setUnit(""); onChange(null); }}>
+            <option value={0}>학년 선택</option>
+            {[...new Set(options.map((item) => item.grade))].map((number) =>
+              <option key={number} value={number}>중{number}</option>)}
+          </select></label>
+          {grade > 0 && <label className="solution-label">학기<select className="solution-input" value={semester} disabled={disabled}
+            onChange={(event) => { setSemester(Number(event.target.value)); setUnit(""); onChange(null); }}>
+            <option value={0}>학기 선택</option>
+            {[...new Set(options.filter((item) => item.grade === grade).map((item) => item.semester))].map((number) =>
+              <option key={number} value={number}>{number}학기</option>)}
+          </select></label>}
+          {semester > 0 && <label className="solution-label">단원<select className="solution-input" value={unit} disabled={disabled}
             onChange={(event) => { setUnit(event.target.value); onChange(null); }}>
             <option value="">단원 선택</option>
             {[...units].map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select></label>
+          </select></label>}
           {unit && <label className="solution-label">유형<select className="solution-input" value={value?.source_topic_code ?? ""} disabled={disabled}
-            onChange={(event) => onChange(options.find((item) => item.unit_code === unit && item.source_topic_code === event.target.value) ?? null)}>
+            onChange={(event) => onChange(unitOptions.find((item) => item.source_topic_code === event.target.value) ?? null)}>
             <option value="">유형 선택 없이 시작</option>
-            {options.filter((item) => item.unit_code === unit).map((item) =>
+            {unitOptions.map((item) =>
               <option key={item.source_topic_code} value={item.source_topic_code}>{item.source_topic_name}</option>)}
           </select></label>}
         </div>}
@@ -346,7 +362,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const running = snapshot?.pending_request?.status === "running" &&
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
-  const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation", "expression_recovery", "linear_equation_transform"].includes(targetPreview?.status ?? "");
+  const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation", "expression_recovery", "linear_equation_transform", "linear_inequality"].includes(targetPreview?.status ?? "");
   const wholeTarget = targetPreview && ["substitution", "rational_order"].includes(targetPreview.status)
     ? targetPreview.normalized_text : wholeProblem ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
@@ -366,11 +382,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const consecutiveProblem = snapshot?.target_selection?.word_type_code === "7103064";
   const last = snapshot?.events?.at(-1);
   const writtenSteps = steps.filter((step) => step.text.trim() || step.state === "uncertain");
-  const currentCheck = !photoSteps && last?.intent === "submit" && last.steps.length === writtenSteps.length &&
-    last.steps.every((saved, index) => {
+  const lastSubmission = [...(snapshot?.events ?? [])].reverse().find((event) => event.intent === "submit");
+  const currentCheck = !photoSteps && lastSubmission && lastSubmission.steps.length === writtenSteps.length &&
+    lastSubmission.steps.every((saved, index) => {
       const current = writtenSteps[index];
       return saved.id === current.id && saved.text === current.text && saved.state === current.state;
-    }) ? last.response.verification : null;
+    }) ? lastSubmission.response.verification : null;
 
   return <div className="solution-workspace tutor-workspace" aria-busy={disabled}>
     <div className="solution-section-header tutor-top-links">
@@ -482,7 +499,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
             {blankProblem && <p className="solution-help">빈칸을 문자로 놓고, 마지막 줄에 구한 수를 적어 주세요.</p>}
             {correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
-            {["expression_recovery", "linear_equation_transform"].includes(snapshot.target_selection?.status ?? "") &&
+            {["expression_recovery", "linear_equation_transform", "linear_inequality"].includes(snapshot.target_selection?.status ?? "") &&
               <p className="solution-help">{snapshot.target_selection?.message}</p>}
             {snapshot.target_selection?.status === "substitution" &&
               <p className="solution-help">문자마다 주어진 값을 넣은 전체 식을 적고 계산해 보세요. 음수와 분수는 괄호로 묶어 넣을 수 있어요.</p>}
@@ -505,10 +522,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 const checked = currentCheck?.steps?.find((item) => item.step_id === step.id);
                 const needsInput = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id
                   || checked?.reason_code === "word_setup_unreadable";
-                const wrong = checked?.judgement === "incorrect";
+                const wrong = currentCheck?.first_error_step_id === step.id;
                 const lineMessage = step.state === "uncertain"
                   ? "사진과 대조해 고친 뒤 ‘사용’을 선택해 주세요. 아래에 다시 적었다면 이 줄을 ‘지운 줄’로 바꿔 주세요."
-                  : needsInput ? last?.response.message : wrong ? checked?.reason : undefined;
+                  : needsInput ? lastSubmission?.response.message : wrong ? checked?.reason : undefined;
                 const lineMessageId = lineMessage ? `tutor-line-result-${step.id}` : undefined;
                 return <li key={step.id} className={`solution-line ${needsInput ? "is-unresolved" : wrong ? "is-error" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
                   <span className="solution-line-number">{index + 1}</span><label className="solution-label solution-line-input">풀이 {index + 1}번째 줄

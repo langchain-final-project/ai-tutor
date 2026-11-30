@@ -21,6 +21,12 @@ SIDE_HINTS = {
 }
 
 
+def verified_hint_steps(result):
+    """풀이의 확인된 구간과 처음 수정할 줄을 찾는다."""
+    rows = {row['step_id']: row for row in result['steps']}
+    return rows.get(result.get('valid_prefix_until_step_id')), rows.get(result.get('first_error_step_id'))
+
+
 def _validate_pair(problem, work, result):
     """현재 문제·풀이·버전과 결과의 입력 지문이 일치하는지 확인한다."""
     verifier._validate(problem, work)

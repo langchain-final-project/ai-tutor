@@ -124,7 +124,9 @@ def test_type_picker_validates_catalog_and_keeps_each_subquestion_selection(tuto
     with TestClient(app) as anonymous:
         assert anonymous.get('/tutor-types').status_code == 401
     rows = client.get('/tutor-types').json()
-    assert {code: sum(row['unit_code'] == code for row in rows) for code in ('02', '03')} == {'02': 42, '03': 81}
+    assert len(rows) == len({row['source_topic_code'] for row in rows}) == 1165
+    assert len({(row['grade'], row['semester'], row['unit_code']) for row in rows}) == 24
+    assert {row['grade'] for row in rows if row['unit_code'] == '03'} == {1, 2, 3}
     assert all(set(row) == {'grade','semester','unit_code','unit_name','source_topic_code','source_topic_name'} for row in rows)
 
     text = '다음 방정식을 풀어라.\n(1) 2x=8\n(2) 2x=8'
@@ -138,6 +140,10 @@ def test_type_picker_validates_catalog_and_keeps_each_subquestion_selection(tuto
                          target_choice_id='subquestion-1', unit_code='03', topic_code='7103047')
     assert client.post(target_url, json=dict(first_request, unit_code='02')).status_code == 422
     assert client.post(target_url, json=dict(first_request, target_text='2x=9')).status_code == 422
+    middle2 = dict(first_request, grade=2, semester=1, topic_code='8103016', target_choice_id='subquestion-2')
+    assert client.post(target_url, json=dict(middle2, grade=1)).status_code == 422
+    assert client.post(target_url, json=dict(middle2, semester=2)).status_code == 422
+    assert client.post(target_url, json=dict(middle2, semester=None)).status_code == 422
     first = client.post(target_url, json=first_request)
     assert first.status_code == 201, first.text
     other = client.post(target_url, json=dict(first_request, target_choice_id='subquestion-2', unit_code='02', topic_code='7102026'))
@@ -151,6 +157,17 @@ def test_type_picker_validates_catalog_and_keeps_each_subquestion_selection(tuto
         assert snapshot['target_selection']['status'] == 'single_equation'
     assert client.post(target_url, json=first_request).json()['id'] == first.json()['id']
     assert client.get(f'/submissions/{ident}').json()['type_match'] == automatic
+    separate = r'다음 일차부등식을 풀어라. (1) $2x>8$ (2) $\frac{1}{2}x<1$'
+    ident = client.post('/submissions/text', json={'content_text': separate}).json()['id']
+    assert client.post(f'/submissions/{ident}/confirm', json={'content_text': separate, 'expected_version_number': 1}).status_code == 200
+    choices = client.get(f'/submissions/{ident}/tutor-targets').json()
+    assert choices['status'] == 'selection_required'
+    middle2['target_text'] = choices['choices'][1]['target_text']
+    result = client.post(f'/submissions/{ident}/tutor-sessions', json=middle2)
+    assert result.status_code == 201, result.text
+    assert result.json()['type_match']['scope']['grade'] == 2
+    assert result.json()['type_match']['selected_type']['source_topic_code'] == '8103016'
+    assert result.json()['target_selection']['status'] == 'linear_inequality'
 
 
 def test_tutor_requires_cookie_and_keeps_other_students_out(tutor):
@@ -187,8 +204,9 @@ def test_work_photo_keeps_ocr_draft_separate_from_student_submission(tutor, monk
         def connect(self):
             return nullcontext(self)
 
-        def stream(self, image, prompt, _max_tokens):
+        def stream(self, image, prompt, _max_tokens, **options):
             assert image.startswith(b"\x89PNG") and "Preserve wrong calculations" in prompt
+            assert options['repetition_check'] is None
             yield {"type": "complete", "finish_reason": self.finish_reason, "text": json.dumps({"lines": [
                 {"text": "x=5", "state": "active"},
                 {"text": "x=4", "state": "deleted"},

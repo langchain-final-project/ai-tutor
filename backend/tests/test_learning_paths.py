@@ -14,6 +14,7 @@ from app.db.connection import build_engine
 from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
+from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
 from app.tutor.linear_transform import read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
 from app.tutor.rational_order import check_order_step, read_order_problem
@@ -787,19 +788,66 @@ def test_proportion_holds_when_cross_multiplied_root_makes_divisor_zero(learner)
     assert not result['state']['solved']
 
 
+def test_inequality_feedback_transfers_to_new_type_and_review(learner):
+    _, app, client, _, clock = learner
+    source = new_tutor(client, '일차부등식 -2x+4≥10의 해를 구하여라.')
+    assert source['target_selection']['status'] == 'linear_inequality'
+    matches = classify_for_tutoring(get_unit_matcher(), '다음 일차부등식을 풀어라. 3(x-4)+1 > 2x+7')
+    assert matches['scope']['grade'] == 2
+    assert matches['selected_type']['source_topic_code'] == '8103014'
+    for wrong, expected in (('x<=-4', 'inequality_boundary'), ('x<-3', 'inequality_inclusion'), ('x>=-3', 'inequality_direction')):
+        snapshot, _ = turn(client, source['id'], lines=('-2x>=6', wrong))
+        response = snapshot['events'][-1]['response']
+        assert response['verification']['first_error_step_id'] == 'line-2'
+        assert response['evidence']['concept_error'] == expected and response['model'] is None
+    assert '음수' in response['message'] and not snapshot['state']['answer_revealed']
+    scaffold, _ = turn(client, source['id'], intent='more_help')
+    assert '반대 방향' in scaffold['events'][-1]['response']['message']
+    fixed, _ = turn(client, source['id'], lines=('-2x>=6', '-3>=x'))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    assert path['type']['code'] == '8103011'
+    assert [card['concept_id'] for card in path['remediation']['concept_cards']] == ['m2.s1.u03.c003', 'm2.s1.u03.c005']
+
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled' and not path['next_action']['available']
+            with TestClient(app) as restored:
+                login(restored, register=False)
+                assert read(restored, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, path)
+        attempt_id = path['active_session_id']
+        attempt = client.get(f'/tutor-sessions/{attempt_id}').json()
+        problem = read_linear_inequality(attempt['target_text'])
+        step = problem.original
+        if mode == 'independent':
+            assert problem.type_code != '8103011' and step.coefficient < 0
+            wrong, _ = turn(client, attempt_id, lines=(f'{problem.variable}={step.boundary}',))
+            assert not wrong['state']['independent_verified'] and not wrong['state']['assisted']
+        solved, _ = turn(client, attempt_id, lines=(problem.expression, f'{problem.variable} {step.relation} {step.boundary}'))
+        assert solved['state']['solved'] and not solved['state']['assisted']
+        assert solved['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len({item['source_question_id'] for item in path['history']}) == 3
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) >= 14
+    assert error is None and len(items) == 195
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
         '7103032', '7103033', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103063', '7103064',
+        *INEQUALITY_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
     }
     assert sum(item['type_code'] == '7103064' for item in items) == 6
+    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 3, 3, 4]
     assert all('answer' not in item for item in items)
     # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',

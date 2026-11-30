@@ -15,6 +15,7 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
+from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
 from .linear_transform import PARAMETER_TYPE, PROPORTION_TYPE, TRANSFORM_TYPES, read_linear_transform
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
 from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
@@ -25,23 +26,25 @@ from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v13'
+POLICY_VERSION = 'didgo-learning-cycle-v14'
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
 
 
-def type_options(bank_database, *, unit_code=None, topic_code=None):
-    """팀 문제은행 뷰에서 두 단원에 속하는 분류 정보만 조회한다."""
+def type_options(bank_database, *, grade=None, semester=None, unit_code=None, topic_code=None):
+    """팀 문제은행에서 학년·학기·단원과 유형 코드가 일치하는 목록을 읽는다."""
     with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
         connection.row_factory = sqlite3.Row
         return [dict(row) for row in connection.execute('''
             SELECT grade, semester, unit_code, unit_name, source_topic_code, source_topic_name
             FROM problem_topic_catalog
-            WHERE grade=1 AND semester=1 AND unit_code IN ('02','03')
+            WHERE substr(source_topic_code, 1, 4) = (grade + 6) || semester || unit_code
+              AND (? IS NULL OR grade=?) AND (? IS NULL OR semester=?)
               AND (? IS NULL OR unit_code=?) AND (? IS NULL OR source_topic_code=?)
-            ORDER BY unit_code, source_topic_code''', (unit_code, unit_code, topic_code, topic_code))]
+            ORDER BY grade, semester, unit_code, source_topic_code''',
+            (grade, grade, semester, semester, unit_code, unit_code, topic_code, topic_code))]
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,8 @@ TYPES = {
     CORRECTED_EXPRESSION: LearningType(_LINEAR_UNIT, '바르게 계산한 식 구하기', '실제로 한 연산을 되돌려 빠진 식을 구해요. 그 식으로 원래 요구한 계산을 한 뒤 문자항과 상수항을 각각 정리해요.'),
     PARAMETER_TYPE: LearningType(_LINEAR_UNIT, '해가 주어지고 미지수 구하기', '주어진 해를 그 문자가 들어 있는 모든 자리에 넣어요. 남은 미지수에 대한 등식을 풀어요.'),
     PROPORTION_TYPE: LearningType(_LINEAR_UNIT, '비례식으로 주어진 일차방정식의 풀이', '양쪽 비에서 나누는 수가 0이 될 수 없어요. 내항끼리 곱한 식과 외항끼리 곱한 식을 등호로 이어 보세요.'),
+    **{code: LearningType(INEQUALITY_UNIT, name, '문자를 한쪽에 모은 뒤 계수로 나눠요. 음수로 나눌 때 부등호 방향을 바꾸고, 경계값이 해에 포함되는지 확인해요.')
+       for code, name in INEQUALITY_TYPES.items()},
 }
 
 
@@ -104,12 +109,15 @@ def _item(row, target, subquestion=None, source_choice=None):
     order = row['source_topic_code'] in ORDER_TYPES
     if order:
         kind = f'rational-order-{subquestion}' if subquestion is not None else 'rational-order'
+    inequality = row['source_topic_code'] in INEQUALITY_TYPES
+    if inequality:
+        kind = 'linear-inequality'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
         'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
         'type_name': row['source_topic_name'], 'target_text': target,
-        'question_text': target if word_problem or substitution or order else instruction + '\n' + target,
+        'question_text': target if word_problem or substitution or order or inequality else instruction + '\n' + target,
         'unit': TYPES[row['source_topic_code']].unit,
     }
 
@@ -162,7 +170,7 @@ def _curated_arithmetic(row, entry):
 def _curated_target(row, entry):
     code = entry['type_code']
     comparison_types = ORDER_TYPES | set(SUBSTITUTION_TYPES)
-    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES
+    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES | INEQUALITY_TYPES.keys()
     if code in short_answer_types and (row['question_type'] != '단답형' or row['subquestion_number'] is not None):
         return None
     # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
@@ -171,6 +179,11 @@ def _curated_target(row, entry):
     if needs_answer_hash and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry['source_answer_sha256']:
         return None
 
+    if code in INEQUALITY_TYPES:
+        prepared = prepare_target(row['question_text'])
+        if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, row['answer']):
+            return row['question_text']
+        return None
     if code in RECOVERY_TYPES | TRANSFORM_TYPES:
         prepared = prepare_target(row['question_text'])
         problem = prepared.problem
@@ -263,7 +276,8 @@ def load_catalog(bank_database=DEFAULT_BANK):
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
-                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES)
+                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
+                              - INEQUALITY_TYPES.keys())
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
             rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
@@ -311,6 +325,9 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    if inequality := read_linear_inequality(text):
+        step = inequality.original
+        return 'linear_inequality', step.solution, abs(step.coefficient)
     if transform := read_linear_transform(text):
         return ('linear_transform', transform.type_code, frozenset(transform.setup_sides),
                 frozenset(expression_value(divisor, transform.variable) for divisor in transform.divisors))
@@ -350,7 +367,7 @@ def problem_key(text):
     return None
 
 
-def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen_questions=(), related_types=()):
+def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen_questions=(), related_types=(), concept_error=None):
     """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
     original, equation = canonical(source_text), canonical(source_target)
     source_key = problem_key(source_target)
@@ -372,10 +389,16 @@ def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen
                   and canonical(item['source_question_text']) != original
                   and item['source_id'] not in source_families]
     fresh = [item for item in candidates if item['id'] not in used_ids]
-    if related := next((item for item in fresh if item['type_code'] in related_types), None):
+    if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
+        for item in fresh:
+            if item['type_code'] in related_types:
+                step = read_linear_inequality(item['target_text']).original
+                if concept_error != 'inequality_direction' or step.coefficient < 0:
+                    return item, True, '같은 개념을 다른 형태의 새 일차부등식에서도 적용할 수 있는지 확인해요.'
+    elif related := next((item for item in fresh if item['type_code'] in related_types), None):
         return related, True, '같은 역산을 다른 형태의 새 문제에서도 적용할 수 있는지 확인해요.'
-    if fresh:
-        return fresh[0], True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
+    if same_type := next((item for item in fresh if item['type_code'] == type_code), None):
+        return same_type, True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
     if mode == 'review' and candidates:
         last_used = {ident: index for index, ident in enumerate(used_ids)}
         item = min(candidates, key=lambda candidate: last_used.get(candidate['id'], -1))

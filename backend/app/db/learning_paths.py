@@ -13,12 +13,19 @@ from app.tutor.guided_feedback import negative_distribution_error
 from app.tutor.problem_target import expression_type, prepare_target
 from app.tutor.step_verifier import _equation
 from app.tutor.expression_recovery import RECOVERY_TYPES
+from app.tutor.linear_inequality import INEQUALITY_TYPES
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 
 
 _SIGN_REVIEW_PROMPT = '서로 다른 문제에서 음수끼리 곱한 항의 부호를 놓쳤어요. 음수 곱셈과 분배법칙을 함께 복습해 볼까요?'
 _SIGN_REVIEW_TEXT = '음수끼리 곱하면 양수가 돼요. 괄호 앞의 음수를 안쪽 각 항에 곱하고, 상수항의 부호를 하나씩 확인해 보세요.'
 _SIGN_PREREQUISITES = ('m1.s1.u02.c015', 'm1.s1.u02.c019', 'm1.s1.u03.c007')
+_RECOVERY_CARDS = {'recovery_inverse': ('m1.s1.u03.c012',), 'recovery_apply': ('m1.s1.u03.c011', 'm1.s1.u03.c010')}
+_INEQUALITY_CARDS = {
+    'inequality_direction': ('m2.s1.u03.c003',),
+    'inequality_boundary': ('m2.s1.u03.c002',),
+    'inequality_inclusion': ('m2.s1.u03.c002',),
+}
 
 
 def _now(now=None):
@@ -75,11 +82,19 @@ def _next_mode(path, active):
     return None
 
 
-def _recovery_focus(session):
-    if not session:
+def _concept_cards_by_error(type_code):
+    if type_code in RECOVERY_TYPES:
+        return _RECOVERY_CARDS
+    if type_code in INEQUALITY_TYPES:
+        return _INEQUALITY_CARDS
+    return {}
+
+
+def _concept_error(cards, *sessions):
+    if not cards:
         return None
-    return next((code for event in reversed(session['events']) if event['intent'] == 'submit'
-                 and (code := event['response'].get('evidence', {}).get('concept_error')) in {'recovery_inverse', 'recovery_apply'}), None)
+    return next((code for session in sessions if session for event in reversed(session['events'])
+                 if event['intent'] == 'submit' and (code := event['response'].get('evidence', {}).get('concept_error')) in cards), None)
 
 
 def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None):
@@ -92,10 +107,15 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
     previous = connection.execute('''SELECT t.target_text,t.problem_json FROM tutor_sessions t
         JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY t.id''', (owner_id,)).fetchall()
     code = path['type_code']
-    focus = _recovery_focus(practice) or _recovery_focus(source) if code in RECOVERY_TYPES else None
-    related_types = RECOVERY_TYPES - {code} if code in RECOVERY_TYPES and mode == 'independent' and focus != 'recovery_apply' else ()
+    focus = _concept_error(_concept_cards_by_error(code), practice, source)
+    related_types = ()
+    if mode == 'independent':
+        if code in RECOVERY_TYPES and focus != 'recovery_apply':
+            related_types = RECOVERY_TYPES - {code}
+        elif code in INEQUALITY_TYPES and focus:
+            related_types = INEQUALITY_TYPES.keys() - {code}
     return catalog.choose(items, type_code=code, source_text=source['source_text'], related_types=related_types,
-                          source_target=source['target_text'],
+                          source_target=source['target_text'], concept_error=focus,
                           used_ids=[row[0] for row in used], mode=mode,
                           seen_questions=[{'target_text': row[0], 'source_text': json.loads(row[1]).get('source_text', '')}
                                           for row in previous])
@@ -172,13 +192,13 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     repeated = (repeat_source and repeat_source['is_current']
                 and _repeated_distribution_error(connection, repeat_source, owner_id))
     if path['phase'] == 'remediation' or repeated:
-        focus = _recovery_focus(active_session) or _recovery_focus(source) if path['type_code'] in RECOVERY_TYPES else None
-        recovery_cards = {'recovery_inverse': ('m1.s1.u03.c012',), 'recovery_apply': ('m1.s1.u03.c011', 'm1.s1.u03.c010')}
+        cards = _concept_cards_by_error(path['type_code'])
+        focus = _concept_error(cards, active_session, source)
         remediation = {
             'title': '음수 곱셈과 분배법칙 다시 보기' if repeated else path['type_name'] + ' 다시 보기',
             'text': _SIGN_REVIEW_TEXT if repeated else catalog.TYPES[path['type_code']].remediation,
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
-                _SIGN_PREREQUISITES if repeated else recovery_cards.get(focus, ()))),
+                _SIGN_PREREQUISITES if repeated else cards.get(focus, ()))),
         }
     return {
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
@@ -208,7 +228,7 @@ def _new_path_type(source):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
-        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈·곱셈·나눗셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 사칙계산, 일차식, 일차방정식, 일차부등식, 일부 수 관계 문장제를 지원해요.')
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
@@ -224,7 +244,7 @@ def _new_path_type(source):
     equation = target_info['normalized_text'] if target_info['status'] == 'single_equation' else target
     letters = set(re.findall(r'[A-Za-z]', equation))
     if len(letters) != 1:
-        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈·곱셈·나눗셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 사칙계산, 일차식, 일차방정식, 일차부등식, 일부 수 관계 문장제를 지원해요.')
     try:
         if _equation(equation, next(iter(letters)))['root'] is None:
             raise ValueError
@@ -285,7 +305,7 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
     mode = _next_mode(path, active)
     practice = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
-                if mode == 'independent' and path['type_code'] in RECOVERY_TYPES and active else None)
+                if mode == 'independent' and active and _concept_cards_by_error(path['type_code']) else None)
     item, fresh, reason = _candidate(connection, path, _source(connection, path, owner_id), mode, bank_database, owner_id, practice=practice)
     if item is None:
         raise ConflictError(reason)

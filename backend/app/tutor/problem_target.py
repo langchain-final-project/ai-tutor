@@ -6,6 +6,7 @@ from fractions import Fraction
 
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
 from .linear_transform import PARAMETER_TYPE, TRANSFORM_STATUS, LinearTransform, read_linear_transform
+from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
 from .rational_order import OrderProblem, order_choices, read_order_problem
 from .step_verifier import (
@@ -253,6 +254,9 @@ def _number_target(problem):
 
 
 def _single(text):
+    if inequality := read_linear_inequality(text):
+        return {'status': INEQUALITY_STATUS, 'normalized_text': None, 'choices': [], '_problem': inequality,
+                'message': '문자를 한쪽에 모아 해의 범위를 부등식으로 적어 주세요.'}
     if problem := analyze_number_problem(text):
         return _number_target(problem)
     normalized = _normalize(text)
@@ -269,7 +273,7 @@ def _single(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | None
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | None
 
     @property
     def learning_type_code(self):
@@ -346,9 +350,10 @@ def _analyze_target(text):
         numbers = [int(match.group(1)) for match in markers]
         prefix = original[:markers[0].start()]
         equation_header = _HEADER.fullmatch(prefix) is not None
+        inequality_header = INEQUALITY_HEADER.fullmatch(prefix) is not None
         expression_header = _EXPRESSION_HEADER.fullmatch(prefix) is not None
         right_to_choose_blank = is_blank_prompt(prefix)
-        clear_header = equation_header or expression_header or right_to_choose_blank
+        clear_header = equation_header or inequality_header or expression_header or right_to_choose_blank
         separate = not prefix.strip() or clear_header
         sequential = numbers == list(range(numbers[0], numbers[0] + len(numbers)))
         if separate and sequential and not _JOINT_OR_CHOICE.search(original):
@@ -362,6 +367,7 @@ def _analyze_target(text):
                 # 이때 모호한 4/3x 등에 괄호를 넣어 정답 검증 대상으로 바꾸지 않는다.
                 if (not part or len(part) > MAX_CHOICE_TEXT
                         or (normalized is None and not parsed.get('number_type_code')
+                            and not (inequality_header and parsed['status'] == INEQUALITY_STATUS)
                             and not (equation_header and part.count('=') + part.count('＝') == 1))):
                     valid = False
                     break
@@ -372,7 +378,7 @@ def _analyze_target(text):
                 return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
                         'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
     # 명확한 풀이 지시 뒤의 단일 식만 분리한다. 일반 서술의 조건은 지우지 않는다.
-    header = _HEADER.match(original) or _EXPRESSION_HEADER.match(original)
+    header = _HEADER.match(original) or _EXPRESSION_HEADER.match(original) or INEQUALITY_HEADER.match(original)
     if header is not None and not _JOINT_OR_CHOICE.search(original):
         body = original[header.end():].strip()
         if arithmetic := _arithmetic_target(body):

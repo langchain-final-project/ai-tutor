@@ -3,7 +3,7 @@
 from math import lcm
 import re
 
-from .guided_feedback import _sides
+from .guided_feedback import _sides, verified_hint_steps
 from .number_problem import CORRECTION_TYPE
 from .problem_target import ARITHMETIC_STATUSES, arithmetic_operation, product_operation
 from .step_verifier import expression_notation
@@ -96,8 +96,8 @@ def additional_scaffold(observed):
         return f"처음 수를 {variable}로 놓으면 잘못 계산한 관계는 {source['equation']}이에요. 양변에 어떤 같은 수를 더하면 처음 수만 남을까요?"
 
     # 틀린 줄과 그 뒤의 줄을 출발점으로 삼지 않는다.
-    prefix = result["valid_prefix_until_step_id"]
-    current = next((row["text"] for row in result["steps"] if row["step_id"] == prefix), source["equation"])
+    preceding, _ = verified_hint_steps(result)
+    current = preceding["text"] if preceding else source["equation"]
     if status in ARITHMETIC_STATUSES:
         return _arithmetic_step(current.replace("＝", "=").split("=")[-1].strip())
     if status == "linear_expression":

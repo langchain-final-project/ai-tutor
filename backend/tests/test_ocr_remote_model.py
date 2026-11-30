@@ -152,3 +152,25 @@ def test_live_check_rejects_remote_name_with_local_model_files(monkeypatch):
     with pytest.raises(SystemExit) as error:
         command.main()
     assert error.value.code == 2
+
+
+@pytest.mark.parametrize('lines', [
+    ['3/10-1/2*x<=12/10+1/3*x', '9/30-15x/30<=36/30+10x/30', '-27/30<=25x/30', 'x>=-27/25'],
+    ['x=1'] * 6,
+])
+def test_work_photo_preserves_all_lines_in_a_completed_json_response(monkeypatch, lines):
+    from app.tutor.work_photo import read_student_work
+
+    text = json.dumps({'lines': [{'text': line, 'state': 'active'} for line in lines]}, indent=2)
+    assert any(llama._repeating(text[:index]) for index in range(250, len(text) + 1))
+
+    def respond(request, *, timeout):
+        frames = [{'choices': [{'delta': {'content': character}, 'finish_reason': None}]} for character in text]
+        frames.append({'choices': [{'delta': {}, 'finish_reason': 'stop'}]})
+        return BytesIO(''.join('data: ' + json.dumps(frame) + '\n\n' for frame in frames).encode())
+
+    monkeypatch.setattr(llama, 'urlopen', respond)
+    image = BytesIO()
+    Image.new('RGB', (8, 8), 'white').save(image, format='PNG')
+    backend = Backend(url='http://localhost:11434', model_name=MODEL)
+    assert [line.text for line in read_student_work(backend, image.getvalue())] == lines

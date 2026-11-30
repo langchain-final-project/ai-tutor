@@ -9,6 +9,7 @@ import re
 import sqlite3
 from threading import RLock
 
+from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
 from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
 from .unit_type_matcher import (
     MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
@@ -24,6 +25,7 @@ def requested_scope(text):
     body = canonical(stem(text))
     for pattern, key in (
         (r"이차방정식", (3, 1, "03")), (r"연립(?:일차)?방정식", (2, 1, "04")),
+        (r"일차부등식", INEQUALITY_UNIT),
         (r"제곱근|실수의|\\sqrt|√|루트", (3, 1, "01")), (r"이차함수", (3, 1, "04")),
         (r"일차함수", (2, 1, "05")), (r"소인수분해|최대공약수|최소공배수", (1, 1, "01")),
         (r"피타고라스", (2, 2, "08")), (r"삼각비", (3, 2, "05")),
@@ -50,6 +52,8 @@ def requested_scope(text):
 
 def question_focus(text):
     explicit = requested_scope(text)
+    if explicit in {None, INEQUALITY_UNIT} and (problem := read_linear_inequality(text)):
+        return problem.type_code, "확인한 일차부등식에서 계수와 괄호 표기를 비교했어요."
     if explicit == (1, 1, "02"):
         return rational_focus(text)
     if explicit is not None and explicit != (1, 1, "03"):
