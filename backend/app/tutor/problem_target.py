@@ -7,6 +7,7 @@ from .number_problem import BLANK_TYPE, is_blank_prompt, read_number_problem
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
+from .substitution_problem import read_substitution, substitution_choices
 from .word_problem import analyze_word_problem
 
 
@@ -266,6 +267,17 @@ def analyze_target(text):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if substitution := read_substitution(original):
+        return {'status': 'substitution', 'normalized_text': substitution.target_text,
+                'substitution_type_code': substitution.type_code, 'choices': [],
+                'message': '주어진 값을 식에 넣는 과정과 계산 결과를 확인할 수 있어요.'}
+    if choices := substitution_choices(original):
+        return {'status': 'selection_required', 'normalized_text': None,
+                'choices': [{'id': f'subquestion-{number}', 'label': f'({number})',
+                             'display_text': target,
+                             'target_text': parsed.target_text if parsed else target}
+                            for number, _, target, parsed in choices],
+                'message': '여러 소문항이 있어요. 주어진 값을 확인하고 이번에 풀 번호를 골라 주세요.'}
     if word_problem := analyze_word_problem(original):
         return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
                 'word_type_code': word_problem.type_code,

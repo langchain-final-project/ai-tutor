@@ -206,6 +206,8 @@ def _new_path_type(source):
         return target_info['word_type_code']
     if target_info.get('number_type_code'):
         return target_info['number_type_code']
+    if target_info['status'] == 'substitution':
+        return target_info['substitution_type_code']
     if target_info['status'] == 'linear_expression':
         if selected_code in catalog.EXPRESSION_TYPES and (reference.get('status') == 'curated_reference' or reference.get('is_provisional') is False):
             return selected_code

@@ -347,9 +347,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
   const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation"].includes(targetPreview?.status ?? "");
-  const sourceWordProblem = wholeProblem ? source?.latest_input?.content_text : undefined;
+  const wholeTarget = targetPreview?.status === "substitution"
+    ? targetPreview.normalized_text : wholeProblem ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
-  const hasWordSession = !!sourceWordProblem && savedForSource.some((item) => item.target_text === sourceWordProblem.trim());
+  const hasWholeTargetSession = !!wholeTarget && savedForSource.some((item) => item.target_text === wholeTarget.trim());
   const showTargetForm = !savedForSource.length || choosingNewTarget;
   const confirmedPhotoText = source?.input_kind === "photo" && source.latest_input?.confirmed_at
     && targetPreview?.status === "open_problem" ? source.latest_input.content_text : "";
@@ -358,7 +359,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const canSubmit = snapshot?.is_current === true && snapshot.can_submit !== false && !requiresTarget;
   const editingDisabled = disabled || !canSubmit || !!retry || readingPhoto;
   const submittingDisabled = editingDisabled || photoSteps !== null;
-  const startTarget = sourceWordProblem ?? (source ? target.trim() : target.trim() || question.trim());
+  const startTarget = wholeTarget ?? (source ? target.trim() : target.trim() || question.trim());
   const wordProblem = snapshot?.target_selection?.status === "word_problem";
   const blankProblem = snapshot?.target_selection?.status === "blank_equation";
   const correctedCalculation = snapshot?.target_selection?.status === "corrected_calculation";
@@ -409,9 +410,9 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   <span>{item.target_choice_id ? `(${item.target_choice_id.replace("subquestion-", "")}) 이어서 풀기` : "이어서 풀기"}</span><TutorText text={item.target_text} />
                 </a>
               </li>)}</ul>
-              {!hasWordSession && <button type="button" className="solution-button is-secondary" aria-expanded={choosingNewTarget}
+              {!hasWholeTargetSession && <button type="button" className="solution-button is-secondary" aria-expanded={choosingNewTarget}
                 onClick={() => setChoosingNewTarget(!choosingNewTarget)}>
-                {choosingNewTarget ? "새 풀이 입력 닫기" : sourceWordProblem ? "이 사진으로 문장제 풀기" : "이 사진에서 다른 부분 풀기"}
+                {choosingNewTarget ? "새 풀이 입력 닫기" : wholeTarget ? "이 문제로 새 풀이 시작" : "이 사진에서 다른 부분 풀기"}
               </button>}
             </section>}
             {showTargetForm && <>
@@ -425,7 +426,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   확인한 문제 전체 사용
                 </button>}
               </div>}
-              {!sourceWordProblem && <><label className="solution-label" htmlFor="tutor-target">이번에 풀 부분 또는 식
+              {!wholeTarget && <><label className="solution-label" htmlFor="tutor-target">이번에 풀 부분 또는 식
                 <textarea id="tutor-target" className="solution-input" rows={3} value={target} maxLength={24000} disabled={disabled || sourceLoading || !!selectedSource && !source}
                   placeholder={source?.input_kind === "photo" ? "위에서 소문항을 선택하거나, 이번에 풀 한 문제·식을 직접 적어 주세요." : "한 문제 전체 또는 선택한 소문항·식을 적어 주세요."}
                   onChange={(event) => { setTarget(event.target.value); setChoiceId(null); setManualType(null); setConfirmed(false); }} /></label>
@@ -481,6 +482,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
             {blankProblem && <p className="solution-help">빈칸을 문자로 놓고, 마지막 줄에 구한 수를 적어 주세요.</p>}
             {correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
+            {snapshot.target_selection?.status === "substitution" &&
+              <p className="solution-help">문자마다 주어진 값을 넣은 전체 식을 적고 계산해 보세요. 음수와 분수는 괄호로 묶어 넣을 수 있어요.</p>}
             {snapshot.target_selection?.status === "integer_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수로 답을 적어 주세요.</p>}
             {snapshot.target_selection?.status === "rational_arithmetic" &&

@@ -782,5 +782,136 @@
     "source_text_sha256": "d7e0de1c8702725c81a6c78484c5b7032660ebc41ee719b409de7b4d0120322b",
     "source_answer_sha256": "7615fc1ab4e65dc9c8dfe69364e9159b36422903d499d3f4a7846cb0310adec3",
     "expected_answer": "-5/2"
+  },
+  {
+    "question_id": "M1_1_03_00041_61395.png",
+    "type_code": "7103016",
+    "target_text": "$x=-2$일 때, $3*x-2$의 값을 구하여라.",
+    "subquestion": 2,
+    "source_text_sha256": "d8f4e0ca5b3108bfd8d3b29e39f1dbbad0b19e7c8b37f1f27bb519c3b31cd060",
+    "source_answer_sha256": "8a6cbfd6b8e3855a7210ae7f57357fe5603b6d6eda2d25dde2c971633acc8174",
+    "expected_answer": "-8"
+  },
+  {
+    "question_id": "M1_1_03_00041_61396.png",
+    "type_code": "7103016",
+    "target_text": "$a=-3$일 때, $-2*a+3$의 값을 구하여라.",
+    "subquestion": 1,
+    "source_text_sha256": "b292bbd278df791df303098f89914f725496bf0cff1c232af7bcc5077d5bee11",
+    "source_answer_sha256": "6b4bf254e685806d3adb262e5a3f5828ac632f249f604b549a5331949406df1a",
+    "expected_answer": "9"
+  },
+  {
+    "question_id": "M1_1_03_00041_62940.png",
+    "type_code": "7103016",
+    "target_text": "$a=-3$일 때, $2*a-5$의 값을 구하여라.",
+    "subquestion": 2,
+    "source_text_sha256": "4614bb0672abdddff6110b713004ee2d7fe924c3f2a87b21b7faae10b1df67b5",
+    "source_answer_sha256": "7aac17ea955e8271799747cbca4a378b59beb0ad1f0f869d12bc4c89ae180dbe",
+    "expected_answer": "-11"
+  },
+  {
+    "question_id": "M1_1_03_00041_63008.png",
+    "type_code": "7103016",
+    "target_text": "$a=-2$일 때, $-((4)/(a))-a$의 값을 구하여라.",
+    "subquestion": 4,
+    "source_text_sha256": "2de1746a6f329b920505e743cd4f35fc6fd23cbe2c57dabe7a8ac0b87edab728",
+    "source_answer_sha256": "e7df5322d3e1ff211bf03172a123f99a4107715c69d942019e049c45c9dad402",
+    "expected_answer": "4"
+  },
+  {
+    "question_id": "M1_1_03_00042_96999.png",
+    "type_code": "7103016",
+    "target_text": "$x=3$일 때, $2*x+7$의 값을 구하여라.",
+    "subquestion": 1,
+    "source_text_sha256": "7499f5da8dba81418127c602f9cb0106d36fad0bfab7f5e8b3c3a3c276229d35",
+    "source_answer_sha256": "1eddbcdc2555fe34ae04f098c87d2daf5ae615df736c63270b1702028658014b",
+    "expected_answer": "13"
+  },
+  {
+    "question_id": "M1_1_03_00041_41960.png",
+    "type_code": "7103017",
+    "target_text": "$a=-2, b=3$일 때, $3*a-4*b$의 값을 구하여라.",
+    "subquestion": 1,
+    "source_text_sha256": "40fab2769b4ad28a610e6b24ea77874259a1e40f71025c2a5aabe08041f91cc5",
+    "source_answer_sha256": "d4fe490d792c8abf8dc94737a7a22532c5ae64039d51de4f63c8d6f646edb3b5",
+    "expected_answer": "-18"
+  },
+  {
+    "question_id": "M1_1_03_00041_61397.png",
+    "type_code": "7103017",
+    "target_text": "$a=4, b=-1$일 때, $2*a-b$의 값을 구하여라.",
+    "subquestion": 1,
+    "source_text_sha256": "d755663a744a95122f4ba81e749cafb69ec4095c5f88bda0035f997fa676df84",
+    "source_answer_sha256": "53aaede8d3c182e5e07f6ad193acaa061d0c0b5ff40f4bd19abe42deaa80cbc7",
+    "expected_answer": "9"
+  },
+  {
+    "question_id": "M1_1_03_00041_61398.png",
+    "type_code": "7103017",
+    "target_text": "$a=2, b=-3$일 때, $2*a-3*b$의 값을 구하여라.",
+    "subquestion": 2,
+    "source_text_sha256": "68fe78e10e7126caa56127ed8aaa440cf22c819fcdd5429f78d49441967ab77c",
+    "source_answer_sha256": "6352202181589c3c5480abe09817ecdc9c47e386feb749fc4740c4894023009f",
+    "expected_answer": "13"
+  },
+  {
+    "question_id": "M1_1_03_00041_62817.png",
+    "type_code": "7103017",
+    "target_text": "$a=-3, b=2$일 때, $5*(a+b)$의 값을 구하여라.",
+    "subquestion": 1,
+    "source_text_sha256": "744f7df65f1263c527f2d16593fb6c096ae7848273d1c972750fd63c628ec050",
+    "source_answer_sha256": "1a12a973a2adadce4041b9028781e2578a17d8af940f638893a38b38562bbf46",
+    "expected_answer": "-5"
+  },
+  {
+    "question_id": "M1_1_03_00042_97000.png",
+    "type_code": "7103017",
+    "target_text": "$x=-3, y=2$일 때, $-x*y+((2*x)/(y))$의 값을 구하여라.",
+    "subquestion": 4,
+    "source_text_sha256": "350c862970f80026798b598cce4f03d8b6cf0c1ee9dbb1a053966997afa3f119",
+    "source_answer_sha256": "5b1338d41a629ff2907cd3a3f25f1fc232fa064d6ba4261001541bd176090a26",
+    "expected_answer": "3"
+  },
+  {
+    "question_id": "M1_1_03_00041_41971.png",
+    "type_code": "7103018",
+    "target_text": "$x=2, y=-1/3, z=1/4$일 때, $((x)/(z))-((x*y-z)/(y))$의 값을 구하여라.",
+    "source_text_sha256": "20c6786a7e670d9c376fb85f188f6619a7dc5a4f8a99c425f7786c3ba5d2cd20",
+    "source_answer_sha256": "3626e4f42471f073a942f79bce64abb79a4fc2d1bff0f42d3328014d8fa29d08",
+    "expected_answer": "21/4"
+  },
+  {
+    "question_id": "M1_1_03_00041_61380.png",
+    "type_code": "7103018",
+    "target_text": "$a=1/3, b=1/4$일 때, $((a+b)/(a*b))$의 값을 구하여라.",
+    "source_text_sha256": "86bb24df2f622bbf4857fa526045b0e0b17aa6251a294a0b6dd6ceeb643314a2",
+    "source_answer_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+    "expected_answer": "7"
+  },
+  {
+    "question_id": "M1_1_03_00041_62816.png",
+    "type_code": "7103018",
+    "target_text": "$x=1/4$일 때, $((5)/(x))-10$의 값을 구하여라.",
+    "source_text_sha256": "31c86ac8a27a97657d232b4cefe1f164a5970b27642b93bf46a68a55a497fb95",
+    "source_answer_sha256": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+    "expected_answer": "10"
+  },
+  {
+    "question_id": "M1_1_03_00041_64306.png",
+    "type_code": "7103018",
+    "target_text": "$a=-1/4, b=3/2$일 때, $((2)/(a))-((3)/(b))$의 값을 구하여라.",
+    "source_text_sha256": "ce8e2736250c5bc354c93eb088c629d2101e44a033f0f9b59686098d3bf5c0c2",
+    "source_answer_sha256": "c171d4ec282b23db89a99880cd624e9ba2940c1d894783602edab5d7481dc1ea",
+    "expected_answer": "-10"
+  },
+  {
+    "question_id": "M1_1_03_00041_64307.png",
+    "type_code": "7103018",
+    "target_text": "$a=-1/3, b=2$일 때, $9*a+4*b$의 값을 구하여라.",
+    "subquestion": 1,
+    "source_text_sha256": "57dba31b3d6a01bddce905dfdfe25820ca996c6ad57c0270dbce01c1f487c8c6",
+    "source_answer_sha256": "bbd37cd8255380beb5f94a0284de60cf1e60bda0f21e534ebc1826bbbd3de9d3",
+    "expected_answer": "5"
   }
 ]

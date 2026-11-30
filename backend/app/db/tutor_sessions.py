@@ -170,6 +170,9 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     if source_target['status'] in {'word_problem', 'blank_equation', 'corrected_calculation'}:
         # 문장제의 첫 식은 풀이에서 확인한다. 시작할 때 입력한 식으로 원문을 대체하지 않는다.
         target_text = latest['content_text'].strip()
+    elif source_target['status'] == 'substitution':
+        # 대입에서는 문자가 있는 식과 학생이 확인한 주어진 값을 함께 보존한다.
+        target_text = source_target['normalized_text']
     target_input_text = target_text
     target_selection = _target_info(target_text, subject)
     if target_selection['status'] == 'selection_required':

@@ -19,6 +19,7 @@ VERIFIER_VERSION = "linear-equation-v1.0.1"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
+SUBSTITUTION_PROFILE = "substitution-v1"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -75,7 +76,7 @@ def _tokens(text, variable):
         if match is None:
             raise _ExpressionIssue("unsupported_notation", "현재 문법으로 읽을 수 없는 기호나 설명이 있습니다.")
         value = match.group()
-        if value.isalpha() and value != variable:
+        if value.isalpha() and value not in variable:
             raise _ExpressionIssue("unsupported_variable", "확인된 변수 외의 문자가 있습니다.")
         if value[0].isdigit() or value[0] == ".":
             if sum(c.isdigit() for c in value) > MAX_NUMBER_DIGITS:
@@ -91,10 +92,10 @@ def _tokens(text, variable):
             previous = expanded[-1].value
             is_number = lambda s: bool(s) and (s[0].isdigit() or s[0] == ".")
             # x1은 첨자 변수일 수도 있으므로 확인 없이 x*1로 읽지 않는다.
-            if previous == variable and is_number(token.value):
+            if previous in variable and is_number(token.value):
                 raise _ExpressionIssue("ambiguous_notation", "변수 뒤의 숫자 표기는 곱셈인지 확인이 필요합니다.")
-            left_factor = is_number(previous) or previous in (variable, ")")
-            right_factor = token.value in (variable, "(")
+            left_factor = is_number(previous) or previous in variable or previous == ")"
+            right_factor = token.value in variable or token.value == "("
             if left_factor and right_factor:
                 expanded.append(_Token("*", implicit=True))
         expanded.append(token)
@@ -222,7 +223,13 @@ def expression_value(text, variable):
     """문자 한 개의 식을 정확한 계수와 상수 쌍으로 계산한다."""
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
-    parser = _Parser(_tokens(expression_notation(text), variable), variable)
+    return _expression_value_from_tokens(_tokens(expression_notation(text), variable), variable)
+
+
+def _expression_value_from_tokens(tokens, variable):
+    if len(tokens) > MAX_TOKENS:
+        raise _ExpressionIssue("expression_limit", "수식의 기호가 너무 많습니다.")
+    parser = _Parser(tokens, variable)
     value = parser.expression()
     if parser.current() is not None:
         raise _ExpressionIssue("invalid_syntax", "한 줄의 식을 끝까지 해석할 수 없습니다.")
@@ -347,11 +354,21 @@ def verify(problem: dict, work: dict) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    if problem["domain"] != "real" or not (numeric or expression or profile == "linear-equation-v1"):
+    substitution = None
+    if problem["domain"] != "real" or profile not in {
+        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, "linear-equation-v1",
+    }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        if numeric:
+        if profile == SUBSTITUTION_PROFILE:
+            from .substitution_problem import check_step, read_substitution
+
+            substitution = read_substitution(problem["equation"])
+            if substitution is None:
+                return _blocked(result, work, "unsupported_substitution", "식과 문자에 주어진 값을 확인해 주세요.", "unsupported")
+            original = substitution.answer
+        elif numeric:
             parts = _numeric_parts(problem["equation"], variable)
             if len(parts) != 1:
                 raise _ExpressionIssue("invalid_syntax", "계산할 원래 식 하나를 확인해 주세요.")
@@ -370,6 +387,8 @@ def verify(problem: dict, work: dict) -> dict:
     elif numeric:
         basis = "confirmed_integer_expression_value" if profile == INTEGER_PROFILE else "confirmed_rational_expression_value"
         result.update(verification_basis=basis, verifier_version=profile)
+    elif substitution is not None:
+        result.update(verification_basis="confirmed_values_substituted_into_expression", verifier_version=profile)
 
     prefix_open, previous, first_error_index, unresolved_index = True, None, None, None
     last_active, final_correct, active_count = None, False, 0
@@ -388,7 +407,9 @@ def verify(problem: dict, work: dict) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if numeric:
+                if substitution is not None:
+                    matches, complete, code = check_step(substitution, step["text"])
+                elif numeric:
                     parts = _numeric_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
                     final = ''.join(parts[-1][0].split())
@@ -401,7 +422,14 @@ def verify(problem: dict, work: dict) -> dict:
                 else:
                     parsed = _equation(step["text"], variable)
                     matches, complete = parsed["root"] == original, parsed["complete"]
-                if numeric:
+                if substitution is not None:
+                    details = {
+                        "equivalent_substitution": "문제에서 주어진 값과 대입한 계산을 확인했어요.",
+                        "substitution_value_changed": "이 줄에서 문자에 넣은 값이나 그 부호를 확인해 주세요.",
+                        "numeric_value_changed": "이 줄에서 원래 식에 값을 넣어 계산한 결과와 값이 달라졌어요.",
+                    }
+                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
+                elif numeric:
                     row.update(judgement="correct" if matches else "incorrect",
                                reason_code="equivalent_numeric_expression" if matches else "numeric_value_changed",
                                reason="원래 식과 값이 같아요." if matches else "이 줄에서 원래 식과 값이 달라졌어요.")

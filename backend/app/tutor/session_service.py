@@ -14,13 +14,14 @@ from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation
 from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
+from .substitution_problem import read_substitution
 from .word_problem import (
     ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
     mark_setup_issue,
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v18"
+POLICY_VERSION = "didgo-tutor-policy-v19"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -194,6 +195,7 @@ def _evidence(turn):
     }
     expression = target_analysis["status"] == "linear_expression"
     numeric = target_analysis["status"] in ARITHMETIC_STATUSES
+    substitution = read_substitution(raw_target) if target_analysis["status"] == "substitution" else None
     number_problem = analyze_number_problem(raw_target) if target_analysis.get("number_type_code") else None
     word_problem = analyze_word_problem(raw_target) if target_analysis["status"] == "word_problem" else None
     consecutive = isinstance(word_problem, ConsecutiveSum)
@@ -204,6 +206,8 @@ def _evidence(turn):
     if consecutive and integer_answer(student_text) is not None:
         inline_work = True
     if number_problem and re.fullmatch(r"(?:답\s*[:：]\s*)?[\dA-Za-z.\s+*/()=\-−‒×÷（）＝□\[\]{}]+", student_text):
+        inline_work = True
+    if substitution and re.fullmatch(r"[\dA-Za-z\s+*/()=.,\-−‒×÷（）＝\[\]{}$\\]+", student_text):
         inline_work = True
     if not steps and request["intent"] == "submit" and inline_work:
         steps = [{"id": "response", "text": student_text, "state": "active"}]
@@ -228,13 +232,14 @@ def _evidence(turn):
     verification = _generic_verification()
     evidence, source, observed, solution = {}, None, None, None
     supported = False
-    variable = "x" if numeric else next(iter(letters)) if len(letters) == 1 else None
+    variable = "x" if numeric or substitution else next(iter(letters)) if len(letters) == 1 else None
     if (target_analysis["status"] != "selection_required" and is_math
-            and variable is not None and len(target) <= 512):
+            and variable is not None and (len(target) <= 512 or substitution)):
         profile = {
             "integer_arithmetic": step_verifier.INTEGER_PROFILE,
             "rational_arithmetic": step_verifier.RATIONAL_PROFILE,
             "linear_expression": step_verifier.EXPRESSION_PROFILE,
+            "substitution": step_verifier.SUBSTITUTION_PROFILE,
         }.get(target_analysis["status"], "linear-equation-v1")
         source = {
             "schema_version": "verification-problem-v1", "id": str(problem.get("id", "tutor")),
@@ -264,7 +269,7 @@ def _evidence(turn):
                 if first_error := verification["first_error_step_id"]:
                     previous = verification["valid_prefix_until_step_id"]
                     evidence = guided_feedback.expression_error_evidence(lines.get(previous, target), lines[first_error], source["variable"])
-            elif supported and not numeric:
+            elif supported and not (numeric or substitution):
                 if number_problem is None and not verification["reason_code"].startswith("word_setup_"):
                     evidence = guided_feedback.error_evidence(source, observed, verification)
                 if consecutive and anchor is not None:
@@ -281,7 +286,7 @@ def _evidence(turn):
             and _variable_denominator_in_stem(raw_target)):
         verification["reason_code"] = "variable_denominator"
     uncertain = any(step["state"] == "uncertain" for step in steps)
-    if supported and not expression and not uncertain and verification["action"] == "ask_confirmation":
+    if supported and not (expression or substitution) and not uncertain and verification["action"] == "ask_confirmation":
         # 학생이 확인한 표현을 도구가 읽지 못하는 경우와 OCR 확인 필요를 구분한다.
         verification.update(action="unsupported", judgement="undetermined", reason_code="unsupported_observation",
                             reason="현재 풀이 표현은 자동 검증 범위 밖이에요. 오답으로 판단하지 않았어요.")
@@ -294,7 +299,7 @@ def _evidence(turn):
     return {"observation": {"steps": steps, "student_text": student_text, "verification": verification,
                             "evidence": evidence, "tool_supported": supported, "source": source,
                             "target_analysis": target_analysis, "word_problem": word_problem, "number_problem": number_problem,
-                            "solution": solution, "fingerprint": fingerprint,
+                            "substitution": substitution, "solution": solution, "fingerprint": fingerprint,
                             "help_comment": bool(re.search(r"모르겠|힌트|어떻게|막혔|도와", student_text)) and not inline_work}}
 
 
@@ -398,13 +403,32 @@ def _input_check_message(observed):
                 "아래 줄에 다시 적었다면 원래 줄을 ‘지운 줄’로 바꾸고 제출해 주세요.")
     row = next((row for row in result["steps"] if row["step_id"] == unresolved), {})
     code = row.get("reason_code")
-    if code == "unsupported_variable" and observed["target_analysis"]["status"] not in ARITHMETIC_STATUSES:
+    if (code == "unsupported_variable"
+            and observed["target_analysis"]["status"] not in ARITHMETIC_STATUSES | {"substitution"}):
         variable = observed["source"]["variable"] if observed["source"] else None
         if variable:
             return f"{prefix}에 다른 문자가 있어요. 같은 미지수라면 대소문자까지 ‘{variable}’로 맞춰 주세요."
     if code in {"invalid_syntax", "ambiguous_notation", "ambiguous_division", "word_setup_unreadable"}:
         return f"{prefix}의 수식을 읽기 어려워요. 괄호와 연산 기호를 확인하고, 생략한 곱셈은 × 또는 *로 적어 주세요."
     return f"{prefix}의 수식을 자동으로 확인하기 어려워요. 숫자와 기호를 확인한 뒤 다시 제출해 주세요."
+
+
+def _substitution_help(observed, action, *, additional=False):
+    problem = observed["substitution"]
+    verification = observed["verification"]
+    bad_line = next((row for row in verification["steps"]
+                     if row["step_id"] == verification["first_error_step_id"]), None)
+    if action == "answer":
+        return f"정답은 {problem.answer}예요. {problem.condition}을 식에 넣으면 {problem.substituted}이고, 이 식을 계산한 값이에요."
+    if additional:
+        return f"주어진 값을 넣으면 {problem.substituted}예요. 다음으로 어떤 연산을 먼저 할 수 있을까요?"
+    if bad_line and bad_line["reason_code"] == "substitution_value_changed":
+        return f"표시한 줄에서 문자에 넣은 값을 확인해 볼까요? 문제에서 {problem.condition}이에요. 음수나 분수는 괄호로 묶어 넣어 보세요."
+    if bad_line:
+        return "표시한 줄의 계산 순서와 부호를 살펴보세요. 대입한 식에서 괄호 안이나 곱셈·나눗셈부터 다시 계산해 볼까요?"
+    if verification["valid_prefix_until_step_id"]:
+        return "여기까지 적은 식을 확인했어요. 대입을 마친 식의 값까지 계산해 마지막 줄에 적어 볼까요?"
+    return f"문제에서 {problem.condition}이에요. 식에서 각 문자가 나오는 자리에 그 값을 넣어 볼까요?"
 
 
 def _policy(turn):
@@ -432,6 +456,7 @@ def _policy(turn):
     assessment = mode in {"independent", "review"}
     expression = observed["tool_supported"] and observed["target_analysis"]["status"] == "linear_expression"
     numeric = observed["tool_supported"] and observed["target_analysis"]["status"] in ARITHMETIC_STATUSES
+    substitution = observed["tool_supported"] and observed["substitution"]
     word_problem = observed["tool_supported"] and observed["target_analysis"]["status"] == "word_problem"
     number_problem = observed["number_problem"] if observed["tool_supported"] else None
     correction = number_problem is not None and number_problem.type_code == CORRECTION_TYPE
@@ -489,13 +514,14 @@ def _policy(turn):
         elif number_problem:
             message = ("처음 수를 구한 식과 바르게 계산한 최종 답을 확인했어요." if correction
                        else "빈칸에 넣은 수가 원래 등식을 만족해요.")
-        elif numeric:
+        elif numeric or substitution:
             message = "계산한 줄과 마지막 답이 원래 식의 값과 같아요."
         state.update(help_level=0, needs_independent_check=True)
     elif request["intent"] == "more_help":
         # 유형별 첫 힌트보다 학생의 추가 도움 요청을 먼저 반영한다.
         action, reason = "scaffold", "additional_help_requested"
-        message = _verified_scaffold(observed) or additional_scaffold(observed)
+        message = (_substitution_help(observed, action, additional=True) if substitution
+                   else _verified_scaffold(observed) or additional_scaffold(observed))
         needs_model = message is None
         if not needs_model:
             reason, response_source = "verified_one_step_scaffold", "verified_scaffold"
@@ -541,7 +567,11 @@ def _policy(turn):
     else:
         action = "first_hint" if not active and not observed["student_text"] else "guide"
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
-    if needs_model and numeric:
+    if needs_model and substitution:
+        message = _substitution_help(observed, action)
+        response_source = "verified_" + action
+        needs_model = False
+    elif needs_model and numeric:
         message, response_source = _arithmetic_help(observed, action)
         needs_model = False
     elif needs_model and expression:
@@ -573,7 +603,7 @@ def _policy(turn):
     if action == "scaffold" and request["intent"] == "more_help" and (prior_event := _previous_event_for_work(turn)):
         prior = prior_event.get("response") or {}
         if prior.get("action") == "request_attempt" or (not needs_model and prior.get("message") == message):
-            if observed["student_text"] and observed["student_text"] != prior_event.get("student_text", ""):
+            if not substitution and observed["student_text"] and observed["student_text"] != prior_event.get("student_text", ""):
                 # 같은 풀이에 새 질문이 있으면 그 질문과 최근 안내를 모델에 함께 전달한다.
                 needs_model, response_source, reason, message = True, "policy", "student_follow_up", ""
             else:

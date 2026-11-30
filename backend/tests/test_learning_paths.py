@@ -15,6 +15,7 @@ from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.session_service import run_turn
+from app.tutor.substitution_problem import read_substitution
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
@@ -105,6 +106,65 @@ def independent(client, source):
     assert path['phase'] == 'practice'
     turn(client, path['active_session_id'], 'x=-1')
     return next_activity(client, read(client, path))
+
+
+@pytest.mark.parametrize(('code', 'text', 'wrong', 'right'), (
+    ('7103016', '$x=-3$일 때, $2x+5$의 값을 구하여라.', '2*3+5', '2*(-3)+5=-1'),
+    ('7103017', '$a=-2,b=3$일 때, $3a-4b$의 값을 구하여라.', '3*(-2)-4*(-3)', '3*(-2)-4*3=-18'),
+    ('7103018', r'$a=\frac{1}{2}$일 때, $a/2$의 값을 구하여라.', '1/2', '(1/2)/2=0.25'),
+))
+def test_substitution_links_checked_work_to_distinct_learning_activities(learner, code, text, wrong, right):
+    _, _, client, _, clock = learner
+    source = new_tutor(client, text)
+    assert source['target_selection']['substitution_type_code'] == code
+    unresolved, _ = turn(client, source['id'], lines=('?+2',))
+    assert unresolved['events'][-1]['response']['verification']['earliest_unresolved_step_id'] == 'line-1'
+    incorrect, _ = turn(client, source['id'], lines=(wrong,))
+    response = incorrect['events'][-1]['response']
+    error = response['verification']['steps'][0]
+    assert response['action'] == 'error_hint' and not incorrect['state']['answer_revealed']
+    assert error['reason_code'] == ('numeric_value_changed' if code == '7103018' else 'substitution_value_changed')
+    fixed, _ = turn(client, source['id'], lines=(right,))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+
+    path = next_activity(client, start(client, source))
+    assert path['type']['code'] == code and path['phase'] == 'practice'
+    used = set()
+    for mode in ('practice', 'independent', 'review'):
+        assert path['phase'] == mode
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        catalog_id = path['history'][-1]['catalog_item_id']
+        assert catalog_id not in used and read_substitution(attempt['target_text']).type_code == code
+        used.add(catalog_id)
+        problem = read_substitution(attempt['target_text'])
+        result, _ = turn(client, attempt['id'], lines=(problem.substituted, str(problem.answer)))
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+        if mode == 'independent':
+            assert path['status'] == 'review_scheduled'
+            assert not path['next_action']['available']
+            clock['now'] += timedelta(days=1)
+        if mode != 'review':
+            path = next_activity(client, read(client, path))
+    assert path['history'][-1]['outcome']['code'] == 'review_pass'
+
+
+def test_substitution_selection_preserves_assignments_and_leaves_unknown_notation_ungraded(learner):
+    _, _, client, _, _ = learner
+    source = r'$a=-2, b=3$일 때, 다음 식의 값을 구하여라. (1) $3a-4b$ (2) $a-b^2$'
+    submission = client.post('/submissions/text', json={'content_text': source}).json()
+    prefix = f"/submissions/{submission['id']}"
+    assert client.post(f'{prefix}/confirm', json={'content_text': source, 'expected_version_number': 1}).status_code == 200
+    targets = client.get(f'{prefix}/tutor-targets').json()
+    assert targets['status'] == 'selection_required'
+    for choice, status in zip(targets['choices'], ('substitution', 'open_problem'), strict=True):
+        created = client.post(f'{prefix}/tutor-sessions', json={'expected_input_version_number': 1,
+            'target_text': choice['target_text'], 'target_choice_id': choice['id']})
+        assert created.status_code == 201, created.text
+        session = created.json()
+        assert 'a=-2' in session['target_text'] and 'b=3' in session['target_text']
+        assert session['target_selection']['status'] == status
 
 
 def test_repeated_sign_error_across_distinct_problems_offers_existing_remediation(learner):
@@ -548,7 +608,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert error is None and len(items) >= 14
     assert {item['type_code'] for item in items} == {
         '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
-        '7102035', '7102042', '7103024', '7103025', '7103028', '7103029', '7103030',
+        '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
         '7103047', '7103048', '7103049', '7103050', '7103051', '7103063', '7103064',
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
