@@ -10,8 +10,9 @@ from app.db.solution_records import ConflictError
 from app.db.submissions import create_text_submission, confirm_input_version
 from app.tutor import learning_catalog as catalog
 from app.tutor.guided_feedback import negative_distribution_error
-from app.tutor.problem_target import ARITHMETIC_STATUSES, analyze_target, expression_type
+from app.tutor.problem_target import expression_type, prepare_target
 from app.tutor.step_verifier import _equation
+from app.tutor.expression_recovery import RECOVERY_TYPES
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 
 
@@ -74,7 +75,14 @@ def _next_mode(path, active):
     return None
 
 
-def _candidate(connection, path, source, mode, bank_database, owner_id):
+def _recovery_focus(session):
+    if not session:
+        return None
+    return next((code for event in reversed(session['events']) if event['intent'] == 'submit'
+                 and (code := event['response'].get('evidence', {}).get('concept_error')) in {'recovery_inverse', 'recovery_apply'}), None)
+
+
+def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None):
     items, error = catalog.load_catalog(bank_database)
     if error:
         return None, False, error
@@ -83,7 +91,10 @@ def _candidate(connection, path, source, mode, bank_database, owner_id):
         JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY a.id''', (owner_id,)).fetchall()
     previous = connection.execute('''SELECT t.target_text,t.problem_json FROM tutor_sessions t
         JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY t.id''', (owner_id,)).fetchall()
-    return catalog.choose(items, type_code=path['type_code'], source_text=source['source_text'],
+    code = path['type_code']
+    focus = _recovery_focus(practice) or _recovery_focus(source) if code in RECOVERY_TYPES else None
+    related_types = RECOVERY_TYPES - {code} if code in RECOVERY_TYPES and mode == 'independent' and focus != 'recovery_apply' else ()
+    return catalog.choose(items, type_code=code, source_text=source['source_text'], related_types=related_types,
                           source_target=source['target_text'],
                           used_ids=[row[0] for row in used], mode=mode,
                           seen_questions=[{'target_text': row[0], 'source_text': json.loads(row[1]).get('source_text', '')}
@@ -144,7 +155,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         next_action.update(label='복습 예약됨', reason='간격을 두고 도움 없이 다시 풀어볼 시간이에요. 예약 시각부터 복습을 시작할 수 있어요.',
                            available_at=path['review_due_at'])
     elif mode:
-        item, _, reason = _candidate(connection, path, source, mode, bank_database, owner_id)
+        item, _, reason = _candidate(connection, path, source, mode, bank_database, owner_id, practice=active_session)
         labels = {'practice': '보충 확인 후 유사 문제 풀기', 'independent': '새 문제 도움 없이 풀기', 'review': '예약한 복습 시작'}
         next_action.update(label=labels[mode], reason=reason, available=item is not None)
         if item is None:
@@ -161,10 +172,13 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     repeated = (repeat_source and repeat_source['is_current']
                 and _repeated_distribution_error(connection, repeat_source, owner_id))
     if path['phase'] == 'remediation' or repeated:
+        focus = _recovery_focus(active_session) or _recovery_focus(source) if path['type_code'] in RECOVERY_TYPES else None
+        recovery_cards = {'recovery_inverse': ('m1.s1.u03.c012',), 'recovery_apply': ('m1.s1.u03.c011', 'm1.s1.u03.c010')}
         remediation = {
             'title': '음수 곱셈과 분배법칙 다시 보기' if repeated else path['type_name'] + ' 다시 보기',
             'text': _SIGN_REVIEW_TEXT if repeated else catalog.TYPES[path['type_code']].remediation,
-            'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=_SIGN_PREREQUISITES if repeated else ()),
+            'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
+                _SIGN_PREREQUISITES if repeated else recovery_cards.get(focus, ()))),
         }
     return {
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
@@ -199,17 +213,10 @@ def _new_path_type(source):
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
     selected_code = selected.get('source_topic_code') if reference.get('method') != 'manual' else None
-    target_info = analyze_target(target)
-    if target_info['status'] in ARITHMETIC_STATUSES:
-        return target_info['arithmetic_type_code']
-    if target_info['status'] == 'word_problem':
-        return target_info['word_type_code']
-    if target_info.get('number_type_code'):
-        return target_info['number_type_code']
-    if target_info['status'] == 'substitution':
-        return target_info['substitution_type_code']
-    if target_info['status'] == 'rational_order':
-        return target_info['order_type_code']
+    prepared = prepare_target(target)
+    if code := prepared.learning_type_code:
+        return code
+    target_info = prepared.analysis
     if target_info['status'] == 'linear_expression':
         if selected_code in catalog.EXPRESSION_TYPES and (reference.get('status') == 'curated_reference' or reference.get('is_provisional') is False):
             return selected_code
@@ -277,7 +284,9 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     activities = _activities(connection, path_id)
     active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
     mode = _next_mode(path, active)
-    item, fresh, reason = _candidate(connection, path, _source(connection, path, owner_id), mode, bank_database, owner_id)
+    practice = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
+                if mode == 'independent' and path['type_code'] in RECOVERY_TYPES and active else None)
+    item, fresh, reason = _candidate(connection, path, _source(connection, path, owner_id), mode, bank_database, owner_id, practice=practice)
     if item is None:
         raise ConflictError(reason)
     cursor = connection.execute('''INSERT INTO learning_activities
@@ -291,7 +300,7 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     session = tutor_sessions.create(connection, owner_id=owner_id, submission_id=submitted['submission_id'],
         expected_input_version_number=1, target_text=item['target_text'], learning_context={
             'path_id': path_id, 'activity_id': activity_id, 'mode': mode, 'catalog_item_id': item['id'],
-            'type_code': path['type_code'], 'type_name': path['type_name']})
+            'type_code': item['type_code'], 'type_name': item['type_name']})
     connection.execute('UPDATE learning_activities SET session_id=? WHERE id=?', (session['id'], activity_id))
     connection.execute('''UPDATE learning_paths SET phase=?,current_activity_id=?,revision=revision+1,
         updated_at=? WHERE id=?''', (mode, activity_id, _stamp(_now(now)), path_id))

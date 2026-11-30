@@ -1071,5 +1071,89 @@
     "source_text_sha256": "ac5842b602ad42b0f009e7e48efc082ac5b3ff1a86849f81b9994d285a5b34e2",
     "source_answer_sha256": "42f56c9627cb0f7e3f353db5333a00f0e4fc279634d132d0cb70758baa180108",
     "expected_answer": "-1/3 <= x <= 16/5"
+  },
+  {
+    "question_id": "M1_1_03_00041_61199.png",
+    "type_code": "7103032",
+    "source_text_sha256": "3a1f4fcbe55669bedb822c3e655a193816ba1b269def3108c6c39602b17f0cb5",
+    "source_answer_sha256": "16f0ee82e8af74eb84ad99a5456cc6349cf3301659de0abe8e90a130dbaea8df"
+  },
+  {
+    "question_id": "M1_1_03_00041_61507.png",
+    "type_code": "7103032",
+    "source_text_sha256": "8316f24b948d4f01b1af31fc2211d552584ecb95dacbc1a7bd6f869005c69f04",
+    "source_answer_sha256": "993f8bef71cd8b5646fca04d57a551e4361b0cd8c710f0034f6ca4c3d41829f4"
+  },
+  {
+    "question_id": "M1_1_03_00041_64222.png",
+    "type_code": "7103032",
+    "source_text_sha256": "a363a455af9e1441f4d87ca944d2589cc107f4ccee0ecc57dd0182821764a88b",
+    "source_answer_sha256": "926a773dce3353833a43c77b40bed7f6bef7f7c8d8d57ba3f5b177a8a47a2863"
+  },
+  {
+    "question_id": "M1_1_03_00041_64362.png",
+    "type_code": "7103032",
+    "source_text_sha256": "9be47a8f96244e4855916a6b4aee119e06bff6cbe8cc607c6900212804931833",
+    "source_answer_sha256": "926d030d3b2226499dff7998a5b013901fbc6852ba641fabffc9b020172f0844"
+  },
+  {
+    "question_id": "M1_1_03_00043_06017.png",
+    "type_code": "7103032",
+    "source_text_sha256": "02630808ea5815ad01b7b033ff11ebf14bef9cf10f21c604ac2d06ec91b44d20",
+    "source_answer_sha256": "62bb7c8d8e019980d13858d93feaf84ff5e73faff7199896240a7dfc23c02be2"
+  },
+  {
+    "question_id": "M1_1_03_00041_42027.png",
+    "type_code": "7103033",
+    "source_text_sha256": "7dcf8801c25ee5ed34b6b0ce237981cfbf42963e42799d51cc9eb778f9806b1f",
+    "source_answer_sha256": "b75d25133eb50d192ea625750548d77196557d24bd89137b8a29f250c9c32249"
+  },
+  {
+    "question_id": "M1_1_03_00041_42028.png",
+    "type_code": "7103033",
+    "source_text_sha256": "1d7bac3f3c66e558fb65ef0373368891f0833952b73d5e40ae87ee4e36b32603",
+    "source_answer_sha256": "ea7d82b601a336bb9aa69c731d173bead6979f78276186074c4c907bfd95643d"
+  },
+  {
+    "question_id": "M1_1_03_00041_61060.png",
+    "type_code": "7103033",
+    "source_text_sha256": "2cb5e785444dc155096bd54d847bf2f47939e8ba3a2b303d3958aacb52b5998d",
+    "source_answer_sha256": "37a09f60999783e23cf54dc55fb5a286c30364c677550273559d8c2061ac37d3"
+  },
+  {
+    "question_id": "M1_1_03_00041_61117.png",
+    "type_code": "7103033",
+    "source_text_sha256": "5a841a85ad39e6299e59b63933f7ec5d8aea5fe3d471f14769b055c6c5d80e9f",
+    "source_answer_sha256": "27ce808a7d371313cefe777cc6710c5dd516555e7c605fd39f219aacf9ab9ba1"
+  },
+  {
+    "question_id": "M1_1_03_00041_64234.png",
+    "type_code": "7103033",
+    "source_text_sha256": "cd8e3c39225c7c94d898afaa27ee4771c7b2c05cef88d100e8aff94d8e2a68a7",
+    "source_answer_sha256": "7063db3f60f735e199dac79bd1a69cca8fd6705d99e44d214baf24d54fae971d"
+  },
+  {
+    "question_id": "M1_1_03_00043_01381.png",
+    "type_code": "7103033",
+    "source_text_sha256": "9565ed0bfd4b2d4588a03e1597042164581cb623357a13595dfdce0d9e4318ab",
+    "source_answer_sha256": "72fb1518f5976d72b6ea1b807763bc17bb68d451510a43f78584247967c28b2e"
+  },
+  {
+    "question_id": "M1_1_03_00043_05995.png",
+    "type_code": "7103033",
+    "source_text_sha256": "51821756babb66aa82645e7dd14bed12f8aa7b9234db4bf454d86520e4b487e2",
+    "source_answer_sha256": "b86fb20e85d92bc507bc2514dea80e9d6b6fea4c577b6903bf1371b016215a29"
+  },
+  {
+    "question_id": "M1_1_03_00043_05996.png",
+    "type_code": "7103033",
+    "source_text_sha256": "9a6e5b53c25f8a1ce26e5e247798a1575e8e866f46fc62e075d6bc9278f49e3b",
+    "source_answer_sha256": "dcdf782738f009e9d8fdd7785ed6033f985d3a2ea2aa5ae72c76e363fa21db56"
+  },
+  {
+    "question_id": "M1_1_03_00043_05997.png",
+    "type_code": "7103033",
+    "source_text_sha256": "eb913266208235149d46bc2b9ec13e2884661d6b99cf61a1617966107deb1f10",
+    "source_answer_sha256": "149e114270d81cb55ad8e37da7e524fecbf30616bce3588950cc73d2561b8747"
   }
 ]

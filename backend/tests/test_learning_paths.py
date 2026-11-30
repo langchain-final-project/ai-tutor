@@ -14,8 +14,9 @@ from app.db.connection import build_engine
 from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
+from app.tutor.expression_recovery import read_expression_recovery
 from app.tutor.rational_order import check_order_step, read_order_problem
-from app.tutor.session_service import run_turn
+from app.tutor.session_service import _linear_text, run_turn
 from app.tutor.substitution_problem import read_substitution
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
@@ -673,6 +674,60 @@ def test_changed_source_or_activity_blocks_next_and_tutor_turn(learner, edit_ori
         'intent': 'submit', 'student_text': 'x=-1', 'steps': []}).status_code == 409
 
 
+@pytest.mark.parametrize(('text', 'code', 'wrong', 'correct', 'stage', 'independent_type'), (
+    ('2(3x-2)+□=4x+3에서 □ 안에 알맞은 식을 구하여라.', '7103032',
+     ('□=10x-1',), ('□=(4x+3)-2(3x-2)=-2x+7',), 'recovery_inverse', '7103033'),
+    ('어떤 일차식에서 3x-4를 빼어야 할 것을 잘못하여 더했더니 -2x+3이 되었다. 옳게 계산한 식을 구하여라.',
+     '7103033', ('-5x+7', '-2x+3'), ('-5x+7', '-8x+11'), 'recovery_apply', '7103033'),
+))
+def test_expression_recovery_uses_observed_stage_in_next_learning(learner, text, code, wrong, correct, stage, independent_type):
+    database, _, client, _, clock = learner
+    source = new_tutor(client, text)
+    assert source['target_text'] == text
+    assert source['target_selection']['recovery_type_code'] == code
+    error, _ = turn(client, source['id'], lines=wrong)
+    response = error['events'][-1]['response']
+    assert response['action'] == 'error_hint' and response['model'] is None
+    assert response['verification']['first_error_step_id'] == f'line-{len(wrong)}'
+    assert response['evidence']['concept_error'] == stage
+    assert ('원래 하라고' if stage == 'recovery_apply' else '반대 연산') in response['message']
+    additional, _ = turn(client, source['id'], intent='more_help')
+    assert additional['events'][-1]['response']['message'] != response['message']
+    solved, _ = turn(client, source['id'], lines=correct)
+    assert solved['state']['learning_status'] == 'solved_with_help'
+
+    path = start(client, source)
+    assert path['type']['code'] == code
+    first_card = path['remediation']['concept_cards'][0]['concept_id']
+    assert first_card == ('m1.s1.u03.c011' if stage == 'recovery_apply' else 'm1.s1.u03.c012')
+    for mode, expected_type in (('practice', code), ('independent', independent_type), ('review', code)):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled'
+            assert not path['next_action']['available']
+            with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
+                login(restored, register=False)
+                assert read(restored, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, path)
+        attempt_id = path['active_session_id']
+        session = client.get(f'/tutor-sessions/{attempt_id}').json()
+        problem = read_expression_recovery(session['target_text'])
+        assert problem.type_code == expected_type
+        assert session['type_match']['selected_type']['source_topic_code'] == expected_type
+        recovered = _linear_text(*problem.recovered, problem.variable)
+        answer = _linear_text(*problem.answer, problem.variable)
+        if mode == 'independent' and problem.corrected_template:
+            partial, _ = turn(client, attempt_id, lines=(answer,))
+            assert not partial['state']['independent_verified'] and not partial['state']['assisted']
+        lines = (recovered, answer) if problem.corrected_template else (answer,)
+        result, _ = turn(client, attempt_id, lines=lines)
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len({item['source_question_id'] for item in path['history']}) == 3
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
@@ -680,7 +735,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
-        '7103047', '7103048', '7103049', '7103050', '7103051', '7103063', '7103064',
+        '7103032', '7103033', '7103047', '7103048', '7103049', '7103050', '7103051', '7103063', '7103064',
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),

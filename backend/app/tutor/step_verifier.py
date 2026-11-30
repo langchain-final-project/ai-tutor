@@ -21,6 +21,7 @@ INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
 SUBSTITUTION_PROFILE = "substitution-v1"
 ORDER_PROFILE = "rational-order-v1"
+RECOVERY_PROFILE = "linear-expression-recovery-v1"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -366,7 +367,7 @@ def _blocked(result, work, code, reason, action="ask_confirmation"):
     return result
 
 
-def verify(problem: dict, work: dict) -> dict:
+def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     """현재 관찰 등식들을 원래 식의 해집합과 비교한다.
 
     계약 위반은 ValueError이며 미확인·미지원 수학은 결과 상태로 반환한다.
@@ -383,24 +384,34 @@ def verify(problem: dict, work: dict) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    substitution, order = None, None
+    substitution, order, recovery = None, None, None
     if problem["domain"] != "real" or profile not in {
-        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, "linear-equation-v1",
+        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE, "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        if profile == SUBSTITUTION_PROFILE:
-            from .substitution_problem import check_step, read_substitution
+        if profile == RECOVERY_PROFILE:
+            from .expression_recovery import ExpressionRecovery, check_recovery_step, read_expression_recovery
 
-            substitution = read_substitution(problem["equation"])
+            recovery = (prepared_problem if isinstance(prepared_problem, ExpressionRecovery) and prepared_problem.source_text == problem['equation']
+                        else read_expression_recovery(problem['equation']))
+            if recovery is None:
+                return _blocked(result, work, "unsupported_recovery", "빈칸과 주어진 연산을 확인해 주세요.", "unsupported")
+            original = recovery.answer
+        elif profile == SUBSTITUTION_PROFILE:
+            from .substitution_problem import Substitution, check_step, read_substitution
+
+            substitution = (prepared_problem if isinstance(prepared_problem, Substitution) and prepared_problem.target_text == problem['equation']
+                            else read_substitution(problem['equation']))
             if substitution is None:
                 return _blocked(result, work, "unsupported_substitution", "식과 문자에 주어진 값을 확인해 주세요.", "unsupported")
             original = substitution.answer
         elif profile == ORDER_PROFILE:
-            from .rational_order import check_order_step, read_order_problem
+            from .rational_order import OrderProblem, check_order_step, read_order_problem
 
-            order = read_order_problem(problem["equation"])
+            order = (prepared_problem if isinstance(prepared_problem, OrderProblem) and prepared_problem.target_text == problem['equation']
+                     else read_order_problem(problem['equation']))
             if order is None:
                 return _blocked(result, work, "unsupported_order", "비교할 수와 문제 조건을 확인해 주세요.", "unsupported")
             original = order.answer
@@ -417,7 +428,9 @@ def verify(problem: dict, work: dict) -> dict:
         return _blocked(result, work, error.code, str(error), "unsupported")
     if original is None:
         return _blocked(result, work, "nonunique_problem", "해가 없거나 무수히 많은 원문은 현재 검증 범위 밖입니다.", "unsupported")
-    if expression:
+    if recovery is not None:
+        result.update(verification_basis="confirmed_expression_recovery", verifier_version=RECOVERY_PROFILE)
+    elif expression:
         result.update(verification_basis="confirmed_linear_expression_coefficients",
                       verifier_version=EXPRESSION_PROFILE)
     elif numeric:
@@ -430,6 +443,7 @@ def verify(problem: dict, work: dict) -> dict:
 
     prefix_open, previous, first_error_index, unresolved_index = True, None, None, None
     last_active, final_correct, active_count = None, False, 0
+    applying = False
     for index, step in enumerate(work["steps"]):
         row = {"step_id": step["id"], "text": step["text"], "state": step["state"],
                "previous_step_id": previous, "judgement": "undetermined", "skipped": False}
@@ -445,7 +459,9 @@ def verify(problem: dict, work: dict) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if substitution is not None:
+                if recovery is not None:
+                    matches, complete, code, applying = check_recovery_step(recovery, step["text"], applying)
+                elif substitution is not None:
                     matches, complete, code = check_step(substitution, step["text"])
                 elif order is not None:
                     matches, complete, code, reason = check_order_step(order, step["text"])
@@ -462,7 +478,13 @@ def verify(problem: dict, work: dict) -> dict:
                 else:
                     parsed = _equation(step["text"], variable)
                     matches, complete = parsed["root"] == original, parsed["complete"]
-                if substitution is not None:
+                if recovery is not None:
+                    reason = ("확인한 식과 값이 같아요." if matches else
+                              "바르게 적용해야 할 연산과 이 줄의 식을 비교해 주세요." if code == "recovery_apply" else
+                              "이 줄에서 주어진 연산을 되돌린 결과와 값이 달라졌어요.")
+                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason,
+                               recovery_stage="apply" if applying else "inverse")
+                elif substitution is not None:
                     details = {
                         "equivalent_substitution": "문제에서 주어진 값과 대입한 계산을 확인했어요.",
                         "substitution_value_changed": "이 줄에서 문자에 넣은 값이나 그 부호를 확인해 주세요.",

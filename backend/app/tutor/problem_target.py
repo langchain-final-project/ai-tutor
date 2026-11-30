@@ -1,15 +1,17 @@
 """원문은 보존하고 검증할 수 있는 문제와 선택이 필요한 소문항을 구분한다."""
 
 import re
+from dataclasses import dataclass
 from fractions import Fraction
 
-from .number_problem import BLANK_TYPE, is_blank_prompt, read_number_problem
-from .rational_order import order_choices, read_order_problem
+from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
+from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
+from .rational_order import OrderProblem, order_choices, read_order_problem
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
-from .substitution_problem import read_substitution, substitution_choices
-from .word_problem import analyze_word_problem
+from .substitution_problem import Substitution, read_substitution, substitution_choices
+from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
 
 
 MAX_SOURCE = 24000
@@ -244,7 +246,7 @@ def analyze_number_problem(text):
 def _number_target(problem):
     blank = problem.type_code == BLANK_TYPE
     return {'status': 'blank_equation' if blank else 'corrected_calculation', 'normalized_text': None,
-            'number_type_code': problem.type_code, 'choices': [],
+            'number_type_code': problem.type_code, 'choices': [], '_problem': problem,
             'message': ('빈칸을 문자 하나로 놓고 풀이를 적어 보세요.' if blank else
                         '잘못 계산한 식에서 처음 수를 구하고 바른 계산을 해 보세요.')}
 
@@ -263,14 +265,42 @@ def _single(text):
             'message': '확인한 단일 일차방정식을 지원 범위에서 검증할 수 있어요.'}
 
 
+@dataclass(frozen=True)
+class PreparedTarget:
+    analysis: dict
+    problem: ExpressionRecovery | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | None
+
+    @property
+    def learning_type_code(self):
+        return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
+
+
+def prepare_target(text):
+    """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
+    analysis = _analyze_target(text)
+    problem = analysis.pop('_problem', None)
+    return PreparedTarget(analysis, problem)
+
+
 def analyze_target(text):
+    return prepare_target(text).analysis
+
+
+def _analyze_target(text):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if recovery := read_expression_recovery(original):
+        blank = recovery.type_code == BLANK_EXPRESSION
+        return {'status': RECOVERY_STATUS, 'normalized_text': None,
+                'recovery_type_code': recovery.type_code, 'choices': [],
+                '_problem': recovery,
+                'message': ('빈칸은 □로 적을 수 있어요. 마지막 줄에 빈칸에 들어갈 식을 정리해 주세요.' if blank else
+                            '잘못한 연산을 되돌려 빠진 식을 적고, 다음 줄에 바르게 계산한 식을 적어 주세요.')}
     if comparison := read_order_problem(original):
         return {'status': 'rational_order', 'normalized_text': comparison.target_text,
-                'order_type_code': comparison.type_code, 'choices': [],
+                'order_type_code': comparison.type_code, 'choices': [], '_problem': comparison,
                 'message': '확인한 유리수의 크기와 순서 또는 범위를 검증할 수 있어요.'}
     if choices := order_choices(original):
         return {'status': 'selection_required', 'normalized_text': None,
@@ -281,7 +311,7 @@ def analyze_target(text):
                 'message': '여러 소문항이 있어요. 이번에 비교할 번호를 골라 주세요.'}
     if substitution := read_substitution(original):
         return {'status': 'substitution', 'normalized_text': substitution.target_text,
-                'substitution_type_code': substitution.type_code, 'choices': [],
+                'substitution_type_code': substitution.type_code, 'choices': [], '_problem': substitution,
                 'message': '주어진 값을 식에 넣는 과정과 계산 결과를 확인할 수 있어요.'}
     if choices := substitution_choices(original):
         return {'status': 'selection_required', 'normalized_text': None,
@@ -292,7 +322,7 @@ def analyze_target(text):
                 'message': '여러 소문항이 있어요. 주어진 값을 확인하고 이번에 풀 번호를 골라 주세요.'}
     if word_problem := analyze_word_problem(original):
         return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
-                'word_type_code': word_problem.type_code,
+                'word_type_code': word_problem.type_code, '_problem': word_problem,
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
     if problem := analyze_number_problem(original):
         return _number_target(problem)

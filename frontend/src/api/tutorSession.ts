@@ -67,7 +67,7 @@ export type TutorEvent = {
 };
 export type TutorTargetChoice = { id: string; label: string; display_text: string; target_text: string };
 export type TutorTargetSelection = {
-  status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "substitution" | "rational_order" | "selection_required" | "open_problem";
+  status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "expression_recovery" | "substitution" | "rational_order" | "selection_required" | "open_problem";
   word_type_code?: string;
   order_type_code?: string;
   normalized_text: string | null;

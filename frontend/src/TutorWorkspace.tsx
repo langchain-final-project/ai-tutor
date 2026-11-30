@@ -346,7 +346,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const running = snapshot?.pending_request?.status === "running" &&
     (snapshot.pending_request.lease_expires_at === undefined || snapshot.pending_request.lease_expires_at * 1000 > clock);
   const sourceUnconfirmed = source?.input_kind === "photo" && !source.latest_input?.confirmed_at;
-  const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation"].includes(targetPreview?.status ?? "");
+  const wholeProblem = ["word_problem", "blank_equation", "corrected_calculation", "expression_recovery"].includes(targetPreview?.status ?? "");
   const wholeTarget = targetPreview && ["substitution", "rational_order"].includes(targetPreview.status)
     ? targetPreview.normalized_text : wholeProblem ? source?.latest_input?.content_text : undefined;
   const savedForSource = sourceUnconfirmed ? [] : targetPreview?.saved_sessions ?? [];
@@ -482,6 +482,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
             {blankProblem && <p className="solution-help">빈칸을 문자로 놓고, 마지막 줄에 구한 수를 적어 주세요.</p>}
             {correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
+            {snapshot.target_selection?.status === "expression_recovery" &&
+              <p className="solution-help">{snapshot.target_selection.message}</p>}
             {snapshot.target_selection?.status === "substitution" &&
               <p className="solution-help">문자마다 주어진 값을 넣은 전체 식을 적고 계산해 보세요. 음수와 분수는 괄호로 묶어 넣을 수 있어요.</p>}
             {snapshot.target_selection?.status === "rational_order" &&
