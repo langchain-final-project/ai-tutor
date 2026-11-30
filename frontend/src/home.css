@@ -18,7 +18,7 @@
 }
 
 .student-brand { display: inline-flex; align-items: center; min-height: 44px; }
-.student-brand img { display: block; width: 76px; height: auto; }
+.student-brand img { display: block; }
 .student-brand:focus-visible { outline-color: var(--yellow); }
 .student-header-actions { display: flex; align-items: center; gap: 10px; }
 .student-admin-link {
@@ -33,7 +33,7 @@
 }
 .student-admin-link:hover { background: var(--blue); text-decoration: none; }
 .student-admin-link:focus-visible { outline-color: var(--yellow); }
-.student-sidebar { display: none; }
+.student-header-title, .student-sidebar { display: none; }
 .student-icon { flex: none; width: 20px; height: 20px; }
 
 .student-content {
@@ -44,7 +44,6 @@
 
 .student-content h1 { font-size: clamp(23px, 3vw, 30px); }
 .student-content > p { margin-top: 12px; color: var(--muted); }
-.student-content--settings { padding-top: 20px; background: #f6f8fc; }
 .student-category-links, .student-settings { display: grid; margin-top: 16px; }
 .student-category-links { gap: 10px; }
 .student-settings { max-width: 360px; gap: 12px; }
@@ -70,7 +69,7 @@
 .student-tabs {
   grid-area: navigation;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--paper);
@@ -97,11 +96,19 @@
     grid-template: "header header" auto "navigation content" minmax(0, 1fr) / var(--sidebar-width) minmax(0, 1fr);
   }
 
-  .student-header { padding-inline: 24px; }
-  .student-brand img { width: 88px; }
+  .student-header {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+  }
+
+  .student-brand { justify-self: start; margin-left: 24px; }
+  .student-header-title { display: inline; padding-inline: 28px; font-weight: 700; }
+  .student-header .subject { margin-right: 24px; }
+  .student-header-actions { margin-right: 24px; }
+  .student-header-actions .subject { margin-right: 0; }
   .student-content { padding: 24px 28px 32px; }
-  .student-content--settings { padding: 38px 48px 32px; }
-  .student-content--settings > h1 { font-size: 31px; line-height: 1.25; }
   .student-tabs, .student-category-links { display: none; }
 
   .student-sidebar {
