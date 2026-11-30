@@ -12,7 +12,7 @@ from langgraph.graph import END, START, StateGraph
 from . import guided_feedback, step_verifier
 from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation
-from .scaffold_help import additional_scaffold, product_help
+from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
     ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
@@ -20,7 +20,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v17"
+POLICY_VERSION = "didgo-tutor-policy-v18"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -518,7 +518,7 @@ def _policy(turn):
         action, response_source = "scaffold", "verified_scaffold"
         message = "세운 식을 확인했어요. 미지수가 나타내는 수를 확인한 뒤, 문제에서 묻는 수를 마지막 줄에 적어 주세요."
         if correction:
-            message = "처음 수를 구했어요. 그 수로 원래 해야 했던 계산을 하고 마지막 줄을 확인해 주세요."
+            message = additional_scaffold(observed) or message
         needs_model = False
     elif request["intent"] == "submit" and verification["action"] == "unsupported" and has_work:
         # 풀이를 자동 확인할 수 없으면 저장 사실을 알리고 도움 요청은 학생에게 맡긴다.
@@ -693,6 +693,70 @@ def _verified_answer(observed):
             "원래 식에서 계산한 해와 일치해요.")
 
 
+def _replacement_hint(observed):
+    """모델 문장을 보내지 못할 때 확인된 풀이에서 이어갈 계산을 고른다."""
+    result, source = observed["verification"], observed["source"]
+    if not observed["tool_supported"] or source is None or result.get("earliest_unresolved_step_id"):
+        return "막힌 부분이나 지금까지 계산한 한 줄을 적어 볼까요?"
+    side = None
+    if (result["judgement"] == "incorrect" and observed["solution"] is not None
+            and not result["reason_code"].startswith("word_")):
+        if hint := _verified_error_hint(observed, show_calculation=False):
+            return hint
+        side = observed["evidence"].get("target_side")
+    if hint := additional_scaffold(observed):
+        return hint
+    if observed["solution"] is None or result["completion"] == "complete":
+        return "막힌 부분이나 지금까지 계산한 한 줄을 적어 볼까요?"
+    prefix = result["valid_prefix_until_step_id"]
+    current = next((row["text"] for row in result["steps"] if row["step_id"] == prefix), source["equation"])
+    variable = source["variable"]
+    sides = current.replace("＝", "=").split("=")
+    if side in {"lhs", "rhs"}:
+        index, label = (0, "왼쪽") if side == "lhs" else (1, "오른쪽")
+        if product := guided_feedback.distribution_product(sides[index], variable):
+            factor, _ = product
+            return f"표시된 줄의 {label}을 다시 볼까요? 괄호 앞의 {factor}를 안쪽의 각 항에 곱해 보세요."
+        return f"표시된 줄의 {label} 식이 앞 식과 같은 의미인지 확인해 볼까요?"
+    for expression in sides:
+        if product := guided_feedback.distribution_product(expression, variable):
+            factor, _ = product
+            return f"‘{expression}’에서 괄호 앞의 {factor}를 안쪽의 각 항에 곱해 볼까요?"
+    return equation_step(current, variable)
+
+
+def _without_checked_student_quote(text, observed):
+    """오답 첫 줄을 그대로 인용해 확인을 요청한 문장만 수식 주장 검사에서 뺀다."""
+    result, source = observed["verification"], observed["source"]
+    first_error = result.get("first_error_step_id")
+    if not observed["tool_supported"] or source is None or first_error is None:
+        return text
+    row = next((row for row in result["steps"] if row["step_id"] == first_error), None)
+    if row is None or row["state"] != "active" or row["judgement"] != "incorrect":
+        return text
+    variable = source["variable"]
+    try:
+        original = step_verifier._tokens(row["text"], variable)
+    except ValueError:
+        return text
+
+    def remove_quote(match):
+        try:
+            equation = match["equation"]
+            quoted = step_verifier._tokens(equation, variable)
+            if quoted == original and not step_verifier._equation(equation, variable)["complete"]:
+                return ""
+        except ValueError:
+            pass
+        return match[0]
+
+    # 인용 밖의 문장과 등식은 그대로 두어 뒤에 붙인 새 주장과 답 공개도 검사한다.
+    return re.sub(r"(?m)^[ \t]*(?:현재 식|학생이 적은 식)\s+"
+                  r"(?P<quote>[\x60\x22])(?P<equation>[^\x60\x22\n]+)(?P=quote)"
+                  r"\s*(?:을|를)\s*(?:다시\s*)?확인해\s*(?:보세요[.]|볼까요[?])(?=\s|$)",
+                  remove_quote, text)
+
+
 def _guard_output(response, observed):
     """모델 문장의 권위보다 지원 수식의 계산 근거와 답 공개 정책을 우선한다."""
     # 응답 검사용 사본에서만 줄 첫 목록 기호를 제거하고, 수식·코드 블록의 부호는 보존한다.
@@ -710,10 +774,9 @@ def _guard_output(response, observed):
         lambda match: match.group("literal") or match.group("strong"),
         check_text,
     )
+    if response["action"] != "answer":
+        check_text = _without_checked_student_quote(check_text, observed)
     equations, claims, expansions = _output_math(check_text)
-    side = observed["evidence"].get("target_side")
-    safe_hint = ("표시된 줄의 " + ("왼쪽" if side == "lhs" else "오른쪽") + " 식이 앞 식과 같은 의미인지 확인해 볼까요?"
-                 if side in {"lhs", "rhs"} else "현재 식에서 어떤 항을 먼저 정리할 수 있을까요? 한 단계만 적어 주세요.")
     supported = observed["solution"] is not None
     verified_final, mismatch = False, False
     if supported:
@@ -744,7 +807,7 @@ def _guard_output(response, observed):
             response.update(message=_verified_answer(observed), source="verified_answer",
                             output_guard="generated_answer_replaced")
         elif mismatch:
-            response.update(message=safe_hint,
+            response.update(message=_replacement_hint(observed),
                             source="guarded_model", output_guard="generated_math_not_verified")
         response["output_verification"] = {"scope": "displayed_linear_equations_and_answer", "prose_verified": False,
                                            "expansions_checked": bool(expansions),
@@ -761,7 +824,7 @@ def _guard_output(response, observed):
             except (ValueError, StopIteration):
                 pass
         if terminal:
-            response.update(message=safe_hint,
+            response.update(message=_replacement_hint(observed),
                             source="guarded_model", output_guard="terminal_answer_removed", answer_exposure_blocked=True)
             response["output_verification"]["status"] = "replaced"
     return response

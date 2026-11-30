@@ -50,7 +50,7 @@ def _arithmetic_step(text):
     return f"먼저 {first}와 {second}의 부호를 비교해 보세요. 같은 부호면 절댓값을 더하고, 다르면 큰 절댓값에서 작은 절댓값을 빼요. 어느 쪽인가요?"
 
 
-def _equation_step(text, variable):
+def equation_step(text, variable):
     try:
         left, right = _sides(text, variable)
     except ValueError:
@@ -90,7 +90,8 @@ def additional_scaffold(observed):
             asked = positions.get(word.asked, "가운데 수를")
             return f"미지수로 정한 수 옆에 이웃한 수들을 {word.gap} 간격으로 차례대로 써 보세요. 그중 {asked} 마지막 줄에 적어 볼까요?"
         if number and number.type_code == CORRECTION_TYPE:
-            return f"구한 처음 수에서 다시 시작해요. 처음 수에 ({number.adjustment})를 더하는 식을 적고 바르게 계산해 볼까요?"
+            operation = "더해" if number.adjustment > 0 else "빼"
+            return f"처음 수는 맞아요. 그 수에 {abs(number.adjustment)}만큼 {operation}서 바르게 계산해 볼까요?"
     if number and number.type_code == CORRECTION_TYPE and setup:
         return f"처음 수를 {variable}로 놓으면 잘못 계산한 관계는 {source['equation']}이에요. 양변에 어떤 같은 수를 더하면 처음 수만 남을까요?"
 
@@ -111,5 +112,5 @@ def additional_scaffold(observed):
             return f"문자항의 계수는 맞아요. ‘{part}’에서 상수항을 각각 부호째 적고 그 수들만 더해 볼까요?"
         return f"‘{part}’에서 {variable}가 있는 항만 부호째 모아 보세요. 그 항들의 계수를 어떤 식으로 더할까요?"
     if word or number:
-        return _equation_step(current.replace("□", variable), variable)
+        return equation_step(current.replace("□", variable), variable)
     return None
