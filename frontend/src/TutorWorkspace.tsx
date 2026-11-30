@@ -46,9 +46,10 @@ function TypeReference({ match }: { match?: TypeMatch | null }) {
   if (!match) return null;
   const names = match.selected_type ? [match.selected_type.source_topic_name] : match.candidates?.slice(0, 3).map((item) => item.source_topic_name) ?? [];
   return <div className="tutor-type-reference">
-    <strong>{match.method === "manual" ? "직접 선택한 참고 유형" : "학습 참고 유형"}</strong>
+    <strong>{match.method === "manual" ? "직접 선택한 참고 유형" : match.selected_type ? "학습 참고 유형" : "유형 후보 · 확인 필요"}</strong>
     <p>{names.length ? names.join(" · ") : "현재 연결된 단원에서 유형을 확인하지 못했어요."}</p>
     <p className="solution-help">유형은 도움을 위한 참고 정보예요. 풀이의 정오 판정과는 구분해요.</p>
+    {!match.selected_type && <p className="solution-help">유형을 자동으로 정하지 못했어요. 새 튜터를 시작할 때 ‘단원과 유형 직접 선택’에서 고르거나, 선택 없이 이어갈 수 있어요.</p>}
   </div>;
 }
 function TargetChoices({ choices, selectedId, disabled, onSelect }: {
@@ -108,22 +109,29 @@ async function readSource(id: number, signal?: AbortSignal) {
 }
 function verdict(event: TutorEvent) {
   const value = event.response.verification;
+  if (event.response.action === "select_target") return { label: "풀 소문항을 선택해 주세요", tone: "is-warning" };
+  if (event.response.action === "ask_confirmation" || value?.action === "ask_confirmation") return { label: "입력 확인 필요", tone: "is-warning" };
   if (!value || value.action === "unsupported") return {
-    label: event.response.model ? "판정 보류 · 모델 안내" : "판정 보류", tone: "is-warning",
+    label: event.response.model && event.response.action !== "request_attempt" ? "판정 보류 · 모델 안내" : "판정 보류", tone: "is-warning",
   };
-  if (value.action === "ask_confirmation") return { label: "입력 확인 필요", tone: "is-warning" };
   if (value.reason_code === "word_setup_required" || value.reason_code === "word_setup_unreadable") {
     return { label: "첫 식을 확인해 주세요", tone: "is-warning" };
   }
   if (value.reason_code?.startsWith("word_setup_")) return { label: "문장과 첫 식을 다시 비교해 주세요", tone: "is-error" };
   if (value.reason_code === "word_answer_required") return { label: "문제에서 묻는 답을 적어 주세요", tone: "is-warning" };
   if (value.reason_code === "word_answer_mismatch") return { label: "마지막 답을 다시 확인해 주세요", tone: "is-error" };
-  if (value.completion === "no_work") return { label: "첫 풀이를 위한 도움", tone: "" };
+  if (value.completion === "no_work") return { label: "", tone: "" };
   if (value.judgement === "incorrect") return { label: "다시 확인할 풀이가 있어요", tone: "is-error" };
   if (value.judgement === "correct" && value.completion === "complete") return { label: "지원 범위에서 정답 확인", tone: "is-success" };
   if (value.judgement === "correct") return { label: "여기까지 유효한 풀이예요", tone: "" };
   return { label: "판정 보류 · 확인이 필요해요", tone: "is-warning" };
 }
+
+// 풀이 판정과 별도로, 당시 튜터가 실제로 제공한 응답을 표시한다.
+const responseLabels: Record<string, string> = {
+  first_hint: "풀이 시작 힌트", scaffold: "추가 도움", error_hint: "오류를 고치는 힌트",
+  next_step: "다음 풀이 안내", guide: "풀이 안내", answer: "답과 해설", request_attempt: "다음 시도",
+};
 
 export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId }: Props) {
   const id = numericId(sessionId);
@@ -480,18 +488,26 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
             <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
               reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps} />
-            {photoSteps && <p className="solution-notice" role="status">사진과 대조해서 줄을 고쳐 주세요. 읽기 어려운 줄은 ‘확인 필요’로 남겨 주세요.</p>}
+            {photoSteps && <p className="solution-notice" role="status">사진과 대조해 사용하려는 줄을 확인해 주세요. ‘확인 필요’가 남아 있으면 풀이 판정을 보류해요.</p>}
             <form className="solution-form" onSubmit={(event) => { event.preventDefault(); void send("submit"); }}>
               <ol className="solution-work-lines">{(photoSteps ?? steps).map((step, index) => {
                 const checked = currentCheck?.steps?.find((item) => item.step_id === step.id);
-                return <li key={step.id} className={`solution-line ${checked?.judgement === "incorrect" ? "is-error" : ""} ${step.state === "uncertain" ? "is-unresolved" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
+                const needsInput = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id
+                  || checked?.reason_code === "word_setup_unreadable";
+                const wrong = checked?.judgement === "incorrect";
+                const lineMessage = step.state === "uncertain"
+                  ? "사진과 대조해 고친 뒤 ‘사용’을 선택해 주세요. 아래에 다시 적었다면 이 줄을 ‘지운 줄’로 바꿔 주세요."
+                  : needsInput ? last?.response.message : wrong ? checked?.reason : undefined;
+                const lineMessageId = lineMessage ? `tutor-line-result-${step.id}` : undefined;
+                return <li key={step.id} className={`solution-line ${needsInput ? "is-unresolved" : wrong ? "is-error" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
                   <span className="solution-line-number">{index + 1}</span><label className="solution-label solution-line-input">풀이 {index + 1}번째 줄
                     <input className="solution-input" value={step.text} maxLength={10000} disabled={editingDisabled}
-                      aria-invalid={checked?.judgement === "incorrect" || undefined}
+                      aria-invalid={wrong && !needsInput || undefined} aria-describedby={lineMessageId}
                       onChange={(event) => updateStep(index, { text: event.target.value })} placeholder="내가 계산한 식 또는 풀이" /></label>
                   <label className="solution-label solution-line-state">줄 상태<select className="solution-input" value={step.state} disabled={editingDisabled}
                     onChange={(event) => updateStep(index, { state: event.target.value as Step["state"] })}>
                     <option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label>
+                  {lineMessage && <p id={lineMessageId} className="solution-line-result">{lineMessage}</p>}
                 </li>;
               })}</ol>
               <button className="solution-button is-secondary" type="button" disabled={editingDisabled || (photoSteps ?? steps).length >= 100} onClick={() => {
@@ -502,13 +518,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 <button className="solution-button" type="button" disabled={editingDisabled} onClick={() => {
                   setSteps(photoSteps);
                   setPhotoSteps(null);
-                  setNotice("확인한 사진 풀이를 입력했어요. 제출하면 튜터 기록에 저장돼요.");
+                  setNotice(photoSteps.some((step) => step.state === "uncertain")
+                    ? "사진 풀이를 입력했어요. 노란 줄을 확인하거나 제외한 뒤 제출해 주세요."
+                    : "확인한 사진 풀이를 입력했어요. 제출하면 튜터 기록에 저장돼요.");
                 }}>{steps.some((step) => step.text.trim()) ? "사진 속 줄로 풀이 바꾸기" : "확인한 줄 사용하기"}</button>
                 <button className="solution-button is-secondary" type="button" onClick={() => setPhotoSteps(null)}>사진 풀이 취소</button>
               </div>}
               <label className="solution-label" htmlFor="tutor-student-text">궁금한 점·내 생각<textarea id="tutor-student-text" className="solution-input" rows={3} maxLength={10000}
                 value={studentText} disabled={editingDisabled} onChange={(event) => setStudentText(event.target.value)} placeholder="어디에서 막혔는지 자유롭게 적어 주세요." /></label>
-              <p className="solution-help">도움을 요청하거나 제출하면 입력한 풀이를 확인한 것으로 기록해요. 읽기 어려운 줄은 ‘확인 필요’로 표시해 주세요.</p>
               <div className="tutor-actions">
                 <button className="solution-button" disabled={submittingDisabled}>{
                   independentAttempt ? "풀이 확인 (자동 힌트 없음)" :
@@ -547,13 +564,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {!snapshot.events?.length && <p className="solution-empty">직접 풀어보거나 첫 힌트를 요청해 보세요.</p>}
             <ol className="tutor-event-list">{[...(snapshot.events ?? [])].reverse().map((event) => {
               const summary = verdict(event);
+              const title = [responseLabels[event.response.action], summary.label].filter(Boolean).join(" · ") || "풀이 안내";
               const metrics = Object.entries(event.response.usage ?? {}).filter(([, value]) => typeof value === "number");
               return <li key={event.id} className="tutor-event" ref={event.id === last?.id ? responseAnchor : null} aria-live={event.id === last?.id ? "polite" : "off"}><div className="solution-meta">{timeLabel(event.created_at)} · {event.intent === "submit" && independentAttempt ? "풀이 확인" : intentLabel[event.intent]}</div>
                 {(event.student_text || event.steps?.length > 0) && <details className="tutor-details"><summary>이때 제출한 풀이·생각</summary>
                   {event.steps?.map((step, index) => <p key={step.id} className={step.state === "deleted" ? "tutor-deleted" : ""}>{index + 1}. {step.text || "읽기 확인 필요"}{step.state === "uncertain" ? " · 확인 필요" : step.state === "deleted" ? " · 지운 줄" : ""}</p>)}
                   {event.student_text && <p>{event.student_text}</p>}</details>}
-                {event.response && <>{event.intent === "answer" && <p className="solution-meta">요청한 답·해설</p>}
-                  <p className={`tutor-verdict ${summary.tone}`}>{summary.label}</p>
+                {event.response && <>
+                  <p className={`tutor-verdict ${summary.tone}`}>{title}</p>
                   <TutorText text={event.response.message} generated />
                   {event.response.output_verification && <p className="solution-help">{
                     event.response.output_verification.status === "checked" ? "표시된 지원 수식·답을 계산 근거와 대조했어요. 문장 설명은 함께 확인해 주세요." :

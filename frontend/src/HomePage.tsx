@@ -36,7 +36,6 @@ const categories: readonly Category[] = [
   },
   {
     id: "history", label: "학습 기록", children: [
-      { id: "questions", label: "질문 내역" },
       { id: "solutions", label: "학습 풀이" },
       { id: "mistakes", label: "오답 노트" },
     ],
@@ -54,10 +53,14 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 function getSelection() {
+  // Preserve saved links when merging question history into solutions.
+  if (/^#history\/questions(?:\/|$)/.test(location.hash)) {
+    history.replaceState(history.state, "", location.hash.replace(/^#history\/questions/, "#history/solutions"));
+  }
   const [categoryId, itemId, submissionId, sourceId] = location.hash.slice(1).split("/");
   const category = categories.find(({ id }) => id === categoryId) ?? categories[0];
   const item = category.children?.find(({ id }) => id === itemId);
-  const inHistory = category.id === "history" && (item?.id === "questions" || item?.id === "solutions");
+  const inHistory = category.id === "history" && item?.id === "solutions";
   return { category, item,
     submissionId: inHistory && submissionId !== "from-photo" ? submissionId ?? null : null,
     sourcePhotoId: inHistory && submissionId === "from-photo" ? sourceId ?? "" : null,
@@ -109,7 +112,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
   const title = item?.label ?? category.title ?? category.label;
   const profile = typeof session === "object" ? session : null;
   const workspaceView = category.id === "home" ? "home"
-    : category.id === "history" && (item?.id === "questions" || item?.id === "solutions") ? item.id : null;
+    : category.id === "history" && item?.id === "solutions" ? "solutions" : null;
 
   return (
     <div className="student-page">

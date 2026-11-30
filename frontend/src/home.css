@@ -38,6 +38,7 @@
 
 .student-content {
   grid-area: content;
+  min-width: 0;
   overflow-y: auto;
   padding: 22px var(--gutter) 32px;
 }
@@ -106,6 +107,8 @@
   .student-brand { justify-self: start; margin-left: 24px; }
   .student-header-title { display: inline; padding-inline: 28px; font-weight: 700; }
   .student-header .subject { margin-right: 24px; }
+  .student-header-actions { margin-right: 24px; }
+  .student-header-actions .subject { margin-right: 0; }
   .student-content { padding: 24px 28px 32px; }
   .student-tabs, .student-category-links { display: none; }
 

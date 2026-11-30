@@ -37,6 +37,111 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_products_and_division_use_exact_values_and_current_work_for_help(self):
+        cases = (
+            ('(-3/5)*(-10/9)', '7102035', ('-2/3',), ('2/3',), '약분'),
+            ('(-3/4)÷(1/2)*(-2)', '7102042', ('(-3/8)*(-2)',), ('(-3/2)*(-2)', '3'), '역수'),
+            ('8÷2*3', '7102042', ('4/3',), ('4*3', '12'), '왼쪽'),
+            (r'\frac{3}{4}\div\frac{1}{2}', '7102042', ('3/8',), ('3/2',), '역수'),
+        )
+        for text, code, wrong_lines, correct_lines, hint in cases:
+            with self.subTest(text=text):
+                p = dict(PROBLEM, target_text=text)
+                model = Model()
+                first = run_turn(p, {}, [], request('hint'), model_client=model)
+                self.assertEqual(first['response']['target_analysis']['arithmetic_type_code'], code)
+                self.assertIn(hint, first['response']['message'])
+                wrong = run_turn(p, first['state'], [], request('submit', *wrong_lines), model_client=model)
+                self.assertEqual(wrong['response']['verification']['first_error_step_id'], 's1')
+                more = run_turn(p, wrong['state'], [], request('more_help'), model_client=model)
+                self.assertNotEqual(more['response']['message'], first['response']['message'])
+                fixed = run_turn(p, more['state'], [], request('submit', *correct_lines), model_client=model)
+                self.assertTrue(fixed['state']['solved'] and fixed['state']['assisted'])
+                self.assertEqual(model.calls, 0)
+        for text in ('3÷0', '1/(2-2)', '2*3+1', '(-2)^3', '2**3', '1 2*3'):
+            self.assertEqual(analyze_target(text)['status'], 'open_problem', text)
+
+    def test_additional_help_without_work_advances_using_the_problem(self):
+        cases = (
+            ("어떤 수에 6을 더한 값은 그 수의 2배보다 5만큼 작다. 어떤 수를 구하세요.", r"6|2|5", r"x\s*=\s*11"),
+            ("연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.", r"2|58", r"\b30\b"),
+            ("(+18)+(-9)", r"18|9", r"답은\s*9"),
+            ("3/8+(-1/8)", r"8|3", r"1\s*/\s*4|0\.25"),
+            ("(4x+5)+(2x-6)을 간단히 하세요.", r"4|5|2|6", r"6x\s*-\s*1"),
+            ("6-(2-5)+□=7", r"6|2|5|7|9", r"(?:x|□)\s*=\s*-2"),
+            ("어떤 수에 3을 더해야 할 것을 잘못하여 빼었더니 5가 되었다. 바르게 계산한 값을 구하여라.", r"3|5", r"\b11\b"),
+        )
+        for text, given_number, final_answer in cases:
+            with self.subTest(text=text):
+                problem = dict(PROBLEM, source_text=text, target_text=text)
+                model = Model()
+                first = run_turn(problem, {}, [], request("hint"), model_client=model)
+                events = [{**request("hint"), "response": first["response"], "state_after": first["state"]}]
+                more = run_turn(problem, first["state"], events, request("more_help"), model_client=model)
+                reply, state = more["response"], more["state"]
+                self.assertEqual(reply["action"], "scaffold")
+                self.assertNotEqual(reply["message"], first["response"]["message"])
+                self.assertRegex(reply["message"], given_number)
+                self.assertNotRegex(reply["message"], final_answer)
+                self.assertEqual(state["attempts"], 0)
+                self.assertEqual(state["hint_count"], 2)
+                self.assertTrue(state["assisted"])
+                self.assertFalse(state["answer_revealed"])
+
+    def test_repeated_model_hint_prompts_for_work_without_counting_another_hint(self):
+        model, events = Model(), []
+        first = run_turn(PROBLEM, {}, events, request("hint"), model_client=model)
+        self.assertEqual(first["response"]["message"], model.message)
+        self.assertEqual(first["state"]["hint_count"], 1)
+        self.assertEqual(model.calls, 1)
+        events.append({**request("hint"), "response": first["response"]})
+        state = first["state"]
+        for _ in range(2):
+            follow_up = run_turn(PROBLEM, state, events, request("more_help"), model_client=model)
+            response, state = follow_up["response"], follow_up["state"]
+            self.assertEqual(response["action"], "request_attempt")
+            self.assertNotIn(model.message, response["message"])
+            self.assertEqual(state["hint_count"], 1)
+            self.assertEqual(state["attempts"], 0)
+            self.assertEqual(model.calls, 2)
+            events.append({**request("more_help"), "response": response})
+
+    def test_more_help_for_wrong_word_setup_stops_repeating_after_a_scaffold(self):
+        text = "어떤 수에 6을 더한 값은 그 수의 2배보다 5만큼 작다. 어떤 수를 구하세요."
+        problem = dict(PROBLEM, source_text=text, target_text=text)
+        model, events, state = Model("‘보다’ 앞의 값이 기준이에요. 기준보다 작아지려면 더할까요, 뺄까요?"), [], {}
+
+        def turn(intent, *lines, student_text=""):
+            nonlocal state
+            payload = request(intent, *lines)
+            payload["student_text"] = student_text
+            result = run_turn(problem, state, events, payload, model_client=model)
+            state = result["state"]
+            events.append({**payload, "response": result["response"], "state_after": state})
+            return result["response"]
+
+        wrong = turn("submit", "y+6=2y+5")
+        scaffold = turn("more_help")
+        self.assertEqual(scaffold["action"], "scaffold")
+        self.assertNotEqual(wrong["message"], scaffold["message"])
+        self.assertEqual(scaffold["verification"]["first_error_step_id"], "s1")
+        prior_count = state["hint_count"]
+        prompt = turn("more_help")
+        self.assertEqual(prompt["action"], "request_attempt")
+        self.assertNotEqual(prompt["message"], scaffold["message"])
+        self.assertEqual(state["hint_count"], prior_count)
+        question = "어느 값에서 5를 빼야 할지 모르겠어요."
+        follow_up = turn("more_help", student_text=question)
+        self.assertEqual(follow_up["action"], "scaffold")
+        self.assertEqual(model.context["student_text"], question)
+        self.assertEqual(follow_up["message"], model.message)
+        self.assertEqual(state["hint_count"], prior_count + 1)
+        fixed = turn("submit", "y+6=2y-5", "y=11")
+        self.assertEqual(fixed["action"], "complete")
+        self.assertTrue(state["solved"] and state["assisted"])
+        self.assertFalse(state["independent_verified"])
+        self.assertEqual(state["attempts"], 2)
+
     def test_integer_arithmetic_checks_each_number_and_uses_sign_hints(self):
         problem = dict(PROBLEM, target_text="다음을 계산하여라. (-8)-(-3)")
         model = Model()
@@ -296,6 +401,39 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(result["response"]["verification"]["judgement"], "undetermined")
         self.assertEqual(model.calls, 0)
 
+    def test_independent_word_problem_recovers_after_input_checks(self):
+        problem = dict(PROBLEM, attempt_mode="independent",
+                       target_text="어떤 수에 5를 더하고 2배 한 값은 어떤 수의 4배보다 6만큼 작다고 한다. 어떤 수를 구하여라.")
+        correct = ("(x+5)*2=4x-6", "2x+10=4x-6", "16=2x", "8=x")
+        unreadable = request("submit", "(x+5)2=4x-6", *correct[1:])
+        different_case = request("submit", correct[0], *(line.replace("x", "X") for line in correct[1:]))
+        uncertain = request("submit", "□로 읽은 줄", *correct)
+        uncertain["steps"][0]["state"] = "uncertain"
+        for body, line, reason in (
+            (unreadable, "1번째 줄", "곱셈"),
+            (different_case, "2번째 줄", "대소문자"),
+            (uncertain, "1번째 줄", "지운 줄"),
+        ):
+            with self.subTest(reason=reason):
+                model = Model()
+                blocked = run_turn(problem, initial_state(), [], body, model_client=model)
+                self.assertIn(line, blocked["response"]["message"])
+                self.assertIn(reason, blocked["response"]["message"])
+                self.assertEqual(blocked["response"]["verification"]["judgement"], "undetermined")
+                self.assertFalse(blocked["state"]["independent_verified"])
+                fixed = request("submit", *correct)
+                if body is uncertain:
+                    fixed = deepcopy(uncertain)
+                    fixed["steps"][0]["state"] = "deleted"
+                result = run_turn(problem, blocked["state"], [], fixed, model_client=model)
+                self.assertTrue(result["state"]["independent_verified"])
+                self.assertFalse(result["state"]["assisted"])
+                self.assertEqual(result["state"]["hint_count"], 0)
+                self.assertEqual(model.calls, 0)
+        incorrect = run_turn(problem, initial_state(), [], request("submit", *correct[:3], "9=x"), model_client=Model())
+        self.assertEqual(incorrect["response"]["verification"]["first_error_step_id"], "s4")
+        self.assertEqual(incorrect["response"]["verification"]["judgement"], "incorrect")
+
     def test_unsupported_problem_still_allows_guidance_without_tool_proof(self):
         problem = dict(PROBLEM, target_text="(4x^2+5)+(2x-6)을 간단히 하세요.")
         model = Model()
@@ -335,7 +473,7 @@ class TutorPolicyTests(unittest.TestCase):
         for target in targets:
             problem = dict(PROBLEM, source_text=target, target_text=target)
             original = deepcopy(problem)
-            for intent in ("hint", "submit", "answer"):
+            for intent in ("hint", "more_help", "submit", "answer"):
                 with self.subTest(target=target, intent=intent):
                     model = Model("저는 먼저 1번을 선택하고 양변에 3을 곱해볼게요.")
                     result = run_turn(problem, initial_state(), [], request(intent, "4x-9=3x+18", "x=27",
@@ -462,6 +600,20 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(result["response"]["message"], text)
         self.assertEqual(result["response"]["output_verification"]["status"], "checked")
         self.assertFalse(result["response"]["output_verification"]["prose_verified"])
+
+    def test_bold_math_keeps_valid_equations_and_still_blocks_invalid_claims(self):
+        for message in ("**2x + 4 = 3x - 3**", "**현재 식**\n**2x+4=3x-3**"):
+            result = run_turn(PROBLEM, {}, [], request("hint"), model_client=Model(message))
+            self.assertEqual(result["response"]["message"], message)
+            self.assertNotIn("output_guard", result["response"])
+        for message, guard in (
+            ("**2x+2=3x-3**", "generated_math_not_verified"),
+            ("**x=7**", "terminal_answer_removed"),
+            ("2**3**2=x", "generated_math_not_verified"),
+            ("`2x**2=3x-3`", "generated_math_not_verified"),
+        ):
+            result = run_turn(PROBLEM, {}, [], request("hint"), model_client=Model(message))
+            self.assertEqual(result["response"]["output_guard"], guard)
 
     def test_correct_equations_in_a_list_keep_the_full_answer(self):
         message = "x = 7\n\n1. 양변을 전개해요.\n   - 2x + 4 = 3x - 3\n   - -x = -7\n- 7 = x"

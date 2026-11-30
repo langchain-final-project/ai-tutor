@@ -11,7 +11,8 @@ from langgraph.graph import END, START, StateGraph
 
 from . import guided_feedback, step_verifier
 from .number_problem import CORRECTION_TYPE, verify_number_problem
-from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation
+from .problem_target import ARITHMETIC_STATUSES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation
+from .scaffold_help import additional_scaffold, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
     ConsecutiveSum, analyze_word_problem, check_consecutive_answer, check_setup, consecutive_setup, integer_answer,
@@ -19,7 +20,8 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v13"
+POLICY_VERSION = "didgo-tutor-policy-v17"
+REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
 def initial_state():
@@ -283,9 +285,6 @@ def _evidence(turn):
         # 학생이 확인한 표현을 도구가 읽지 못하는 경우와 OCR 확인 필요를 구분한다.
         verification.update(action="unsupported", judgement="undetermined", reason_code="unsupported_observation",
                             reason="현재 풀이 표현은 자동 검증 범위 밖이에요. 오답으로 판단하지 않았어요.")
-        for row in verification["steps"]:
-            if row["judgement"] == "undetermined":
-                row.update(reason_code="unsupported_observation", reason="이 표현은 현재 자동으로 확인할 수 없어요.")
         evidence, supported = {}, False
     if uncertain and not supported:
         verification.update(action="ask_confirmation", reason_code="uncertain_step",
@@ -319,14 +318,18 @@ def _arithmetic_help(observed, action):
     equation = observed["source"]["equation"]
     _, operators, terms, operands = arithmetic_operation(equation)
     integer = observed["source"]["profile"] == step_verifier.INTEGER_PROFILE
-    if len(set(operators)) > 1:
+    if product_operation(equation):
+        prefix = observed['verification']['valid_prefix_until_step_id']
+        current = next((row['text'] for row in observed['verification']['steps'] if row['step_id'] == prefix), equation)
+        message = product_help(current.split('=')[-1], detailed=action == 'scaffold')
+    elif len(set(operators)) > 1:
         message = "뺄셈을 반대 부호의 수를 더하는 식으로 바꾸고, 계산하기 편한 항끼리 모아 볼까요?"
     elif operators[0] == "-" and (integer or any(value < 0 for value in operands[1:])):
         message = "뺄셈은 빼는 수의 부호를 바꿔 더할 수 있어요. 빼는 수가 음수라면 어떤 부호로 바뀔까요?"
         if all(value >= 0 for value in operands[1:]):
             message = "빼는 수를 반대 부호로 바꿔 더하는 식으로 적어 보세요."
     elif any('/' in term for term in terms):
-        message = "분모가 서로 다르면 먼저 통분해요. 분모를 같게 바꾼 다음 분자의 부호와 계산을 확인해 볼까요?"
+        message = "먼저 분모를 비교해 보세요. 분모가 같으면 분자끼리 계산하고, 다르면 통분해 볼까요?"
     elif not integer:
         message = "소수점의 자리를 맞춘 뒤, 각 수의 부호를 확인하고 더하거나 빼 볼까요?"
     elif min(operands) < 0 < max(operands):
@@ -355,9 +358,53 @@ def _word_setup_help(verification, word_problem, *, give_hint):
         return f"수 하나를 문자로 놓고 이웃한 {word_problem.kind} 사이의 간격을 확인해 보세요. 나머지 수를 그 문자로 어떻게 나타낼 수 있을까요?"
     if code == "word_setup_required":
         return "답을 구하기 전에 문장에서 비교한 두 값을 첫 줄에 식으로 적어 주세요."
+    if give_hint and code == "word_setup_mismatch":
+        direction = "작아야" if word_problem.difference < 0 else "커야"
+        return f"문장에서 첫 번째 값은 비교 기준보다 {abs(word_problem.difference)}만큼 {direction} 해요. 적은 첫 식에서도 두 값이 그 관계인지 확인해 볼까요?"
     if give_hint:
         return "어떤 수를 문자로 두고 두 값을 각각 적어 보세요. ‘보다’ 앞의 값이 비교 기준이에요. 크거나 작다는 차이를 어느 쪽에 반영해야 할까요?"
     return "문장에서 비교한 두 값을 첫 줄의 식으로 확인해 주세요."
+
+
+def _previous_event_for_work(turn):
+    if not turn["events"]:
+        return None
+    event = turn["events"][-1]
+    observed = turn["observation"]
+    previous = (event.get("response") or {}).get("verification") or {}
+    fingerprint = observed["verification"].get("input_fingerprint")
+    if fingerprint or previous.get("input_fingerprint"):
+        return event if fingerprint == previous.get("input_fingerprint") else None
+    # 검증 범위 밖에서도 실제로 사용한 풀이 줄이 같은 경우에만 앞선 도움과 비교한다.
+    prior_steps = (event.get("state_after") or {}).get("last_steps", event.get("steps", []))
+    return event if prior_steps == observed["steps"] else None
+
+
+def _input_check_message(observed):
+    """채점에 앞서 확인할 줄과 표기만 안내한다."""
+    result = observed["verification"]
+    unresolved = result["earliest_unresolved_step_id"]
+    if unresolved is None and result["reason_code"] == "word_setup_unreadable":
+        unresolved = next((row["step_id"] for row in result["steps"]
+                           if row["reason_code"] == "word_setup_unreadable"), None)
+    line = next(((index, step) for index, step in enumerate(observed["steps"], 1)
+                 if step["id"] == unresolved), None)
+    if line is None:
+        return None
+    index, step = line
+    prefix = f"풀이 {index}번째 줄"
+    if step["state"] == "uncertain":
+        return (f"{prefix}이 아직 ‘확인 필요’예요. 사진과 대조해 수정한 뒤 ‘사용’을 선택해 주세요. "
+                "아래 줄에 다시 적었다면 원래 줄을 ‘지운 줄’로 바꾸고 제출해 주세요.")
+    row = next((row for row in result["steps"] if row["step_id"] == unresolved), {})
+    code = row.get("reason_code")
+    if code == "unsupported_variable" and observed["target_analysis"]["status"] not in ARITHMETIC_STATUSES:
+        variable = observed["source"]["variable"] if observed["source"] else None
+        if variable:
+            return f"{prefix}에 다른 문자가 있어요. 같은 미지수라면 대소문자까지 ‘{variable}’로 맞춰 주세요."
+    if code in {"invalid_syntax", "ambiguous_notation", "ambiguous_division", "word_setup_unreadable"}:
+        return f"{prefix}의 수식을 읽기 어려워요. 괄호와 연산 기호를 확인하고, 생략한 곱셈은 × 또는 *로 적어 주세요."
+    return f"{prefix}의 수식을 자동으로 확인하기 어려워요. 숫자와 기호를 확인한 뒤 다시 제출해 주세요."
 
 
 def _policy(turn):
@@ -395,7 +442,8 @@ def _policy(turn):
         message = observed["target_analysis"]["message"] or "여러 소문항이 있어요. 이번에 풀 소문항 하나를 먼저 선택해 주세요."
     elif turn["problem"].get("needs_confirmation") or verification["action"] == "ask_confirmation":
         action, reason = "ask_confirmation", "unconfirmed_input"
-        message = "표시된 문제 조건이나 풀이 기호를 먼저 확인해 주세요. 읽기 불확실한 부분을 오답으로 판단하지 않았어요."
+        message = ("확인한 문제 조건을 검토한 뒤 다시 제출해 주세요." if turn["problem"].get("needs_confirmation")
+                   else _input_check_message(observed) or "풀이 기호를 확인한 뒤 다시 제출해 주세요.")
         needs_model = False
     elif request["intent"] == "answer":
         action, reason, message, needs_model = "answer", "explicit_answer_request", "", True
@@ -416,22 +464,6 @@ def _policy(turn):
             else:
                 message = _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
-    elif correction and verification["reason_code"].startswith("word_setup_"):
-        action, reason, needs_model = "retry", verification["reason_code"], False
-        message = "잘못 계산한 식을 첫 줄에 적어 주세요."
-        if request["intent"] != "submit" or not assessment and verification["judgement"] == "incorrect":
-            action, response_source = "error_hint", "verified_error_hint"
-            state["help_level"] = max(1, state["help_level"])
-            message += "처음 수에 실제로 더하거나 뺀 수와 그 결과를 확인해 볼까요?"
-    elif word_problem and (verification["reason_code"].startswith("word_setup_") or verification["completion"] == "no_work"):
-        reason = verification["reason_code"]
-        incorrect = verification["judgement"] == "incorrect"
-        give_hint = request["intent"] != "submit" or (not assessment and incorrect)
-        action, message, needs_model = "retry", _word_setup_help(verification, observed["word_problem"], give_hint=give_hint), False
-        if give_hint:
-            action = "error_hint" if incorrect else "first_hint"
-            state["help_level"] = max(1, state["help_level"])
-            response_source = "verified_" + action
     elif assessment and request["intent"] == "submit":
         # 독립·복습 평가는 도움을 요청하기 전까지 모델이나 자동 힌트를 호출하지 않는다.
         needs_model = False
@@ -446,7 +478,8 @@ def _policy(turn):
             message = "여기까지 입력한 풀이를 확인했어요. 마지막 답까지 작성해 주세요."
         else:
             action, reason = "undetermined", "assessment_not_verified"
-            message = "이 표현은 자동 판정 범위 밖이라 독립 수행을 확인하지 않았어요. 오답으로 판단하지 않았어요."
+            message = (_input_check_message(observed)
+                       or "이 문제는 자동 판정 범위 밖이라 이번 독립 수행은 판정을 보류했어요.")
     elif completed:
         action, reason, needs_model = "complete", "verified_current_work", False
         message = ("입력한 풀이가 원래 식과 같은 값을 유지했고, 문자항과 상수항을 정리했어요."
@@ -459,31 +492,42 @@ def _policy(turn):
         elif numeric:
             message = "계산한 줄과 마지막 답이 원래 식의 값과 같아요."
         state.update(help_level=0, needs_independent_check=True)
+    elif request["intent"] == "more_help":
+        # 유형별 첫 힌트보다 학생의 추가 도움 요청을 먼저 반영한다.
+        action, reason = "scaffold", "additional_help_requested"
+        message = _verified_scaffold(observed) or additional_scaffold(observed)
+        needs_model = message is None
+        if not needs_model:
+            reason, response_source = "verified_one_step_scaffold", "verified_scaffold"
+    elif correction and verification["reason_code"].startswith("word_setup_"):
+        action, reason, needs_model = "retry", verification["reason_code"], False
+        message = "잘못 계산한 식을 첫 줄에 적어 주세요."
+        if request["intent"] != "submit" or verification["judgement"] == "incorrect":
+            action, response_source = "error_hint", "verified_error_hint"
+            message += "처음 수에 실제로 더하거나 뺀 수와 그 결과를 확인해 볼까요?"
+    elif word_problem and (verification["reason_code"].startswith("word_setup_") or verification["completion"] == "no_work"):
+        reason = verification["reason_code"]
+        incorrect = verification["judgement"] == "incorrect"
+        give_hint = request["intent"] != "submit" or incorrect
+        action, message, needs_model = "retry", _word_setup_help(verification, observed["word_problem"], give_hint=give_hint), False
+        if give_hint:
+            action = "error_hint" if incorrect else "first_hint"
+            response_source = "verified_" + action
     elif verification["reason_code"] in {"word_answer_required", "word_answer_mismatch"}:
         reason = verification["reason_code"]
-        action = "retry" if reason == "word_answer_mismatch" else "continue"
+        action, response_source = "scaffold", "verified_scaffold"
         message = "세운 식을 확인했어요. 미지수가 나타내는 수를 확인한 뒤, 문제에서 묻는 수를 마지막 줄에 적어 주세요."
         if correction:
             message = "처음 수를 구했어요. 그 수로 원래 해야 했던 계산을 하고 마지막 줄을 확인해 주세요."
-            if request["intent"] != "submit":
-                action, response_source = "scaffold", "verified_scaffold"
-                state["help_level"] = max(1, state["help_level"])
         needs_model = False
     elif request["intent"] == "submit" and verification["action"] == "unsupported" and has_work:
         # 풀이를 자동 확인할 수 없으면 저장 사실을 알리고 도움 요청은 학생에게 맡긴다.
         action, reason, needs_model = "undetermined", "submitted_work_not_verified", False
-        detail = {
+        detail = _input_check_message(observed) or {
             "variable_denominator": "원래 식의 분모에 문자가 있어 현재 자동 채점할 수 없어요.",
             "unsupported_observation": "입력한 풀이 표현을 현재 자동 채점으로 확인하기 어려워요.",
         }.get(verification["reason_code"], "이 문제는 현재 자동 채점 범위 밖이에요.")
-        message = detail + " 풀이를 저장했어요. 도움이 필요하면 막힌 부분을 적고 ‘조금 더 도와주세요’를 눌러 주세요."
-    elif request["intent"] == "more_help":
-        action, reason, message, needs_model = "scaffold", "additional_help_requested", "", True
-        state["help_level"] = min(2, max(1, state["help_level"] + 1))
-        verified_help = _verified_scaffold(observed)
-        if verified_help is not None:
-            message, reason, needs_model = verified_help, "verified_one_step_scaffold", False
-            response_source = "verified_scaffold"
+        message = detail + " 이번 풀이의 판정은 보류했어요."
     elif verification["judgement"] == "incorrect":
         signature = str(observed["evidence"].get("target_side", "unknown"))
         if new_attempt:
@@ -491,14 +535,12 @@ def _policy(turn):
             state["last_error_signature"] = signature
         repeated = state["consecutive_errors"] >= 2
         action, reason, message, needs_model = ("scaffold" if repeated else "error_hint"), "verified_error", "", True
-        state["help_level"] = 2 if repeated else max(1, min(2, state["help_level"]))
     elif verification["judgement"] == "correct" and active:
         action, reason, message, needs_model = "next_step", "correct_incomplete_work", "", True
-        state.update(help_level=1, consecutive_errors=0, last_error_signature=None)
+        state.update(consecutive_errors=0, last_error_signature=None)
     else:
         action = "first_hint" if not active and not observed["student_text"] else "guide"
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
-        state["help_level"] = max(1, min(2, state["help_level"]))
     if needs_model and numeric:
         message, response_source = _arithmetic_help(observed, action)
         needs_model = False
@@ -513,12 +555,12 @@ def _policy(turn):
         else:
             message = "양변에 같은 계산을 했는지 확인해 보세요. 미지수를 혼자 남기려면 어떤 연산을 할까요?"
         needs_model, response_source = False, "verified_error_hint" if verification["judgement"] == "incorrect" else "verified_scaffold"
-    elif action == "first_hint":
+    elif needs_model and action == "first_hint":
         verified_hint = _verified_first_hint(observed)
         if verified_hint is not None:
             message, needs_model = verified_hint, False
             response_source = "verified_first_hint"
-    elif action in {"error_hint", "scaffold"} and verification["judgement"] == "incorrect":
+    elif needs_model and action in {"error_hint", "scaffold"} and verification["judgement"] == "incorrect":
         verified_hint = _verified_error_hint(observed, show_calculation=action == "scaffold")
         if verified_hint is not None:
             message, needs_model = verified_hint, False
@@ -528,10 +570,15 @@ def _policy(turn):
                    if verification["judgement"] == "incorrect" else
                    "세운 식은 문장의 조건과 맞아요. 양변에 같은 계산을 해서 문자를 혼자 남겨 보세요.")
         needs_model, response_source = False, "verified_scaffold"
-    if (needs_model or response_source in {"verified_first_hint", "verified_scaffold", "verified_error_hint"}) and action != "answer":
-        state["hint_count"] += 1
-        state["assisted"] = True
-    state["max_help_level"] = max(state["max_help_level"], state["help_level"])
+    if action == "scaffold" and request["intent"] == "more_help" and (prior_event := _previous_event_for_work(turn)):
+        prior = prior_event.get("response") or {}
+        if prior.get("action") == "request_attempt" or (not needs_model and prior.get("message") == message):
+            if observed["student_text"] and observed["student_text"] != prior_event.get("student_text", ""):
+                # 같은 풀이에 새 질문이 있으면 그 질문과 최근 안내를 모델에 함께 전달한다.
+                needs_model, response_source, reason, message = True, "policy", "student_follow_up", ""
+            else:
+                action, response_source, reason = "request_attempt", "policy", "scaffold_already_shown"
+                message, needs_model = REQUEST_ATTEMPT_MESSAGE, False
     independent = completed and assessment and not state["assisted"] and not state["answer_revealed"]
     state["independent_verified"] = independent
     if completed:
@@ -655,6 +702,14 @@ def _guard_output(response, observed):
         lambda match: match.group("literal") or "",
         response["message"],
     )
+    # 굵게 표시한 문장의 장식만 제거하고 수식·코드 안의 곱셈 기호는 보존한다.
+    check_text = re.sub(
+        r"(?P<literal>```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$"
+        r"|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))"
+        r"|(?<![\w*])\*\*(?P<strong>\S(?:[\s\S]*?\S)?)\*\*(?!\*)",
+        lambda match: match.group("literal") or match.group("strong"),
+        check_text,
+    )
     equations, claims, expansions = _output_math(check_text)
     side = observed["evidence"].get("target_side")
     safe_hint = ("표시된 줄의 " + ("왼쪽" if side == "lhs" else "오른쪽") + " 식이 앞 식과 같은 의미인지 확인해 볼까요?"
@@ -751,7 +806,14 @@ def _generate(turn):
                     message=follow_up or "여기까지 입력한 식은 확인됐어요. 마지막 식에서 문자를 혼자 남기는 다음 한 줄을 적어 볼까요?",
                     source="guarded_model", output_guard="repeated_hint_replaced",
                 )
-    return {"response": _guard_output(response, observed)}
+    response = _guard_output(response, observed)
+    if response["action"] == "scaffold" and turn["request"]["intent"] == "more_help" and (prior := _previous_event_for_work(turn)):
+        previous_message = (prior.get("response") or {}).get("message", "")
+        if response["message"].split() == previous_message.split():
+            response.update(action="request_attempt", reason="scaffold_already_shown", message=REQUEST_ATTEMPT_MESSAGE,
+                            source="policy", output_guard="repeated_hint_replaced")
+            response.pop("output_verification", None)
+    return {"response": response}
 
 
 @lru_cache(maxsize=1)
@@ -778,4 +840,11 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     current.update(deepcopy(state))
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
                              "events": deepcopy(events), "request": deepcopy(request), "model_client": model_client})
-    return {"response": result["response"], "state": result["state"]}
+    response, state = result["response"], result["state"]
+    # 모델 출력 검사를 마친 뒤 학생이 실제로 받은 도움만 집계한다.
+    if response["action"] in {"first_hint", "guide", "error_hint", "next_step", "scaffold"}:
+        state["hint_count"] += 1
+        state["assisted"] = True
+        state["help_level"] = 2 if response["action"] == "scaffold" else 1
+    state["max_help_level"] = max(state["max_help_level"], state["help_level"])
+    return {"response": response, "state": state}

@@ -790,7 +790,7 @@ function applyMathEdit(latex: string) {
             ) : (
               <>
                 <p className="review-help">
-                  {typeMatch.scope && `중${typeMatch.scope.grade} · ${typeMatch.scope.unit_name}. `}
+                  {typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
                   {typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
                     : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."
                       : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
@@ -798,6 +798,7 @@ function applyMathEdit(latex: string) {
                 {typeMatch.selected_type && (
                   <p className="review-help">학습 참고 유형: {typeMatch.selected_type.source_topic_name}</p>
                 )}
+                {!typeMatch.selected_type && <p className="review-help">유형 자동 선택을 보류했어요. 문제 내용을 확인하고 AI 튜터를 시작하면 ‘단원과 유형 직접 선택’에서 고를 수 있어요. 유형 선택 없이도 시작할 수 있어요.</p>}
                 {!!typeMatch.candidates?.length && (
                   <ul className="review-condition-list">
                     {typeMatch.candidates.slice(0, 3).map((candidate) => (

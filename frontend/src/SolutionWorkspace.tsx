@@ -5,7 +5,7 @@ import { solutionApi, solutionMessage } from "./api/solutionFlow";
 import type { FeedbackView, ProblemInput, Step, Submission, Verification, Work } from "./api/solutionFlow";
 
 type Props = {
-  view: "home" | "questions" | "solutions";
+  view: "home" | "solutions";
   submissionId: string | null;
   loginUrl: string;
   sourcePhotoId?: string | null;
@@ -143,7 +143,7 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
           setQuestions(list); setSourcePhoto(source); setConflict(false);
         }
       } else if (id === null) {
-        throw new Error("문제 주소가 올바르지 않습니다. 질문 내역에서 다시 선택해 주세요.");
+        throw new Error("문제 주소가 올바르지 않습니다. 학습 풀이에서 다시 선택해 주세요.");
       } else {
         const next = await readSnapshot(id, controller.current?.signal);
         if (alive.current && number === readNumber.current) applySnapshot(next);
@@ -285,7 +285,7 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
   const verdict = result?.evaluation.verification;
 
   return (
-    <div className="solution-workspace" aria-busy={disabled}>
+    <div className="solution-workspace solution-page-workspace" aria-busy={disabled}>
       {error && <div className="solution-notice is-error" role="alert">
         <p>{error}</p>
         {conflict && <p>작성 중인 내용은 입력란에 그대로 남아 있어요.</p>}
@@ -324,9 +324,9 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
               </button>
             </form>
           </section>
-          <section className="solution-card" aria-labelledby="my-questions-title">
+          <section className="solution-card solution-resume-card" aria-labelledby="resume-problems-title">
             <div className="solution-section-header">
-              <h2 id="my-questions-title">{view === "solutions" ? "이어서 풀 문제" : "내 질문 내역"}</h2>
+              <h2 id="resume-problems-title">이어서 풀 문제</h2>
               <button className="solution-button is-quiet" type="button" onClick={reread} disabled={disabled}>새로고침</button>
             </div>
             <p className="solution-help">사진과 식으로 등록한 최근 문제 100개를 보여드려요.</p>
@@ -355,7 +355,7 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
           <span className="solution-help">연결한 사진 입력 버전: {snapshot.submission.source_photo.input_version_number}</span>
         </p>}
         <div className="solution-section-header">
-          <a className="solution-inline-link" href="#history/questions">← 내 질문 내역</a>
+          <a className="solution-inline-link" href="#history/solutions">← 학습 풀이 목록</a>
           <a className="solution-inline-link" href={`#tutor/from-submission/${snapshot.submission.id}`}>이 문제로 AI 튜터 시작 →</a>
           <button className="solution-button is-quiet" type="button" onClick={reread} disabled={disabled}>저장된 내용 불러오기</button>
         </div>

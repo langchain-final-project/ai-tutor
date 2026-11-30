@@ -32,7 +32,7 @@ export type TutorVerification = {
   reason_code?: string;
   first_error_step_id?: string | null;
   earliest_unresolved_step_id?: string | null;
-  steps?: { step_id: string; judgement: string; skipped?: boolean }[];
+  steps?: { step_id: string; judgement: string; skipped?: boolean; reason_code?: string; reason?: string }[];
 };
 export type TypeMatch = {
   selected_type?: { source_topic_name: string; source_topic_code: string } | null;

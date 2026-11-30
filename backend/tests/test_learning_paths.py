@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import importlib.util
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.session_service import run_turn
+from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/setup_solution_flow.py'
@@ -228,6 +230,9 @@ def test_expression_uses_equation_error_for_remediation_and_completes_learning_c
 
 
 @pytest.mark.parametrize('type_code, source_text, wrong, corrected, concept_ids, answers', [
+    ('7102035', '(-3/5)*(-10/9)', '-2/3', '2/3', {'m1.s1.u02.c015', 'm1.s1.u02.c017'}, ('1/8', '-2/3', '-9/8')),
+    ('7102042', '(-3/4)÷(1/2)*(-2)', '-3/4', '3',
+     {'m1.s1.u02.c015', 'm1.s1.u02.c020', 'm1.s1.u02.c022', 'm1.s1.u02.c023', 'm1.s1.u02.c024'}, ('12/5', '-9', '21')),
     ('7102018', '(+18)+(-9)', '27', '9', {'m1.s1.u02.c009', 'm1.s1.u02.c010'}, ('-5', '-9', '-4')),
     ('7102022', '(-8)-(-3)', '-11', '-5', {'m1.s1.u02.c012'}, ('10', '-10', '11')),
     ('7102020', r'다음을 계산하여라. $\frac{3}{8}+(-\frac{1}{8})$', '1/8', '0.25',
@@ -241,9 +246,10 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
     database, _, client, _, clock = learner
     source = new_tutor(client, source_text)
     matched = client.get(f"/submissions/{source['submission_id']}").json()['type_match']
-    assert matched['scope']['unit_code'] == '02'
-    assert matched['scope']['unit_name'] == '정수와 유리수'
-    assert matched['selected_type']['source_topic_code'] == type_code
+    expected = classify_for_tutoring(get_unit_matcher(DEFAULT_BANK), source_text)
+    assert matched['scope'] == expected['scope']
+    assert matched['selected_type'] == expected['selected_type']
+    assert source['type_match']['selected_type'] == expected['selected_type']
     assert matched['method'] in {'retrieval', 'hybrid', 'exact_match'}
     assert source['target_selection']['arithmetic_type_code'] == type_code
     wrong_turn, _ = turn(client, source['id'], wrong)
@@ -319,7 +325,8 @@ def test_number_problems_support_verified_retry_and_delayed_review(learner, code
         assert read(restored, path) == path
 
 
-def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner):
+@pytest.mark.parametrize("ask_for_help", [False, True])
+def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner, ask_for_help):
     database, _, client, _, clock = learner
     source = new_tutor(client, '연속한 두 짝수의 합이 58일 때, 두 수 중 큰 수를 구하여라.')
     assert source['target_selection']['word_type_code'] == '7103064'
@@ -344,17 +351,28 @@ def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner
     independent_id = path['active_session_id']
     intermediate, _ = turn(client, independent_id, lines=('(n-2)+n+(n+2)=84', 'n=28'))
     assert intermediate['state']['independent_verified'] is False and intermediate['state']['assisted'] is False
+    if ask_for_help:
+        helped, payload = turn(client, independent_id, intent='more_help')
+        response = helped['events'][-1]['response']
+        assert response['verification']['reason_code'] == 'word_answer_required'
+        assert helped['state']['hint_count'] == 1 and helped['state']['assisted'] is True
+        replay = client.post(f'/tutor-sessions/{independent_id}/turns', json=payload)
+        assert replay.status_code == 200 and replay.json()['state']['hint_count'] == 1
     completed, _ = turn(client, independent_id, lines=('(n-2)+n+(n+2)=84', 'n=28', '26,28,30'))
-    assert completed['state']['independent_verified'] is True
+    assert completed['state']['solved'] is True
+    assert completed['state']['independent_verified'] == (not ask_for_help)
     path = read(client, path)
-    assert path['status'] == 'review_scheduled'
-
-    clock['now'] += timedelta(days=1)
-    path = next_activity(client, read(client, path))
-    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
-    turn(client, path['active_session_id'], lines=('(x-2)+(x-1)+x=30', 'x=11'))
-    path = read(client, path)
-    assert path['history'][-1]['outcome']['code'] == 'review_pass'
+    if ask_for_help:
+        assert path['phase'] == 'remediation' and path['review_due_at'] is None
+        assert path['history'][-1]['outcome']['code'] == 'assisted_complete'
+    else:
+        assert path['status'] == 'review_scheduled'
+        clock['now'] += timedelta(days=1)
+        path = next_activity(client, read(client, path))
+        assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
+        turn(client, path['active_session_id'], lines=('(x-2)+(x-1)+x=30', 'x=11'))
+        path = read(client, path)
+        assert path['history'][-1]['outcome']['code'] == 'review_pass'
     with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
         login(restored, register=False)
         assert read(restored, path) == path
@@ -456,9 +474,9 @@ def test_fraction_uses_bank_questions_and_concept_cards(learner):
     clock['now'] += timedelta(days=1)
     assert next_activity(client, read(client, path))['phase'] == 'review'
 
-    unsupported = new_tutor(client, '0.5x=4')
+    unsupported = new_tutor(client, 'x=x+1')
     assert client.get(f"/tutor-sessions/{unsupported['id']}/learning-availability").json() == {
-        'available': False, 'reason': '이 풀이 유형의 추가 학습 문항은 아직 준비되지 않았어요.',
+        'available': False, 'reason': '검수한 유일해 일차방정식에서만 학습 경로를 시작할 수 있어요.',
     }
 
 
@@ -530,7 +548,8 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert error is None and len(items) >= 14
     assert {item['type_code'] for item in items} == {
         '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
-        '7103028', '7103030', '7103047', '7103048', '7103050', '7103063', '7103064',
+        '7102035', '7102042', '7103024', '7103025', '7103028', '7103029', '7103030',
+        '7103047', '7103048', '7103049', '7103050', '7103051', '7103063', '7103064',
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -552,3 +571,61 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert path['status'] == 'unavailable' and path['next_action']['available'] is False
     assert '문제은행' in path['next_action']['reason']
     assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': 0}).status_code == 409
+
+
+def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_history():
+    items, error = learning_catalog.load_catalog()
+    assert error is None
+    products = [item for item in items if item['type_code'] == '7102035']
+    divisions = [item for item in items if item['type_code'] == '7102042']
+    assert len(products) == 4 and len(divisions) == 3
+    assert len({item['source_question_id'] for item in divisions}) == 3
+    assert all('원문 보기' in item['question_text'] for item in divisions)
+    assert all(item['source_question_text'] != item['question_text'] for item in divisions)
+    # 표기·순서만 바꾼 곱셈과 역수로 고친 나눗셈은 새 독립 문제로 세지 않는다.
+    key = learning_catalog.problem_key
+    assert key('0.5*(-3)') == key('(-3)*(1/2)')
+    assert key('6÷(3/4)') == key('6*(4/3)')
+    assert key('8÷2*3') != key('8÷(2*3)')
+
+
+@pytest.mark.parametrize('code, text, wrong, correct', [
+    ('7103024', '-4(2a-3)', '-8a-12', '-8a+12'),
+    ('7103025', '(-6a+9)/3', '-2a+9', '-2a+3'),
+    ('7103029', 'x/3+(x+2)/6', 'x/2+2', 'x/2+1/3'),
+    ('7103049', '방정식 $0.3x+1.2=2.7$를 풀어라.', 'x=4', 'x=5'),
+    ('7103051', '(x+1)/2=0.75x', 'x=1', 'x=2'),
+])
+def test_linear_types_follow_curated_paths(learner, code, text, wrong, correct):
+    _, _, client, _, clock = learner
+    source = new_tutor(client, text)
+    miss, _ = turn(client, source['id'], wrong)
+    feedback = miss['events'][-1]['response']
+    assert feedback['action'] == 'error_hint'
+    assert feedback['verification']['first_error_step_id'] == 'response'
+    solved, _ = turn(client, source['id'], correct)
+    assert solved['state']['solved']
+
+    path = start(client, source)
+    assert path['type']['code'] == code
+    assert path['remediation']['concept_cards']
+    entries = json.loads(learning_catalog.CURATED_DATA.read_text(encoding='utf-8'))
+    answers = {entry['question_id']: entry['expected_answer'] for entry in entries if entry['type_code'] == code}
+    for mode in ('practice', 'independent', 'review'):
+        path = next_activity(client, path)
+        assert path['phase'] == mode
+        session_id = path['active_session_id']
+        session = client.get(f'/tutor-sessions/{session_id}').json()
+        answer = answers[path['history'][-1]['source_question_id']]
+        if code not in learning_catalog.EXPRESSION_TYPES:
+            answer = 'x=' + answer
+        assert session['type_match']['selected_type']['source_topic_code'] == code
+        result, _ = turn(client, session_id, answer)
+        assert result['state']['solved']
+        path = read(client, path)
+        if mode == 'independent':
+            assert result['state']['independent_verified'] and not result['state']['assisted']
+            assert path['status'] == 'review_scheduled'
+            clock['now'] += timedelta(days=1)
+    assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
+    assert len({item['source_question_id'] for item in path['history']}) == 3

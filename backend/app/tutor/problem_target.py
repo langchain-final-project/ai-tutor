@@ -5,7 +5,7 @@ from fractions import Fraction
 
 from .number_problem import BLANK_TYPE, is_blank_prompt, read_number_problem
 from .step_verifier import (
-    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, expression_notation, expression_value, is_simplified_expression,
+    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
 from .word_problem import analyze_word_problem
 
@@ -28,10 +28,15 @@ _EXPRESSION_HEADER = re.compile(
     r'(?:(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)|계산해\s*보세요)[.:：]?\s*'
 )
 _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
+_DISPLAYED_EQUATION = re.compile(
+    r'\s*(?:일차\s*)?방정식\s*\$([^$]+)\$\s*'
+    r'(?:(?:을|를)\s*풀(?:어라|으시오|어보세요)|의\s*해를\s*구(?:하여라|하시오|하세요))[.。]?\s*'
+)
 _JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
 INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
 RATIONAL_TYPES = {'+': '7102020', '-': '7102023', 'signed': '7102029', 'unsigned': '7102030'}
-ARITHMETIC_CODES = {*INTEGER_TYPES.values(), *RATIONAL_TYPES.values()}
+PRODUCT_TYPES = {'*': '7102035', '/': '7102042'}
+ARITHMETIC_CODES = {*INTEGER_TYPES.values(), *RATIONAL_TYPES.values(), *PRODUCT_TYPES.values()}
 ARITHMETIC_STATUSES = {'integer_arithmetic', 'rational_arithmetic'}
 _NUMERAL = r'(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)'
 _AMOUNT = rf'{_NUMERAL}(?:/{_NUMERAL})?'
@@ -46,12 +51,12 @@ def _open(message='이번에 풀 문제나 식을 확인해 주세요.'):
     return {'status': 'open_problem', 'normalized_text': None, 'choices': [], 'message': message}
 
 
-def _notation(text, *, expression=False):
+def _notation(text, *, expression=False, preserve_division=False):
     """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
     if len(text) > MAX_CHOICE_TEXT:
         return None
     value = text.strip().translate(str.maketrans({
-        '−': '-', '‒': '-', '﹣': '-', '－': '-', '×': '*', '÷': '/',
+        '−': '-', '‒': '-', '﹣': '-', '－': '-', '×': '*', '÷': '÷' if preserve_division else '/',
         '（': '(', '）': ')', '＝': '=',
     }))
     value = value.replace(r'\{', '{').replace(r'\}', '}')
@@ -62,6 +67,7 @@ def _notation(text, *, expression=False):
     value = re.sub(r'\\[()[\]]', ' ', value).replace('$', ' ')
     value = re.sub(r'\\(?:displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', value)
     value = re.sub(r'\\(?:cdot|times)\b', '*', value)
+    value = re.sub(r'\\div\b', '/', value)
     # 숫자 바로 뒤 분수는 대분수인지 곱셈인지 확인 없이 정하지 않는다.
     for match in _FRACTION.finditer(value):
         before = value[:match.start()].rstrip()
@@ -125,14 +131,60 @@ def expression_type(text):
     variable = re.search(r'[A-Za-z]', text or '')
     if variable is None or is_simplified_expression(text, variable[0]):
         return None
+    depth, operations, previous = 0, set(), None
+    for token in _tokens(text, variable[0]):
+        symbol = token.value
+        # 괄호 안의 합과 단항 부호는 식 전체의 덧셈·뺄셈으로 세지 않는다.
+        if depth == 0 and (symbol in {'*', '/'} or
+                          (symbol in {'+', '-'} and previous not in {None, '+', '-', '*', '/'})):
+            operations.add(symbol)
+        depth += (symbol == '(') - (symbol == ')')
+        previous = symbol
+    if operations & {'+', '-'}:
+        if '/' in text:
+            return '7103029'
+    elif operations == {'/'}:
+        return '7103025'
+    elif operations == {'*'}:
+        return '7103024'
     if re.search(r'\([^()]*\(|\d\*?\(', text):
         return '7103030'
     return '7103028'
 
 
+def product_operation(text):
+    """수의 곱과 나눗셈을 읽는다. 괄호 안 분수는 한 피연산자로 보존한다."""
+    try:
+        raw = _notation(_ANSWER_BOX.sub('', text).replace(r'\div', '÷'), expression=True, preserve_division=True)
+        if raw is None:
+            return None
+        expression_value(raw, 'x')
+    except ValueError:
+        return None
+    normalized = ''.join(raw.split())
+    atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL}(?:/{_NUMERAL})?)'
+    match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
+    if match is None:
+        # 6/3은 한 분수 표기인 동시에 나눗셈 문제로도 계산할 수 있다.
+        atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL})'
+        match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
+    if match is None:
+        return None
+    rest = re.findall(rf'([*/÷])({atom})', match[2])
+    operators, tail = zip(*rest)
+    terms = (match[1], *tail)
+    operands = tuple(expression_value(term, 'x')[1] for term in terms)
+    division = any(op in {'/', '÷'} for op in operators)
+    operators = tuple('/' if op == '÷' else op for op in operators)
+    normalized = terms[0] + ''.join(('÷' if op == '/' else op) + term for op, term in zip(operators, terms[1:]))
+    return normalized, operators, terms, operands, division
+
+
 def arithmetic_operation(text):
-    """덧셈·뺄셈의 연산 기호와 각 수를 읽는다. 분수의 나눗셈 표기는 한 수로 처리한다."""
-    if '÷' in text:
+    """지원하는 수 계산의 연산 기호와 피연산자를 읽는다."""
+    if product := product_operation(text):
+        return product[:4]
+    if '÷' in text or r'\div' in text:
         return None
     try:
         raw = _notation(_ANSWER_BOX.sub('', text), expression=True)
@@ -157,10 +209,14 @@ def _arithmetic_target(text):
     if operation is None:
         return None
     normalized, operators, terms, _ = operation
+    product = product_operation(text)
     operator = operators[0]
     mixed = len(set(operators)) > 1
     integer = not mixed and all('.' not in term and '/' not in term for term in terms)
-    if integer:
+    if product:
+        integer = False
+        code = PRODUCT_TYPES['/' if product[4] else '*']
+    elif integer:
         code = INTEGER_TYPES[operator]
     elif not mixed:
         code = RATIONAL_TYPES[operator]
@@ -216,6 +272,10 @@ def analyze_target(text):
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
     if problem := analyze_number_problem(original):
         return _number_target(problem)
+    if displayed := _DISPLAYED_EQUATION.fullmatch(original):
+        parsed = _single(displayed[1])
+        if parsed['status'] == 'single_equation':
+            return parsed
     if arithmetic := _arithmetic_target(original):
         return arithmetic
     markers = list(_MARKER.finditer(original))

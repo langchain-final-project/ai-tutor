@@ -194,7 +194,7 @@ def _new_path_type(source):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
-        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈·곱셈·나눗셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
@@ -210,20 +210,21 @@ def _new_path_type(source):
         if selected_code in catalog.EXPRESSION_TYPES and (reference.get('status') == 'curated_reference' or reference.get('is_provisional') is False):
             return selected_code
         return expression_type(target_info['normalized_text'])
-    letters = set(re.findall(r'[A-Za-z]', target))
+    equation = target_info['normalized_text'] if target_info['status'] == 'single_equation' else target
+    letters = set(re.findall(r'[A-Za-z]', equation))
     if len(letters) != 1:
-        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError('이번 학습 경로는 수의 덧셈·뺄셈·곱셈·나눗셈, 일차식, 일차방정식, 일부 수 관계 문장제를 지원해요.')
     try:
-        if _equation(source['target_text'], next(iter(letters)))['root'] is None:
+        if _equation(equation, next(iter(letters)))['root'] is None:
             raise ValueError
     except ValueError:
         raise ValueError('검수한 유일해 일차방정식에서만 학습 경로를 시작할 수 있어요.') from None
     # 본문 전체의 잠정 참고 유형 대신 학생이 확인한 단일 등식을 기존 분류 규칙에 전달한다.
     # 원래 제출의 유형 저장값은 그대로 두고 이번 학습 목표만 정한다.
-    code = equation_focus('방정식 ' + target + ' 풀어라')[0] or selected_code
-    # 선택한 식은 이미 평문으로 확인됐다. (x+1)/2 같은 수 분모도 분수 계수 유형이다.
-    if code in {'7103047', '7103048'} and '/' in source['target_text']:
-        code = '7103050'
+    # (x+1)/2처럼 분자가 묶인 평문도 수 분모가 있는 방정식이다.
+    code = equation_focus('방정식 ' + equation + ' 풀어라')[0] or selected_code
+    if '/' in equation:
+        code = '7103051' if code in {'7103049', '7103051'} else '7103050'
     if code not in catalog.TYPES:
         raise ValueError('이 풀이 유형의 추가 학습 문항은 아직 준비되지 않았어요.')
     return code
