@@ -40,15 +40,7 @@ def _validate_pair(problem, work, result):
 
 def _sides(text, variable):
     """지원 제한을 적용한 좌변·우변의 선형 계수·상수쌍을 반환한다."""
-    verifier._equation(text, variable)
-    parser = verifier._Parser(verifier._tokens(text, variable), variable)
-    left = parser.expression()
-    if parser.current() != "=":
-        raise ValueError("등식 표기를 확인해 주세요.")
-    parser.index += 1
-    right = parser.expression()
-    if parser.current() is not None:
-        raise ValueError("등식 표기를 끝까지 읽지 못했습니다.")
+    left, right = verifier._equation_sides(text, variable)
     return ((left.coefficient, left.constant), (right.coefficient, right.constant))
 
 

@@ -15,6 +15,7 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
+from .linear_transform import PARAMETER_TYPE, PROPORTION_TYPE, TRANSFORM_TYPES, read_linear_transform
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
 from .problem_target import ARITHMETIC_CODES, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
 from .rational_order import ORDER_TYPES, PAIR_TYPE, RANGE_TYPE, SORT_TYPE, read_order_problem
@@ -24,7 +25,7 @@ from .unit_type_matcher import DEFAULT_BANK, canonical
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v12'
+POLICY_VERSION = 'didgo-learning-cycle-v13'
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
@@ -81,12 +82,14 @@ TYPES = {
     CORRECTION_TYPE: LearningType(_NUMBER_UNIT, '바르게 계산한 답 구하기 - 덧셈과 뺄셈', '잘못 계산한 식으로 처음 수를 구해요. 처음 수를 다시 출발점으로 삼아 문제에서 원래 요구한 연산을 적용해요.'),
     BLANK_EXPRESSION: LearningType(_LINEAR_UNIT, '□ 안에 알맞은 식 구하기', '빈칸과 함께 있는 식을 반대 연산으로 없애요. 얻은 식을 빈칸에 넣어서 양쪽의 문자항과 상수항이 같은지 확인해요.'),
     CORRECTED_EXPRESSION: LearningType(_LINEAR_UNIT, '바르게 계산한 식 구하기', '실제로 한 연산을 되돌려 빠진 식을 구해요. 그 식으로 원래 요구한 계산을 한 뒤 문자항과 상수항을 각각 정리해요.'),
+    PARAMETER_TYPE: LearningType(_LINEAR_UNIT, '해가 주어지고 미지수 구하기', '주어진 해를 그 문자가 들어 있는 모든 자리에 넣어요. 남은 미지수에 대한 등식을 풀어요.'),
+    PROPORTION_TYPE: LearningType(_LINEAR_UNIT, '비례식으로 주어진 일차방정식의 풀이', '양쪽 비에서 나누는 수가 0이 될 수 없어요. 내항끼리 곱한 식과 외항끼리 곱한 식을 등호로 이어 보세요.'),
 }
 
 
 def _item(row, target, subquestion=None, source_choice=None):
     expression = row['source_topic_code'] in EXPRESSION_TYPES
-    word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES
+    word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
     kind = 'word' if word_problem else 'expression' if expression else 'equation'
     if row['source_topic_code'] in ARITHMETIC_CODES:
@@ -159,21 +162,26 @@ def _curated_arithmetic(row, entry):
 def _curated_target(row, entry):
     code = entry['type_code']
     comparison_types = ORDER_TYPES | set(SUBSTITUTION_TYPES)
-    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | WORD_PROBLEM_TYPES
+    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES
     if code in short_answer_types and (row['question_type'] != '단답형' or row['subquestion_number'] is not None):
         return None
     # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
-    needs_answer_hash = (code in comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | ARITHMETIC_CODES | EXPRESSION_TYPES
+    needs_answer_hash = (code in (short_answer_types - WORD_PROBLEM_TYPES) | ARITHMETIC_CODES | EXPRESSION_TYPES
                          or (code not in WORD_PROBLEM_TYPES and 'expected_answer' in entry))
     if needs_answer_hash and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry['source_answer_sha256']:
         return None
 
-    if code in RECOVERY_TYPES:
+    if code in RECOVERY_TYPES | TRANSFORM_TYPES:
         prepared = prepare_target(row['question_text'])
         problem = prepared.problem
         if prepared.learning_type_code == code:
             try:
-                if expression_value(normalize_math_text(row['answer']), problem.variable) == problem.answer:
+                answer = normalize_math_text(row['answer'])
+                expected = problem.answer
+                if code in TRANSFORM_TYPES:
+                    answer = answer.strip(' \\')
+                    expected = (0, expected)
+                if expression_value(answer, problem.variable) == expected:
                     return row['question_text']
             except ValueError:
                 pass
@@ -255,7 +263,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
-                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES)
+                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES)
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
             rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
@@ -303,6 +311,9 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    if transform := read_linear_transform(text):
+        return ('linear_transform', transform.type_code, frozenset(transform.setup_sides),
+                frozenset(expression_value(divisor, transform.variable) for divisor in transform.divisors))
     if recovery := read_expression_recovery(text):
         return ('expression_recovery', recovery.type_code, canonical(recovery.equation.replace(recovery.variable, 'x')))
     if order := read_order_problem(text):

@@ -22,6 +22,7 @@ RATIONAL_PROFILE = "rational-arithmetic-v1"
 SUBSTITUTION_PROFILE = "substitution-v1"
 ORDER_PROFILE = "rational-order-v1"
 RECOVERY_PROFILE = "linear-expression-recovery-v1"
+TRANSFORM_PROFILE = "linear-equation-transform-v1"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -184,8 +185,8 @@ class _Parser:
         raise _ExpressionIssue("invalid_syntax", "등식의 항이나 연산 기호를 확인해 주세요.")
 
 
-def _equation(text, variable):
-    """등식의 정확한 해와 답 형태를 구한다. root=None이면 유일해가 없다."""
+def _equation_sides(text, variable):
+    """해 검증과 풀이 근거에서 사용할 양변을 한 번 파싱한다."""
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
     tokens = _tokens(text, variable)
@@ -199,6 +200,15 @@ def _equation(text, variable):
     right = parser.expression()
     if parser.current() is not None:
         raise _ExpressionIssue("invalid_syntax", "한 줄의 식을 끝까지 해석할 수 없습니다.")
+    return left, right
+
+
+def _equation(text, variable):
+    """등식의 정확한 해와 답 형태를 구한다. root=None이면 유일해가 없다."""
+    return _equation_result(*_equation_sides(text, variable))
+
+
+def _equation_result(left, right):
     coefficient, constant = left.coefficient - right.coefficient, left.constant - right.constant
     root = -constant / coefficient if coefficient else None
     complete = ((left.bare_variable and not right.contains_variable)
@@ -384,14 +394,24 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    substitution, order, recovery = None, None, None
+    substitution, order, recovery, transform = None, None, None, None
     if problem["domain"] != "real" or profile not in {
-        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE, "linear-equation-v1",
+        INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE,
+        TRANSFORM_PROFILE, "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
-        if profile == RECOVERY_PROFILE:
+        if profile == TRANSFORM_PROFILE:
+            from .linear_transform import LinearTransform, check_transform_step, read_linear_transform
+
+            transform = (prepared_problem if isinstance(prepared_problem, LinearTransform)
+                         and prepared_problem.source_text == problem['equation']
+                         else read_linear_transform(problem['equation']))
+            if transform is None:
+                return _blocked(result, work, "unsupported_transform", "확인한 해 또는 비례식의 조건을 확인해 주세요.", "unsupported")
+            original = transform.answer
+        elif profile == RECOVERY_PROFILE:
             from .expression_recovery import ExpressionRecovery, check_recovery_step, read_expression_recovery
 
             recovery = (prepared_problem if isinstance(prepared_problem, ExpressionRecovery) and prepared_problem.source_text == problem['equation']
@@ -428,7 +448,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
         return _blocked(result, work, error.code, str(error), "unsupported")
     if original is None:
         return _blocked(result, work, "nonunique_problem", "해가 없거나 무수히 많은 원문은 현재 검증 범위 밖입니다.", "unsupported")
-    if recovery is not None:
+    if transform is not None:
+        result.update(verification_basis="confirmed_transformed_equation", verifier_version=TRANSFORM_PROFILE)
+    elif recovery is not None:
         result.update(verification_basis="confirmed_expression_recovery", verifier_version=RECOVERY_PROFILE)
     elif expression:
         result.update(verification_basis="confirmed_linear_expression_coefficients",
@@ -444,6 +466,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     prefix_open, previous, first_error_index, unresolved_index = True, None, None, None
     last_active, final_correct, active_count = None, False, 0
     applying = False
+    setup_checked = False
     for index, step in enumerate(work["steps"]):
         row = {"step_id": step["id"], "text": step["text"], "state": step["state"],
                "previous_step_id": previous, "judgement": "undetermined", "skipped": False}
@@ -459,7 +482,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                if recovery is not None:
+                if transform is not None:
+                    matches, complete, code, setup_checked = check_transform_step(transform, step["text"], setup_checked)
+                elif recovery is not None:
                     matches, complete, code, applying = check_recovery_step(recovery, step["text"], applying)
                 elif substitution is not None:
                     matches, complete, code = check_step(substitution, step["text"])
@@ -478,7 +503,17 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                 else:
                     parsed = _equation(step["text"], variable)
                     matches, complete = parsed["root"] == original, parsed["complete"]
-                if recovery is not None:
+                if transform is not None:
+                    if code == 'transform_show_setup':
+                        reason = '해가 맞아요. 원래 조건을 등식으로 옮긴 풀이도 보여 주세요.'
+                    elif matches:
+                        reason = '확인한 조건과 해를 유지하는 등식이에요.'
+                    elif code == 'transform_setup':
+                        reason = '첫 등식이 원래 문제의 조건을 옮긴 식과 달라요.'
+                    else:
+                        reason = '이 줄에서 확인한 등식의 해가 달라졌어요.'
+                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
+                elif recovery is not None:
                     reason = ("확인한 식과 값이 같아요." if matches else
                               "바르게 적용해야 할 연산과 이 줄의 식을 비교해 주세요." if code == "recovery_apply" else
                               "이 줄에서 주어진 연산을 되돌린 결과와 값이 달라졌어요.")

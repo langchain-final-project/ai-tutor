@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
+from .linear_transform import PARAMETER_TYPE, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
 from .rational_order import OrderProblem, order_choices, read_order_problem
 from .step_verifier import (
@@ -268,7 +269,7 @@ def _single(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | None
+    problem: ExpressionRecovery | LinearTransform | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | None
 
     @property
     def learning_type_code(self):
@@ -291,6 +292,12 @@ def _analyze_target(text):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if transform := read_linear_transform(original):
+        return {'status': TRANSFORM_STATUS, 'normalized_text': None, 'choices': [],
+                'transform_type_code': transform.type_code, '_problem': transform,
+                'message': ('주어진 해를 원래 식에 넣은 등식을 먼저 적고 미지수를 구해 보세요.'
+                            if transform.type_code == PARAMETER_TYPE else
+                            '비례식의 내항과 외항의 곱을 등식으로 적고 미지수를 구해 보세요.')}
     if recovery := read_expression_recovery(original):
         blank = recovery.type_code == BLANK_EXPRESSION
         return {'status': RECOVERY_STATUS, 'normalized_text': None,

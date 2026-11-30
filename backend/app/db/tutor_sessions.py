@@ -11,6 +11,7 @@ from app.db.submissions import get_submission
 from app.tutor.problem_target import analyze_target
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 from app.tutor.expression_recovery import RECOVERY_STATUS
+from app.tutor.linear_transform import TRANSFORM_STATUS
 
 
 def _json(value):
@@ -168,7 +169,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         choice = next((item for item in source_target['choices'] if item['id'] == target_choice_id), None)
         if choice is None or choice['target_text'] != target_text:
             raise ValueError('확인한 원문에서 이번에 풀 소문항을 다시 선택해 주세요.')
-    if source_target['status'] in {'word_problem', 'blank_equation', 'corrected_calculation', RECOVERY_STATUS}:
+    if source_target['status'] in {'word_problem', 'blank_equation', 'corrected_calculation', RECOVERY_STATUS, TRANSFORM_STATUS}:
         # 문장제의 첫 식은 풀이에서 확인한다. 시작할 때 입력한 식으로 원문을 대체하지 않는다.
         target_text = latest['content_text'].strip()
     elif source_target['status'] in {'substitution', 'rational_order'}:
