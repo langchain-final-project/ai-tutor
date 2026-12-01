@@ -113,7 +113,7 @@ export const solutionApi = {
 export function solutionMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return "로그인이 필요해요. 다시 로그인해 주세요.";
-    if (error.status === 404) return "문제를 찾을 수 없거나 접근할 수 없어요. 내 질문 내역에서 다시 선택해 주세요.";
+    if (error.status === 404) return "문제를 찾을 수 없거나 접근할 수 없어요. 학습 풀이에서 다시 선택해 주세요.";
     if (error.status === 409) return "저장된 내용이 달라졌어요. 최신 내용을 불러와 비교한 뒤 다시 제출해 주세요.";
     if (error.status === 422) return "문제의 식과 풀이 줄을 확인해 주세요. 각 식은 512자 이내로 입력할 수 있어요.";
     if (error.status === 503) return "저장 서버를 사용할 수 없어요. 잠시 후 저장된 내용을 확인해 주세요.";

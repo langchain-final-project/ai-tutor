@@ -28,6 +28,11 @@ services:
       - --workers
       - "1"
     environment:
+      NEON_DATABASE_URL: ${NEON_DATABASE_URL:-}
+      DIDGO_STUDENT_R2_ENDPOINT: ${DIDGO_STUDENT_R2_ENDPOINT:-}
+      DIDGO_STUDENT_R2_BUCKET: ${DIDGO_STUDENT_R2_BUCKET:-}
+      DIDGO_STUDENT_R2_ACCESS_KEY_ID: ${DIDGO_STUDENT_R2_ACCESS_KEY_ID:-}
+      DIDGO_STUDENT_R2_SECRET_ACCESS_KEY: ${DIDGO_STUDENT_R2_SECRET_ACCESS_KEY:-}
       DIDGO_DATABASE: /var/lib/didgo-solution/solution-flow.sqlite3
       DIDGO_TYPE_BANK_DATABASE: /opt/didgo/problem_bank.seed.sqlite3
       DIDGO_CONCEPT_BANK_DIR: /opt/didgo/concept_bank

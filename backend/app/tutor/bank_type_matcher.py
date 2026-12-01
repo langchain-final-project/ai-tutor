@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from app.db.student_store import bank_connection
 from threading import RLock
 
 from .coordinate_problem import COORDINATE_TYPES, COORDINATE_UNIT
@@ -130,8 +131,7 @@ class BankTypeMatcher:
 
     @classmethod
     def load(cls, path):
-        with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
-            connection.row_factory = sqlite3.Row
+        with bank_connection(path) as connection:
             # 정답·해설 열은 검색 입력이나 결과에 포함하지 않는다.
             has_units = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='units'").fetchone()
             unit_column = ",u.unit_name" if has_units else ""

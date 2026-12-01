@@ -5,9 +5,9 @@
 
 from contextlib import closing, contextmanager
 import json
-from pathlib import Path
 import re
 import sqlite3
+from app.db.student_store import record_connection
 
 from app.db.submissions import get_submission
 from app.tutor.solution_service import evaluate_reviewed_solution
@@ -21,12 +21,8 @@ class ConflictError(ValueError):
 
 @contextmanager # DB 연결 컨텍스트 관리자, 쓰기 모드일 경우 즉시 트랜잭션 시작
 def solution_connection(database, *, write=False):
-    uri = Path(database).resolve().as_uri() + '?mode=rw'
-    with closing(sqlite3.connect(uri, uri=True, timeout=5)) as connection:
-        connection.execute('PRAGMA foreign_keys = ON')
-        with connection:
-            connection.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
-            yield connection
+    with record_connection(database, write=write) as connection:
+        yield connection
 
 
 def _json(value):

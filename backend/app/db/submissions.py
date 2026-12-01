@@ -1,5 +1,6 @@
 # 문제 제출과 학생 입력 버전의 저장·조회를 담당
 import sqlite3
+from app.db.student_store import record_connection, PostgresStore
 import hashlib
 import json
 from contextlib import closing, contextmanager
@@ -49,6 +50,7 @@ def save_uploaded_problem(
     original_filename: str,
     mime_type: str,
     image_content: bytes,
+    r2_asset: dict | None = None,
 ) -> int:
     """사진 원본을 저장하고 생성된 사진 ID를 반환한다."""
     if not original_filename.strip():
@@ -73,15 +75,26 @@ def save_uploaded_problem(
 
     image_sha256 = hashlib.sha256(image_content).hexdigest()
 
-    cursor = connection.execute(
-        """
-        INSERT INTO uploaded_problems (
-            original_filename, mime_type, image_sha256, image_content
+    if r2_asset is not None:
+        if not isinstance(connection, PostgresStore):
+            raise ValueError("R2 사진 저장에는 Neon 학생 DB가 필요합니다.")
+        cursor = connection.execute(
+            """INSERT INTO uploaded_problems
+            (original_filename, mime_type, image_sha256, image_content,
+             r2_bucket, r2_key, r2_byte_count) VALUES (?, ?, ?, NULL, ?, ?, ?)""",
+            (original_filename, mime_type, image_sha256,
+             r2_asset['r2_bucket'], r2_asset['r2_key'], r2_asset['r2_byte_count']),
         )
-        VALUES (?, ?, ?, ?)
-        """,
-        (original_filename, mime_type, image_sha256, image_content),
-    )
+    else:
+        cursor = connection.execute(
+            """
+            INSERT INTO uploaded_problems (
+                original_filename, mime_type, image_sha256, image_content
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (original_filename, mime_type, image_sha256, image_content),
+        )
 
     uploaded_problem_id = cursor.lastrowid
     cursor.close()
@@ -91,7 +104,7 @@ def save_uploaded_problem(
 
     return uploaded_problem_id
 
-def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, original_filename: str, mime_type: str, image_content: bytes,) -> dict[str, int]:
+def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, original_filename: str, mime_type: str, image_content: bytes, r2_asset: dict | None = None) -> dict[str, int]:
     # 사진 원본과 문제 제출 기록을 하나의 작업으로 저장한다.
     """
     → OCR 실행
@@ -114,6 +127,7 @@ def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, or
             original_filename=original_filename,
             mime_type=mime_type,
             image_content=image_content,
+            r2_asset=r2_asset,
         )
 
         submission_id = create_submission(
@@ -254,19 +268,13 @@ def submission_connection(
 ):
     """개인 DB를 열고, 성공 시 확정하고 오류 시 되돌린 뒤 닫는다."""
     path = (
-        Path(database)
+        database
         if database is not None
         else Path(__file__).resolve().parents[3]
         / "data/problem_bank/didgo.sqlite3"
     )
-    uri = path.resolve().as_uri() + "?mode=rw"
-
-    with closing(sqlite3.connect(uri, uri=True)) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
-        with connection:
-            # 학생 풀이 저장의 기존 write 호출도 같은 선점 쓰기 트랜잭션을 사용한다.
-            connection.execute("BEGIN IMMEDIATE" if immediate or write else "BEGIN")
-            yield connection
+    with record_connection(path, write=immediate or write) as connection:
+        yield connection
 
 
 @contextmanager
@@ -493,11 +501,12 @@ def get_uploaded_photo(
     """학생이 제출한 원본 사진 바이트와 파일 정보를 조회한다."""
     _require_submission(connection, submission_id, owner_id)
 
+    storage_columns = ", p.r2_bucket, p.r2_key, p.r2_byte_count" if isinstance(connection, PostgresStore) else ""
     result = _fetch_one(
         connection,
-        """
+        f"""
         SELECT p.id, p.original_filename, p.mime_type,
-               p.image_sha256, p.image_content
+               p.image_sha256, p.image_content{storage_columns}
         FROM uploaded_problems p
         JOIN problem_submissions s ON s.uploaded_problem_id = p.id
         WHERE s.id = ? AND s.owner_id = ?
