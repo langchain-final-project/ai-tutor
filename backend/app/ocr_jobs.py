@@ -20,6 +20,7 @@ from app.db.submissions import (
     submission_connection,
 )
 from app.ocr import Backend, OCRPipeline
+from app.ocr.trained import TrainingAlignedOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
 from app.ocr.layout_detector import get_layout_detector
@@ -47,6 +48,15 @@ def build_qwen_backend() -> Backend:
 
 def build_qwen_pipeline():
     backend = build_qwen_backend()
+    mode = os.getenv("DIDGO_QWEN_OCR_MODE", "training" if backend.model_name == "qwen3vl-4b-ocr-lora" else "legacy")
+    if mode == "training":
+        return TrainingAlignedOCRPipeline(
+            backend, primary_engine="qwen", orientation_detector=get_orientation_detector(),
+            layout_detector=get_layout_detector(),
+        )
+    if mode != "legacy":
+        raise ValueError("DIDGO_QWEN_OCR_MODE는 training 또는 legacy여야 합니다.")
+
     condition_backend = Backend(
         url=backend.url,
         timeout=float(
@@ -73,7 +83,7 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-api-v7-region-assembly",
+        pipeline_version="qwen-api-v9-training-transcription",
     ):
         self.database = Path(database)
         self.pipeline_factory = pipeline_factory

@@ -1,0 +1,27 @@
+{
+  "schema_version": "math-ocr-image-label-pair-v1",
+  "id": "m1_u01_q02",
+  "image": "data/finetune/images/중1/01소인수분해_02.png",
+  "image_sha256": "3371363f03e2fa2cf3e01b65bb7b752717ff80d5f68a3b62a2227e33a57c98f5",
+  "image_size": [
+    796,
+    379
+  ],
+  "image_mode": "RGB",
+  "image_dpi": 300,
+  "label": "data/finetune/labels/중1/01소인수분해_02.txt",
+  "label_sha256": "c2723e3ac09bdf6bd9caf8209bf162ac7decf8665b29cb6df1d8167d392b7d54",
+  "source": {
+    "pdf_filename": "중1_1-8단원.pdf",
+    "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
+    "page_1based": 1,
+    "crop_box_pdf_points_bottom_left": [
+      36.0,
+      397.9925231933594,
+      227.0,
+      488.9925231933594
+    ]
+  },
+  "created_at": "2026-11-28T23:08:46.252122+09:00",
+  "training_executed": false
+}

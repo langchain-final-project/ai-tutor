@@ -371,12 +371,16 @@ def main():
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
             from app.db.auth import metadata
             from app.db.connection import build_engine
+            from migrations.auth_roles import migrate as migrate_auth_roles
+            from migrations.member_management import migrate as migrate_member_management
             from sqlalchemy.engine import URL
             from sqlalchemy.exc import SQLAlchemyError
 
             engine = build_engine(URL.create("sqlite", database=result["database"]))
             try:
                 metadata.create_all(engine)
+                migrate_auth_roles(engine)
+                migrate_member_management(engine)
             except SQLAlchemyError as error:
                 raise ValueError("회원·세션 테이블을 준비하지 못했습니다.") from error
             finally:

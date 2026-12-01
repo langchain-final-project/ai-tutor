@@ -1,0 +1,317 @@
+"""Loopback-only inference server; training and external image URLs forbidden."""
+
+import argparse
+import base64
+import contextlib
+import io
+import json
+import queue
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from m1_shared_ocr import data, runtime, training
+
+
+OCR_MODEL = "qwen3vl-4b-ocr-lora"
+TUTOR_MODEL = "qwen3vl-4b-base-tutor"
+MAX_BODY = 42 * 1024 * 1024
+
+
+def latest_checkpoint():
+    paths = sorted((data.ROOT / ".venv/finetune-runs").glob("m1_shared_qwen_train_*"),
+                   key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in paths:
+        result_path = path / "result.json"
+        if result_path.exists():
+            result = data.read_json(result_path)
+            if result.get("status") == "completed" and result.get("purpose") == "train":
+                return Path(result["last_checkpoint"]).resolve()
+    raise FileNotFoundError("완료된 Qwen 본 학습 체크포인트를 찾지 못했습니다.")
+
+
+def decode_messages(messages):
+    from PIL import Image, ImageOps
+    if not isinstance(messages, list) or not messages or len(messages) > 32:
+        raise ValueError("messages는 1~32개 항목이어야 합니다.")
+    result, images = [], []
+    try:
+        for message in messages:
+            if not isinstance(message, dict) or message.get("role") not in {"system", "user", "assistant"}:
+                raise ValueError("지원하지 않는 메시지 역할입니다.")
+            content = message.get("content")
+            if isinstance(content, str):
+                result.append({"role": message["role"], "content": content})
+                continue
+            if not isinstance(content, list):
+                raise ValueError("content 형식이 올바르지 않습니다.")
+            parts = []
+            for part in content:
+                if not isinstance(part, dict):
+                    raise ValueError("content 항목은 객체여야 합니다.")
+                if part.get("type") == "text" and isinstance(part.get("text"), str):
+                    parts.append({"type": "text", "text": part["text"]})
+                elif part.get("type") == "image_url":
+                    value = part.get("image_url", {})
+                    url = value.get("url") if isinstance(value, dict) else None
+                    if not isinstance(url, str) or not url.startswith("data:image/") or ";base64," not in url:
+                        raise ValueError("외부 이미지 URL은 허용하지 않습니다. base64 data URL을 사용하세요.")
+                    if len(images) >= 8:
+                        raise ValueError("한 요청에 이미지 8개까지 지원합니다.")
+                    raw = base64.b64decode(url.split(";base64,", 1)[1], validate=True)
+                    if len(raw) > 30 * 1024 * 1024:
+                        raise ValueError("이미지는 30MB 이하여야 합니다.")
+                    with Image.open(io.BytesIO(raw)) as original:
+                        if original.width * original.height > 20_000_000:
+                            raise ValueError("이미지는 2천만 픽셀 이하여야 합니다.")
+                        image = ImageOps.exif_transpose(original).convert("RGBA")
+                    with image:
+                        background = Image.new("RGBA", image.size, "white")
+                        with background:
+                            converted = Image.alpha_composite(background, image).convert("RGB")
+                    images.append(converted)
+                    parts.append({"type": "image", "image": converted})
+                else:
+                    raise ValueError("text와 image_url 항목만 지원합니다.")
+            result.append({"role": message["role"], "content": parts})
+        return result, images
+    except BaseException:
+        for image in images:
+            image.close()
+        raise
+
+
+def validate_request(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("JSON 객체가 필요합니다.")
+    name = payload.get("model", OCR_MODEL)
+    if name not in (OCR_MODEL, TUTOR_MODEL):
+        raise ValueError("/v1/models에 표시된 모델 이름을 사용하세요.")
+    limit = payload.get("max_tokens", payload.get("max_completion_tokens", 1024))
+    if type(limit) is not int or not 1 <= limit <= 2048:
+        raise ValueError("max_tokens는 1~2048이어야 합니다.")
+    if type(payload.get("stream", False)) is not bool:
+        raise ValueError("stream은 boolean이어야 합니다.")
+    return name, limit
+
+
+class Inference:
+    def __init__(self, checkpoint, *, deadline=150):
+        self.checkpoint = Path(checkpoint).resolve()
+        config = data.read_json(self.checkpoint.parent / "run_config.json")
+        info, _ = training.checkpoint_info(self.checkpoint, "qwen", config["manifest_sha256"], require_training=True)
+        self.options = config["options"]
+        self.deadline = deadline
+        self.model, self.processor, _ = runtime.load_model("qwen", self.options, self.checkpoint, trainable=False)
+        self.model.eval(); self.model.gradient_checkpointing_disable()
+        self.lock = threading.Lock()
+        self.instance = uuid.uuid4().hex
+        self.identity = {"status": "ready", "service": "qwen-beta-local", "instance": self.instance,
+                         "checkpoint": str(self.checkpoint), "adapter_sha256": info["adapter_sha256"],
+                         "base_model": runtime.MODELS["qwen"]["id"],
+                         "base_revision": runtime.MODELS["qwen"]["revision"],
+                         "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL,
+                         "tutor_uses_ocr_adapter": False, "max_pixels": self.options["max_pixels"]}
+
+    def prepare(self, payload):
+        name, limit = validate_request(payload)
+        messages, images = decode_messages(payload.get("messages"))
+        try:
+            if name == TUTOR_MODEL and images:
+                raise ValueError("현재 튜터 연결은 텍스트 전용입니다.")
+            inputs = self.processor.apply_chat_template(
+                messages, tokenize=True, add_generation_prompt=True,
+                return_dict=True, return_tensors="pt")
+            inputs.pop("token_type_ids", None)
+            if inputs["input_ids"].shape[1] > self.options["max_total_tokens"]:
+                raise ValueError("입력 길이가 설정을 초과했습니다. 내용을 임의로 자르지 않습니다.")
+            return name, limit, inputs
+        finally:
+            for image in images:
+                image.close()
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format, *args):
+        # No request bodies, photo contents, credentials, or generated text.
+        print("HTTP", self.address_string(), format % args, flush=True)
+
+    def json_response(self, status, value):
+        raw = json.dumps(value, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers(); self.wfile.write(raw)
+
+    def do_GET(self):
+        if self.path == "/health":
+            self.json_response(200, self.server.inference.identity)
+        elif self.path == "/v1/models":
+            self.json_response(200, {"object": "list", "data": [
+                {"id": name, "object": "model", "owned_by": "local"} for name in (OCR_MODEL, TUTOR_MODEL)]})
+        else:
+            self.json_response(404, {"error": {"message": "Unknown endpoint"}})
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.json_response(404, {"error": {"message": "Unknown endpoint"}})
+            return
+        inference = self.server.inference
+        acquired = False
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= MAX_BODY:
+                raise ValueError("요청은 42MB 이하의 JSON이어야 합니다.")
+            payload = json.loads(self.rfile.read(size))
+            validate_request(payload)
+            acquired = inference.lock.acquire(timeout=5)
+            if not acquired:
+                self.json_response(503, {"error": {"message": "모델이 다른 요청을 처리 중입니다. 잠시 후 다시 요청하세요."}})
+                return
+            name, limit, inputs = inference.prepare(payload)
+            self.generate(payload, name, limit, inputs)
+        except (ValueError, TypeError, KeyError) as error:
+            self.json_response(422, {"error": {"message": str(error)}})
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as error:
+            print("REQUEST_FAILED", type(error).__name__, str(error), flush=True)
+            if not getattr(self, "stream_started", False):
+                self.json_response(500, {"error": {"message": "로컬 모델 요청에 실패했습니다. 서버 로그를 확인하세요."}})
+        finally:
+            if acquired:
+                inference.lock.release()
+
+    def generate(self, payload, name, limit, inputs):
+        import torch
+        from transformers import TextIteratorStreamer, StoppingCriteria, StoppingCriteriaList
+        inference = self.server.inference
+        cancelled = threading.Event()
+        started = time.monotonic()
+        prefix = inputs["input_ids"].shape[1]
+        inputs = inputs.to("cuda:0")
+        streamer = TextIteratorStreamer(inference.processor.tokenizer, skip_prompt=True,
+                                       skip_special_tokens=True, clean_up_tokenization_spaces=False, timeout=2)
+        result = {}
+
+        class Deadline(StoppingCriteria):
+            def __call__(self, input_ids, scores, **kwargs):
+                return cancelled.is_set() or time.monotonic()-started >= inference.deadline
+
+        def worker():
+            manager = inference.model.disable_adapter() if name == TUTOR_MODEL else contextlib.nullcontext()
+            try:
+                with manager, torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+                    output = inference.model.generate(
+                        **inputs, max_new_tokens=limit, do_sample=False, use_cache=True,
+                        streamer=streamer, stopping_criteria=StoppingCriteriaList([Deadline()]))
+                generated = output[:, prefix:]
+                eos = inference.model.generation_config.eos_token_id
+                eos = [eos] if isinstance(eos, int) else eos or []
+                stop = bool(generated.shape[1] and generated[0, -1].item() in eos)
+                result.update(tokens=generated.shape[1], finish="stop" if stop else "timeout" if time.monotonic()-started >= inference.deadline else "length")
+            except BaseException as error:
+                result["error"] = str(error)
+                streamer.end()
+
+        request_id = "chatcmpl-" + uuid.uuid4().hex
+        created = int(time.time())
+        stream = payload.get("stream", False)
+        self.stream_started = stream
+        if stream:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+
+        def send(value):
+            self.wfile.write(("data: " + json.dumps(value, ensure_ascii=False) + "\n\n").encode("utf-8"))
+            self.wfile.flush()
+
+        def chunk(delta, finish=None):
+            return {"id": request_id, "object": "chat.completion.chunk", "created": created,
+                    "model": name, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+
+        thread = threading.Thread(target=worker, daemon=True)
+        thread.start()
+        text = []
+        try:
+            if stream:
+                send(chunk({"role": "assistant"}))
+            while True:
+                try:
+                    piece = next(streamer)
+                except queue.Empty:
+                    if stream:
+                        self.wfile.write(b": generating\n\n"); self.wfile.flush()
+                    continue
+                except StopIteration:
+                    break
+                text.append(piece)
+                if stream and piece:
+                    send(chunk({"content": piece}))
+            thread.join()
+            if "error" in result:
+                if stream:
+                    send({"error": {"message": result["error"]}})
+                    self.wfile.write(b"data: [DONE]\n\n"); self.wfile.flush()
+                else:
+                    self.json_response(500, {"error": {"message": result["error"]}})
+                return
+            usage = {"prompt_tokens": prefix, "completion_tokens": result["tokens"], "total_tokens": prefix+result["tokens"]}
+            if stream:
+                send(chunk({}, result["finish"]))
+                if payload.get("stream_options", {}).get("include_usage"):
+                    send({"id": request_id, "object": "chat.completion.chunk", "model": name, "choices": [], "usage": usage})
+                self.wfile.write(b"data: [DONE]\n\n"); self.wfile.flush()
+            else:
+                self.json_response(200, {"id": request_id, "object": "chat.completion", "created": created,
+                    "model": name, "choices": [{"index": 0, "message": {"role": "assistant", "content": "".join(text)},
+                                                 "finish_reason": result["finish"]}], "usage": usage})
+            print("GENERATED", name, "adapter=" + str(name == OCR_MODEL), "tokens=" + str(result["tokens"]),
+                  "seconds=" + str(round(time.monotonic()-started, 2)), "finish=" + result["finish"], flush=True)
+        finally:
+            cancelled.set()
+            # Do not allow another request to use the model until this worker exits.
+            thread.join()
+            del inputs
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Qwen 학습 OCR + 기본 튜터 로컬 서버")
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--port", type=int, default=8091)
+    parser.add_argument("--deadline", type=float, default=150)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args(argv)
+    checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
+    config = data.read_json(checkpoint.parent / "run_config.json")
+    info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
+    if args.check_only:
+        print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
+                          "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "model_loaded": False}, ensure_ascii=False, indent=2))
+        return
+    if not 1 <= args.port <= 65535 or args.deadline <= 0:
+        parser.error("포트와 제한 시간을 확인하세요.")
+    inference = Inference(checkpoint, deadline=args.deadline)
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server.daemon_threads = True
+    server.inference = inference
+    print(json.dumps({**inference.identity, "url": f"http://127.0.0.1:{args.port}/v1"}, ensure_ascii=False), flush=True)
+    try:
+        server.serve_forever(poll_interval=.25)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

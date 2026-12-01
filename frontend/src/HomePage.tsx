@@ -71,17 +71,24 @@ function getSelection() {
   };
 }
 
-export function HomePage({ loginUrl }: { loginUrl: string }) {
+export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: string }) {
   const [selection, setSelection] = useState(getSelection);
   const [expanded, setExpanded] = useState<Category["id"] | null>(
     () => selection.category.children ? selection.category.id : null,
   );
   const [session, setSession] = useState<Profile | "checking" | "unavailable">("checking");
+  const [canOpenAdmin, setCanOpenAdmin] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     auth.profile(controller.signal).then((profile) => {
-      if (!controller.signal.aborted) setSession(profile);
+      if (controller.signal.aborted) return;
+      setSession(profile);
+      auth.adminSession(controller.signal).then(() => {
+        if (!controller.signal.aborted) setCanOpenAdmin(true);
+      }).catch(() => {
+        // The admin link stays hidden until the server confirms access.
+      });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -108,13 +115,17 @@ export function HomePage({ loginUrl }: { loginUrl: string }) {
   const profile = typeof session === "object" ? session : null;
   const workspaceView = category.id === "home" ? "home"
     : category.id === "history" && (item?.id === "questions" || item?.id === "solutions") ? item.id : null;
+  const inSettings = category.id === "settings";
 
   return (
     <div className="student-page">
       <header className="student-header">
         <a className="student-brand" href="#home" aria-label="딛고 학습 홈"><img src={logo} alt="" /></a>
         <span className="student-header-title">{categories[0].title}</span>
-        <span className="subject">중학 수학</span>
+        <div className="student-header-actions">
+          <span className="subject">중학 수학</span>
+          {canOpenAdmin && <a className="student-admin-link" href={adminUrl}>관리자 페이지</a>}
+        </div>
       </header>
 
       {profile && (
@@ -127,7 +138,10 @@ export function HomePage({ loginUrl }: { loginUrl: string }) {
                     <>
                       <button className="student-menu-entry" type="button" aria-expanded={expanded === entry.id}
                         aria-controls={`student-menu-${entry.id}`}
-                        onClick={() => setExpanded((open) => open === entry.id ? null : entry.id)}>
+                        onClick={() => {
+                          setExpanded((open) => open === entry.id ? null : entry.id);
+                          if (entry.id === "practice") location.hash = "practice";
+                        }}>
                         <Icon name={entry.id} />{entry.label}<span className="student-disclosure"><Icon name="chevron" /></span>
                       </button>
                       <ul className="student-submenu" id={`student-menu-${entry.id}`} hidden={expanded !== entry.id}>
@@ -159,7 +173,7 @@ export function HomePage({ loginUrl }: { loginUrl: string }) {
         </>
       )}
 
-      <main className="student-content" aria-labelledby="student-title">
+      <main className={inSettings ? "student-content student-content--settings" : "student-content"} aria-labelledby="student-title">
         <h1 id="student-title">{title}</h1>
         {session === "checking" && <p role="status">로그인 상태를 확인하고 있어요.</p>}
         {session === "unavailable" && (
@@ -171,9 +185,13 @@ export function HomePage({ loginUrl }: { loginUrl: string }) {
         {profile && (
           <>
             {!item && category.children && (
-              <nav className="student-category-links" aria-label={`${category.label} 하위 메뉴`}>
+              <nav className={`student-category-links${category.id === "practice" ? " practice-choices" : ""}`} aria-label={`${category.label} 하위 메뉴`}>
                 {category.children.map((child) => (
-                  <a key={child.id} href={`#${category.id}/${child.id}`}>{child.label}<Icon name="chevron" /></a>
+                  <a key={child.id} href={`#${category.id}/${child.id}`}>
+                    <span>{child.label}{category.id === "practice" && <small>
+                      {child.id === "concepts" ? "개념과 예제를 하나씩 익혀봅시다" : "중간·기말고사를 대비해 봅시다"}
+                    </small>}</span><Icon name="chevron" />
+                  </a>
                 ))}
               </nav>
             )}
@@ -201,7 +219,7 @@ export function HomePage({ loginUrl }: { loginUrl: string }) {
               <p>오답 노트는 준비 중이에요. 지금은 튜터 기록에서 다시 확인할 풀이와 받은 도움을 살펴볼 수 있어요.</p>
               <a className="solution-button is-secondary" href="#tutor/new">튜터 기록 보기</a>
             </section>}
-            {category.id === "settings" && <AccountSettings loginUrl={loginUrl} email={profile.email} />}
+            {inSettings && <AccountSettings loginUrl={loginUrl} email={profile.email} />}
           </>
         )}
       </main>

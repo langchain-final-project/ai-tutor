@@ -1,0 +1,27 @@
+{
+  "schema_version": "math-ocr-image-label-pair-v1",
+  "id": "m1_u03_q12",
+  "image": "data/finetune/images/중1/03문자의사용과식_12.png",
+  "image_sha256": "5b9b7edc4608073f0a3567375f0444632bf579b9cefa5737979551c6af1f0190",
+  "image_size": [
+    996,
+    520
+  ],
+  "image_mode": "RGB",
+  "image_dpi": 300,
+  "label": "data/finetune/labels/중1/03문자의사용과식_12.txt",
+  "label_sha256": "452c767efe681ad7bd2d1a0917aacc50ea5b96d613cadc173c1bd465a72d736e",
+  "source": {
+    "pdf_filename": "중1_1-8단원.pdf",
+    "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
+    "page_1based": 8,
+    "crop_box_pdf_points_bottom_left": [
+      36.0,
+      397.696044921875,
+      275.0,
+      522.696044921875
+    ]
+  },
+  "created_at": "2026-11-28T23:08:46.836744+09:00",
+  "training_executed": false
+}

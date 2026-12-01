@@ -19,7 +19,7 @@ docker compose down
 Docker가 빌드 경로에 대해 `fs.read` 권한 오류를 표시하면 이미지를 직접 빌드한 뒤 Compose로 실행
 
 ```bash
-docker build -t ai-tutor-api ./backend
+docker build -f backend/Dockerfile -t ai-tutor-api .
 docker compose -p ai-tutor up --no-build --wait
 ```
 

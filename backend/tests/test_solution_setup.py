@@ -77,6 +77,24 @@ def test_with_auth_cli_repeat_preserves_accounts_sessions_and_questions(tmp_path
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
+def test_with_auth_upgrades_existing_student_account(tmp_path):
+    target = tmp_path / "before-roles.sqlite3"
+    setup.prepare(target, create_empty=True)
+    with closing(sqlite3.connect(target)) as connection:
+        connection.executescript("""
+            CREATE TABLE users (id VARCHAR(36) PRIMARY KEY, name TEXT NOT NULL,
+                email VARCHAR(254) NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+                created_at DATETIME NOT NULL);
+            INSERT INTO users VALUES ('old', '학생', 'old@example.com', 'hash', CURRENT_TIMESTAMP);
+        """)
+    subprocess.run([sys.executable, str(SCRIPT), "--database", str(target), "--with-auth"],
+                   check=True, capture_output=True, text=True)
+    with closing(sqlite3.connect(target)) as connection:
+        assert connection.execute("SELECT id,role,version FROM users").fetchall() == [
+            ("old", "student", 1)]
+        assert connection.execute("SELECT COUNT(*) FROM inquiries").fetchone() == (0,)
+
+
 def test_upgrade_existing_base_preserves_question(tmp_path):
     target = tmp_path / "old.sqlite3"
     create_base(target)
