@@ -22,7 +22,7 @@ from .linear_function import (
     check_graph_step, graph_choice_stem, read_graph_problem, read_linear_function,
 )
 from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
-from .linear_system import LinearSystem, SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer
+from .linear_system import LINE_INTERSECTION, LinearSystem, SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer
 from .linear_transform import (
     INEQUALITY_COEFFICIENT_TYPE, INEQUALITY_CONSTANT_TYPE, NEW_TRANSFORM_TYPES, PARAMETER_TYPE, PROPORTIONAL_POINT_TYPE,
     PROPORTION_TYPE, SHARED_RANGE_TYPE, SHARED_ROOT_TYPE, TRANSPOSITION_TYPE, TRANSFORM_INSTRUCTIONS,
@@ -121,7 +121,8 @@ TYPES = {
     **{code: LearningType(LINEAR_FUNCTION_UNIT, name, GRAPH_REMEDIATION[code])
        for code, name in GRAPH_TYPES.items()},
     **{code: LearningType(COORDINATE_UNIT, name, COORDINATE_HELP[code]) for code, name in COORDINATE_TYPES.items()},
-    **{code: LearningType(SYSTEM_UNIT, name, SYSTEM_REMEDIATION) for code, name in SYSTEM_TYPES.items()},
+    **{code: LearningType(LINEAR_FUNCTION_UNIT if code == LINE_INTERSECTION else SYSTEM_UNIT, name, SYSTEM_REMEDIATION)
+       for code, name in SYSTEM_TYPES.items()},
     **{code: LearningType(INEQUALITY_UNIT, name, '문자를 한쪽에 모은 뒤 계수로 나눠요. 음수로 나눌 때 부등호 방향을 바꾸고, 경계값이 해에 포함되는지 확인해요.')
        for code, name in INEQUALITY_TYPES.items()},
 }
@@ -150,7 +151,7 @@ def _item(row, target, subquestion=None, source_choice=None):
         kind = f'rational-order-{subquestion}' if subquestion is not None else 'rational-order'
     inequality = row['source_topic_code'] in INEQUALITY_TYPES
     if inequality:
-        kind = 'linear-inequality'
+        kind = f'linear-inequality-{subquestion}' if subquestion is not None else 'linear-inequality'
     function = row['source_topic_code'] == LINEAR_FUNCTION_TYPE or row['source_topic_code'] in GRAPH_CHECKED_TYPES
     if function:
         kind = 'linear-function' if row['source_topic_code'] == LINEAR_FUNCTION_TYPE else 'linear-graph'
@@ -211,7 +212,14 @@ def _question_answer(row, subquestion=None):
         target, answer = options[0].strip(), options[choice]
     elif row['question_type'] == '단답형':
         if subquestion is not None:
-            target, answer = _selected_target(target, subquestion), _numbered_answer(answer, subquestion)
+            if row['source_topic_code'] in SYSTEM_TYPES:
+                # 연립방정식의 풀이 방법은 소문항 앞의 공통 지시문에 있다.
+                part = _numbered_answer(target, subquestion)
+                marker = _MARKER.search(target)
+                target = target[:marker.start()] + part if marker and part else None
+            else:
+                target = _selected_target(target, subquestion)
+            answer = _numbered_answer(answer, subquestion)
     else:
         return None
     return (target, answer) if target and answer else None
@@ -331,9 +339,13 @@ def _curated_target(row, entry):
                 pass
         return None
     if code in INEQUALITY_TYPES:
-        prepared = prepare_target(row['question_text'])
-        if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, row['answer']):
-            return row['question_text']
+        pair = _question_answer(row, entry.get('subquestion'))
+        if not pair:
+            return None
+        target, answer = pair
+        prepared = prepare_target(target)
+        if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, answer):
+            return target
         return None
     if code in RECOVERY_TYPES | TRANSFORM_TYPES:
         prepared = prepare_target(row['question_text'])
@@ -548,8 +560,6 @@ def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen
                        if body == original or target == equation or (source_key is not None and signature == source_key)}
     # 문항 ID가 없던 일반 튜터에서도 본문·확인한 식으로 이미 본 문항을 찾는다.
     used_ids = list(used_ids)
-    used_items = set(used_ids)
-    used_families = {item['source_id'] for item in items if item['id'] in used_items}
     for seen in seen_questions:
         seen_key = key(seen['target_text'])
         seen_source = canonical(seen['source_text'])
@@ -563,7 +573,12 @@ def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen
         direction = type(read_linear_function(source_target))
         candidates = [item for item in candidates if type(read_linear_function(item['target_text'])) is direction]
     used_items = set(used_ids)
-    fresh = [item for item in candidates if item['id'] not in used_items and item['source_id'] not in used_families]
+    # 직접 입력한 식도 원본에 연결된 뒤에는 같은 원본의 다른 소문항을 독립 문항으로 쓰지 않는다.
+    used_families = {item['source_id'] for item in items if item['id'] in used_items}
+    used_keys = {signature for item, _, _, signature in candidates_with_keys
+                 if item['id'] in used_items and signature is not None}
+    fresh = [item for item in candidates if item['source_id'] not in used_families
+             and key(item['target_text']) not in used_keys]
     if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
         for item in fresh:
             if item['type_code'] in related_types:

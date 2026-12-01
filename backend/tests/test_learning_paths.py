@@ -1118,9 +1118,13 @@ def test_new_range_count_learning_cycle(learner, monkeypatch):
     assert read(client, path)['review_count'] == 1
 
 
-def test_system_practice_accepts_elimination_and_reserves_review_for_two_verified_values(learner):
+@pytest.mark.parametrize('text', (
+    '연립방정식 x+y=11; x-y=3을 풀어라.',
+    '연립방정식 x+y=11; x-y=3을 가감법으로 풀어라.',
+    '두 일차방정식 x+y=11, x-y=3의 그래프의 교점의 좌표를 구하여라.',
+))
+def test_system_practice_accepts_elimination_and_reserves_review_for_two_verified_values(learner, text):
     _, _, client, _, clock = learner
-    text = '연립방정식 x+y=11; x-y=3을 풀어라.'
     source = new_tutor(client, text)
     wrong, _ = turn(client, source['id'], lines=('2x=15',))
     assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
@@ -1149,7 +1153,7 @@ def test_system_practice_accepts_elimination_and_reserves_review_for_two_verifie
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) == 414
+    assert error is None and len(items) == 436
     assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
@@ -1163,7 +1167,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         ('7102018', 5), ('7102022', 5),
     }
     assert sum(item['type_code'] == '7103064' for item in items) == 6
-    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 3, 3, 4]
+    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 4, 5, 4]
     assert all('answer' not in item for item in items)
     # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',
@@ -1196,6 +1200,23 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
     assert key('0.5*(-3)') == key('(-3)*(1/2)')
     assert key('6÷(3/4)') == key('6*(4/3)')
     assert key('8÷2*3') != key('8÷(2*3)')
+
+
+def test_independent_excludes_siblings_of_a_free_entry_and_equivalent_used_items():
+    def item(ident, family, target):
+        return dict(id=ident, source_id=family, type_code='7102030', target_text=target,
+                    source_question_text=ident)
+
+    candidates = [item('a', '원본1', '1+2-3'), item('b', '원본1', '9+8-6'),
+                  item('c', '원본2', '2-3+1'), item('d', '원본3', '7+5-3')]
+    args = dict(type_code='7102030', source_text='다른 시작 문제', source_target='20+2-1',
+                mode='independent')
+    for history in (dict(used_ids=['a']), dict(used_ids=[], seen_questions=[
+            dict(source_text='이전에 직접 입력', target_text='1-3+2')])):
+        selected, fresh, _ = learning_catalog.choose(candidates, **args, **history)
+        assert fresh and selected['id'] == 'd'
+        selected, fresh, _ = learning_catalog.choose(candidates[:-1], **args, **history)
+        assert selected is None and not fresh
 
 
 @pytest.mark.parametrize('code, text, wrong, correct, selection', [

@@ -134,13 +134,18 @@ def _reflection(text, body):
         signs = _REFLECTION_SIGNS[axis]
         values = _numbers((x, y))
         return CoordinateProblem(text, REFLECTION_TYPES[axis], tuple(v * s for v, s in zip(values, signs)), values)
+    task = rf'\s*[,，]?\s*([a-z0-9.\s()+*/-]+)\s*의\s*값(?:을\s*{_END}|은)'
     match = re.fullmatch(
         rf'두\s*점\s*{_PAIR}\s*(?:과|와|,)\s*{_PAIR}\s*(?:가|이|는)?\s*(?:서로\s*)?'
         rf'{_AXIS}\s*에\s*대하여\s*(?:서로\s*)?대칭(?:인\s*점)?\s*'
-        rf'(?:일\s*때|이다\s*\.\s*이때|이면)\s*[,，]?\s*([a-z0-9.\s()+*/-]+)\s*의\s*값(?:을\s*{_END}|은)', body)
-    if not match:
+        rf'(?:일\s*때|이다\s*\.\s*이때|이면){task}', body)
+    if match:
+        x1, y1, x2, y2, axis, expression = match.groups()
+    elif match := re.fullmatch(rf'점\s*{_PAIR}\s*의\s*{_AXIS}\s*에\s*대하여\s*대칭인\s*점의\s*'
+                               rf'좌표가\s*{_PAIR}\s*이다\s*\.\s*이때{task}', body):
+        x1, y1, axis, x2, y2, expression = match.groups()
+    else:
         return None
-    x1, y1, x2, y2, axis, expression = match.groups()
     axis = re.sub(r'\s+', '', axis)
     code = REFLECTION_TYPES[axis]
     signs = _REFLECTION_SIGNS[axis]

@@ -21,15 +21,20 @@ SYSTEM_TYPES = {
     FRACTION_SYSTEM: '복잡한 연립방정식의 풀이(2)-계수가 분수',
     DECIMAL_SYSTEM: '복잡한 연립방정식의 풀이(3)-계수가 소수',
     MIXED_SYSTEM: '복잡한 연립방정식의 풀이(4)-계수가 분수와 소수인 경우',
+    ELIMINATION_SYSTEM: '연립방정식의 풀이-가감법',
+    LINE_INTERSECTION: '두 직선의 교점 구하기',
 }
 SYSTEM_REMEDIATION = '한 식을 다른 식에 대입하거나 두 식을 더하고 빼서 문자 하나를 없애요. 구한 값을 원래 식에 넣어 나머지 문자를 구해요.'
 _ARRAY = re.compile(r'\\(?:begin|end)\{(?:cases|array|aligned|gathered)\}(?:\{[lcr]+\})?|\\(?:left|right)\s*\\?[{}.]')
 _SYSTEM_HEAD = r'\s*(?:다음\s*)?연립\s*(?:일차)?방정식'
-_SYSTEM_TASK = r'(?:[을를]\s*(?:(?:대입법|가감법)을?\s*(?:이용하여\s*|으로\s*)?)?풀(?:어라|으시오|어\s*보세요)|[을를]\s*푸시오|의\s*해를\s*구(?:하여라|하시오|하면|하세요))'
+_SYSTEM_TASK = r'(?:[을를]\s*(?:(?:대입법|가감법)을?\s*(?:이용하여\s*|으로\s*)?)?풀(?:어라|으시오|어\s*보세요|\s*때,\s*해는)|[을를]\s*푸시오|의\s*해를\s*구(?:하여라|하시오|하면|하세요))'
+_GRAPH_TASK = r'의\s*그래프의\s*교점의\s*좌표를\s*구(?:하여라|하시오)'
 _LINE = r'[xy0-9.\s()+*/=-]+'
 _INTERSECTION = re.compile(
     rf'(?:두\s*)?일차방정식\s*({_LINE})\s*(?:,|과|와)\s*({_LINE})'
-    r'\s*의\s*그래프(?:의\s*교점의\s*좌표를\s*구(?:하여라|하시오)|가\s*한\s*점에서\s*만난다고\s*할\s*때\s*[,]?\s*교점의\s*좌표를\s*구(?:하여라|하시오))',
+    r'\s*의\s*그래프(?:의\s*교점의|가\s*한\s*점에서\s*만난다고\s*할\s*때\s*[,]?\s*교점의'
+    r'|는\s*(?:다음\s*그림과\s*같이\s*)?점\s*(?P<point>[A-Z])\s*에서\s*만난다\.\s*이때\s*[,]?\s*점\s*(?P=point)\s*의)'
+    r'\s*좌표를\s*구(?:하여라|하시오)',
 )
 _VARIABLES = 'xy'
 _ASSIGNMENT = re.compile(r'\s*([xy])\s*=\s*(.+?)\s*')
@@ -43,6 +48,7 @@ class LinearSystem:
     equations: tuple[str, str]
     rows: tuple[tuple[Fraction, Fraction, Fraction], ...]
     answers: tuple[Fraction, Fraction]
+    point_name: str | None = None
 
     @property
     def key(self):
@@ -65,7 +71,7 @@ def _system_body(source):
     if not head:
         return None
     tail = source[head.end():]
-    if match := re.fullmatch(rf'\s*\$([^$]+)\$\s*{_SYSTEM_TASK}\s*[.。?]?\s*', tail, re.S):
+    if match := re.fullmatch(rf'\s*\$([^$]+)\$\s*(?:{_SYSTEM_TASK}|{_GRAPH_TASK})\s*[.。?]?\s*', tail, re.S):
         body = match[1]
     elif match := re.fullmatch(rf'\s*{_SYSTEM_TASK}\s*[.。:：]?\s*(.+?)\s*[.。?]?\s*', tail, re.S):
         body = match[1]
@@ -81,20 +87,23 @@ def _system_body(source):
 
 
 def read_linear_system(source):
-    if len(source) > MAX_TEXT or not ('연립' in source or '교점' in source):
+    if len(source) > MAX_TEXT or not any(word in source for word in ('연립', '교점', '만난다')):
         return None
     try:
+        point_name = None
         if body := _system_body(source):
             if len(body) != 2:
                 return None
             fraction = any('/' in line or re.search(r'\\[dt]?frac', line) for line in body)
             decimal = any(re.search(r'\.\d+', line) for line in body)
             brackets = any(re.search(r'[\[(]', line) for line in body)
-            code = (MIXED_SYSTEM if fraction and decimal else FRACTION_SYSTEM if fraction else
+            code = (LINE_INTERSECTION if '교점' in source else ELIMINATION_SYSTEM if '가감법' in source else
+                    MIXED_SYSTEM if fraction and decimal else FRACTION_SYSTEM if fraction else
                     DECIMAL_SYSTEM if decimal else PARENTHESIZED_SYSTEM if brackets else
-                    ELIMINATION_SYSTEM if '가감법' in source else SUBSTITUTION_SYSTEM)
-        elif '교점' in source and (match := _INTERSECTION.fullmatch(normalize_math_text(source).strip(' .。?'))):
-            body, code = match.groups(), LINE_INTERSECTION
+                    SUBSTITUTION_SYSTEM)
+        elif match := _INTERSECTION.fullmatch(normalize_math_text(source).strip(' .。?')):
+            body, code = (match[1], match[2]), LINE_INTERSECTION
+            point_name = match['point']
         else:
             return None
         equations = tuple(expression_notation(normalize_math_text(line)) for line in body)
@@ -102,7 +111,7 @@ def read_linear_system(source):
         (a, b, c), (d, e, f) = rows
         determinant = a * e - b * d
         if determinant:
-            return LinearSystem(source, code, equations, rows, ((e*c-b*f)/determinant, (a*f-d*c)/determinant))
+            return LinearSystem(source, code, equations, rows, ((e*c-b*f)/determinant, (a*f-d*c)/determinant), point_name)
     except _ExpressionIssue:
         pass
     return None
@@ -119,6 +128,8 @@ def _assignment_pair(parts):
 def check_system_step(problem, text, resolved):
     text = expression_notation(normalize_math_text(text))
     text = re.sub(r'^답\s*[:：]?\s*', '', text).strip(' .。')
+    if problem.point_name and text.startswith(problem.point_name) and text[1:].lstrip().startswith('('):
+        text = text[1:].lstrip()
     parts = re.split(r'[,，;；]', text)
     x, y = problem.answers
     if len(parts) == 2:
@@ -161,5 +172,9 @@ def system_help(problem, verification, action):
     if any(row.get('reason_code') == 'system_one_value' for row in verification['steps']):
         return '이미 구한 값을 원래 두 식 중 계산하기 쉬운 식에 대입해 볼까요?'
     if action == 'scaffold':
+        if problem.type_code == ELIMINATION_SYSTEM:
+            return '두 식에서 한 문자의 계수를 비교해 보세요. 어느 식에 어떤 수를 곱하면 더하거나 뺄 때 그 문자가 없어질까요?'
+        if problem.type_code == LINE_INTERSECTION:
+            return '교점은 두 직선에 모두 놓여요. 두 식을 동시에 만족하는 x와 y를 어떻게 찾을 수 있을까요?'
         return '한 식에 x 또는 y가 혼자 있는지 먼저 보세요. 있다면 오른쪽 식 전체를 괄호로 묶어 다른 식의 그 문자 자리에 넣을 수 있어요.'
     return '한 문자만 남기려면 한 식에서 구한 표현을 다른 식 어디에 넣거나, 두 식을 어떻게 더하고 빼면 될까요?'
