@@ -4,12 +4,13 @@ import re
 from dataclasses import dataclass
 from fractions import Fraction
 
+from .coordinate_problem import CoordinateProblem
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
 from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
-from .linear_transform import PARAMETER_TYPE, TRANSFORM_STATUS, LinearTransform, read_linear_transform
+from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
-from .rational_order import OrderProblem, order_choices, read_order_problem
+from .rational_order import NUMBER_ORDER_HELP, OrderProblem, order_choices, read_order_problem
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
@@ -289,7 +290,7 @@ def _equality_property_part(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | None
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | None
 
     @property
     def learning_type_code(self):
@@ -325,7 +326,8 @@ def _analyze_target(text):
     if transform:
         return {'status': TRANSFORM_STATUS, 'normalized_text': None, 'choices': [],
                 'transform_type_code': transform.type_code, '_problem': transform,
-                'message': ('미지수가 하나인 식의 해를 먼저 구하고, 그 해를 다른 식에 대입해 보세요.'
+                'message': TRANSFORM_INSTRUCTIONS.get(transform.type_code) or
+                           ('미지수가 하나인 식의 해를 먼저 구하고, 그 해를 다른 식에 대입해 보세요.'
                             if transform.first_equation else
                             '주어진 함숫값과 함수식을 등호로 연결한 뒤, 입력값을 구해 보세요.'
                             if transform.type_code == LINEAR_FUNCTION_TYPE else
@@ -342,6 +344,7 @@ def _analyze_target(text):
     if comparison := read_order_problem(original):
         return {'status': 'rational_order', 'normalized_text': comparison.target_text,
                 'order_type_code': comparison.type_code, 'choices': [], '_problem': comparison,
+                **({'work_instruction': comparison.instruction} if comparison.type_code in NUMBER_ORDER_HELP else {}),
                 'message': '확인한 유리수의 크기와 순서 또는 범위를 검증할 수 있어요.'}
     if choices := order_choices(original):
         return {'status': 'selection_required', 'normalized_text': None,

@@ -6,6 +6,7 @@ from fractions import Fraction
 from functools import lru_cache
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ import sqlite3
 
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
+from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
 from .linear_function import (
@@ -20,10 +22,17 @@ from .linear_function import (
     check_graph_step, graph_choice_stem, read_graph_problem, read_linear_function,
 )
 from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
-from .linear_transform import PARAMETER_TYPE, PROPORTION_TYPE, SHARED_ROOT_TYPE, TRANSFORM_TYPES, read_linear_transform
+from .linear_transform import (
+    INEQUALITY_COEFFICIENT_TYPE, INEQUALITY_CONSTANT_TYPE, NEW_TRANSFORM_TYPES, PARAMETER_TYPE, PROPORTIONAL_POINT_TYPE,
+    PROPORTION_TYPE, SHARED_RANGE_TYPE, SHARED_ROOT_TYPE, TRANSPOSITION_TYPE, TRANSFORM_INSTRUCTIONS,
+    TRANSFORM_TYPES, read_linear_transform,
+)
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
 from .problem_target import ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
-from .rational_order import ORDER_TYPES, PAIR_TYPE, RANGE_TYPE, SORT_TYPE, read_order_problem
+from .rational_order import (
+    ABSOLUTE_COUNT_TYPE, NUMBER_ORDER_HELP, NUMERIC_ORDER_TYPES, ORDER_TYPES, PAIR_TYPE, RANGE_COUNT_TYPE,
+    RANGE_TYPE, RELATIVE_NUMBER_TYPE, SORT_TYPE, read_order_problem,
+)
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
 from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
 from .unit_type_matcher import DEFAULT_BANK, canonical
@@ -35,6 +44,7 @@ EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
+logger = logging.getLogger(__name__)
 
 
 def type_options(bank_database, *, grade=None, semester=None, unit_code=None, topic_code=None):
@@ -58,7 +68,18 @@ class LearningType:
     remediation: str
 
 
+GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys()
+
+
 TYPES = {
+    ABSOLUTE_COUNT_TYPE: LearningType(_NUMBER_UNIT, '절댓값에 대한 조건을 만족하는 미지수 구하기', NUMBER_ORDER_HELP[ABSOLUTE_COUNT_TYPE]),
+    RANGE_COUNT_TYPE: LearningType(_NUMBER_UNIT, '주어진 범위에 속하는 수', NUMBER_ORDER_HELP[RANGE_COUNT_TYPE]),
+    RELATIVE_NUMBER_TYPE: LearningType(_NUMBER_UNIT, '어떤 수보다 ~만큼 큰(작은) 수', NUMBER_ORDER_HELP[RELATIVE_NUMBER_TYPE]),
+    TRANSPOSITION_TYPE: LearningType(_LINEAR_UNIT, '이항하기', TRANSFORM_INSTRUCTIONS[TRANSPOSITION_TYPE]),
+    PROPORTIONAL_POINT_TYPE: LearningType(COORDINATE_UNIT, 'y=ax의 그래프 위의 점', TRANSFORM_INSTRUCTIONS[PROPORTIONAL_POINT_TYPE]),
+    INEQUALITY_CONSTANT_TYPE: LearningType(INEQUALITY_UNIT, '해가 주어진 부등식에서 미지수의 값 구하기(1)-상수가 미지수', TRANSFORM_INSTRUCTIONS[INEQUALITY_CONSTANT_TYPE]),
+    INEQUALITY_COEFFICIENT_TYPE: LearningType(INEQUALITY_UNIT, '해가 주어진 부등식에서 미지수의 값 구하기(2)-x의 계수가 미지수', TRANSFORM_INSTRUCTIONS[INEQUALITY_COEFFICIENT_TYPE]),
+    SHARED_RANGE_TYPE: LearningType(INEQUALITY_UNIT, '해가 서로 같은 두 일차부등식에서 미지수의 값 구하기', TRANSFORM_INSTRUCTIONS[SHARED_RANGE_TYPE]),
     PAIR_TYPE: LearningType(_NUMBER_UNIT, '두 유리수의 대소 관계', '서로 부호가 다르면 양수가 더 커요. 두 수가 모두 음수이면 절댓값이 큰 수가 더 작아요.'),
     SORT_TYPE: LearningType(_NUMBER_UNIT, '세 개 이상의 유리수의 대소 관계', '음수, 0, 양수로 나눈 뒤 같은 부호의 수끼리 비교해요. 문제에서 요구한 방향으로 이웃한 수를 한 쌍씩 확인해요.'),
     RANGE_TYPE: LearningType(_NUMBER_UNIT, '부등호를 사용한 대소 관계', '이상과 이하는 경계값을 포함해요. 초과와 미만은 경계값을 포함하지 않아요. 두 경계를 따로 적은 뒤 하나의 부등식으로 이어요.'),
@@ -98,6 +119,7 @@ TYPES = {
                                       '입력값이 주어지면 함수식에 대입해요. 함숫값이 주어지면 그 값과 함수식을 등호로 잇고 입력값을 구해요.'),
     **{code: LearningType(LINEAR_FUNCTION_UNIT, name, GRAPH_REMEDIATION[code])
        for code, name in GRAPH_TYPES.items()},
+    **{code: LearningType(COORDINATE_UNIT, name, COORDINATE_HELP[code]) for code, name in COORDINATE_TYPES.items()},
     **{code: LearningType(INEQUALITY_UNIT, name, '문자를 한쪽에 모은 뒤 계수로 나눠요. 음수로 나눌 때 부등호 방향을 바꾸고, 경계값이 해에 포함되는지 확인해요.')
        for code, name in INEQUALITY_TYPES.items()},
 }
@@ -127,7 +149,7 @@ def _item(row, target, subquestion=None, source_choice=None):
     inequality = row['source_topic_code'] in INEQUALITY_TYPES
     if inequality:
         kind = 'linear-inequality'
-    function = row['source_topic_code'] == LINEAR_FUNCTION_TYPE or row['source_topic_code'] in GRAPH_TYPES
+    function = row['source_topic_code'] == LINEAR_FUNCTION_TYPE or row['source_topic_code'] in GRAPH_CHECKED_TYPES
     if function:
         kind = 'linear-function' if row['source_topic_code'] == LINEAR_FUNCTION_TYPE else 'linear-graph'
         if subquestion is not None:
@@ -228,12 +250,16 @@ def _checked_additional_target(row, entry):
             variable, expected = None, prepared.problem.answer
         elif code == SHARED_ROOT_TYPE and prepared.learning_type_code == code:
             variable, expected = prepared.problem.variable, prepared.problem.answer
+        elif code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES and prepared.learning_type_code == code:
+            variable, expected = prepared.problem.variable, prepared.problem.answer
+            if code in NUMERIC_ORDER_TYPES:
+                answer = re.sub(r'개(?:이다)?[.。]?\s*$', '', answer.strip())
         else:
             return None
         # 수식 뒤에 해설이 붙은 원문은 첫 답 수식만 분리하여 대조한다.
         answer = answer.strip()
-        if formula := re.match(r'\$([^$]+)\$\s+[가-힣\\$]', answer):
-            answer = formula[1]
+        if formula := re.match(r'(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣\\$]', answer, re.S):
+            answer = formula[1] or formula[2]
         value = normalize_math_text(answer).strip(' \\')
         if variable:
             value = re.sub(rf'^{re.escape(variable)}\s*=\s*', '', value)
@@ -267,7 +293,7 @@ def _curated_arithmetic(row, entry):
 
 def _curated_target(row, entry):
     code = entry['type_code']
-    if code in {EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE}:
+    if code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE}:
         if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
             return None
         return _checked_additional_target(row, entry)
@@ -277,11 +303,11 @@ def _curated_target(row, entry):
         return None
     # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
     needs_answer_hash = (code in (short_answer_types - WORD_PROBLEM_TYPES) | ARITHMETIC_CODES | EXPRESSION_TYPES
-                         or code in GRAPH_TYPES or (code not in WORD_PROBLEM_TYPES and 'expected_answer' in entry))
+                         or code in GRAPH_CHECKED_TYPES or (code not in WORD_PROBLEM_TYPES and 'expected_answer' in entry))
     if needs_answer_hash and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry['source_answer_sha256']:
         return None
 
-    if code in GRAPH_TYPES:
+    if code in GRAPH_CHECKED_TYPES:
         return _checked_graph_target(row, entry)
     if code == LINEAR_FUNCTION_TYPE:
         subquestion = entry.get('subquestion')
@@ -396,13 +422,19 @@ def load_catalog(bank_database=DEFAULT_BANK):
                 if (row is None
                         or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest() != entry['source_text_sha256']):
                     continue
-                if target := _curated_target(row, entry):
+                try:
+                    target = _curated_target(row, entry)
+                except (ValueError, ArithmeticError, KeyError):
+                    # 원본·정답을 해석할 수 없는 문항만 제외한다.
+                    logger.warning('추천 검수 문항 제외 (문항 ID %s, 유형 %s)', row['id'], code)
+                    continue
+                if target:
                     items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
                               - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
-                              - INEQUALITY_TYPES.keys() - GRAPH_TYPES.keys()
+                              - INEQUALITY_TYPES.keys() - GRAPH_CHECKED_TYPES
                               - {LINEAR_FUNCTION_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, EQUALITY_PROPERTY_TYPE})
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))

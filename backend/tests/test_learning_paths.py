@@ -14,14 +14,17 @@ from app.db.connection import build_engine
 from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
+from app.tutor.coordinate_problem import COORDINATE_TYPES, QUADRANT_TYPE
 from app.tutor.linear_function import (
-    GRAPH_TYPES, LINEAR_FUNCTION_TYPE, SLOPE_INTERCEPT_TYPE, SLOPE_POINT_TYPE, SLOPE_TYPE,
+    GRAPH_TYPES, LINEAR_FUNCTION_TYPE, PARALLEL_INTERCEPT_TYPE, PARALLEL_POINT_TYPE,
+    SLOPE_INTERCEPT_TYPE, SLOPE_POINT_TYPE, SLOPE_TYPE,
     read_graph_problem, read_linear_function,
 )
 from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
-from app.tutor.linear_transform import read_linear_transform
+from app.tutor.linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
-from app.tutor.rational_order import check_order_step, read_order_problem
+from app.tutor.problem_target import prepare_target
+from app.tutor.rational_order import NUMERIC_ORDER_TYPES, check_order_step, read_order_problem
 from app.tutor.session_service import _linear_text, run_turn
 from app.tutor.substitution_problem import Substitution, read_substitution
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
@@ -942,6 +945,11 @@ def test_graph_intercepts_require_both_answers(learner):
     (SLOPE_POINT_TYPE, '기울기가 -3이고 점 (2,5)를 지나는 일차함수의 식을 구하여라.',
      ('y=-3x+b', '5=-3*(-2)+b', 'y=-3x+11'), 'line_intercept_changed',
      ('y=-3x+b', '5=-3*2+b', 'b=11'), 'y=-3x+11'),
+    (PARALLEL_INTERCEPT_TYPE, '직선 y=-4x+2와 평행하고 y절편이 7인 직선의 식을 구하여라.',
+     ('a=4',), 'line_slope_changed', ('a=-4', 'b=7'), 'y=-4x+7'),
+    (PARALLEL_POINT_TYPE, '직선 y=3x-1과 평행하고 점 (2,4)를 지나는 직선의 식을 구하여라.',
+     ('a=3', '4=3*(-2)+b'), 'line_intercept_changed',
+     ('a=3', '4=3*2+b', 'b=-2'), 'y=3x-2'),
 ))
 def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
     learner, code, text, wrong_lines, code_of_error, partial_lines, final,
@@ -953,7 +961,7 @@ def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
     response = wrong['events'][-1]['response']
     verification = response['verification']
     assert response['action'] == 'error_hint' and response['model'] is None
-    assert verification['first_error_step_id'] == f'line-{1 if code == SLOPE_INTERCEPT_TYPE else 2}'
+    assert verification['first_error_step_id'] == f'line-{1 if code in (SLOPE_INTERCEPT_TYPE, PARALLEL_INTERCEPT_TYPE) else 2}'
     assert code_of_error in {row['reason_code'] for row in verification['steps']}
 
     partial, _ = turn(client, source['id'], lines=partial_lines)
@@ -985,23 +993,142 @@ def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
     assert len({item['source_question_id'] for item in path['history']}) == 3
 
 
+def test_coordinate_learning_reuses_current_path_and_text_answer(learner):
+    _, _, client, _, _ = learner
+    source = new_tutor(client, '점 A(-7,2)은 어느 사분면 위에 있는지 구하여라.')
+    assert '사분면' in source['target_selection']['work_instruction']
+    wrong, _ = turn(client, source['id'], '제4사분면')
+    assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'response'
+    fixed, _ = turn(client, source['id'], lines=('x<0', 'y>0', '제2사분면'))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    assert path['type']['code'] == QUADRANT_TYPE
+    for mode in ('practice', 'independent'):
+        path = next_activity(client, path)
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        problem = read_graph_problem(attempt['target_text'])
+        assert path['history'][-1]['is_new_question']
+        solved, _ = turn(client, attempt['id'], lines=(str(problem.answers[0]),))
+        assert solved['state']['independent_verified'] is (mode == 'independent')
+        path = read(client, path)
+    assert path['status'] == 'review_scheduled'
+
+
 def test_equivalent_line_equations_share_recommendation_identity():
     from_intercept = '기울기가 2이고 y절편이 -1인 일차함수의 식을 구하여라.'
     from_point = '기울기가 2이고 점 (1,1)을 지나는 일차함수의 식을 구하여라.'
     assert learning_catalog.problem_key(from_intercept) == learning_catalog.problem_key(from_point)
 
 
+def test_slope_recommendation_keeps_different_lines():
+    first = '일차함수 y=2x+1의 그래프의 기울기를 구하여라.'
+    same = '일차함수 y=x+x+1의 그래프의 기울기를 구하여라.'
+    other_line = '일차함수 y=2x+3의 그래프의 기울기를 구하여라.'
+    assert learning_catalog.problem_key(first) == learning_catalog.problem_key(same)
+    assert learning_catalog.problem_key(first) != learning_catalog.problem_key(other_line)
+
+
+def test_catalog_skips_a_single_bad_row(monkeypatch):
+    before, _ = learning_catalog.load_catalog()
+    original = learning_catalog._curated_target
+    bad_id = before[0]['source_question_id']
+
+    def malformed(row, entry):
+        if row['id'] == bad_id:
+            raise ValueError('불완전한 괄호')
+        return original(row, entry)
+
+    monkeypatch.setattr(learning_catalog, '_curated_target', malformed)
+    items, error = learning_catalog.load_catalog()
+    assert error is None
+    assert items == [item for item in before if item['source_question_id'] != bad_id]
+
+
+@pytest.mark.parametrize(('code', 'text', 'work'), [
+    ('7102012', '|x|<6인 음의 정수 x의 개수를 구하여라.', ('-6<x<0', '5개')),
+    ('7102016', '-2.5<x<=2인 정수 x의 개수를 구하여라.', ('5',)),
+    ('7102025', '-6보다 5만큼 큰 수를 a, 4보다 5만큼 작은 수를 b라 할 때, a-b의 값을 구하여라.', ('a=-6+5', 'b=4-5', 'a-b=0')),
+    ('7103044', '방정식 -2x-2=-5x+3을 풀기 위해 이항하여 정리하였더니 ax=5가 되었다. 이때, a의 값을 구하여라.', ('3x=5', 'a=3')),
+    ('7104004', 'y축 위에 있고 y좌표가 -5인 점의 좌표를 구하여라.', ('(0,-5)',)),
+    ('7104020', '함수 y=-3x의 그래프가 점 (a+3,3a)을 지날 때, a의 값을 구하여라.', ('-3(a+3)=3a', 'a=-3/2')),
+    ('8103018', '일차부등식 2x-a<3의 해가 x<4일 때, 상수 a의 값을 구하여라.', ('2*4-a=3', 'a=5')),
+    ('8103020', '일차부등식 ax-4<0의 해가 x>-2일 때, 상수 a의 값을 구하여라.', ('a*(-2)-4=0', 'a=-2')),
+    ('8103022', '일차부등식 3x-6>12와 x-2<3x-a의 해가 서로 같을 때, 상수 a의 값을 구하여라.', ('x>6', '6-2=18-a', 'a=14')),
+])
+def test_new_problem_types_use_shared_tutor_and_learning_path(learner, code, text, work):
+    _, _, client, _, _ = learner
+    source = new_tutor(client, text)
+    solved, _ = turn(client, source['id'], lines=work)
+    assert solved['events'][-1]['response']['verification']['completion'] == 'complete'
+    path = start(client, source)
+    assert path['type']['code'] == code
+    assert path['next_action']['available']
+
+
+def test_inequality_parameter_requires_the_same_direction_and_inclusion():
+    assert read_linear_transform('일차부등식 ax-4<0의 해가 x<-2일 때, a의 값을 구하여라.') is None
+    assert read_linear_transform('일차부등식 ax-4<0의 해가 x>=-2일 때, a의 값을 구하여라.') is None
+
+
+def test_relative_numbers_require_the_requested_expression():
+    problem = read_order_problem('-6보다 5만큼 큰 수를 a, 4보다 5만큼 작은 수를 b라 할 때, a-b의 값을 구하여라.')
+    assert check_order_step(problem, 'a-a=0')[:2] == (False, False)
+    assert check_order_step(problem, 'a-b=0')[:2] == (True, True)
+
+
+def test_transposition_preserves_the_terms_of_the_original_equation():
+    problem = '방정식 2x-3=7을 이항하여 정리하였더니 ax=20이 되었다. 이때, a의 값을 구하여라.'
+    assert read_linear_transform(problem) is None
+    assert read_linear_transform(problem.replace('20', '10')).answer == 2
+
+
+def test_new_range_count_learning_cycle(learner, monkeypatch):
+    _, _, client, _, clock = learner
+    source = new_tutor(client, '두 유리수 -3.7과 2.5 사이에 있는 정수의 개수를 구하여라.')
+    wrong, _ = turn(client, source['id'], lines=('7개',))
+    assert wrong['events'][-1]['response']['verification']['judgement'] == 'incorrect'
+    corrected, _ = turn(client, source['id'], lines=('-3.7<x<2.5', '6개'))
+    assert corrected['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    original = learning_paths._candidate
+    selections = []
+
+    def count_selection(*args, **kwargs):
+        selections.append(args[3])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(learning_paths, '_candidate', count_selection)
+    for mode in ('practice', 'independent'):
+        selections.clear()
+        path = next_activity(client, path)
+        assert selections == [mode]
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        problem = prepare_target(attempt['target_text']).problem
+        solved, _ = turn(client, attempt['id'], lines=(str(problem.answer),))
+        assert solved['state']['independent_verified'] is (mode == 'independent')
+        path = read(client, path)
+    assert path['status'] == 'review_scheduled'
+    clock['now'] += timedelta(days=2)
+    path = next_activity(client, read(client, path))
+    attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+    problem = prepare_target(attempt['target_text']).problem
+    solved, _ = turn(client, attempt['id'], lines=(str(problem.answer),))
+    assert solved['state']['independent_verified']
+    assert read(client, path)['review_count'] == 1
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) == 279
+    assert error is None and len(items) == 393
     assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
         '7103032', '7103033', '7103042', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103058',
         '7103063', '7103064', '8102043',
-        *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE, *GRAPH_TYPES,
+        *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE, *GRAPH_TYPES, *COORDINATE_TYPES,
+        *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),

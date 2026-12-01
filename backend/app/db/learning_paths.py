@@ -180,16 +180,11 @@ def _error_problem_key(text):
     return key
 
 
-def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None):
-    path = _owned(connection, path_id, owner_id)
-    source = _source(connection, path, owner_id)
-    activities = _activities(connection, path_id)
-    active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
-    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
-                      if active and source['is_current'] else None)
+def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now):
     mode = _next_mode(path, active)
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
+    item, fresh = None, False
     if not source['is_current']:
         status = 'source_changed'
         next_action['reason'] = '원본 문제가 수정되었어요. 최신 문제에서 새 튜터와 학습 경로를 시작해 주세요.'
@@ -201,11 +196,23 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         next_action.update(label='복습 예약됨', reason='간격을 두고 도움 없이 다시 풀어볼 시간이에요. 예약 시각부터 복습을 시작할 수 있어요.',
                            available_at=path['review_due_at'])
     elif mode:
-        item, _, reason = _candidate(connection, path, source, mode, bank_database, owner_id, practice=active_session)
+        item, fresh, reason = _candidate(connection, path, source, mode, bank_database, owner_id, practice=active_session)
         labels = {'practice': '보충 확인 후 유사 문제 풀기', 'independent': '새 문제 도움 없이 풀기', 'review': '예약한 복습 시작'}
         next_action.update(label=labels[mode], reason=reason, available=item is not None)
         if item is None:
             status = 'unavailable'
+    return status, next_action, mode, item, fresh
+
+
+def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None):
+    path = _owned(connection, path_id, owner_id)
+    source = _source(connection, path, owner_id)
+    activities = _activities(connection, path_id)
+    active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
+    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
+                      if active and source['is_current'] else None)
+    status, next_action, _, _, _ = _next_activity(
+        connection, path, source, active, active_session, bank_database, owner_id, now)
     history = [{
         'activity_id': item['id'], 'session_id': item['session_id'], 'mode': item['mode'],
         'status': item['status'], 'question_text': item['question_text'], 'target_text': item['target_text'],
@@ -331,17 +338,16 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     path = _owned(connection, path_id, owner_id)
     if path['revision'] != expected_revision:
         raise ConflictError('학습 경로가 바뀌었어요. 최신 기록을 확인한 뒤 다시 진행해 주세요.')
-    current = snapshot(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database, now=now)
-    if not current['next_action']['available']:
-        raise ConflictError(current['next_action']['reason'])
-    activities = _activities(connection, path_id)
-    active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
-    mode = _next_mode(path, active)
-    practice = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
-                if mode == 'independent' and active and _concept_cards_by_error(path['type_code']) else None)
-    item, fresh, reason = _candidate(connection, path, _source(connection, path, owner_id), mode, bank_database, owner_id, practice=practice)
+    source = _source(connection, path, owner_id)
+    active = _row(connection, 'SELECT * FROM learning_activities WHERE id=? AND path_id=?',
+                  (path['current_activity_id'], path_id))
+    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
+                      if active and source['is_current'] else None)
+    _, next_action, mode, item, fresh = _next_activity(
+        connection, path, source, active, active_session, bank_database, owner_id, now)
     if item is None:
-        raise ConflictError(reason)
+        raise ConflictError(next_action['reason'])
+    reason = next_action['reason']
     cursor = connection.execute('''INSERT INTO learning_activities
         (path_id,catalog_item_id,source_question_id,question_text,target_text,mode,is_new_question,selection_reason,outcome_json)
         VALUES(?,?,?,?,?,?,?,?,?)''', (path_id, item['id'], item['source_question_id'], item['question_text'],

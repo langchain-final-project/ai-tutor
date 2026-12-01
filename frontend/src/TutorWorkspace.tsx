@@ -505,7 +505,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               <p className="solution-help">{snapshot.target_selection?.message}</p>}
             {snapshot.target_selection?.status === "substitution" &&
               <p className="solution-help">문자마다 주어진 값을 넣은 전체 식을 적고 계산해 보세요. 음수와 분수는 괄호로 묶어 넣을 수 있어요.</p>}
-            {snapshot.target_selection?.status === "rational_order" &&
+            {snapshot.target_selection?.status === "rational_order" && !snapshot.target_selection.work_instruction &&
               <p className="solution-help">{snapshot.target_selection.order_type_code === "7102013"
                 ? "빈칸에 넣을 부등호를 적거나, 두 수를 부등호로 연결해 주세요."
                 : snapshot.target_selection.order_type_code === "7102014"

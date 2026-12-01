@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 import re
 
+from .coordinate_problem import CoordinateProblem, check_coordinate_step, coordinate_choice, coordinate_help, read_coordinate_problem
 from .guided_feedback import verified_hint_steps
 from .linear_transform import LinearTransform
 from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation, _equation_sides, _tokens, expression_notation, expression_parts, expression_value, normalize_math_text
@@ -14,12 +15,16 @@ LINEAR_FUNCTION_TYPE = '8105010'
 LINEAR_FUNCTION_UNIT = (2, 1, '05')
 INTERCEPT_TYPE = '8105020'
 SLOPE_TYPE = '8105025'
+FORMULA_SLOPE_TYPE = '8105024'
 SLOPE_INTERCEPT_TYPE = '8105043'
+PARALLEL_INTERCEPT_TYPE = '8105044'
 SLOPE_POINT_TYPE = '8105045'
+PARALLEL_POINT_TYPE = '8105046'
 TWO_POINTS_TYPE = '8105047'
 TWO_INTERCEPTS_TYPE = '8105050'
 GRAPH_STATUS = 'linear_graph'
-LINE_EQUATION_TYPES = {SLOPE_INTERCEPT_TYPE, SLOPE_POINT_TYPE, TWO_POINTS_TYPE, TWO_INTERCEPTS_TYPE}
+PARALLEL_TYPES = {PARALLEL_INTERCEPT_TYPE, PARALLEL_POINT_TYPE}
+LINE_EQUATION_TYPES = {SLOPE_INTERCEPT_TYPE, SLOPE_POINT_TYPE, TWO_POINTS_TYPE, TWO_INTERCEPTS_TYPE} | PARALLEL_TYPES
 GRAPH_TYPES = {
     INTERCEPT_TYPE: '일차함수의 그래프의 x절편, y절편',
     SLOPE_TYPE: '두 점을 지나는 직선의 기울기',
@@ -27,6 +32,9 @@ GRAPH_TYPES = {
     SLOPE_POINT_TYPE: '기울기와 한 점이 주어질 때 일차함수의 식 구하기',
     TWO_POINTS_TYPE: '두 점이 주어질 때 일차함수의 식 구하기',
     TWO_INTERCEPTS_TYPE: 'x절편과 y절편이 주어질 때 일차함수의 식 구하기',
+    PARALLEL_INTERCEPT_TYPE: '평행한 직선의 식과 y절편이 주어질 때 일차함수의 식 구하기',
+    PARALLEL_POINT_TYPE: '평행한 직선의 식과 한 점이 주어질 때 일차함수의 식 구하기',
+    FORMULA_SLOPE_TYPE: '일차함수의 그래프의 기울기',
 }
 GRAPH_REMEDIATION = {
     INTERCEPT_TYPE: 'x절편은 y=0인 식을 풀고, y절편은 x=0을 대입해요.',
@@ -35,6 +43,9 @@ GRAPH_REMEDIATION = {
     SLOPE_POINT_TYPE: '주어진 기울기를 x의 계수로 쓰고, 점의 두 좌표를 x와 y에 대입해 상수항을 구해요.',
     TWO_POINTS_TYPE: '두 점의 y 변화량을 x 변화량으로 나눠 기울기를 구하고, 한 점의 좌표를 식에 넣어요.',
     TWO_INTERCEPTS_TYPE: 'x절편은 (x절편, 0), y절편은 (0, y절편)인 점이에요. 이 두 점을 지나는 직선의 기울기를 구해요.',
+    PARALLEL_INTERCEPT_TYPE: '평행한 직선은 기울기가 같아요. 확인한 기울기와 주어진 y절편을 함수식에 넣어요.',
+    PARALLEL_POINT_TYPE: '평행한 직선은 기울기가 같아요. 주어진 점의 좌표를 대입해 상수항을 구해요.',
+    FORMULA_SLOPE_TYPE: 'y를 한쪽에 정리하면 x의 계수가 기울기예요.',
 }
 _EXPRESSION = r'[x0-9.\s()+*/-]+'
 _VALUE = r'[0-9.\s()+*/-]+'
@@ -123,6 +134,12 @@ _LINE_GIVENS = re.compile(
     rf'|점\s*{_POINT}\s*(?:을|를)\s*지나는)'
 )
 _LINE_POINTS = re.compile(rf'(?:다음\s*)?두\s*점\s*{_TWO_POINTS}\s*(?:을|를)\s*지나는(?:\s*직선의)?')
+_PARALLEL = re.compile(
+    rf'(?:(?:일차\s*함수|직선)\s*y\s*=\s*(?P<base>{_EXPRESSION})\s*(?:의\s*그래프\s*)?'
+    rf'|두\s*점\s*{_TWO_POINTS}\s*(?:을|를)\s*지나는\s*직선\s*)'
+    rf'(?:에|와|과)\s*평행(?:하고|하며)\s*[,，]?\s*(?P<remaining>.+)', re.S)
+_PARALLEL_INTERCEPT = re.compile(rf'y\s*절편\s*(?:이|은)\s*(?P<value>{_VALUE})\s*인')
+_PARALLEL_POINT = re.compile(rf'점\s*{_POINT}\s*(?:을|를)\s*지나는')
 _AXIS_INTERCEPTS = re.compile(
     rf'x\s*절편\s*(?:이|은|:)\s*({_VALUE})\s*(?:이고|이며|[,，])\s*'
     rf'y\s*절편\s*(?:이|은|:)\s*({_VALUE})\s*(?:인)?(?:\s*직선)?'
@@ -144,28 +161,64 @@ class GraphProblem:
             return '두 점의 변화량으로 기울기를 구해 적어 주세요.'
         if self.type_code in LINE_EQUATION_TYPES:
             return '주어진 조건을 이용해 y를 x의 식으로 나타내 주세요.'
+        if self.type_code == FORMULA_SLOPE_TYPE:
+            return '함수식에서 기울기를 찾아 적어 주세요.'
         return 'x절편과 y절편을 각각 적어 주세요. 예: x절편=2, y절편=3'
 
     @property
     def key(self):
         if self.type_code == SLOPE_TYPE:
             return self.type_code, self.points
+        if self.type_code == FORMULA_SLOPE_TYPE:
+            return self.type_code, self.answers, self.intercept
         if self.type_code in LINE_EQUATION_TYPES:
             return 'linear_function_equation', self.answers
         return self.type_code, self.answers
 
     points: tuple[tuple[Fraction, Fraction], ...] = ()
+    intercept: Fraction | None = None
 
 
 def _graph_text(text):
     return expression_notation(normalize_math_text(text)).strip(' .。')
 
 
-def _read_line_equation(source, body):
-    request = _LINE_REQUEST.fullmatch(re.sub(r'^다음\s*중\s*', '', body))
-    if not request:
+def _parallel_problem(source, conditions):
+    parallel = _PARALLEL.fullmatch(conditions)
+    if not parallel:
         return None
-    conditions = request[1].strip()
+    if parallel['base']:
+        slope, base_intercept = expression_value(parallel['base'], 'x')
+    else:
+        x1, y1, x2, y2 = (expression_value(value, '')[1] for value in parallel.groups()[1:5])
+        if x1 == x2:
+            return None
+        slope = (y2 - y1) / (x2 - x1)
+        base_intercept = y1 - slope * x1
+    if not slope:
+        return None
+    remaining = parallel['remaining'].strip()
+    if intercept := _PARALLEL_INTERCEPT.fullmatch(remaining):
+        value = expression_value(intercept['value'], '')[1]
+        return GraphProblem(source, PARALLEL_INTERCEPT_TYPE, (slope, value)) if value != base_intercept else None
+    elif match := _PARALLEL_POINT.fullmatch(remaining):
+        point = tuple(expression_value(value, '')[1] for value in match.groups())
+    else:
+        return None
+    x, y = point
+    value = y - slope * x
+    return GraphProblem(source, PARALLEL_POINT_TYPE, (slope, value), point=point) if value != base_intercept else None
+
+
+def _read_line_equation(source, body):
+    body = re.sub(r'^다음\s*중\s*', '', body)
+    request = _LINE_REQUEST.fullmatch(body)
+    if not request:
+        short = re.fullmatch(r'(.+?)\s*(?:직선의\s*식|일차함수의\s*그래프의\s*식)을\s*구(?:하여라|하시오|하세요)', body)
+        return _parallel_problem(source, short[1].strip()) if short else None
+    conditions = re.sub(r'\s*직선\s*$', '', request[1].strip())
+    if parallel := _parallel_problem(source, conditions):
+        return parallel
     if specified := _LINE_POINTS.fullmatch(conditions):
         x1, y1, x2, y2 = (expression_value(value, '')[1] for value in specified.groups())
         points, code = ((x1, y1), (x2, y2)), TWO_POINTS_TYPE
@@ -197,10 +250,18 @@ def _read_line_equation(source, body):
 
 
 def read_graph_problem(text):
-    if len(text) > MAX_TEXT or not any(term in text for term in ('절편', '기울기', '함수')):
+    if len(text) > MAX_TEXT:
+        return None
+    if coordinate := read_coordinate_problem(text):
+        return coordinate
+    if not any(term in text for term in ('절편', '기울기', '함수', '평행')):
         return None
     try:
         body = _graph_text(text)
+        if direct := re.fullmatch(rf'(?:다음\s*)?일차\s*함수\s*y\s*=\s*({_EXPRESSION})\s*(?:의\s*그래프)?\s*{_ASK_SLOPE}', body):
+            slope, intercept = expression_value(direct[1], 'x')
+            if slope:
+                return GraphProblem(text, FORMULA_SLOPE_TYPE, (slope,), intercept=intercept)
         if match := re.fullmatch(rf'(?:다음\s*)?일차\s*함수\s*y\s*=\s*({_EXPRESSION})\s*{_ASK_INTERCEPTS}', body):
             expression = match[1].strip()
             x = _equation(f'0={expression}', 'x')['root']
@@ -221,6 +282,8 @@ def read_graph_problem(text):
 
 def graph_choice(prefix, part):
     """공통 지시문이 있는 소문항을 조건이 완전한 한 문제로 만든다."""
+    if coordinate := coordinate_choice(prefix, part):
+        return coordinate
     if not any(term in prefix for term in ('절편', '기울기', '함수')):
         return None
     try:
@@ -232,6 +295,8 @@ def graph_choice(prefix, part):
     if re.fullmatch(rf'다음\s*두\s*점을\s*지나는\s*{_GRAPH}\s*{_ASK_SLOPE}', header):
         points = re.sub(r'\s*(?:\\square|□)\s*\$?\s*$', '', part).strip().strip('$').strip()
         return f'두 점 ${points}$을 지나는 직선의 기울기를 구하여라.'
+    if re.fullmatch(rf'다음\s*일차\s*함수의\s*그래프{_ASK_SLOPE}', header):
+        return f'일차함수 {part.strip()}의 그래프의 기울기를 구하여라.'
     if re.fullmatch(
         rf'(?:다음(?:을\s*그래프로\s*하는|\s*직선을\s*그래프로\s*하는|\s*주어진\s*기울기와\s*한\s*점을\s*지나는)\s*{_LINE_TASK}'
         rf'|(?:기울기와\s*y\s*절편이\s*다음과\s*같을\s*때\s*[,]?\s*'
@@ -322,10 +387,14 @@ def _check_line_equation(problem, text):
 
 
 def check_graph_step(problem, text, resolved):
-    if problem.type_code == SLOPE_TYPE:
+    if isinstance(problem, CoordinateProblem):
+        return check_coordinate_step(problem, text)
+    if problem.type_code in {SLOPE_TYPE, FORMULA_SLOPE_TYPE}:
         parts = _slope_parts(text)
         matches = all(value[1] == problem.answers[0] for _, value in parts)
         if not matches:
+            if problem.type_code == FORMULA_SLOPE_TYPE:
+                return False, False, 'slope_value_changed', GRAPH_REMEDIATION[problem.type_code]
             dx, dy = problem.change
             if dy and any(_slope_terms(part) in ((dy, -dx), (-dy, dx)) for part, _ in parts):
                 return False, False, 'slope_point_order', '두 좌표의 차를 같은 점 순서로 구했는지 확인해 주세요.'
@@ -333,7 +402,7 @@ def check_graph_step(problem, text, resolved):
         final = ''.join(parts[-1][0].split())
         number = r'[+-]?(?:\d+(?:/\d+|\.\d*)?|\.\d+)'
         complete = re.fullmatch(rf'{number}|[+-]?\({number}\)', final) is not None
-        return True, complete, 'verified_slope', '두 점으로 구한 기울기와 같은 값이에요.'
+        return True, complete, 'verified_slope', '주어진 직선의 기울기와 같은 값이에요.'
 
     text = re.sub(r'^답\s*[:：]?\s*', '', _graph_text(text))
     if problem.type_code in LINE_EQUATION_TYPES:
@@ -397,9 +466,12 @@ def _line_help(problem, verification, action):
                 explanation = f'y의 변화량 {dy}를 x의 변화량 {dx}(으)로 나눈 기울기는 {slope}예요. ' + explanation
         else:
             explanation = f'x의 계수는 기울기 {slope}이고 상수항은 y절편 {intercept}예요.'
-        return f'일차함수의 식은 y={coefficient}{constant}예요. {explanation}'
+        prefix = '평행한 두 직선의 기울기는 같아요. ' if problem.type_code in PARALLEL_TYPES else ''
+        return f'일차함수의 식은 y={coefficient}{constant}예요. {prefix}{explanation}'
     preceding, error = verified_hint_steps(verification)
     if error and error['reason_code'] == 'line_slope_changed':
+        if problem.type_code in PARALLEL_TYPES:
+            return '평행한 직선은 기울기가 같아요. 주어진 직선의 기울기와 방금 적은 식의 x의 계수를 비교해 볼까요?'
         if problem.change:
             return '두 점의 좌표 차를 같은 순서로 구했나요? y의 변화량을 x의 변화량으로 나눠 기울기를 확인해 볼까요?'
         return 'y를 한쪽에 정리하면 x의 계수가 기울기예요. 표시된 줄에서 그 계수가 문제에 나온 기울기와 같은지 확인해 볼까요?'
@@ -421,7 +493,7 @@ def _line_help(problem, verification, action):
     if problem.change:
         return GRAPH_REMEDIATION[problem.type_code] + ' 먼저 두 점의 좌표를 확인해 볼까요?'
     return GRAPH_REMEDIATION[problem.type_code] + (
-        ' 주어진 점의 좌표를 어디에 넣으면 될까요?' if problem.type_code == SLOPE_POINT_TYPE
+        ' 주어진 점의 좌표를 어디에 넣으면 될까요?' if problem.point is not None
         else ' 기울기와 y절편은 식의 어느 자리에 들어갈까요?')
 
 
@@ -436,14 +508,20 @@ def graph_follow_up(problem, question):
     if problem.type_code in LINE_EQUATION_TYPES and problem.point is not None and re.search(r'대입|좌표', question):
         return ('직선 위의 점은 그 직선의 함수식을 만족해요. 점의 두 좌표를 x와 y에 넣으면 '
                 '이미 알고 있는 기울기와 함께 상수항을 구할 수 있어요.')
-    if problem.type_code == SLOPE_INTERCEPT_TYPE and re.search(r'y\s*절편|상수항', question):
+    if problem.type_code in {SLOPE_INTERCEPT_TYPE, PARALLEL_INTERCEPT_TYPE} and re.search(r'y\s*절편|상수항', question):
         return 'y축 위의 점에서는 x가 0이라 x항이 사라져요. 이때 남는 상수항이 y절편이에요.'
     return None
 
 
 def graph_help(problem, verification, action, *, progress=None):
+    if isinstance(problem, CoordinateProblem):
+        return coordinate_help(problem, action)
     if problem.type_code in LINE_EQUATION_TYPES:
         return _line_help(problem, verification, action)
+    if problem.type_code == FORMULA_SLOPE_TYPE:
+        if action == 'answer':
+            return f'기울기는 {problem.answers[0]}이에요. {GRAPH_REMEDIATION[problem.type_code]}'
+        return GRAPH_REMEDIATION[problem.type_code]
     if action == 'answer':
         if problem.type_code == SLOPE_TYPE:
             dx, dy = problem.change

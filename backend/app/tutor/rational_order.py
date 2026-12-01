@@ -1,18 +1,34 @@
 """유리수의 비교·정렬과 직접 제시된 범위의 부등호를 검증한다."""
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
+from math import ceil, floor
 import re
 
-from .step_verifier import MAX_TEXT, _ExpressionIssue, expression_value, normalize_math_text
+from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation_sides, expression_notation, expression_value, normalize_math_text
 from .substitution_problem import _LABEL, _LABELS
 
 
 PAIR_TYPE = '7102013'
 SORT_TYPE = '7102014'
 RANGE_TYPE = '7102015'
-ORDER_TYPES = {PAIR_TYPE, SORT_TYPE, RANGE_TYPE}
+ABSOLUTE_COUNT_TYPE = '7102012'
+RANGE_COUNT_TYPE = '7102016'
+RELATIVE_NUMBER_TYPE = '7102025'
+INTEGER_COUNT_TYPES = {ABSOLUTE_COUNT_TYPE, RANGE_COUNT_TYPE}
+NUMERIC_ORDER_TYPES = INTEGER_COUNT_TYPES | {RELATIVE_NUMBER_TYPE}
+ORDER_TYPES = {PAIR_TYPE, SORT_TYPE, RANGE_TYPE} | NUMERIC_ORDER_TYPES
+NUMBER_ORDER_HELP = {
+    ABSOLUTE_COUNT_TYPE: '절댓값 조건을 0의 양쪽 범위로 바꿔 보세요. 문제에서 요구한 부호와 경계 포함 여부를 확인한 뒤 정수만 세어요.',
+    RANGE_COUNT_TYPE: '아래·위 경계와 포함 여부를 확인하고, 들어가는 가장 작은 정수부터 가장 큰 정수까지 세어요.',
+    RELATIVE_NUMBER_TYPE: '‘보다’ 앞의 수를 기준으로 잡아요. ‘만큼 큰’이면 주어진 수를 더하고, ‘만큼 작은’이면 주어진 수를 빼요. 주어진 수의 부호도 보세요.',
+}
+_NUMBER = r'[+\-]?\s*[(]?\s*[+\-]?\s*(?:\d+(?:\.\d+)?|\.\d+)(?:\s*/\s*\d+)?\s*[)]?'
+_ASK_NUMBER = r'구(?:하여라|하시오|하세요|하면)'
+_COUNT_TAIL = (rf'(?:인\s*|를\s*만족(?:하는|시키는)\s*|는\s*)?(?:(양의|음의)\s*)?정수'
+               rf'(?:\s*([a-z])?\s*의)?\s*(?:개수를|(?:\s*[a-z])?\s*는\s*모두\s*몇\s*개인지를?|모두\s*몇\s*개인지)\s*{_ASK_NUMBER}')
+_RELATIVE_NUMBER = rf'({_NUMBER})\s*보다\s*({_NUMBER})\s*만큼\s*(큰|작은)\s*수'
 _SIGN = re.compile(r'<=|>=|[<>=]')
 _REVERSE = {'<': '>', '>': '<', '<=': '>=', '>=': '<=', '=': '='}
 _PAIR_HEAD = re.compile(
@@ -46,9 +62,41 @@ class OrderProblem:
     ascending: bool = True
     variable: str = ''
     inclusions: tuple[str, ...] = ()
+    integer_sign: str = ''
+    expression: str = ''
+    offsets: tuple[Fraction, ...] = ()
+
+    @property
+    def instruction(self):
+        if self.type_code in INTEGER_COUNT_TYPES:
+            return '정수가 속하는 범위를 적어도 돼요. 마지막에는 해당하는 정수의 개수를 적어 주세요.'
+        return '문제에서 요구한 수를 마지막에 적어 주세요.'
+
+    @property
+    def integer_limits(self):
+        lo, hi = self.values
+        left, right = self.inclusions
+        start = ceil(lo) if left == '<=' else floor(lo) + 1
+        stop = floor(hi) if right == '<=' else ceil(hi) - 1
+        if self.integer_sign == '양의':
+            start = max(start, 1)
+        elif self.integer_sign == '음의':
+            stop = min(stop, -1)
+        return start, stop
+
+    def relative_value(self, expression):
+        bindings = {name: value + offset for name, value, offset in zip('ab', self.values, self.offsets)}
+        if not self.expression or not set(re.findall('[a-z]', expression)) <= bindings.keys():
+            return _value(expression)
+        return _value(re.sub(r'[ab]', lambda match: f'({bindings[match[0]]})', expression))
 
     @property
     def answer(self):
+        if self.type_code in INTEGER_COUNT_TYPES:
+            start, stop = self.integer_limits
+            return max(0, stop - start + 1)
+        if self.type_code == RELATIVE_NUMBER_TYPE:
+            return self.relative_value(self.expression) if self.expression else self.values[0] + self.offsets[0]
         if self.type_code == PAIR_TYPE:
             return _relation(*self.values)
         if self.type_code == SORT_TYPE:
@@ -59,6 +107,10 @@ class OrderProblem:
 
     @property
     def key(self):
+        if self.type_code in INTEGER_COUNT_TYPES:
+            return self.type_code, self.values, self.inclusions, self.integer_sign
+        if self.type_code == RELATIVE_NUMBER_TYPE:
+            return self.type_code, self.values, self.offsets, self.expression
         if self.type_code == RANGE_TYPE:
             return self.type_code, self.values, self.inclusions
         return self.type_code, tuple(sorted(self.values))
@@ -117,8 +169,56 @@ def _range(text):
     return OrderProblem(RANGE_TYPE, target, (low, high), variable=variable[1], inclusions=(left, right))
 
 
+def _numeric_order(source, notation):
+    text = expression_notation(notation).replace(r'\mid', '|').replace(r'\lvert', '|').replace(r'\rvert', '|')
+    text = re.sub(r'\s*(?:\\square|□)\s*$', '', text).strip(' .。?？')
+    if '정수' in text:
+        for pattern in (
+            rf'\|\s*(?P<name>[a-z])\s*\|\s*(?P<sign><=?)\s*(?P<value>{_NUMBER})',
+            rf'(?P<value>{_NUMBER})\s*(?P<sign>>=?)\s*\|\s*(?P<name>[a-z])\s*\|',
+            rf'절댓값이\s*(?P<value>{_NUMBER})\s*(?P<sign>이하|미만)',
+        ):
+            if match := re.fullmatch(pattern + r'\s*' + _COUNT_TAIL, text):
+                sign, asked = match.groups()[-2:]
+                name = match.groupdict().get('name') or asked or 'x'
+                bound = _value(match['value'])
+                if bound < 0 or asked not in {None, name}:
+                    return None
+                inclusion = '<=' if match['sign'] in {'<=', '>=', '이하'} else '<'
+                return OrderProblem(ABSOLUTE_COUNT_TYPE, source, (-bound, bound), variable=name,
+                                    inclusions=(inclusion, inclusion), integer_sign=sign or '')
+        if match := re.fullmatch(rf'({_NUMBER})\s*(<=?)\s*([a-z])\s*(<=?)\s*({_NUMBER})\s*{_COUNT_TAIL}', text):
+            lo, left, name, right, hi, sign, asked = match.groups()
+            values = _value(lo), _value(hi)
+            if values[0] <= values[1] and asked in {None, name}:
+                return OrderProblem(RANGE_COUNT_TYPE, source, values, variable=name,
+                                    inclusions=(left, right), integer_sign=sign or '')
+        if match := re.fullmatch(
+            rf'두\s*(?:유리)?수\s*({_NUMBER})\s*(?:와|과)\s*({_NUMBER})\s*사이(?:의|에\s*있는)\s*정수의\s*개수를\s*{_ASK_NUMBER}', text,
+        ):
+            return OrderProblem(RANGE_COUNT_TYPE, source, tuple(sorted(map(_value, match.groups()))),
+                                variable='x', inclusions=('<', '<'))
+    if '만큼' in text:
+        if match := re.fullmatch(
+            rf'{_RELATIVE_NUMBER}를\s*a\s*,\s*{_RELATIVE_NUMBER}를\s*b\s*(?:라고|라)\s*할\s*때'
+            rf'\s*[,]?\s*([ab]\s*(?:[+-]\s*[ab])?)\s*의\s*값을\s*{_ASK_NUMBER}', text,
+        ):
+            left, left_step, left_op, right, right_step, right_op, expr = match.groups()
+            moves = (_value(left_step) * (1 if left_op == '큰' else -1),
+                     _value(right_step) * (1 if right_op == '큰' else -1))
+            return OrderProblem(RELATIVE_NUMBER_TYPE, source, (_value(left), _value(right)),
+                                expression=re.sub(r'\s+', '', expr), offsets=moves)
+        if match := re.fullmatch(
+            rf'(?:다음(?:을)?\s*{_ASK_NUMBER}[.。]\s*)?{_RELATIVE_NUMBER}(?:를\s*{_ASK_NUMBER})?', text,
+        ):
+            start, change, direction = match.groups()
+            return OrderProblem(RELATIVE_NUMBER_TYPE, source, (_value(start),),
+                                offsets=(_value(change) * (1 if direction == '큰' else -1),))
+    return None
+
+
 def read_order_problem(text):
-    if len(text) > 2000 or not any(key in text for key in ('부등호', '나열', '배열')):
+    if len(text) > 2000 or not any(key in text for key in ('부등호', '나열', '배열', '정수', '만큼')):
         return None
     try:
         notation = _normalize(text)
@@ -136,6 +236,7 @@ def read_order_problem(text):
             return _range(notation[:ending.start()])
         if heading := re.match(r'다음을\s*' + _RANGE_INSTRUCTION + r'\s*', notation):
             return _range(notation[heading.end():])
+        return _numeric_order(text, notation)
     except _ExpressionIssue:
         return None
     return None
@@ -228,11 +329,45 @@ def _range_check(problem, text):
     return True, len(bounds) == 2, 'order_boundary', ''
 
 
+def _numeric_check(problem, text):
+    help_text = NUMBER_ORDER_HELP[problem.type_code]
+    if problem.type_code in INTEGER_COUNT_TYPES and re.search(r'[<>]', text):
+        matches, _, code, reason = _range_check(problem, text)
+        if not matches and problem.integer_sign:
+            lo, hi = problem.values
+            left, right = problem.inclusions
+            if problem.integer_sign == '음의' and hi >= 0:
+                hi, right = 0, '<'
+            elif problem.integer_sign == '양의' and lo <= 0:
+                lo, left = 0, '<'
+            matches, _, _, _ = _range_check(replace(problem, values=(lo, hi), inclusions=(left, right)), text)
+        return matches, False, code, reason
+    pieces = text.rstrip(' .。').removesuffix('개').split('=')
+    if problem.expression:
+        heading = pieces[0].strip()
+        if heading in {'a', 'b'} and heading != problem.expression and len(pieces) > 1:
+            matches = all(_value(piece) == problem.relative_value(heading) for piece in pieces[1:])
+            return matches, False, 'order_relative_direction', help_text
+        expected, _ = _equation_sides(f'{problem.expression}=0', 'ab')
+        for piece in pieces:
+            if re.search('[a-z]', piece):
+                actual, _ = _equation_sides(f'{piece}=0', 'ab')
+                if (actual.coefficient, actual.second_coefficient, actual.constant) != (
+                    expected.coefficient, expected.second_coefficient, expected.constant
+                ):
+                    return False, False, 'order_numeric_answer', '문제에서 묻는 식과 마지막에 계산한 식을 비교해 보세요.'
+    values = [problem.relative_value(piece) for piece in pieces]
+    matches = all(value == problem.answer for value in values)
+    return matches, matches, 'order_numeric_answer', help_text
+
+
 def check_order_step(problem, text):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '풀이 줄이 너무 길어요.')
     text = re.sub(r'^\s*답\s*[:：]\s*', '', _normalize(text))
-    if problem.type_code == PAIR_TYPE:
+    if problem.type_code in NUMERIC_ORDER_TYPES:
+        result = _numeric_check(problem, text)
+    elif problem.type_code == PAIR_TYPE:
         result = _pair_check(problem, text)
     elif problem.type_code == SORT_TYPE:
         result = _sort_check(problem, text)

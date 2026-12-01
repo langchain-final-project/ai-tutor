@@ -88,6 +88,19 @@ def test_radical_length_does_not_make_a_geometry_question_a_root_comparison():
     assert requested_scope(r"다음 삼각형의 넓이는? ①\sqrt{3} ②\sqrt{5}") is None
 
 
+def test_new_coordinate_prompt_uses_bank_type_in_its_own_unit():
+    examples = rows() + [
+        dict(id="coordinate", grade=1, semester=1, unit_code="04",
+             unit_name="좌표평면과 그래프", source_topic_code="7104011",
+             source_topic_name="원점에 대하여 대칭",
+             question_text="두 점 A(3,4)와 B(-3,-4)는 원점에 대하여 대칭인 점이다.", figure_text=None),
+    ]
+    text = "좌표평면에서 점 P(-4,3)을 원점에 대하여 대칭이동한 점 Q의 좌표를 구하여라."
+    result = classify_for_tutoring(BankTypeMatcher(examples), text)
+    assert result["selected_type"]["source_topic_code"] == "7104011"
+    assert result["scope"]["unit_code"] == "04"
+
+
 def test_law_question_uses_working_when_operation_word_is_misread(matcher):
     text = ("다음 계산 과정 중 (가), (나)에 이용된 급설의 계산 법칙을 바르게 나열한 것은?\n"
             "(-2.5)×(+1.7)×(-4)\n=(-2.5)×(-4)×(+1.7)\n=[(-2.5)×(-4)]×(+1.7)\n=10×(+1.7)=17\n"

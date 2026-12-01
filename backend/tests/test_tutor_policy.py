@@ -37,6 +37,22 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_geometry_answer_with_conflicting_conclusions_is_not_shown(self):
+        target = '평행사변형에서 밑변 4 cm, 높이 3 cm인 삼각형을 잘라냈어요. 남은 넓이를 구하여라.'
+        problem = dict(PROBLEM, target_text=target)
+        answer = '남은 넓이는 66 cm²입니다. 따라서 남은 넓이는 84 - 6 = 78 cm²입니다.'
+        result = run_turn(problem, {}, [], request('answer'), model_client=Model(answer))
+        self.assertEqual(result['response']['output_guard'], 'contradictory_conclusions')
+        self.assertFalse(result['state']['answer_revealed'])
+        self.assertNotIn('66', result['response']['message'])
+        inconsistent = '남은 넓이는 60 cm²입니다. 남은 넓이 = 84 cm² - 6 cm² = 60 cm²입니다.'
+        result = run_turn(problem, {}, [], request('answer'), model_client=Model(inconsistent))
+        self.assertEqual(result['response']['output_guard'], 'contradictory_conclusions')
+        valid = '전체 넓이는 84 cm²입니다. 남은 넓이는 84 - 6 = 78 cm²입니다. 정답은 78 cm²입니다.'
+        result = run_turn(problem, {}, [], request('answer'), model_client=Model(valid))
+        self.assertEqual(result['response']['output_verification']['status'], 'not_verified')
+        self.assertTrue(result['state']['answer_revealed'])
+
     def test_graph_follow_up_uses_verified_concepts_and_keeps_safe_fallback(self):
         cases = (
             ('두 점 (-4,5),(2,-7)을 지나는 직선의 기울기를 구하여라.', '(5-(-7))/(-4-2)',

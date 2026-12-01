@@ -10,13 +10,15 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from . import guided_feedback, step_verifier
+from .coordinate_problem import CoordinateProblem
 from .expression_recovery import RECOVERY_STATUS
 from .linear_function import GRAPH_STATUS, LINEAR_FUNCTION_TYPE, SLOPE_TYPE, graph_follow_up, graph_help, slope_progress
 from .linear_transform import TRANSFORM_STATUS
 from .linear_inequality import INEQUALITY_STATUS, read_inequality_step
 from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .problem_target import ARITHMETIC_STATUSES, prepare_target, arithmetic_operation, product_operation
-from .rational_order import PAIR_TYPE, RANGE_TYPE
+from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYPE, SHARED_RANGE_TYPE, TRANSPOSITION_TYPE
+from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
 from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
@@ -25,7 +27,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v28"
+POLICY_VERSION = "didgo-tutor-policy-v29"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -227,6 +229,10 @@ def _evidence(turn):
     if recovery and re.fullmatch(r"(?:답\s*[:：]\s*)?[\dA-Za-z\s+*/()=.\-−‒×÷（）＝□\[\]{}$\\]+", student_text):
         inline_work = True
     if graph and re.fullmatch(r'(?:답\s*[:：]?\s*)?(?:(?:[xy]\s*절편|기울기)|[\dxy m\s+*/()=.,，:：\-−‒×÷（）＝\[\]{}$\\])+', student_text):
+        inline_work = True
+    if isinstance(graph, CoordinateProblem) and re.fullmatch(
+        r'(?:답\s*[:：]?\s*)?(?:(?:제?\s*[1-4]\s*사분면|[양음]수|원점|[xy]\s*축\s*위)|[\d\s+*/()=.,，<>\-−‒])+', student_text
+    ):
         inline_work = True
     if not steps and request["intent"] == "submit" and inline_work:
         steps = [{"id": "response", "text": student_text, "state": "active"}]
@@ -488,6 +494,18 @@ def _substitution_help(observed, action, *, additional=False):
 
 def _order_help(observed, action, *, additional=False):
     problem, verification = observed["order"], observed["verification"]
+    bad_line = next((row for row in verification["steps"]
+                     if row["step_id"] == verification["first_error_step_id"]), None)
+    if problem.type_code in NUMBER_ORDER_HELP:
+        guide = NUMBER_ORDER_HELP[problem.type_code]
+        if action == 'answer':
+            unit = '개' if problem.type_code in INTEGER_COUNT_TYPES else ''
+            return f'정답은 {problem.answer}{unit}예요. {guide}'
+        if additional:
+            if problem.type_code in INTEGER_COUNT_TYPES:
+                return '범위에 들어가는 첫 정수와 마지막 정수를 찾아 보세요. 둘 다 셀 때 빼먹지 않으려면 어떻게 계산할까요?'
+            return '먼저 기준 수와 차이를 각각 적어 보세요. 음수를 빼는 경우에는 어떤 덧셈으로 바꿀 수 있을까요?'
+        return bad_line['reason'] if bad_line else guide
     if action == "answer":
         if problem.type_code == PAIR_TYPE:
             left, right = problem.values
@@ -500,8 +518,6 @@ def _order_help(observed, action, *, additional=False):
         if problem.type_code == RANGE_TYPE:
             return "양쪽 경계를 따로 보세요. ‘이상·이하’에는 경계값이 포함되고 ‘초과·미만’에는 경계값이 포함되지 않아요."
         return "부호가 같은 두 수라면 절댓값을 비교해 보세요. 둘 다 음수일 때는 절댓값이 큰 수가 수직선에서 더 왼쪽이에요."
-    bad_line = next((row for row in verification["steps"]
-                     if row["step_id"] == verification["first_error_step_id"]), None)
     if bad_line:
         return bad_line["reason"]
     if problem.type_code == RANGE_TYPE:
@@ -540,6 +556,17 @@ def _transform_help(observed, *, additional=False):
         if additional:
             return '남은 미지수의 항을 한쪽에 모아 보세요. 한쪽에서 더하거나 뺀 항을 반대쪽에도 같은 방식으로 계산해요.'
         return '첫 등식은 확인했어요. 표시된 줄에서 양변에 같은 연산을 했는지 살펴보세요.'
+    if problem.type_code == TRANSPOSITION_TYPE:
+        return ('양변의 같은 문자항을 한쪽으로 옮긴 뒤 문제에 적힌 형태와 항을 비교해 보세요.'
+                if additional else '원래 등식의 문자항을 한쪽에 모으려면 양변에서 어떤 항을 빼야 할까요?')
+    if problem.type_code == PROPORTIONAL_POINT_TYPE:
+        return ('첫째 좌표를 x에 넣은 식과 둘째 좌표를 등호로 이어요. 대입한 등식을 적어 볼까요?'
+                if additional else '점이 그래프에 있다면 첫째 좌표를 함수에 넣었을 때 어떤 값이 나와야 할까요?')
+    if problem.type_code in INEQUALITY_TRANSFORM_TYPES:
+        if problem.type_code == SHARED_RANGE_TYPE and not additional and not verification['steps']:
+            return '미지수가 없는 부등식을 먼저 풀어서 해가 바뀌는 경계값을 찾아 볼까요?'
+        return ('경계값을 x 자리에 모두 넣고 양변을 등호로 이어요. 그 식에 남은 문자는 무엇인가요?'
+                if additional else '해의 범위가 바뀌는 경계에서는 부등식 양변의 값이 같아요. 그 경계를 확인해 볼까요?')
     if problem.type_code == LINEAR_FUNCTION_TYPE:
         label, value = problem.given
         if additional:
@@ -689,10 +716,18 @@ def _policy(turn):
             message, needs_model, response_source = graph_help(graph, verification, action), False, 'verified_answer'
         elif transform:
             problem = observed['transform']
-            operation = ('주어진 함숫값을 넣으면' if problem.type_code == LINEAR_FUNCTION_TYPE else
+            operation = ('해의 경계값을 대입해 양변을 등호로 연결하면' if problem.type_code in INEQUALITY_TRANSFORM_TYPES else
+                         '점의 좌표를 함수식에 대입하면' if problem.type_code == PROPORTIONAL_POINT_TYPE else
+                         '정리한 등식에 원래 방정식의 해를 대입하면' if problem.type_code == TRANSPOSITION_TYPE else
+                         '주어진 함숫값을 넣으면' if problem.type_code == LINEAR_FUNCTION_TYPE else
                          '주어진 해를 대입하면' if problem.given else '내항과 외항의 곱을 등식으로 쓰면')
             message = f"{operation} {problem.equation}이에요. 이 등식을 풀면 {problem.variable}={problem.answer}예요."
-            if problem.first_equation:
+            if problem.type_code in INEQUALITY_TRANSFORM_TYPES:
+                message += ' 이 값을 원래 부등식에 넣으면 경계값과 해의 범위가 일치해요.'
+            elif problem.type_code == TRANSPOSITION_TYPE:
+                name, value = problem.given
+                message = f'원래 방정식의 해는 {name}={value}예요. ' + message
+            elif problem.first_equation:
                 name, value = problem.given
                 message = f"먼저 {problem.first_equation}을 풀면 공통인 해는 {name}={value}예요. " + message.replace('주어진 해를', '이 해를', 1)
             if problem.divisors:
@@ -1113,6 +1148,41 @@ def _without_checked_student_quote(text, observed):
                   remove_quote, text)
 
 
+def _conflicting_conclusions(text):
+    """같은 양의 결론끼리, 또는 결론에 적힌 단순 계산과 그 결과를 대조한다."""
+    claims = {}
+    for match in re.finditer(
+        r'(?P<label>(?:구하는|남은|전체|색칠한)\s*(?:넓이|길이|부피)|정답|최종\s*답|최종\s*결과)\s*(?:은|는|[:：=])[ \t]*'
+        r'(?P<calculation>(?:\n?[ \t]*(?:[가-힣 \t+*/-]{1,48}=[ \t]*)?[^가-힣\n!?。]{1,96}?=)?)[ \t]*'
+        r'(?P<value>[+-]?\d+(?:\.\d+)?(?:/\d+)?)\s*(?P<unit>[a-zA-Z]+(?:\^?[23]|[²³])?|도|개|°)?\s*'
+        r'(?:입니다|이에요|예요|이다|(?=[.!?。\n]|$))(?=[\s.!?。]|$)',
+        step_verifier.normalize_math_text(text),
+    ):
+        label = re.sub(r'\s+', '', match['label'])
+        if label in {'정답', '최종답', '최종결과'}:
+            label = '정답'
+        unit = (match['unit'] or '').lower().replace('²', '2').replace('³', '3').replace('^', '').replace('°', '도')
+        try:
+            value = step_verifier.expression_value(match['value'], '')[1]
+        except ValueError:
+            continue
+        if calculation := match['calculation'].strip():
+            expression = calculation[:-1].rsplit('=', 1)[-1].strip()
+            if match['unit'] and re.fullmatch(r'[a-zA-Z]+(?:\^?[23]|[²³])?', match['unit']):
+                expression = expression.replace(match['unit'], '')
+            if re.fullmatch(r'[\d.()+*/\s-]+', expression):
+                try:
+                    if step_verifier.expression_value(expression, '')[1] != value:
+                        return True
+                except ValueError:
+                    pass
+        key = label, unit
+        if key in claims and claims[key] != value:
+            return True
+        claims[key] = value
+    return False
+
+
 def _guard_output(response, observed, *, target_text=None):
     """모델 문장의 권위보다 지원 수식의 계산 근거와 답 공개 정책을 우선한다."""
     # 응답 검사용 사본에서만 줄 첫 목록 기호를 제거하고, 수식·코드 블록의 부호는 보존한다.
@@ -1171,6 +1241,14 @@ def _guard_output(response, observed, *, target_text=None):
                                            "status": "replaced" if response.get("output_guard") else "checked" if equations or claims or expansions else "no_math_claim"}
     else:
         response["output_verification"] = {"scope": "unsupported", "status": "not_verified", "prose_verified": False}
+        if _conflicting_conclusions(check_text):
+            response.update(
+                message="해설에서 같은 값이 서로 다르게 나왔어요. 확인된 조건을 바탕으로 어떤 양을 구해야 하는지부터 살펴볼까요?",
+                action="request_attempt", reason="contradictory_model_conclusions",
+                source="guarded_model", output_guard="contradictory_conclusions",
+                output_verification={"scope": "conclusion_consistency", "status": "replaced", "prose_verified": False},
+            )
+            return response
     # 분수·역방향·자연어 답 표기도 공개로 읽되, 차단한 내용은 공개 이력에 넣지 않는다.
     if response["action"] != "answer":
         terminal = bool(claims)
@@ -1274,6 +1352,10 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
                              "events": deepcopy(events), "request": deepcopy(request), "model_client": model_client})
     response, state = result["response"], result["state"]
+    if response.get("output_guard") == "contradictory_conclusions" and request["intent"] == "answer":
+        # 모순을 안내한 요청은 해설을 실제로 본 이력으로 처리하지 않는다.
+        for key in ("answer_revealed", "assisted", "help_level", "independent_verified", "needs_independent_check", "learning_status"):
+            state[key] = current[key]
     # 모델 출력 검사를 마친 뒤 학생이 실제로 받은 도움만 집계한다.
     if response["action"] in {"first_hint", "guide", "error_hint", "next_step", "scaffold"}:
         state["hint_count"] += 1
