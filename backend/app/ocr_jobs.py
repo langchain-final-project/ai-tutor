@@ -21,6 +21,8 @@ from app.db.submissions import (
 )
 from app.ocr import Backend, OCRPipeline
 from app.ocr.trained import TrainingAlignedOCRPipeline
+from app.ocr.text_images import TextImageOCRPipeline
+from app.ocr.problem_package import build_problem_package
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
@@ -51,7 +53,12 @@ def build_qwen_pipeline():
         model_name=configured_qwen_model(),
     )
 
-    mode = os.getenv("DIDGO_QWEN_OCR_MODE", "training" if backend.model_name == "qwen3vl-4b-ocr-lora" else "legacy")
+    mode = os.getenv("DIDGO_QWEN_OCR_MODE", "text_images")
+    if mode == "text_images":
+        return TextImageOCRPipeline(
+            backend, primary_engine="qwen", orientation_detector=get_orientation_detector(),
+            layout_detector=get_layout_detector(),
+        )
     if mode == "hybrid":
         omni_backend = Backend(
             url=os.getenv("DIDGO_OMNIEDU_URL", qwen_url),
@@ -68,7 +75,7 @@ def build_qwen_pipeline():
             layout_detector=get_layout_detector(),
         )
     if mode != "legacy":
-        raise ValueError("DIDGO_QWEN_OCR_MODE는 hybrid, training 또는 legacy여야 합니다.")
+        raise ValueError("DIDGO_QWEN_OCR_MODE는 text_images, hybrid, training 또는 legacy여야 합니다.")
 
     condition_backend = Backend(
         url=qwen_url,
@@ -96,7 +103,7 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-api-v10-hybrid-transcription",
+        pipeline_version="qwen-api-v11-text-image-package",
     ):
         self.database = Path(database)
         self.pipeline_factory = pipeline_factory
@@ -402,6 +409,13 @@ class OCRJobManager:
                 return
 
             result = {**result, "selected_region": job["selected_region"]}
+            if result["status"] == "needs_review":
+                photo = get_uploaded_photo(
+                    connection, submission_id=job["submission_id"], owner_id=job["owner_id"],
+                )
+                result["problem_package"] = build_problem_package(
+                    photo["image_content"], result, package_id=job_id,
+                )
             if ocr_id is None:
                 ocr_id = record_ocr_attempt(
                     connection, submission_id=job["submission_id"], owner_id=job["owner_id"],

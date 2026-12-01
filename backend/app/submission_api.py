@@ -33,6 +33,7 @@ from app.ocr_training_api import create_training_review_router, training_review_
 from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
 from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
 from app.ocr_jobs import OCRJobManager, build_qwen_pipeline
+from app.ocr.problem_package import package_archive
 from app.ocr.images import open_image
 from app.ocr.selection import crop_photo_region
 from app.ocr.quality import check_photo_quality, requires_photo_retake
@@ -324,6 +325,27 @@ def create_submission_app(
                 submission_id=submission_id,
                 owner_id=student_id,
             )
+
+    @app.get("/submissions/{submission_id}/package")
+    def download_problem_package(
+        submission_id: int,
+        student_id: Annotated[str, Depends(current_owner)],
+    ):
+        with submission_connection(database) as connection:
+            current = get_submission(connection, submission_id=submission_id, owner_id=student_id)
+            package = current.get("problem_package")
+            if package is None:
+                raise HTTPException(409, "문제 자료가 준비되지 않았습니다. 사진 인식이 완료된 뒤 다시 시도해 주세요.")
+            photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=student_id)
+        try:
+            content = package_archive(photo["image_content"], package)
+        except ValueError as error:
+            raise HTTPException(409, "문제 자료를 원본과 일치시킬 수 없습니다. 사진을 다시 인식해 주세요.") from error
+        return Response(
+            content=content, media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="problem-{submission_id}-v{package["input_version_number"]}.zip"',
+                     "Cache-Control": "no-store"},
+        )
 
     @app.get("/submissions/{submission_id}/photo")
     def read_photo(

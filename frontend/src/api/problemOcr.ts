@@ -42,6 +42,12 @@ export function isPhotoQuality(value: unknown): value is PhotoQuality {
 
 export type Submission = {
   id: number
+  problem_package?: {
+    schema_version: "web-problem-package-v1"
+    status: "ready" | "source_only"
+    input_version_number: number
+    visuals: { id: string; kind: "figure" | "graph" | "table"; asset_id: string }[]
+  } | null
   photo_quality?: PhotoQuality
   type_match?: UnitTypeMatch | null
   ocr_review?: {
@@ -179,6 +185,18 @@ export function saveReview(
       signal,
     },
   )
+}
+
+export async function downloadProblemPackage(submissionId: number, signal: AbortSignal): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch(`/ocr-api/submissions/${submissionId}/package`, { signal })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null)
+    throw new ReviewApiError(response.status,
+      typeof payload?.detail === "string" ? payload.detail : "문제 자료를 내려받지 못했어요.")
+  }
+  const filename = response.headers.get("Content-Disposition")?.match(/filename="(problem-\d+-v\d+\.zip)"/)?.[1]
+    ?? `problem-${submissionId}.zip`
+  return { blob: await response.blob(), filename }
 }
 
 export async function loadReview(submissionId: number, signal: AbortSignal) {

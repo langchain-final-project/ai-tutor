@@ -25,6 +25,7 @@ import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
 import { OcrTrainingReview } from "./components/OcrTrainingReview"
+import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
 
 function PartContent({ part }: { part: ContentPart }) {
   if (part.kind === "math") {
@@ -760,6 +761,9 @@ function applyMathEdit(latex: string) {
             )}
           </div>
         </section>
+        {phase === "completed" && (
+          <ProblemPackageDownload submission={submission} disabled={locked || needsReload} hasEdits={hasEdits} />
+        )}
         {phase === "completed" && (
           <ProblemConditions
             extraction={submission?.condition_extraction}

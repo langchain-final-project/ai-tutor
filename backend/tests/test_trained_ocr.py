@@ -98,9 +98,9 @@ def test_truncated_output_is_not_accepted_even_when_headers_are_present():
     assert not result["regions"][0]["usable"]
 
 
-def test_factory_selects_training_mode_for_adapter_and_supports_explicit_legacy(monkeypatch):
+def test_factory_supports_explicit_training_and_legacy(monkeypatch):
     monkeypatch.setenv("DIDGO_QWEN_MODEL", "qwen3vl-4b-ocr-lora")
-    monkeypatch.delenv("DIDGO_QWEN_OCR_MODE", raising=False)
+    monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", "training")
     pipeline = build_qwen_pipeline()
     assert isinstance(pipeline, TrainingAlignedOCRPipeline)
     assert pipeline.condition_extractor is None

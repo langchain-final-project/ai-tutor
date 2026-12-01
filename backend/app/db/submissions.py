@@ -377,6 +377,7 @@ def get_submission(
     result["figure_extraction"] = None
     result["trained_transcription"] = None
     result["hybrid_transcription"] = None
+    result["problem_package"] = None
     result["condition_extraction"] = {
         "schema_version": "conditions-v1",
         "status": "not_run",
@@ -390,6 +391,11 @@ def get_submission(
         )
         if ocr and ocr["raw_response_json"]:
             raw = json.loads(ocr["raw_response_json"])
+            if isinstance(raw.get("problem_package"), dict):
+                from app.ocr.problem_package import with_latest_input
+                result["problem_package"] = with_latest_input(
+                    raw["problem_package"], latest, result["review_status"],
+                )
             rotation = raw.get("rotation_ccw", 0)
             if type(rotation) is int and rotation in {0, 90, 180, 270}:
                 result["image_rotation_ccw"] = rotation
