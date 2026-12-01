@@ -172,6 +172,20 @@ def active_session(token_hash: str):
     )
 
 
+def require_admin(engine: Engine, request: Request) -> None:
+    token = request.cookies.get(SESSION_COOKIE)
+    if not token:
+        raise HTTPException(401, "Authentication required")
+    with engine.connect() as connection:
+        role = connection.scalar(select(users.c.role).where(
+            users.c.id == active_session(token_digest(token)).scalar_subquery(),
+        ))
+    if role is None:
+        raise HTTPException(401, "Authentication required")
+    if role != ADMIN_ROLE:
+        raise HTTPException(403, "Administrator access required")
+
+
 def require_session_profile(engine: Engine, request: Request) -> Profile:
     """로그인 쿠키의 유효한 세션과 실제 계정을 확인한다."""
     token = request.cookies.get(SESSION_COOKIE)
@@ -192,20 +206,6 @@ def require_session_profile(engine: Engine, request: Request) -> Profile:
     if user is None:
         raise HTTPException(401, "Authentication required")
     return Profile(user_id=user.id, name=user.name, email=user.email)
-
-
-def require_admin(engine: Engine, request: Request) -> None:
-    token = request.cookies.get(SESSION_COOKIE)
-    if not token:
-        raise HTTPException(401, "Authentication required")
-    with engine.connect() as connection:
-        role = connection.scalar(select(users.c.role).where(
-            users.c.id == active_session(token_digest(token)).scalar_subquery(),
-        ))
-    if role is None:
-        raise HTTPException(401, "Authentication required")
-    if role != ADMIN_ROLE:
-        raise HTTPException(403, "Administrator access required")
 
 
 def clear_session_cookie(request: Request) -> Response:

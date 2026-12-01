@@ -32,6 +32,8 @@ from app.db.submissions import (
     submission_connection,
 )
 from app.db import tutor_sessions
+from app.db.student_store import is_postgres
+from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
@@ -159,9 +161,14 @@ def create_submission_app(
     type_bank_database: str | Path | None = None,
     tutor_runner=None,
 ) -> FastAPI:
-    database = Path(database) if database is not None else Path(
-        os.getenv("DIDGO_DATABASE", str(ROOT / "data/problem_bank/didgo.sqlite3"))
-    )
+    database = database if database is not None else (os.getenv("NEON_DATABASE_URL") or os.getenv(
+        "DIDGO_DATABASE", str(ROOT / "data/problem_bank/didgo.sqlite3")))
+    if not is_postgres(database):
+        database = Path(database)
+
+    photo_store = R2PhotoStore.from_env()
+    if photo_store is not None and not is_postgres(database):
+        raise ValueError("R2 사진 저장에는 Neon 학생 DB가 필요합니다.")
 
     token = (
         dev_token
@@ -175,7 +182,10 @@ def create_submission_app(
     )
 
     manager = OCRJobManager(database, pipeline_factory=pipeline_factory)
-    type_bank = Path(type_bank_database or os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK)))
+    type_bank = type_bank_database or (database if is_postgres(database) else
+        os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK)))
+    if not is_postgres(type_bank):
+        type_bank = Path(type_bank)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -190,6 +200,10 @@ def create_submission_app(
 
     app = FastAPI(title="딛고 질문·풀이 검증 API", lifespan=lifespan)
     app.state.ocr_jobs = manager
+
+    @app.exception_handler(PhotoStorageError)
+    async def unavailable_photos(_request, error):
+        return JSONResponse(status_code=503, content={"detail": str(error)})
 
     def current_owner(
         credentials: Annotated[
@@ -276,7 +290,7 @@ def create_submission_app(
         with submission_connection(database) as connection:
             connection.execute("SELECT 1")
 
-        return {"status": "ok", "database": "sqlite"}
+        return {"status": "ok", "database": "postgresql" if is_postgres(database) else "sqlite"}
 
     @app.post("/submissions/text", status_code=201)
     def submit_text(
@@ -284,7 +298,7 @@ def create_submission_app(
         student_id: Annotated[str, Depends(current_owner)],
     ):
         """질문과 확인 대기 중인 첫 입력 버전을 함께 저장한다."""
-        with submission_connection(database) as connection:
+        with submission_connection(database, write=is_postgres(database)) as connection:
             ids = create_text_submission(
                 connection, owner_id=student_id, content_text=body.content_text,
             )
@@ -326,13 +340,16 @@ def create_submission_app(
                     "photo_quality": photo_quality,
                 })
 
-            with submission_connection(database) as connection:
+            # Remote I/O precedes the DB transaction; failed uploads create no submission.
+            r2_asset = photo_store.put(content, mime_type) if photo_store else None
+            with submission_connection(database, write=is_postgres(database)) as connection:
                 ids = create_photo_submission(
                     connection,
                     owner_id=student_id,
                     original_filename=filename,
                     mime_type=mime_type,
                     image_content=content,
+                    r2_asset=r2_asset,
                 )
 
                 submission = get_submission(
@@ -439,6 +456,7 @@ def create_submission_app(
                 if selected:
                     region = current["selected_region"]
 
+        photo["image_content"] = read_photo_bytes(photo)
         if corrected or selected:
             content = crop_photo_region(photo["image_content"], region) if region else photo["image_content"]
             with open_image(content) as image:
@@ -493,7 +511,7 @@ def create_submission_app(
         body: InputBody,
         student_id: Annotated[str, Depends(current_owner)],
     ):
-        with submission_connection(database) as connection:
+        with submission_connection(database, write=is_postgres(database)) as connection:
             check_editable(
                 connection,
                 submission_id,
@@ -521,7 +539,7 @@ def create_submission_app(
         body: InputBody,
         student_id: Annotated[str, Depends(current_owner)],
     ):
-        with submission_connection(database) as connection:
+        with submission_connection(database, write=is_postgres(database)) as connection:
             check_editable(
                 connection,
                 submission_id,

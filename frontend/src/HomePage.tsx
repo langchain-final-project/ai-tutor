@@ -39,7 +39,6 @@ const categories: readonly Category[] = [
   },
   {
     id: "history", label: "학습 기록", children: [
-      { id: "questions", label: "질문 내역" },
       { id: "solutions", label: "학습 풀이" },
       { id: "mistakes", label: "오답 노트" },
     ],
@@ -57,10 +56,13 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 function getSelection() {
+  if (/^#history\/questions(?:\/|$)/.test(location.hash)) {
+    history.replaceState(history.state, "", location.hash.replace(/^#history\/questions/, "#history/solutions"));
+  }
   const [categoryId, itemId, submissionId, sourceId, conceptId, previousId] = location.hash.slice(1).split("/");
   const category = categories.find(({ id }) => id === categoryId) ?? categories[0];
   const item = category.children?.find(({ id }) => id === itemId);
-  const inHistory = category.id === "history" && (item?.id === "questions" || item?.id === "solutions");
+  const inHistory = category.id === "history" && item?.id === "solutions";
   const fromTutor = category.id === "practice" && item?.id === "concepts" && !!conceptId;
   return { category, item,
     submissionId: inHistory && submissionId !== "from-photo" ? submissionId ?? null : null,
@@ -114,7 +116,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
   const title = item?.label ?? category.title ?? category.label;
   const profile = typeof session === "object" ? session : null;
   const workspaceView = category.id === "home" ? "home"
-    : category.id === "history" && (item?.id === "questions" || item?.id === "solutions") ? item.id : null;
+    : category.id === "history" && item?.id === "solutions" ? "solutions" : null;
   const inSettings = category.id === "settings";
 
   return (
@@ -205,7 +207,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
               sessionId={selection.tutorSessionId} sourceSubmissionId={selection.tutorSourceId}
               loginUrl={loginUrl} userId={profile.user_id}
             />}
-            {category.id === "practice" && !item && <div className="solution-workspace">
+            {category.id === "practice" && !item && <div className="solution-workspace solution-page-workspace">
               <LearningPathList loginUrl={loginUrl} />
             </div>}
             {category.id === "practice" && item && <Suspense fallback={<p role="status">학습 자료를 불러오고 있어요.</p>}>

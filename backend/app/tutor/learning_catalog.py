@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+from app.db.student_store import bank_connection
 
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
@@ -50,12 +51,11 @@ logger = logging.getLogger(__name__)
 
 def type_options(bank_database, *, grade=None, semester=None, unit_code=None, topic_code=None):
     """팀 문제은행에서 학년·학기·단원과 유형 코드가 일치하는 목록을 읽는다."""
-    with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
-        connection.row_factory = sqlite3.Row
+    with bank_connection(bank_database) as connection:
         return [dict(row) for row in connection.execute('''
             SELECT grade, semester, unit_code, unit_name, source_topic_code, source_topic_name
             FROM problem_topic_catalog
-            WHERE substr(source_topic_code, 1, 4) = (grade + 6) || semester || unit_code
+            WHERE substr(source_topic_code, 1, 4) = CAST(grade + 6 AS TEXT) || CAST(semester AS TEXT) || unit_code
               AND (? IS NULL OR grade=?) AND (? IS NULL OR semester=?)
               AND (? IS NULL OR unit_code=?) AND (? IS NULL OR source_topic_code=?)
             ORDER BY grade, semester, unit_code, source_topic_code''',
@@ -425,8 +425,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
     items = []
     try:
         curated = json.loads(CURATED_DATA.read_text(encoding='utf-8'))
-        with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
-            connection.row_factory = sqlite3.Row
+        with bank_connection(bank_database) as connection:
             scope = '''SELECT q.* FROM questions q
                 WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
                 AND coalesce(trim(q.figure_text),'')='' '''
