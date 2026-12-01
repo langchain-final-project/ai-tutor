@@ -60,7 +60,7 @@ class LlamaClient:
             raise ValueError("서버에 요청할 모델 이름을 확인해 주세요.")
         self.model_name = model_name
 
-    def stream(self, image: bytes, prompt: str, max_tokens: int = 1024):
+    def stream(self, image: bytes, prompt: str, max_tokens: int = 1024, *, repetition_check=_repeating):
         """delta 이벤트 뒤에 complete 이벤트를 반환한다. 중단한 출력은 stop이 아니다."""
         payload = {
             "messages": [{"role": "user", "content": [
@@ -98,7 +98,7 @@ class LlamaClient:
                         if delta:
                             yield {"type": "delta", "text": delta}
                         finish = choice.get("finish_reason") or finish
-                    if _repeating(text):
+                    if repetition_check is not None and repetition_check(text):
                         finish = "repetition"
                         break
                     if len(text) > 24000 or time.monotonic() - started > self.timeout:

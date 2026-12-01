@@ -9,6 +9,12 @@ import re
 import sqlite3
 from threading import RLock
 
+from .coordinate_problem import COORDINATE_TYPES, COORDINATE_UNIT
+from .linear_function import FORMULA_SLOPE_TYPE, PARALLEL_TYPES, read_graph_problem
+from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
+from .linear_system import LinearSystem
+from .linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
+from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
 from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
 from .unit_type_matcher import (
     MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
@@ -22,8 +28,12 @@ def query_text(text):
 
 def requested_scope(text):
     body = canonical(stem(text))
+    if (re.search(r'사분면|(?:[xy]축|원점)에대하여(?:서로)?대칭', body)
+            and '점' in body and not re.search(r'함수|그래프|직선|포물선', body)):
+        return COORDINATE_UNIT
     for pattern, key in (
         (r"이차방정식", (3, 1, "03")), (r"연립(?:일차)?방정식", (2, 1, "04")),
+        (r"일차부등식", INEQUALITY_UNIT),
         (r"제곱근|실수의|\\sqrt|√|루트", (3, 1, "01")), (r"이차함수", (3, 1, "04")),
         (r"일차함수", (2, 1, "05")), (r"소인수분해|최대공약수|최소공배수", (1, 1, "01")),
         (r"피타고라스", (2, 2, "08")), (r"삼각비", (3, 2, "05")),
@@ -49,7 +59,16 @@ def requested_scope(text):
 
 
 def question_focus(text):
+    if (graph := read_graph_problem(text)) and (isinstance(graph, LinearSystem) or graph.type_code in (
+            PARALLEL_TYPES | {FORMULA_SLOPE_TYPE} | COORDINATE_TYPES.keys())):
+        return graph.type_code, '확인한 수식·좌표와 문제에서 요구한 결과가 이 유형과 일치합니다.'
+    if (transform := read_linear_transform(text)) and transform.type_code in NEW_TRANSFORM_TYPES:
+        return transform.type_code, '주어진 조건을 등식으로 옮겨 미지수를 구하는 유형이에요.'
+    if (order := read_order_problem(text)) and order.type_code in NUMERIC_ORDER_TYPES:
+        return order.type_code, '수의 범위와 문제에서 요구하는 답으로 유형을 찾았어요.'
     explicit = requested_scope(text)
+    if explicit in {None, INEQUALITY_UNIT} and (problem := read_linear_inequality(text)):
+        return problem.type_code, "확인한 일차부등식에서 계수와 괄호 표기를 비교했어요."
     if explicit == (1, 1, "02"):
         return rational_focus(text)
     if explicit is not None and explicit != (1, 1, "03"):
@@ -172,6 +191,8 @@ class BankTypeMatcher:
         exact = [index for index in self.exact.get(canonical(text), []) if template(self.rows[index]["question_text"]) not in excluded_templates]
         focus, reason = question_focus(text)
         requested = requested_scope(text)
+        if exact and requested == COORDINATE_UNIT:
+            requested = None
         if not exact and requested is None and focus in self.scopes:
             # 요구를 통해 단원을 찾았다면 보조 후보도 동일 범위에서 검색한다.
             # 본문에 '유리수'가 없는 대소 비교 등에서도 다른 학년이 섞이지 않는다.
@@ -189,7 +210,7 @@ class BankTypeMatcher:
                 result["status"] = "unsupported"
             return result
         reranker = UnitTypeMatcher([self.rows[index] for index in indices], scope=SEARCH_SCOPE,
-                                  focus_selector=question_focus, extra_features=True)
+                                  focus_selector=lambda _text: (focus, reason), extra_features=True)
         ranked = reranker.predict(text, has_visuals=has_visuals, minimum_similarity=minimum_similarity)
         result.update(ranked, classifier_version=VERSION, data_version=self.data_version,
                       searched_bank_question_count=len(self.rows), searched_bank_type_count=len(self.catalog),

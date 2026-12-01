@@ -3,6 +3,7 @@ import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/noto-sans-kr";
 import { ApiError, auth, authMessage } from "./auth";
+import type { Profile } from "./auth";
 import { AdminPage } from "./AdminPage";
 import { HomePage } from "./HomePage";
 import { ProblemReviewPage } from "./ProblemReviewPage"
@@ -13,6 +14,11 @@ const loginUrl = "/login";
 const signupUrl = "/signup";
 const homeUrl = "/home";
 const adminUrl = "/admin";
+const reviewUrl = "/review";
+function afterLoginUrl() {
+  const next = new URLSearchParams(location.search).get("next");
+  return next && /^\/review(?:-preview)?(?:\?|$)/.test(next) ? next : homeUrl;
+}
 const slogan = "한 걸음씩, 내 힘으로";
 const loginSteps = [
   ["문제에서 출발", "2x + 3 = 11", "궁금한 문제를 가져와요"],
@@ -112,7 +118,7 @@ function AuthPage({ signup }: { signup: boolean }) {
     if (signup) return;
     const controller = new AbortController();
     auth.profile(controller.signal).then(() => {
-      if (!controller.signal.aborted) location.replace(homeUrl);
+      if (!controller.signal.aborted) location.replace(afterLoginUrl());
     }).catch(() => {
       // The login form is available even when there is no active session.
     });
@@ -141,7 +147,7 @@ function AuthPage({ signup }: { signup: boolean }) {
       }
       await auth.login({ email, password, remember_me: values.has("remember_me") });
       await auth.profile();
-      location.replace(homeUrl);
+      location.replace(afterLoginUrl());
     } catch (error) {
       setError(!signup && error instanceof ApiError && error.status === 401 && error.detail === "Authentication required"
         ? "로그인 상태를 확인할 수 없어요. 브라우저의 쿠키 설정을 확인해 주세요."
@@ -199,9 +205,35 @@ function AuthPage({ signup }: { signup: boolean }) {
   );
 }
 
+function ReviewRoute() {
+  const [session, setSession] = useState<Profile | "checking" | "unavailable">("checking");
+  useEffect(() => {
+    const controller = new AbortController();
+    auth.profile(controller.signal).then((profile) => {
+      if (!controller.signal.aborted) setSession(profile);
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) {
+        location.replace(`${loginUrl}?next=${encodeURIComponent(location.pathname + location.search)}`);
+      } else setSession("unavailable");
+    });
+    return () => controller.abort();
+  }, []);
+  if (session === "checking") return <p role="status">로그인 상태를 확인하고 있어요.</p>;
+  if (session === "unavailable") return <div className="review-page">
+    <p className="error" role="alert">로그인 상태를 확인할 수 없어요.</p>
+    <button className="primary" onClick={() => location.reload()}>다시 시도</button>
+  </div>;
+  return <ProblemReviewPage key={session.user_id} onConfirmed={(submission) => {
+    location.assign(`/home#history/solutions/from-photo/${submission.id}`);
+  }} onTutor={(submission) => {
+    location.assign(`/home#tutor/from-photo/${submission.id}`);
+  }} />;
+}
+
 function App() {
-  if (import.meta.env.DEV && location.pathname === "/review-preview") {
-    return <ProblemReviewPage />
+  if (location.pathname === reviewUrl || (import.meta.env.DEV && location.pathname === "/review-preview")) {
+    return <ReviewRoute />;
   }
 
   switch (location.pathname) {

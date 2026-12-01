@@ -2,15 +2,19 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { ApiError, auth } from "./auth";
 import type { Profile } from "./auth";
 import { AccountSettings } from "./AccountSettings";
+import { SolutionWorkspace } from "./SolutionWorkspace";
+import { TutorWorkspace } from "./TutorWorkspace";
+import { LearningPathList } from "./LearningPathPanel";
 import logo from "./assets/didgo.svg";
 import "./home.css";
+import "./solution-workspace.css";
 
-const ExamPractice = lazy(() => import("./ExamPractice").then(module => ({ default: module.ExamPractice })));
-
-const ConceptBrowser = lazy(() => import("./ConceptBrowser").then((module) => ({ default: module.ConceptBrowser })));
+const ConceptBrowser = lazy(() => import("./ConceptBrowser").then(({ ConceptBrowser }) => ({ default: ConceptBrowser })));
+const ExamPractice = lazy(() => import("./ExamPractice").then(({ ExamPractice }) => ({ default: ExamPractice })));
 
 const icons = {
   home: <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 21v-8h6v8" /></>,
+  tutor: <><path d="M4 4h16v12H9l-5 4z" /><path d="M8 8h8M8 12h5" /></>,
   practice: <><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>,
   history: <><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7" /><path d="M12 7v5l3 2" /></>,
   settings: <><path d="m9 3-.6 2.2-2 .9-2.1-.8-2 3.4 1.6 1.5v2.4L2.3 14l2 3.5 2.1-.8 2 .9.6 2.4h4l.6-2.4 2-.9 2.1.8 2-3.5-1.6-1.4v-2.4l1.6-1.5-2-3.4-2.1.8-2-.9L13 3z" /><circle cx="11" cy="11.5" r="3" /></>,
@@ -26,9 +30,10 @@ type Category = {
 
 const categories: readonly Category[] = [
   { id: "home", label: "홈", title: "학습 홈" },
+  { id: "tutor", label: "AI 튜터", title: "AI 튜터" },
   {
     id: "practice", label: "단원 연습", children: [
-      { id: "grades", label: "학년별 대단원" },
+      { id: "grades", label: "학기별 시험" },
       { id: "concepts", label: "기본 개념" },
     ],
   },
@@ -52,9 +57,18 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 function getSelection() {
-  const [categoryId, itemId] = location.hash.slice(1).split("/");
+  const [categoryId, itemId, submissionId, sourceId, conceptId, previousId] = location.hash.slice(1).split("/");
   const category = categories.find(({ id }) => id === categoryId) ?? categories[0];
-  return { category, item: category.children?.find(({ id }) => id === itemId) };
+  const item = category.children?.find(({ id }) => id === itemId);
+  const inHistory = category.id === "history" && (item?.id === "questions" || item?.id === "solutions");
+  const fromTutor = category.id === "practice" && item?.id === "concepts" && !!conceptId;
+  return { category, item,
+    submissionId: inHistory && submissionId !== "from-photo" ? submissionId ?? null : null,
+    sourcePhotoId: inHistory && submissionId === "from-photo" ? sourceId ?? "" : null,
+    tutorSessionId: category.id === "tutor" && itemId && !["new", "from-photo", "from-submission"].includes(itemId) ? itemId : null,
+    tutorSourceId: category.id === "tutor" && (itemId === "from-photo" || itemId === "from-submission") ? submissionId ?? "" : null,
+    returnTutorId: fromTutor && /^[1-9]\d*$/.test(previousId ?? "") ? previousId : undefined,
+  };
 }
 
 export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: string }) {
@@ -98,13 +112,16 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
 
   const { category, item } = selection;
   const title = item?.label ?? category.title ?? category.label;
-  const inSettings = category.id === "settings";
   const profile = typeof session === "object" ? session : null;
+  const workspaceView = category.id === "home" ? "home"
+    : category.id === "history" && (item?.id === "questions" || item?.id === "solutions") ? item.id : null;
+  const inSettings = category.id === "settings";
 
   return (
     <div className="student-page">
       <header className="student-header">
         <a className="student-brand" href="#home" aria-label="딛고 학습 홈"><img src={logo} alt="" /></a>
+        <span className="student-header-title">{categories[0].title}</span>
         <div className="student-header-actions">
           <span className="subject">중학 수학</span>
           {canOpenAdmin && <a className="student-admin-link" href={adminUrl}>관리자 페이지</a>}
@@ -178,13 +195,31 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
                 ))}
               </nav>
             )}
+            {workspaceView && <SolutionWorkspace
+              key={`${profile.user_id}:${workspaceView}:${selection.submissionId ?? "list"}:${selection.sourcePhotoId ?? ""}`}
+              view={workspaceView} submissionId={selection.submissionId} loginUrl={loginUrl}
+              sourcePhotoId={selection.sourcePhotoId}
+            />}
+            {category.id === "tutor" && <TutorWorkspace
+              key={`${profile.user_id}:${selection.tutorSessionId ?? "new"}:${selection.tutorSourceId ?? ""}`}
+              sessionId={selection.tutorSessionId} sourceSubmissionId={selection.tutorSourceId}
+              loginUrl={loginUrl} userId={profile.user_id}
+            />}
+            {category.id === "practice" && !item && <div className="solution-workspace">
+              <LearningPathList loginUrl={loginUrl} />
+            </div>}
+            {category.id === "practice" && item && <Suspense fallback={<p role="status">학습 자료를 불러오고 있어요.</p>}>
+              {item.id === "grades" && <ExamPractice />}
+              {item.id === "concepts" && <>
+                {selection.returnTutorId && <a className="solution-button is-secondary" href={`#tutor/${selection.returnTutorId}`}>튜터 문제로 돌아가기</a>}
+                <ConceptBrowser />
+              </>}
+            </Suspense>}
+            {category.id === "history" && item?.id === "mistakes" && <section className="solution-card">
+              <p>오답 노트는 준비 중이에요. 지금은 튜터 기록에서 다시 확인할 풀이와 받은 도움을 살펴볼 수 있어요.</p>
+              <a className="solution-button is-secondary" href="#tutor/new">튜터 기록 보기</a>
+            </section>}
             {inSettings && <AccountSettings loginUrl={loginUrl} email={profile.email} />}
-            {category.id === "practice" && item?.id === "concepts" && <Suspense fallback={<p role="status">개념을 불러오고 있어요.</p>}>
-              <ConceptBrowser />
-            </Suspense>}
-            {category.id === "practice" && item?.id === "grades" && <Suspense fallback={<p role="status">시험을 불러오고 있어요.</p>}>
-              <ExamPractice />
-            </Suspense>}
           </>
         )}
       </main>

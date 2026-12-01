@@ -37,19 +37,17 @@ def configured_qwen_model():
     return os.getenv("DIDGO_QWEN_MODEL", "").strip() or None
 
 
-def build_qwen_pipeline():
-    qwen_url = os.getenv(
-        "DIDGO_QWEN_URL",
-        "http://127.0.0.1:8081/v1",
-    )
-
-    backend = Backend(
-        url=qwen_url,
+def build_qwen_backend() -> Backend:
+    return Backend(
+        url=os.getenv("DIDGO_QWEN_URL", "http://127.0.0.1:8081/v1"),
         timeout=float(os.getenv("DIDGO_OCR_TIMEOUT", "120")),
         image_tokens=(256, 2048),
         model_name=configured_qwen_model(),
     )
 
+
+def build_qwen_pipeline():
+    backend = build_qwen_backend()
     mode = os.getenv("DIDGO_QWEN_OCR_MODE", "training" if backend.model_name == "qwen3vl-4b-ocr-lora" else "legacy")
     if mode == "training":
         return TrainingAlignedOCRPipeline(
@@ -60,7 +58,7 @@ def build_qwen_pipeline():
         raise ValueError("DIDGO_QWEN_OCR_MODE는 training 또는 legacy여야 합니다.")
 
     condition_backend = Backend(
-        url=qwen_url,
+        url=backend.url,
         timeout=float(
             os.getenv("DIDGO_CONDITION_TIMEOUT", "180")
         ),

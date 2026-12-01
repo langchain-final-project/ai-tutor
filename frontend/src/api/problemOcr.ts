@@ -87,7 +87,7 @@ export type Submission = {
     version_number: number
     confirmed_at: string | null
   } | null
-  
+
 }
 
 export type UnitTypeMatch = {
@@ -137,10 +137,11 @@ async function request<T>(
   path: string,
   options: RequestInit,
 ): Promise<T> {
-  const response = await fetch(`/ocr-api${path}`, options)
+  const response = await fetch(`/api${path}`, { ...options, credentials: "same-origin" })
   const payload = await response.json().catch(() => null)
 
   if (!response.ok) {
+    if (response.status === 401) window.location.replace("/login")
     const detail = payload?.detail
     throw new ReviewApiError(
       response.status,
@@ -207,8 +208,9 @@ export async function loadReview(submissionId: number, signal: AbortSignal) {
 }
 
 export async function readReviewPhoto(submissionId: number, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch(`/ocr-api/submissions/${submissionId}/photo?corrected=true&selected=true`, { signal })
+  const response = await fetch(`/api/submissions/${submissionId}/photo?corrected=true&selected=true`, { signal, credentials: "same-origin" })
   if (!response.ok) {
+    if (response.status === 401) window.location.replace("/login")
     throw new ReviewApiError(response.status, "문제 사진을 불러오지 못했습니다.")
   }
   return response.blob()

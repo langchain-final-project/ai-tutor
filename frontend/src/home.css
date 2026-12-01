@@ -33,7 +33,7 @@
 }
 .student-admin-link:hover { background: var(--blue); text-decoration: none; }
 .student-admin-link:focus-visible { outline-color: var(--yellow); }
-.student-sidebar { display: none; }
+.student-header-title, .student-sidebar { display: none; }
 .student-icon { flex: none; width: 20px; height: 20px; }
 
 .student-content {
@@ -70,7 +70,7 @@
 .student-tabs {
   grid-area: navigation;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--paper);
@@ -105,9 +105,18 @@
     grid-template: "header header" auto "navigation content" minmax(0, 1fr) / var(--sidebar-width) minmax(0, 1fr);
   }
 
-  .student-header { padding-inline: 24px; }
-  .student-brand img { width: 88px; }
+  .student-header {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+  }
+
+  .student-brand { justify-self: start; margin-left: 24px; }
+  .student-header-title { display: inline; padding-inline: 28px; font-weight: 700; }
+  .student-header-actions { margin-right: 24px; }
   .student-content { padding: 24px 28px 32px; }
+  .student-brand img { width: 88px; }
   .student-content--settings { padding: 38px 48px 32px; }
   .student-content--settings > h1 { font-size: 31px; line-height: 1.25; }
   .student-tabs, .student-category-links { display: none; }

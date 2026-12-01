@@ -1,0 +1,36 @@
+"""원본 영역과 학생이 확인한 조건을 튜터 요청에 연결한다."""
+
+import re
+
+
+VISUAL_CONDITIONS_HEADING = '[사진에서 확인한 조건]'
+_VISUAL_REFERENCE = re.compile(r'(?:다음|아래|위|오른쪽|왼쪽)\s*(?:의\s*)?(그림|도형|그래프|수직선|표)|'
+                               r'(그림|도형|그래프|수직선|표)\s*(?:에서|를\s*보고|와\s*같이)')
+
+
+def visual_context(submission, text):
+    if submission.get('input_kind') != 'photo':
+        return None
+    _, _, notes = text.partition(VISUAL_CONDITIONS_HEADING)
+    notes = notes.strip()
+    detection = submission.get('layout_detection') or {}
+    layout = detection.get('layout') or {}
+    kinds = {region.get('kind') for region in layout.get('regions', []) if isinstance(region, dict)}
+    match = _VISUAL_REFERENCE.search(text)
+    # 정제한 표가 본문에 있는 경우에는 본문이 바로 학생이 확인한 자료다.
+    if not notes and re.search(r'<table\b[^>]*>.+?</table>', text, re.S | re.I):
+        return None
+    if notes or match or kinds & {'figure', 'table'}:
+        kind = next((part for part in match.groups() if part), '그림·표') if match else (
+            '표' if 'table' in kinds and 'figure' not in kinds else '그림·표')
+        return {'kind': kind, 'confirmed_conditions': notes[:2000]}
+    return None
+
+
+def visual_confirmation_question(context):
+    kind = context['kind']
+    if kind == '표':
+        return '원본 표를 열어 구하는 값에 필요한 행·열 제목과 칸의 값을 확인해 주세요.'
+    if kind in {'그래프', '수직선'}:
+        return '원본을 열어 축의 눈금과 구하는 데 필요한 점의 좌표나 위치를 확인해 주세요.'
+    return '원본 사진을 열어 문제에 필요한 점 이름, 각도, 길이, 또는 그림에 표시된 관계를 확인해 주세요.'
