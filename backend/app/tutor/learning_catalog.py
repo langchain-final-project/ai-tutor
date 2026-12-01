@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+from app.db.student_store import bank_connection
 
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
@@ -30,8 +31,7 @@ CURATED_DATA = Path(__file__).with_name('learning_curated.json')
 
 def type_options(bank_database, *, unit_code=None, topic_code=None):
     """팀 문제은행 뷰에서 두 단원에 속하는 분류 정보만 조회한다."""
-    with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
-        connection.row_factory = sqlite3.Row
+    with bank_connection(bank_database) as connection:
         return [dict(row) for row in connection.execute('''
             SELECT grade, semester, unit_code, unit_name, source_topic_code, source_topic_name
             FROM problem_topic_catalog
@@ -198,8 +198,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
     items = []
     try:
         curated = json.loads(CURATED_DATA.read_text(encoding='utf-8'))
-        with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
-            connection.row_factory = sqlite3.Row
+        with bank_connection(bank_database) as connection:
             scope = '''SELECT q.* FROM questions q
                 WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
                 AND coalesce(trim(q.figure_text),'')='' '''

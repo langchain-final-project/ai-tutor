@@ -195,7 +195,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
               sessionId={selection.tutorSessionId} sourceSubmissionId={selection.tutorSourceId}
               loginUrl={loginUrl} userId={profile.user_id}
             />}
-            {category.id === "practice" && <div className="solution-workspace">
+            {category.id === "practice" && <div className="solution-workspace solution-page-workspace">
               <section className="solution-card"><h2>문자와 식 연습</h2>
                 <p>간단한 일차방정식, 괄호가 있는 일차방정식, 분수 계수 일차방정식을 연습해요.</p>
                 <a className="solution-button" href="#tutor/new">문제에서 학습 시작하기</a>

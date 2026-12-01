@@ -11,7 +11,9 @@ from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
 from app.ocr.condition_extractor import ConditionExtractor
+from app.db.student_store import is_postgres
 
+from app.student_photo_r2 import read_photo_bytes
 from app.db.submissions import (
     create_initial_input_version,
     get_submission,
@@ -75,7 +77,7 @@ class OCRJobManager:
         model_version=None,
         pipeline_version="qwen-api-v7-region-assembly",
     ):
-        self.database = Path(database)
+        self.database = database if is_postgres(database) else Path(database)
         self.pipeline_factory = pipeline_factory
         self.model_name = model_name if model_name is not None else configured_qwen_model() or "Qwen3-VL-4B-Instruct"
         self.model_version = model_version
@@ -86,7 +88,7 @@ class OCRJobManager:
     def connection(self):
         import sqlite3
 
-        with submission_connection(self.database) as connection:
+        with submission_connection(self.database, write=is_postgres(self.database)) as connection:
             connection.row_factory = sqlite3.Row
             yield connection
 
@@ -111,6 +113,7 @@ class OCRJobManager:
             )
 
         job = dict(row)
+        job.pop("storage_order", None)
         raw_region = job.pop("selected_region_json", None)
         job["selected_region"] = json.loads(raw_region) if raw_region is not None else None
         return job
@@ -227,7 +230,7 @@ class OCRJobManager:
             with self.connection() as connection:
                 photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=owner_id)
             # 큰 사진의 디코딩은 DB 트랜잭션 밖에서 수행한다.
-            selected_region = validate_photo_region(photo["image_content"], selected_region)
+            selected_region = validate_photo_region(read_photo_bytes(photo), selected_region)
 
         with self.connection() as connection:
             submission = get_submission(
@@ -339,7 +342,7 @@ class OCRJobManager:
                 {"job_id": job_id, "status": "running"},
             )
 
-            return photo["image_content"], job["selected_region"]
+        return read_photo_bytes(photo), job["selected_region"]
 
     def _publish(self, job_id, events):
         if not events:
