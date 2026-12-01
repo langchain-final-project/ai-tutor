@@ -1,0 +1,416 @@
+{
+  "scope": "중2-1 · 1. 수와 계산 · 식의 계산",
+  "sources": [
+    {
+      "id": "1-2",
+      "filename": "[2-1개념서]1-2.식의 계산.hwp",
+      "title": "식의 계산"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s1.u02.c001": [
+      {
+        "id": "hwp-m2-u02-지수법칙-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 지수법칙 2",
+        "question": "□에 들어갈 지수를 구하세요.",
+        "latex": "2^5\\times4\\times8=2^{\\square}",
+        "solution": [
+          {
+            "text": "같은 밑 2를 곱한 횟수를 셉니다.",
+            "latex": "2^5\\times2^2\\times2^3=2^{5+2+3}=2^{10}"
+          }
+        ],
+        "answer_text": "10"
+      }
+    ],
+    "m2.s1.u02.c002": [
+      {
+        "id": "hwp-m2-u02-지수법칙-3",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 지수법칙 3",
+        "question": "다음 중 옳은 등식을 고르세요.",
+        "solution": [
+          {
+            "text": "①은 덧셈이므로 지수를 더할 수 없습니다. ②는 거듭제곱의 거듭제곱이므로 지수를 곱합니다.",
+            "latex": "2^7+2^3=136,\\quad(2^3)^5=2^{15}"
+          },
+          {
+            "text": "③에서는 분모에 밑이 한 개 남습니다. ④에서는 밑을 곱합니다.",
+            "latex": "4^3\\div4^4=\\frac14,\\quad2^3\\times3^3=6^3"
+          },
+          {
+            "text": "⑤는 분수의 거듭제곱 법칙에 따라 성립합니다.",
+            "latex": "\\frac{4^2}{2^2}=\\left(\\frac42\\right)^2=2^2"
+          }
+        ],
+        "answer_text": "⑤",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "2^7+2^3=2^{10}"
+          },
+          {
+            "label": "②",
+            "latex": "(2^3)^5=2^8"
+          },
+          {
+            "label": "③",
+            "latex": "4^3\\div4^4=4"
+          },
+          {
+            "label": "④",
+            "latex": "2^3\\times3^3=9^3"
+          },
+          {
+            "label": "⑤",
+            "latex": "\\frac{4^2}{2^2}=2^2"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m2-u02-지수법칙-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 지수법칙 4",
+        "question": "지수법칙을 이용해 값을 구하세요.",
+        "latex": "\\frac{2^{16}\\times3^{12}}{4^7\\times9^5}",
+        "solution": [
+          {
+            "text": "4와 9를 각각 2와 3의 거듭제곱으로 바꿉니다.",
+            "latex": "\\frac{2^{16}\\times3^{12}}{2^{14}\\times3^{10}}=2^2\\times3^2=36"
+          }
+        ],
+        "answer_text": "36"
+      }
+    ],
+    "m2.s1.u02.c003": [
+      {
+        "id": "hwp-m2-u02-지수법칙-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 지수법칙 6",
+        "question": "□에 들어갈 자연수를 구하세요.",
+        "latex": "36^2+36^2+36^2+36^2+36^2+36^2=6^{\\square}",
+        "solution": [
+          {
+            "text": "같은 수 여섯 개의 합을 6배로 나타냅니다.",
+            "latex": "6\\times36^2=6\\times(6^2)^2=6\\times6^4=6^5"
+          }
+        ],
+        "answer_text": "5"
+      },
+      {
+        "id": "hwp-m2-u02-지수법칙-7",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 지수법칙 7",
+        "question": "몇 자리의 자연수인지 구하세요.",
+        "latex": "2^6\\times3^3\\times5^5",
+        "solution": [
+          {
+            "text": "2와 5를 다섯 쌍 묶어 10의 거듭제곱으로 바꿉니다.",
+            "latex": "2^6\\times3^3\\times5^5=(2\\times27)\\times10^5=54\\times10^5"
+          },
+          {
+            "text": "두 자리인 54 뒤에 0이 다섯 개 붙으므로 7자리입니다.",
+            "latex": "2+5=7"
+          }
+        ],
+        "answer_text": "7자리"
+      }
+    ],
+    "m2.s1.u02.c004": [
+      {
+        "id": "hwp-m2-u02-단항식의 계산-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 단항식의 계산 1",
+        "question": "다음 식을 계산하세요.",
+        "latex": "(3x^2y^4)^2\\times(-2xy^3)^3",
+        "solution": [
+          {
+            "text": "괄호의 거듭제곱부터 계산합니다.",
+            "latex": "(3x^2y^4)^2=9x^4y^8,\\quad(-2xy^3)^3=-8x^3y^9"
+          },
+          {
+            "text": "계수와 같은 문자끼리 곱합니다.",
+            "latex": "9x^4y^8\\times(-8x^3y^9)=-72x^7y^{17}"
+          }
+        ],
+        "answer_text": "−72x⁷y¹⁷"
+      }
+    ],
+    "m2.s1.u02.c005": [
+      {
+        "id": "hwp-m2-u02-단항식의 계산-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 단항식의 계산 2",
+        "question": "다음 식을 계산하세요. 나누는 식은 0이 아닙니다.",
+        "latex": "4x^2y^3\\div(-2xy^4)",
+        "solution": [
+          {
+            "text": "분수로 바꾼 뒤 같은 인수를 약분합니다.",
+            "latex": "\\frac{4x^2y^3}{-2xy^4}=-2\\times x\\times\\frac1y=-\\frac{2x}{y}"
+          }
+        ],
+        "answer_text": "−2x/y"
+      },
+      {
+        "id": "hwp-m2-u02-단항식의 계산-3",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 단항식의 계산 3",
+        "question": "다음 식을 간단히 하세요. 분모와 나누는 식은 0이 아닙니다.",
+        "latex": "2x^2y^2z^2\\div\\frac{2xy^2}{3z}",
+        "solution": [
+          {
+            "text": "나누는 식의 역수를 곱합니다.",
+            "latex": "2x^2y^2z^2\\times\\frac{3z}{2xy^2}=3xz^3"
+          }
+        ],
+        "answer_text": "3xz³"
+      }
+    ],
+    "m2.s1.u02.c006": [
+      {
+        "id": "hwp-m2-u02-단항식의 계산-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 단항식의 계산 4",
+        "question": "다음 식을 간단히 하세요. 나누는 식은 0이 아닙니다.",
+        "latex": "(3x^2y^4)^2\\div\\left(-\\frac32xy^3\\right)^3",
+        "solution": [
+          {
+            "text": "괄호의 거듭제곱을 계산한 다음 역수를 곱합니다.",
+            "latex": "9x^4y^8\\div\\left(-\\frac{27}{8}x^3y^9\\right)=9x^4y^8\\times\\left(-\\frac8{27x^3y^9}\\right)"
+          },
+          {
+            "text": "계수와 문자 부분을 약분합니다.",
+            "latex": "9x^4y^8\\times\\left(-\\frac8{27x^3y^9}\\right)=-\\frac{8x}{3y}"
+          }
+        ],
+        "answer_text": "−8x/(3y)"
+      },
+      {
+        "id": "hwp-m2-u02-단항식의 계산-5",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 단항식의 계산 5",
+        "question": "다음 식을 계산하세요. 분모와 나누는 식은 0이 아닙니다.",
+        "latex": "(-9x^2y)^2\\div\\left(-\\frac{3y^2}{2x}\\right)^3\\times\\left(\\frac{x^2}{y}\\right)^3",
+        "solution": [
+          {
+            "text": "거듭제곱을 계산하고 나눗셈을 역수의 곱으로 바꿉니다.",
+            "latex": "81x^4y^2\\times\\left(-\\frac{8x^3}{27y^6}\\right)\\times\\frac{x^6}{y^3}"
+          },
+          {
+            "text": "계수는 −24, x의 지수는 13이며 y는 분모에 7개 남습니다.",
+            "latex": "=-\\frac{24x^{13}}{y^7}"
+          }
+        ],
+        "answer_text": "−24x¹³/y⁷"
+      }
+    ],
+    "m2.s1.u02.c007": [
+      {
+        "id": "hwp-m2-u02-다항식의 계산-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 1",
+        "question": "두 다항식의 합을 구하세요.",
+        "latex": "(-3a+4b)+(2a-3b)",
+        "solution": [
+          {
+            "text": "괄호를 풀고 동류항끼리 계산합니다.",
+            "latex": "(-3a+2a)+(4b-3b)=-a+b"
+          }
+        ],
+        "answer_text": "−a+b"
+      },
+      {
+        "id": "hwp-m2-u02-다항식의 계산-3",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 3",
+        "question": "다음 식을 계산하세요.",
+        "latex": "A-\\left[2B-\\{3A-(4B-5A)\\}\\right]",
+        "solution": [
+          {
+            "text": "안쪽 괄호부터 풀어 나갑니다.",
+            "latex": "3A-(4B-5A)=8A-4B"
+          },
+          {
+            "text": "바깥 괄호 앞의 마이너스 부호도 각 항에 적용합니다.",
+            "latex": "A-[2B-(8A-4B)]=A-(6B-8A)=9A-6B"
+          }
+        ],
+        "answer_text": "9A−6B"
+      }
+    ],
+    "m2.s1.u02.c008": [
+      {
+        "id": "hwp-m2-u02-다항식의 계산-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 4",
+        "question": "다음 y에 대한 이차식을 계산하세요.",
+        "latex": "(3y^2-4y+1)-(2y^2+3y-5)",
+        "solution": [
+          {
+            "text": "빼는 다항식의 모든 항의 부호를 바꾸어 동류항끼리 모읍니다.",
+            "latex": "(3y^2-2y^2)+(-4y-3y)+(1+5)=y^2-7y+6"
+          }
+        ],
+        "answer_text": "y²−7y+6"
+      }
+    ],
+    "m2.s1.u02.c009": [
+      {
+        "id": "hwp-m2-u02-다항식의 계산-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 6",
+        "question": "다음 식을 간단히 하세요.",
+        "latex": "\\frac x3+\\frac y4-\\frac{2x-3y}{6}",
+        "solution": [
+          {
+            "text": "분모를 12로 통분합니다. 빼는 분자 전체에 −2가 곱해집니다.",
+            "latex": "\\frac{4x+3y-2(2x-3y)}{12}"
+          },
+          {
+            "text": "분자를 전개하여 동류항끼리 계산한 후 약분합니다.",
+            "latex": "\\frac{4x+3y-4x+6y}{12}=\\frac{9y}{12}=\\frac{3y}{4}"
+          }
+        ],
+        "answer_text": "3y/4"
+      },
+      {
+        "id": "hwp-m2-u02-다항식의 계산-8",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 8",
+        "question": "다음 식을 계산하세요.",
+        "latex": "\\frac13(4x+5y)-\\frac12(x+y)",
+        "solution": [
+          {
+            "text": "분모를 6으로 통분하여 분자를 계산합니다.",
+            "latex": "\\frac{2(4x+5y)-3(x+y)}6=\\frac{8x+10y-3x-3y}6=\\frac{5x+7y}6"
+          }
+        ],
+        "answer_text": "(5x+7y)/6"
+      }
+    ],
+    "m2.s1.u02.c010": [
+      {
+        "id": "hwp-m2-u02-다항식의 계산-9",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 9",
+        "question": "다음 식을 전개하세요.",
+        "latex": "2x(x-y)",
+        "solution": [
+          {
+            "text": "2x를 괄호 안의 각 항에 곱합니다.",
+            "latex": "2x\\times x+2x\\times(-y)=2x^2-2xy"
+          }
+        ],
+        "answer_text": "2x²−2xy"
+      },
+      {
+        "id": "hwp-m2-u02-다항식의 계산-11",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 11",
+        "question": "다음 식을 a에 대한 오름차순으로 정리하세요.",
+        "latex": "2(1+a^3+2a^2)+3a(a^2+1-a)",
+        "solution": [
+          {
+            "text": "분배법칙으로 괄호를 풉니다.",
+            "latex": "2+2a^3+4a^2+3a^3+3a-3a^2"
+          },
+          {
+            "text": "동류항끼리 계산하여 상수항부터 차수가 낮은 순서대로 적습니다.",
+            "latex": "2+3a+a^2+5a^3"
+          }
+        ],
+        "answer_text": "2+3a+a²+5a³"
+      }
+    ],
+    "m2.s1.u02.c011": [
+      {
+        "id": "hwp-m2-u02-다항식의 계산-12",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 12",
+        "question": "다음 식을 계산하세요. y는 0이 아닙니다.",
+        "latex": "(9xy+6y^2)\\div3y",
+        "solution": [
+          {
+            "text": "분자의 각 항을 3y로 나눕니다.",
+            "latex": "\\frac{9xy}{3y}+\\frac{6y^2}{3y}=3x+2y"
+          }
+        ],
+        "answer_text": "3x+2y"
+      },
+      {
+        "id": "hwp-m2-u02-다항식의 계산-13",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 13",
+        "question": "다음 식을 계산하세요. a와 b는 0이 아닙니다.",
+        "latex": "(3ab^2+4a^3b)\\div\\frac b{2a}",
+        "solution": [
+          {
+            "text": "역수 2a/b를 각 항에 곱합니다.",
+            "latex": "3ab^2\\times\\frac{2a}b+4a^3b\\times\\frac{2a}b=6a^2b+8a^4"
+          }
+        ],
+        "answer_text": "6a²b+8a⁴"
+      }
+    ],
+    "m2.s1.u02.c012": [
+      {
+        "id": "hwp-m2-u02-다항식의 계산-14",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 14",
+        "question": "다음 식을 계산하세요. x와 y는 0이 아닙니다.",
+        "latex": "\\frac12x\\left\\{(4x^3y^2+8x^2y^3)\\div(2xy)^2+(3x+2y)\\right\\}-3xy",
+        "solution": [
+          {
+            "text": "거듭제곱을 계산하고 각 항을 4x²y²으로 나눕니다.",
+            "latex": "(4x^3y^2+8x^2y^3)\\div4x^2y^2=x+2y"
+          },
+          {
+            "text": "괄호 안의 동류항을 모은 후 전개합니다.",
+            "latex": "\\frac12x(4x+4y)-3xy=2x^2+2xy-3xy=2x^2-xy"
+          }
+        ],
+        "answer_text": "2x²−xy"
+      },
+      {
+        "id": "hwp-m2-u02-다항식의 계산-15",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다항식의 계산 15",
+        "question": "다음 식을 간단히 하세요. x는 0이 아닙니다.",
+        "latex": "2x(5x-3)-\\left[\\{(4x^3)^2+(2x^2)^3\\}\\div6x^3\\right]\\div(-4x)",
+        "solution": [
+          {
+            "text": "거듭제곱을 계산하고 대괄호 안을 정리합니다.",
+            "latex": "\\frac{16x^6+8x^6}{6x^3}=4x^3"
+          },
+          {
+            "text": "대괄호 뒤의 나눗셈을 계산한 후 뺍니다.",
+            "latex": "2x(5x-3)-4x^3\\div(-4x)=10x^2-6x+x^2=11x^2-6x"
+          }
+        ],
+        "answer_text": "11x²−6x"
+      }
+    ]
+  }
+}

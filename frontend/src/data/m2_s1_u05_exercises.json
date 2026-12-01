@@ -1,0 +1,581 @@
+{
+  "scope": "중2-1 · 3. 일차함수",
+  "sources": [
+    {
+      "id": "3",
+      "filename": "[2-1개념서]3.일차함수.hwp",
+      "title": "일차함수"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s1.u05.c001": [
+      {
+        "id": "hwp-m2-u05-4-1-1",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 1",
+        "question": "y가 x의 함수가 아닌 것을 두 개 고르세요.",
+        "solution": [
+          {
+            "text": "②는 같은 x에 대해 y=x−3과 y=x+3이 모두 가능합니다. ⑤도 x>0일 때 y=x와 y=−x가 가능하므로 y가 하나로 정해지지 않습니다.",
+            "latex": ""
+          },
+          {
+            "text": "①, ③, ④는 허용되는 각 x에 대해 y가 하나로 정해집니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "②, ⑤",
+        "choices": [
+          {
+            "label": "①",
+            "text": "수직선에서 x보다 2만큼 큰 수 y"
+          },
+          {
+            "label": "②",
+            "text": "수직선에서 x로부터 3만큼 떨어진 수 y"
+          },
+          {
+            "label": "③",
+            "text": "1보다 큰 자연수 x를 2로 나눈 몫 y"
+          },
+          {
+            "label": "④",
+            "text": "x의 절댓값 y"
+          },
+          {
+            "label": "⑤",
+            "text": "절댓값이 x인 수 y"
+          }
+        ]
+      }
+    ],
+    "m2.s1.u05.c002": [
+      {
+        "id": "hwp-m2-u05-4-1-2",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 2",
+        "question": "다음 함숫값을 계산하세요.",
+        "latex": "f(x)=x^2+2,\\qquad f(-1)+2f(3)",
+        "solution": [
+          {
+            "text": "각 x값을 함수식에 대입합니다.",
+            "latex": "f(-1)=3,\\qquad f(3)=11"
+          },
+          {
+            "text": "구한 함숫값으로 계산합니다.",
+            "latex": "3+2\\times11=25"
+          }
+        ],
+        "answer_text": "25"
+      },
+      {
+        "id": "hwp-m2-u05-4-1-4",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 4",
+        "question": "x가 한 자리의 홀수인 자연수일 때, f(x)를 x 이하의 소수의 개수라고 합니다. y=f(x)의 그래프를 그려 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0012.png",
+            "alt": "x가 1부터 9까지, y가 0부터 4까지 표시된 빈 좌표평면"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0011.png",
+            "alt": "소수의 개수를 나타내는 다섯 점 (1,0), (3,2), (5,3), (7,4), (9,4)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "가능한 x는 1, 3, 5, 7, 9입니다. 각 값 이하의 소수 개수를 셉니다.",
+            "latex": "f(1)=0,\\quad f(3)=2,\\quad f(5)=3,\\quad f(7)=4,\\quad f(9)=4"
+          },
+          {
+            "text": "다섯 점만 표시하고 점 사이를 선으로 잇지 않습니다.",
+            "latex": "(1,0),(3,2),(5,3),(7,4),(9,4)"
+          }
+        ],
+        "answer_text": "다섯 점 (1,0), (3,2), (5,3), (7,4), (9,4)"
+      }
+    ],
+    "m2.s1.u05.c003": [
+      {
+        "id": "hwp-m2-u05-4-1-5",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 5",
+        "question": "y가 x에 대한 일차함수인 것을 고르세요.",
+        "solution": [
+          {
+            "text": "④를 y에 대해 정리하면 y=3x로, 기울기가 0이 아닌 일차함수입니다.",
+            "latex": "x=\\frac y3\\ \\Longleftrightarrow\\ y=3x"
+          },
+          {
+            "text": "①은 반비례, ②는 이차함수, ③은 등식이 아닌 식, ⑤는 부등식입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "xy=2"
+          },
+          {
+            "label": "②",
+            "latex": "y=x^2+2x+1"
+          },
+          {
+            "label": "③",
+            "latex": "y+x+1"
+          },
+          {
+            "label": "④",
+            "latex": "x=\\frac y3"
+          },
+          {
+            "label": "⑤",
+            "latex": "y\\ge x+4"
+          }
+        ]
+      }
+    ],
+    "m2.s1.u05.c004": [
+      {
+        "id": "hwp-m2-u05-4-1-7",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 7",
+        "question": "왼쪽의 y=x, y=−x, y=2x+1 그래프를 각각 평행이동하여 오른쪽에 y=x−2, y=−(x−3), y=2x−1의 그래프를 그려 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN000F.png",
+            "alt": "왼쪽에 y=x, y=−x, y=2x+1이 그려져 있고 오른쪽은 빈 좌표평면"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0010.png",
+            "alt": "평행이동한 세 직선 y=x−2, y=−x+3, y=2x−1의 완성 그래프"
+          }
+        ],
+        "solution": [
+          {
+            "text": "y=x−2는 y=x를 아래로 2만큼 옮긴 직선입니다.",
+            "latex": ""
+          },
+          {
+            "text": "y=−(x−3)=−x+3은 y=−x를 위로 3만큼 옮긴 직선입니다.",
+            "latex": ""
+          },
+          {
+            "text": "y=2x−1은 y=2x+1을 아래로 2만큼 옮긴 직선입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "풀이의 세 직선 참조"
+      }
+    ],
+    "m2.s1.u05.c005": [
+      {
+        "id": "hwp-m2-u05-4-1-10",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 10",
+        "question": "각 물음에 답하세요. (1) y=2x−4의 y절편 (2) y=x/3−1/4의 x절편 (3) 4x+5y=1의 x절편과 y절편을 구하세요.",
+        "solution": [
+          {
+            "text": "(1) x=0을 대입하면 y=−4입니다.",
+            "latex": ""
+          },
+          {
+            "text": "(2) y=0을 대입하여 x를 구합니다.",
+            "latex": "0=\\frac13x-\\frac14\\ \\Rightarrow\\ x=\\frac34"
+          },
+          {
+            "text": "(3) y=0일 때 x=1/4, x=0일 때 y=1/5입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) −4 (2) 3/4 (3) x절편 1/4, y절편 1/5"
+      },
+      {
+        "id": "hwp-m2-u05-4-1-11",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-1 11",
+        "question": "x절편과 y절편을 이용하여 그래프를 그리세요.",
+        "latex": "y=-\\frac12x+2",
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN000C.png",
+            "alt": "(4,0)과 (0,2)를 지나는 y=−x/2+2의 그래프"
+          }
+        ],
+        "solution": [
+          {
+            "text": "y=0이면 x=4이고 x=0이면 y=2입니다.",
+            "latex": ""
+          },
+          {
+            "text": "두 점 (4,0), (0,2)를 지나는 직선을 그립니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "x절편 4, y절편 2인 직선"
+      }
+    ],
+    "m2.s1.u05.c006": [
+      {
+        "id": "hwp-m2-u05-4-2-1",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-2 1",
+        "question": "그래프의 기울기와 y절편을 구하세요.",
+        "latex": "y=\\frac45x-\\frac32",
+        "solution": [
+          {
+            "text": "y=ax+b에서 x의 계수 a가 기울기이고 상수항 b가 y절편입니다.",
+            "latex": "a=\\frac45,\\qquad b=-\\frac32"
+          }
+        ],
+        "answer_text": "기울기 4/5, y절편 −3/2"
+      },
+      {
+        "id": "hwp-m2-u05-4-2-2",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-2 2",
+        "question": "일차함수 f(x)=ax+b의 그래프가 (−1,2), (−4,3)을 지날 때 기울기 a를 구하세요.",
+        "solution": [
+          {
+            "text": "두 점의 순서를 분자와 분모에서 같게 잡아 변화량의 비를 구합니다.",
+            "latex": "a=\\frac{3-2}{-4-(-1)}=-\\frac13"
+          }
+        ],
+        "answer_text": "a=−1/3"
+      }
+    ],
+    "m2.s1.u05.c007": [
+      {
+        "id": "hwp-m2-u05-4-2-3",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-2 3",
+        "question": "기울기와 y절편을 이용해 그래프를 그리세요.",
+        "latex": "y=-\\frac12x+\\frac13",
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0004.png",
+            "alt": "y절편 1/3과 기울기 −1/2를 이용해 그린 직선"
+          }
+        ],
+        "solution": [
+          {
+            "text": "y절편이 1/3이므로 (0,1/3)을 찍습니다.",
+            "latex": ""
+          },
+          {
+            "text": "기울기 −1/2에 따라 오른쪽으로 2, 아래로 1만큼 이동한 점 (2,−2/3)을 찍고 두 점을 직선으로 잇습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "두 점 (0,1/3), (2,−2/3)을 지나는 직선"
+      }
+    ],
+    "m2.s1.u05.c008": [
+      {
+        "id": "hwp-m2-u05-4-2-5",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-2 5",
+        "question": "y=ax+b의 그래프가 지나지 않는 사분면을 각각 구하세요. (1) a>0, b>0 (2) a>0, b<0 (3) a<0, b>0 (4) a<0, b<0",
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0006.png",
+            "alt": "a>0, b>0인 직선은 제4사분면을 지나지 않음"
+          },
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0007.png",
+            "alt": "a>0, b<0인 직선은 제2사분면을 지나지 않음"
+          },
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0008.png",
+            "alt": "a<0, b>0인 직선은 제3사분면을 지나지 않음"
+          },
+          {
+            "src": "/concepts/m2-s1-u05/1_BIN0009.png",
+            "alt": "a<0, b<0인 직선은 제1사분면을 지나지 않음"
+          }
+        ],
+        "solution": [
+          {
+            "text": "기울기와 y절편의 부호를 이용해 직선의 방향과 y축과 만나는 위치를 정합니다.",
+            "latex": ""
+          },
+          {
+            "text": "(1)은 제4사분면, (2)는 제2사분면, (3)은 제3사분면, (4)는 제1사분면을 지나지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) 제4사분면 (2) 제2사분면 (3) 제3사분면 (4) 제1사분면"
+      },
+      {
+        "id": "hwp-m2-u05-4-2-7",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-2 7",
+        "question": "두 그래프가 (1) 평행할 조건, (2) 일치할 조건, (3) 한 점에서 만날 조건을 구하세요. 두 식은 일차함수입니다.",
+        "latex": "y=ax+3,\\qquad y=-2x+b",
+        "solution": [
+          {
+            "text": "평행하려면 기울기는 같고 y절편은 달라야 합니다.",
+            "latex": "a=-2,\\quad b\\ne3"
+          },
+          {
+            "text": "일치하려면 기울기와 y절편이 모두 같아야 합니다.",
+            "latex": "a=-2,\\quad b=3"
+          },
+          {
+            "text": "한 점에서 만나려면 기울기가 달라야 합니다.",
+            "latex": "a\\ne-2"
+          }
+        ],
+        "answer_text": "(1) a=−2, b≠3 (2) a=−2, b=3 (3) a≠−2"
+      }
+    ],
+    "m2.s1.u05.c009": [
+      {
+        "id": "hwp-m2-u05-4-3-2",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-3 2",
+        "question": "기울기가 2이고 점 (−1,1)을 지나는 직선을 그래프로 하는 일차함수의 식을 구하세요.",
+        "solution": [
+          {
+            "text": "y=2x+b에 주어진 점을 대입합니다.",
+            "latex": "1=2(-1)+b\\ \\Rightarrow\\ b=3"
+          }
+        ],
+        "answer_text": "y=2x+3"
+      },
+      {
+        "id": "hwp-m2-u05-4-3-4",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-3 4",
+        "question": "두 점 (4,5), (2,−1)을 지나는 직선을 그래프로 하는 일차함수의 식을 구하세요.",
+        "solution": [
+          {
+            "text": "두 점으로 기울기를 구합니다.",
+            "latex": "a=\\frac{5-(-1)}{4-2}=3"
+          },
+          {
+            "text": "y=3x+b에 (2,−1)을 대입하면 b=−7입니다.",
+            "latex": "-1=6+b\\ \\Rightarrow\\ y=3x-7"
+          }
+        ],
+        "answer_text": "y=3x−7"
+      }
+    ],
+    "m2.s1.u05.c010": [
+      {
+        "id": "hwp-m2-u05-4-3-8",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-3 8",
+        "question": "연료 4L로 48km를 달리는 자동차에 연료 50L가 있습니다. x km 달린 후 남은 연료를 y L라 할 때 관계식과 x의 범위를 정하고, 120km 주행 후 남은 연료를 구하세요.",
+        "solution": [
+          {
+            "text": "1km에 1/12L를 쓰므로 남은 연료는 처음 양에서 사용량을 뺀 값입니다.",
+            "latex": "y=50-\\frac{x}{12}"
+          },
+          {
+            "text": "주행 거리와 남은 연료가 음수가 되지 않아야 합니다.",
+            "latex": "0\\le x\\le600"
+          },
+          {
+            "text": "x=120을 대입합니다.",
+            "latex": "y=50-\\frac{120}{12}=40"
+          }
+        ],
+        "answer_text": "y=50−x/12 (0≤x≤600), 남은 연료 40L"
+      }
+    ],
+    "m2.s1.u05.c011": [
+      {
+        "id": "hwp-m2-u05-4-4-1",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 1",
+        "question": "두 점 (1,0), (2,3)을 지나는 직선의 방정식을 구하세요.",
+        "solution": [
+          {
+            "text": "두 점으로 기울기를 구하고 한 점을 대입합니다.",
+            "latex": "a=\\frac{3-0}{2-1}=3,\\quad0=3+b\\ \\Rightarrow\\ b=-3"
+          },
+          {
+            "text": "y에 대해 정리하거나 모든 항을 한쪽으로 옮겨 나타낼 수 있습니다.",
+            "latex": "y=3x-3\\ \\Longleftrightarrow\\ 3x-y-3=0"
+          }
+        ],
+        "answer_text": "y=3x−3 또는 3x−y−3=0"
+      },
+      {
+        "id": "hwp-m2-u05-4-4-2",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 2",
+        "question": "직선의 (1) 기울기 (2) y절편 (3) x절편을 구하세요.",
+        "latex": "3x+4y-12=0",
+        "solution": [
+          {
+            "text": "y에 대해 정리하면 기울기와 y절편을 읽을 수 있습니다.",
+            "latex": "y=-\\frac34x+3"
+          },
+          {
+            "text": "x절편은 y=0을 대입하여 구합니다.",
+            "latex": "3x-12=0\\ \\Rightarrow\\ x=4"
+          }
+        ],
+        "answer_text": "(1) −3/4 (2) 3 (3) 4"
+      }
+    ],
+    "m2.s1.u05.c012": [
+      {
+        "id": "hwp-m2-u05-4-4-4",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 4",
+        "question": "직선 y=−5에 대한 설명 중 옳은 것을 고르세요.",
+        "solution": [
+          {
+            "text": "y=−5는 (0,−5)를 지나고 x축에 평행한 가로 직선입니다. 상수함수이며 x축과 만나지 않아 x절편이 없습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤",
+        "choices": [
+          {
+            "label": "①",
+            "text": "함수가 아니다."
+          },
+          {
+            "label": "②",
+            "text": "x축에 수직이다."
+          },
+          {
+            "label": "③",
+            "text": "y축에 평행하다."
+          },
+          {
+            "label": "④",
+            "text": "x절편이 5이다."
+          },
+          {
+            "label": "⑤",
+            "text": "y절편이 −5이다."
+          }
+        ]
+      },
+      {
+        "id": "hwp-m2-u05-4-4-5",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 5",
+        "question": "두 점 (3,4), (3,−2)를 지나는 직선의 방정식을 구하세요.",
+        "solution": [
+          {
+            "text": "서로 다른 두 점의 x좌표가 모두 3이므로 이 직선 위의 모든 점은 x=3입니다. y축에 평행한 세로 직선입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "x=3"
+      }
+    ],
+    "m2.s1.u05.c013": [
+      {
+        "id": "hwp-m2-u05-4-4-6",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 6",
+        "question": "두 그래프의 교점 좌표를 각각 구하세요. (1) y=2x+3과 y=3x−2 (2) x+2y=3과 2x−3y=−1",
+        "solution": [
+          {
+            "text": "(1) 두 식의 y값이 같으므로 연립하여 풉니다.",
+            "latex": "2x+3=3x-2\\ \\Rightarrow\\ x=5,\\ y=13"
+          },
+          {
+            "text": "(2) 첫째 식의 3배와 둘째 식의 2배를 더해 y를 소거합니다.",
+            "latex": "(3x+6y)+(4x-6y)=9-2\\ \\Rightarrow\\ x=1,\\ y=1"
+          },
+          {
+            "text": "각 교점은 원래 두 식을 모두 만족합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) (5,13) (2) (1,1)"
+      }
+    ],
+    "m2.s1.u05.c014": [
+      {
+        "id": "hwp-m2-u05-4-4-7",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 7",
+        "question": "보기에서 (1) 해가 한 쌍인 것 (2) 해가 없는 것 (3) 해가 무수히 많은 것을 각각 고르세요.",
+        "solution": [
+          {
+            "text": "ㄱ은 첫째 식의 1.5배가 둘째 식이므로 두 그래프가 일치합니다.",
+            "latex": ""
+          },
+          {
+            "text": "ㄴ은 기울기가 서로 달라 한 점에서 만납니다.",
+            "latex": ""
+          },
+          {
+            "text": "ㄷ은 첫째 식에 −4를 곱하면 좌변은 둘째 식과 같지만 우변은 −12로 다릅니다. 따라서 평행하며 만나지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) ㄴ (2) ㄷ (3) ㄱ",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "\\begin{cases}2x+4y=6\\\\3x+6y=9\\end{cases}"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "\\begin{cases}2x-3y=6\\\\3x-2y=6\\end{cases}"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "\\begin{cases}-x+2y=3\\\\4x-8y=12\\end{cases}"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m2-u05-4-4-8",
+        "source_id": "3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4-4 8",
+        "question": "연립방정식에 해가 없을 때 (1) ab의 값 (2) a와 b가 각각 가질 수 없는 값을 구하세요.",
+        "latex": "\\begin{cases}ax+4y=12\\\\3x+by=24\\end{cases}",
+        "solution": [
+          {
+            "text": "두 직선이 평행하면서 일치하지 않아야 합니다. a=0 또는 b=0이면 해가 생기므로 두 값은 0이 아닙니다.",
+            "latex": "\\frac a3=\\frac4b\\ne\\frac{12}{24}=\\frac12"
+          },
+          {
+            "text": "계수 비가 같으므로 ab=12이고, 상수항의 비와는 달라야 합니다.",
+            "latex": "ab=12,\\qquad a\\ne\\frac32,\\qquad b\\ne8"
+          }
+        ],
+        "answer_text": "(1) ab=12 (2) a는 3/2, b는 8이 될 수 없음"
+      }
+    ]
+  }
+}

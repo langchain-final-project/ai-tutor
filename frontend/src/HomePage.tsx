@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ApiError, auth } from "./auth";
 import type { Profile } from "./auth";
 import { AccountSettings } from "./AccountSettings";
 import logo from "./assets/didgo.svg";
 import "./home.css";
+
+const ExamPractice = lazy(() => import("./ExamPractice").then(module => ({ default: module.ExamPractice })));
+
+const ConceptBrowser = lazy(() => import("./ConceptBrowser").then((module) => ({ default: module.ConceptBrowser })));
 
 const icons = {
   home: <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 21v-8h6v8" /></>,
@@ -117,7 +121,10 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
                     <>
                       <button className="student-menu-entry" type="button" aria-expanded={expanded === entry.id}
                         aria-controls={`student-menu-${entry.id}`}
-                        onClick={() => setExpanded((open) => open === entry.id ? null : entry.id)}>
+                        onClick={() => {
+                          setExpanded((open) => open === entry.id ? null : entry.id);
+                          if (entry.id === "practice") location.hash = "practice";
+                        }}>
                         <Icon name={entry.id} />{entry.label}<span className="student-disclosure"><Icon name="chevron" /></span>
                       </button>
                       <ul className="student-submenu" id={`student-menu-${entry.id}`} hidden={expanded !== entry.id}>
@@ -161,13 +168,23 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         {profile && (
           <>
             {!item && category.children && (
-              <nav className="student-category-links" aria-label={`${category.label} 하위 메뉴`}>
+              <nav className={`student-category-links${category.id === "practice" ? " practice-choices" : ""}`} aria-label={`${category.label} 하위 메뉴`}>
                 {category.children.map((child) => (
-                  <a key={child.id} href={`#${category.id}/${child.id}`}>{child.label}<Icon name="chevron" /></a>
+                  <a key={child.id} href={`#${category.id}/${child.id}`}>
+                    <span>{child.label}{category.id === "practice" && <small>
+                      {child.id === "concepts" ? "개념과 예제를 하나씩 익혀봅시다" : "중간·기말고사를 대비해 봅시다"}
+                    </small>}</span><Icon name="chevron" />
+                  </a>
                 ))}
               </nav>
             )}
             {inSettings && <AccountSettings loginUrl={loginUrl} email={profile.email} />}
+            {category.id === "practice" && item?.id === "concepts" && <Suspense fallback={<p role="status">개념을 불러오고 있어요.</p>}>
+              <ConceptBrowser />
+            </Suspense>}
+            {category.id === "practice" && item?.id === "grades" && <Suspense fallback={<p role="status">시험을 불러오고 있어요.</p>}>
+              <ExamPractice />
+            </Suspense>}
           </>
         )}
       </main>

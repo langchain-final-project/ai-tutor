@@ -1,0 +1,704 @@
+{
+  "unit": "m3.s1.u02",
+  "sources": [
+    {
+      "id": "2-1",
+      "filename": "[3-1개념서]2-1.다항식의 곱셈.hwp",
+      "title": "다항식의 곱셈"
+    },
+    {
+      "id": "2-2",
+      "filename": "[3-1개념서]2-2.인수분해.hwp",
+      "title": "인수분해"
+    }
+  ],
+  "by_concept_id": {
+    "m3.s1.u02.c001": [
+      {
+        "id": "hwp-m3-s1-u02-2-1-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (2-1)",
+        "question": "다음 식을 전개하여 간단히 정리하여라.",
+        "latex": "\\begin{aligned}(1)\\;&4(2x+3)\\\\(2)\\;&(x+3)(y+4)\\\\(3)\\;&(2x+1)(3y-1)\\\\(4)\\;&(x+2)(y+z+3)\\end{aligned}",
+        "solution": [
+          {
+            "text": "분배법칙으로 괄호의 각 항에 곱한다.",
+            "latex": "4(2x+3)=8x+12"
+          },
+          {
+            "text": "두 괄호의 항을 빠짐없이 짝지어 곱한다.",
+            "latex": "(x+3)(y+4)=xy+4x+3y+12"
+          },
+          {
+            "text": "음의 부호를 포함하여 각 항을 곱한다.",
+            "latex": "(2x+1)(3y-1)=6xy-2x+3y-1"
+          },
+          {
+            "text": "뒤의 괄호가 세 항이어도 같은 방법을 적용한다.",
+            "latex": "(x+2)(y+z+3)=xy+xz+3x+2y+2z+6"
+          }
+        ],
+        "answer_text": "(1) 8x+12 (2) xy+4x+3y+12 (3) 6xy−2x+3y−1 (4) xy+xz+3x+2y+2z+6"
+      }
+    ],
+    "m3.s1.u02.c004": [
+      {
+        "id": "hwp-m3-s1-u02-2-1-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (2-1)",
+        "question": "다음 식을 전개하여라.",
+        "latex": "(2x-1)(3x+4)",
+        "solution": [
+          {
+            "text": "이차항은 2x와 3x의 곱, 일차항은 두 교차곱의 합, 상수항은 −1과 4의 곱이다.",
+            "latex": "6x^2+(8-3)x-4=6x^2+5x-4"
+          }
+        ],
+        "answer_text": "6x²+5x−4"
+      }
+    ],
+    "m3.s1.u02.c005": [
+      {
+        "id": "hwp-m3-s1-u02-2-1-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (2-1)",
+        "question": "마이너스 부호를 정리한 뒤 다음 식을 전개하여라.",
+        "latex": "\\begin{aligned}(1)\\;&(-x-3)^2\\\\(2)\\;&(-x+3)^2\\\\(3)\\;&(-x-3)(x-3)\\end{aligned}",
+        "solution": [
+          {
+            "text": "괄호 전체의 음의 부호는 제곱하면 사라진다.",
+            "latex": "(-x-3)^2=(x+3)^2=x^2+6x+9"
+          },
+          {
+            "text": "두 번째도 같은 방식으로 바꾼다.",
+            "latex": "(-x+3)^2=(x-3)^2=x^2-6x+9"
+          },
+          {
+            "text": "한 괄호에서만 −1을 묶었으므로 전개 결과 전체에 음의 부호를 붙인다.",
+            "latex": "(-x-3)(x-3)=-(x+3)(x-3)=-x^2+9"
+          }
+        ],
+        "answer_text": "(1) x²+6x+9 (2) x²−6x+9 (3) −x²+9"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-1-7",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (2-1)",
+        "question": "다음 식을 전개하여라.",
+        "latex": "(-x+2)(3x+4)",
+        "solution": [
+          {
+            "text": "앞의 괄호에서 −1을 묶고 전개한다.",
+            "latex": "-(x-2)(3x+4)=-(3x^2-2x-8)=-3x^2+2x+8"
+          }
+        ],
+        "answer_text": "−3x²+2x+8"
+      }
+    ],
+    "m3.s1.u02.c006": [
+      {
+        "id": "hwp-m3-s1-u02-2-1-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8 (2-1)",
+        "question": "공통 부분을 치환하여 다음 식을 전개하여라.",
+        "latex": "(x+y+1)(x-y+1)",
+        "solution": [
+          {
+            "text": "x+1=A로 놓으면 합차 공식의 형태이다.",
+            "latex": "(A+y)(A-y)=A^2-y^2"
+          },
+          {
+            "text": "A를 되돌리고 제곱을 전개한다.",
+            "latex": "(x+1)^2-y^2=x^2-y^2+2x+1"
+          }
+        ],
+        "answer_text": "x²−y²+2x+1"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-1-9",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (2-1)",
+        "question": "다음 식을 x에 대한 내림차순으로 전개하여라.",
+        "latex": "(x-1)(x+2)(x+4)(x+7)",
+        "solution": [
+          {
+            "text": "곱했을 때 공통 부분이 생기도록 괄호를 짝짓는다.",
+            "latex": "(x-1)(x+7)(x+2)(x+4)=(x^2+6x-7)(x^2+6x+8)"
+          },
+          {
+            "text": "A=x²+6x로 놓아 전개한다.",
+            "latex": "(A-7)(A+8)=A^2+A-56"
+          },
+          {
+            "text": "A를 원래 식으로 되돌려 정리한다.",
+            "latex": "(x^2+6x)^2+(x^2+6x)-56=x^4+12x^3+37x^2+6x-56"
+          }
+        ],
+        "answer_text": "x⁴+12x³+37x²+6x−56"
+      }
+    ],
+    "m3.s1.u02.c007": [
+      {
+        "id": "hwp-m3-s1-u02-2-2-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (2-2)",
+        "question": "곱셈 공식을 이용하여 계산하여라.",
+        "latex": "(1)\\ 102^2\\qquad(2)\\ 98^2",
+        "solution": [
+          {
+            "text": "100을 기준으로 합과 차의 제곱 공식을 적용한다.",
+            "latex": "102^2=(100+2)^2=10000+400+4=10404"
+          },
+          {
+            "text": "차의 제곱에서는 가운데 항을 뺀다.",
+            "latex": "98^2=(100-2)^2=10000-400+4=9604"
+          }
+        ],
+        "answer_text": "(1) 10404 (2) 9604"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-2-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (2-2)",
+        "question": "곱셈 공식을 이용하여 계산하여라.",
+        "latex": "(1)\\ 103\\times97\\qquad(2)\\ 104\\times105",
+        "solution": [
+          {
+            "text": "100에서 같은 만큼 떨어진 두 수에는 합차 공식을 이용한다.",
+            "latex": "103\\times97=(100+3)(100-3)=10000-9=9991"
+          },
+          {
+            "text": "두 일차식의 곱셈 형태로 생각한다.",
+            "latex": "104\\times105=(100+4)(100+5)=10000+900+20=10920"
+          }
+        ],
+        "answer_text": "(1) 9991 (2) 10920"
+      }
+    ],
+    "m3.s1.u02.c008": [
+      {
+        "id": "hwp-m3-s1-u02-2-2-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (2-2)",
+        "question": "다음 식을 전개하여 간단히 하여라.",
+        "latex": "\\begin{aligned}(1)\\;&(\\sqrt5+\\sqrt3)^2\\\\(2)\\;&(\\sqrt5-\\sqrt3)^2\\\\(3)\\;&(\\sqrt5+\\sqrt3)(\\sqrt5-\\sqrt3)\\end{aligned}",
+        "solution": [
+          {
+            "text": "합의 제곱에서 제곱근을 각각 한 항으로 본다.",
+            "latex": "(\\sqrt5+\\sqrt3)^2=5+2\\sqrt{15}+3=8+2\\sqrt{15}"
+          },
+          {
+            "text": "차의 제곱은 가운데 항의 부호만 다르다.",
+            "latex": "(\\sqrt5-\\sqrt3)^2=8-2\\sqrt{15}"
+          },
+          {
+            "text": "합차 공식으로 근호가 없어진다.",
+            "latex": "(\\sqrt5+\\sqrt3)(\\sqrt5-\\sqrt3)=5-3=2"
+          }
+        ],
+        "answer_text": "(1) 8+2√15 (2) 8−2√15 (3) 2"
+      }
+    ],
+    "m3.s1.u02.c009": [
+      {
+        "id": "hwp-m3-s1-u02-2-2-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (2-2)",
+        "question": "다음 식의 분모를 유리화하여라.",
+        "latex": "\\begin{aligned}(1)\\;&\\frac1{2-\\sqrt3}\\\\(2)\\;&\\frac1{1+2\\sqrt2}\\\\(3)\\;&\\frac4{\\sqrt3+\\sqrt5}\\end{aligned}",
+        "solution": [
+          {
+            "text": "분모의 두 항 사이 부호를 바꾼 식을 분자와 분모에 곱한다.",
+            "latex": "\\frac1{2-\\sqrt3}=\\frac{2+\\sqrt3}{4-3}=2+\\sqrt3"
+          },
+          {
+            "text": "두 번째 식의 분모는 1−8=−7이다.",
+            "latex": "\\frac1{1+2\\sqrt2}=\\frac{1-2\\sqrt2}{1-8}=\\frac{2\\sqrt2-1}7"
+          },
+          {
+            "text": "마지막 식에는 √5−√3을 곱한다.",
+            "latex": "\\frac4{\\sqrt3+\\sqrt5}=\\frac{4(\\sqrt5-\\sqrt3)}{5-3}=2(\\sqrt5-\\sqrt3)"
+          }
+        ],
+        "answer_text": "(1) 2+√3 (2) (2√2−1)/7 (3) 2(√5−√3)"
+      }
+    ],
+    "m3.s1.u02.c010": [
+      {
+        "id": "hwp-m3-s1-u02-2-2-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (2-2)",
+        "question": "a+b=√5, ab=−3일 때 a²+b²의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "합의 제곱 공식을 변형하여 대입한다.",
+            "latex": "a^2+b^2=(a+b)^2-2ab=5-2(-3)=11"
+          }
+        ],
+        "answer_text": "11"
+      }
+    ],
+    "m3.s1.u02.c011": [
+      {
+        "id": "hwp-m3-s1-u02-2-2-6",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (2-2)",
+        "question": "x²−5x+1=0일 때 다음 식의 값을 구하여라.",
+        "latex": "x^2+\\frac1{x^2}",
+        "solution": [
+          {
+            "text": "x=0은 주어진 방정식의 해가 아니므로 양변을 x로 나눌 수 있다.",
+            "latex": "x+\\frac1x=5"
+          },
+          {
+            "text": "두 수 x와 1/x의 곱이 1임을 이용한다.",
+            "latex": "x^2+\\frac1{x^2}=\\left(x+\\frac1x\\right)^2-2=25-2=23"
+          }
+        ],
+        "answer_text": "23"
+      }
+    ],
+    "m3.s1.u02.c012": [
+      {
+        "id": "hwp-m3-s1-u02-2-2-7",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (2-2)",
+        "question": "a=3+√6, b=3−√6일 때 a²+b²의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "합과 곱을 먼저 구하면 근호가 없어진다.",
+            "latex": "a+b=6,\\quad ab=9-6=3"
+          },
+          {
+            "text": "곱셈 공식을 변형해 대입한다.",
+            "latex": "a^2+b^2=(a+b)^2-2ab=36-6=30"
+          }
+        ],
+        "answer_text": "30"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-2-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8 (2-2)",
+        "question": "x=2+√3일 때 x²−4x+2의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "근호만 한쪽에 남기고 제곱한다.",
+            "latex": "x-2=\\sqrt3\\quad\\Rightarrow\\quad(x-2)^2=3"
+          },
+          {
+            "text": "전개한 등식의 양변에서 2를 뺀다.",
+            "latex": "x^2-4x+4=3\\quad\\Rightarrow\\quad x^2-4x+2=1"
+          }
+        ],
+        "answer_text": "1"
+      }
+    ],
+    "m3.s1.u02.c013": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (2-3)",
+        "question": "다음 등식에서 알 수 있는 두 일차식 인수와, 항상 인수가 되는 1과 자기 자신을 적어라.",
+        "latex": "x^2+7x+10=(x+2)(x+5)",
+        "solution": [
+          {
+            "text": "곱을 이루는 두 일차식은 x+2, x+5이다. 1과 주어진 다항식 자체도 인수이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "1, x+2, x+5, x²+7x+10"
+      }
+    ],
+    "m3.s1.u02.c014": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (2-3)",
+        "question": "x²+3x+2와 x²+4x+3의 공통인수가 x+1일 때, 각각의 나머지 일차식 인수의 합을 구하여라.",
+        "solution": [
+          {
+            "text": "공통인수 x+1을 포함하는 곱으로 나타낸다.",
+            "latex": "x^2+3x+2=(x+1)(x+2),\\quad x^2+4x+3=(x+1)(x+3)"
+          },
+          {
+            "text": "공통인수를 제외한 두 인수를 더한다.",
+            "latex": "(x+2)+(x+3)=2x+5"
+          }
+        ],
+        "answer_text": "2x+5"
+      }
+    ],
+    "m3.s1.u02.c015": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (2-3)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "\\begin{aligned}(1)\\;&x^2+2x+1\\\\(2)\\;&x^2+4x+4\\\\(3)\\;&x^2+6x+9\\end{aligned}",
+        "solution": [
+          {
+            "text": "각 식의 가운데 항이 x와 상수의 곱의 두 배인지 확인한다.",
+            "latex": "x^2+2x+1=(x+1)^2"
+          },
+          {
+            "text": "상수 2와 3에도 같은 공식을 적용한다.",
+            "latex": "x^2+4x+4=(x+2)^2,\\quad x^2+6x+9=(x+3)^2"
+          }
+        ],
+        "answer_text": "(1) (x+1)² (2) (x+2)² (3) (x+3)²"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-3-6",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (2-3)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "\\begin{aligned}(1)\\;&x^2-2x+1\\\\(2)\\;&x^2-x+\\frac14\\\\(3)\\;&x^2-\\frac23x+\\frac19\\end{aligned}",
+        "solution": [
+          {
+            "text": "가운데 항이 음수인 완전제곱식이므로 차의 제곱으로 나타낸다.",
+            "latex": "x^2-2x+1=(x-1)^2"
+          },
+          {
+            "text": "분수인 상수의 제곱과 교차항을 확인한다.",
+            "latex": "x^2-x+\\frac14=\\left(x-\\frac12\\right)^2,\\quad x^2-\\frac23x+\\frac19=\\left(x-\\frac13\\right)^2"
+          }
+        ],
+        "answer_text": "(1) (x−1)² (2) (x−1/2)² (3) (x−1/3)²"
+      }
+    ],
+    "m3.s1.u02.c016": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-9",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (2-3)",
+        "question": "각 식이 완전제곱식이 되도록 하는 상수의 값을 구하여라.",
+        "latex": "\\begin{aligned}(1)\\;&x^2+8x+a\\\\(2)\\;&x^2+bx+25\\\\(3)\\;&2x^2+4x+c\\end{aligned}",
+        "solution": [
+          {
+            "text": "이차항의 계수가 1일 때 상수항은 일차항 계수의 절반의 제곱이다.",
+            "latex": "a=(8/2)^2=16"
+          },
+          {
+            "text": "b의 양의 값과 음의 값을 모두 구한다.",
+            "latex": "25=(b/2)^2\\quad\\Rightarrow\\quad b=\\pm10"
+          },
+          {
+            "text": "먼저 이차항 계수 2를 묶는다.",
+            "latex": "2\\left(x^2+2x+\\frac c2\\right),\\quad\\frac c2=1\\quad\\Rightarrow\\quad c=2"
+          }
+        ],
+        "answer_text": "(1) a=16 (2) b=±10 (3) c=2"
+      }
+    ],
+    "m3.s1.u02.c017": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-11",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11 (2-3)",
+        "question": "다음 식을 유리수 계수의 인수로 인수분해하여라.",
+        "latex": "\\begin{aligned}(1)\\;&1-4x^2\\\\(2)\\;&x^4-\\frac1{16}\\\\(3)\\;&(x+1)^2-1\\end{aligned}",
+        "solution": [
+          {
+            "text": "각 항을 제곱으로 보고 합과 차의 곱으로 바꾼다.",
+            "latex": "1-(2x)^2=(1+2x)(1-2x)"
+          },
+          {
+            "text": "제곱의 차를 두 번 적용한다.",
+            "latex": "x^4-\\frac1{16}=\\left(x^2+\\frac14\\right)\\left(x^2-\\frac14\\right)=\\left(x^2+\\frac14\\right)\\left(x+\\frac12\\right)\\left(x-\\frac12\\right)"
+          },
+          {
+            "text": "x+1 전체를 한 항으로 본다.",
+            "latex": "(x+1)^2-1=(x+2)x=x(x+2)"
+          }
+        ],
+        "answer_text": "(1) (1+2x)(1−2x) (2) (x²+1/4)(x+1/2)(x−1/2) (3) x(x+2)"
+      }
+    ],
+    "m3.s1.u02.c018": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-12",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12 (2-3)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "\\begin{aligned}(1)\\;&x^2+13x+36\\\\(2)\\;&x^2+9x-36\\\\(3)\\;&x^2-16x-36\\\\(4)\\;&x^2-37x+36\\end{aligned}",
+        "solution": [
+          {
+            "text": "합이 일차항 계수, 곱이 상수항이 되는 두 정수를 찾는다.",
+            "latex": "4+9=13,\\quad4\\times9=36\\quad\\Rightarrow\\quad(x+4)(x+9)"
+          },
+          {
+            "text": "나머지 식도 두 정수의 합과 곱을 확인한다.",
+            "latex": "\\begin{aligned}(-3)+12&=9,&(-3)\\times12&=-36\\\\2+(-18)&=-16,&2\\times(-18)&=-36\\\\(-1)+(-36)&=-37,&(-1)\\times(-36)&=36\\end{aligned}"
+          }
+        ],
+        "answer_text": "(1) (x+4)(x+9) (2) (x−3)(x+12) (3) (x+2)(x−18) (4) (x−1)(x−36)"
+      }
+    ],
+    "m3.s1.u02.c019": [
+      {
+        "id": "hwp-m3-s1-u02-2-3-13",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13 (2-3)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "\\begin{aligned}(1)\\;&6x^2+73x+12\\\\(2)\\;&6x^2-73x+12\\\\(3)\\;&6x^2+x-12\\\\(4)\\;&6x^2-x-12\\end{aligned}",
+        "solution": [
+          {
+            "text": "이차항 계수와 상수항을 두 수의 곱으로 나누고, 교차곱의 합을 확인한다.",
+            "latex": "(x+12)(6x+1):\\quad1+72=73"
+          },
+          {
+            "text": "일차항 계수의 부호가 반대이면 두 상수의 부호를 바꾼다.",
+            "latex": "(x-12)(6x-1):\\quad-1-72=-73"
+          },
+          {
+            "text": "이차항 계수를 2와 3으로 나누는 경우도 살핀다.",
+            "latex": "(2x+3)(3x-4):\\quad-8+9=1,\\qquad(2x-3)(3x+4):\\quad8-9=-1"
+          }
+        ],
+        "answer_text": "(1) (x+12)(6x+1) (2) (x−12)(6x−1) (3) (2x+3)(3x−4) (4) (2x−3)(3x+4)"
+      }
+    ],
+    "m3.s1.u02.c020": [
+      {
+        "id": "hwp-m3-s1-u02-2-4-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (2-4)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "x^3y-x^2y^2-2xy^3",
+        "solution": [
+          {
+            "text": "각 항에 공통인 xy를 먼저 묶는다.",
+            "latex": "xy(x^2-xy-2y^2)"
+          },
+          {
+            "text": "괄호 안은 합이 −y이고 곱이 −2y²인 두 항을 이용한다.",
+            "latex": "xy(x+y)(x-2y)"
+          }
+        ],
+        "answer_text": "xy(x+y)(x−2y)"
+      }
+    ],
+    "m3.s1.u02.c021": [
+      {
+        "id": "hwp-m3-s1-u02-2-4-2",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (2-4)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "(x-y)(x-y+2)-15",
+        "solution": [
+          {
+            "text": "공통 부분 x−y=A로 치환한다.",
+            "latex": "A(A+2)-15=A^2+2A-15=(A+5)(A-3)"
+          },
+          {
+            "text": "A를 원래 식으로 되돌린다.",
+            "latex": "(x-y+5)(x-y-3)"
+          }
+        ],
+        "answer_text": "(x−y+5)(x−y−3)"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-4-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (2-4)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "2(x+y)^2-5x-5y+3",
+        "solution": [
+          {
+            "text": "x+y=A로 놓는다.",
+            "latex": "2A^2-5A+3=(A-1)(2A-3)"
+          },
+          {
+            "text": "원래 식을 되돌린다.",
+            "latex": "(x+y-1)(2x+2y-3)"
+          }
+        ],
+        "answer_text": "(x+y−1)(2x+2y−3)"
+      }
+    ],
+    "m3.s1.u02.c022": [
+      {
+        "id": "hwp-m3-s1-u02-2-4-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (2-4)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "x^2-y^2+2x+2y",
+        "solution": [
+          {
+            "text": "앞의 두 항과 뒤의 두 항을 묶는다.",
+            "latex": "(x^2-y^2)+(2x+2y)=(x+y)(x-y)+2(x+y)"
+          },
+          {
+            "text": "공통인수 x+y를 묶는다.",
+            "latex": "(x+y)(x-y+2)"
+          }
+        ],
+        "answer_text": "(x+y)(x−y+2)"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-4-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (2-4)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "x^2+y^2-2xy-1",
+        "solution": [
+          {
+            "text": "세 항을 완전제곱식으로 묶고 남은 항과 제곱의 차를 만든다.",
+            "latex": "(x-y)^2-1^2=(x-y+1)(x-y-1)"
+          }
+        ],
+        "answer_text": "(x−y+1)(x−y−1)"
+      }
+    ],
+    "m3.s1.u02.c023": [
+      {
+        "id": "hwp-m3-s1-u02-2-4-6",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (2-4)",
+        "question": "다음 식을 유리수 계수의 인수로 인수분해하여라.",
+        "latex": "(x+1)(x+2)(x-3)(x-4)+6",
+        "solution": [
+          {
+            "text": "공통 부분이 생기도록 두 괄호씩 짝짓는다.",
+            "latex": "(x^2-2x-3)(x^2-2x-8)+6"
+          },
+          {
+            "text": "A=x²−2x로 놓고 인수분해한다.",
+            "latex": "(A-3)(A-8)+6=A^2-11A+30=(A-6)(A-5)"
+          },
+          {
+            "text": "A를 원래 식으로 되돌린다.",
+            "latex": "(x^2-2x-6)(x^2-2x-5)"
+          }
+        ],
+        "answer_text": "(x²−2x−6)(x²−2x−5)"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-4-7",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (2-4)",
+        "question": "다음 식을 인수분해하여라.",
+        "latex": "x^2-y^2+6x+2y+8",
+        "solution": [
+          {
+            "text": "x에 대한 내림차순으로 정리한다.",
+            "latex": "x^2+6x-(y^2-2y-8)=x^2+6x-(y-4)(y+2)"
+          },
+          {
+            "text": "합이 6이고 곱이 −(y−4)(y+2)인 두 식은 4−y, y+2이다.",
+            "latex": "(x-y+4)(x+y+2)"
+          }
+        ],
+        "answer_text": "(x−y+4)(x+y+2)"
+      }
+    ],
+    "m3.s1.u02.c024": [
+      {
+        "id": "hwp-m3-s1-u02-2-4-9",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (2-4)",
+        "question": "인수분해를 이용하여 다음을 계산하여라.",
+        "latex": "\\begin{aligned}(1)\\;&5\\times23+5\\times27\\\\(2)\\;&11^2+2\\times99+9^2\\\\(3)\\;&99^2-1\\end{aligned}",
+        "solution": [
+          {
+            "text": "공통인수 5를 묶는다.",
+            "latex": "5(23+27)=250"
+          },
+          {
+            "text": "99=11×9이므로 완전제곱식이다.",
+            "latex": "11^2+2\\times11\\times9+9^2=(11+9)^2=400"
+          },
+          {
+            "text": "제곱의 차를 이용한다.",
+            "latex": "99^2-1=(99+1)(99-1)=9800"
+          }
+        ],
+        "answer_text": "(1) 250 (2) 400 (3) 9800"
+      },
+      {
+        "id": "hwp-m3-s1-u02-2-4-11",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11 (2-4)",
+        "question": "x=√2−1일 때 x²+2x+7의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "x+1=√2이므로 식의 일부를 완전제곱식으로 묶는다.",
+            "latex": "x^2+2x+7=(x+1)^2+6=(\\sqrt2)^2+6=8"
+          }
+        ],
+        "answer_text": "8"
+      }
+    ],
+    "m3.s1.u02.c003": [
+      {
+        "id": "hwp-m3-s1-u02-2-1-2-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (3) (2-1)",
+        "question": "다음 식을 곱셈 공식으로 전개하여라.",
+        "solution": [
+          {
+            "text": "합의 제곱과 차의 제곱에서 가운데 항의 부호를 구별한다.",
+            "latex": "(x+3)^2=x^2+6x+9,\\quad(x-3)^2=x^2-6x+9"
+          },
+          {
+            "text": "공통인 항 x와 부호가 반대인 항 3을 찾는다.",
+            "latex": "(x+3)(x-3)=x^2-3^2=x^2-9"
+          }
+        ],
+        "merged_from": [
+          "hwp-m3-s1-u02-2-1-2-2",
+          "hwp-m3-s1-u02-2-1-2-3"
+        ],
+        "source_exercise_key": "2-1||2-1|2|",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "(x+3)^2"
+          },
+          {
+            "label": "(2)",
+            "latex": "(x-3)^2"
+          },
+          {
+            "label": "(3)",
+            "latex": "(x+3)(x-3)"
+          }
+        ],
+        "answer_text": "(1) x²+6x+9 / (2) x²−6x+9 / (3) x²−9"
+      }
+    ]
+  }
+}

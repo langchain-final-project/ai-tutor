@@ -91,6 +91,14 @@
 
 .student-tabs a[aria-current] { color: var(--navy); font-weight: 700; }
 
+.student-content .practice-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 700px; gap: 16px; }
+.practice-choices a { display: flex; align-items: center; justify-content: space-between; min-height: 116px; padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: white; }
+.practice-choices a:hover { border-color: var(--blue); text-decoration: none; }
+.practice-choices small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 8px; }
+@media (max-width: 650px) {
+  .student-content .practice-choices { grid-template-columns: 1fr; }
+}
+
 @media (min-width: 900px) {
   .student-page {
     --sidebar-width: clamp(178px, 16vw, 240px);

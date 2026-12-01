@@ -1,0 +1,1934 @@
+[
+  {
+    "id": "m1-s1-midterm",
+    "semester": "m1-s1",
+    "kind": "midterm",
+    "version": 2,
+    "title": "중1 · 1학기 중간고사",
+    "scope": "소인수분해 · 정수와 유리수 · 문자와 식 · 일차방정식",
+    "calibration": "제공된 2025 중급 모의고사의 조건 추론·다단계 계산 수준을 참고한 문항",
+    "questions": [
+      {
+        "id": "m1-s1-midterm-01",
+        "number": 1,
+        "concept_ids": [
+          "m1.s1.u01.c006"
+        ],
+        "topic": "소인수의 지수 추론",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "1×2×3×⋯×40을 3ⁿ으로 나눈 값이 자연수가 되도록 하는 자연수 n의 최댓값은?",
+        "latex": "",
+        "choices": [
+          "15",
+          "16",
+          "18",
+          "17",
+          "19"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "3의 배수에서 3을 한 번, 9의 배수에서 추가로 한 번, 27의 배수에서 추가로 한 번 센다.",
+            "latex": "13+4+1=18"
+          },
+          {
+            "text": "3인 인수가 총 18개이므로 n의 최댓값은 18이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-02",
+        "number": 2,
+        "concept_ids": [
+          "m1.s1.u02.c006"
+        ],
+        "topic": "절댓값과 부호의 추론",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "서로 다른 세 수 a, b, c가 다음 조건을 만족할 때 대소 관계는?\n• a는 |a|=5이고 a>−1인 정수이다.\n• ab<0, |b|>|a|이다.\n• c>0이고 |c|>|b|이다.",
+        "latex": "",
+        "choices": [
+          "a<b<c",
+          "b<c<a",
+          "b<a<c",
+          "c<a<b",
+          "c<b<a"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "a는 −5와 5 중 −1보다 큰 5이다. ab<0이므로 b는 음수이다.",
+            "latex": ""
+          },
+          {
+            "text": "c는 양수이고 c>|b|>5이므로 b<a<c이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-03",
+        "number": 3,
+        "concept_ids": [
+          "m1.s1.u03.c004"
+        ],
+        "topic": "대입과 거듭제곱의 비교",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "a=−2일 때 다음 식의 값 중 나머지 넷과 다른 것은?",
+        "latex": "",
+        "choices": [
+          "3a+2",
+          "−a³",
+          "2a²",
+          "a²+4",
+          "−4a"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "−a³, 2a², a²+4, −4a에 a=−2를 대입하면 모두 8이다. 3a+2에 대입하면 −4이다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 3a+2의 값만 다르다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-04",
+        "number": 4,
+        "concept_ids": [
+          "m1.s1.u01.c008"
+        ],
+        "topic": "약수 개수의 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "24a의 양의 약수가 24개일 때, 다음 중 자연수 a가 될 수 없는 것은?",
+        "latex": "",
+        "choices": [
+          "15",
+          "21",
+          "33",
+          "39",
+          "18"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "각 후보에서 소인수분해한 지수에 1을 더하여 곱한다.",
+            "latex": ""
+          },
+          {
+            "text": "a=18이면 24a=432=2⁴×3³으로 약수는 5×4=20개이다.",
+            "latex": ""
+          },
+          {
+            "text": "15, 21, 33, 39일 때는 각각 2³×3²×p(p=5,7,11,13) 꼴이므로 약수는 4×3×2=24개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-05",
+        "number": 5,
+        "concept_ids": [
+          "m1.s1.u02.c005"
+        ],
+        "topic": "절댓값 성질의 판단",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "a<0<b이고 |a|>|b|일 때 항상 옳은 것을 모두 고른 것은?\nㄱ. a+b<0\nㄴ. ab<0\nㄷ. a÷b>0\nㄹ. |a+b|=−a−b",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ",
+          "ㄱ, ㄴ, ㄹ",
+          "ㄴ, ㄷ",
+          "ㄱ, ㄷ, ㄹ",
+          "ㄱ, ㄴ, ㄷ, ㄹ"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "음수 a의 절댓값이 더 크므로 a+b<0이고, 부호가 다른 두 수의 곱은 음수이다.",
+            "latex": ""
+          },
+          {
+            "text": "a÷b는 음수라서 ㄷ은 거짓이다. a+b가 음수이므로 |a+b|=−(a+b)이다. 따라서 ㄱ, ㄴ, ㄹ이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-06",
+        "number": 6,
+        "concept_ids": [
+          "m1.s1.u03.c002"
+        ],
+        "topic": "곱셈·나눗셈 기호의 생략",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식을 간단히 나타낸 것은? (단, y≠0)",
+        "latex": "2x\\div(-3y)\\times6y",
+        "choices": [
+          "−4xy²",
+          "−x/9",
+          "4x",
+          "−4x",
+          "−4x/y²"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "−3y로 나누는 것은 그 역수를 곱하는 것과 같다.",
+            "latex": "2x\\times\\left(-\\frac1{3y}\\right)\\times6y=-4x"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-07",
+        "number": 7,
+        "concept_ids": [
+          "m1.s1.u01.c013"
+        ],
+        "topic": "범위 안의 서로소",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "20 이상 50 이하의 자연수 중 18과 서로소인 수의 개수는?",
+        "latex": "",
+        "choices": [
+          "8개",
+          "9개",
+          "11개",
+          "10개",
+          "12개"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "18의 소인수는 2와 3이므로 2나 3의 배수가 아닌 수를 찾는다.",
+            "latex": ""
+          },
+          {
+            "text": "해당하는 수는 23, 25, 29, 31, 35, 37, 41, 43, 47, 49로 10개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-08",
+        "number": 8,
+        "concept_ids": [
+          "m1.s1.u02.c017"
+        ],
+        "topic": "유리수의 곱의 최댓값·최솟값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 네 수 중 서로 다른 세 수를 골라 곱한다. 가능한 곱 중 최댓값을 A, 최솟값을 B라 할 때 A+B는?",
+        "latex": "-\\frac34,\\quad\\frac23,\\quad-\\frac12,\\quad\\frac13",
+        "choices": [
+          "1/12",
+          "−1/12",
+          "1/6",
+          "5/36",
+          "7/36"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "각각 한 수를 빼고 곱하면 가능한 값은 네 개이다.",
+            "latex": "\\frac14,\\quad-\\frac16,\\quad\\frac18,\\quad-\\frac19"
+          },
+          {
+            "text": "최댓값은 1/4이고 최솟값은 −1/6이다.",
+            "latex": "A+B=\\frac14-\\frac16=\\frac1{12}"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-09",
+        "number": 9,
+        "concept_ids": [
+          "m1.s1.u03.c012"
+        ],
+        "topic": "일차식의 계수와 상수항",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식을 ax+b로 간단히 나타냈을 때 b−2a의 값은?",
+        "latex": "\\frac{3x-2}{4}-\\frac{x+4}{6}",
+        "choices": [
+          "−7/6",
+          "−7/3",
+          "0",
+          "7/6",
+          "7/3"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "분모를 12로 통분한다.",
+            "latex": "\\frac{9x-6-2x-8}{12}=\\frac7{12}x-\\frac76"
+          },
+          {
+            "text": "따라서 a=7/12, b=−7/6이다.",
+            "latex": "b-2a=-\\frac76-\\frac76=-\\frac73"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-10",
+        "number": 10,
+        "concept_ids": [
+          "m1.s1.u01.c019"
+        ],
+        "topic": "최대공약수와 최소공배수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 수 2²×3ᵃ×p와 2ᵇ×3²×7의 최대공약수가 2×3²이고 최소공배수가 2²×3⁵×5×7이다. a, b는 자연수이고 p는 2, 3, 7과 다른 소수일 때 a+b+p는?",
+        "latex": "",
+        "choices": [
+          "8",
+          "11",
+          "9",
+          "10",
+          "12"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "3의 지수의 최댓값은 5이므로 a=5이다. 2의 지수의 최솟값은 1이므로 b=1이다.",
+            "latex": ""
+          },
+          {
+            "text": "최소공배수에 있는 나머지 소수로부터 p=5이다.",
+            "latex": "a+b+p=5+1+5=11"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-11",
+        "number": 11,
+        "concept_ids": [
+          "m1.s1.u02.c019"
+        ],
+        "topic": "분배법칙의 역추론",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "ac=−4이고 (a−b)c=3일 때 bc의 값은?",
+        "latex": "",
+        "choices": [
+          "−7",
+          "−1",
+          "1",
+          "7",
+          "12"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "분배법칙으로 (a−b)c=ac−bc이다.",
+            "latex": "-4-bc=3\\Rightarrow bc=-7"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-12",
+        "number": 12,
+        "concept_ids": [
+          "m1.s1.u03.c012"
+        ],
+        "topic": "두 일차식의 혼합 계산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "A=2x−3, B=−x+4일 때 3A−2B를 간단히 한 식의 x의 계수와 상수항의 합은?",
+        "latex": "",
+        "choices": [
+          "−17",
+          "−1",
+          "9",
+          "17",
+          "−9"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "A와 B를 각각 대입한 뒤 괄호를 푼다.",
+            "latex": "3(2x-3)-2(-x+4)=8x-17"
+          },
+          {
+            "text": "계수 8과 상수항 −17의 합은 −9이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-13",
+        "number": 13,
+        "concept_ids": [
+          "m1.s1.u01.c017"
+        ],
+        "topic": "세 수의 최대공약수·최소공배수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "세 자연수 36, 60, A의 최대공약수는 12이고 최소공배수는 180이다. A가 될 수 없는 것은?",
+        "latex": "",
+        "choices": [
+          "120",
+          "12",
+          "36",
+          "60",
+          "180"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "A는 180의 약수여야 하고, 12의 배수여야 한다.",
+            "latex": ""
+          },
+          {
+            "text": "120은 180의 약수가 아니어서 최소공배수가 360이 된다. 다른 네 수는 주어진 조건을 모두 만족한다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-14",
+        "number": 14,
+        "concept_ids": [
+          "m1.s1.u02.c024"
+        ],
+        "topic": "유리수의 복합 계산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식의 값은?",
+        "latex": "(-2)^3-\\frac34\\div\\left(-\\frac98\\right)+2",
+        "choices": [
+          "−28/3",
+          "−16/3",
+          "−20/3",
+          "−14/3",
+          "−8/3"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "거듭제곱과 나눗셈을 먼저 계산한다.",
+            "latex": "(-2)^3=-8,\\quad\\frac34\\div\\left(-\\frac98\\right)=-\\frac23"
+          },
+          {
+            "text": "뒤의 뺄셈 부호까지 고려하여 계산한다.",
+            "latex": "-8-\\left(-\\frac23\\right)+2=-\\frac{16}3"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-15",
+        "number": 15,
+        "concept_ids": [
+          "m1.s1.u03.c019"
+        ],
+        "topic": "해가 같은 방정식",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "방정식 3(x−2)=x+8과 4x+a=3의 해가 같을 때 상수 a의 값은?",
+        "latex": "",
+        "choices": [
+          "−31",
+          "−18",
+          "25",
+          "31",
+          "−25"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "첫 번째 방정식에서 x=7이다.",
+            "latex": "3x-6=x+8\\Rightarrow x=7"
+          },
+          {
+            "text": "이 값을 두 번째 식에 대입한다.",
+            "latex": "4\\times7+a=3\\Rightarrow a=-25"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-16",
+        "number": 16,
+        "concept_ids": [
+          "m1.s1.u01.c012"
+        ],
+        "topic": "나머지가 있는 나눗셈",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "어떤 자연수로 101을 나누면 나머지가 5이고 144는 나누어떨어진다. 이러한 자연수는 몇 개인가?",
+        "latex": "",
+        "choices": [
+          "3개",
+          "4개",
+          "5개",
+          "8개",
+          "6개"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "나누는 수는 101−5=96과 144의 공약수이며 나머지 5보다 커야 한다.",
+            "latex": "\\gcd(96,144)=48"
+          },
+          {
+            "text": "48의 약수 중 5보다 큰 것은 6, 8, 12, 16, 24, 48로 6개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-17",
+        "number": 17,
+        "concept_ids": [
+          "m1.s1.u03.c025"
+        ],
+        "topic": "생활 속 식의 옳고 그름",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "문자를 사용한 식에 대한 다음 설명 중 옳지 않은 것은? (a, x, y는 필요한 상황에서 양수이다.)",
+        "latex": "",
+        "choices": [
+          "원가 a원에 20%의 이익을 붙인 가격은 1.2a원이다.",
+          "500원짜리 x개와 100원짜리 y개의 총액은 500x+100y원이다.",
+          "정가 a원을 20% 할인한 판매가는 a−20원이다.",
+          "시속 a km로 30분 이동한 거리는 a/2 km이다.",
+          "가로 x cm, 세로 y cm인 직사각형의 둘레는 2x+2y cm이다."
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "20% 할인액은 정가의 0.2배이다. 판매가는 a−0.2a=0.8a원이므로 일정하게 20원을 빼는 설명은 옳지 않다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-18",
+        "number": 18,
+        "concept_ids": [
+          "m1.s1.u03.c015"
+        ],
+        "topic": "항등식의 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "등식 ax−6=3(x−b)가 x의 값에 관계없이 항상 성립할 때 a+b의 값은?",
+        "latex": "",
+        "choices": [
+          "1",
+          "3",
+          "6",
+          "5",
+          "9"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "오른쪽을 전개하면 3x−3b이다. 일차항의 계수와 상수항이 각각 같아야 한다.",
+            "latex": "a=3,\\quad-6=-3b\\Rightarrow b=2"
+          },
+          {
+            "text": "따라서 a+b=5이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-19",
+        "number": 19,
+        "concept_ids": [
+          "m1.s1.u01.c021"
+        ],
+        "topic": "공통된 나머지 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "5로 나누면 4, 6으로 나누면 5, 8로 나누면 7이 남는 네 자리 자연수 중 가장 작은 수는?",
+        "latex": "",
+        "choices": [
+          "1019",
+          "1059",
+          "1119",
+          "1079",
+          "1199"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "각 나머지가 나누는 수보다 1씩 작으므로 그 수에 1을 더하면 5, 6, 8의 공배수이다.",
+            "latex": "\\operatorname{lcm}(5,6,8)=120"
+          },
+          {
+            "text": "1001 이상인 120의 가장 작은 배수는 1080이므로 구하는 수는 1079이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-20",
+        "number": 20,
+        "concept_ids": [
+          "m1.s1.u01.c020"
+        ],
+        "topic": "최대공약수의 활용",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "가로 42 m, 세로 30 m인 직사각형 둘레에 네 모퉁이를 포함하여 같은 간격으로 나무를 심는다. 모퉁이의 나무 4그루를 제외하고 추가로 심을 나무 수의 최솟값은?",
+        "latex": "",
+        "choices": [
+          "16그루",
+          "18그루",
+          "20그루",
+          "22그루",
+          "24그루"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "간격이 클수록 필요한 나무가 적으므로 간격은 42와 30의 최대공약수 6 m이다.",
+            "latex": ""
+          },
+          {
+            "text": "닫힌 둘레에서는 간격의 수와 나무 수가 같다.",
+            "latex": "2(42+30)\\div6-4=20"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-21",
+        "number": 21,
+        "concept_ids": [
+          "m1.s1.u01.c011"
+        ],
+        "topic": "제곱수와 배수 조건",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "180n이 어떤 자연수의 제곱이면서 72의 배수가 되도록 하는 자연수 n의 최솟값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "20",
+        "solution": [
+          {
+            "text": "180=2²×3²×5이고 72=2³×3²이다. 제곱수는 모든 소인수의 지수가 짝수이다.",
+            "latex": ""
+          },
+          {
+            "text": "2의 지수는 3 이상인 짝수여야 하므로 최소 4, 5의 지수는 최소 2여야 한다. 따라서 n에 2²와 5가 필요하다.",
+            "latex": "n=2^2\\times5=20"
+          },
+          {
+            "text": "180×20=3600=60²이고 3600÷72=50이므로 조건을 만족한다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-22",
+        "number": 22,
+        "concept_ids": [
+          "m1.s1.u02.c024"
+        ],
+        "topic": "혼합 계산과 정수 개수",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "다음 수 a보다 큰 음의 정수의 개수를 구하여라.",
+        "latex": "a=3\\left[\\frac23-\\left\\{\\left(-\\frac56\\right)^2\\div\\frac5{12}\\right\\}-1\\right]\\div\\frac43",
+        "choices": [],
+        "answer": "4",
+        "solution": [
+          {
+            "text": "중괄호 부분의 제곱과 나눗셈을 먼저 계산한다.",
+            "latex": "\\frac{25}{36}\\times\\frac{12}5=\\frac53"
+          },
+          {
+            "text": "대괄호 안은 2/3−5/3−1=−2이다.",
+            "latex": "a=3(-2)\\times\\frac34=-\\frac92"
+          },
+          {
+            "text": "−9/2=−4.5보다 큰 음의 정수는 −4, −3, −2, −1로 4개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-23",
+        "number": 23,
+        "concept_ids": [
+          "m1.s1.u03.c021"
+        ],
+        "topic": "분수 계수의 방정식",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 방정식의 해를 x라 할 때 3x의 값을 구하여라.",
+        "latex": "\\frac{2x-1}{3}-\\frac{x+2}{4}=\\frac{x+5}{6}",
+        "choices": [],
+        "answer": "20",
+        "solution": [
+          {
+            "text": "양변에 분모의 최소공배수 12를 곱한다.",
+            "latex": "4(2x-1)-3(x+2)=2(x+5)"
+          },
+          {
+            "text": "괄호를 풀고 이항하면 8x−4−3x−6=2x+10이다.",
+            "latex": "3x=20"
+          },
+          {
+            "text": "문제에서 요구한 값은 x가 아니라 3x이므로 답은 20이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-24",
+        "number": 24,
+        "concept_ids": [
+          "m1.s1.u03.c023"
+        ],
+        "topic": "나누어 앉기",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "긴 의자에 학생들이 앉는다. 의자마다 6명씩 앉히면 2명이 앉지 못하고, 7명씩 앉히면 빈 의자 없이 마지막 의자에는 3명만 앉는다. 전체 학생 수를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "38",
+        "solution": [
+          {
+            "text": "의자 수를 n이라 하면 첫 조건에서 학생 수는 6n+2이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 번째 조건에서는 마지막 의자를 제외한 n−1개의 의자에 7명씩 앉는다.",
+            "latex": "6n+2=7(n-1)+3"
+          },
+          {
+            "text": "n=6이므로 학생 수는 6×6+2=38명이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-midterm-25",
+        "number": 25,
+        "concept_ids": [
+          "m1.s1.u03.c027"
+        ],
+        "topic": "증가·감소의 활용",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "작년 어느 학교의 학생은 300명이었다. 올해 남학생 수는 작년보다 10% 감소하고 여학생 수는 20% 증가하여 전체 학생이 15명 늘었다. 작년 여학생 수를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "150",
+        "solution": [
+          {
+            "text": "작년 여학생을 x명이라 하면 남학생은 300−x명이다.",
+            "latex": "0.9(300-x)+1.2x=315"
+          },
+          {
+            "text": "식을 정리하면 270+0.3x=315이므로 x=150이다.",
+            "latex": ""
+          },
+          {
+            "text": "작년 남녀 각 150명에서 올해는 135명과 180명으로 총 315명이 되어 확인된다.",
+            "latex": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m1-s1-final",
+    "semester": "m1-s1",
+    "kind": "final",
+    "version": 2,
+    "title": "중1 · 1학기 기말고사",
+    "scope": "좌표와 그래프 · 정비례와 반비례",
+    "calibration": "제공된 2025 중급 모의고사의 조건 추론·다단계 계산 수준을 참고한 문항",
+    "questions": [
+      {
+        "id": "m1-s1-final-01",
+        "number": 1,
+        "concept_ids": [
+          "m1.s1.u04.c003"
+        ],
+        "topic": "좌표평면 설명의 판단",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "다음 설명 중 옳은 것의 개수는?\nㄱ. y축 위의 점은 x좌표가 0이다.\nㄴ. 점 (−4, 0)은 제2사분면에 있다.\nㄷ. 제1·2사분면의 점은 y좌표가 양수이다.\nㄹ. 점 (a, b)가 제4사분면에 있으면 ab<0이다.",
+        "latex": "",
+        "choices": [
+          "0개",
+          "3개",
+          "1개",
+          "2개",
+          "4개"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "ㄱ은 옳다. ㄴ은 좌표축 위의 점이므로 거짓이다. ㄷ은 두 사분면 모두 y>0이므로 옳고, ㄹ은 a>0, b<0이므로 옳다. 따라서 3개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-02",
+        "number": 2,
+        "concept_ids": [
+          "m1.s1.u04.c003"
+        ],
+        "topic": "좌표의 부호 추론",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "점 P(ab, a−b)가 제2사분면에 있고 |a|<|b|이다. 점 Q(−a, a+b)는 어느 사분면에 있는가?",
+        "latex": "",
+        "choices": [
+          "제1사분면",
+          "제2사분면",
+          "제4사분면",
+          "제3사분면",
+          "좌표축 위"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "ab<0이므로 a, b는 서로 다른 부호이다. a−b>0이므로 a>0, b<0이다.",
+            "latex": ""
+          },
+          {
+            "text": "|b|>|a|이므로 a+b<0이고 −a<0이다. 따라서 Q는 제3사분면에 있다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-03",
+        "number": 3,
+        "concept_ids": [
+          "m1.s1.u04.c002"
+        ],
+        "topic": "좌표로 나타낸 직사각형",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "A(−4, 5), B(−4, −2), C(6, −2), D가 이 순서로 직사각형의 꼭짓점이다. 이 직사각형의 둘레는?",
+        "latex": "",
+        "choices": [
+          "24",
+          "28",
+          "30",
+          "34",
+          "40"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "AB는 수직, BC는 수평이다.",
+            "latex": "AB=5-(-2)=7,\\quad BC=6-(-4)=10"
+          },
+          {
+            "text": "둘레는 2×(7+10)=34이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-04",
+        "number": 4,
+        "concept_ids": [
+          "m1.s1.u04.c002"
+        ],
+        "topic": "좌표평면 위 삼각형의 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "A(−3, 1), B(1, 4), C(5, −2)를 꼭짓점으로 하는 삼각형의 넓이는? (한 눈금의 길이는 1이다.)",
+        "latex": "",
+        "choices": [
+          "12",
+          "15",
+          "21",
+          "18",
+          "24"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "세 점을 둘러싸는 직사각형은 가로 8, 세로 6이므로 넓이가 48이다.",
+            "latex": ""
+          },
+          {
+            "text": "직사각형에서 삼각형 바깥의 세 직각삼각형 넓이를 뺀다.",
+            "latex": "48-\\frac{4\\times3}2-\\frac{4\\times6}2-\\frac{8\\times3}2=18"
+          }
+        ],
+        "plot": {
+          "caption": "A, B, C를 이은 삼각형",
+          "x_range": [
+            -4,
+            6
+          ],
+          "y_range": [
+            -3,
+            5
+          ],
+          "points": [
+            {
+              "x": -3,
+              "y": 1,
+              "label": "A"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "label": "B"
+            },
+            {
+              "x": 5,
+              "y": -2,
+              "label": "C"
+            }
+          ],
+          "segments": [],
+          "polygons": [
+            [
+              [
+                -3,
+                1
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                5,
+                -2
+              ]
+            ]
+          ],
+          "series": [],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y"
+        }
+      },
+      {
+        "id": "m1-s1-final-05",
+        "number": 5,
+        "concept_ids": [
+          "m1.s1.u04.c002"
+        ],
+        "topic": "그림의 좌표 읽기와 판단",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림에 대한 다음 설명 중 옳은 것의 개수는?\nㄱ. A의 좌표는 (3, 2)이다.\nㄴ. B는 어느 사분면에도 속하지 않는다.\nㄷ. C와 D의 y좌표는 같다.\nㄹ. 제4사분면의 점은 D 한 개이다.",
+        "latex": "",
+        "choices": [
+          "0개",
+          "1개",
+          "2개",
+          "3개",
+          "4개"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "A는 (2, 3)이므로 ㄱ은 거짓이다. B는 x축 위이므로 ㄴ은 참이다. C의 y좌표는 −4, D는 −2이므로 ㄷ은 거짓이다. 제4사분면에는 D만 있어 ㄹ은 참이다. 따라서 2개이다.",
+            "latex": ""
+          }
+        ],
+        "visual": {
+          "type": "coordinate_plane",
+          "caption": "좌표평면 위의 네 점",
+          "x_range": [
+            -6,
+            6
+          ],
+          "y_range": [
+            -6,
+            8
+          ],
+          "equal_scale": true,
+          "show_numeric_ticks": true,
+          "points": [
+            {
+              "x": 2,
+              "y": 3,
+              "label": "A"
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "label": "B"
+            },
+            {
+              "x": -3,
+              "y": -4,
+              "label": "C"
+            },
+            {
+              "x": 3,
+              "y": -2,
+              "label": "D"
+            }
+          ],
+          "series": []
+        }
+      },
+      {
+        "id": "m1-s1-final-06",
+        "number": 6,
+        "concept_ids": [
+          "m1.s1.u04.c006"
+        ],
+        "topic": "생활 속 정비례 판단",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 중 두 양이 정비례하는 관계만을 모두 고른 것은?\nㄱ. 하루의 낮 시간과 밤 시간\nㄴ. 한 개에 1800원인 물건의 개수와 총금액\nㄷ. 둘레가 24 cm인 직사각형의 가로와 세로\nㄹ. 총비용을 똑같이 나눌 때 인원과 1인당 부담액\nㅁ. 일정한 속력으로 이동한 시간과 거리",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄷ",
+          "ㄴ, ㅁ",
+          "ㄴ, ㄹ",
+          "ㄷ, ㄹ",
+          "ㄱ, ㄴ, ㅁ"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "정비례는 한 양이 몇 배가 될 때 다른 양도 같은 배가 되는 관계이다. ㄴ, ㅁ은 y=ax이다. ㄱ, ㄷ은 합이 일정하고 ㄹ은 곱이 일정하므로 정비례가 아니다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-07",
+        "number": 7,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "반비례 상수의 역추론",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "y는 x에 반비례한다. x=4일 때의 y값에서 x=−6일 때의 y값을 빼면 15이고, x>0일 때 y>0이다. x=9일 때 y의 값은?",
+        "latex": "",
+        "choices": [
+          "2",
+          "3",
+          "4",
+          "6",
+          "9"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "y=a/x로 놓는다.",
+            "latex": "\\frac a4-\\left(-\\frac a6\\right)=15\\Rightarrow\\frac{5a}{12}=15"
+          },
+          {
+            "text": "a=36이므로 x=9일 때 y=4이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-08",
+        "number": 8,
+        "concept_ids": [
+          "m1.s1.u04.c007"
+        ],
+        "topic": "관계식과 사분면의 연결",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "점 P(a, −6)이 y=−3x의 그래프 위에 있다. 점 Q(a−5, 2a)가 속한 사분면은?",
+        "latex": "",
+        "choices": [
+          "제2사분면",
+          "제1사분면",
+          "제3사분면",
+          "제4사분면",
+          "좌표축 위"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "−6=−3a이므로 a=2이다.",
+            "latex": "Q=(2-5,2\\times2)=(-3,4)"
+          },
+          {
+            "text": "x좌표는 음수, y좌표는 양수이므로 제2사분면이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-09",
+        "number": 9,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "두 그래프와 반비례의 값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "정비례 그래프 y=−2x와 반비례 그래프 y=k/x가 점 (−3, 6)에서 만난다. 반비례 그래프 위에서 x=2일 때 y의 값은?",
+        "latex": "",
+        "choices": [
+          "−18",
+          "−12",
+          "−6",
+          "−9",
+          "9"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "반비례 상수는 두 좌표의 곱이다.",
+            "latex": "k=(-3)\\times6=-18"
+          },
+          {
+            "text": "따라서 x=2일 때 y=−18÷2=−9이다.",
+            "latex": ""
+          }
+        ],
+        "visual": {
+          "type": "coordinate_plane",
+          "caption": "정비례와 반비례 그래프",
+          "x_range": [
+            -6,
+            6
+          ],
+          "y_range": [
+            -8,
+            8
+          ],
+          "equal_scale": true,
+          "show_numeric_ticks": true,
+          "points": [
+            {
+              "x": -3,
+              "y": 6,
+              "label": "A"
+            }
+          ],
+          "series": [
+            {
+              "relation": "direct_proportion",
+              "a": -2,
+              "label": "y=−2x"
+            },
+            {
+              "relation": "inverse_proportion",
+              "a": -18,
+              "label": "y=k/x"
+            }
+          ]
+        }
+      },
+      {
+        "id": "m1-s1-final-10",
+        "number": 10,
+        "concept_ids": [
+          "m1.s1.u04.c009"
+        ],
+        "topic": "정비례 그래프와 삼각형의 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "점 A의 좌표는 (8, 0)이고, P는 x좌표가 8인 y=ax의 그래프 위 제1사분면의 점이다. △OAP의 넓이가 20일 때 a의 값은? (O는 원점이다.)",
+        "latex": "",
+        "choices": [
+          "5/8",
+          "3/8",
+          "1/2",
+          "3/4",
+          "5/4"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "P의 y좌표는 8a이다. 밑변 OA=8이므로 높이는 8a이다.",
+            "latex": "\\frac12\\times8\\times8a=20"
+          },
+          {
+            "text": "32a=20이므로 a=5/8이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-11",
+        "number": 11,
+        "concept_ids": [
+          "m1.s1.u04.c009"
+        ],
+        "topic": "두 정비례 그래프와 정사각형",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "정사각형 ABCD에서 A는 왼쪽 위, B는 왼쪽 아래, C는 오른쪽 아래, D는 오른쪽 위 꼭짓점이고 변은 좌표축에 평행하다. A는 y=3x, C는 y=x 위의 제1사분면의 점이다. 한 변이 4일 때 A와 C의 네 좌표의 합은?",
+        "latex": "",
+        "choices": [
+          "32",
+          "24",
+          "28",
+          "30",
+          "36"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "A=(a, 3a)라 하면 C=(a+4, 3a−4)이다.",
+            "latex": ""
+          },
+          {
+            "text": "C는 y=x 위에 있으므로 3a−4=a+4에서 a=4이다.",
+            "latex": "A=(4,12),\\quad C=(8,8)"
+          },
+          {
+            "text": "네 좌표의 합은 4+12+8+8=32이다.",
+            "latex": ""
+          }
+        ],
+        "plot": {
+          "caption": "두 그래프 위의 정사각형",
+          "x_range": [
+            0,
+            10
+          ],
+          "y_range": [
+            0,
+            14
+          ],
+          "points": [
+            {
+              "x": 4,
+              "y": 12,
+              "label": "A"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "label": "B"
+            },
+            {
+              "x": 8,
+              "y": 8,
+              "label": "C"
+            },
+            {
+              "x": 8,
+              "y": 12,
+              "label": "D"
+            }
+          ],
+          "segments": [],
+          "polygons": [
+            [
+              [
+                4,
+                12
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                8,
+                8
+              ],
+              [
+                8,
+                12
+              ]
+            ]
+          ],
+          "series": [
+            {
+              "relation": "direct_proportion",
+              "a": 3,
+              "label": "y=3x"
+            },
+            {
+              "relation": "direct_proportion",
+              "a": 1,
+              "label": "y=x"
+            }
+          ],
+          "x_step": 1,
+          "y_step": 2,
+          "x_label": "x",
+          "y_label": "y",
+          "show_ticks": false,
+          "show_grid": false
+        }
+      },
+      {
+        "id": "m1-s1-final-12",
+        "number": 12,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "반비례 그래프와 삼각형의 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반비례 그래프 y=12/x 위의 두 점 A, B의 x좌표가 각각 2, 6이다. 원점 O와 두 점으로 이루어진 △OAB의 넓이는?",
+        "latex": "",
+        "choices": [
+          "12",
+          "16",
+          "14",
+          "18",
+          "24"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "A=(2, 6), B=(6, 2)이다. 가로·세로 6인 정사각형에서 바깥 세 직각삼각형의 넓이를 뺀다.",
+            "latex": "36-\\frac{2\\times6}2-\\frac{4\\times4}2-\\frac{6\\times2}2=16"
+          }
+        ],
+        "plot": {
+          "caption": "원점과 반비례 그래프 위의 두 점",
+          "x_range": [
+            0,
+            8
+          ],
+          "y_range": [
+            0,
+            8
+          ],
+          "points": [
+            {
+              "x": 2,
+              "y": 6,
+              "label": "A"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "label": "B"
+            }
+          ],
+          "segments": [],
+          "polygons": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                6
+              ],
+              [
+                6,
+                2
+              ]
+            ]
+          ],
+          "series": [
+            {
+              "relation": "inverse_proportion",
+              "a": 12,
+              "label": "y=12/x"
+            }
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y"
+        }
+      },
+      {
+        "id": "m1-s1-final-13",
+        "number": 13,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "같은 반비례 그래프 위의 점",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반비례 그래프 y=k/x 위에 A(a, 4), B(a+3, 2)가 있다. a+k의 값은?",
+        "latex": "",
+        "choices": [
+          "9",
+          "12",
+          "15",
+          "18",
+          "24"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "같은 반비례 그래프 위의 점은 x좌표와 y좌표의 곱이 같다.",
+            "latex": "4a=2(a+3)\\Rightarrow a=3"
+          },
+          {
+            "text": "k=3×4=12이므로 a+k=15이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-14",
+        "number": 14,
+        "concept_ids": [
+          "m1.s1.u04.c005"
+        ],
+        "topic": "이동 그래프와 평균 속력",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림은 집에서 출발해 일직선 길을 따라 이동했다가 돌아온 사람의 시간별 집까지의 거리이다. 그래프의 수평인 구간에서는 쉬었다. 쉰 시간을 제외한 평균 속력은?",
+        "latex": "",
+        "choices": [
+          "6 km/h",
+          "9 km/h",
+          "8 km/h",
+          "10 km/h",
+          "12 km/h"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "최대 24 km 지점까지 갔다가 돌아왔으므로 총 이동 거리는 48 km이다.",
+            "latex": ""
+          },
+          {
+            "text": "쉬는 시간은 2~3시간과 5~6시간으로 총 2시간이다. 실제 이동 시간은 8−2=6시간이다.",
+            "latex": "\\frac{48}{6}=8\\text{ km/h}"
+          }
+        ],
+        "plot": {
+          "caption": "시간에 따른 집으로부터의 거리",
+          "x_range": [
+            0,
+            9
+          ],
+          "y_range": [
+            0,
+            30
+          ],
+          "points": [],
+          "segments": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                12
+              ],
+              [
+                3,
+                12
+              ],
+              [
+                5,
+                24
+              ],
+              [
+                6,
+                24
+              ],
+              [
+                8,
+                0
+              ]
+            ]
+          ],
+          "polygons": [],
+          "series": [],
+          "x_step": 1,
+          "y_step": 6,
+          "x_label": "시간(h)",
+          "y_label": "거리(km)"
+        }
+      },
+      {
+        "id": "m1-s1-final-15",
+        "number": 15,
+        "concept_ids": [
+          "m1.s1.u04.c005"
+        ],
+        "topic": "왕복 운동 그래프의 해석",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림의 로봇은 직선 구간 A, B 사이를 일정한 속력으로 왕복한다. A로부터의 거리가 0이면 A, 3이면 B이다. 같은 운동을 20초까지 반복할 때 옳은 설명의 개수는?\nㄱ. 처음 위치는 B이다.\nㄴ. 20초 동안 이동한 거리는 30 m이다.\nㄷ. 0초 초과 20초 이하에서 A에 도착하는 횟수는 5회이다.\nㄹ. 한 번 왕복하는 데 2초가 걸린다.",
+        "latex": "",
+        "choices": [
+          "3개",
+          "0개",
+          "1개",
+          "2개",
+          "4개"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "처음 거리가 3 m이므로 B이다. 한 번 왕복하는 데 4초, 거리는 6 m이다.",
+            "latex": ""
+          },
+          {
+            "text": "20초 동안 5번 왕복하여 30 m 이동하며 A에는 2, 6, 10, 14, 18초에 도착한다. 따라서 ㄱ, ㄴ, ㄷ이 옳다.",
+            "latex": ""
+          }
+        ],
+        "plot": {
+          "caption": "반복되는 왕복 운동의 처음 8초",
+          "x_range": [
+            0,
+            9
+          ],
+          "y_range": [
+            0,
+            4
+          ],
+          "points": [],
+          "segments": [
+            [
+              [
+                0,
+                3
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                8,
+                3
+              ]
+            ]
+          ],
+          "polygons": [],
+          "series": [],
+          "x_step": 2,
+          "y_step": 1,
+          "x_label": "시간(초)",
+          "y_label": "거리(m)"
+        }
+      },
+      {
+        "id": "m1-s1-final-16",
+        "number": 16,
+        "concept_ids": [
+          "m1.s1.u04.c007"
+        ],
+        "topic": "정비례의 변화량",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "y는 x에 정비례한다. x의 값이 3만큼 증가할 때 y의 값은 12만큼 감소한다. x=−2일 때 y의 값은?",
+        "latex": "",
+        "choices": [
+          "−8",
+          "−6",
+          "4",
+          "6",
+          "8"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "정비례 상수는 y의 변화량을 x의 변화량으로 나눈 값이다.",
+            "latex": "a=\\frac{-12}{3}=-4"
+          },
+          {
+            "text": "관계식은 y=−4x이므로 x=−2일 때 y=8이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-17",
+        "number": 17,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "반비례와 변화량",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "y=a/x에서 a>0이다. x가 3에서 9로 증가할 때 y는 8만큼 감소한다. x=6일 때 y의 값은?",
+        "latex": "",
+        "choices": [
+          "3",
+          "4",
+          "8",
+          "12",
+          "6"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "두 함숫값의 차를 이용한다.",
+            "latex": "\\frac a3-\\frac a9=8\\Rightarrow\\frac{2a}9=8\\Rightarrow a=36"
+          },
+          {
+            "text": "x=6일 때 y=36÷6=6이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-18",
+        "number": 18,
+        "concept_ids": [
+          "m1.s1.u04.c002"
+        ],
+        "topic": "좌표축 위의 점의 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "점 P(a−4, 2a+b)는 x축 위에 있고, Q(3a+b−6, b+1)는 y축 위에 있다. a+b의 값은?",
+        "latex": "",
+        "choices": [
+          "−12",
+          "0",
+          "6",
+          "12",
+          "−6"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "P가 x축 위에 있으므로 b=−2a이다. 이를 Q의 x좌표가 0이라는 조건에 넣는다.",
+            "latex": "3a-2a-6=0\\Rightarrow a=6"
+          },
+          {
+            "text": "b=−12이므로 a+b=−6이다.",
+            "latex": "6+(-12)=-6"
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-19",
+        "number": 19,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "반비례와 자연수 좌표",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반비례 그래프 y=12/x 위의 제1사분면 점 중 두 좌표가 모두 자연수이고 x<y인 점의 개수는?",
+        "latex": "",
+        "choices": [
+          "2개",
+          "4개",
+          "5개",
+          "6개",
+          "3개"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "자연수 x, y의 곱이 12인 순서쌍을 찾는다.",
+            "latex": ""
+          },
+          {
+            "text": "x<y인 것은 (1,12), (2,6), (3,4)로 3개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-20",
+        "number": 20,
+        "concept_ids": [
+          "m1.s1.u04.c012"
+        ],
+        "topic": "반비례와 직사각형의 변화",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "넓이가 120 cm²이고 가로 길이가 자연수인 직사각형이 있다. 가로를 4 cm 늘리고 세로를 8 cm 줄여도 넓이가 같다. 처음 직사각형의 둘레는?",
+        "latex": "",
+        "choices": [
+          "40 cm",
+          "52 cm",
+          "44 cm",
+          "48 cm",
+          "56 cm"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "원래 가로를 x, 세로를 y라 하면 xy=120이다. 줄어드는 가로 x, 세로 8의 띠 넓이 8x와 새로 늘어나는 가로 4, 세로 y−8의 띠 넓이가 같으므로 8x=4(y−8), 즉 y=2x+8이다.",
+            "latex": ""
+          },
+          {
+            "text": "120의 약수인 가로와 그에 대응하는 세로를 비교하면 (x,y)=(6,20)이 이 관계를 만족한다. 가로가 증가하면 120/x는 감소하고 2x+8은 증가하므로 다른 해는 없다.",
+            "latex": ""
+          },
+          {
+            "text": "처음 둘레는 2×(6+20)=52 cm이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-21",
+        "number": 21,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "정비례·반비례의 여러 좌표",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "정비례 그래프 y=−2x와 반비례 그래프 y=a/x가 A(−3, 6)에서 만난다. 반비례 그래프 위에 B(−2, b), C(c, −3)가 있을 때 a+b+c의 값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "-3",
+        "solution": [
+          {
+            "text": "A를 이용해 반비례 상수를 구한다.",
+            "latex": "a=(-3)\\times6=-18"
+          },
+          {
+            "text": "B, C도 같은 반비례 그래프 위에 있다.",
+            "latex": "b=\\frac{-18}{-2}=9,\\quad c(-3)=-18\\Rightarrow c=6"
+          },
+          {
+            "text": "따라서 a+b+c=−18+9+6=−3이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-22",
+        "number": 22,
+        "concept_ids": [
+          "m1.s1.u04.c002"
+        ],
+        "topic": "좌표와 넓이로 미지수 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "A(−4, 0), B(6, 0), C(a, 2a−4)로 이루어진 삼각형의 넓이는 30이고 C는 제1사분면에 있다. a의 값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "5",
+        "solution": [
+          {
+            "text": "AB의 길이는 10이고 C의 y좌표가 양수이므로 높이는 2a−4이다.",
+            "latex": "\\frac12\\times10(2a-4)=30"
+          },
+          {
+            "text": "2a−4=6이므로 a=5이다. 이때 C=(5,6)으로 제1사분면 조건도 만족한다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-23",
+        "number": 23,
+        "concept_ids": [
+          "m1.s1.u04.c012"
+        ],
+        "topic": "반비례와 공동 부담액",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "버스 한 대의 대여료를 참가자 전원이 똑같이 나눈다. 참가자가 10명에서 15명으로 늘면 1인당 부담액이 2000원 줄어든다. 버스 대여료를 구하여라. (답의 단위: 원)",
+        "latex": "",
+        "choices": [],
+        "answer": "60000",
+        "solution": [
+          {
+            "text": "대여료를 K원이라 하면 1인당 부담액은 K/n원이다.",
+            "latex": "\\frac K{10}-\\frac K{15}=2000"
+          },
+          {
+            "text": "양변에 30을 곱하면 K=60000이다. 실제 부담액은 6000원에서 4000원으로 줄어든다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m1-s1-final-24",
+        "number": 24,
+        "concept_ids": [
+          "m1.s1.u04.c011"
+        ],
+        "topic": "반비례 그래프와 겹치는 넓이",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "A(4, 6), B(8, 3)는 y=24/x의 그래프 위의 점이다. O를 원점으로 하고 A, B를 각각 오른쪽 위 꼭짓점으로 하는, 변이 좌표축에 평행한 두 직사각형을 그렸다. 두 직사각형이 차지하는 전체 영역의 넓이(겹친 부분은 한 번만 셈)를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "36",
+        "solution": [
+          {
+            "text": "각 직사각형의 넓이는 4×6=24, 8×3=24이다.",
+            "latex": ""
+          },
+          {
+            "text": "겹친 부분은 가로 4, 세로 3인 직사각형이므로 넓이가 12이다.",
+            "latex": "24+24-12=36"
+          }
+        ],
+        "plot": {
+          "caption": "두 직사각형의 겹치는 영역",
+          "x_range": [
+            0,
+            9
+          ],
+          "y_range": [
+            0,
+            7
+          ],
+          "points": [
+            {
+              "x": 4,
+              "y": 6,
+              "label": "A"
+            },
+            {
+              "x": 8,
+              "y": 3,
+              "label": "B"
+            }
+          ],
+          "segments": [],
+          "polygons": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                4,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                0
+              ],
+              [
+                8,
+                3
+              ],
+              [
+                0,
+                3
+              ]
+            ]
+          ],
+          "series": [
+            {
+              "relation": "inverse_proportion",
+              "a": 24,
+              "label": "y=24/x"
+            }
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y"
+        }
+      },
+      {
+        "id": "m1-s1-final-25",
+        "number": 25,
+        "concept_ids": [
+          "m1.s1.u04.c009"
+        ],
+        "topic": "정비례 그래프의 넓이 이등분",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "사다리꼴 OABC의 꼭짓점은 O(0,0), A(12,0), B(12,6), C(4,6)이다. 정비례 그래프 y=ax가 선분 AB 위의 P를 지나 사다리꼴의 넓이를 이등분한다. a를 기약분수 m/n으로 나타낼 때 m+n을 구하여라. (m, n은 자연수)",
+        "latex": "",
+        "choices": [],
+        "answer": "17",
+        "solution": [
+          {
+            "text": "평행한 밑변 OA=12, CB=8이고 높이가 6이다.",
+            "latex": "S=\\frac{(12+8)\\times6}2=60"
+          },
+          {
+            "text": "△OAP의 넓이가 30이어야 한다. P의 y좌표를 h라 하면 12h/2=30이므로 h=5이다.",
+            "latex": ""
+          },
+          {
+            "text": "P=(12,5)를 지나므로 a=5/12이다. 따라서 m+n=5+12=17이다.",
+            "latex": ""
+          }
+        ],
+        "plot": {
+          "caption": "사다리꼴 OABC",
+          "x_range": [
+            0,
+            14
+          ],
+          "y_range": [
+            0,
+            8
+          ],
+          "points": [
+            {
+              "x": 12,
+              "y": 0,
+              "label": "A"
+            },
+            {
+              "x": 12,
+              "y": 6,
+              "label": "B"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "label": "C"
+            }
+          ],
+          "segments": [],
+          "polygons": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                6
+              ],
+              [
+                4,
+                6
+              ]
+            ]
+          ],
+          "series": [],
+          "x_step": 2,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y"
+        }
+      }
+    ]
+  }
+]
