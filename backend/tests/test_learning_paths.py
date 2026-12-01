@@ -21,6 +21,7 @@ from app.tutor.linear_function import (
     read_graph_problem, read_linear_function,
 )
 from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
+from app.tutor.linear_system import SYSTEM_TYPES, read_linear_system
 from app.tutor.linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
 from app.tutor.problem_target import prepare_target
@@ -1117,10 +1118,38 @@ def test_new_range_count_learning_cycle(learner, monkeypatch):
     assert read(client, path)['review_count'] == 1
 
 
+def test_system_practice_accepts_elimination_and_reserves_review_for_two_verified_values(learner):
+    _, _, client, _, clock = learner
+    text = '연립방정식 x+y=11; x-y=3을 풀어라.'
+    source = new_tutor(client, text)
+    wrong, _ = turn(client, source['id'], lines=('2x=15',))
+    assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    partial, _ = turn(client, source['id'], lines=('2x=14', 'x=7'))
+    assert partial['state']['solved'] is False
+    assert partial['events'][-1]['response']['verification']['judgement'] == 'correct'
+    fixed, _ = turn(client, source['id'], lines=('2x=14', 'x=7', 'y=4'))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    ids = set()
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled'
+            clock['now'] += timedelta(days=2)
+            path = read(client, path)
+        path = next_activity(client, path)
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        system = read_linear_system(attempt['target_text'])
+        solved, _ = turn(client, attempt['id'], lines=(f'({system.answers[0]}, {system.answers[1]})',))
+        assert solved['state']['independent_verified'] is (mode in {'independent', 'review'})
+        ids.add(path['history'][-1]['source_question_id'])
+        path = read(client, path)
+    assert len(ids) == 3 and path['review_count'] == 1
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) == 393
+    assert error is None and len(items) == 414
     assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
@@ -1128,7 +1157,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         '7103032', '7103033', '7103042', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103058',
         '7103063', '7103064', '8102043',
         *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE, *GRAPH_TYPES, *COORDINATE_TYPES,
-        *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES,
+        *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES, *SYSTEM_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),

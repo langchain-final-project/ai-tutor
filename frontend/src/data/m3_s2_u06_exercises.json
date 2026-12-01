@@ -1,0 +1,527 @@
+{
+  "unit": "m3.s2.u06",
+  "sources": [
+    {
+      "id": "2-1",
+      "filename": "[3-2개념서]2-1.원과 직선.hwp",
+      "title": "원과 직선"
+    },
+    {
+      "id": "2-2",
+      "filename": "[3-2개념서]2-2.원주각.hwp",
+      "title": "원주각"
+    },
+    {
+      "id": "2-3",
+      "filename": "[3-2개념서]2-2.원주각.hwp",
+      "title": "원주각의 활용"
+    }
+  ],
+  "by_concept_id": {
+    "m3.s2.u06.c001": [
+      {
+        "id": "hwp-m3-s2-u06-2-1-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "그림에서 O는 원의 중심이고 OA=5, OH=3, ∠OHB=90°이다. 현 AB의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "중심에서 현에 내린 수선은 현을 이등분하므로 AH=BH이다. 직각삼각형 OAH에서 피타고라스 정리를 이용한다.",
+            "latex": "AH=\\sqrt{OA^2-OH^2}=\\sqrt{5^2-3^2}=4"
+          },
+          {
+            "text": "현의 길이는 반쪽 길이의 두 배이다.",
+            "latex": "AB=2AH=8"
+          }
+        ],
+        "answer_text": "8",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN000B.png",
+            "alt": "중심 O에서 현 AB에 내린 수선의 발이 H이며 OA와 OH를 이은 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c002": [
+      {
+        "id": "hwp-m3-s2-u06-2-1-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "원 O에서 OM과 ON은 각각 현 AB, CD에 내린 수선이다. OM=ON, AM=3일 때 CD의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "중심에서 같은 거리에 있는 두 현은 길이가 같다. 또 수선의 발 M, N은 각 현의 중점이다.",
+            "latex": "AB=CD,\\qquad AB=2AM=6"
+          },
+          {
+            "text": "따라서 CD도 6이다.",
+            "latex": "CD=6"
+          }
+        ],
+        "answer_text": "6",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN000A.png",
+            "alt": "현 AB와 CD에 원의 중심 O에서 수선을 내린 발이 각각 M과 N인 그림"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s2-u06-2-1-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "원에 내접하는 정삼각형 ABC의 세 변에 중심 O에서 내린 수선의 발을 D, E, F라 한다. OD=2일 때 OE+OF를 구하여라.",
+        "solution": [
+          {
+            "text": "정삼각형의 세 변은 원의 길이가 같은 현이다. 따라서 중심에서 세 현까지의 거리도 같다.",
+            "latex": "OD=OE=OF=2"
+          },
+          {
+            "text": "두 수선 길이를 더한다.",
+            "latex": "OE+OF=2+2=4"
+          }
+        ],
+        "answer_text": "4",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN0009.png",
+            "alt": "원에 내접하는 정삼각형 ABC와 중심 O에서 세 변에 내린 수선 OD, OE, OF"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c003": [
+      {
+        "id": "hwp-m3-s2-u06-2-1-7",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "그림에서 AT는 원 O의 접선이고 T는 접점이다. A, B, O가 한 직선 위에 있고 AB=8, OT=5일 때 AT의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "반지름 OB=OT=5이므로 AO=AB+BO=13이다. 접선과 접점의 반지름은 수직이다.",
+            "latex": "AO=8+5=13,\\qquad\\angle ATO=90^\\circ"
+          },
+          {
+            "text": "직각삼각형 ATO에서 피타고라스 정리를 이용한다.",
+            "latex": "AT=\\sqrt{AO^2-OT^2}=\\sqrt{13^2-5^2}=12"
+          }
+        ],
+        "answer_text": "12",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN0008.png",
+            "alt": "원 밖의 A에서 그은 접선 AT, 반지름 OT=5, 중심 방향의 선분 AB=8을 표시한 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c004": [
+      {
+        "id": "hwp-m3-s2-u06-2-1-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "원 밖의 점 P에서 그은 두 접선의 접점이 A와 B이다. ∠APB=68°일 때 ∠PAB를 구하여라.",
+        "solution": [
+          {
+            "text": "같은 점에서 그은 두 접선의 길이가 같으므로 PA=PB이다. 삼각형 PAB는 이등변삼각형이다.",
+            "latex": ""
+          },
+          {
+            "text": "같은 두 밑각의 합은 180°−68°이다.",
+            "latex": "\\angle PAB=\\angle PBA=\\frac{180^\\circ-68^\\circ}{2}=56^\\circ"
+          }
+        ],
+        "answer_text": "56°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN0007.png",
+            "alt": "원 밖의 점 P에서 접점 A, B로 그은 두 접선이 68°를 이루는 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c005": [
+      {
+        "id": "hwp-m3-s2-u06-2-1-9",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "삼각형 ABC의 내접원 O가 AB, BC, CA와 각각 D, E, F에서 접한다. AB=12, AC+BC=22일 때 CE의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "각 꼭짓점에서 그은 접선의 길이가 같다.",
+            "latex": "AD=AF,\\quad BD=BE,\\quad CE=CF"
+          },
+          {
+            "text": "AC+BC를 접점에서 나누면 AB에 해당하는 부분과 CE, CF가 남는다.",
+            "latex": "AC+BC=AF+FC+BE+EC=AB+2CE"
+          },
+          {
+            "text": "주어진 길이를 대입해 CE를 구한다.",
+            "latex": "22=12+2CE\\quad\\Rightarrow\\quad CE=5"
+          }
+        ],
+        "answer_text": "5",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN0006.png",
+            "alt": "삼각형 ABC의 내접원과 세 접점 D, E, F"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN0005.png",
+            "alt": "같은 꼭짓점에서 접점까지의 길이가 같음을 서로 다른 눈금으로 표시한 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c007": [
+      {
+        "id": "hwp-m3-s2-u06-2-1-11",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11",
+        "question": "원 O에 외접하는 사각형 ABCD에서 AD=5, BC=10일 때 AB+CD의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "원에 외접하는 사각형은 마주 보는 두 변의 길이의 합이 같다.",
+            "latex": "AB+CD=AD+BC=5+10=15"
+          }
+        ],
+        "answer_text": "15",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/1_BIN0004.png",
+            "alt": "사각형 ABCD의 네 변이 원 O와 각각 P, Q, R, S에서 접하는 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c008": [
+      {
+        "id": "hwp-m3-s2-u06-2-2-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "그림의 각 원에서 원주각과 중심각의 관계를 이용하여 θ의 크기를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "(1) θ는 중심각 80°와 같은 호를 보는 원주각이다.",
+            "latex": "\\theta=\\frac12\\cdot80^\\circ=40^\\circ"
+          },
+          {
+            "text": "(2) θ는 원주각 45°와 같은 호를 보는 중심각이다.",
+            "latex": "\\theta=2\\cdot45^\\circ=90^\\circ"
+          },
+          {
+            "text": "(3) OA=OB이므로 삼각형 OAB의 두 밑각은 각각 40°이다. 중심각을 구한 뒤 절반으로 나눈다.",
+            "latex": "\\angle AOB=180^\\circ-40^\\circ-40^\\circ=100^\\circ,\\qquad\\theta=\\frac12\\cdot100^\\circ=50^\\circ"
+          }
+        ],
+        "answer_text": "(1) 40°  (2) 90°  (3) 50°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN0015.png",
+            "alt": "세 원의 그림: (1) 중심각 80°와 원주각 θ, (2) 원주각 45°와 중심각 θ, (3) OA=OB와 밑각 40°, 원주각 θ"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c010": [
+      {
+        "id": "hwp-m3-s2-u06-2-2-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "그림에서 ∠BDC=20°, ∠ACD=45°일 때 ∠BAC와 ∠ABD의 크기를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "∠BAC와 ∠BDC는 같은 호 BC를 보는 원주각이므로 크기가 같다.",
+            "latex": "\\angle BAC=\\angle BDC=20^\\circ"
+          },
+          {
+            "text": "∠ABD와 ∠ACD도 같은 호 AD를 보는 원주각이다.",
+            "latex": "\\angle ABD=\\angle ACD=45^\\circ"
+          }
+        ],
+        "answer_text": "∠BAC=20°, ∠ABD=45°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN0017.png",
+            "alt": "원 위 A, B, C, D를 이은 현들과 ∠BDC=20°, ∠ACD=45°를 표시한 그림"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s2-u06-2-2-4",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "그림에서 AD, BF, CG는 원 O의 지름이다. 다음 다섯 원주각 중 나머지 네 각과 크기가 다른 하나를 골라라.",
+        "solution": [
+          {
+            "text": "지름의 양 끝을 잇는 두 선분이 이루는 원주각은 90°이다. ①과 ③은 지름 CG, ④는 지름 AD, ⑤는 지름 BF를 본다.",
+            "latex": ""
+          },
+          {
+            "text": "②는 반원이 아닌 호 AGE를 보는 원주각이므로 90°가 아니다. 따라서 크기가 다른 것은 ②이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "② ∠ACE",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "\\angle CAG"
+          },
+          {
+            "label": "②",
+            "latex": "\\angle ACE"
+          },
+          {
+            "label": "③",
+            "latex": "\\angle CEG"
+          },
+          {
+            "label": "④",
+            "latex": "\\angle AGD"
+          },
+          {
+            "label": "⑤",
+            "latex": "\\angle BHF"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN0019.png",
+            "alt": "원 위 A부터 H까지의 점과 지름 AD, BF, CG 및 다섯 원주각을 나타낸 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c011": [
+      {
+        "id": "hwp-m3-s2-u06-2-2-6",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "그림에서 ∠AOC=130°, ∠APB=p°, ∠BQC=q°일 때 p+q의 값을 구하여라. O는 원의 중심이고 B는 작은 호 AC 위에 있다.",
+        "solution": [
+          {
+            "text": "두 작은 호 AB와 BC를 합하면 작은 호 ABC가 된다. 대응하는 중심각의 합은 130°이다.",
+            "latex": ""
+          },
+          {
+            "text": "각 원주각은 대응하는 중심각의 절반이므로 두 원주각의 합도 중심각 합의 절반이다.",
+            "latex": "p+q=\\frac12\\cdot130=65"
+          }
+        ],
+        "answer_text": "65",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN001C.png",
+            "alt": "원 위 A, B, C, P, Q와 중심 O를 표시하고 작은 호 AB와 BC에 대응하는 원주각을 나타낸 그림"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s2-u06-2-2-8",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "그림에서 P를 포함하지 않는 호 AB의 길이는 원 둘레의 5/12이다. 이 호에 대한 원주각 ∠APB의 크기를 구하여라.",
+        "solution": [
+          {
+            "text": "호의 길이는 중심각에 정비례하므로, 호 AB에 대응하는 중심각을 먼저 구한다.",
+            "latex": "360^\\circ\\cdot\\frac5{12}=150^\\circ"
+          },
+          {
+            "text": "원주각은 이 중심각의 절반이다.",
+            "latex": "\\angle APB=\\frac12\\cdot150^\\circ=75^\\circ"
+          }
+        ],
+        "answer_text": "75°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN001D.png",
+            "alt": "P를 포함하지 않는 호 AB의 길이가 원 둘레의 5/12로 표시된 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c015": [
+      {
+        "id": "hwp-m3-s2-u06-2-3-4",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "원에 내접하는 사각형 ABCD에서 호 AB, AD, CD의 길이는 같고 ∠BCD=100°이다. E는 CD를 D 너머로 연장한 위의 점일 때 ∠ADE를 구하여라.",
+        "solution": [
+          {
+            "text": "대각의 합이 180°이므로 ∠BAD=80°이다. 호 AB와 AD의 길이가 같으므로 삼각형 ABD는 AB=AD인 이등변삼각형이다.",
+            "latex": "\\angle BAD=180^\\circ-100^\\circ=80^\\circ,\\quad\\angle ABD=\\angle ADB=\\frac{180^\\circ-80^\\circ}{2}=50^\\circ"
+          },
+          {
+            "text": "호 CD의 길이도 같으므로 ∠CBD=50°이다. 따라서 ∠ABC=100°이다.",
+            "latex": "\\angle ABC=\\angle ABD+\\angle DBC=50^\\circ+50^\\circ=100^\\circ"
+          },
+          {
+            "text": "외각 ∠ADE는 그 내대각 ∠ABC와 같다.",
+            "latex": "\\angle ADE=\\angle ABC=100^\\circ"
+          }
+        ],
+        "answer_text": "100°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN0008.png",
+            "alt": "호 AB, AD, CD가 같고 ∠C=100°이며 CD를 D 바깥쪽의 E까지 연장한 원의 내접사각형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN0009.png",
+            "alt": "대각선 BD를 추가하고 같은 호에 대응하는 세 원주각을 표시한 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c016": [
+      {
+        "id": "hwp-m3-s2-u06-2-3-5",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "다음 중 외접원이 항상 존재하는 사각형이 아닌 것을 모두 골라라. (정답 2개)",
+        "solution": [
+          {
+            "text": "원에 내접하려면 한 쌍의 대각의 합이 180°여야 한다. 정사각형과 직사각형은 두 각이 각각 90°이므로 이 조건을 만족한다.",
+            "latex": ""
+          },
+          {
+            "text": "등변사다리꼴도 같은 밑변의 두 각이 같고 이웃한 두 각의 합이 180°여서 대각의 합이 180°이다.",
+            "latex": ""
+          },
+          {
+            "text": "일반적인 마름모나 평행사변형은 대각이 같지만 각각 90°인 것은 아니므로 외접원이 항상 존재하지는 않는다. 마름모는 정사각형일 때, 평행사변형은 직사각형일 때 원에 내접한다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③ 마름모, ④ 평행사변형",
+        "choices": [
+          {
+            "label": "①",
+            "text": "정사각형"
+          },
+          {
+            "label": "②",
+            "text": "직사각형"
+          },
+          {
+            "label": "③",
+            "text": "마름모"
+          },
+          {
+            "label": "④",
+            "text": "평행사변형"
+          },
+          {
+            "label": "⑤",
+            "text": "등변사다리꼴"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c017": [
+      {
+        "id": "hwp-m3-s2-u06-2-3-6",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "그림에서 CD는 C를 접점으로 하는 원 O의 접선이다. ∠BAC=70°일 때 ∠BCD의 크기를 구하여라.",
+        "solution": [
+          {
+            "text": "접선 CD와 현 CB가 이루는 ∠BCD는 같은 호 BC를 보는 원주각 ∠BAC와 같다.",
+            "latex": "\\angle BCD=\\angle BAC=70^\\circ"
+          }
+        ],
+        "answer_text": "70°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN000E.png",
+            "alt": "원에 내접한 삼각형 ABC의 각이 A=70°, B=50°, C=60°이며 C에서 그은 접선 위에 D가 있는 그림"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s2-u06-2-3-7",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "그림에서 PQ는 두 원의 공통접선이고 C는 접점이다. A, C, E가 한 직선 위에 있고 B, C, D가 한 직선 위에 있을 때 ∠BDE를 구하여라.",
+        "solution": [
+          {
+            "text": "왼쪽 원에서 접선과 현의 성질을 이용하면 ∠ACP=∠ABC=70°이다.",
+            "latex": ""
+          },
+          {
+            "text": "맞꼭지각으로 ∠ECQ=∠ACP=70°이다. 오른쪽 원에서 접선과 현 CE가 이루는 각은 그 호의 원주각 ∠CDE와 같다.",
+            "latex": "\\angle BDE=\\angle CDE=\\angle ECQ=70^\\circ"
+          }
+        ],
+        "answer_text": "70°",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN000F.png",
+            "alt": "C에서 외접하는 두 원과 공통접선 PQ. A-C-E와 B-C-D가 일직선이며 왼쪽 삼각형의 각 B가 70°이다."
+          }
+        ]
+      }
+    ],
+    "m3.s2.u06.c014": [
+      {
+        "id": "hwp-m3-s2-u06-2-3-3-bcd",
+        "source_id": "2-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (∠BCD)",
+        "question": "그림에서 O는 원의 중심이고, 호 BCD에 대응하는 큰 중심각은 210°이다. ∠BAD와 ∠BCD의 크기를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "A를 포함하지 않는 호 BCD는 반원보다 긴 호이다. 그 호에 대응하는 중심각은 작은 각이 아닌 210°를 사용한다.",
+            "latex": ""
+          },
+          {
+            "text": "원주각은 같은 호에 대응하는 중심각의 절반이다.",
+            "latex": "\\angle BAD=\\frac12\\cdot210^\\circ=105^\\circ"
+          },
+          {
+            "text": "큰 호 BCD를 보는 ∠BAD는 그 중심각의 절반이다.",
+            "latex": "\\angle BAD=\\frac12\\cdot210^\\circ=105^\\circ"
+          },
+          {
+            "text": "원에 내접하는 사각형의 마주 보는 두 내각의 합은 180°이다.",
+            "latex": "\\angle BCD=180^\\circ-105^\\circ=75^\\circ"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u06/2_BIN0006.png",
+            "alt": "원에 내접하는 사각형 ABCD와 호 BCD에 대응하는 중심각 210°"
+          }
+        ],
+        "merged_from": [
+          "hwp-m3-s2-u06-2-3-3-bad",
+          "hwp-m3-s2-u06-2-3-3-bcd"
+        ],
+        "source_exercise_key": "2-3|||3|",
+        "answer_text": "∠BAD=105° / ∠BCD=75°"
+      }
+    ]
+  }
+}

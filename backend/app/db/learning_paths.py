@@ -270,7 +270,7 @@ def _new_path_type(source):
     if (prepared.learning_type_code in SUBSTITUTION_TYPES
             and selected.get('source_topic_code') == MIDDLE_2_SUBSTITUTION_TYPE):
         return MIDDLE_2_SUBSTITUTION_TYPE
-    if code := prepared.learning_type_code:
+    if (code := prepared.learning_type_code) and code in catalog.TYPES:
         return code
     target_info = prepared.analysis
     if target_info['status'] == 'linear_expression':

@@ -416,9 +416,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     try:
         if profile == GRAPH_PROFILE:
             from .coordinate_problem import CoordinateProblem
+            from .linear_system import LinearSystem
             from .linear_function import GraphProblem, check_graph_step, read_graph_problem
 
-            graph = (prepared_problem if isinstance(prepared_problem, (GraphProblem, CoordinateProblem))
+            graph = (prepared_problem if isinstance(prepared_problem, (GraphProblem, CoordinateProblem, LinearSystem))
                      and prepared_problem.source_text == problem['equation'] else read_graph_problem(problem['equation']))
             if graph is None:
                 return _blocked(result, work, 'unsupported_graph', '함수식 또는 두 점의 좌표를 확인해 주세요.', 'unsupported')
@@ -480,7 +481,8 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     if original is None:
         return _blocked(result, work, "nonunique_problem", "해가 없거나 무수히 많은 원문은 현재 검증 범위 밖입니다.", "unsupported")
     if graph is not None:
-        basis = 'confirmed_coordinate_conditions' if isinstance(graph, CoordinateProblem) else 'confirmed_linear_graph_conditions'
+        basis = ('confirmed_linear_system' if isinstance(graph, LinearSystem) else
+                 'confirmed_coordinate_conditions' if isinstance(graph, CoordinateProblem) else 'confirmed_linear_graph_conditions')
         result.update(verification_basis=basis, verifier_version=GRAPH_PROFILE)
     elif inequality is not None:
         result.update(verification_basis="confirmed_linear_inequality_range", verifier_version=INEQUALITY_PROFILE)

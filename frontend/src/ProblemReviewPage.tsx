@@ -61,6 +61,21 @@ function createEmptyProblem(imageUrl: string | null = null): ProblemReview {
   return { id: "", imageUrl, original: [], draft: [] }
 }
 
+const visualNotesSeparator = "\n\n[사진에서 확인한 조건]\n"
+
+function restoreReviewDraft(submission: Submission, originalText: string, imageUrl: string | null) {
+  const latest = submission.latest_input
+  const separator = latest?.content_text.indexOf(visualNotesSeparator) ?? -1
+  if (!latest || separator < 0) {
+    return { problem: createReviewProblem(submission, originalText, imageUrl), visualNotes: "" }
+  }
+  const contentText = latest.content_text.slice(0, separator)
+  return {
+    problem: createReviewProblem({ ...submission, latest_input: { ...latest, content_text: contentText } }, originalText, imageUrl),
+    visualNotes: latest.content_text.slice(separator + visualNotesSeparator.length),
+  }
+}
+
 function rememberSubmission(id: number | null) {
   const url = new URL(window.location.href)
   if (id === null) url.searchParams.delete("submission")
@@ -105,6 +120,7 @@ const [photoRegion, setPhotoRegion] = useState<PhotoRegion | null>(null)
 const [saveNotice, setSaveNotice] = useState("")
 const [saveError, setSaveError] = useState("")
 const [needsReload, setNeedsReload] = useState(false)
+const [visualNotes, setVisualNotes] = useState("")
 const saveControllerRef = useRef<AbortController | null>(null)
 const originalTextRef = useRef("")
 
@@ -128,7 +144,8 @@ let draftError = ""
 try {
   draftText = serializeReviewContent(problem.draft)
   if (submission && !draftText.trim()) draftError = "문제 내용을 입력해 주세요."
-  else if (draftText.length > 24000) draftError = "문제 내용은 24,000자 이하로 입력해 주세요."
+  if (visualNotes.trim()) draftText += visualNotesSeparator + visualNotes.trim()
+  if (draftText.length > 24000) draftError = "문제 내용은 24,000자 이하로 입력해 주세요."
 } catch (error) {
   draftError = error instanceof Error ? error.message : "문제 내용을 확인해 주세요."
 }
@@ -203,7 +220,9 @@ async function restoreSubmission(id: number) {
     if (ocrControllerRef.current !== controller) return
     const imageUrl = URL.createObjectURL(result.photo)
     originalTextRef.current = result.originalText
-    setProblem(createReviewProblem(result.submission, result.originalText, imageUrl))
+    const restored = restoreReviewDraft(result.submission, result.originalText, imageUrl)
+    setProblem(restored.problem)
+    setVisualNotes(restored.visualNotes)
     setSubmission(result.submission)
     setPhotoRegion(result.submission.selected_region ?? null)
     setSelectedId(null)
@@ -237,6 +256,7 @@ function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number)
   setOcrError("")
   setSelectedId(null)
   setProblem(createEmptyProblem(imageUrl))
+  setVisualNotes("")
   setSubmission(null)
   setSaveNotice("")
   setSaveError("")
@@ -426,9 +446,9 @@ async function persistReview(confirm: boolean) {
     }
 
     setSubmission(updated)
-    setProblem((current) => createReviewProblem(
-      updated, originalTextRef.current, current.imageUrl,
-    ))
+    const restored = restoreReviewDraft(updated, originalTextRef.current, problem.imageUrl)
+    setProblem(restored.problem)
+    setVisualNotes(restored.visualNotes)
     setSelectedId(null)
     setSaveNotice(confirm ? "문제 내용 확인을 완료하고 저장했습니다." : "수정본을 저장했습니다.")
   } catch (error) {
@@ -780,6 +800,13 @@ function applyMathEdit(latex: string) {
             extraction={submission?.condition_extraction}
           />
         )}
+        {phase === "completed" && <details className="review-section">
+          <summary>그림·그래프·표에서 확인한 조건 추가</summary>
+          <label htmlFor="visual-notes">원본 사진에서 확인한 조건</label>
+          <p className="review-help">축 눈금, 각도, 단위처럼 풀이에 필요한 내용을 적고 문제 내용을 확인해 주세요.</p>
+          <textarea id="visual-notes" rows={3} maxLength={2000} disabled={locked || needsReload}
+            value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
+        </details>}
         {phase === "completed" && typeMatch && (
           <section className="review-section" aria-labelledby="review-type-title">
             <div className="review-section-heading">

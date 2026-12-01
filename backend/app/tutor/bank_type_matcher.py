@@ -12,6 +12,7 @@ from threading import RLock
 from .coordinate_problem import COORDINATE_TYPES, COORDINATE_UNIT
 from .linear_function import FORMULA_SLOPE_TYPE, PARALLEL_TYPES, read_graph_problem
 from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
+from .linear_system import LinearSystem
 from .linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
 from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
 from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
@@ -58,8 +59,8 @@ def requested_scope(text):
 
 
 def question_focus(text):
-    if (graph := read_graph_problem(text)) and graph.type_code in (
-            PARALLEL_TYPES | {FORMULA_SLOPE_TYPE} | COORDINATE_TYPES.keys()):
+    if (graph := read_graph_problem(text)) and (isinstance(graph, LinearSystem) or graph.type_code in (
+            PARALLEL_TYPES | {FORMULA_SLOPE_TYPE} | COORDINATE_TYPES.keys())):
         return graph.type_code, '확인한 수식·좌표와 문제에서 요구한 결과가 이 유형과 일치합니다.'
     if (transform := read_linear_transform(text)) and transform.type_code in NEW_TRANSFORM_TYPES:
         return transform.type_code, '주어진 조건을 등식으로 옮겨 미지수를 구하는 유형이에요.'

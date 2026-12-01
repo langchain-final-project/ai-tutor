@@ -1,0 +1,531 @@
+{
+  "scope": "중1-1 · 3. 좌표평면과 그래프",
+  "by_concept_id": {
+    "m1.s1.u04.c001": [
+      {
+        "id": "hwp-u04-3-1-example-1",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "그림의 수직선 위에 있는 네 점 O, A, B, C의 좌표를 각각 나타내 보세요. O는 원점입니다.",
+        "images": [
+          {
+            "src": "/concepts/m1-s1-u04/coordinates-example-1.png",
+            "alt": "수직선에서 O는 원점, A는 -1과 0의 중간점입니다. B와 C는 1과 2 사이를 삼등분하는 두 점으로 B가 왼쪽, C가 오른쪽에 있습니다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "원점의 좌표는 0입니다. A는 -1과 0의 한가운데에 있습니다.",
+            "latex": "O(0),\\qquad A\\left(-\\frac12\\right)"
+          },
+          {
+            "text": "1과 2 사이를 세 부분으로 나누면 한 부분의 길이는 1/3입니다.",
+            "latex": "B:\\ 1+\\frac13=\\frac43,\\qquad C:\\ 2-\\frac13=\\frac53"
+          }
+        ],
+        "answer_latex": "O(0),\\quad A\\left(-\\frac12\\right),\\quad B\\left(\\frac43\\right),\\quad C\\left(\\frac53\\right)"
+      }
+    ],
+    "m1.s1.u04.c002": [
+      {
+        "id": "hwp-u04-3-1-example-2",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "그림의 좌표평면 위에 있는 다섯 점 O, A, B, C, D의 좌표를 각각 나타내 보세요. O는 원점입니다.",
+        "images": [
+          {
+            "src": "/concepts/m1-s1-u04/coordinates-example-2.png",
+            "alt": "x축과 y축의 눈금이 1 간격인 좌표평면입니다. A는 오른쪽 1칸 위쪽 2칸, B는 왼쪽 2칸 위쪽 2칸, C는 왼쪽 1칸 아래쪽 2칸, D는 오른쪽 2칸 아래쪽 1칸에 있습니다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "순서쌍에서 x좌표를 먼저 쓰고 y좌표를 뒤에 씁니다.",
+            "latex": "O(0,0),\\quad A(1,2),\\quad B(-2,2)"
+          },
+          {
+            "text": "아래쪽에 있는 점은 y좌표가 음수입니다.",
+            "latex": "C(-1,-2),\\quad D(2,-1)"
+          }
+        ],
+        "answer_latex": "\\begin{aligned}&O(0,0),\\quad A(1,2),\\quad B(-2,2)\\\\&C(-1,-2),\\quad D(2,-1)\\end{aligned}"
+      }
+    ],
+    "m1.s1.u04.c003": [
+      {
+        "id": "hwp-u04-3-1-example-3",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "다음 중 좌표평면 위의 점에 대해 잘못 말한 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "A(3, -2)는 제4사분면 위의 점이다."
+          },
+          {
+            "label": "②",
+            "text": "B(-2, 0)은 x축 위의 점이다."
+          },
+          {
+            "label": "③",
+            "text": "C(0, 0)은 y축 위의 점이다."
+          },
+          {
+            "label": "④",
+            "text": "D(-1, -1)은 제2사분면 위의 점이다."
+          },
+          {
+            "label": "⑤",
+            "text": "E(1, 2.5)는 제1사분면 위의 점이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "D의 x좌표와 y좌표는 모두 음수이므로 제3사분면의 점입니다.",
+            "latex": "(-1,-1)"
+          },
+          {
+            "text": "원점은 두 좌표축 위에 있지만 어느 사분면에도 속하지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m1.s1.u04.c005": [
+      {
+        "id": "hwp-u04-3-1-example-6",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "그림은 자동차가 출발한 지 x분 후의 속력이 시속 y km일 때 두 변수의 관계를 나타낸 그래프입니다. 옳게 해석한 내용을 하나만 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s1-u04/coordinates-example-6.png",
+            "alt": "가로축은 출발 후 시간(분), 세로축은 속력(km/h)입니다. 그래프는 (0, 0), (5, 40), (15, 40), (25, 0)을 순서대로 선분으로 이은 모양입니다."
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "이 자동차는 이동 방향이 2번 바뀐다."
+          },
+          {
+            "label": "②",
+            "text": "이 자동차는 15분 동안 속력의 변화 없이 일정한 속력으로 달린다."
+          },
+          {
+            "label": "③",
+            "text": "이 자동차가 달리는 동안 가장 빠른 속력은 시속 25km이다."
+          },
+          {
+            "label": "④",
+            "text": "이 자동차의 속력이 시속 25km인 순간은 2번 있다."
+          },
+          {
+            "label": "⑤",
+            "text": "이 자동차가 일정한 속력으로 달린 거리는 40km이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "5분부터 15분까지 10분 동안 시속 40km로 달립니다. 최고 속력도 시속 40km입니다.",
+            "latex": "15-5=10"
+          },
+          {
+            "text": "속력이 25km/h인 순간은 속력이 증가할 때 한 번, 감소할 때 한 번으로 모두 두 번입니다.",
+            "latex": ""
+          },
+          {
+            "text": "일정한 속력으로 달린 거리는 속력에 시간을 곱한 값입니다.",
+            "latex": "40\\times\\frac{10}{60}=\\frac{20}{3}\\ \\mathrm{km}"
+          }
+        ],
+        "answer_text": "④",
+        "solution_images": [
+          {
+            "src": "/concepts/m1-s1-u04/coordinates-example-6-solution.png",
+            "alt": "속력이 25km/h인 수평선은 원래 그래프와 A, B 두 지점에서 만납니다.",
+            "caption": "속력 25km/h에 해당하는 두 순간"
+          }
+        ]
+      }
+    ],
+    "m1.s1.u04.c007": [
+      {
+        "id": "hwp-u04-3-2-example-1-(3)",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "시속 40 km로 달리는 자동차가 x시간 동안 달린 거리를 y km라고 한다.",
+        "solution": [
+          {
+            "text": "달린 시간이 2배, 3배, 4배가 되면 거리도 같은 배수로 변하므로 y는 x에 정비례합니다.",
+            "latex": ""
+          },
+          {
+            "text": "3시간과 4시간 동안 달린 거리를 계산합니다.",
+            "latex": "40\\times3=120,\\qquad40\\times4=160"
+          },
+          {
+            "text": "거리는 속력에 시간을 곱한 값입니다.",
+            "latex": "y=40\\times x=40x"
+          }
+        ],
+        "merged_from": [
+          "hwp-u04-3-2-example-1-(1)~(2)",
+          "hwp-u04-3-2-example-1-(3)"
+        ],
+        "source_exercise_key": "3-2|||1|",
+        "tables": [
+          {
+            "caption": "달린 시간과 거리",
+            "headers": [
+              "x (시간)",
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "rows": [
+              [
+                "y (km)",
+                "40",
+                "80",
+                "□",
+                "□"
+              ]
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "두 변수 사이의 관계를 말하여라."
+          },
+          {
+            "label": "(2)",
+            "text": "표의 빈칸을 채워라."
+          },
+          {
+            "label": "(3)",
+            "text": "x와 y 사이의 관계식을 구하여라."
+          }
+        ],
+        "answer_text": "(1) 정비례 / (2) 120, 160 / (3) y=40x"
+      }
+    ],
+    "m1.s1.u04.c008": [
+      {
+        "id": "hwp-u04-3-2-example-10",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "원기둥 모양의 그릇에 물을 넣을 때 수면의 높이가 매분 2cm씩 올라갑니다. x분 후의 수면 높이를 y cm라고 할 때, 관계식을 구해 보세요. x의 범위는 생각하지 않습니다.",
+        "solution": [
+          {
+            "text": "1분 후에는 2cm, 2분 후에는 4cm이므로 x분 후의 높이는 2x cm입니다.",
+            "latex": "y=2x"
+          }
+        ],
+        "answer_latex": "y=2x"
+      }
+    ],
+    "m1.s1.u04.c009": [
+      {
+        "id": "hwp-u04-3-2-example-4",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "그림은 아래 네 정비례 관계의 그래프를 한꺼번에 나타낸 것입니다. 각 관계식에 해당하는 그래프를 ㉠~㉣ 중에서 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s1-u04/proportions-example-4.png",
+            "alt": "원점을 지나는 네 직선입니다. 양의 기울기 직선 중 ㉠은 x축에 더 가깝고 ㉡은 y축에 더 가깝습니다. 음의 기울기 직선 중 ㉢은 y축에 더 가깝고 ㉣은 x축에 더 가깝습니다."
+          }
+        ],
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "y=\\frac43x"
+          },
+          {
+            "label": "(2)",
+            "latex": "y=\\frac25x"
+          },
+          {
+            "label": "(3)",
+            "latex": "y=-\\frac32x"
+          },
+          {
+            "label": "(4)",
+            "latex": "y=-\\frac73x"
+          }
+        ],
+        "solution": [
+          {
+            "text": "양의 계수이면 제1·3사분면을 지납니다. 절댓값이 큰 4/3에 해당하는 직선이 y축에 더 가깝습니다.",
+            "latex": "\\left|\\frac43\\right|>\\left|\\frac25\\right|"
+          },
+          {
+            "text": "음의 계수이면 제2·4사분면을 지납니다. 절댓값이 큰 -7/3에 해당하는 직선이 y축에 더 가깝습니다.",
+            "latex": "\\left|-\\frac73\\right|>\\left|-\\frac32\\right|"
+          }
+        ],
+        "answer_text": "(1) ㉡  (2) ㉠  (3) ㉣  (4) ㉢"
+      },
+      {
+        "id": "hwp-u04-3-2-example-5",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "그림의 정비례 관계 y=ax의 그래프는 두 점 A, B를 지납니다. (1) 상수 a, (2) 상수 b의 값을 각각 구해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s1-u04/proportions-example-5.png",
+            "alt": "정비례 관계 y=ax의 그래프 위에 A(-6, 10), B(4, b)가 표시되어 있습니다. 각 점에서 좌표축으로 내린 수선이 그려져 있습니다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "A(-6, 10)을 관계식에 대입하여 a를 구합니다.",
+            "latex": "10=-6a\\quad\\Rightarrow\\quad a=-\\frac53"
+          },
+          {
+            "text": "B(4, b)를 구한 관계식에 대입합니다.",
+            "latex": "b=-\\frac53\\times4=-\\frac{20}3"
+          }
+        ],
+        "answer_latex": "(1)\\ a=-\\frac53,\\qquad(2)\\ b=-\\frac{20}3"
+      }
+    ],
+    "m1.s1.u04.c011": [
+      {
+        "id": "hwp-u04-3-2-example-2-(3)",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "6000 m를 일정한 속력으로 이동하는 데 걸린 시간을 x분, 속력을 분속 y m라고 한다.",
+        "solution": [
+          {
+            "text": "이동 거리가 일정하므로 시간이 2배, 3배, 4배가 되면 속력은 각각 1/2배, 1/3배, 1/4배가 됩니다. y는 x에 반비례합니다.",
+            "latex": ""
+          },
+          {
+            "text": "6000을 걸린 시간으로 나누어 속력을 구합니다.",
+            "latex": "6000\\div20=300,\\quad6000\\div30=200,\\quad6000\\div40=150"
+          },
+          {
+            "text": "속력과 시간을 곱한 값은 거리 6000m와 같습니다.",
+            "latex": "xy=6000"
+          },
+          {
+            "text": "양변을 x로 나누어 y에 대한 식으로 나타냅니다.",
+            "latex": "y=\\frac{6000}{x}"
+          }
+        ],
+        "merged_from": [
+          "hwp-u04-3-2-example-2-(1)~(2)",
+          "hwp-u04-3-2-example-2-(3)"
+        ],
+        "source_exercise_key": "3-2|||2|",
+        "tables": [
+          {
+            "caption": "이동 시간과 속력",
+            "headers": [
+              "x (분)",
+              "10",
+              "20",
+              "30",
+              "40"
+            ],
+            "rows": [
+              [
+                "y (m/분)",
+                "600",
+                "□",
+                "□",
+                "□"
+              ]
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "두 변수 사이의 관계를 말하여라."
+          },
+          {
+            "label": "(2)",
+            "text": "표의 빈칸을 채워라."
+          },
+          {
+            "label": "(3)",
+            "text": "x와 y 사이의 관계식을 구하여라."
+          }
+        ],
+        "answer_text": "(1) 반비례 / (2) 300, 200, 150 / (3) y=6000/x"
+      },
+      {
+        "id": "hwp-u04-3-2-example-3-(3)-(5)-(6)-(8)",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "다음 식 중 y가 x에 정비례하는 것과 반비례하는 것을 각각 모두 골라라. (단, x, y는 0이 아니다.)",
+        "solution": [
+          {
+            "text": "y=ax 꼴로 나타낼 수 있고 a가 0이 아닌 상수이면 정비례합니다.",
+            "latex": "(1)\\ y=-3x,\\qquad(4)\\ y=\\frac14x,\\qquad(7)\\ y=x"
+          },
+          {
+            "text": "(2)는 y=ax 꼴이 아니므로 정비례하지 않습니다.",
+            "latex": "y=2x+1"
+          },
+          {
+            "text": "y=a/x 꼴로 나타낼 수 있고 a가 0이 아닌 상수이면 반비례합니다.",
+            "latex": "(3)\\ y=-\\frac{20}x,\\qquad(5)\\ y=-\\frac3x,\\qquad(6)\\ y=\\frac5x"
+          },
+          {
+            "text": "(8)은 xy가 일정한 반비례 관계가 아닙니다.",
+            "latex": "xy=\\frac{x^2}{x+1}"
+          }
+        ],
+        "merged_from": [
+          "hwp-u04-3-2-example-3-(1)-(2)-(4)-(7)",
+          "hwp-u04-3-2-example-3-(3)-(5)-(6)-(8)"
+        ],
+        "source_exercise_key": "3-2|||3|",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "y=-3x"
+          },
+          {
+            "label": "(2)",
+            "latex": "y=2x+1"
+          },
+          {
+            "label": "(3)",
+            "latex": "xy=-20"
+          },
+          {
+            "label": "(4)",
+            "latex": "\\frac yx=\\frac14"
+          },
+          {
+            "label": "(5)",
+            "latex": "y=-\\frac3x"
+          },
+          {
+            "label": "(6)",
+            "latex": "x=\\frac5y"
+          },
+          {
+            "label": "(7)",
+            "latex": "\\frac xy=1"
+          },
+          {
+            "label": "(8)",
+            "latex": "\\frac1x+1=\\frac1y"
+          }
+        ],
+        "answer_text": "정비례: (1), (4), (7) / 반비례: (3), (5), (6)"
+      }
+    ],
+    "m1.s1.u04.c012": [
+      {
+        "id": "hwp-u04-3-2-example-11",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 11",
+        "question": "톱니가 600개인 큰 톱니바퀴에 톱니가 300개 이하인 작은 톱니바퀴를 맞물려 회전시키려고 합니다. 큰 톱니바퀴가 한 번 회전할 때 작은 톱니바퀴가 다섯 번 회전한다면, 작은 톱니바퀴의 톱니 개수를 구해 보세요.",
+        "solution": [
+          {
+            "text": "작은 톱니바퀴의 톱니 개수를 x, 회전수를 y라고 하면 맞물려 지나간 톱니 개수가 같습니다.",
+            "latex": "600\\times1=xy"
+          },
+          {
+            "text": "회전수 y=5를 대입합니다.",
+            "latex": "5x=600\\quad\\Rightarrow\\quad x=120"
+          }
+        ],
+        "answer_text": "120개"
+      }
+    ],
+    "m1.s1.u04.c013": [
+      {
+        "id": "hwp-u04-3-2-example-7",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "그래프가 지나는 두 점과 원점 대칭을 이용하여 다음 반비례 관계의 그래프를 그려 보세요.",
+        "latex": "y=\\frac3x",
+        "solution": [
+          {
+            "text": "x에 1과 3을 대입하여 제1사분면의 두 점을 구합니다.",
+            "latex": "x=1\\Rightarrow y=3,\\qquad x=3\\Rightarrow y=1"
+          },
+          {
+            "text": "(1, 3), (3, 1)을 지나면서 양 끝이 좌표축에 한없이 가까워지는 곡선을 그립니다.",
+            "latex": ""
+          },
+          {
+            "text": "제1사분면의 곡선을 원점에 대해 대칭시켜 제3사분면의 곡선을 완성합니다.",
+            "latex": "(-1,-3),\\quad(-3,-1)"
+          }
+        ],
+        "answer_text": "제1·3사분면에 그려지는, 원점에 대해 대칭인 두 곡선",
+        "solution_images": [
+          {
+            "src": "/concepts/m1-s1-u04/proportions-example-7-solution.png",
+            "alt": "y=3/x의 그래프는 제1사분면의 (1, 3), (3, 1)과 제3사분면의 (-1, -3), (-3, -1)을 지나고 두 좌표축에 한없이 가까워집니다.",
+            "caption": "완성한 y=3/x의 그래프"
+          }
+        ]
+      },
+      {
+        "id": "hwp-u04-3-2-example-9",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "그림에 표시된 정비례 그래프와 반비례 그래프가 지나는 점을 이용하여 세 상수 a, b, c의 곱 abc를 구해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s1-u04/proportions-example-9.png",
+            "alt": "직선 y=-2x와 곡선 y=b/x가 있습니다. 직선 위의 점 (-2, a), 곡선 위의 두 점 (1, a), (-2, c)가 표시되어 있습니다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "(-2, a)를 정비례 관계식에 대입합니다.",
+            "latex": "a=-2\\times(-2)=4"
+          },
+          {
+            "text": "(1, 4)를 반비례 관계식에 대입합니다.",
+            "latex": "4=\\frac b1\\quad\\Rightarrow\\quad b=4"
+          },
+          {
+            "text": "(-2, c)를 구한 반비례 관계식에 대입하고 세 값을 곱합니다.",
+            "latex": "c=\\frac4{-2}=-2,\\qquad abc=4\\times4\\times(-2)=-32"
+          }
+        ],
+        "answer_latex": "-32"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "3-1",
+      "filename": "[1-1개념서]3-1좌표평면과그래프-베타Ver.2.hwp",
+      "title": "좌표평면과 그래프"
+    },
+    {
+      "id": "3-2",
+      "filename": "[1-1개념서]3-2정비례와반비례-베타Ver.2.hwp",
+      "title": "정비례와 반비례"
+    }
+  ]
+}

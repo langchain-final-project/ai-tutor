@@ -6,6 +6,7 @@ import re
 
 from .coordinate_problem import CoordinateProblem, check_coordinate_step, coordinate_choice, coordinate_help, read_coordinate_problem
 from .guided_feedback import verified_hint_steps
+from .linear_system import LinearSystem, check_system_step, read_linear_system, system_help
 from .linear_transform import LinearTransform
 from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation, _equation_sides, _tokens, expression_notation, expression_parts, expression_value, normalize_math_text
 from .substitution_problem import _parse
@@ -252,6 +253,8 @@ def _read_line_equation(source, body):
 def read_graph_problem(text):
     if len(text) > MAX_TEXT:
         return None
+    if system := read_linear_system(text):
+        return system
     if coordinate := read_coordinate_problem(text):
         return coordinate
     if not any(term in text for term in ('절편', '기울기', '함수', '평행')):
@@ -387,6 +390,8 @@ def _check_line_equation(problem, text):
 
 
 def check_graph_step(problem, text, resolved):
+    if isinstance(problem, LinearSystem):
+        return check_system_step(problem, text, resolved)
     if isinstance(problem, CoordinateProblem):
         return check_coordinate_step(problem, text)
     if problem.type_code in {SLOPE_TYPE, FORMULA_SLOPE_TYPE}:
@@ -514,6 +519,8 @@ def graph_follow_up(problem, question):
 
 
 def graph_help(problem, verification, action, *, progress=None):
+    if isinstance(problem, LinearSystem):
+        return system_help(problem, verification, action)
     if isinstance(problem, CoordinateProblem):
         return coordinate_help(problem, action)
     if problem.type_code in LINE_EQUATION_TYPES:

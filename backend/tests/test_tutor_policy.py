@@ -11,9 +11,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.tutor.session_model import OllamaTutorClient, OpenAICompatibleTutorClient, TutorModelError, _student_message, create_tutor_client
+from app.tutor.session_model import OllamaTutorClient, OpenAICompatibleTutorClient, TutorModelError, _messages, _student_message, create_tutor_client
 from app.tutor.problem_target import analyze_target
 from app.tutor.session_service import initial_state, run_turn
+from app.tutor.visual_context import visual_context
 
 
 PROBLEM = {"id": 1, "input_version_number": 1, "subject": "mathematics",
@@ -37,6 +38,31 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_photo_visual_conditions_require_student_confirmation_before_hint(self):
+        for task, expected, note in (
+            ('그림에서 삼각형의 넓이를 구하여라.', '각도', '밑변 8, 높이 5'),
+            ('다음 그래프에서 점의 높이를 구하여라.', '눈금', '세로축 한 칸은 2이고 점은 원점에서 위로 네 칸'),
+            ('다음 표를 보고 총 도수를 구하여라.', '행·열', '두 행의 도수는 4와 5'),
+        ):
+            with self.subTest(task=task):
+                source = {'input_kind': 'photo', 'condition_extraction': {'conditions': [{'value': '검수되지 않은 OCR 값'}]}}
+                model = Model('원본에서 확인한 값이 어떤 관계인지 한 줄로 적어 볼까요?')
+                missing = dict(source, source_text=task, target_text=task, visual_context=visual_context(source, task))
+                blocked = run_turn(missing, {}, [], request('answer'), model_client=model)
+                self.assertEqual(blocked['response']['reason'], 'visual_conditions_missing')
+                self.assertIn(expected, blocked['response']['message'])
+                self.assertEqual(model.calls, 0)
+                self.assertFalse(blocked['state']['assisted'])
+                self.assertFalse(blocked['state']['answer_revealed'])
+                text = task + '\n[사진에서 확인한 조건]\n' + note
+                confirmed = dict(missing, source_text=text, visual_context=visual_context(source, text))
+                hinted = run_turn(confirmed, {}, [], request('hint'), model_client=model)
+                self.assertEqual(hinted['response']['action'], 'first_hint')
+                self.assertEqual(model.calls, 1)
+                payload = json.loads(_messages(confirmed, {}, 'first_hint')[1]['content'])
+                self.assertEqual(payload['problem']['confirmed_visual_conditions'], note)
+                self.assertNotIn('condition_extraction', payload['problem'])
+
     def test_geometry_answer_with_conflicting_conclusions_is_not_shown(self):
         target = '평행사변형에서 밑변 4 cm, 높이 3 cm인 삼각형을 잘라냈어요. 남은 넓이를 구하여라.'
         problem = dict(PROBLEM, target_text=target)
@@ -934,7 +960,7 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertIn("이번 문제는 자동 검증 도구의 지원 범위 밖", system)
                 self.assertIn("검산 단락을 억지로 붙이거나", system)
                 self.assertEqual(payload["options"]["num_predict"], 900)
-            self.assertEqual(result["usage"]["prompt_version"], "didgo-tutor-prompt-v6")
+            self.assertEqual(result["usage"]["prompt_version"], "didgo-tutor-prompt-v7")
 
     def test_openai_compatible_stream_has_provider_usage_and_no_forced_thinking_option(self):
         events = [

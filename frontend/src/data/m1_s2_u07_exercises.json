@@ -1,0 +1,648 @@
+{
+  "scope": "중1-2 · 3. 입체도형",
+  "sources": [
+    {
+      "id": "3-1",
+      "filename": "[1-2개념서]3-1.다면체와 회전체.hwp",
+      "title": "다면체와 회전체"
+    },
+    {
+      "id": "3-2",
+      "filename": "[1-2개념서]3-2.입체도형의 겉넓이와 부피.hwp",
+      "title": "입체도형의 겉넓이와 부피"
+    }
+  ],
+  "by_concept_id": {
+    "m1.s2.u07.c001": [
+      {
+        "id": "hwp-u07-3-1-다면체-2",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다면체 2",
+        "question": "밑면과 옆면이 모두 사각형이고 평행한 두 밑면이 합동이 아닌 다면체가 있습니다. 각기둥·각뿔·각뿔대 중 하나일 때 (1) 면의 개수, (2) 모서리 수, (3) 꼭짓점 수, (4) v−e+f를 구하세요.",
+        "solution": [
+          {
+            "text": "두 밑면이 합동이 아니므로 사각뿔대입니다.",
+            "latex": "f=4+2=6,\\quad e=3\\times4=12,\\quad v=2\\times4=8"
+          },
+          {
+            "text": "꼭짓점 수에서 모서리 수를 빼고 면 수를 더합니다.",
+            "latex": "8-12+6=2"
+          }
+        ],
+        "answer_text": "(1) 6개 (2) 12개 (3) 8개 (4) 2"
+      }
+    ],
+    "m1.s2.u07.c002": [
+      {
+        "id": "hwp-u07-3-1-다면체-1",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다면체 1",
+        "question": "세 입체도형에 대해 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0032.png",
+            "alt": "사각형 밑면을 갖는 세 입체도형",
+            "crop_bottom_percent": 16
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "왼쪽부터 사각기둥, 오각뿔, 육각뿔대이다."
+          },
+          {
+            "label": "②",
+            "text": "왼쪽부터 육면체, 오면체, 육면체이다."
+          },
+          {
+            "label": "③",
+            "text": "양 끝 두 도형의 두 밑면은 서로 평행하다."
+          },
+          {
+            "label": "④",
+            "text": "가운데 도형의 모서리 개수가 가장 적다."
+          },
+          {
+            "label": "⑤",
+            "text": "오른쪽 도형의 옆면은 사다리꼴이며 합동이 아닐 수 있다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "왼쪽부터 사각기둥, 사각뿔, 사각뿔대입니다. 따라서 ①이 틀립니다.",
+            "latex": ""
+          },
+          {
+            "text": "각각 면은 6, 5, 6개, 모서리는 12, 8, 12개입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "①"
+      }
+    ],
+    "m1.s2.u07.c003": [
+      {
+        "id": "hwp-u07-3-1-다면체-3",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다면체 3",
+        "question": "합동인 정삼각형 6개로 이루어진 그림의 입체도형이 정다면체가 아닌 이유를 설명해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0021.png",
+            "alt": "두 삼각뿔을 밑면으로 붙인, 정삼각형 6개로 이루어진 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "모든 면은 합동인 정삼각형이지만, 꼭짓점에 따라 모이는 면이 3개 또는 4개입니다.",
+            "latex": ""
+          },
+          {
+            "text": "정다면체는 각 꼭짓점에 모이는 면의 개수도 모두 같아야 합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "꼭짓점에 모이는 면의 개수가 일정하지 않기 때문이다."
+      }
+    ],
+    "m1.s2.u07.c004": [
+      {
+        "id": "hwp-u07-3-1-다면체-5",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다면체 5",
+        "question": "각 면이 정육각형인 정다면체가 없는 이유를 설명해 보세요.",
+        "solution": [
+          {
+            "text": "입체도형의 한 꼭짓점에는 적어도 세 면이 모이고 그 각의 합이 360°보다 작아야 합니다.",
+            "latex": ""
+          },
+          {
+            "text": "정육각형의 한 내각은 120°이므로 세 면만 모여도 평면이 됩니다.",
+            "latex": "120^\\circ\\times3=360^\\circ"
+          }
+        ],
+        "answer_text": "세 정육각형의 내각의 합이 360°이어서 입체의 꼭짓점을 만들 수 없다."
+      },
+      {
+        "id": "hwp-u07-3-1-다면체-6",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다면체 6",
+        "question": "정육면체의 각 면 중심을 연결해 만든 정다면체에 대한 설명 중 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN001E.png",
+            "alt": "각 면의 중심을 연결할 정육면체"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "꼭짓점이 6개이다."
+          },
+          {
+            "label": "②",
+            "text": "면이 8개이다."
+          },
+          {
+            "label": "③",
+            "text": "모서리가 12개이다."
+          },
+          {
+            "label": "④",
+            "text": "한 꼭짓점에 면이 3개 모인다."
+          },
+          {
+            "label": "⑤",
+            "text": "모든 면은 합동인 정삼각형이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "새 도형은 정팔면체입니다. 꼭짓점 6개, 면 8개, 모서리 12개이며 각 꼭짓점에는 네 면이 모입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m1.s2.u07.c021": [
+      {
+        "id": "hwp-u07-3-1-다면체-7",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 다면체 7",
+        "question": "정팔면체 전개도를 접었을 때 옳지 않은 설명을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN001C.png",
+            "alt": "A부터 J까지 꼭짓점이 표시된 정팔면체 전개도"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "BF는 모서리가 아니다."
+          },
+          {
+            "label": "②",
+            "text": "A와 G는 같은 점이 된다."
+          },
+          {
+            "label": "③",
+            "text": "A와 E는 같은 점이 된다."
+          },
+          {
+            "label": "④",
+            "text": "J와 H는 같은 점이 된다."
+          },
+          {
+            "label": "⑤",
+            "text": "BI와 DF는 평행한 모서리이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "접으면 A=C=E=G이고 H=J가 됩니다. B와 F는 서로 마주 보는 꼭짓점입니다.",
+            "latex": ""
+          },
+          {
+            "text": "BI와 평행한 모서리는 GF이며 DF가 아닙니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m1.s2.u07.c005": [
+      {
+        "id": "hwp-u07-3-1-회전체-1",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 회전체 1",
+        "question": "그림 중 회전체가 아닌 것을 두 개 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0005.png",
+            "alt": "① 반구와 원기둥을 붙인 모양"
+          },
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0006.png",
+            "alt": "② 두 원뿔대를 붙인 모양"
+          },
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0007.png",
+            "alt": "③ 방향이 어긋나게 붙은 두 반구"
+          },
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0008.png",
+            "alt": "④ 원뿔대와 원뿔을 붙인 모양"
+          },
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0009.png",
+            "alt": "⑤ 기울어진 원뿔"
+          }
+        ],
+        "solution": [
+          {
+            "text": "한 직선을 축으로 평면도형을 한 바퀴 회전해 만들 수 있는지 생각합니다. ①, ②, ④는 회전체입니다.",
+            "latex": ""
+          },
+          {
+            "text": "③은 축에 대한 회전 모양이 아니며, ⑤는 기울어진 원뿔이므로 회전체가 아닙니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③, ⑤"
+      }
+    ],
+    "m1.s2.u07.c006": [
+      {
+        "id": "hwp-u07-3-1-회전체-2",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 회전체 2",
+        "question": "그림의 한 변을 회전축으로 회전시킬 때 옳지 않은 것을 골라 보세요. AD와 BC는 평행하지 않습니다.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN000B.png",
+            "alt": "AB와 CD가 BC에 수직인 사다리꼴 ABCD"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "AB를 축으로 회전시키면 원뿔대이다."
+          },
+          {
+            "label": "②",
+            "text": "원뿔대를 만들 때 모선은 AD이다."
+          },
+          {
+            "label": "③",
+            "text": "AB와 CD는 두 밑면의 반지름이다."
+          },
+          {
+            "label": "④",
+            "text": "BC는 원뿔대의 높이와 같다."
+          },
+          {
+            "label": "⑤",
+            "text": "CD를 축으로 돌리면 원기둥에서 원뿔을 뺀 형태이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "BC를 축으로 돌리면 원뿔대가 됩니다.",
+            "latex": ""
+          },
+          {
+            "text": "AB를 축으로 돌리면 원기둥 위에 원뿔을 올린 형태이므로 ①이 틀립니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "①"
+      }
+    ],
+    "m1.s2.u07.c007": [
+      {
+        "id": "hwp-u07-3-1-회전체-3",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 회전체 3",
+        "question": "그림의 회전체에 대한 설명으로 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN0011.png",
+            "alt": "반지름 5cm의 반구와 높이 8cm의 원뿔을 붙인 회전체"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "반구와 원뿔이 반지름 5cm인 원을 공유한다."
+          },
+          {
+            "label": "②",
+            "text": "회전축에 수직인 단면 중 가장 큰 원의 반지름은 8cm이다."
+          },
+          {
+            "label": "③",
+            "text": "부채꼴과 직각삼각형을 회전시켜 만들 수 있다."
+          },
+          {
+            "label": "④",
+            "text": "축을 포함한 단면은 반원과 이등변삼각형을 붙인 모양이다."
+          },
+          {
+            "label": "⑤",
+            "text": "축에 평행한 평면으로 자른 단면은 곡선으로 이루어진다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "반지름 5cm인 반구와 원뿔이 한 원을 공유합니다.",
+            "latex": ""
+          },
+          {
+            "text": "회전축에 수직인 단면 중 가장 큰 원은 공유하는 밑면이며 반지름은 5cm입니다. 8cm는 원뿔의 높이입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "②"
+      }
+    ],
+    "m1.s2.u07.c008": [
+      {
+        "id": "hwp-u07-3-1-회전체-5",
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 회전체 5",
+        "question": "원뿔대 전개도에서 r₁<r₂일 때 항상 성립하는 관계가 아닌 것을 골라 보세요. O는 AB, CD의 연장선이 만나는 점입니다.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/1_BIN001A.png",
+            "alt": "두 밑면의 반지름 r₁,r₂와 A,B,C,D,O가 표시된 원뿔대 전개도"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "호 BC=2πr₁"
+          },
+          {
+            "label": "②",
+            "text": "호 AD=2πr₂"
+          },
+          {
+            "label": "③",
+            "text": "AB=BO"
+          },
+          {
+            "label": "④",
+            "text": "AB=CD"
+          },
+          {
+            "label": "⑤",
+            "text": "OB=OC"
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 호의 길이는 각각 밑면인 두 원의 둘레와 같습니다. 같은 부채꼴의 반지름은 같으므로 OB=OC, OA=OD이고 AB=CD입니다.",
+            "latex": ""
+          },
+          {
+            "text": "AB=BO는 큰 부채꼴 반지름이 작은 것의 두 배일 때만 성립합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③"
+      }
+    ],
+    "m1.s2.u07.c009": [
+      {
+        "id": "hwp-u07-3-2-기둥-1",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 기둥 1",
+        "question": "한 밑면이 한 변 a, 넓이 3ab인 정오각형이고 높이가 b인 정오각기둥의 겉넓이를 구하세요.",
+        "solution": [
+          {
+            "text": "밑면 둘레는 5a이므로 옆넓이는 5ab입니다.",
+            "latex": "S=2\\times3ab+5ab=11ab"
+          }
+        ],
+        "answer_text": "11ab"
+      }
+    ],
+    "m1.s2.u07.c010": [
+      {
+        "id": "hwp-u07-3-2-기둥-2",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 기둥 2",
+        "question": "반지름이 r, 높이가 2r인 원기둥의 겉넓이가 96π입니다. r을 구하세요.",
+        "solution": [
+          {
+            "text": "두 밑면과 옆면의 넓이를 더합니다.",
+            "latex": "2\\pi r^2+2\\pi r(2r)=96\\pi"
+          },
+          {
+            "text": "양변을 6π로 나누면 r²=16이고 r>0입니다.",
+            "latex": "r=4"
+          }
+        ],
+        "answer_text": "4"
+      }
+    ],
+    "m1.s2.u07.c011": [
+      {
+        "id": "hwp-u07-3-2-기둥-3",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 기둥 3",
+        "question": "정사각형 밑면인 직육면체 가운데에 원기둥 모양 구멍을 뚫었습니다. AD=6, AB=BC=CD, EF=3이며 BC는 구멍의 지름일 때 남은 입체도형의 부피를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/2_BIN0010.png",
+            "alt": "AD를 삼등분하는 A,B,C,D와 높이 EF, 원기둥 구멍이 표시된 직육면체"
+          }
+        ],
+        "solution": [
+          {
+            "text": "직육면체의 부피는 밑넓이에 높이를 곱합니다.",
+            "latex": "6\\times6\\times3=108"
+          },
+          {
+            "text": "BC=2이므로 구멍의 반지름은 1입니다. 구멍의 부피를 뺍니다.",
+            "latex": "V=108-\\pi\\times1^2\\times3=108-3\\pi"
+          }
+        ],
+        "answer_text": "108−3π"
+      }
+    ],
+    "m1.s2.u07.c012": [
+      {
+        "id": "hwp-u07-3-2-기둥-3-풀이-구멍의부피",
+        "source_id": "3-2",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 기둥 3 · 풀이-구멍의부피",
+        "question": "원문 예제의 구멍은 반지름 1, 높이 3인 원기둥입니다. 이 구멍의 부피를 구해 보세요.",
+        "solution": [
+          {
+            "text": "원기둥의 부피는 밑넓이 곱하기 높이입니다.",
+            "latex": "V=\\pi\\times1^2\\times3=3\\pi"
+          }
+        ],
+        "answer_text": "3π"
+      }
+    ],
+    "m1.s2.u07.c013": [
+      {
+        "id": "hwp-u07-3-2-뿔과 구-1",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 뿔과 구 1",
+        "question": "한 변이 a이고 그 삼각형의 높이가 b인 정삼각형 네 개로 이루어진 삼각뿔의 겉넓이를 구하세요.",
+        "solution": [
+          {
+            "text": "한 정삼각형의 넓이는 ab/2이고 면이 네 개입니다.",
+            "latex": "S=4\\times\\frac12ab=2ab"
+          }
+        ],
+        "answer_text": "2ab"
+      }
+    ],
+    "m1.s2.u07.c016": [
+      {
+        "id": "hwp-u07-3-2-뿔과 구-5",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 뿔과 구 5",
+        "question": "높이 2h, 밑면 반지름 2r인 원뿔에서 꼭짓점 쪽의 높이 h, 밑면 반지름 r인 작은 원뿔을 분리했습니다. 작은 원뿔과 남은 원뿔대의 부피의 비가 가장 간단한 자연수의 비 a:b일 때 a+b²를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/2_BIN0006.png",
+            "alt": "높이 2h인 원뿔을 높이 h씩의 작은 원뿔과 원뿔대로 나눈 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "큰 원뿔과 작은 원뿔의 부피를 구합니다.",
+            "latex": "V_{\\text{큰 뿔}}=\\frac83\\pi r^2h,\\qquad V_{\\text{작은 뿔}}=\\frac13\\pi r^2h"
+          },
+          {
+            "text": "차를 구하면 원뿔대 부피는 7πr²h/3입니다.",
+            "latex": "a:b=1:7\\quad\\Rightarrow\\quad a+b^2=1+49=50"
+          }
+        ],
+        "answer_text": "50"
+      }
+    ],
+    "m1.s2.u07.c017": [
+      {
+        "id": "hwp-u07-3-2-뿔과 구-4",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 뿔과 구 4",
+        "question": "높이 12cm인 사각뿔에서 높이 8cm인 사각뿔대를 만들었습니다. 두 밑면은 한 변이 2cm와 6cm인 정사각형이고, 네 옆면은 높이가 8.25cm로 측정된 합동인 등변사다리꼴입니다. 겉넓이와 부피를 각각 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/2_BIN0005.png",
+            "alt": "큰 사각뿔과 작은 사각뿔, 높이 8cm인 사각뿔대의 치수"
+          }
+        ],
+        "solution": [
+          {
+            "text": "문제에 주어진 옆면 높이를 사용하여 두 밑면과 네 옆면을 더합니다.",
+            "latex": "S=2^2+6^2+4\\times\\frac12(2+6)\\times8.25=172"
+          },
+          {
+            "text": "큰 뿔의 부피에서 작은 뿔의 부피를 뺍니다.",
+            "latex": "V=\\frac13\\times36\\times12-\\frac13\\times4\\times4=\\frac{416}3"
+          }
+        ],
+        "answer_text": "겉넓이 172cm², 부피 416/3cm³"
+      }
+    ],
+    "m1.s2.u07.c018": [
+      {
+        "id": "hwp-u07-3-2-뿔과 구-3",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 뿔과 구 3",
+        "question": "그림의 원뿔대의 두 밑면 반지름은 2와 4입니다. 잘라낸 작은 원뿔의 모선은 5, 원뿔대의 모선도 5일 때 겉넓이를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/2_BIN0003.png",
+            "alt": "반지름 2와 4, 모선 길이 5와 5가 표시된 원뿔대"
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 밑면의 넓이를 더합니다.",
+            "latex": "4\\pi+16\\pi=20\\pi"
+          },
+          {
+            "text": "옆면은 큰 부채꼴에서 작은 부채꼴을 뺀 부분입니다.",
+            "latex": "\\frac12\\times10\\times8\\pi-\\frac12\\times5\\times4\\pi=30\\pi"
+          },
+          {
+            "text": "밑넓이와 옆넓이를 더합니다.",
+            "latex": "20\\pi+30\\pi=50\\pi"
+          }
+        ],
+        "answer_text": "50π"
+      }
+    ],
+    "m1.s2.u07.c020": [
+      {
+        "id": "hwp-u07-3-2-뿔과 구-6-(2)",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 뿔과 구 6",
+        "question": "다음 구의 겉넓이 또는 부피를 구하여라.",
+        "solution": [
+          {
+            "text": "구의 겉넓이 공식을 사용합니다.",
+            "latex": "S=4\\pi\\left(\\frac12\\right)^2=\\pi"
+          },
+          {
+            "text": "구의 부피 공식을 사용합니다.",
+            "latex": "V=\\frac43\\pi\\left(\\frac32\\right)^3=\\frac92\\pi"
+          }
+        ],
+        "merged_from": [
+          "hwp-u07-3-2-뿔과 구-6-(1)",
+          "hwp-u07-3-2-뿔과 구-6-(2)"
+        ],
+        "source_exercise_key": "3-2|원문 예제 뿔과 구 6",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "반지름이 1/2인 구의 겉넓이"
+          },
+          {
+            "label": "(2)",
+            "text": "반지름이 3/2인 구의 부피"
+          }
+        ],
+        "answer_text": "(1) π / (2) 9π/2"
+      },
+      {
+        "id": "hwp-u07-3-2-뿔과 구-7-부피",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 뿔과 구 7 · 부피",
+        "question": "반지름 6인 반구를 회전축을 지나는 두 수직 평면으로 4등분하였다. 그림의 한 조각의 겉넓이와 부피를 각각 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u07/2_BIN0008.png",
+            "alt": "구 전체의 1/8이며 세 절단면이 직각인 입체도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "곡면은 구의 겉넓이의 1/8이고, 평평한 면은 반지름 6인 사분원 세 개입니다.",
+            "latex": "S=\\frac18\\times4\\pi\\times6^2+3\\times\\frac14\\pi\\times6^2=45\\pi"
+          },
+          {
+            "text": "구 전체의 부피의 1/8입니다.",
+            "latex": "V=\\frac18\\times\\frac43\\pi\\times6^3=36\\pi"
+          }
+        ],
+        "merged_from": [
+          "hwp-u07-3-2-뿔과 구-7-겉넓이",
+          "hwp-u07-3-2-뿔과 구-7-부피"
+        ],
+        "source_exercise_key": "3-2|원문 예제 뿔과 구 7",
+        "answer_text": "겉넓이 45π / 부피 36π"
+      }
+    ]
+  }
+}

@@ -19,6 +19,7 @@ from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .problem_target import ARITHMETIC_STATUSES, prepare_target, arithmetic_operation, product_operation
 from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYPE, SHARED_RANGE_TYPE, TRANSPOSITION_TYPE
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
+from .visual_context import visual_confirmation_question
 from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
@@ -27,7 +28,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v29"
+POLICY_VERSION = "didgo-tutor-policy-v30"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 
 
@@ -681,6 +682,7 @@ def _policy(turn):
     order = observed["tool_supported"] and observed["order"]
     word_problem = observed["tool_supported"] and observed["target_analysis"]["status"] == "word_problem"
     number_problem = observed["number_problem"] if observed["tool_supported"] else None
+    visual = turn['problem'].get('visual_context')
     correction = number_problem is not None and number_problem.type_code == CORRECTION_TYPE
     consecutive = observed["word_problem"] if isinstance(observed["word_problem"], ConsecutiveSum) else None
     if needs_selection:
@@ -692,6 +694,9 @@ def _policy(turn):
         message = ("확인한 문제 조건을 검토한 뒤 다시 제출해 주세요." if turn["problem"].get("needs_confirmation")
                    else _input_check_message(observed) or "풀이 기호를 확인한 뒤 다시 제출해 주세요.")
         needs_model = False
+    elif visual and not observed['tool_supported'] and not visual['confirmed_conditions']:
+        action, reason, needs_model = 'ask_confirmation', 'visual_conditions_missing', False
+        message = visual_confirmation_question(visual)
     elif request["intent"] == "answer":
         action, reason, message, needs_model = "answer", "explicit_answer_request", "", True
         state.update(answer_revealed=True, assisted=True, help_level=3, needs_independent_check=True)

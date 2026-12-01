@@ -1,0 +1,165 @@
+"""두 일차식의 공통 해를 기존 계수 해석으로 검증한다."""
+
+from dataclasses import dataclass
+from fractions import Fraction
+import re
+
+from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation_sides, expression_notation, expression_value, normalize_math_text
+
+
+SYSTEM_UNIT = (2, 1, '04')
+SUBSTITUTION_SYSTEM = '8104011'
+PARENTHESIZED_SYSTEM = '8104015'
+FRACTION_SYSTEM = '8104016'
+DECIMAL_SYSTEM = '8104017'
+MIXED_SYSTEM = '8104018'
+ELIMINATION_SYSTEM = '8104053'
+LINE_INTERSECTION = '8105077'
+SYSTEM_TYPES = {
+    SUBSTITUTION_SYSTEM: '연립방정식의 풀이-대입법',
+    PARENTHESIZED_SYSTEM: '복잡한 연립방정식의 풀이(1)-괄호',
+    FRACTION_SYSTEM: '복잡한 연립방정식의 풀이(2)-계수가 분수',
+    DECIMAL_SYSTEM: '복잡한 연립방정식의 풀이(3)-계수가 소수',
+    MIXED_SYSTEM: '복잡한 연립방정식의 풀이(4)-계수가 분수와 소수인 경우',
+}
+SYSTEM_REMEDIATION = '한 식을 다른 식에 대입하거나 두 식을 더하고 빼서 문자 하나를 없애요. 구한 값을 원래 식에 넣어 나머지 문자를 구해요.'
+_ARRAY = re.compile(r'\\(?:begin|end)\{(?:cases|array|aligned|gathered)\}(?:\{[lcr]+\})?|\\(?:left|right)\s*\\?[{}.]')
+_SYSTEM_HEAD = r'\s*(?:다음\s*)?연립\s*(?:일차)?방정식'
+_SYSTEM_TASK = r'(?:[을를]\s*(?:(?:대입법|가감법)을?\s*(?:이용하여\s*|으로\s*)?)?풀(?:어라|으시오|어\s*보세요)|[을를]\s*푸시오|의\s*해를\s*구(?:하여라|하시오|하면|하세요))'
+_LINE = r'[xy0-9.\s()+*/=-]+'
+_INTERSECTION = re.compile(
+    rf'(?:두\s*)?일차방정식\s*({_LINE})\s*(?:,|과|와)\s*({_LINE})'
+    r'\s*의\s*그래프(?:의\s*교점의\s*좌표를\s*구(?:하여라|하시오)|가\s*한\s*점에서\s*만난다고\s*할\s*때\s*[,]?\s*교점의\s*좌표를\s*구(?:하여라|하시오))',
+)
+_VARIABLES = 'xy'
+_ASSIGNMENT = re.compile(r'\s*([xy])\s*=\s*(.+?)\s*')
+_VALUE = r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\s*/\s*\d+)?'
+
+
+@dataclass(frozen=True)
+class LinearSystem:
+    source_text: str
+    type_code: str
+    equations: tuple[str, str]
+    rows: tuple[tuple[Fraction, Fraction, Fraction], ...]
+    answers: tuple[Fraction, Fraction]
+
+    @property
+    def key(self):
+        # 식 순서, 양변 바꾸기, 식 전체에 같은 수를 곱한 정도는 중복으로 본다.
+        return 'linear_system', frozenset(tuple(value / next(nonzero for nonzero in row if nonzero)
+                                               for value in row) for row in self.rows)
+
+    @property
+    def instruction(self):
+        return '풀이를 한 줄씩 적고, 마지막에 x와 y의 값 또는 (x, y)를 적어 주세요.'
+
+
+def _row(text):
+    left, right = _equation_sides(text, _VARIABLES)
+    return left.coefficient - right.coefficient, left.second_coefficient - right.second_coefficient, right.constant - left.constant
+
+
+def _system_body(source):
+    head = re.match(_SYSTEM_HEAD, source)
+    if not head:
+        return None
+    tail = source[head.end():]
+    if match := re.fullmatch(rf'\s*\$([^$]+)\$\s*{_SYSTEM_TASK}\s*[.。?]?\s*', tail, re.S):
+        body = match[1]
+    elif match := re.fullmatch(rf'\s*{_SYSTEM_TASK}\s*[.。:：]?\s*(.+?)\s*[.。?]?\s*', tail, re.S):
+        body = match[1]
+    elif match := re.fullmatch(rf'\s*(.+?)\s*{_SYSTEM_TASK}\s*[.。?]?\s*', tail, re.S):
+        body = match[1].strip()
+    else:
+        return None
+    body = re.sub(r'\\+(?=left|right|begin|end|frac|dfrac|tfrac|quad)', r'\\', body)
+    body = _ARRAY.sub('', body).strip().strip('$').strip()
+    if body.startswith('{') and body.endswith('}'):
+        body = body[1:-1]
+    return re.split(r'\\{2,4}(?:\[[^\]]+\])?|\n|[;；,，]', body)
+
+
+def read_linear_system(source):
+    if len(source) > MAX_TEXT or not ('연립' in source or '교점' in source):
+        return None
+    try:
+        if body := _system_body(source):
+            if len(body) != 2:
+                return None
+            fraction = any('/' in line or re.search(r'\\[dt]?frac', line) for line in body)
+            decimal = any(re.search(r'\.\d+', line) for line in body)
+            brackets = any(re.search(r'[\[(]', line) for line in body)
+            code = (MIXED_SYSTEM if fraction and decimal else FRACTION_SYSTEM if fraction else
+                    DECIMAL_SYSTEM if decimal else PARENTHESIZED_SYSTEM if brackets else
+                    ELIMINATION_SYSTEM if '가감법' in source else SUBSTITUTION_SYSTEM)
+        elif '교점' in source and (match := _INTERSECTION.fullmatch(normalize_math_text(source).strip(' .。?'))):
+            body, code = match.groups(), LINE_INTERSECTION
+        else:
+            return None
+        equations = tuple(expression_notation(normalize_math_text(line)) for line in body)
+        rows = tuple(map(_row, equations))
+        (a, b, c), (d, e, f) = rows
+        determinant = a * e - b * d
+        if determinant:
+            return LinearSystem(source, code, equations, rows, ((e*c-b*f)/determinant, (a*f-d*c)/determinant))
+    except _ExpressionIssue:
+        pass
+    return None
+
+
+def _assignment_pair(parts):
+    assignments = [_ASSIGNMENT.fullmatch(part) for part in parts]
+    if all(assignments) and {item[1] for item in assignments} == set(_VARIABLES):
+        numbers = {item[1]: expression_value(item[2], '')[1] for item in assignments}
+        return numbers['x'], numbers['y']
+    return None
+
+
+def check_system_step(problem, text, resolved):
+    text = expression_notation(normalize_math_text(text))
+    text = re.sub(r'^답\s*[:：]?\s*', '', text).strip(' .。')
+    parts = re.split(r'[,，;；]', text)
+    x, y = problem.answers
+    if len(parts) == 2:
+        if text.startswith('(') and text.endswith(')'):
+            values = tuple(expression_value(part, '')[1] for part in (parts[0][1:], parts[1][:-1]))
+        else:
+            values = _assignment_pair(parts)
+        if values is not None:
+            if values == (x, y):
+                resolved.update(_VARIABLES)
+                return True, True, 'verified_system_solution', '두 값이 원래 두 식을 모두 만족해요.'
+            return False, False, 'system_pair_changed', '구한 두 값을 원래 두 식에 각각 넣어 확인해 주세요.'
+    for equation in parts:
+        a, b, c = _row(equation)
+        if a * x + b * y != c:
+            return False, False, 'system_equation_changed', '이 줄의 등식은 원래 두 식의 공통 해를 유지하지 않아요.'
+    if len(parts) == 1 and (match := _ASSIGNMENT.fullmatch(text)) and re.fullmatch(rf'{_VALUE}|\({_VALUE}\)', match[2]):
+        resolved.add(match[1])
+        if resolved.issuperset(_VARIABLES):
+            return True, True, 'verified_system_solution', '두 값이 원래 두 식을 모두 만족해요.'
+        return True, False, 'system_one_value', '한 문자의 값이 맞아요. 다른 문자의 값도 구해 주세요.'
+    return True, False, 'verified_system_equation', '이 등식은 원래 두 식의 공통 해를 유지해요.'
+
+
+def check_stored_system_answer(problem, answer):
+    if match := re.match(r'^\s*\$([^$]+)\$\s*(?:\$|에서|이므로)', answer):
+        answer = match[1]
+    normalized = normalize_math_text(answer).strip()
+    options = re.split(r'\s*또는\s*', normalized)
+    return all(check_system_step(problem, option.rstrip('\\').strip(), set())[:2] == (True, True)
+               for option in options)
+
+
+def system_help(problem, verification, action):
+    if action == 'answer':
+        a, b = problem.answers
+        return f'두 식에 공통인 해는 x={a}, y={b}예요. 이 값들을 원래 두 식에 각각 대입하면 등식이 성립해요.'
+    if verification['first_error_step_id']:
+        return '표시된 줄을 이전에 쓴 식과 비교해 보세요. 대입하거나 두 식을 더하고 뺄 때 각 항의 부호를 확인해 볼까요?'
+    if any(row.get('reason_code') == 'system_one_value' for row in verification['steps']):
+        return '이미 구한 값을 원래 두 식 중 계산하기 쉬운 식에 대입해 볼까요?'
+    if action == 'scaffold':
+        return '한 식에 x 또는 y가 혼자 있는지 먼저 보세요. 있다면 오른쪽 식 전체를 괄호로 묶어 다른 식의 그 문자 자리에 넣을 수 있어요.'
+    return '한 문자만 남기려면 한 식에서 구한 표현을 다른 식 어디에 넣거나, 두 식을 어떻게 더하고 빼면 될까요?'

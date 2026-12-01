@@ -305,6 +305,41 @@ def test_confirmed_photo_can_start_without_creating_equation_submission(tutor):
     assert runner.calls == []
 
 
+def test_photo_visual_notes_reach_tutor_from_confirmed_version(tutor):
+    _, app, client, runner, _ = tutor
+    image = BytesIO()
+    Image.new('RGB', (8, 8), 'white').save(image, format='PNG')
+    uploaded = client.post('/submissions/photo', files={
+        'files': ('graph.png', image.getvalue(), 'image/png'),
+    })
+    assert uploaded.status_code == 201
+    ident = uploaded.json()['id']
+    app.state.ocr_jobs.pipeline_factory = PhotoPipeline
+    assert client.post(f'/submissions/{ident}/ocr').status_code == 202
+    app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+
+    target = '다음 그래프에서 점의 높이를 구하여라.'
+    notes = '세로축의 눈금 한 칸은 2이고 점은 원점에서 위로 네 칸이에요.'
+    confirmed = client.post(f'/submissions/{ident}/confirm', json={
+        'content_text': f'{target}\n\n[사진에서 확인한 조건]\n{notes}',
+        'expected_version_number': 1,
+    })
+    assert confirmed.status_code == 200, confirmed.text
+    started = client.post(f'/submissions/{ident}/tutor-sessions', json={
+        'expected_input_version_number': confirmed.json()['latest_input']['version_number'],
+        'target_text': target,
+    })
+    assert started.status_code == 201, started.text
+
+    def check_conditions(problem, *_args):
+        assert problem['visual_context'] == {'kind': '그래프', 'confirmed_conditions': notes}
+
+    runner.hook = check_conditions
+    response = client.post(f"/tutor-sessions/{started.json()['id']}/turns", json=turn())
+    assert response.status_code == 200, response.text
+    assert len(runner.calls) == 1
+
+
 def test_turn_releases_database_lock_and_replay_does_not_call_model(tutor):
     database, _, client, runner, _ = tutor
     session = start(client, problem(client))

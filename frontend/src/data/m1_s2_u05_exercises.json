@@ -1,0 +1,976 @@
+{
+  "scope": "중1-2 · 1. 기본 도형",
+  "sources": [
+    {
+      "id": "1-1",
+      "filename": "[1-2개념서]1-1.기본도형.hwp",
+      "title": "기본 도형"
+    },
+    {
+      "id": "1-2",
+      "filename": "[1-2개념서]1-2.작도와 합동.hwp",
+      "title": "작도와 합동"
+    }
+  ],
+  "by_concept_id": {
+    "m1.s2.u05.c003": [
+      {
+        "id": "hwp-u05-1-1-점·선·면-3-(2)",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "점·선·면 · 원문 예제 3",
+        "question": "어느 세 점도 한 직선 위에 있지 않을 때, 두 점을 이용하여 만들 수 있는 다음 도형의 개수를 구하여라.",
+        "solution": [
+          {
+            "text": "(1) 반직선은 시작점과 방향을 구별하고, 직선은 두 점의 순서를 구별하지 않는다.",
+            "latex": "4\\times3=12,\\qquad\\frac{4\\times3}2=6"
+          },
+          {
+            "text": "반직선은 시작점과 방향을 구별합니다.",
+            "latex": "10(10-1)=90"
+          },
+          {
+            "text": "선분은 양 끝점의 순서를 구별하지 않습니다.",
+            "latex": "\\frac{10(10-1)}2=45"
+          }
+        ],
+        "answer_text": "(1) 반직선 12개, 직선 6개 / (2) 반직선 90개, 선분 45개",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "4개의 점으로 만들 수 있는 반직선과 직선"
+          },
+          {
+            "label": "(2)",
+            "text": "10개의 점으로 만들 수 있는 반직선과 선분"
+          }
+        ]
+      }
+    ],
+    "m1.s2.u05.c004": [
+      {
+        "id": "hwp-u05-1-1-점·선·면-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "점·선·면 · 원문 예제 4",
+        "question": "(1) 선분 AB의 중점이 C이고 BC=2cm일 때 AB의 길이를 구하세요. (2) AB의 중점이 M이고 AM의 중점이 N일 때 AN은 BN의 몇 배인가요?",
+        "solution": [
+          {
+            "text": "중점은 선분을 이등분합니다.",
+            "latex": "AB=2BC=4"
+          },
+          {
+            "text": "AN=a라 하면 NM=a, MB=2a이므로 BN=3a입니다.",
+            "latex": "\\frac{AN}{BN}=\\frac13"
+          }
+        ],
+        "answer_text": "(1) 4cm  (2) 1/3배"
+      }
+    ],
+    "m1.s2.u05.c005": [
+      {
+        "id": "hwp-u05-1-1-각과 수직-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "각과 수직 · 원문 예제 1",
+        "question": "그림의 각 x를 나타낸 기호 중 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN0004.png",
+            "alt": "꼭짓점 A에서 AB와 AD가 이루는 각 x",
+            "caption": "꼭짓점 A에서 AB와 AD가 이루는 각 x"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "∠A"
+          },
+          {
+            "label": "②",
+            "text": "∠ABC"
+          },
+          {
+            "label": "③",
+            "text": "∠BAC"
+          },
+          {
+            "label": "④",
+            "text": "∠CAB"
+          },
+          {
+            "label": "⑤",
+            "text": "∠DAB"
+          }
+        ],
+        "solution": [
+          {
+            "text": "각의 꼭짓점은 A입니다. ∠ABC의 꼭짓점은 B이므로 표시한 각과 다릅니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "②"
+      }
+    ],
+    "m1.s2.u05.c006": [
+      {
+        "id": "hwp-u05-1-1-각과 수직-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "각과 수직 · 원문 예제 3",
+        "question": "주어진 각을 (1) 평각, (2) 직각, (3) 예각, (4) 둔각으로 분류해 보세요.",
+        "latex": "20^\\circ,\\ 45^\\circ,\\ 85^\\circ,\\ 90^\\circ,\\ 110^\\circ,\\ 165^\\circ,\\ 180^\\circ",
+        "solution": [
+          {
+            "text": "예각은 0° 초과 90° 미만, 둔각은 90° 초과 180° 미만입니다. 직각은 90°, 평각은 180°입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) 180° (2) 90° (3) 20°, 45°, 85° (4) 110°, 165°"
+      }
+    ],
+    "m1.s2.u05.c007": [
+      {
+        "id": "hwp-u05-1-1-각과 수직-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "각과 수직 · 원문 예제 4",
+        "question": "두 직선이 점 P에서 만납니다. 그림의 x, y를 구해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN000D.png",
+            "alt": "두 직선의 교각 x°, 70°, y°+40°",
+            "caption": "두 직선의 교각 x°, 70°, y°+40°"
+          }
+        ],
+        "solution": [
+          {
+            "text": "맞꼭지각의 크기는 같으므로 x=70입니다.",
+            "latex": ""
+          },
+          {
+            "text": "한 직선에서 이웃한 각의 합은 180°입니다.",
+            "latex": "(y+40)+70=180"
+          }
+        ],
+        "answer_text": "x=70, y=70"
+      },
+      {
+        "id": "hwp-u05-1-1-각과 수직-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "각과 수직 · 원문 예제 5",
+        "question": "서로 다른 세 직선이 한 점에서 만날 때 맞꼭지각은 몇 쌍 생기나요?",
+        "solution": [
+          {
+            "text": "두 직선을 고르는 방법마다 두 쌍의 맞꼭지각이 생깁니다.",
+            "latex": "3\\times2=6"
+          }
+        ],
+        "answer_text": "6쌍"
+      }
+    ],
+    "m1.s2.u05.c034": [
+      {
+        "id": "hwp-u05-1-1-각과 수직-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "각과 수직 · 원문 예제 7",
+        "question": "9시 36분에 시계의 시침과 분침이 이루는 작은 각의 크기를 구해 보세요.",
+        "solution": [
+          {
+            "text": "12시 방향에서 시침과 분침이 각각 회전한 각을 구합니다.",
+            "latex": "30\\times9+0.5\\times36=288^\\circ,\\quad6\\times36=216^\\circ"
+          },
+          {
+            "text": "두 각의 차를 구합니다.",
+            "latex": "288-216=72"
+          }
+        ],
+        "answer_text": "72°"
+      }
+    ],
+    "m1.s2.u05.c008": [
+      {
+        "id": "hwp-u05-1-1-각과 수직-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "각과 수직 · 원문 예제 6",
+        "question": "그림에서 (1) 직선 AD와 l의 관계와 기호, (2) CD는 AD의 무엇인지, (3) BD=DE일 때 D와 AD의 명칭, (4) A와 l 사이의 거리와 수선의 발을 말해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN0017.png",
+            "alt": "A에서 l에 그은 네 직선과 교각, D에 직각 표시가 있음",
+            "caption": "A에서 l에 그은 네 직선과 교각, D에 직각 표시가 있음"
+          }
+        ],
+        "solution": [
+          {
+            "text": "AD와 l은 직교하고 CD는 AD의 수선입니다.",
+            "latex": ""
+          },
+          {
+            "text": "BD=DE이므로 D는 BE의 중점이고 AD는 BE의 수직이등분선입니다.",
+            "latex": ""
+          },
+          {
+            "text": "점과 직선 사이의 거리는 수선의 길이 AD이고, 수선의 발은 D입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) 직교, ⊥ (2) 수선 (3) 중점, 수직이등분선 (4) AD의 길이, D"
+      }
+    ],
+    "m1.s2.u05.c009": [
+      {
+        "id": "hwp-u05-1-1-점·직선 위치-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "점·직선 위치 · 원문 예제 1",
+        "question": "그림에 대한 설명으로 옳은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN0029.png",
+            "alt": "평면 P 위의 직선 l과 점 A, B, 평면 밖의 점 C",
+            "caption": "평면 P 위의 직선 l과 점 A, B, 평면 밖의 점 C"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "A는 l 위에 있지 않다."
+          },
+          {
+            "label": "②",
+            "text": "B는 l 아래에 있다."
+          },
+          {
+            "label": "③",
+            "text": "C는 평면 P 위에 있다."
+          },
+          {
+            "label": "④",
+            "text": "직선 l은 A를 지난다."
+          },
+          {
+            "label": "⑤",
+            "text": "평면 P에 포함되는 점은 A뿐이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "A와 B는 평면 P에 포함됩니다. A는 l 위에 있고 B는 l 위에 있지 않습니다. C는 평면 밖에 있습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m1.s2.u05.c011": [
+      {
+        "id": "hwp-u05-1-1-점·직선 위치-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "점·직선 위치 · 원문 예제 3",
+        "question": "사다리꼴의 네 변을 연장한 직선에서 (1) AD와 평행한 직선, (2) AB와 만나는 직선, (3) BC와 직교하는 직선을 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN002C.png",
+            "alt": "AD와 BC가 평행하고 C와 D에 직각 표시가 있는 사다리꼴 ABCD",
+            "caption": "AD와 BC가 평행하고 C와 D에 직각 표시가 있는 사다리꼴 ABCD"
+          }
+        ],
+        "solution": [
+          {
+            "text": "그림의 AD와 BC는 평행합니다. AB는 나머지 세 직선과 만납니다. C의 직각 표시로 BC와 CD가 직교함을 알 수 있습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) BC (2) BC, CD, AD (3) CD"
+      }
+    ],
+    "m1.s2.u05.c012": [
+      {
+        "id": "hwp-u05-1-1-점·직선 위치-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "점·직선 위치 · 원문 예제 6",
+        "question": "직육면체에서 AB와 (1) 만나는 모서리, (2) 평행한 모서리, (3) 꼬인 위치의 모서리를 모두 구해 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN0031.png",
+            "alt": "꼭짓점 A~H가 표시된 직육면체",
+            "caption": "꼭짓점 A~H가 표시된 직육면체"
+          }
+        ],
+        "solution": [
+          {
+            "text": "양 끝점 A 또는 B를 공유하는 모서리는 AB와 만납니다.",
+            "latex": ""
+          },
+          {
+            "text": "만나지 않는 모서리 중 같은 방향이면 평행하고, 평행하지 않으면 꼬인 위치입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) AD, AE, BC, BF (2) CD, EF, GH (3) CG, DH, EH, FG"
+      }
+    ],
+    "m1.s2.u05.c013": [
+      {
+        "id": "hwp-u05-1-1-평면 위치-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "평면 위치 · 원문 예제 1",
+        "question": "직육면체의 모서리 AB와 (1) 포함 관계, (2) 한 점에서 만남, (3) 평행 관계인 면을 모두 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN0031.png",
+            "alt": "꼭짓점 A~H가 표시된 직육면체",
+            "caption": "꼭짓점 A~H가 표시된 직육면체"
+          }
+        ],
+        "solution": [
+          {
+            "text": "AB를 변으로 포함한 면과 A 또는 B에서만 만나는 면을 구분합니다. 나머지 두 면은 AB와 평행합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) ABCD, ABFE (2) ADHE, BCGF (3) CDHG, EFGH"
+      }
+    ],
+    "m1.s2.u05.c014": [
+      {
+        "id": "hwp-u05-1-1-평면 위치-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "평면 위치 · 원문 예제 3",
+        "question": "삼각기둥에서 (1) 면 BCFE와 DEF의 교선, (2) ABED와 ACFD의 교각, (3) ABC와 평행한 면의 개수, (4) BCFE와 수직인 면의 개수, (5) ABC와 DEF 사이의 거리를 구하세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN0039.png",
+            "alt": "직각삼각형 밑면과 높이 6cm가 표시된 삼각기둥",
+            "caption": "직각삼각형 밑면과 높이 6cm가 표시된 삼각기둥"
+          }
+        ],
+        "solution": [
+          {
+            "text": "교선은 EF입니다. AD에 각각 수직인 AB, AC의 교각이 두 면의 교각이므로 30°입니다.",
+            "latex": ""
+          },
+          {
+            "text": "ABC와 평행한 면은 DEF 하나입니다. BCFE와 수직인 면은 ABC, ACFD, DEF의 세 개입니다.",
+            "latex": ""
+          },
+          {
+            "text": "수선 BE의 길이 6cm가 평행한 두 밑면 사이의 거리입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) EF (2) 30° (3) 1개 (4) 3개 (5) 6cm"
+      }
+    ],
+    "m1.s2.u05.c015": [
+      {
+        "id": "hwp-u05-1-1-평행선-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "평행선 · 원문 예제 1",
+        "question": "그림에서 (1) 동위각 관계인 것과 (2) 엇각 관계인 것을 각각 골라라.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN003B.png",
+            "alt": "네 교점의 각 a₁~d₄",
+            "caption": "네 교점의 각 a₁~d₄"
+          }
+        ],
+        "solution": [
+          {
+            "text": "동위각은 같은 위치, 엇각은 두 직선 안쪽에서 엇갈린 위치에 있는 각입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) ④ / (2) ②",
+        "choices": [
+          {
+            "label": "(1)①",
+            "text": "∠a₁과 ∠b₃"
+          },
+          {
+            "label": "(1)②",
+            "text": "∠a₂와 ∠c₃"
+          },
+          {
+            "label": "(1)③",
+            "text": "∠c₁과 ∠d₁"
+          },
+          {
+            "label": "(1)④",
+            "text": "∠b₄와 ∠d₁"
+          },
+          {
+            "label": "(1)⑤",
+            "text": "∠b₁과 ∠d₃"
+          },
+          {
+            "label": "(2)①",
+            "text": "∠a₄와 ∠b₄"
+          },
+          {
+            "label": "(2)②",
+            "text": "∠c₄와 ∠d₁"
+          },
+          {
+            "label": "(2)③",
+            "text": "∠a₃과 ∠c₃"
+          },
+          {
+            "label": "(2)④",
+            "text": "∠b₄와 ∠d₂"
+          },
+          {
+            "label": "(2)⑤",
+            "text": "∠a₃과 ∠c₂"
+          }
+        ]
+      }
+    ],
+    "m1.s2.u05.c016": [
+      {
+        "id": "hwp-u05-1-1-평행선-2",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "평행선 · 원문 예제 2",
+        "question": "세 직선 l, m, n이 평행할 때 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN003F.png",
+            "alt": "평행선 l, m, n과 한 직선이 이루는 각 a~e 및 89°",
+            "caption": "평행선 l, m, n과 한 직선이 이루는 각 a~e 및 89°"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "a=89°"
+          },
+          {
+            "label": "②",
+            "text": "b+c=180°"
+          },
+          {
+            "label": "③",
+            "text": "c=89°"
+          },
+          {
+            "label": "④",
+            "text": "d=89°"
+          },
+          {
+            "label": "⑤",
+            "text": "e=91°"
+          }
+        ],
+        "solution": [
+          {
+            "text": "맞꼭지각, 동위각, 엇각은 같고 동측내각의 합은 180°입니다. e와 a는 동위각이므로 e=89°입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m1.s2.u05.c020": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 1",
+        "question": "AB와 길이가 같은 PQ를 작도하는 순서와 도구를 구해 보세요. ㄱ은 AB의 길이 재기, ㄴ은 그 길이를 P에서 옮기기, ㄷ은 직선 위에 P 정하기입니다.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0027.png",
+            "alt": "ㄷ: 직선 위의 점 P",
+            "caption": "ㄷ: 직선 위의 점 P"
+          },
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0026.png",
+            "alt": "ㄱ: AB의 길이를 컴퍼스로 잼",
+            "caption": "ㄱ: AB의 길이를 컴퍼스로 잼"
+          },
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0025.png",
+            "alt": "ㄴ: 길이를 P에서 옮겨 Q를 정함",
+            "caption": "ㄴ: 길이를 P에서 옮겨 Q를 정함"
+          }
+        ],
+        "solution": [
+          {
+            "text": "먼저 눈금 없는 자로 직선을 긋고 P를 정합니다. 컴퍼스로 AB의 길이를 잰 뒤 P를 중심으로 옮깁니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "ㄷ(눈금 없는 자) → ㄱ(컴퍼스) → ㄴ(컴퍼스)"
+      }
+    ],
+    "m1.s2.u05.c021": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 2",
+        "question": "각 a를 PQ 위에 옮기는 작도 순서를 정해 보세요. ㄱ: 잰 거리를 새 원호로 옮기기, ㄴ: 새 각의 변 긋기, ㄷ: P에서 같은 크기의 원호 그리기, ㄹ: 원래 두 교점 사이 거리 재기, ㅁ: 원래 각의 꼭짓점에서 원호 그리기.",
+        "solution": [
+          {
+            "text": "같은 반지름의 원호를 그리고, 두 교점 사이의 거리를 옮긴 후 새 반직선을 긋습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "ㅁ → ㄷ → ㄹ → ㄱ → ㄴ"
+      }
+    ],
+    "m1.s2.u05.c042": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-3",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 3",
+        "question": "그림의 작도와 관련 있는 내용을 두 개 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN002D.png",
+            "alt": "엇각을 옮겨 평행선을 작도하는 과정",
+            "caption": "엇각을 옮겨 평행선을 작도하는 과정"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "크기가 같은 각의 작도를 이용한다."
+          },
+          {
+            "label": "②",
+            "text": "수직이등분선의 작도를 이용한다."
+          },
+          {
+            "label": "③",
+            "text": "맞꼭지각의 성질을 이용한다."
+          },
+          {
+            "label": "④",
+            "text": "동위각의 성질을 이용한다."
+          },
+          {
+            "label": "⑤",
+            "text": "엇각의 성질을 이용한다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "크기가 같은 각을 작도하여 엇각의 크기를 같게 만드는 평행선 작도입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "①, ⑤"
+      }
+    ],
+    "m1.s2.u05.c041": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 4",
+        "question": "그림의 평행선 작도에 대해 옳지 않은 것을 골라 보세요.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN001D.png",
+            "alt": "원호 ㉠~㉣과 A~F가 표시된 평행선 작도",
+            "caption": "원호 ㉠~㉣과 A~F가 표시된 평행선 작도"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "AB=BC"
+          },
+          {
+            "label": "②",
+            "text": "AB=EF"
+          },
+          {
+            "label": "③",
+            "text": "AC=DF"
+          },
+          {
+            "label": "④",
+            "text": "∠ABC=∠DEF"
+          },
+          {
+            "label": "⑤",
+            "text": "원호의 순서는 ㉣ → ㉡ → ㉢ → ㉠이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "같은 반지름의 원호이므로 AB=BC=DE=EF입니다. AC를 DF로 옮깁니다. 동위각을 같게 만듭니다.",
+            "latex": ""
+          },
+          {
+            "text": "원호를 그리는 순서는 ㉡ → ㉣ → ㉠ → ㉢입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m1.s2.u05.c023": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-5-②~③",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 5",
+        "question": "그림과 같은 삼각형 DEF에 대한 설명으로 옳은 것을 골라라.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN001B.png",
+            "alt": "변의 길이 d,e,f와 각 a,b,c가 표시된 삼각형 DEF",
+            "caption": "변의 길이 d,e,f와 각 a,b,c가 표시된 삼각형 DEF"
+          }
+        ],
+        "solution": [
+          {
+            "text": "① 나머지 두 내각의 합은 121°이므로 적어도 한 각은 60.5° 이상이다.",
+            "latex": ""
+          },
+          {
+            "text": "② 변 DE의 대각은 F이므로 그 크기는 c이다. ③ 각 E의 대변은 DF이므로 그 길이는 e이다.",
+            "latex": ""
+          },
+          {
+            "text": "④ 삼각형의 두 변의 길이의 합은 나머지 한 변의 길이보다 크다. ⑤도 f<d+e이어야 한다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④",
+        "choices": [
+          {
+            "label": "①",
+            "text": "a=59°일 때, 각 a가 세 내각 중 가장 큰 각일 수 있다."
+          },
+          {
+            "label": "②",
+            "text": "변 DE의 대각의 크기는 b이다."
+          },
+          {
+            "label": "③",
+            "text": "각 E의 대변의 길이는 f이다."
+          },
+          {
+            "label": "④",
+            "text": "세 변의 길이에 대하여 d<e+f이다."
+          },
+          {
+            "label": "⑤",
+            "text": "세 변의 길이 중 f가 가장 큰 값일 때 f>d+e이다."
+          }
+        ]
+      }
+    ],
+    "m1.s2.u05.c024": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 6",
+        "question": "삼각형의 세 변의 길이로 적절하지 않은 것을 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "1, 2, 3"
+          },
+          {
+            "label": "②",
+            "text": "2, 3, 4"
+          },
+          {
+            "label": "③",
+            "text": "3, 4, 5"
+          },
+          {
+            "label": "④",
+            "text": "4, 5, 6"
+          },
+          {
+            "label": "⑤",
+            "text": "4, 4, 7"
+          }
+        ],
+        "solution": [
+          {
+            "text": "가장 긴 변이 나머지 두 변의 합보다 작아야 합니다. ①은 1+2=3이므로 삼각형이 되지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "①"
+      }
+    ],
+    "m1.s2.u05.c025": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-7",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 7",
+        "question": "5cm인 선분과 60°인 각이 주어졌습니다. 정삼각형 작도에 대한 설명 중 옳지 않은 것은?",
+        "choices": [
+          {
+            "label": "①",
+            "text": "주어진 각 없이도 한 변이 5cm인 정삼각형을 작도할 수 있다."
+          },
+          {
+            "label": "②",
+            "text": "60°인 각의 두 변에 5cm를 각각 옮겨 작도할 수 있다."
+          },
+          {
+            "label": "③",
+            "text": "선분의 양 끝에 각각 60°를 작도할 수 있다."
+          },
+          {
+            "label": "④",
+            "text": "각만 이용해 작도할 수 있지만 한 변의 길이는 정해지지 않는다."
+          },
+          {
+            "label": "⑤",
+            "text": "한 각과 한 변만 주어졌으므로 정삼각형을 작도할 수 없다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "정삼각형은 세 변이 같으므로 한 변의 길이만으로도 작도할 수 있습니다. 각만 주어지면 크기가 정해지지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m1.s2.u05.c033": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 합동-2-⑤",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 합동 · 원문 예제 2",
+        "question": "다음 그림의 두 삼각형에 대한 설명으로 적절하지 않은 것을 골라라. (단, a+b+c=180°이고 p, q, r는 각각 변의 길이이다.)",
+        "solution": [
+          {
+            "text": "① 세 대응변이 같다. ② 두 대응변과 끼인각이 같다. ③ 한 대응변과 양 끝 각이 같다. ④ 나머지 각의 크기를 구하면 ASA 합동임을 확인할 수 있다.",
+            "latex": ""
+          },
+          {
+            "text": "⑤ 세 각이 같아도 크기가 다른 삼각형이 있으므로 AAA는 합동 조건이 아니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0004.png",
+            "alt": "보기 ①의 두 삼각형",
+            "caption": "①"
+          },
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0005.png",
+            "alt": "보기 ②의 두 삼각형",
+            "caption": "②"
+          },
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0006.png",
+            "alt": "보기 ③의 두 삼각형",
+            "caption": "③"
+          },
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0007.png",
+            "alt": "보기 ④의 두 삼각형",
+            "caption": "④"
+          },
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0008.png",
+            "alt": "보기 ⑤의 두 삼각형",
+            "caption": "⑤"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "두 삼각형은 SSS 합동이다."
+          },
+          {
+            "label": "②",
+            "text": "두 삼각형은 SAS 합동이다."
+          },
+          {
+            "label": "③",
+            "text": "두 삼각형은 ASA 합동이다."
+          },
+          {
+            "label": "④",
+            "text": "두 삼각형은 합동이다."
+          },
+          {
+            "label": "⑤",
+            "text": "두 삼각형은 AAA 합동이다."
+          }
+        ]
+      }
+    ],
+    "m1.s2.u05.c002": [
+      {
+        "id": "hwp-u05-1-1-점·선·면-1-(3)~(4)",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "점·선·면 · 원문 예제 1",
+        "question": "그림의 도형을 보고 다음 물음에 답하여라.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/1_BIN001B.png",
+            "alt": "여섯 사각형 면으로 둘러싸인 입체도형",
+            "caption": "여섯 사각형 면으로 둘러싸인 입체도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "공간 위의 도형이며, 여섯 개의 사각형인 면으로 둘러싸여 있습니다.",
+            "latex": ""
+          },
+          {
+            "text": "면과 면이 만나는 모서리를 세면 12개, 선과 선이 만나는 꼭짓점을 세면 8개입니다.",
+            "latex": ""
+          }
+        ],
+        "merged_from": [
+          "hwp-u05-1-1-점·선·면-1-(1)~(2)",
+          "hwp-u05-1-1-점·선·면-1-(3)~(4)"
+        ],
+        "source_exercise_key": "1-1|점·선·면||1|",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "평면도형인지 입체도형인지 말하여라."
+          },
+          {
+            "label": "(2)",
+            "text": "몇 개의 면으로 둘러싸여 있는지 구하여라."
+          },
+          {
+            "label": "(3)",
+            "text": "교선의 개수를 구하여라."
+          },
+          {
+            "label": "(4)",
+            "text": "교점의 개수를 구하여라."
+          }
+        ],
+        "answer_text": "(1) 입체도형 / (2) 6개 / (3) 12개 / (4) 8개"
+      }
+    ],
+    "m1.s2.u05.c029": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 작도-8-⑤",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 작도 · 원문 예제 8",
+        "question": "삼각형 ABC가 하나로 결정되는 경우를 두 개 골라 보세요.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "AB=3cm, BC=5cm, AC=8cm"
+          },
+          {
+            "label": "②",
+            "text": "AB=4cm, BC=4cm, ∠B=120°"
+          },
+          {
+            "label": "③",
+            "text": "AB=5cm, ∠A=60°, ∠C=70°"
+          },
+          {
+            "label": "④",
+            "text": "BC=5cm, ∠B=70°, ∠C=120°"
+          },
+          {
+            "label": "⑤",
+            "text": "∠A=50°, ∠B=60°, ∠C=70°"
+          }
+        ],
+        "solution": [
+          {
+            "text": "①은 3+5=8이어서 삼각형이 되지 않습니다. ②는 두 변과 끼인각, ③은 B=50°를 구할 수 있어 한 변과 양 끝 각으로 결정됩니다.",
+            "latex": ""
+          },
+          {
+            "text": "④는 각의 합이 180°를 넘고, ⑤는 세 각만으로 크기가 정해지지 않습니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "②, ③",
+        "merged_from": [
+          "hwp-u05-1-2-삼각형의 작도-8-⑤",
+          "hwp-u05-1-2-삼각형의 작도-8"
+        ],
+        "source_exercise_key": "1-2|삼각형의 작도||8|"
+      }
+    ],
+    "m1.s2.u05.c032": [
+      {
+        "id": "hwp-u05-1-2-삼각형의 합동-1-(1)",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "삼각형의 합동 · 원문 예제 1",
+        "question": "그림의 두 삼각형은 완전히 포개어진다. (1) d, e, f 중 값이 5 cm인 것을 골라라. (2) 두 삼각형의 관계를 기호로 나타낸 것이 옳은 것을 골라라.",
+        "images": [
+          {
+            "src": "/concepts/m1-s2-u05/2_BIN0001.png",
+            "alt": "합동인 두 삼각형 ABC와 DEF의 각과 길이",
+            "caption": "합동인 두 삼각형 ABC와 DEF의 각과 길이"
+          }
+        ],
+        "solution": [
+          {
+            "text": "(1) BC에 대응하는 변은 DF이므로 e=5 cm이다.",
+            "latex": ""
+          },
+          {
+            "text": "(2) 넓이가 같은 관계에서는 꼭짓점 순서가 자유롭지만, 합동에서는 대응점의 순서를 맞춰야 한다. 따라서 ④이다.",
+            "latex": "\\triangle ABC\\equiv\\triangle EFD"
+          }
+        ],
+        "merged_from": [
+          "hwp-u05-1-2-삼각형의 합동-1-(1)",
+          "hwp-u05-1-2-삼각형의 합동-1-(2)"
+        ],
+        "source_exercise_key": "1-2|삼각형의 합동||1|",
+        "choices": [
+          {
+            "label": "①",
+            "text": "△ABC=△DEF, △ABC≡△DEF"
+          },
+          {
+            "label": "②",
+            "text": "△ABC=△EDF, △ABC≡△EDF"
+          },
+          {
+            "label": "③",
+            "text": "△ABC=△FDE, △ABC≡△FED"
+          },
+          {
+            "label": "④",
+            "text": "△ABC=△DFE, △ABC≡△EFD"
+          },
+          {
+            "label": "⑤",
+            "text": "△ABC=△EFD, △ABC≡△DFE"
+          }
+        ],
+        "answer_text": "(1) e / (2) ④"
+      }
+    ]
+  }
+}

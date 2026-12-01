@@ -1,0 +1,403 @@
+{
+  "scope": "중2-1 · 2. 부등식과 연립방정식 · 일차부등식",
+  "sources": [
+    {
+      "id": "2-1",
+      "filename": "[2-1개념서]2-1.일차부등식.hwp",
+      "title": "일차부등식"
+    }
+  ],
+  "by_concept_id": {
+    "m2.s1.u03.c001": [
+      {
+        "id": "hwp-m2-u03-일차부등식-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 1",
+        "question": "주어진 부등식을 표현한 것으로 옳지 않은 것을 고르세요.",
+        "latex": "2x-1\\ge6",
+        "solution": [
+          {
+            "text": "6은 2x−1보다 작거나 같아야 합니다. 따라서 ④의 ‘초과’가 잘못되었습니다.",
+            "latex": "6\\le2x-1"
+          }
+        ],
+        "answer_text": "④",
+        "choices": [
+          {
+            "label": "①",
+            "text": "2x−1은 6 이상이다."
+          },
+          {
+            "label": "②",
+            "text": "2x−1은 6보다 크거나 같다."
+          },
+          {
+            "label": "③",
+            "text": "6은 2x−1보다 크지 않다."
+          },
+          {
+            "label": "④",
+            "text": "6은 2x−1 초과이거나 2x−1과 같다."
+          },
+          {
+            "label": "⑤",
+            "text": "좌변은 우변보다 작지 않다."
+          }
+        ]
+      }
+    ],
+    "m2.s1.u03.c002": [
+      {
+        "id": "hwp-m2-u03-일차부등식-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 2",
+        "question": "x가 0, 1, 2, 3 중 하나일 때 해를 모두 구하세요.",
+        "latex": "4x+1<10",
+        "solution": [
+          {
+            "text": "각 값을 대입하면 좌변은 차례로 1, 5, 9, 13입니다. 이 중 10보다 작은 값을 만드는 x를 모두 고릅니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "x=0, 1, 2"
+      },
+      {
+        "id": "hwp-m2-u03-일차부등식-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 3",
+        "question": "x가 한 자리 자연수일 때 해를 모두 구하세요.",
+        "latex": "6x+9>50",
+        "solution": [
+          {
+            "text": "한 자리 자연수 중 조건을 만족하는 값만 고릅니다.",
+            "latex": "6x>41,\\quad x>\\frac{41}{6}"
+          }
+        ],
+        "answer_text": "x=7, 8, 9"
+      }
+    ],
+    "m2.s1.u03.c003": [
+      {
+        "id": "hwp-m2-u03-일차부등식-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 4",
+        "question": "a≥b이고 c<0일 때 항상 성립하는 것이 아닌 것을 고르세요.",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "a^2\\ge b^2"
+          },
+          {
+            "label": "②",
+            "latex": "a+c\\ge b+c"
+          },
+          {
+            "label": "③",
+            "latex": "ac\\le bc"
+          },
+          {
+            "label": "④",
+            "latex": "\\frac{a-1}{c}\\le\\frac{b-1}{c}"
+          },
+          {
+            "label": "⑤",
+            "latex": "ac^2\\ge bc^2"
+          }
+        ],
+        "solution": [
+          {
+            "text": "a=1, b=−2이면 a≥b이지만 a²=1<b²=4이므로 ①은 항상 성립하지 않습니다.",
+            "latex": ""
+          },
+          {
+            "text": "음수를 곱하거나 나누면 부등호가 반대가 됩니다. c²은 양수이므로 이를 곱할 때는 방향이 유지됩니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "①"
+      }
+    ],
+    "m2.s1.u03.c004": [
+      {
+        "id": "hwp-m2-u03-일차부등식-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 5",
+        "question": "일차부등식이 아닌 것을 두 개 고르세요.",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "2x-1\\ge3"
+          },
+          {
+            "label": "②",
+            "latex": "\\frac12-x<x+\\frac12"
+          },
+          {
+            "label": "③",
+            "latex": "2(x+1)\\le3+2x"
+          },
+          {
+            "label": "④",
+            "latex": "\\frac{x^2}{3}+2x>3x-1"
+          },
+          {
+            "label": "⑤",
+            "latex": "-x^3+2\\ge x(4-x^2)"
+          }
+        ],
+        "solution": [
+          {
+            "text": "③은 x항이 없어져 상수끼리의 부등식이 됩니다. ④는 이차항이 남습니다.",
+            "latex": "-1\\le0,\\qquad\\frac{x^2}{3}-x+1>0"
+          },
+          {
+            "text": "⑤는 양변의 −x³이 없어져 일차부등식이 됩니다.",
+            "latex": "-4x+2\\ge0"
+          }
+        ],
+        "answer_text": "③, ④"
+      }
+    ],
+    "m2.s1.u03.c005": [
+      {
+        "id": "hwp-m2-u03-일차부등식-6",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 6",
+        "question": "다음 일차부등식을 푸세요.",
+        "latex": "3(x+3)>x-4",
+        "solution": [
+          {
+            "text": "괄호를 풀고 이항하여 정리합니다.",
+            "latex": "3x+9>x-4\\ \\Rightarrow\\ 2x>-13"
+          },
+          {
+            "text": "양수 2로 나누므로 부등호의 방향은 그대로입니다.",
+            "latex": "x>-\\frac{13}{2}"
+          }
+        ],
+        "answer_text": "x>−13/2"
+      },
+      {
+        "id": "hwp-m2-u03-일차부등식-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식 8",
+        "question": "다음 부등식을 푸세요.",
+        "latex": "0.2(x+0.3)<0.1x+2",
+        "solution": [
+          {
+            "text": "괄호를 풀고 양변에 100을 곱합니다.",
+            "latex": "0.2x+0.06<0.1x+2\\ \\Rightarrow\\ 20x+6<10x+200"
+          },
+          {
+            "text": "이항한 뒤 양변을 양수 10으로 나눕니다.",
+            "latex": "10x<194\\ \\Rightarrow\\ x<19.4"
+          }
+        ],
+        "answer_text": "x<19.4"
+      }
+    ],
+    "m2.s1.u03.c007": [
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 1",
+        "question": "삼각형의 가장 긴 변은 가장 짧은 변보다 10cm 길고, 나머지 변은 가장 짧은 변의 2배입니다. 가장 짧은 변이 될 수 없는 길이를 고르세요.",
+        "solution": [
+          {
+            "text": "가장 짧은 변을 x cm로 놓으면 다른 변은 2x, x+10입니다. 삼각형의 가장 긴 변은 나머지 두 변의 합보다 짧아야 합니다.",
+            "latex": "x+10<x+2x\\ \\Rightarrow\\ x>5"
+          },
+          {
+            "text": "보기 중 5cm만 조건을 만족하지 않습니다. 보기의 다른 값들은 2x≤x+10도 만족합니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "① 5cm",
+        "choices": [
+          {
+            "label": "①",
+            "text": "5cm"
+          },
+          {
+            "label": "②",
+            "text": "5.5cm"
+          },
+          {
+            "label": "③",
+            "text": "6cm"
+          },
+          {
+            "label": "④",
+            "text": "6.5cm"
+          },
+          {
+            "label": "⑤",
+            "text": "7cm"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 2",
+        "question": "네 과목 모두 60점 이상이고 평균이 80점 이상이어야 합격합니다. 세 과목에서 92점, 78점, 63점을 받았다면 나머지 과목에서 몇 점 이상 받아야 하나요?",
+        "solution": [
+          {
+            "text": "나머지 점수를 x점으로 놓고 평균 조건을 세웁니다.",
+            "latex": "\\frac{92+78+63+x}{4}\\ge80"
+          },
+          {
+            "text": "x≥87이며 과목별 기준인 60점 이상도 만족합니다.",
+            "latex": "x\\ge320-233=87"
+          }
+        ],
+        "answer_text": "87점 이상"
+      }
+    ],
+    "m2.s1.u03.c008": [
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 3",
+        "question": "연속하는 두 짝수에서 작은 수의 2배와 큰 수의 차가 10보다 큽니다. 두 짝수의 합의 최솟값을 구하세요.",
+        "solution": [
+          {
+            "text": "두 짝수를 x, x+2로 놓습니다.",
+            "latex": "2x-(x+2)>10\\ \\Rightarrow\\ x>12"
+          },
+          {
+            "text": "12보다 큰 가장 작은 짝수는 14이므로 두 수는 14와 16입니다.",
+            "latex": "14+16=30"
+          }
+        ],
+        "answer_text": "30"
+      }
+    ],
+    "m2.s1.u03.c009": [
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 4",
+        "question": "박물관 입장료는 1인당 2500원이고 50명 이상은 20% 할인합니다. 참여 인원이 50명 미만일 때, 실제 인원만큼 개별 결제하는 것보다 50명분 단체 입장료를 결제하는 편이 유리하려면 몇 명 이상이어야 하나요?",
+        "solution": [
+          {
+            "text": "참여 인원을 x명으로 놓고 비용을 비교합니다.",
+            "latex": "2500x>2500\\times50\\times0.8=100000"
+          },
+          {
+            "text": "x>40이고 인원은 정수이므로 41명 이상입니다. 문제의 조건에 따라 49명 이하입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "41명 이상(50명 미만)"
+      },
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 5",
+        "question": "편의점에서는 개당 2000원, 대형마트에서는 1800원인 물건이 있습니다. 마트에 다녀오는 왕복 버스비가 2600원일 때 몇 개 이상 사야 마트가 더 유리한가요?",
+        "solution": [
+          {
+            "text": "구매 개수를 x개로 놓고 총비용을 비교합니다.",
+            "latex": "2000x>1800x+2600\\ \\Rightarrow\\ x>13"
+          },
+          {
+            "text": "개수는 자연수이므로 최솟값은 14입니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "14개 이상"
+      }
+    ],
+    "m2.s1.u03.c010": [
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-6",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 6",
+        "question": "원가 1000원인 물건에 20% 이익을 붙여 정가를 정했습니다. 할인 판매해도 80원 이상 이익을 남기려면 최대 몇 %까지 할인할 수 있나요?",
+        "solution": [
+          {
+            "text": "정가는 1200원입니다. x% 할인한 가격에서 원가를 빼면 이익입니다.",
+            "latex": "1200\\left(1-\\frac{x}{100}\\right)-1000\\ge80"
+          },
+          {
+            "text": "정리하여 할인율의 범위를 구합니다.",
+            "latex": "200-12x\\ge80\\ \\Rightarrow\\ x\\le10"
+          }
+        ],
+        "answer_text": "최대 10%"
+      }
+    ],
+    "m2.s1.u03.c011": [
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-7",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 7",
+        "question": "집에서 6km 떨어진 도서관에 갑니다. 시속 4km로 걷다가 공유 자전거를 발견해 대여에 6분을 쓰고 시속 10km로 이동하여, 출발한 지 1시간 이내에 도착했습니다. 자전거를 발견한 지점은 집에서 최대 몇 km 떨어져 있나요?",
+        "solution": [
+          {
+            "text": "걸은 거리를 x km로 놓고 시간을 시간 단위로 통일합니다.",
+            "latex": "\\frac{x}{4}+\\frac6{60}+\\frac{6-x}{10}\\le1"
+          },
+          {
+            "text": "양변에 60을 곱하여 풉니다.",
+            "latex": "15x+6+36-6x\\le60\\ \\Rightarrow\\ 9x\\le18\\ \\Rightarrow\\ x\\le2"
+          }
+        ],
+        "answer_text": "최대 2km"
+      }
+    ],
+    "m2.s1.u03.c012": [
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 8",
+        "question": "8% 소금물 500g에 소금을 더 넣어 농도가 20% 이상이 되게 하려면 소금을 최소 몇 g 넣어야 하나요?",
+        "solution": [
+          {
+            "text": "소금을 x g 넣으면 전체는 500+x g, 소금은 40+x g입니다.",
+            "latex": "40+x\\ge0.2(500+x)"
+          },
+          {
+            "text": "일차부등식을 풀어 최소량을 구합니다.",
+            "latex": "0.8x\\ge60\\ \\Rightarrow\\ x\\ge75"
+          }
+        ],
+        "answer_text": "최소 75g"
+      },
+      {
+        "id": "hwp-m2-u03-일차부등식의 활용-9",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 일차부등식의 활용 9",
+        "question": "포도 원액 90%, 첨가물 10%인 용액 1000mL에 물을 섞습니다. 포도 원액 비율을 75% 이상 유지하려면 물을 최대 몇 mL 넣을 수 있나요?",
+        "solution": [
+          {
+            "text": "원액은 900mL로 일정합니다. 물을 x mL 넣으면 전체는 1000+x mL입니다.",
+            "latex": "900\\ge0.75(1000+x)"
+          },
+          {
+            "text": "정리하여 물의 양의 최댓값을 구합니다.",
+            "latex": "150\\ge0.75x\\ \\Rightarrow\\ x\\le200"
+          }
+        ],
+        "answer_text": "최대 200mL"
+      }
+    ]
+  }
+}

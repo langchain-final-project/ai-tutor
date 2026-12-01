@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ApiError, auth } from "./auth";
 import type { Profile } from "./auth";
 import { AccountSettings } from "./AccountSettings";
@@ -8,6 +8,9 @@ import { LearningPathList } from "./LearningPathPanel";
 import logo from "./assets/didgo.svg";
 import "./home.css";
 import "./solution-workspace.css";
+
+const ConceptBrowser = lazy(() => import("./ConceptBrowser").then(({ ConceptBrowser }) => ({ default: ConceptBrowser })));
+const ExamPractice = lazy(() => import("./ExamPractice").then(({ ExamPractice }) => ({ default: ExamPractice })));
 
 const icons = {
   home: <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 21v-8h6v8" /></>,
@@ -30,7 +33,7 @@ const categories: readonly Category[] = [
   { id: "tutor", label: "AI 튜터", title: "AI 튜터" },
   {
     id: "practice", label: "단원 연습", children: [
-      { id: "grades", label: "학년별 대단원" },
+      { id: "grades", label: "학기별 시험" },
       { id: "concepts", label: "기본 개념" },
     ],
   },
@@ -54,15 +57,17 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 function getSelection() {
-  const [categoryId, itemId, submissionId, sourceId] = location.hash.slice(1).split("/");
+  const [categoryId, itemId, submissionId, sourceId, conceptId, previousId] = location.hash.slice(1).split("/");
   const category = categories.find(({ id }) => id === categoryId) ?? categories[0];
   const item = category.children?.find(({ id }) => id === itemId);
   const inHistory = category.id === "history" && (item?.id === "questions" || item?.id === "solutions");
+  const fromTutor = category.id === "practice" && item?.id === "concepts" && !!conceptId;
   return { category, item,
     submissionId: inHistory && submissionId !== "from-photo" ? submissionId ?? null : null,
     sourcePhotoId: inHistory && submissionId === "from-photo" ? sourceId ?? "" : null,
     tutorSessionId: category.id === "tutor" && itemId && !["new", "from-photo", "from-submission"].includes(itemId) ? itemId : null,
     tutorSourceId: category.id === "tutor" && (itemId === "from-photo" || itemId === "from-submission") ? submissionId ?? "" : null,
+    returnTutorId: fromTutor && /^[1-9]\d*$/.test(previousId ?? "") ? previousId : undefined,
   };
 }
 
@@ -182,13 +187,16 @@ export function HomePage({ loginUrl }: { loginUrl: string }) {
               sessionId={selection.tutorSessionId} sourceSubmissionId={selection.tutorSourceId}
               loginUrl={loginUrl} userId={profile.user_id}
             />}
-            {category.id === "practice" && <div className="solution-workspace">
-              <section className="solution-card"><h2>문자와 식 연습</h2>
-                <p>간단한 일차방정식, 괄호가 있는 일차방정식, 분수 계수 일차방정식을 연습해요.</p>
-                <a className="solution-button" href="#tutor/new">문제에서 학습 시작하기</a>
-              </section>
+            {category.id === "practice" && !item && <div className="solution-workspace">
               <LearningPathList loginUrl={loginUrl} />
             </div>}
+            {category.id === "practice" && item && <Suspense fallback={<p role="status">학습 자료를 불러오고 있어요.</p>}>
+              {item.id === "grades" && <ExamPractice />}
+              {item.id === "concepts" && <>
+                {selection.returnTutorId && <a className="solution-button is-secondary" href={`#tutor/${selection.returnTutorId}`}>튜터 문제로 돌아가기</a>}
+                <ConceptBrowser />
+              </>}
+            </Suspense>}
             {category.id === "history" && item?.id === "mistakes" && <section className="solution-card">
               <p>오답 노트는 준비 중이에요. 지금은 튜터 기록에서 다시 확인할 풀이와 받은 도움을 살펴볼 수 있어요.</p>
               <a className="solution-button is-secondary" href="#tutor/new">튜터 기록 보기</a>

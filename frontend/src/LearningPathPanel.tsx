@@ -3,6 +3,7 @@ import { ApiError } from "./auth";
 import { learningPathApi, learningPathMessage } from "./api/learningPath";
 import type { LearningAvailability, LearningPath } from "./api/learningPath";
 import type { TutorSnapshot } from "./api/tutorSession";
+import { tutorConceptHref } from "./conceptLinks";
 
 const phaseLabels: Record<string, string> = {
   remediation: "개념 보충", practice: "유사 문제 연습", independent: "독립 풀이", review_due: "복습 대기", review: "복습",
@@ -104,6 +105,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
           <summary>{card.title}</summary>
           <p>{card.definition}</p>
           {!!card.rules?.length && <ul>{card.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>}
+          <ConceptLink conceptId={card.concept_id} sessionId={snapshot.id} />
         </details>)}
       </div>}
       {due && <p className="solution-help">복습 예정: {due}</p>}
@@ -131,6 +133,11 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
         </details>}
     </> : <p className="solution-help" role="status">{availability.reason}</p>)}
   </section>;
+}
+
+function ConceptLink({ conceptId, sessionId }: { conceptId: string; sessionId: number }) {
+  const href = tutorConceptHref(conceptId, sessionId);
+  return href ? <a className="solution-inline-link" href={href}>개념 설명과 예제 보기 →</a> : null;
 }
 
 export function LearningPathList({ loginUrl }: { loginUrl: string }) {

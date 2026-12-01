@@ -22,6 +22,7 @@ from .linear_function import (
     check_graph_step, graph_choice_stem, read_graph_problem, read_linear_function,
 )
 from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
+from .linear_system import LinearSystem, SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer
 from .linear_transform import (
     INEQUALITY_COEFFICIENT_TYPE, INEQUALITY_CONSTANT_TYPE, NEW_TRANSFORM_TYPES, PARAMETER_TYPE, PROPORTIONAL_POINT_TYPE,
     PROPORTION_TYPE, SHARED_RANGE_TYPE, SHARED_ROOT_TYPE, TRANSPOSITION_TYPE, TRANSFORM_INSTRUCTIONS,
@@ -68,7 +69,7 @@ class LearningType:
     remediation: str
 
 
-GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys()
+GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys() | SYSTEM_TYPES.keys()
 
 
 TYPES = {
@@ -120,6 +121,7 @@ TYPES = {
     **{code: LearningType(LINEAR_FUNCTION_UNIT, name, GRAPH_REMEDIATION[code])
        for code, name in GRAPH_TYPES.items()},
     **{code: LearningType(COORDINATE_UNIT, name, COORDINATE_HELP[code]) for code, name in COORDINATE_TYPES.items()},
+    **{code: LearningType(SYSTEM_UNIT, name, SYSTEM_REMEDIATION) for code, name in SYSTEM_TYPES.items()},
     **{code: LearningType(INEQUALITY_UNIT, name, '문자를 한쪽에 모은 뒤 계수로 나눠요. 음수로 나눌 때 부등호 방향을 바꾸고, 경계값이 해에 포함되는지 확인해요.')
        for code, name in INEQUALITY_TYPES.items()},
 }
@@ -226,6 +228,8 @@ def _checked_graph_target(row, entry):
     if prepared.learning_type_code != entry['type_code']:
         return None
     try:
+        if isinstance(prepared.problem, LinearSystem):
+            return target if check_stored_system_answer(prepared.problem, answer) else None
         matches, complete, _, _ = check_graph_step(prepared.problem, answer.strip().rstrip('\\').rstrip(), set())
     except ValueError:
         return None

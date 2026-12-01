@@ -152,6 +152,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
            subject='mathematics', learning_context=None, manual_type=None, target_choice_id=None,
            bank_database=DEFAULT_BANK):
     from app.tutor.session_service import initial_state
+    from app.tutor.visual_context import visual_context
 
     source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
     latest = source['latest_input']
@@ -192,6 +193,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'subject': subject, 'input_kind': source['input_kind'],
         'target_confirmed': True, 'type_match': _type_reference(source.get('type_match')),
         'condition_extraction': source.get('condition_extraction'),
+        'visual_context': visual_context(source, latest['content_text']),
     }
     if target_choice_id:
         problem['target_choice_id'] = target_choice_id
