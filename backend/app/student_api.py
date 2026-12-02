@@ -61,6 +61,8 @@ def create_student_app(
                 prepare(database)
             initialize_database(engine)
             async with submission_lifespan(current_app):
+                from migrations.admin_ocr_corrections import prepare as prepare_admin_ocr
+                prepare_admin_ocr(database)
                 yield
         finally:
             engine.dispose()

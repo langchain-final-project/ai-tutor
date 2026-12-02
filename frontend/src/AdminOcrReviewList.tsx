@@ -61,6 +61,7 @@ export function AdminOcrReviewList({ page, filter, search, loading, previous, on
             <div className="admin-ocr-row-title"><strong>문제 #{item.review_id}</strong>
               <span className={`admin-ocr-badge ${item.is_modified ? "modified" : ""}`}>{modificationLabel(item.is_modified)}</span>
               {!item.confirmed_at && <span className="admin-ocr-badge">학생 확인 전</span>}
+              {item.admin_revision > 0 && <span className="admin-ocr-badge">{item.admin_correction_stale ? "관리자 수정본 재확인 필요" : "관리자 수정본 있음"}</span>}
             </div>
             <p className="admin-ocr-preview">{item.confirmed_equation ?? item.recognized_equation ?? "OCR 결과가 아직 없습니다."}</p>
             <span className="admin-ocr-meta">{item.student_name ?? "회원 정보 없음"} · {item.original_filename} · {new Date(item.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</span>

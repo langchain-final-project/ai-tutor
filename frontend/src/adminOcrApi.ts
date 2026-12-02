@@ -13,6 +13,11 @@ export type OcrReview = {
   has_student_edit: boolean;
   status: "pending";
   failure_code: string | null;
+  admin_corrected_text: string | null;
+  admin_revision: number;
+  admin_corrected_at: string | null;
+  admin_corrected_by: string | null;
+  admin_correction_stale: boolean;
 };
 export type OcrReviewPage = { items: OcrReview[]; next_cursor: string | null };
 export type ModifiedFilter = "all" | "modified" | "unchanged";
@@ -38,6 +43,19 @@ export function listOcrReviews(filter: ModifiedFilter, cursor: string | null, si
 
 export function getOcrReview(id: string, signal: AbortSignal) {
   return read<OcrReview>(`/admin/ocr-reviews/${encodeURIComponent(id)}`, signal);
+}
+
+export async function saveOcrReview(id: string, body: {
+  content_text: string;
+  expected_version_number: number | null;
+  expected_admin_revision: number;
+}): Promise<OcrReview> {
+  const response = await send(`/admin/ocr-reviews/${encodeURIComponent(id)}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, result?.detail);
+  return result as OcrReview;
 }
 
 export async function readOcrReviewPhoto(id: string, signal: AbortSignal) {

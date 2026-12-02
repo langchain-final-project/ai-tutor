@@ -176,3 +176,89 @@ def test_sort_by_submission_time_and_page_ties(database, review_clients, sort):
 def test_invalid_search_requests(review_clients, query):
     admin, _, _ = review_clients
     assert admin.get('/admin/ocr-reviews?' + query).status_code == 422
+
+
+def correction_body(*, text='2x + 3 = 11', version=1, revision=0):
+    return {'content_text': text, 'expected_version_number': version, 'expected_admin_revision': revision}
+
+
+def test_admin_corrections_persist_with_audit_and_preserve_student_history(database, review_clients):
+    admin, _, owner = review_clients
+    sid, _ = seed_photo(database, owner)
+    with closing(sqlite3.connect(database)) as connection:
+        original_versions = connection.execute('SELECT * FROM problem_input_versions').fetchall()
+        original_ocr = connection.execute('SELECT * FROM problem_ocr_results').fetchall()
+    first = admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body())
+    assert first.status_code == 200, first.text
+    assert first.headers['cache-control'] == 'private, no-store'
+    assert first.json()['admin_corrected_text'] == '2x + 3 = 11'
+    assert first.json()['admin_revision'] == 1
+    assert first.json()['confirmed_equation'] == '2x - 3 = 11'
+    assert first.json()['recognized_equation'] == '2x - 3 = 11'
+    assert first.json()['admin_correction_stale'] is False
+    assert first.json()['admin_corrected_at'] is not None
+    second = admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body(text='2x + 4 = 12', revision=1))
+    assert second.status_code == 200 and second.json()['admin_revision'] == 2
+    with closing(sqlite3.connect(database)) as connection:
+        assert connection.execute('SELECT * FROM problem_input_versions').fetchall() == original_versions
+        assert connection.execute('SELECT * FROM problem_ocr_results').fetchall() == original_ocr
+        audit = connection.execute('SELECT revision, content_text, reviewer_id FROM admin_ocr_corrections ORDER BY revision').fetchall()
+        assert audit == [(1, '2x + 3 = 11', admin.get('/me').json()['user_id']),
+                         (2, '2x + 4 = 12', admin.get('/me').json()['user_id'])]
+    # A new app startup reruns the schema preparation safely and restores edits.
+    with TestClient(make_app(database)) as restarted:
+        restarted.cookies.update(admin.cookies)
+        restored = restarted.get(f'/admin/ocr-reviews/{sid}').json()
+        assert restored['admin_corrected_text'] == '2x + 4 = 12' and restored['admin_revision'] == 2
+        assert restarted.get('/admin/ocr-reviews').json()['items'][0]['admin_revision'] == 2
+
+
+def test_correction_write_permissions_and_missing_photo(database, review_clients):
+    admin, student, owner = review_clients
+    sid, _ = seed_photo(database, owner)
+    assert student.patch(f'/admin/ocr-reviews/{sid}', json=correction_body()).status_code == 403
+    with TestClient(admin.app) as anonymous:
+        assert anonymous.patch(f'/admin/ocr-reviews/{sid}', json=correction_body()).status_code == 401
+    assert admin.patch('/admin/ocr-reviews/999999', json=correction_body()).status_code == 404
+    assert admin.get(f'/admin/ocr-reviews/{sid}').json()['admin_revision'] == 0
+
+
+@pytest.mark.parametrize('changes', [
+    {'content_text': ''}, {'content_text': '   \n'}, {'content_text': 'x' * 24001},
+    {'content_text': 123}, {'expected_admin_revision': -1}, {'expected_version_number': 0},
+    {'reviewer_id': 'forged-admin'},
+])
+def test_invalid_corrections_do_not_write(database, review_clients, changes):
+    admin, _, owner = review_clients
+    sid, _ = seed_photo(database, owner)
+    assert admin.patch(f'/admin/ocr-reviews/{sid}', json={**correction_body(), **changes}).status_code == 422
+    assert admin.get(f'/admin/ocr-reviews/{sid}').json()['admin_revision'] == 0
+
+
+def test_concurrent_admin_revision_and_student_version_conflicts(database, review_clients):
+    admin, _, owner = review_clients
+    sid, _ = seed_photo(database, owner)
+    assert admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body()).status_code == 200
+    assert admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body(text='stale admin edit')).status_code == 409
+    with submission_connection(database) as connection:
+        save_student_input_version(connection, submission_id=sid, owner_id=owner,
+            content_text='student updated input', expected_version_number=1)
+    detail = admin.get(f'/admin/ocr-reviews/{sid}').json()
+    assert detail['admin_correction_stale'] is True
+    assert admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body(revision=1)).status_code == 409
+    updated = admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body(version=2, revision=1))
+    assert updated.status_code == 200 and updated.json()['admin_correction_stale'] is False
+
+
+def test_manual_correction_is_possible_before_ocr_exists(database, review_clients):
+    admin, _, owner = review_clients
+    sid, _ = seed_photo(database, owner, pending=True)
+    result = admin.patch(f'/admin/ocr-reviews/{sid}', json=correction_body(version=None))
+    assert result.status_code == 200, result.text
+    assert result.json()['admin_corrected_text'] == '2x + 3 = 11'
+    assert result.json()['confirmed_equation'] is None and result.json()['recognized_equation'] is None
+    with submission_connection(database) as connection:
+        ocr_id = record_ocr_attempt(connection, submission_id=sid, owner_id=owner,
+            model_name='test', pipeline_version='test', result={'status': 'needs_review', 'text': 'later OCR'})
+        create_initial_input_version(connection, submission_id=sid, owner_id=owner, ocr_result_id=ocr_id)
+    assert admin.get(f'/admin/ocr-reviews/{sid}').json()['admin_correction_stale'] is True

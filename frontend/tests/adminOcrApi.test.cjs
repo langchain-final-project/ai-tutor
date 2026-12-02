@@ -12,7 +12,7 @@ function load(file) {
     load(path.resolve(path.dirname(file), name + '.ts')));
   return module.exports;
 }
-const { listOcrReviews, initialOcrSearch } = load(path.join(__dirname, '../src/adminOcrApi.ts'));
+const { listOcrReviews, initialOcrSearch, saveOcrReview } = load(path.join(__dirname, '../src/adminOcrApi.ts'));
 
 test('sends combined name, date, modification, sort and cursor with session credentials', async () => {
   const previous = global.fetch;
@@ -35,5 +35,22 @@ test('sends combined name, date, modification, sort and cursor with session cred
     assert.equal(request.options.credentials, 'same-origin');
     await listOcrReviews('all', null, signal, initialOcrSearch);
     assert.deepEqual(Object.fromEntries(request.url.searchParams), { sort: 'newest' });
+  } finally { global.fetch = previous; }
+});
+
+test('correction save sends text and both expected versions; exposes conflict status', async () => {
+  const previous = global.fetch;
+  const body = { content_text: '수정 \\frac{1}{2}\n<script>', expected_version_number: 3, expected_admin_revision: 2 };
+  global.fetch = async (url, options) => {
+    assert.equal(url, '/api/admin/ocr-reviews/42');
+    assert.equal(options.method, 'PATCH');
+    assert.equal(options.credentials, 'same-origin');
+    assert.deepEqual(JSON.parse(options.body), body);
+    return new Response(JSON.stringify({ detail: 'latest revision changed' }), { status: 409 });
+  };
+  try {
+    await assert.rejects(saveOcrReview('42', body), error => error.status === 409 && error.detail === 'latest revision changed');
+    global.fetch = async () => new Response(JSON.stringify({ review_id: '42', admin_revision: 3 }));
+    assert.equal((await saveOcrReview('42', body)).admin_revision, 3);
   } finally { global.fetch = previous; }
 });

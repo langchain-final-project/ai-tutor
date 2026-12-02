@@ -1,4 +1,4 @@
-"""Read-only administrator views of photo submissions and input versions."""
+"""Administrator views and corrections; student input versions stay intact."""
 
 from app.db.submissions import get_uploaded_photo
 
@@ -9,6 +9,14 @@ WITH versions AS (
            original.content_text AS recognized_equation,
            current.content_text AS confirmed_equation,
            current.version_number, current.confirmed_at,
+           correction.content_text AS admin_corrected_text,
+           COALESCE(correction.revision, 0) AS admin_revision,
+           correction.corrected_at AS admin_corrected_at,
+           reviewer.name AS admin_corrected_by,
+           CASE WHEN correction.revision IS NULL
+                     OR correction.source_input_version_id = current.id
+                     OR (correction.source_input_version_id IS NULL AND current.id IS NULL)
+                THEN 0 ELSE 1 END AS admin_correction_stale,
            CASE WHEN original.id IS NULL OR current.id IS NULL THEN NULL
                 WHEN original.content_text = current.content_text THEN 0 ELSE 1 END AS is_modified,
            CASE WHEN EXISTS (
@@ -24,6 +32,11 @@ WITH versions AS (
         AND current.version_number = (
             SELECT MAX(v.version_number) FROM problem_input_versions v WHERE v.submission_id = s.id
         )
+    LEFT JOIN admin_ocr_corrections correction ON correction.submission_id = s.id
+        AND correction.revision = (
+            SELECT MAX(c.revision) FROM admin_ocr_corrections c WHERE c.submission_id = s.id
+        )
+    LEFT JOIN users reviewer ON reviewer.id = correction.reviewer_id
     WHERE s.input_kind = 'photo'
 )
 """
@@ -34,6 +47,7 @@ def _review(row):
     result['review_id'] = str(result.pop('id'))
     result['is_modified'] = None if result['is_modified'] is None else bool(result['is_modified'])
     result['has_student_edit'] = bool(result['has_student_edit'])
+    result['admin_correction_stale'] = bool(result['admin_correction_stale'])
     result['status'] = 'pending'
     result['failure_code'] = None
     result.pop('owner_id', None)
@@ -103,3 +117,29 @@ def get_ocr_review_photo(connection, review_id):
     if not rows:
         raise LookupError('검토할 사진 문제가 없습니다.')
     return get_uploaded_photo(connection, submission_id=review_id, owner_id=rows[0]['owner_id'])
+
+
+class AdminCorrectionConflict(ValueError):
+    pass
+
+
+def save_ocr_correction(connection, *, review_id, content_text, reviewer_id,
+                        expected_version_number, expected_admin_revision):
+    """Call inside a write transaction; append a revision without changing student data."""
+    current = get_ocr_review_detail(connection, review_id)
+    if (current['version_number'] != expected_version_number
+            or current['admin_revision'] != expected_admin_revision):
+        raise AdminCorrectionConflict('학생 입력 또는 관리자 수정본이 변경되었습니다. 최신 내용을 다시 확인해 주세요.')
+    if not content_text.strip():
+        raise ValueError('수정할 문제 내용을 입력해 주세요.')
+    source = _read_rows(connection,
+        'SELECT id FROM problem_input_versions WHERE submission_id = ? AND version_number = ?',
+        (review_id, expected_version_number)) if expected_version_number is not None else []
+    cursor = connection.execute('''
+        INSERT INTO admin_ocr_corrections (
+            submission_id, revision, source_input_version_id, content_text, reviewer_id
+        ) VALUES (?, ?, ?, ?, ?)
+    ''', (review_id, expected_admin_revision + 1, source[0]['id'] if source else None,
+          content_text, reviewer_id))
+    cursor.close()
+    return get_ocr_review_detail(connection, review_id)

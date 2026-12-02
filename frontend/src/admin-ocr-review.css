@@ -3,6 +3,13 @@
 .admin-ocr-search { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0 8px; }
 .admin-ocr-search label { display: grid; gap: 6px; min-width: 0; }
 .admin-ocr-search input { max-width: 100%; }
+.admin-ocr-editor-heading, .admin-ocr-editor-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.admin-ocr-editor-actions { justify-content: flex-start; margin: 12px 0; }
+.admin-ocr-editor-label { display: grid; gap: 8px; margin-top: 12px; }
+.admin-ocr textarea { width: 100%; min-height: 240px; resize: vertical; border: 1px solid var(--light-blue); border-radius: 8px; padding: 12px; color: var(--navy); background: var(--paper); font: inherit; line-height: 1.8; }
+.admin-ocr-warning { padding: 10px; margin: 10px 0; border-radius: 8px; background: var(--pale-yellow); }
+.admin-ocr-student-original { margin-top: 16px; }
+.admin-ocr-student-original summary { cursor: pointer; margin-bottom: 8px; }
 .admin-ocr button { cursor: pointer; }
 .admin-ocr button:disabled { opacity: .5; cursor: default; }
 .admin-ocr-toolbar, .admin-ocr-row-title, .admin-ocr-detail-heading, .admin-ocr-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

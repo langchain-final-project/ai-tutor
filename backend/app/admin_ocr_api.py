@@ -1,4 +1,4 @@
-"""Administrator-only OCR comparison; never changes student records."""
+"""Administrator-only OCR comparison and corrections; preserves student records."""
 
 import logging
 import sqlite3
@@ -7,13 +7,17 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.auth import require_admin, positive_setting
-from app.db.admin_ocr_reviews import list_ocr_reviews, get_ocr_review_detail, get_ocr_review_photo
+from app.auth import require_admin, require_session_profile, positive_setting
+from app.db.admin_ocr_reviews import (
+    list_ocr_reviews, get_ocr_review_detail, get_ocr_review_photo,
+    save_ocr_correction, AdminCorrectionConflict,
+)
 from app.db.submissions import submission_connection
 from app.student_photo_r2 import PhotoStorageError, read_photo_bytes
+from app.submission_api import InputBody
 
 
 logger = logging.getLogger(__name__)
@@ -32,6 +36,17 @@ class AdminOcrReviewDetail(BaseModel):
     has_student_edit: bool
     status: Literal['pending']
     failure_code: str | None
+    admin_corrected_text: str | None
+    admin_revision: int
+    admin_corrected_at: str | None
+    admin_corrected_by: str | None
+    admin_correction_stale: bool
+
+
+class AdminOcrCorrectionBody(InputBody):
+    # Reuse the existing student input text constraints, including its length limit.
+    expected_version_number: int | None = Field(ge=1, strict=True)
+    expected_admin_revision: int = Field(ge=0, strict=True)
 
 
 class AdminOcrReviewPage(BaseModel):
@@ -51,16 +66,18 @@ def create_admin_ocr_router(*, database, auth_engine):
 
     router = APIRouter(prefix='/admin/ocr-reviews', tags=['관리자 OCR 검토'], dependencies=[Depends(admin_access)])
 
-    def read_record(callback):
+    def read_record(callback, *, write=False):
         try:
-            with submission_connection(database) as connection:
+            with submission_connection(database, write=write) as connection:
                 return callback(connection)
         except LookupError as error:
             raise HTTPException(404, str(error)) from error
+        except AdminCorrectionConflict as error:
+            raise HTTPException(409, str(error)) from error
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except (sqlite3.Error, psycopg.Error, SQLAlchemyError) as error:
-            logger.exception('관리자 OCR 검토 조회 실패')
+            logger.exception('관리자 OCR 검토 처리 실패')
             raise HTTPException(503, 'Database unavailable') from error
 
     @router.get('', response_model=AdminOcrReviewPage)
@@ -94,6 +111,19 @@ def create_admin_ocr_router(*, database, auth_engine):
     @router.get('/{review_id}', response_model=AdminOcrReviewDetail)
     def read_review(review_id: int = Path(gt=0, le=9223372036854775807)):
         return read_record(lambda connection: get_ocr_review_detail(connection, review_id))
+
+    @router.patch('/{review_id}', response_model=AdminOcrReviewDetail)
+    def edit_review(request: Request, body: AdminOcrCorrectionBody,
+                    review_id: int = Path(gt=0, le=9223372036854775807)):
+        try:
+            reviewer_id = require_session_profile(auth_engine, request).user_id
+        except SQLAlchemyError as error:
+            raise HTTPException(503, 'Database unavailable') from error
+        return read_record(lambda connection: save_ocr_correction(
+            connection, review_id=review_id, content_text=body.content_text, reviewer_id=reviewer_id,
+            expected_version_number=body.expected_version_number,
+            expected_admin_revision=body.expected_admin_revision,
+        ), write=True)
 
     @router.get('/{review_id}/photo')
     def read_photo(review_id: int = Path(gt=0, le=9223372036854775807)):
