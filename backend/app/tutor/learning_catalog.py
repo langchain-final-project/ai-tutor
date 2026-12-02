@@ -15,6 +15,8 @@ import sqlite3
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
+from .frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage, read_frequency_percentage
+from .frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
 from .linear_function import (
@@ -36,11 +38,15 @@ from .rational_order import (
 )
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
 from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
+from .system_setup_problem import SYSTEM_SETUP_REMEDIATION, SYSTEM_SETUP_TYPE, SystemSetupProblem, check_stored_setup_answer
 from .unit_type_matcher import DEFAULT_BANK, canonical
+from .weighted_count_problem import (
+    WEIGHTED_COUNT_REMEDIATION, WEIGHTED_COUNT_TYPES, WEIGHTED_COUNT_UNIT, WeightedCountProblem, check_stored_weighted_answer,
+)
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v14'
+POLICY_VERSION = 'didgo-learning-cycle-v16'
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
@@ -70,6 +76,7 @@ class LearningType:
 
 
 GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys() | SYSTEM_TYPES.keys()
+CHECKED_WORD_TYPES = {FREQUENCY_TOTAL_TYPE, FREQUENCY_PERCENTAGE_TYPE, SYSTEM_SETUP_TYPE, *WEIGHTED_COUNT_TYPES}
 
 
 TYPES = {
@@ -103,6 +110,19 @@ TYPES = {
     '7103051': LearningType(_LINEAR_UNIT, '계수에 소수와 분수가 혼합된 일차방정식의 풀이', '소수를 분수로 바꾼 뒤, 양변의 모든 항에 분모의 공배수를 곱해 정수로 바꿔 보세요.'),
     WORD_PROBLEM_TYPE: LearningType(_LINEAR_UNIT, '어떤 수에 대한 문제', '어떤 수를 문자 하나로 놓고, 비교하는 두 값을 각각 식으로 적어 보세요. ‘보다’ 앞의 값을 기준으로 얼마만큼 더하거나 빼야 하는지 확인한 뒤 등식으로 연결해요.'),
     CONSECUTIVE_TYPE: LearningType(_LINEAR_UNIT, '연속하는 둘 이상의 수에 대한 문제', '연속한 자연수의 간격은 1이고, 연속한 홀수나 짝수끼리는 2만큼 차이 나요. 수 하나를 문자로 두고 나머지 수를 나타낸 뒤 합의 등식을 세워요. 끝으로 문제에서 묻는 수를 확인해요.'),
+    FREQUENCY_TOTAL_TYPE: LearningType(
+        (1, 2, '08'), '도수와 상대도수로 전체 도수 구하기',
+        '해당 계급의 도수는 전체 도수에 상대도수를 곱한 값이에요. 전체를 x로 두고 그 관계를 식으로 나타내 보세요.',
+    ),
+    FREQUENCY_PERCENTAGE_TYPE: LearningType(
+        (1, 2, '08'), '도수분포표에서 구간 비율 구하기',
+        '묻는 구간에 속하는 행의 도수를 더한 뒤 전체 도수로 나누고, 백분율로 나타내요.',
+    ),
+    SYSTEM_SETUP_TYPE: LearningType(
+        SYSTEM_UNIT, '문장에서 연립방정식 세우기', SYSTEM_SETUP_REMEDIATION,
+    ),
+    **{code: LearningType(WEIGHTED_COUNT_UNIT, name, WEIGHTED_COUNT_REMEDIATION)
+       for code, name in WEIGHTED_COUNT_TYPES.items()},
     INTEGER_TYPES['+']: LearningType(_NUMBER_UNIT, '정수끼리의 덧셈', '부호가 같은 두 수는 절댓값을 더해 같은 부호를 붙여요. 부호가 다르면 절댓값의 차에 절댓값이 큰 수의 부호를 붙여요.'),
     INTEGER_TYPES['-']: LearningType(_NUMBER_UNIT, '정수끼리의 뺄셈', '빼는 수를 반대 부호로 바꿔 더해요. 빼는 수가 음수라면 더하는 수는 양수가 돼요.'),
     RATIONAL_TYPES['+']: LearningType(_NUMBER_UNIT, '분수, 소수의 덧셈', '분수는 분모를 같게 바꾸고, 소수는 소수점의 자리를 맞춰요. 두 수의 부호를 확인해 더해요.'),
@@ -130,7 +150,9 @@ TYPES = {
 
 def _item(row, target, subquestion=None, source_choice=None):
     expression = row['source_topic_code'] in EXPRESSION_TYPES
-    word_problem = row['source_topic_code'] in WORD_PROBLEM_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES
+    word_problem = row['source_topic_code'] in (
+        WORD_PROBLEM_TYPES | CHECKED_WORD_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES
+    )
     instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
     kind = 'word' if word_problem else 'expression' if expression else 'equation'
     if row['source_topic_code'] in ARITHMETIC_CODES:
@@ -244,6 +266,26 @@ def _checked_graph_target(row, entry):
     return target if matches and complete else None
 
 
+def _checked_word_target(row, entry):
+    pair = _question_answer(row)
+    if pair is None:
+        return None
+    target, answer = pair
+    prepared = prepare_target(target)
+    if prepared.learning_type_code != entry['type_code']:
+        return None
+    problem = prepared.problem
+    if isinstance(problem, FrequencyTablePercentage) and problem.matches_answer(answer):
+        return problem.recommendation_text
+    if isinstance(problem, FrequencyTableTotal) and problem.matches_answer(answer):
+        return target
+    if isinstance(problem, SystemSetupProblem) and check_stored_setup_answer(problem, answer):
+        return target
+    if isinstance(problem, WeightedCountProblem) and check_stored_weighted_answer(problem, answer):
+        return target
+    return None
+
+
 def _checked_additional_target(row, entry):
     pair = _question_answer(row, entry.get('subquestion'))
     if not pair:
@@ -305,6 +347,10 @@ def _curated_arithmetic(row, entry):
 
 def _curated_target(row, entry):
     code = entry['type_code']
+    if code in CHECKED_WORD_TYPES:
+        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
+            return None
+        return _checked_word_target(row, entry)
     if code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE}:
         if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
             return None
@@ -448,7 +494,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
-            equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES
+            equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES
                               - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
                               - INEQUALITY_TYPES.keys() - GRAPH_CHECKED_TYPES
                               - {LINEAR_FUNCTION_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, EQUALITY_PROPERTY_TYPE})
@@ -501,6 +547,10 @@ def _equation_key(text):
 def problem_key(text):
     if graph := read_graph_problem(text):
         return graph.key
+    if percentage := read_frequency_percentage(text):
+        return percentage.key
+    if frequency := read_frequency_total(text):
+        return 'equation', _equation_key(frequency.target)
     if function := read_linear_function(text):
         # 같은 함수에서 같은 입력·출력 쌍을 뒤집어 묻는 경우도 이미 본 대응으로 센다.
         if isinstance(function, Substitution):

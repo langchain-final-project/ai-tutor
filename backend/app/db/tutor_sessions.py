@@ -8,7 +8,7 @@ import uuid
 
 from app.db.solution_records import ConflictError, solution_connection
 from app.db.submissions import get_submission
-from app.tutor.problem_target import analyze_target, prepare_target
+from app.tutor.problem_target import analyze_target, prepare_session_target, prepare_target
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
@@ -63,6 +63,10 @@ def _current(connection, row, owner_id):
     return bool(latest and latest['id'] == row['input_version_id'] and latest['confirmed_at'])
 
 
+def saved_problem(connection, *, session_id, owner_id):
+    return json.loads(_session(connection, session_id, owner_id)['problem_json'])
+
+
 def _target_info(text, subject='mathematics'):
     if subject == 'mathematics':
         return analyze_target(text)
@@ -90,19 +94,38 @@ def target_options(connection, *, owner_id, submission_id):
             **analyze_target(latest['content_text'])}
 
 
-def snapshot(connection, *, session_id, owner_id):
+def _hide_assessment_diagnostics(response):
+    # 학생에게는 입력 확인과 판정 위치만 공개한다. 풀이 단서는 도움을 요청할 때 제공한다.
+    response.pop('evidence', None)
+    verification = response.get('verification') or {}
+    verification.pop('reason', None)
+    confirmation = response.get('action') == 'ask_confirmation'
+    if not confirmation:
+        verification.pop('reason_code', None)
+    for step in verification.get('steps', []):
+        step.pop('reason', None)
+        step.pop('recovery_stage', None)
+        if not confirmation or step.get('reason_code') != 'word_setup_unreadable':
+            step.pop('reason_code', None)
+
+
+def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     row = _session(connection, session_id, owner_id)
     problem = json.loads(row['problem_json'])
+    assessment = problem.get('attempt_mode') in {'independent', 'review'}
     turns = _rows(connection, 'SELECT * FROM tutor_turns WHERE session_id=? ORDER BY id', (session_id,))
     events, pending = [], None
     running, failed = [], []
     for turn in turns:
         request = json.loads(turn['request_json'])
         if turn['status'] == 'completed':
+            response = json.loads(turn['response_json'])
+            if assessment and request['intent'] == 'submit' and not include_diagnostics:
+                _hide_assessment_diagnostics(response)
             events.append({
                 'id': turn['id'], 'request_id': turn['request_id'], 'intent': request['intent'],
                 'student_text': request['student_text'], 'steps': request['steps'],
-                'response': json.loads(turn['response_json']),
+                'response': response,
                 'state_after': json.loads(turn['state_after_json']), 'created_at': turn['completed_at'],
             })
         else:
@@ -117,7 +140,7 @@ def snapshot(connection, *, session_id, owner_id):
     # 오래된 요청의 재시도는 ID 순서와 다를 수 있으므로 실행 중 요청을 우선한다.
     pending = running[-1] if running else failed[-1] if failed else None
     is_current = _current(connection, row, owner_id)
-    target_selection = _target_info(row['target_text'], row['subject'])
+    target_selection = prepare_session_target(problem).analysis
     can_submit = is_current
     if problem.get('learning_context'):
         activity = _row(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
@@ -289,7 +312,7 @@ def reserve(connection, *, owner_id, session_id, request):
             (session_id, request['request_id'], digest, request['expected_revision'], payload, lease, now + timeout + 30))
         turn_id = cursor.lastrowid
         cursor.close()
-    context = snapshot(connection, session_id=session_id, owner_id=owner_id)
+    context = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     return {'turn_id': turn_id, 'lease': lease, 'revision': row['revision'],
             'problem': json.loads(row['problem_json']), 'state': context['state'], 'events': context['events']}, None
 

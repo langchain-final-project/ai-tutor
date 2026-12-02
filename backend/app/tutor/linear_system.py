@@ -53,17 +53,31 @@ class LinearSystem:
     @property
     def key(self):
         # 식 순서, 양변 바꾸기, 식 전체에 같은 수를 곱한 정도는 중복으로 본다.
-        return 'linear_system', frozenset(tuple(value / next(nonzero for nonzero in row if nonzero)
-                                               for value in row) for row in self.rows)
+        return 'linear_system', frozenset(map(system_row_key, self.rows))
 
     @property
     def instruction(self):
         return '풀이를 한 줄씩 적고, 마지막에 x와 y의 값 또는 (x, y)를 적어 주세요.'
 
 
+@dataclass(frozen=True, kw_only=True)
+class EqualAxisTriangleIntersection(LinearSystem):
+    area: int
+    intercept: int
+
+    @property
+    def instruction(self):
+        return '넓이로 두 절편을 구하고, 선분의 식과 교점의 좌표를 적어 주세요.'
+
+
 def _row(text):
     left, right = _equation_sides(text, _VARIABLES)
     return left.coefficient - right.coefficient, left.second_coefficient - right.second_coefficient, right.constant - left.constant
+
+
+def system_row_key(row):
+    scale = next((value for value in row if value), 1)
+    return tuple(value / scale for value in row)
 
 
 def _system_body(source):
@@ -128,7 +142,12 @@ def _assignment_pair(parts):
 def check_system_step(problem, text, resolved):
     text = expression_notation(normalize_math_text(text))
     text = re.sub(r'^답\s*[:：]?\s*', '', text).strip(' .。')
-    if problem.point_name and text.startswith(problem.point_name) and text[1:].lstrip().startswith('('):
+    if isinstance(problem, EqualAxisTriangleIntersection):
+        intermediate = _check_axis_triangle_step(problem, text)
+        if intermediate is not None:
+            return intermediate
+        text = re.sub(r'^P\s*(?:=\s*)?(?=\()', '', text)
+    elif problem.point_name and text.startswith(problem.point_name) and text[1:].lstrip().startswith('('):
         text = text[1:].lstrip()
     parts = re.split(r'[,，;；]', text)
     x, y = problem.answers
@@ -141,6 +160,10 @@ def check_system_step(problem, text, resolved):
             if values == (x, y):
                 resolved.update(_VARIABLES)
                 return True, True, 'verified_system_solution', '두 값이 원래 두 식을 모두 만족해요.'
+            if isinstance(problem, EqualAxisTriangleIntersection):
+                first, second = (a * values[0] + b * values[1] == c for a, b, c in problem.rows)
+                if first and not second:
+                    return False, False, 'axis_triangle_second_line', '주어진 직선식은 만족해요. 같은 좌표를 선분 AB의 식에도 대입해 볼까요?'
             return False, False, 'system_pair_changed', '구한 두 값을 원래 두 식에 각각 넣어 확인해 주세요.'
     for equation in parts:
         a, b, c = _row(equation)
@@ -154,6 +177,65 @@ def check_system_step(problem, text, resolved):
     return True, False, 'verified_system_equation', '이 등식은 원래 두 식의 공통 해를 유지해요.'
 
 
+def _check_axis_triangle_step(problem, text):
+    compact = re.sub(r'\s+', '', text).replace('^{2}', '^2').replace('²', '^2')
+    number = r'[0-9.()+*/\-]+'
+    if match := re.fullmatch(rf'(?:t\^2/2|\(t\*t\)/2|t\*t/2|1/2\*t\*t)=({number})', compact):
+        correct = expression_value(match[1], '')[1] == problem.area
+        return correct, False, 'axis_triangle_area', '삼각형의 넓이와 식을 비교해 주세요.'
+    if match := re.fullmatch(rf't\^2=({number})', compact):
+        correct = expression_value(match[1], '')[1] == 2 * problem.area
+        return correct, False, 'axis_triangle_square', '넓이 식의 양변에 2를 곱한 결과를 확인해 주세요.'
+    if match := re.fullmatch(rf'(?:t|OA(?:=OB)?|OB)=({number})', compact):
+        correct = expression_value(match[1], '')[1] == problem.intercept
+        return correct, False, 'axis_triangle_length', '확인한 넓이를 이용해 두 변의 공통 길이를 확인해 주세요.'
+    if match := re.fullmatch(rf'([AB])=?\(({number}),({number})\)', compact):
+        expected = (0, problem.intercept) if match[1] == 'A' else (problem.intercept, 0)
+        actual = tuple(expression_value(value, '')[1] for value in match.groups()[1:])
+        return actual == expected, False, 'axis_triangle_intercept', '각 점이 놓인 축과 절편의 길이를 확인해 주세요.'
+    if match := re.fullmatch(r'AB[:：](.+)', compact):
+        a, b, c = _row(match[1])
+        return a != 0 and a == b and c == a * problem.intercept, False, 'axis_triangle_line', '선분의 식이 두 절편을 모두 지나는지 확인해 주세요.'
+    return None
+
+
+def _axis_triangle_help(problem, verification, action):
+    if action == 'answer':
+        a, b = problem.answers
+        return (f'교점은 P=({a}, {b})예요. OA와 OB의 공통 길이를 t라 두면 '
+                f't²/2={problem.area}이고, 양의 길이 t={problem.intercept}예요. '
+                f'그래서 선분 AB의 끝점은 A=(0, {problem.intercept}), B=({problem.intercept}, 0)이고, '
+                f'이를 지나는 식은 {problem.equations[1]}이에요. '
+                f'주어진 식 {problem.equations[0]}에서 오른쪽을 y 자리에 넣어 x={a}, y={b}를 구해요. '
+                '두 식을 만족하고 두 끝점 사이에 있으므로 선분과의 교점이에요.')
+    rows = [row for row in verification['steps'] if not row.get('skipped')]
+    error = next((row for row in rows if row['step_id'] == verification['first_error_step_id']), None)
+    if error and error['reason_code'] == 'axis_triangle_second_line' and action == 'scaffold':
+        return (f'선분 AB는 {problem.equations[1]} 위에 있어요. 적은 점의 두 좌표를 더한 값과 '
+                '식의 오른쪽 값이 같은지 비교해 볼까요?')
+    if error and error['reason_code'] == 'system_pair_changed':
+        return (f'교점은 주어진 직선 {problem.equations[0]}과 선분이 놓인 직선 '
+                f'{problem.equations[1]}을 모두 만족해요. 쓴 좌표를 두 식에 각각 대입해 볼까요?')
+    if error and error['reason_code'].startswith('axis_triangle_'):
+        return error['reason']
+    if rows and rows[-1]['reason_code'] == 'axis_triangle_line':
+        return '선분 AB의 식을 확인했어요. 주어진 직선식을 이 식에 대입해 교점을 구해 볼까요?'
+    if rows and any(row['reason_code'].startswith('system_') or row['reason_code'] == 'verified_system_equation'
+                    for row in rows):
+        return '앞에서 구한 두 직선의 식을 동시에 만족하도록 한 식을 다른 식에 대입해 볼까요?'
+    if rows and rows[-1]['reason_code'] == 'axis_triangle_intercept':
+        return '확인한 절편을 이용해 선분 AB의 식을 적어 볼까요?'
+    if rows and rows[-1]['reason_code'] == 'axis_triangle_square':
+        return '제곱한 값을 구했어요. 두 변의 공통 길이는 양수이므로 어떤 값을 골라야 할까요?'
+    if rows and rows[-1]['reason_code'] == 'axis_triangle_length':
+        return '공통 길이를 확인했어요. 두 점 중 어느 점의 x좌표가 0이고 어느 점의 y좌표가 0인가요?'
+    if rows or action == 'scaffold':
+        return (f'높이와 밑변을 같은 길이 t로 두면 삼각형의 넓이는 t²/2예요. '
+                f'넓이가 {problem.area}일 때 양의 길이 t를 어떻게 구할까요?')
+    return (f'OA와 OB의 공통 길이를 t로 두면 넓이가 {problem.area}라는 조건을 어떤 식으로 쓸 수 있을까요? '
+            '두 축이 이루는 각을 살펴보세요.')
+
+
 def check_stored_system_answer(problem, answer):
     if match := re.match(r'^\s*\$([^$]+)\$\s*(?:\$|에서|이므로)', answer):
         answer = match[1]
@@ -164,6 +246,8 @@ def check_stored_system_answer(problem, answer):
 
 
 def system_help(problem, verification, action):
+    if isinstance(problem, EqualAxisTriangleIntersection):
+        return _axis_triangle_help(problem, verification, action)
     if action == 'answer':
         a, b = problem.answers
         return f'두 식에 공통인 해는 x={a}, y={b}예요. 이 값들을 원래 두 식에 각각 대입하면 등식이 성립해요.'

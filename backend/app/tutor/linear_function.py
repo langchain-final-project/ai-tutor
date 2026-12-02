@@ -10,6 +10,8 @@ from .linear_system import LinearSystem, check_system_step, read_linear_system, 
 from .linear_transform import LinearTransform
 from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation, _equation_sides, _tokens, expression_notation, expression_parts, expression_value, normalize_math_text
 from .substitution_problem import _parse
+from .system_setup_problem import SystemSetupProblem, check_system_setup_step, read_system_setup_problem, system_setup_help
+from .weighted_count_problem import WeightedCountProblem, check_weighted_count_step, read_weighted_count_problem, weighted_count_help
 
 
 LINEAR_FUNCTION_TYPE = '8105010'
@@ -255,6 +257,10 @@ def read_graph_problem(text):
         return None
     if system := read_linear_system(text):
         return system
+    if setup := read_system_setup_problem(text):
+        return setup
+    if weighted := read_weighted_count_problem(text):
+        return weighted
     if coordinate := read_coordinate_problem(text):
         return coordinate
     if not any(term in text for term in ('절편', '기울기', '함수', '평행')):
@@ -390,6 +396,10 @@ def _check_line_equation(problem, text):
 
 
 def check_graph_step(problem, text, resolved):
+    if isinstance(problem, SystemSetupProblem):
+        return check_system_setup_step(problem, text, resolved)
+    if isinstance(problem, WeightedCountProblem):
+        return check_weighted_count_step(problem, text, resolved)
     if isinstance(problem, LinearSystem):
         return check_system_step(problem, text, resolved)
     if isinstance(problem, CoordinateProblem):
@@ -519,6 +529,10 @@ def graph_follow_up(problem, question):
 
 
 def graph_help(problem, verification, action, *, progress=None):
+    if isinstance(problem, SystemSetupProblem):
+        return system_setup_help(problem, verification, action)
+    if isinstance(problem, WeightedCountProblem):
+        return weighted_count_help(problem, verification, action)
     if isinstance(problem, LinearSystem):
         return system_help(problem, verification, action)
     if isinstance(problem, CoordinateProblem):

@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, nullcontext
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 import importlib.util
 import hashlib
@@ -16,10 +17,17 @@ from PIL import Image
 import pytest
 
 from app import submission_api
+from app.db import learning_paths
 from app.db.auth import metadata
 from app.db.connection import build_engine
 from app.db.submissions import save_student_input_version, submission_connection
 from app.student_api import create_student_app
+from app.tutor import learning_catalog
+from app.tutor.frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage
+from app.tutor.frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal
+from app.tutor.linear_system import LINE_INTERSECTION
+from app.tutor.problem_target import prepare_target
+from app.tutor.session_service import run_turn
 from app.tutor.unit_type_matcher import UnitTypeMatcher
 
 
@@ -338,6 +346,177 @@ def test_photo_visual_notes_reach_tutor_from_confirmed_version(tutor):
     response = client.post(f"/tutor-sessions/{started.json()['id']}/turns", json=turn())
     assert response.status_code == 200, response.text
     assert len(runner.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ('target', 'notes', 'work', 'incorrect', 'correct', 'hint_term', 'scaffold_term', 'answer_term', 'type_code',
+     'equivalent'),
+    (
+        (r'오른쪽 그림과 같이 일차함수 $y=\frac{1}{2}x$의 그래프가 선분 AB와 만나는 점을 P라 하자. '
+         r'\( \overrightarrow{OA} = \overrightarrow{OB} \)이고, \( \triangle AOB \)의 넓이가 18일 때 점 P의 좌표는?',
+         'O는 원점이고 A는 y축의 양의 부분, B는 x축의 양의 부분에 있다. '
+         '선분 OA와 OB의 길이가 같고 삼각형 AOB의 넓이는 18이다.',
+         ('t²/2=18', 't^2=36', 't=6', 'A=(0,6)', 'B=(6,0)', 'AB:x+y=6'),
+         'P=(6,3)', 'P=(4,2)', '공통 길이', 'x+y=6', 'P=(4, 2)', LINE_INTERSECTION,
+         '두 일차방정식 2x+2y=12, x-2y=0의 그래프의 교점의 좌표를 구하여라.'),
+        ('그림에서 직선 y=x/3과 선분 AB의 교점 P의 좌표를 구하여라. '
+         'OA와 OB의 길이가 같고 삼각형 AOB의 넓이는 32이다.',
+         'O=(0,0)이고 A와 B는 각각 양의 y축과 양의 x축에 있다. '
+         '선분 OA의 길이와 선분 OB의 길이가 같다. 삼각형 AOB의 넓이는 32이다.',
+         ('t²/2=32', 't^2=64', 't=8', 'A=(0,8)', 'B=(8,0)', 'AB:x+y=8'),
+         'P=(9,3)', 'P=(6,2)', '공통 길이', 'x+y=8', 'P=(6, 2)', LINE_INTERSECTION,
+         '두 일차방정식 2x+2y=16, x-3y=0의 그래프의 교점의 좌표를 구하여라.'),
+        ('오른쪽 표는 100 m 달리기 기록을 조사하여 나타낸 도수분포표이다. '
+         '16초 이상 18초 미만인 계급에 속하는 학생이 전체의 40%일 때, 전체 학생은 몇 명인지 구하시오.',
+         '16초 이상 18초 미만인 계급의 도수는 12명',
+         ('40%x=12',), '4.8명', '30명', '40%', '무엇으로 나눌까요', '전체는 30명', FREQUENCY_TOTAL_TYPE,
+         '도수분포표에서 어떤 계급의 도수가 12이고 이 계급의 상대도수가 0.4일 때, 도수의 총합을 구하여라.'),
+        ('다음은 어느 중학교 학생들의 몸무게를 조사하여 나타낸 도수분포표이다. '
+         '몸무게가 50 kg 이상 70 kg 미만인 학생은 전체의 몇 %인가?',
+         '30~40:14\n?~50:25\n50~60:A\n60~70:4\n70~80:1\n합계:50',
+         ('구간=50~60,60~70', 'A=6', '구간도수=10'), '10/50*100=25%', '10/50=20%',
+         '계급', '100', '20%', FREQUENCY_PERCENTAGE_TYPE,
+         '다음 도수분포표를 보고 50kg 이상 70kg 미만인 학생은 전체의 몇 %인지 구하여라.\n'
+         '30~40: 14\n40~50: 25\n50~60: A\n60~70: 4\n70~80: 1\n합계: 50'),
+    ),
+)
+def test_confirmed_photo_problem_reuses_verifier_through_student_api(
+    tutor, monkeypatch, target, notes, work, incorrect, correct, hint_term, scaffold_term, answer_term, type_code,
+    equivalent,
+):
+    _, app, client, _, _ = tutor
+
+    class NoModel:
+        def generate(self, *_args):
+            pytest.fail('확인된 사진 문제에는 검증된 힌트와 해설을 사용해야 합니다.')
+
+    def verified_runner(_runner, problem, state, events, request):
+        return run_turn(problem, state, events, request, model_client=NoModel())
+
+    monkeypatch.setattr(Runner, '__call__', verified_runner)
+    image = BytesIO()
+    Image.new('RGB', (8, 8), 'white').save(image, format='PNG')
+    uploaded = client.post('/submissions/photo', files={
+        'files': ('confirmed-photo.png', image.getvalue(), 'image/png'),
+    })
+    assert uploaded.status_code == 201
+    ident = uploaded.json()['id']
+    app.state.ocr_jobs.pipeline_factory = PhotoPipeline
+    assert client.post(f'/submissions/{ident}/ocr').status_code == 202
+    app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+
+    def start_with_version(confirmed_text, expected_version):
+        confirmed = client.post(f'/submissions/{ident}/confirm', json={
+            'content_text': confirmed_text, 'expected_version_number': expected_version,
+        })
+        assert confirmed.status_code == 200, confirmed.text
+        version = confirmed.json()['latest_input']['version_number']
+        started = client.post(f'/submissions/{ident}/tutor-sessions', json={
+            'expected_input_version_number': version, 'target_text': target,
+        })
+        assert started.status_code == 201, started.text
+        assert started.json()['source_text'] == confirmed_text
+        return started.json()['id'], version
+
+    def take_turn(session_id, revision, intent, lines=()):
+        request = turn(f'visual-request-{revision}', revision=revision, intent=intent)
+        request['steps'] = [{'id': f's{index}', 'text': line} for index, line in enumerate(lines, 1)]
+        response = client.post(f'/tutor-sessions/{session_id}/turns', json=request)
+        assert response.status_code == 200, response.text
+        saved = response.json()
+        event = saved['events'][-1]['response']
+        return event, saved['revision']
+
+    initial, version = start_with_version(target, 1)
+    blocked, _ = take_turn(initial, 0, 'answer')
+    assert blocked['action'] == 'ask_confirmation'
+    assert not blocked['tool_supported']
+    assert answer_term not in blocked['message']
+    assert client.get(f'/tutor-sessions/{initial}/learning-availability').json()['available'] is False
+
+    if type_code == LINE_INTERSECTION:
+        partial_notes = notes.partition('삼각형 AOB의 넓이')[0].rstrip()
+        partial, version = start_with_version(target + '\n\n[사진에서 확인한 조건]\n' + partial_notes, version)
+        missing, _ = take_turn(partial, 0, 'hint')
+        assert missing['action'] == 'ask_confirmation'
+        assert missing['message'] == '원본에서 삼각형 AOB의 넓이 확인해 주세요.'
+
+    session, _ = start_with_version(target + '\n\n[사진에서 확인한 조건]\n' + notes, version)
+    saved_session = client.get(f'/tutor-sessions/{session}').json()
+    assert saved_session['target_text'] == target and saved_session['target_selection']['normalized_text'] is None
+    assert client.post(f'/tutor-sessions/{initial}/learning-path', json={}).status_code == 409
+    hint, revision = take_turn(session, 0, 'hint')
+    assert hint['tool_supported'] and hint['source'] == 'verified_first_hint'
+    assert hint_term in hint['message'] and answer_term not in hint['message']
+
+    if type_code == FREQUENCY_PERCENTAGE_TYPE:
+        wrong_range, revision = take_turn(session, revision, 'submit', ('구간=50~60,60~70,70~80',))
+        assert wrong_range['verification']['first_error_step_id'] == 's1'
+        assert wrong_range['verification']['steps'][0]['reason_code'] == 'frequency_range_mismatch'
+        assert '범위' in wrong_range['message'] and answer_term not in wrong_range['message']
+
+    error, revision = take_turn(session, revision, 'submit', (*work, incorrect))
+    assert error['action'] == 'error_hint'
+    assert error['verification']['first_error_step_id'] == f's{len(work) + 1}'
+    assert all(row['judgement'] == 'correct' for row in error['verification']['steps'][:-1])
+    if type_code == FREQUENCY_PERCENTAGE_TYPE:
+        assert error['verification']['steps'][-1]['reason_code'] == 'frequency_percentage_mismatch'
+    scaffold, revision = take_turn(session, revision, 'more_help', (*work, incorrect))
+    assert scaffold['action'] == 'scaffold' and scaffold_term in scaffold['message']
+    assert answer_term not in scaffold['message']
+    fixed, revision = take_turn(session, revision, 'submit', (*work, correct))
+    assert fixed['action'] == 'complete' and fixed['verification']['judgement'] == 'correct'
+    answer, _ = take_turn(session, revision, 'answer')
+    assert answer['source'] == 'verified_answer' and answer_term in answer['message']
+
+    # 사진에서 세운 식을 표기만 바꾼 문항은 새 독립 풀이의 후보가 될 수 없다.
+    items, catalog_error = learning_catalog.load_catalog()
+    sample = next(item for item in items if item['type_code'] == type_code)
+    duplicate = dict(sample, id='equivalent-photo', source_id='equivalent-photo',
+                     source_question_id='equivalent-photo', question_text=equivalent,
+                     source_question_text=equivalent, target_text=equivalent)
+    monkeypatch.setattr(learning_catalog, 'load_catalog', lambda _bank: ([duplicate, *items], catalog_error))
+
+    clock = datetime(2026, 12, 2, tzinfo=timezone.utc)
+    monkeypatch.setattr(learning_paths, '_now', lambda now=None: now or clock)
+    available = client.get(f'/tutor-sessions/{session}/learning-availability')
+    assert available.status_code == 200 and available.json()['available'] is True
+    response = client.post(f'/tutor-sessions/{session}/learning-path', json={})
+    assert response.status_code == 200, response.text
+    path = response.json()
+    assert path['type']['code'] == type_code
+    path_url = f'/learning-paths/{path["id"]}'
+    families = set()
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled' and path['review_due_at']
+            assert client.get(path_url).json()['review_due_at'] == path['review_due_at']
+            clock += timedelta(days=2)
+        following = client.post(path_url + '/next', json={'expected_revision': path['revision']})
+        assert following.status_code == 200, following.text
+        path = following.json()
+        assert path['phase'] == mode
+        activity = path['history'][-1]
+        assert activity['catalog_item_id'] != 'equivalent-photo' and activity['is_new_question']
+        families.add(activity['source_question_id'])
+        attempt = client.get(f'/tutor-sessions/{path["active_session_id"]}').json()
+        prepared = prepare_target(attempt['target_text'])
+        assert prepared.learning_type_code == type_code
+        assert attempt['target_selection']['normalized_text'] is None
+        if isinstance(prepared.problem, FrequencyTableTotal):
+            lines = prepared.problem.target, f'x={prepared.problem.answer}'
+        elif isinstance(prepared.problem, FrequencyTablePercentage):
+            lines = (f'{float(prepared.problem.answer):g}%',)
+        else:
+            x, y = prepared.problem.answers
+            lines = (f'({x},{y})',)
+        same_mode_result, _ = take_turn(attempt['id'], 0, 'submit', lines)
+        assert same_mode_result['verification']['judgement'] == 'correct'
+        path = client.get(path_url).json()
+    assert len(families) == 3
+    assert [activity['outcome']['code'] for activity in path['history']] == [
+        'practice_complete', 'independent_pass', 'review_pass',
+    ]
 
 
 def test_turn_releases_database_lock_and_replay_does_not_call_model(tutor):

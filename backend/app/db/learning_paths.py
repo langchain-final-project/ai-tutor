@@ -10,7 +10,7 @@ from app.db.solution_records import ConflictError
 from app.db.submissions import create_text_submission, confirm_input_version
 from app.tutor import learning_catalog as catalog
 from app.tutor.guided_feedback import negative_distribution_error
-from app.tutor.problem_target import EQUALITY_PROPERTY_HEADER, EQUALITY_PROPERTY_TYPE, expression_type, prepare_target
+from app.tutor.problem_target import EQUALITY_PROPERTY_HEADER, EQUALITY_PROPERTY_TYPE, expression_type, prepare_session_target
 from app.tutor.substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES
 from app.tutor.step_verifier import _equation
 from app.tutor.expression_recovery import RECOVERY_TYPES
@@ -82,7 +82,8 @@ def _activities(connection, path_id):
 
 
 def _source(connection, path, owner_id):
-    return tutor_sessions.snapshot(connection, session_id=path['source_session_id'], owner_id=owner_id)
+    return tutor_sessions.snapshot(connection, session_id=path['source_session_id'], owner_id=owner_id,
+                                   include_diagnostics=True)
 
 
 def _next_mode(path, active):
@@ -119,7 +120,7 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
     used = connection.execute('''SELECT a.catalog_item_id FROM learning_activities a
         JOIN learning_paths p ON p.id=a.path_id JOIN tutor_sessions t ON t.id=p.source_session_id
         JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY a.id''', (owner_id,)).fetchall()
-    previous = connection.execute('''SELECT t.target_text,t.problem_json FROM tutor_sessions t
+    previous = connection.execute('''SELECT t.id,t.target_text,t.problem_json FROM tutor_sessions t
         JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY t.id''', (owner_id,)).fetchall()
     code = path['type_code']
     focus = _concept_error(_concept_cards_by_error(code), practice, source)
@@ -129,11 +130,19 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
             related_types = RECOVERY_TYPES - {code}
         elif code in INEQUALITY_TYPES and focus:
             related_types = INEQUALITY_TYPES.keys() - {code}
+    source_target = source['target_text']
+    seen_questions = []
+    for session_id, target_text, problem_json in previous:
+        problem = json.loads(problem_json)
+        # 같은 사진 내용을 식으로 다시 입력해도 새로운 독립 시도로 추천하지 않는다.
+        if problem.get('input_kind') == 'photo':
+            target_text = prepare_session_target(problem).verification_target or target_text
+        if session_id == source['id']:
+            source_target = target_text
+        seen_questions.append({'target_text': target_text, 'source_text': problem.get('source_text', '')})
     return catalog.choose(items, type_code=code, source_text=source['source_text'], related_types=related_types,
-                          source_target=source['target_text'], concept_error=focus,
-                          used_ids=[row[0] for row in used], mode=mode,
-                          seen_questions=[{'target_text': row[0], 'source_text': json.loads(row[1]).get('source_text', '')}
-                                          for row in previous])
+                          source_target=source_target, concept_error=focus, used_ids=[row[0] for row in used],
+                          mode=mode, seen_questions=seen_questions)
 
 
 def _remediation_error(target, response):
@@ -209,7 +218,8 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     source = _source(connection, path, owner_id)
     activities = _activities(connection, path_id)
     active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
-    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
+    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id,
+                                              include_diagnostics=True)
                       if active and source['is_current'] else None)
     status, next_action, _, _, _ = _next_activity(
         connection, path, source, active, active_session, bank_database, owner_id, now)
@@ -257,7 +267,7 @@ def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_B
     return snapshot(connection, path_id=row['id'], owner_id=owner_id, bank_database=bank_database, now=now)
 
 
-def _new_path_type(source):
+def _new_path_type(connection, source, owner_id):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
@@ -266,7 +276,10 @@ def _new_path_type(source):
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
     selected_code = selected.get('source_topic_code') if reference.get('method') != 'manual' else None
-    prepared = prepare_target(target)
+    problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+    prepared = prepare_session_target(problem)
+    if prepared.clarification:
+        raise ValueError(prepared.clarification)
     if (prepared.learning_type_code in SUBSTITUTION_TYPES
             and selected.get('source_topic_code') == MIDDLE_2_SUBSTITUTION_TYPE):
         return MIDDLE_2_SUBSTITUTION_TYPE
@@ -281,7 +294,7 @@ def _new_path_type(source):
             selected.get('source_topic_code') == EQUALITY_PROPERTY_TYPE
             or EQUALITY_PROPERTY_HEADER.match(source['source_text'])):
         return EQUALITY_PROPERTY_TYPE
-    equation = target_info['normalized_text'] if target_info['status'] == 'single_equation' else target
+    equation = (target_info['normalized_text'] or target) if target_info['status'] == 'single_equation' else target
     letters = set(re.findall(r'[A-Za-z]', equation))
     if len(letters) != 1:
         raise ValueError('이번 학습 경로는 수의 사칙계산, 일차식, 일차방정식, 일차부등식, 일부 수 관계 문장제를 지원해요.')
@@ -302,9 +315,9 @@ def _new_path_type(source):
 
 
 def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK):
-    source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id)
+    source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     try:
-        code = _new_path_type(source)
+        code = _new_path_type(connection, source, owner_id)
     except (ValueError, ConflictError) as error:
         return {'available': False, 'reason': str(error)}
     item, _, reason = _candidate(connection, {'type_code': code}, source, 'practice', bank_database, owner_id)
@@ -321,7 +334,7 @@ def create(connection, *, source_session_id, owner_id, bank_database=DEFAULT_BAN
                                bank_database=bank_database, now=now)
     except LookupError:
         pass
-    code = _new_path_type(source)
+    code = _new_path_type(connection, source, owner_id)
     cursor = connection.execute('''INSERT INTO learning_paths(source_session_id,type_code,type_name,policy_version)
         VALUES(?,?,?,?)''', (source_session_id, code, catalog.TYPES[code].name, catalog.POLICY_VERSION))
     return snapshot(connection, path_id=cursor.lastrowid, owner_id=owner_id, bank_database=bank_database, now=now)
@@ -341,7 +354,8 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     source = _source(connection, path, owner_id)
     active = _row(connection, 'SELECT * FROM learning_activities WHERE id=? AND path_id=?',
                   (path['current_activity_id'], path_id))
-    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id)
+    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id,
+                                              include_diagnostics=True)
                       if active and source['is_current'] else None)
     _, next_action, mode, item, fresh = _next_activity(
         connection, path, source, active, active_session, bank_database, owner_id, now)

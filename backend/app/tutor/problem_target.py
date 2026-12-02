@@ -1,12 +1,14 @@
 """원문은 보존하고 검증할 수 있는 문제와 선택이 필요한 소문항을 구분한다."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from .coordinate_problem import CoordinateProblem
 from .linear_system import LinearSystem
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
+from .frequency_problem import FrequencyTableTotal, read_frequency_total
+from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage, read_frequency_percentage
 from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
 from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
@@ -16,6 +18,8 @@ from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
 from .substitution_problem import Substitution, read_substitution, substitution_choices
+from .visual_context import VISUAL_CONDITIONS_HEADING
+from .visual_problem import prepare_visual_problem
 from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
 
 
@@ -291,7 +295,9 @@ def _equality_property_part(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | None
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | FrequencyTableTotal | FrequencyTablePercentage | None
+    verification_target: str | None = None
+    clarification: str | None = None
 
     @property
     def learning_type_code(self):
@@ -307,7 +313,49 @@ def prepare_target(text):
     """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
     analysis = _analyze_target(text)
     problem = analysis.pop('_problem', None)
-    return PreparedTarget(analysis, problem)
+    verification_target = (problem.target if isinstance(problem, FrequencyTableTotal) else
+                           problem.recommendation_text if isinstance(problem, FrequencyTablePercentage) else None)
+    return PreparedTarget(analysis, problem, verification_target)
+
+
+def prepare_session_target(session):
+    """같은 확인 원문에서 검증 대상과 학습 유형을 얻는다."""
+    if session.get('subject', 'mathematics') != 'mathematics':
+        return PreparedTarget(_open(''), None)
+    target = session['target_text'].strip()
+    prepared = prepare_target(target)
+    original = session.get('source_text', target)
+    if session.get('input_kind') != 'photo':
+        return prepared
+    if isinstance(prepared.problem, FrequencyTablePercentage):
+        # 사진 OCR의 표는 학생이 원본과 대조한 확인란을 통해서만 검증한다.
+        prepared = PreparedTarget(_open(), None)
+    if (prepared.analysis['status'] != 'open_problem'
+            or not session.get('target_confirmed', True)
+            or target.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+            != original.partition(VISUAL_CONDITIONS_HEADING)[0].strip()):
+        return prepared
+
+    notes = (session.get('visual_context') or {}).get('confirmed_conditions', '')
+    visual, question = prepare_visual_problem(target, notes)
+    if isinstance(visual, LinearSystem):
+        return PreparedTarget(_graph_analysis(visual), visual, visual.source_text)
+    if isinstance(visual, FrequencyTableTotal):
+        return PreparedTarget(_frequency_analysis(), visual, visual.target)
+    if isinstance(visual, FrequencyTablePercentage):
+        return PreparedTarget(_frequency_analysis(visual), visual, visual.recommendation_text)
+    return replace(prepared, clarification=question) if question else prepared
+
+
+def _graph_analysis(graph):
+    return {'status': GRAPH_STATUS, 'normalized_text': None, 'choices': [],
+            'work_instruction': graph.instruction, 'message': graph.instruction}
+
+
+def _frequency_analysis(problem=None):
+    instruction = problem.instruction if problem else '도수와 상대도수의 관계를 식으로 적고, 전체 도수를 구해 보세요.'
+    return {'status': FREQUENCY_PERCENTAGE_STATUS if problem else 'single_equation', 'normalized_text': None, 'choices': [],
+            'work_instruction': instruction, 'message': instruction}
 
 
 def analyze_target(text):
@@ -320,8 +368,11 @@ def _analyze_target(text):
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
     if graph := read_graph_problem(original):
-        return {'status': GRAPH_STATUS, 'normalized_text': None, 'choices': [], '_problem': graph,
-                'work_instruction': graph.instruction, 'message': graph.instruction}
+        return dict(_graph_analysis(graph), _problem=graph)
+    if frequency := read_frequency_total(original):
+        return dict(_frequency_analysis(), _problem=frequency)
+    if percentage := read_frequency_percentage(original):
+        return dict(_frequency_analysis(percentage), _problem=percentage)
     function = read_linear_function(original)
     transform = function if isinstance(function, LinearTransform) else read_linear_transform(original)
     if transform:
