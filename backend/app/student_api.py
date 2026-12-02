@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from sqlalchemy.engine import URL
 
 from app.auth import create_auth_router, require_session_profile
+from app.admin_ocr_api import create_admin_ocr_router
 from app.db.connection import build_engine
 from app.db.student_store import is_postgres, build_student_engine
 from app.ocr_jobs import build_qwen_pipeline
@@ -45,6 +46,7 @@ def create_student_app(
             tutor_runner=tutor_runner,
         )
         app.include_router(create_auth_router(engine))
+        app.include_router(create_admin_ocr_router(database=database, auth_engine=engine))
     except BaseException:
         engine.dispose()
         raise
