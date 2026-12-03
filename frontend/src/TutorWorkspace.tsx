@@ -123,19 +123,21 @@ async function readSource(id: number, signal?: AbortSignal) {
   if (preview.submission_id !== submission.id || preview.input_version_number !== submission.latest_input?.version_number) throw new ApiError(409, null);
   return { submission, preview };
 }
-function verdict(event: TutorEvent) {
+function verdict(event: TutorEvent, assessmentSubmission: boolean) {
   const value = event.response.verification;
+  if (event.response.reason === "assessment_requires_submission") return { label: "", tone: "" };
   if (event.response.action === "select_target") return { label: "풀 소문항을 선택해 주세요", tone: "is-warning" };
   if (event.response.action === "ask_confirmation" || value?.action === "ask_confirmation") return { label: "입력 확인 필요", tone: "is-warning" };
   if (!value || value.action === "unsupported") return {
     label: event.response.model && event.response.action !== "request_attempt" ? "판정 보류 · 모델 안내" : "판정 보류", tone: "is-warning",
   };
-  if (value.reason_code === "word_setup_required" || value.reason_code === "word_setup_unreadable") {
+  const reason = assessmentSubmission ? undefined : value.reason_code;
+  if (reason === "word_setup_required" || reason === "word_setup_unreadable") {
     return { label: "첫 식을 확인해 주세요", tone: "is-warning" };
   }
-  if (value.reason_code?.startsWith("word_setup_")) return { label: "문장과 첫 식을 다시 비교해 주세요", tone: "is-error" };
-  if (value.reason_code === "word_answer_required") return { label: "문제에서 묻는 답을 적어 주세요", tone: "is-warning" };
-  if (value.reason_code === "word_answer_mismatch") return { label: "마지막 답을 다시 확인해 주세요", tone: "is-error" };
+  if (reason?.startsWith("word_setup_")) return { label: "문장과 첫 식을 다시 비교해 주세요", tone: "is-error" };
+  if (reason === "word_answer_required") return { label: "문제에서 묻는 답을 적어 주세요", tone: "is-warning" };
+  if (reason === "word_answer_mismatch") return { label: "마지막 답을 다시 확인해 주세요", tone: "is-error" };
   if (value.completion === "no_work") return { label: "", tone: "" };
   if (value.judgement === "incorrect") return { label: "다시 확인할 풀이가 있어요", tone: "is-error" };
   if (value.judgement === "correct" && value.completion === "complete") return { label: "지원 범위에서 정답 확인", tone: "is-success" };
@@ -372,6 +374,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const confirmedPhotoText = source?.input_kind === "photo" && source.latest_input?.confirmed_at
     && targetPreview?.status === "open_problem" ? source.latest_input.content_text : "";
   const independentAttempt = snapshot?.attempt_mode === "independent" || snapshot?.attempt_mode === "review";
+  const solvedWithHelp = snapshot?.state.learning_status !== "solved_without_recorded_help" &&
+    (snapshot?.state.assisted || snapshot?.state.answer_revealed);
   const requiresTarget = snapshot?.target_selection?.status === "selection_required";
   const canSubmit = snapshot?.is_current === true && snapshot.can_submit !== false && !requiresTarget;
   const editingDisabled = disabled || !canSubmit || !!retry || readingPhoto;
@@ -524,7 +528,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 const checked = currentCheck?.steps?.find((item) => item.step_id === step.id);
                 const needsInput = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id
                   || checked?.reason_code === "word_setup_unreadable";
-                const wrong = currentCheck?.first_error_step_id === step.id;
+                const wrong = !independentAttempt && currentCheck?.first_error_step_id === step.id;
                 const lineMessage = step.state === "uncertain"
                   ? "사진과 대조해 고친 뒤 ‘사용’을 선택해 주세요. 아래에 다시 적었다면 이 줄을 ‘지운 줄’로 바꿔 주세요."
                   : needsInput ? lastSubmission?.response.message : wrong ? checked?.reason : undefined;
@@ -571,7 +575,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         </div>
         <aside>
           <section className="solution-card tutor-learning-state"><h2>이번 학습 상태</h2>
-            <p>{snapshot.state.solved ? snapshot.state.assisted || snapshot.state.answer_revealed ? "도움을 받아 현재 문제를 해결했어요." : "현재 문제의 풀이를 확인했어요." : "현재 문제를 풀고 있어요."}</p>
+            <p>{snapshot.state.solved ? solvedWithHelp ? "도움을 받아 현재 문제를 해결했어요." : "현재 문제의 풀이를 확인했어요." : "현재 문제를 풀고 있어요."}</p>
             <p className="solution-help">{snapshot.attempt_mode === "review"
               ? snapshot.state.independent_verified ? "이번 복습에서 도움 없이 푼 결과를 확인했어요." : "이번 복습에서 도움 없이 푼 결과는 아직 확인하지 않았어요."
               : snapshot.state.independent_verified ? "이번 독립 풀이를 확인했어요." : "새로운 문제의 독립 수행은 아직 확인하지 않았어요."}</p>
@@ -593,7 +597,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           <section className="solution-card"><h2>받은 도움과 시도</h2>
             {!snapshot.events?.length && <p className="solution-empty">직접 풀어보거나 첫 힌트를 요청해 보세요.</p>}
             <ol className="tutor-event-list">{[...(snapshot.events ?? [])].reverse().map((event) => {
-              const summary = verdict(event);
+              const summary = verdict(event, independentAttempt && event.intent === "submit");
               const title = [responseLabels[event.response.action], summary.label].filter(Boolean).join(" · ") || "풀이 안내";
               const metrics = Object.entries(event.response.usage ?? {}).filter(([, value]) => typeof value === "number");
               return <li key={event.id} className="tutor-event" ref={event.id === last?.id ? responseAnchor : null} aria-live={event.id === last?.id ? "polite" : "off"}><div className="solution-meta">{timeLabel(event.created_at)} · {event.intent === "submit" && independentAttempt ? "풀이 확인" : intentLabel[event.intent]}</div>

@@ -6,10 +6,15 @@ import re
 
 from .coordinate_problem import CoordinateProblem, check_coordinate_step, coordinate_choice, coordinate_help, read_coordinate_problem
 from .guided_feedback import verified_hint_steps
-from .linear_system import LinearSystem, check_system_step, read_linear_system, system_help
+from .line_reasoning import (EXTENDED_LINE_REMEDIATION, EXTENDED_LINE_TYPES, ExtendedLineProblem, check_extended_line_step,
+                             extended_line_help, implicit_line_choice, read_extended_line_problem)
+from .linear_system import LinearSystem, check_system_step, linear_system_choice, read_linear_system, system_help
 from .linear_transform import LinearTransform
+from .reciprocal_problem import ReciprocalPointProblem, read_reciprocal_point
 from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation, _equation_sides, _tokens, expression_notation, expression_parts, expression_value, normalize_math_text
 from .substitution_problem import _parse
+from .system_setup_problem import SystemSetupProblem, check_system_setup_step, read_system_setup_problem, system_setup_help
+from .weighted_count_problem import WeightedCountProblem, check_weighted_count_step, read_weighted_count_problem, weighted_count_help
 
 
 LINEAR_FUNCTION_TYPE = '8105010'
@@ -36,6 +41,7 @@ GRAPH_TYPES = {
     PARALLEL_INTERCEPT_TYPE: '평행한 직선의 식과 y절편이 주어질 때 일차함수의 식 구하기',
     PARALLEL_POINT_TYPE: '평행한 직선의 식과 한 점이 주어질 때 일차함수의 식 구하기',
     FORMULA_SLOPE_TYPE: '일차함수의 그래프의 기울기',
+    **EXTENDED_LINE_TYPES,
 }
 GRAPH_REMEDIATION = {
     INTERCEPT_TYPE: 'x절편은 y=0인 식을 풀고, y절편은 x=0을 대입해요.',
@@ -47,6 +53,7 @@ GRAPH_REMEDIATION = {
     PARALLEL_INTERCEPT_TYPE: '평행한 직선은 기울기가 같아요. 확인한 기울기와 주어진 y절편을 함수식에 넣어요.',
     PARALLEL_POINT_TYPE: '평행한 직선은 기울기가 같아요. 주어진 점의 좌표를 대입해 상수항을 구해요.',
     FORMULA_SLOPE_TYPE: 'y를 한쪽에 정리하면 x의 계수가 기울기예요.',
+    **EXTENDED_LINE_REMEDIATION,
 }
 _EXPRESSION = r'[x0-9.\s()+*/-]+'
 _VALUE = r'[0-9.\s()+*/-]+'
@@ -255,6 +262,14 @@ def read_graph_problem(text):
         return None
     if system := read_linear_system(text):
         return system
+    if line := read_extended_line_problem(text):
+        return line
+    if reciprocal := read_reciprocal_point(text):
+        return reciprocal
+    if setup := read_system_setup_problem(text):
+        return setup
+    if weighted := read_weighted_count_problem(text):
+        return weighted
     if coordinate := read_coordinate_problem(text):
         return coordinate
     if not any(term in text for term in ('절편', '기울기', '함수', '평행')):
@@ -287,10 +302,14 @@ def graph_choice(prefix, part):
     """공통 지시문이 있는 소문항을 조건이 완전한 한 문제로 만든다."""
     if coordinate := coordinate_choice(prefix, part):
         return coordinate
+    if system := linear_system_choice(prefix, part):
+        return system
     if not any(term in prefix for term in ('절편', '기울기', '함수')):
         return None
     try:
         header = _graph_text(prefix)
+        if implicit := implicit_line_choice(prefix, part):
+            return implicit
     except _ExpressionIssue:
         return None
     if re.fullmatch(rf'다음\s*일차\s*함수의\s*그래프{_ASK_INTERCEPTS}', header):
@@ -390,6 +409,14 @@ def _check_line_equation(problem, text):
 
 
 def check_graph_step(problem, text, resolved):
+    if isinstance(problem, ExtendedLineProblem):
+        return check_extended_line_step(problem, text, resolved)
+    if isinstance(problem, ReciprocalPointProblem):
+        return problem.check_step(text, resolved)
+    if isinstance(problem, SystemSetupProblem):
+        return check_system_setup_step(problem, text, resolved)
+    if isinstance(problem, WeightedCountProblem):
+        return check_weighted_count_step(problem, text, resolved)
     if isinstance(problem, LinearSystem):
         return check_system_step(problem, text, resolved)
     if isinstance(problem, CoordinateProblem):
@@ -519,6 +546,14 @@ def graph_follow_up(problem, question):
 
 
 def graph_help(problem, verification, action, *, progress=None):
+    if isinstance(problem, ExtendedLineProblem):
+        return extended_line_help(problem, verification, action)
+    if isinstance(problem, ReciprocalPointProblem):
+        return problem.help(verification, action)
+    if isinstance(problem, SystemSetupProblem):
+        return system_setup_help(problem, verification, action)
+    if isinstance(problem, WeightedCountProblem):
+        return weighted_count_help(problem, verification, action)
     if isinstance(problem, LinearSystem):
         return system_help(problem, verification, action)
     if isinstance(problem, CoordinateProblem):

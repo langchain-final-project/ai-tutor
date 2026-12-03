@@ -16,13 +16,14 @@ def visual_context(submission, text):
     detection = submission.get('layout_detection') or {}
     layout = detection.get('layout') or {}
     kinds = {region.get('kind') for region in layout.get('regions', []) if isinstance(region, dict)}
+    visual_kinds = kinds & {'figure', 'graph', 'table'}
     match = _VISUAL_REFERENCE.search(text)
     # 정제한 표가 본문에 있는 경우에는 본문이 바로 학생이 확인한 자료다.
     if not notes and re.search(r'<table\b[^>]*>.+?</table>', text, re.S | re.I):
         return None
-    if notes or match or kinds & {'figure', 'table'}:
-        kind = next((part for part in match.groups() if part), '그림·표') if match else (
-            '표' if 'table' in kinds and 'figure' not in kinds else '그림·표')
+    if notes or match or visual_kinds:
+        detected_kind = {'table': '표', 'graph': '그래프'}.get(next(iter(visual_kinds))) if len(visual_kinds) == 1 else None
+        kind = (next(part for part in match.groups() if part) if match else detected_kind) or '그림·표'
         return {'kind': kind, 'confirmed_conditions': notes[:2000]}
     return None
 
