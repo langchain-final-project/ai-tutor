@@ -2,17 +2,19 @@
 
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 from pathlib import Path
+import sqlite3
 
 from fastapi.testclient import TestClient
 import pytest
 
 from app.db.auth import metadata
 from app.db.connection import build_engine
-from app.db import learning_paths
+from app.db import learning_paths, tutor_sessions
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.coordinate_problem import COORDINATE_TYPES, QUADRANT_TYPE
@@ -131,6 +133,22 @@ def independent(client, source):
     assert path['phase'] == 'practice'
     turn(client, path['active_session_id'], 'x=-1')
     return next_activity(client, read(client, path))
+
+
+def test_selected_subquestion_stays_verifiable_when_type_lookup_fails(learner, monkeypatch):
+    _, _, client, _, _ = learner
+
+    def unavailable(_database):
+        raise sqlite3.OperationalError('problem bank unavailable')
+
+    monkeypatch.setattr(tutor_sessions, 'get_unit_matcher', unavailable)
+    session = new_tutor(
+        client, '다음 일차방정식을 풀어라. (1) $2x+3=17$ (2) $5x-2=18$',
+        target_choice_id='subquestion-1', target_text='2x+3=17',
+    )
+    assert session['type_match'] is None
+    result, _ = turn(client, session['id'], 'x=7')
+    assert result['state']['solved'] is True
 
 
 @pytest.mark.parametrize(('code', 'text', 'wrong', 'right'), (
@@ -631,14 +649,24 @@ def test_fraction_uses_bank_questions_and_concept_cards(learner):
     path = start(client, source)
     assert path['type']['code'] == '7103050'
     assert any(card['concept_id'] == 'm1.s1.u03.c021' for card in path['remediation']['concept_cards'])
-    path = next_activity(client, path)
-    assert path['history'][-1]['target_text'] == '(1/2)*x-2/3=-7/6'
-    turn(client, path['active_session_id'], 'x=-1')
-    path = next_activity(client, read(client, path))
-    assert path['phase'] == 'independent' and path['history'][-1]['is_new_question'] is True
-    assert path['history'][-1]['target_text'] == '(x+1)/2-(4x+1)/3=5/4'
-    correct, _ = turn(client, path['active_session_id'], 'x=-13/10')
-    assert correct['state']['independent_verified'] is True
+    items, error = learning_catalog.load_catalog()
+    assert error is None
+    bank_equations = {item['source_question_id']: item['target_text'] for item in items if item['type_code'] == '7103050'}
+    seen = {learning_catalog.problem_key(source['target_text'])}
+    for phase in ('practice', 'independent'):
+        path = next_activity(client, read(client, path))
+        activity = path['history'][-1]
+        assert path['phase'] == phase and activity['is_new_question']
+        target = activity['target_text']
+        assert bank_equations[activity['source_question_id']] == target and '/' in target
+        signature = learning_catalog.problem_key(target)
+        assert signature not in seen
+        seen.add(signature)
+        answer = learning_catalog._equation(target, 'x')['root']
+        correct, _ = turn(client, path['active_session_id'], f'x={answer}')
+        assert correct['state']['solved']
+        if phase == 'independent':
+            assert correct['state']['independent_verified'] is True
     path = read(client, path)
     assert path['status'] == 'review_scheduled'
     clock['now'] += timedelta(days=1)
@@ -1079,11 +1107,29 @@ def test_catalog_skips_malformed_entries_without_reordering_valid_items(tmp_path
     entries = json.loads(learning_catalog.CURATED_DATA.read_text(encoding='utf-8'))
     first = entries[0]
     entries[1:1] = [dict(first, type_code='9999999'), dict(first, question_id=['invalid']),
-                    dict(first, question_id=''), dict(first, target_text=[]), {'type_code': first['type_code']}, None]
+                    dict(first, question_id=''), dict(first, target_text=[]), {'type_code': first['type_code']}, None,
+                    dict(first)]
     curated = tmp_path / 'curated.json'
     curated.write_text(json.dumps(entries), encoding='utf-8')
     monkeypatch.setattr(learning_catalog, 'CURATED_DATA', curated)
     assert learning_catalog.load_catalog() == (before, None)
+
+
+def test_catalog_loads_source_rows_in_batches(monkeypatch):
+    original = learning_catalog.bank_connection
+    queries = []
+
+    @contextmanager
+    def trace_bank(database):
+        with original(database) as connection:
+            connection.set_trace_callback(queries.append)
+            yield connection
+
+    monkeypatch.setattr(learning_catalog, 'bank_connection', trace_bank)
+    items, error = learning_catalog.load_catalog()
+    assert error is None and len(items) > 900
+    source_queries = [statement for statement in queries if statement.startswith('SELECT q.*')]
+    assert 1 <= len(source_queries) <= 5
 
 
 def test_path_listing_prepares_catalog_and_owner_history_once_per_request(learner, monkeypatch):
@@ -1105,12 +1151,16 @@ def test_path_listing_prepares_catalog_and_owner_history_once_per_request(learne
 
     monkeypatch.setattr(learning_paths, '_selection_context', record_context)
     monkeypatch.setattr(learning_catalog, 'problem_key', record_key)
+    learning_catalog._catalog_problem_key.cache_clear()
     for request_number in (1, 2):
         parsed.clear()
         response = client.get('/learning-paths')
         assert response.status_code == 200 and response.json() == expected
         assert len(contexts) == request_number
-        assert len(parsed) > 400 and set(parsed.values()) == {1}
+        if request_number == 1:
+            assert len(parsed) > 400 and set(parsed.values()) == {1}
+        else:
+            assert set(parsed) == {'2x+3=17', '5x-2=38', '7x-4=10'} and set(parsed.values()) == {1}
 
 
 @pytest.mark.parametrize(('code', 'text', 'work'), [
@@ -1413,7 +1463,8 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    assert len(items) == 544
+    assert len(items) == 917
+    assert len({item['unit'] for item in items}) == 24
     for code in new_codes:
         assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
     for code in (PRIME_FACTORIZATION, GREATEST_COMMON_DIVISOR):
@@ -1435,12 +1486,14 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES, *SYSTEM_TYPES, *learning_catalog.CHECKED_WORD_TYPES,
         RECIPROCAL_POINT_TYPE, PRIME_FACTORIZATION, GREATEST_COMMON_DIVISOR,
         RECURRING_DECIMAL_TYPE, *QUADRATIC_TYPES,
+        *learning_catalog.GEOMETRY_TYPES, *learning_catalog.PROBABILITY_TYPES,
+        *learning_catalog.RADICAL_TYPES, *learning_catalog.QUADRATIC_FUNCTION_TYPES, *learning_catalog.STATISTICS_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
     }
     assert sum(item['type_code'] == '7103064' for item in items) == 6
-    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 4, 5, 5]
+    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 5, 5, 5]
     assert all('answer' not in item for item in items)
     # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',
@@ -1464,7 +1517,7 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
     assert error is None
     products = [item for item in items if item['type_code'] == '7102035']
     divisions = [item for item in items if item['type_code'] == '7102042']
-    assert len(products) == 4 and len(divisions) == 3
+    assert len(products) == 5 and len(divisions) == 3
     assert len({item['source_question_id'] for item in divisions}) == 3
     assert all('원문 보기' in item['question_text'] for item in divisions)
     assert all(item['source_question_text'] != item['question_text'] for item in divisions)
@@ -1492,6 +1545,21 @@ def test_independent_excludes_siblings_of_a_free_entry_and_equivalent_used_items
         assert selected is None and not fresh
     selected, fresh, _ = learning_catalog.choose(candidates, **dict(args, source_target='1-3+2'), used_ids=[])
     assert fresh and selected['id'] == 'd'
+
+
+def test_history_excludes_exact_target_even_without_a_symbolic_signature():
+    target = '원본 자료로 풀이 방법을 설명해 보세요.'
+    assert learning_catalog.problem_key(target) is None
+    items = [
+        dict(id='seen', source_id='a', type_code='7102030', target_text=target, source_question_text='원본 A'),
+        dict(id='new', source_id='b', type_code='7102030', target_text='1+2+3', source_question_text='원본 B'),
+    ]
+    selected, fresh, _ = learning_catalog.choose(
+        items, type_code='7102030', source_text='지금 푸는 문제', source_target='21+12',
+        used_ids=[], seen_questions=[{'source_text': '직접 입력', 'target_text': '원본 자료로 풀이 방법을 설명해  보세요.'}],
+        mode='independent',
+    )
+    assert fresh and selected['id'] == 'new'
 
 
 def test_review_fallback_uses_catalog_order_for_same_session_and_history_order_across_sessions():

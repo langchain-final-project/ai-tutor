@@ -3,13 +3,26 @@
 import hashlib
 import json
 import os
+import sqlite3
 import time
 import uuid
 
-from app.db.solution_records import ConflictError, solution_connection
+from app.db.solution_records import ConflictError
 from app.db.submissions import get_submission
-from app.tutor.problem_target import analyze_target, prepare_session_target, prepare_target
-from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
+from app.tutor.geometry_problem import GEOMETRY_TYPES
+from app.tutor.problem_target import (
+    STRUCTURED_REASONING_STATUS,
+    analyze_target,
+    prepare_session_target,
+    prepare_target,
+)
+from app.tutor.statistics_practice import STATISTICS_TYPES
+from app.tutor.unit_type_matcher import (
+    DEFAULT_BANK,
+    classify_for_tutoring,
+    get_unit_matcher,
+)
+from app.tutor.visual_context import visual_context
 
 
 def _json(value):
@@ -78,8 +91,17 @@ def target_options(connection, *, owner_id, submission_id):
     latest = source['latest_input']
     if not latest:
         raise ConflictError('문제 내용을 먼저 입력하거나 인식을 완료해 주세요.')
+    text = latest['content_text']
+    target = analyze_target(text)
     saved_sessions = []
     if latest['confirmed_at'] and source['input_kind'] == 'photo':
+        prepared = prepare_session_target({
+            'input_kind': 'photo', 'target_text': text, 'source_text': text,
+            'visual_context': visual_context(source, text),
+        })
+        if (prepared.learning_type_code in GEOMETRY_TYPES.keys() | STATISTICS_TYPES.keys()
+                or (target['status'] == STRUCTURED_REASONING_STATUS and prepared.clarification)):
+            target = prepared.analysis
         # 확인한 같은 사진 입력 버전에서 시작한 풀이만 이어갈 수 있게 표시한다.
         saved_sessions = _rows(connection, '''SELECT id,target_text,json_extract(problem_json,'$.target_choice_id') AS target_choice_id
             FROM tutor_sessions
@@ -91,7 +113,7 @@ def target_options(connection, *, owner_id, submission_id):
     return {'submission_id': submission_id, 'input_version_number': latest['version_number'],
             'input_confirmed': bool(latest['confirmed_at']),
             'saved_sessions': saved_sessions,
-            **analyze_target(latest['content_text'])}
+            **target}
 
 
 def _hide_assessment_diagnostics(response):
@@ -168,14 +190,15 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'revision': row['revision'], 'state': json.loads(row['state_json']),
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': pending,
+        **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
+           if (diagram := problem.get('geometry_image')) else {}),
     }
 
 
 def create(connection, *, owner_id, submission_id, expected_input_version_number, target_text,
            subject='mathematics', learning_context=None, manual_type=None, target_choice_id=None,
-           bank_database=DEFAULT_BANK):
+           geometry_image=None, bank_database=DEFAULT_BANK):
     from app.tutor.session_service import initial_state
-    from app.tutor.visual_context import visual_context
 
     source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
     latest = source['latest_input']
@@ -196,7 +219,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         # 확인한 문제의 조건은 시작할 때 입력한 식으로 대체하지 않는다.
         target_text = prepared.retain_source(latest['content_text']) or target_text
     target_input_text = target_text
-    target_selection = _target_info(target_text, subject)
+    target_selection = source_target if target_text == latest['content_text'].strip() else _target_info(target_text, subject)
     if target_selection['status'] == 'selection_required':
         raise ValueError(target_selection['message'])
     target_text = target_selection['normalized_text'] or target_text
@@ -240,6 +263,8 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
             raise ValueError('지원하지 않는 학습 시도입니다.')
         problem['attempt_mode'] = learning_context['mode']
         problem['learning_context'] = dict(learning_context)
+        if geometry_image is not None:
+            problem['geometry_image'] = dict(geometry_image)
         if learning_context.get('type_code') and learning_context.get('type_name'):
             problem['type_match'] = {
                 'status': 'curated_reference', 'is_provisional': True,

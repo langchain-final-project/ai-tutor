@@ -1,27 +1,46 @@
 """원본 튜터와 새 문항의 연습·독립 풀이·지연 복습 시도를 따로 보관한다."""
 
-from contextlib import closing
-from datetime import datetime, timedelta, timezone
-from functools import lru_cache
 import json
 import re
+from contextlib import closing
+from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 
 from app.db import tutor_sessions
 from app.db.solution_records import ConflictError
-from app.db.submissions import create_text_submission, confirm_input_version
+from app.db.submissions import confirm_input_version, create_text_submission
 from app.tutor import learning_catalog as catalog
-from app.tutor.guided_feedback import negative_distribution_error
-from app.tutor.problem_target import EQUALITY_PROPERTY_HEADER, EQUALITY_PROPERTY_TYPE, expression_type, prepare_session_target
-from app.tutor.substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES
-from app.tutor.step_verifier import _equation
 from app.tutor.expression_recovery import RECOVERY_TYPES
+from app.tutor.geometry_trig import TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH
+from app.tutor.guided_feedback import negative_distribution_error
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
 from app.tutor.linear_system import ELIMINATION_SYSTEM
-from app.tutor.quadratic import QUADRATIC_FACTOR_ERROR, QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE
+from app.tutor.probability import (
+    BASIC_PROBABILITY,
+    COMPLEMENT,
+    INDEPENDENT_EVENTS,
+    ORDERED_COUNT,
+)
+from app.tutor.problem_target import (
+    EQUALITY_PROPERTY_HEADER,
+    EQUALITY_PROPERTY_TYPE,
+    expression_type,
+    prepare_session_target,
+)
+from app.tutor.quadratic import (
+    QUADRATIC_FACTOR_ERROR,
+    QUADRATIC_FACTOR_TYPE,
+    QUADRATIC_SOLVE_TYPE,
+)
+from app.tutor.step_verifier import _equation
+from app.tutor.substitution_problem import (
+    MIDDLE_2_SUBSTITUTION_TYPE,
+    SUBSTITUTION_TYPES,
+)
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
-
+from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 
 _REPEATED_REMEDIATION = {
     'negative_distribution': {
@@ -54,11 +73,38 @@ _REPEATED_REMEDIATION = {
         'practice_reason': '조건을 식으로 옮기는 단계는 확인됐어요. 두 식에서 한 문자를 없애는 계산에 집중할 새 문제를 골랐어요.',
         'assessment_reason': '최근 확인한 풀이에서는 두 식을 맞게 세웠어요. 그다음 계산이 막혀, 가감법을 연습할 새 문제를 골랐어요.',
     },
+    'probability_total': {
+        'prompt': '서로 다른 확률 문제에서 전체 경우를 세는 단계가 어려웠어요. 가능한 결과를 먼저 짝지어 볼까요?',
+        'title': '전체 경우의 수부터 세기',
+        'text': '시행마다 가능한 결과를 나누어 쓰고, 차례로 가능한 결과를 빠짐없이 짝지어요.',
+        'concept_ids': ('m2.s2.u09.c004',),
+        'practice_type': ORDERED_COUNT,
+        'practice_reason': '서로 다른 확률 문제에서 전체 경우를 세는 부분이 막혀, 경우의 수를 먼저 세는 새 문제를 골랐어요.',
+    },
+    'trig_wrong_ratio': {
+        'prompt': '서로 다른 삼각비 활용 문제에서 기준각과 변의 관계가 어려웠어요. 먼저 세 변을 구분해 볼까요?',
+        'title': '기준각과 세 변의 관계 확인하기',
+        'text': '먼저 기준각을 정해요. 직각의 맞은편이 빗변이에요. 그다음 기준각의 맞은편 변과 나머지 변을 찾아요.',
+        'concept_ids': ('m3.s2.u05.c001',),
+        'practice_type': TRIG_RATIO,
+        'practice_reason': '서로 다른 삼각비 활용 문제에서 기준각에 맞는 변을 고르는 부분이 막혀, 기본 삼각비 문제를 골랐어요.',
+    },
+}
+_REPEATED_STRUCTURED_TYPES = {
+    'probability_total': {BASIC_PROBABILITY, COMPLEMENT, INDEPENDENT_EVENTS},
+    'trig_wrong_ratio': {TRIG_GIVEN_RATIO, TRIG_SPECIAL_LENGTH},
 }
 _WEIGHTED_ERRORS = {
     'weighted_setup_count': 'weighted_setup',
     'weighted_setup_total': 'weighted_setup',
     'weighted_calculation': 'weighted_calculation',
+}
+_REPEATED_EVIDENCE_CODES = {
+    **{code: (code,) for code in _REPEATED_STRUCTURED_TYPES},
+    'negative_distribution': ('one_side_expression_changed', 'linear_expression_changed'),
+    'slope_point_order': ('slope_point_order',),
+    'weighted_setup': tuple(code for code, reason in _WEIGHTED_ERRORS.items() if reason == 'weighted_setup'),
+    'weighted_calculation': ('weighted_calculation',),
 }
 _QUADRATIC_SUPPORT = {
     'prompt': '인수분해한 식을 전개했을 때 원래 식과 달라졌어요. 인수분해부터 연습해 볼까요?',
@@ -77,7 +123,7 @@ _INEQUALITY_CARDS = {
 
 
 def _now(now=None):
-    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    return (now or datetime.now(UTC)).astimezone(UTC)
 
 
 def _stamp(value):
@@ -85,7 +131,7 @@ def _stamp(value):
 
 
 def _time(value):
-    return datetime.fromisoformat(value.replace('Z', '+00:00'))
+    return datetime.fromisoformat(value)
 
 
 def _json(value):
@@ -148,6 +194,13 @@ def _concept_error(cards, *sessions):
                  if event['intent'] == 'submit' and (code := event['response'].get('evidence', {}).get('concept_error')) in cards), None)
 
 
+def _verified_learning_target(text, problem):
+    if problem.get('input_kind') == 'photo' or VISUAL_CONDITIONS_HEADING in text:
+        return (prepare_session_target(problem).verification_target
+                or text.partition(VISUAL_CONDITIONS_HEADING)[0])
+    return text
+
+
 def _selection_context(connection, bank_database, owner_id):
     items, error = catalog.load_catalog(bank_database)
     if error:
@@ -161,8 +214,7 @@ def _selection_context(connection, bank_database, owner_id):
     for session_id, target_text, problem_json in previous:
         problem = json.loads(problem_json)
         # 같은 사진 내용을 식으로 다시 입력해도 새로운 독립 시도로 추천하지 않는다.
-        if problem.get('input_kind') == 'photo':
-            target_text = prepare_session_target(problem).verification_target or target_text
+        target_text = _verified_learning_target(target_text, problem)
         targets[session_id] = target_text
         seen_questions.append({'target_text': target_text, 'source_text': problem.get('source_text', '')})
     selection = catalog.CatalogSelection(items, used_ids=[row[0] for row in used], seen_questions=seen_questions)
@@ -176,12 +228,11 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
         return None, False, error
     code = path['type_code']
     target = targets.get(source['id'], source['target_text'])
-    if mode == 'practice' and support:
-        if practice_type := support.get('practice_type'):
-            item, fresh, _ = selection.choose(type_code=practice_type, source_text=source['source_text'],
-                                              source_target=target, mode=mode)
-            if item is not None:
-                return item, fresh, support['practice_reason']
+    if mode == 'practice' and support and (practice_type := support.get('practice_type')):
+        item, fresh, _ = selection.choose(type_code=practice_type, source_text=source['source_text'],
+                                          source_target=target, mode=mode)
+        if item is not None:
+            return item, fresh, support['practice_reason']
     focus = _concept_error(_concept_cards_by_error(code), practice, source)
     related_types = ()
     if mode == 'independent':
@@ -194,7 +245,7 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
                             concept_error=focus, mode=mode)
 
 
-def _remediation_error(target, response):
+def _remediation_error(target, response, *, problem_key=None):
     evidence = response.get('evidence') or {}
     verification = response.get('verification') or {}
     if (response.get('tool_supported') is True and verification.get('judgement') == 'incorrect'
@@ -204,6 +255,10 @@ def _remediation_error(target, response):
             return concept
         if concept in _WEIGHTED_ERRORS:
             return _WEIGHTED_ERRORS[concept]
+        if concept in _REPEATED_STRUCTURED_TYPES:
+            key = problem_key or catalog.problem_key(target)
+            if key is not None and key[0] in _REPEATED_STRUCTURED_TYPES[concept]:
+                return concept
         if evidence.get('reason_code') == QUADRATIC_FACTOR_ERROR:
             return QUADRATIC_FACTOR_ERROR
     if negative_distribution_error(target, response):
@@ -217,39 +272,44 @@ def _latest_incorrect_submission(session):
                  and (event['response'].get('verification') or {}).get('judgement') == 'incorrect'), None)
 
 
-def _repeated_concept(connection, source, owner_id):
-    if source['attempt_mode'] != 'practice':
+def _repeated_concept(connection, source, owner_id, *, assessment=False):
+    if source['attempt_mode'] != 'practice' and not assessment:
         return None
     latest = next((event for event in reversed(source['events']) if event['intent'] == 'submit'), None)
     if latest is None:
         return None
     target = source['target_text']
+    if source.get('input_kind') == 'photo' or VISUAL_CONDITIONS_HEADING in target:
+        problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+        target = _verified_learning_target(target, problem)
     response = latest['response']
     error = _remediation_error(target, response)
     if not error and (response.get('verification') or {}).get('judgement') == 'correct':
         # 학생이 현재 문제를 고친 뒤에도 다른 문제에서 반복된 막힘은 연습에 반영한다.
         corrected = _latest_incorrect_submission(source)
-        if corrected and (corrected['response'].get('evidence') or {}).get('concept_error') in _WEIGHTED_ERRORS:
+        if corrected and (corrected['response'].get('evidence') or {}).get('concept_error') in (
+                _WEIGHTED_ERRORS.keys() | _REPEATED_STRUCTURED_TYPES.keys()):
             latest = corrected
             error = _remediation_error(target, corrected['response'])
-    if error not in _REPEATED_REMEDIATION or (current_key := _error_problem_key(target)) is None:
+    evidence_codes = _REPEATED_EVIDENCE_CODES.get(error)
+    if evidence_codes is None or (current_key := _error_problem_key(target)) is None:
         return None
-    # 이전 버전의 검증 기록에서도 근거를 확인하고, 같은 식의 재업로드는 한 문제로 센다.
-    with closing(connection.execute('''SELECT t.target_text, r.response_json
+    # 해당 오개념의 현재 입력 버전만 보고, 같은 식의 재업로드는 한 문제로 센다.
+    placeholders = ','.join('?' for _ in evidence_codes)
+    with closing(connection.execute(f'''SELECT t.target_text, t.problem_json, r.response_json
         FROM problem_submissions s JOIN tutor_sessions t ON t.submission_id=s.id
         JOIN tutor_turns r ON r.session_id=t.id
         WHERE s.owner_id=? AND t.id<>? AND r.id<? AND t.subject='mathematics' AND r.status='completed'
           AND json_extract(r.request_json,'$.intent')='submit'
           AND json_extract(r.response_json,'$.verification.judgement')='incorrect'
-          AND json_extract(r.response_json,'$.evidence.reason_code') IN (
-              'one_side_expression_changed','linear_expression_changed','slope_point_order',
-              'weighted_setup_count','weighted_setup_total','weighted_calculation')
+          AND json_extract(r.response_json,'$.evidence.reason_code') IN ({placeholders})
           AND t.input_version_id=(SELECT i.id FROM problem_input_versions i
               WHERE i.submission_id=s.id ORDER BY i.version_number DESC LIMIT 1)
-        ''', (owner_id, source['id'], latest['id']))) as rows:
-        for target, response in rows:
+        ''', (owner_id, source['id'], latest['id'], *evidence_codes))) as rows:
+        for target, problem, response in rows:
+            target = _verified_learning_target(target, json.loads(problem))
             key = _error_problem_key(target)
-            if key is not None and key != current_key and _remediation_error(target, json.loads(response)) == error:
+            if key is not None and key != current_key and _remediation_error(target, json.loads(response), problem_key=key) == error:
                 return _REPEATED_REMEDIATION[error]
     return None
 
@@ -282,6 +342,8 @@ def _path_support(connection, path, source, active, active_session, owner_id):
             error = _latest_verified_error(active_session)
             if path['type_code'] == QUADRATIC_SOLVE_TYPE and error == QUADRATIC_FACTOR_ERROR:
                 return _QUADRATIC_SUPPORT
+            if error in _REPEATED_STRUCTURED_TYPES:
+                return _repeated_concept(connection, active_session, owner_id, assessment=True)
             rule = _REPEATED_REMEDIATION.get(error)
             if rule and 'assessment_reason' in rule:
                 return dict(rule, practice_reason=rule['assessment_reason'])
@@ -483,7 +545,8 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     submitted = create_text_submission(connection, owner_id=owner_id, content_text=item['target_text'])
     confirm_input_version(connection, submission_id=submitted['submission_id'], owner_id=owner_id, expected_version_number=1)
     session = tutor_sessions.create(connection, owner_id=owner_id, submission_id=submitted['submission_id'],
-        expected_input_version_number=1, target_text=item['target_text'], learning_context={
+        expected_input_version_number=1, target_text=item['target_text'], geometry_image=item.get('geometry_image'),
+        learning_context={
             'path_id': path_id, 'activity_id': activity_id, 'mode': mode, 'catalog_item_id': item['id'],
             'type_code': item['type_code'], 'type_name': item['type_name']})
     connection.execute('UPDATE learning_activities SET session_id=? WHERE id=?', (session['id'], activity_id))

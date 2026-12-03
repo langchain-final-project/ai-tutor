@@ -91,6 +91,7 @@ export type TutorSnapshot = {
   source_text: string;
   target_text: string;
   input_kind: "photo" | "text";
+  geometry_image?: { subquestion: number | null };
   type_match?: TypeMatch | null;
   condition_extraction?: ConditionExtraction | null;
   revision: number;

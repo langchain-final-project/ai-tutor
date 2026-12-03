@@ -3617,5 +3617,200 @@
     "source_text_sha256": "92615a426dcbb1f39dbcba80c1690ea43fc2e01a453ad477141fefa19afd7548",
     "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
     "source_choice": 5
+  },
+  {
+    "question_id": "M1_1_03_00042_97008.png",
+    "type_code": "7103025",
+    "source_text_sha256": "bcdd09eb928ec5fa429d96e0ea43539e8e08138f315ac0587bf3d79ad763422b",
+    "source_answer_sha256": "c21c105e201806601d7dcb6d127377d4234dba3728fed5d1b763a2c3cd74c97e",
+    "subquestion": 3,
+    "target_text": "(20a-15)/(-5)",
+    "source_expression": "[20 a-15] \\div[-5]",
+    "expected_answer": "-4a+3"
+  },
+  {
+    "question_id": "M1_1_03_00041_42112.png",
+    "type_code": "7103050",
+    "target_text": "(3/2)*x-4/5=(3/10)*x-5/2",
+    "source_text_sha256": "ad7837edca10fb5bd852f31d4216871838888232eee612f74813323f6dba0228",
+    "source_answer_sha256": "be090e1fc742d20874c997b9c17b921a9037d9c25fb613e478f80eb2190d2063",
+    "expected_answer": "-17/12"
+  },
+  {
+    "question_id": "M1_1_02_00041_41511.png",
+    "type_code": "7102030",
+    "target_text": "0.9-1.4+1.2-0.8+7.8",
+    "source_text_sha256": "0d1c5ba78601d9ac20136ebf0b795e701504a4f2abd5870f240950a0be83ac34",
+    "source_answer_sha256": "0b0c075442625b5e2137cd38007a6036de0662cc491d10ad1d15f17d0e219d26",
+    "expected_answer": "77/10",
+    "source_normalization": "subtract_negative_literal"
+  },
+  {
+    "question_id": "M1_1_02_00043_04143.png",
+    "type_code": "7102035",
+    "target_text": "(+64)*(-3/8)",
+    "source_text_sha256": "5e0220ec58bd497ca7390e7be18a396f576da1aab3d3f32b8754893ab5ee88ae",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "expected_answer": "-24",
+    "source_choice": 4
+  },
+  {
+    "question_id": "M1_1_02_00042_94653.png",
+    "type_code": "7102016",
+    "target_text": "$-1\\leq x<4$를 만족시키는 정수 $x$의 개수를 구하여라.",
+    "source_text_sha256": "a1acb6a780035ade5c0b1b6330df46c36ea34e1e149f74c6a68658509f69262b",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_1_03_00041_62820.png",
+    "type_code": "7103024",
+    "target_text": "9x*(-6)",
+    "source_text_sha256": "7a58ee8c53cb70d8cfdd38f0d2323209775fd74fa7353f8502398f1e342ce20c",
+    "source_answer_sha256": "14b992d830baa5f41b1623718563bf661c4f3139c0669f8993cc6e86a4bf8f40",
+    "subquestion": 3,
+    "source_expression": "9 x \\times(-6)",
+    "expected_answer": "-54x"
+  },
+  {
+    "question_id": "M2_1_03_00041_46332.png",
+    "type_code": "8103015",
+    "target_text": "일차부등식 $0.2x-0.5<-0.3x-2$의 해를 구하여라.",
+    "source_text_sha256": "33267a40431f70626d35255642ddabd40b544b974ef3c04600aad8a4b3986e89",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_04_00042_23141.png",
+    "type_code": "8104012",
+    "target_text": "다음 연립방정식을 대입법으로 풀어라. $\\begin{cases}x-y=3\\\\4x-2y=2\\end{cases}$",
+    "source_text_sha256": "6c145c84939c8aecab3d5718e353f081c874845a26f82600666a0add554fb1e2",
+    "source_answer_sha256": "22e645b5be6be5b6adc897d797c75fea727dcfa5d500a52300206b98dc615baa",
+    "subquestion": 2,
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_04_00041_46186.png",
+    "type_code": "8104016",
+    "target_text": "연립방정식 $\\begin{cases}\\frac{x}{3}-\\frac{y}{2}=-1\\\\-\\frac{x}{5}+\\frac{y}{4}=1\\end{cases}$의 해를 구하여라.",
+    "source_text_sha256": "68a2c37785d038a61ad04babd749647b92b139cc94f28fa14142c923b383b540",
+    "source_answer_sha256": "0164e9805c2fa1a0c892eebdb3dda233423b8f7a30f90c63d6025d66db5ff53c",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_04_00041_42514.png",
+    "type_code": "8104019",
+    "target_text": "다음 연립방정식을 풀어라. $\\begin{cases}(3x-y+5):x=3:2\\\\(x+1):(2y-1)=2:3\\end{cases}$",
+    "source_text_sha256": "9bb5b43a3164d82d55d92b46fad95a724bc664155c4d7d261b78427423599ab2",
+    "source_answer_sha256": "6c818dbb704a757298600d2842843f41fd16324fbe7d17d38312301d1ff75eeb",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_04_00041_42515.png",
+    "type_code": "8104019",
+    "target_text": "다음 연립방정식을 풀어라. $\\begin{cases}(3x-y):2=(x-3y):3\\\\(x+y):1=(x-y-3):2\\end{cases}$",
+    "source_text_sha256": "a9eec03956fd22dc9e0fc4f9a284adf433c9303ea8d1093dda9a0ccc033428ec",
+    "source_answer_sha256": "d687641876af4882b096a8dfad8c21b319e9d2e5b3d919d8985a31395a2cbb09",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_05_00041_46498.png",
+    "type_code": "8105020",
+    "target_text": "일차함수 $y=-3(x-1)$의 그래프에서 x절편과 y절편을 각각 구하여라.",
+    "source_text_sha256": "e81f02d2d890a9c08181329bbd87c3fa1dff4d8b2809290b2fcb2a1be2c6dca6",
+    "source_answer_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_05_00041_46499.png",
+    "type_code": "8105020",
+    "target_text": "일차함수 $y=5x+1$의 그래프에서 x절편과 y절편을 각각 구하여라.",
+    "source_text_sha256": "09158bc1e00c0dc9189ff0856fe604c31f8c2d799a9eba87dd19e07919a5cefc",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_05_00043_31128.png",
+    "type_code": "8105024",
+    "target_text": "일차함수 $y=-2x+3$의 그래프의 기울기를 구하여라.",
+    "source_text_sha256": "35260da88822371ec02780dfd65989f8d44f73e6ee664d23c35981e8ad2102a5",
+    "source_answer_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_05_00043_31351.png",
+    "type_code": "8105044",
+    "target_text": "일차함수 $y=\\frac{1}{2}x+3$에 평행하고, y절편이 $-4$인 직선을 그래프로 하는 일차함수의 식을 구하여라.",
+    "source_text_sha256": "4b80dd49ed0ecb21f2c3c829e9cbe90fb3d7cbb33dab8c3cd23c48bd9c082106",
+    "source_answer_sha256": "63cbfe44faa8bbebc8c0bb90bc25f9d4d40279aabf7d5cd7aa54e634fa2d9295",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_05_00041_46520.png",
+    "type_code": "8105045",
+    "target_text": "기울기가 $‒2$이고, 점 $(2, 3)$을 지나는 직선을 그래프로 하는 일차함수의 식을 구하여라.",
+    "source_text_sha256": "a3ceb4065c6ba840a8a33d3e12e3a57d38ef02cd04dacff74db00e724ebb2bc3",
+    "source_answer_sha256": "5e863510774c651da54157a4fb2264b0477669d8793e8c29f4f8cbaafb29b352",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M2_1_05_00043_26352.png",
+    "type_code": "8105061",
+    "target_text": "일차방정식 $3x+y+2=0$을 $y=ax+b$의 꼴로 나타내어라.",
+    "source_text_sha256": "e29fed3a9475a0ffd7b13c12a36e7d7737da3e5e0387f83ca76948f02bc3a6dc",
+    "source_answer_sha256": "178ee7e8c4374fb4c80d236758fe7b9d741de25aa39c46c7ffef43f395b7c7ff",
+    "subquestion": 1,
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_1_04_00041_59964.png",
+    "type_code": "7104007",
+    "target_text": "점 P(3,-5)는 제 몇 사분면인지 구하여라.",
+    "source_text_sha256": "c756e48739ab96716ee5a8c1d2fc753125f89edaa6574b67a4f024eae14f47f3",
+    "source_answer_sha256": "cbc25755c71042c6d76297edd8190adb528cae821a5cbc30c5ead58575432a8d",
+    "subquestion": 1,
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_1_04_00041_41904.png",
+    "type_code": "7104008",
+    "target_text": "점 P(a,b)가 제4사분면 위의 점일 때, 점 Q(ab,-b)는 제 몇 사분면인지 구하여라.",
+    "source_text_sha256": "df890796bd76497f7dfc3342f76f7a44c05a009896f9d6ed2c0d77c30e662282",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_1_04_00041_59975.png",
+    "type_code": "7104008",
+    "target_text": "점 (a,b)가 제3사분면 위의 점일 때, 점 (ab,a+b)는 제 몇 사분면인지 구하여라.",
+    "source_text_sha256": "24db86552822fabf107f994652b4435b7ac25ad35b8359f10b5cec2c18ead233",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_1_04_00041_46043.png",
+    "type_code": "7104009",
+    "target_text": "두 점 P(a,3)과 Q(-2,b)가 x축에 대하여 대칭일 때, ab의 값을 구하여라.",
+    "source_text_sha256": "ef1705905605e9962202493901c139e02d557f762989a40c8a0d6b71be47191d",
+    "source_answer_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_2_08_00043_18925.png",
+    "type_code": "7208033",
+    "target_text": "도수의 총합이 50인 도수분포표에서 어떤 계급의 도수가 5일 때, 이 계급의 상대도수를 구하여라.",
+    "source_text_sha256": "aba0b8a3ae2bedd21ba1da3ad5592eb7bdd40f95535d2ffd7f4a87a69633eecc",
+    "source_answer_sha256": "8d4ba8113a9dd25c1fa0636970f8c91655ec5c3d8131b81cf1e206e5344b901d",
+    "subquestion": 1,
+    "verified_transcription": true
+  },
+  {
+    "question_id": "M1_2_08_00041_87180.png",
+    "type_code": "7208034",
+    "target_text": "어떤 계급의 도수가 30이고 그 계급의 상대도수가 0.3일 때, 전체 도수를 구하여라.",
+    "source_text_sha256": "3145694aba23bd98c3961cce2b8741c9919208a072818f8fc01a7cf0330e25b0",
+    "source_answer_sha256": "fd0cd7a50c3f7e1bd2d75dddbdf6f12345b02a4c51ea5e2e982129f17e953bb6",
+    "subquestion": 3,
+    "verified_transcription": true
   }
 ]

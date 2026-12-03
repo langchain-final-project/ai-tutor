@@ -1,0 +1,250 @@
+[
+  {
+    "question_id": "M3_2_07_00044_23141.png",
+    "type_code": "9207001",
+    "target_text": "다음은 학생 10명의 신발 크기(mm)이다. 평균을 구하여라.\n자료: 230, 230, 235, 235, 235, 235, 240, 245, 250, 255",
+    "source_text_sha256": "d18c1bc7905b122e1aee199bb1d0e55752b47ade292dbda31bdea9e2db84f75c",
+    "source_answer_sha256": "6dbe1409df8b488fbcd88976ed0267f392b660644d0f48d2669cc6b608bc27cf"
+  },
+  {
+    "question_id": "M3_2_07_00044_37028.png",
+    "type_code": "9207001",
+    "target_text": "농구 선수 5명의 키(cm)의 평균을 구하여라.\n자료: 178, 185, 172, 180, 177",
+    "source_text_sha256": "041e5132f5ed26c634e80e295e06e8fe9a7d74a463ea2d7a2c22260382cbf866",
+    "source_answer_sha256": "95ffab109c48c3ef89f163ebe2e88be7640cdcc2dddf3d829017af0160b27b1b"
+  },
+  {
+    "question_id": "M3_2_07_00044_37033.png",
+    "type_code": "9207001",
+    "target_text": "다음 자료의 평균을 구하여라.\n자료: 15, 20, 14, 13, 18",
+    "source_text_sha256": "bfd98de5ea36a5d25b7684131e73e6c429ec8fea2a5a5d5366982f9a8eee8b61",
+    "source_answer_sha256": "65b1ab7371f7f9728f58c7788d1caff78886fa1923b831d2339722cf6fa58b31"
+  },
+  {
+    "question_id": "M3_2_07_00044_37046.png",
+    "type_code": "9207001",
+    "target_text": "어느 선수의 6년 동안의 연도별 홈런 수의 평균을 구하여라.\n자료: 14, 23, 17, 26, 25, 21",
+    "source_text_sha256": "54fc2325fea05fa94113a0be5a505139688746e6fb6cc3ed0f170a9cd35abd67",
+    "source_answer_sha256": "642724fd7bd31b3686af5cf48bcace4aa55516690872e5677d3852d6321f8dc9"
+  },
+  {
+    "question_id": "M3_2_07_00044_37058.png",
+    "type_code": "9207001",
+    "target_text": "다음 자료의 평균을 구하여라.\n자료: 80, 85, 95, 93, 77, 86",
+    "source_text_sha256": "24b8374afbbfd5e93f2b3757d131a09e0a5cc77511637fc68ec4e66bbec90f81",
+    "source_answer_sha256": "434c9b5ae514646bbd91b50032ca579efec8f22bf0b4aac12e65997c418e0dd6"
+  },
+  {
+    "question_id": "M3_2_07_00044_23145.png",
+    "type_code": "9207008",
+    "target_text": "학생 5명의 수학 점수의 중앙값을 구하여라.\n자료: 86, 93, 95, 5, 88",
+    "source_text_sha256": "775fc8108219a29eb4ab6a34349bd666d82e54bdd541951bf709593738704aa5",
+    "source_answer_sha256": "6accac0a791f07fc097cc1f2e624bc65a5c221063eec9852aa21d6ae6d0a5051"
+  },
+  {
+    "question_id": "M3_2_07_00044_37090.png",
+    "type_code": "9207008",
+    "target_text": "농구 선수 9명이 지난 한 달 동안 관람한 영화 편수의 중앙값을 구하여라.\n자료: 0, 5, 3, 2, 4, 3, 0, 3, 4",
+    "source_text_sha256": "ce4b85c3cca988d6408b9625a7a6e39da411d25e4657643835667fded8d01ce1",
+    "source_answer_sha256": "6ff11e06fecfd100db0fabc09436a886fb2dd295b691b1df4c8b31d4aca61944"
+  },
+  {
+    "question_id": "M3_2_07_00044_37103.png",
+    "type_code": "9207008",
+    "target_text": "다음 자료의 중앙값을 구하여라.\n자료: 9, 7, 11, 16, 8",
+    "source_text_sha256": "b81a7ef8e2fe962909d369d886e51a12a8498857352b6b45f212ac723d6b54a8",
+    "source_answer_sha256": "19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7"
+  },
+  {
+    "question_id": "M3_2_07_00044_37106.png",
+    "type_code": "9207008",
+    "target_text": "다음 자료의 중앙값을 구하여라.\n자료: 6, 4, 7, 5, 10, 1, 3, 9",
+    "source_text_sha256": "89826e2f2bdadf90765e419e644c4fd7413b4393db7a3f3e64b341093d80f85d",
+    "source_answer_sha256": "4819f5315cb49422b0b21be64e48bb69c9c157cf41c6631994f931ab9fba86bd"
+  },
+  {
+    "question_id": "M3_2_07_00044_37107.png",
+    "type_code": "9207008",
+    "target_text": "다음 자료의 중앙값을 구하여라.\n자료: 83, 97, 84, 68, 95, 87, 69, 76",
+    "source_text_sha256": "f678ec08eddf4653bf484a998b1a902cb071cc745c9826fe3cc91b5df02d3876",
+    "source_answer_sha256": "ea3523377e7c67863fe4d17fb55a5963ed3459d55dd2bdacb71c3b4f903afa50"
+  },
+  {
+    "question_id": "M3_2_07_00044_23158.png",
+    "type_code": "9207009",
+    "target_text": "다음 자료의 최빈값을 구하여라.\n자료: 2, 3, 7, 7, 7, 8, 9, 9, 9",
+    "source_text_sha256": "07744023623bb9bda75183c4929de6d3504ffce88ff6c6d3d42ea08796a40450",
+    "source_answer_sha256": "e10bc4031c5ce36d6e1cbefc3a83c8b6fb176f0944a0e5956d29897b76249fab",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_07_00044_37131.png",
+    "type_code": "9207009",
+    "target_text": "다음 자료의 최빈값을 구하여라.\n자료: 5, 3, 9, 3, 6, 1",
+    "source_text_sha256": "93cc8dfc8a23c8f012b1583214bdb864f405e7420b21f21a62a091c0aec96913",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+  },
+  {
+    "question_id": "M3_2_07_00044_37132.png",
+    "type_code": "9207009",
+    "target_text": "다음 자료의 최빈값을 구하여라.\n자료: 13, 19, 17, 14, 15",
+    "source_text_sha256": "c94bcb963922a2a011d2c6cfdefaed10b872f25d2f8e67ef76e05906b9916d71",
+    "source_answer_sha256": "528ae90c45c937ef64424b0cd8530aa6c9722809f9ac1fb345ce3ea20493ceb7"
+  },
+  {
+    "question_id": "M3_2_07_00044_37133.png",
+    "type_code": "9207009",
+    "target_text": "다음 자료의 최빈값을 구하여라.\n자료: 1, 2, 2, 3, 6, 5, 2",
+    "source_text_sha256": "4cc0e5c40cc7a9468f9881eb4c3eb03f9faf258615c36cddaaddb08f1bc33ade",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M3_2_07_00044_37137.png",
+    "type_code": "9207009",
+    "target_text": "모델 15명의 목둘레(cm)의 최빈값을 구하여라.\n자료: 37, 42, 39, 40, 38, 40, 44, 43, 41, 44, 41, 38, 40, 41, 40",
+    "source_text_sha256": "61c0b551d41956753923ee15db10fa3cd1ed635563e799b4f470b3f99742a3c7",
+    "source_answer_sha256": "86d5b86d17460531d603ae54c7cd2612d0fd1f96d5dff6c0117761c0365f740b"
+  },
+  {
+    "question_id": "M3_2_07_00044_37262.png",
+    "type_code": "9207014",
+    "target_text": "다음 각 변량의 편차를 구하여라.\n자료: 5, 6, 7, 8, 9",
+    "source_text_sha256": "c5b5b4cc4973df8e02c7d36fffc603395ade07fb04064f25a239c5577448a4f9",
+    "source_answer_sha256": "6d6ce4fac317c37df7c64c1bb5fd11e4002546c27ba6e8e75d5899cf3ff917d5"
+  },
+  {
+    "question_id": "M3_2_07_00044_37263.png",
+    "type_code": "9207014",
+    "target_text": "다음 각 변량의 편차를 구하여라.\n자료: 10, 16, 17, 13, 14",
+    "source_text_sha256": "04eeabb7f9b7a4f111148a3b3bb2876f8c373ba02e87d36e2f28261655b7109a",
+    "source_answer_sha256": "64a60f500edae53a932057eb4f6f22adf48f7db757c1e0acec15c001f055a37e"
+  },
+  {
+    "question_id": "M3_2_07_00044_37264.png",
+    "type_code": "9207014",
+    "target_text": "다음 각 변량의 편차를 구하여라.\n자료: 85, 77, 94, 72, 97",
+    "source_text_sha256": "a6a7ddb4c6b51fda567505b577177bad4d4548986c3f9222a42e3f812b8a5c16",
+    "source_answer_sha256": "4ee2a78402eb3cd82927c91973281eea27c5076a541a976781c2c66292825854"
+  },
+  {
+    "question_id": "M3_2_07_00044_37265.png",
+    "type_code": "9207014",
+    "target_text": "다음 각 변량의 편차를 구하여라.\n자료: 19, 23, 34, 27, 31, 22",
+    "source_text_sha256": "e126c5739bbae5572ff75add4befd6527b959aed226d0f94b728ebff4997e8b8",
+    "source_answer_sha256": "1080e804c1029ecd81915326d2ec69b5027a566658c040e4672689cabe35ed88"
+  },
+  {
+    "question_id": "M3_2_07_00044_37235.png",
+    "type_code": "9207014",
+    "target_text": "학생 다섯 명의 일주일 동안 공부 시간 자료에서 각 변량의 편차를 구하여라.\n자료: 12, 8, 15, 9, 6",
+    "source_text_sha256": "768dc99f9bf01a4aefd7af1f5b2466cc8123c22a6246736cbe021282654fb6ac",
+    "source_answer_sha256": "f67746abc11080082e471a3a1e1b47d5dae9dc8675ff9e429ad378e98fdfb1fe",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_07_00044_23354.png",
+    "type_code": "9207015",
+    "target_text": "다음 5개 변량의 분산을 구하여라.\n자료: 1, 2, 3, 4, 5",
+    "source_text_sha256": "eff936b8b852e4d4e55e3114fd8b81125c94da21570ffb199a7072040e9ec1f5",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M3_2_07_00044_23340.png",
+    "type_code": "9207015",
+    "target_text": "다음 자료 A의 분산을 구하여라.\n자료: 2, 4, 6",
+    "source_text_sha256": "b4f621f4bce104b50c71d0c8687f4bc496359ea5ec9961f14208be2b506922a9",
+    "source_answer_sha256": "6890953723bdecc4efe7b59da6281b6fa837d16ed7e9178eb093f7e823a28d84",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_07_00044_37276.png",
+    "type_code": "9207015",
+    "target_text": "학생 5명이 한 달간 읽은 책의 수의 분산을 구하여라.\n자료: 4, 3, 7, 5, 6",
+    "source_text_sha256": "0aef15c7bd2b74204f62fef637c883b04b182ee634b0a5fc20961f253e8694f3",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M3_2_07_00044_37531.png",
+    "type_code": "9207015",
+    "target_text": "학생 5명의 영어 성적에서 확인된 편차를 이용해 영어 성적의 분산을 구하여라.\n편차 자료: -2, -5, x, 2, 1",
+    "source_text_sha256": "3bbc5a05ab411c3f45139ca853329476298dca356bcf7b353aa4eb8fe7192d98",
+    "source_answer_sha256": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5"
+  },
+  {
+    "question_id": "M3_2_07_00044_37581.png",
+    "type_code": "9207015",
+    "target_text": "학생 5명의 학습 시간에서 확인된 편차를 이용해 학습 시간의 분산을 구하여라.\n편차 자료: -2, -3, x, 4, -2",
+    "source_text_sha256": "b6da47d995e0e2ae55ef0b7a081b57a7db4d0caccff8dc69e8d16b8e333baeae",
+    "source_answer_sha256": "163c820d957641208e645d35d74837183b2638bba77e6e069f2fed1c41312dd7"
+  },
+  {
+    "question_id": "M3_2_07_00044_23195.png",
+    "type_code": "9207016",
+    "target_text": "민호의 1분 동안 맥박 수를 5회 측정했다. 맥박 수의 표준편차를 구하여라.\n자료: 86, 85, 82, 85, 87",
+    "source_text_sha256": "d222e0147d8aca69d411bac4076b19875132abd47901ca4e37d221773b2d3e15",
+    "source_answer_sha256": "dd61711d3bd86571fc372551f50acc3f615b63160374ce4a495105d5d6feb103"
+  },
+  {
+    "question_id": "M3_2_07_00044_23206.png",
+    "type_code": "9207016",
+    "target_text": "다섯 그루의 소나무 묘목 키(cm)의 표준편차를 구하여라.\n자료: 21, 17, 24, 18, 20",
+    "source_text_sha256": "3986ff5d0d85702cd2faca00614bb1106963016670698fbaf102c15c59677c58",
+    "source_answer_sha256": "5ea9e2fe27f5d022d7256dfcda3ba2d05190afd4912fcd7b0f046683e00d6d9b"
+  },
+  {
+    "question_id": "M3_2_07_00044_37427.png",
+    "type_code": "9207016",
+    "target_text": "학생 10명의 턱걸이 횟수의 표준편차를 구하여라.\n자료: 6, 5, 4, 6, 2, 6, 7, 9, 1, 4",
+    "source_text_sha256": "174b3aa4e1d4e05f1dfb7dd2a7a3a0674544e590418d4f68c39cdccb7fc3257f",
+    "source_answer_sha256": "11a523ee08620f9a0cf462849840b5fd07f72bd06f3010f5be211a53eb6e563b"
+  },
+  {
+    "question_id": "M3_2_07_00044_37370.png",
+    "type_code": "9207016",
+    "target_text": "학생 8명의 턱걸이 횟수의 표준편차를 구하여라.\n자료: 11, 7, 9, 12, 8, 10, 7, 8",
+    "source_text_sha256": "1c9a326c60ea6ace1a929959eb7186e167d63db48d15e67ccf54595ea3fc6541",
+    "source_answer_sha256": "216f9c4221495d3ac17af4564b42b2910e5c10ae049a2dff4469cdc5d386667e"
+  },
+  {
+    "question_id": "M3_2_07_00044_37319.png",
+    "type_code": "9207016",
+    "target_text": "학생 6명의 키의 편차를 이용해 키의 표준편차를 구하여라.\n편차 자료: -3, x, 4, 1, 3, -2",
+    "source_text_sha256": "d4ef9272eab54b25974ac35de0f257465830fc1787e754a7b9675755a68240cb",
+    "source_answer_sha256": "2f2ec5f65428e3daa1676188c23ae7804b1044d1b9aa1a96055ca30c20ad17e3"
+  },
+  {
+    "question_id": "M3_2_07_00041_96708.png",
+    "type_code": "9207003",
+    "target_text": "하루 동안 TV를 시청한 시간(분)의 도수분포표이다. 평균을 구하여라.\nTV시청시간(분)|학생수(명)\n0이상~30미만|1\n30~60|5\n60~90|8\n90~120|4\n120~150|2\n합계|20",
+    "source_text_sha256": "742cee3e7ea52e99e50f8be3ece1407393e010d1a970ca46441424dba4b428b6",
+    "source_answer_sha256": "6bc268484beb9c6a8e8c08f699be33817c54ea8e61e4fd8aad1e8e46b0c880e5"
+  },
+  {
+    "question_id": "M3_2_07_00041_97022.png",
+    "type_code": "9207003",
+    "target_text": "수행평가 점수의 도수분포표이다. 평균을 구하여라.\n계급(점)|도수(명)\n0이상~4미만|2\n4~8|7\n8~12|13\n12~16|5\n16~20|3\n합계|30",
+    "source_text_sha256": "335c6dbfd66b55d684896afed7b0a70bfa0e628081ad56b6dda4b82054075046",
+    "source_answer_sha256": "5f1a44ba0b68b3e416fd980e83eefd90bfaaccd4ea49e38137f7dc2618155256"
+  },
+  {
+    "question_id": "M3_2_07_00043_09702.png",
+    "type_code": "9207003",
+    "target_text": "미술 성적의 도수분포표이다. 평균을 구하여라.\n계급(점)|도수(명)\n2이상~4미만|4\n4~6|8\n6~8|6\n8~10|2\n합계|20",
+    "source_text_sha256": "c99f056d6784b1e6554070458140fa6e0e0c844acad7d5d5cf6fa7e55ca40def",
+    "source_answer_sha256": "98ee856ca870766272c1de0fd61469074fd32649a21d654f23d699547009a8a5"
+  },
+  {
+    "question_id": "M3_2_07_00043_09710.png",
+    "type_code": "9207003",
+    "target_text": "다음 도수분포표에서 평균을 구하여라.\n점수(점)|도수(명)\n65이상~70미만|2\n70~75|6\n75~80|8\n80~85|10\n85~90|8\n90~95|4\n95~100|2\n합계|40",
+    "source_text_sha256": "47f19a5f9080302e88858b1d808ff110253bd50a5bc92f2ca97f2b0f8898ef59",
+    "source_answer_sha256": "97f9bd1b09ab676394bf23ab0a00198aade2fd94618bc1be1719e89dc453d047"
+  },
+  {
+    "question_id": "M3_2_07_00043_07028.png",
+    "type_code": "9207003",
+    "target_text": "다음 도수분포표에서 평균을 구하여라.\n계급(점)|도수(명)\n0이상~4미만|3\n4~8|5\n8~12|11\n12~16|4\n16~20|2\n합계|25",
+    "source_text_sha256": "eeb3aac6c43b991fc21867499ea9236f065dccff626d34c73a94d9bd37470edf",
+    "source_answer_sha256": "6df16e56fed1068bbd6782410e8c84d88aa19956ced2823ea4c8be7603d350a4"
+  }
+]

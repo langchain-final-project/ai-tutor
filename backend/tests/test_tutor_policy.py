@@ -12,9 +12,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.tutor.session_model import OllamaTutorClient, OpenAICompatibleTutorClient, TutorModelError, _messages, _student_message, create_tutor_client
-from app.tutor.problem_target import analyze_target
+from app.tutor.problem_target import analyze_target, prepare_session_target
 from app.tutor.session_service import initial_state, run_turn
-from app.tutor.visual_context import visual_context
+from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING, visual_context
 
 
 PROBLEM = {"id": 1, "input_version_number": 1, "subject": "mathematics",
@@ -38,6 +38,30 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_structured_verification_uses_the_same_geometry_as_the_session(self):
+        body = '원 O에서 ∠AOB=120°이고 P는 큰 호 AB 위에 있다. ∠APB의 크기를 구하여라.'
+        pasted = f'{body}\n{VISUAL_CONDITIONS_HEADING}\nP는 작은 호 AB 위에 있다.'
+        problem = dict(PROBLEM, source_text=pasted, target_text=pasted, input_kind='text', attempt_mode='independent')
+        result = run_turn(problem, {}, [], request('submit', '∠APB=∠AOB/2=60°'), model_client=Model())
+        self.assertTrue(result['state']['independent_verified'])
+
+    def test_probability_photo_requires_the_same_confirmed_question(self):
+        body = '공정한 주사위 한 개를 던질 때, 나온 눈이 5가 아닐 확률을 구하여라.'
+        photo = dict(PROBLEM, input_kind='photo', target_text=body, source_text=body, target_confirmed=True)
+        self.assertEqual(prepare_session_target(photo).learning_type_code, '8209044')
+        for unconfirmed in (dict(photo, target_confirmed=False), dict(photo, source_text=body.replace('5', '4'))):
+            prepared = prepare_session_target(unconfirmed)
+            self.assertIsNone(prepared.problem)
+            self.assertTrue(prepared.clarification)
+
+    def test_reciprocal_photo_reads_the_stem_and_notes_separately(self):
+        body = '오른쪽 그림은 반비례 관계를 나타내는 식 y=a/x의 그래프이다. 이때 a-b의 값은?'
+        notes = '오른쪽 점 A의 좌표는 (6,4)\n왼쪽 점 B의 좌표는 (-8,b)'
+        text = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+        photo = dict(PROBLEM, input_kind='photo', target_text=text, source_text=text)
+        prepared = prepare_session_target(dict(photo, visual_context=visual_context(photo, text)))
+        self.assertEqual(prepared.problem.answer, 27)
+
     def test_photo_visual_conditions_require_student_confirmation_before_hint(self):
         for task, expected, note in (
             ('그림에서 삼각형의 넓이를 구하여라.', '각도', '밑변 8, 높이 5'),

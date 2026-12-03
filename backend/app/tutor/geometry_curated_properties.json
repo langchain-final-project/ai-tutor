@@ -1,0 +1,330 @@
+[
+  {
+    "question_id": "M2_2_06_00041_39252.png",
+    "type_code": "8206001",
+    "target_text": "삼각형 ABC에서 AB=AC이고, D는 변 AC 위의 점이며, BD는 ∠ABC의 이등분선이다. ∠BAC=36°일 때 ∠BDC의 크기를 구하여라.",
+    "source_text_sha256": "b33596611ec9ccc7f48eb6b56946721dcea0c024451cdcb600872458cf500aeb",
+    "source_answer_sha256": "4c0d79d524587faadd545beb6a3a7b55af66f572b732ae75aa883ebdf8806965",
+    "image_sha256": "e6607b50a880cf6227f8393974ca492987f8089f234d7b240ac9f9a2ae533892"
+  },
+  {
+    "question_id": "M2_2_06_00041_44263.png",
+    "type_code": "8206001",
+    "target_text": "삼각형 ABC에서 AB=AC이고, D는 변 AC 위의 점이다. BC=BD, ∠CBD=40°일 때 ∠BAC의 크기를 구하여라.",
+    "source_text_sha256": "1c37e3fdb367961a25684c26a17a9925782b7f7d6be8cb3f23aa2e9e9e33f9e4",
+    "source_answer_sha256": "606905a334316bf6455c9fc3bc3bc50bd021a02369577016322649ad52e76077",
+    "image_sha256": "38327b37101ea1412efb067f82b39252ca95f1a460466227e7ab708f2f90a136"
+  },
+  {
+    "question_id": "M2_2_06_00041_44262.png",
+    "type_code": "8206001",
+    "target_text": "삼각형 ABC에서 AB=AC이고, D는 변 AC 위의 점이며, BD는 ∠ABC의 이등분선이다. AD=BD일 때 ∠BAC의 크기를 구하여라.",
+    "source_text_sha256": "d8e45fffdd9a6d0fb819e2344032fd457e6d9fb72869de91aa48e5da2aebfefd",
+    "source_answer_sha256": "45e14e84458570d284058d5fd808b5464314eac5ab0290c760b7e6df376ef84d",
+    "image_sha256": "ae42122d246f37c2df4acf796557019fe79ddc692f1a8b3fbdd7344ca09efd38"
+  },
+  {
+    "question_id": "M2_2_06_00043_43157.png",
+    "type_code": "8206001",
+    "target_text": "삼각형 ABC에서 AB=AC이고, D는 변 AC 위의 점이다. AD=BD, ∠ACB=70°일 때 ∠BDC의 크기를 구하여라.",
+    "source_text_sha256": "185e6a3f20123a7014dfcc5102ab0c90d2bfaf02aecc7dc928f8df9237086d39",
+    "source_answer_sha256": "61e7d2770cad344883553f0f33ca16ea8b542bd250b86b12ccadc3639cb575ba",
+    "image_sha256": "628c55e76699e03c101db2cca6fa5ea47f55176755dc949bc88809c037d29e51"
+  },
+  {
+    "question_id": "M2_2_06_00043_43259.png",
+    "type_code": "8206001",
+    "target_text": "삼각형 ABC에서 AB=AC이고, D는 변 AC 위의 점이며, BD는 ∠ABC의 이등분선이다. ∠BAC=72°일 때 ∠BDC의 크기를 구하여라.",
+    "source_text_sha256": "ddb12370c7c4cadead200d91463e45dd2cedc2ecd0da7a764a6409ba8a179b38",
+    "source_answer_sha256": "c9bc625972dcae273fcb3af7cb7bb7790b37deef13a2c36ba68c76c7d60623d3",
+    "image_sha256": "0b66e1ab115094ce10bc8401712a7588cf2733f4ed692bf906f62234aee6e602"
+  },
+  {
+    "question_id": "M2_2_06_00041_39259.png",
+    "type_code": "8206003",
+    "target_text": "삼각형 ABC에서 D는 변 AB 위의 점이다. AD=5cm, ∠DBC=40°, ∠BCD=40°, ∠DAC=50°, ∠DCA=50°일 때 BD의 길이를 구하여라.",
+    "source_text_sha256": "9564c0584ea47bf1c5cc5add67f8b0bf4228e1e0ceded3521316991f3f072f25",
+    "source_answer_sha256": "ea812872bddb6886bb84f99edab9f9a5e1757aeb583e8024ab8e8526b9e0ea8a",
+    "image_sha256": "9d78d7e2197c9c1fc93f1cd62da7d6f8072ff9f38acf66ec7deb9548a640b5f2"
+  },
+  {
+    "question_id": "M2_2_06_00043_43139.png",
+    "type_code": "8206003",
+    "target_text": "삼각형 ABC에서 AB=9cm, ∠ABC=76°, ∠ACB=52°이다. BC의 길이를 구하여라.",
+    "source_text_sha256": "a04bc133262df6cf38d36a7ac6da1534c9272b614750bd73d7a9c66d6a6f25cb",
+    "source_answer_sha256": "8e2545b8578fc30e3d24e01111ba6951b9a60da5438a479b556c11b5b0fba9ba",
+    "image_sha256": "f4fe64cc7ebf1edd8dc992a7cea8641654ebb31f1587408903010f91152e34f8"
+  },
+  {
+    "question_id": "M2_2_06_00043_43189.png",
+    "type_code": "8206003",
+    "target_text": "삼각형 ABC에서 B-A-D는 순서대로 한 직선 위에 있다. ∠DAC=115°, ∠ABC=50°, BC=6cm, AB=x cm일 때 x의 값을 구하여라.",
+    "source_text_sha256": "42910fd98b61d9730dd140c72ae58719f6a9d43792d0e82e08848210651a4f2a",
+    "source_answer_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+    "image_sha256": "ea8655b9576613e2d193b3d6ddc2742edd22258aee0e9b6a8f0c9872053678b2"
+  },
+  {
+    "question_id": "M2_2_06_00043_43191.png",
+    "type_code": "8206003",
+    "target_text": "(1)번 그림의 삼각형 ABC에서 ∠BAC=50°, ∠ABC=65°, AC=7cm, BC=5cm, AB=x cm이다. x의 값을 구하여라.",
+    "source_text_sha256": "6332f8425795fcabb6dc19947df27e9700c9eea9e12b641dc5bb21b9267eace3",
+    "source_answer_sha256": "6f955cf9c640e1979290b16f0984052660d6e2df0ed302a6c92c1494b2a21e72",
+    "image_sha256": "046148a077386d1bcf3a0d2c5f4cd64c04a46c1f6043f75c4da1c9290cda5e21",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_2_06_00043_43233.png",
+    "type_code": "8206003",
+    "target_text": "(1)번 그림의 삼각형 ABC에서 ∠ABC=70°, ∠ACB=40°, BC=6cm, AC=x cm이다. x의 값을 구하여라.",
+    "source_text_sha256": "42910fd98b61d9730dd140c72ae58719f6a9d43792d0e82e08848210651a4f2a",
+    "source_answer_sha256": "5ccce0dc08bd742e2fa516732c9387e342768d2166ae5e6f48e015e7fe0785f4",
+    "image_sha256": "9470098b58de82c3315d5a93bf3aad5d70918e226d083e2cafb11ed347c92569",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_2_06_00043_43350.png",
+    "type_code": "8206015",
+    "target_text": "점 O는 삼각형 ABC의 외심이다. AC=14cm이고 삼각형 AOC의 둘레는 30cm일 때 OB의 길이를 구하여라.",
+    "source_text_sha256": "56b9e3d5c3c526c9b7f39e3f87d3ea8a90f32f52c6027e32ace1b6ac24736b9f",
+    "source_answer_sha256": "94949c29efab9d2966cf7cfe89bd165dcb3d4b21ce9a597b7420d49167109b8e",
+    "image_sha256": "00abd75102468fefcc66b351c02ee2fe6475a016a84584c2328af4135254f007"
+  },
+  {
+    "question_id": "M2_2_06_00043_43366.png",
+    "type_code": "8206015",
+    "target_text": "점 O는 삼각형 ABC의 외심이다. 점 O는 삼각형 ABC의 내부에 있다. ∠BAC=54°, ∠ABO=30°, ∠OCA=x°일 때 x의 값을 구하여라.",
+    "source_text_sha256": "e7ef71942d7d31dfe86124292665cce91ec60b4815b94b396fdeb4426049cee5",
+    "source_answer_sha256": "da750bef9c74101647c7d5cd8fe33d1e116ce3a97a1788a8912a2b9808ef2eba",
+    "image_sha256": "73ecabc443d84ca592014232edebeceb8068dbfa4865f46cd60a00b925faaffd"
+  },
+  {
+    "question_id": "M2_2_06_00043_43386.png",
+    "type_code": "8206015",
+    "target_text": "(1)번 문항에서 점 O는 삼각형 ABC의 외심이고, F는 변 AC 위의 점이며 OF⊥AC이다. CF=4cm일 때 AF의 길이를 구하여라.",
+    "source_text_sha256": "0fcb2ba9a936a5140325635892f4f83feda5ea33ff03baef61817c505b8af111",
+    "source_answer_sha256": "5cbc06b33c52985f14ff77ee1a0082cd9f05f223299737f0153e45e669423390",
+    "image_sha256": "154d7bf0edf6ca07380dd6dbf69579960a2b74432c654c86a050a93ecee5c3d0",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_2_06_00043_43400.png",
+    "type_code": "8206015",
+    "target_text": "점 O는 삼각형 ABC의 외심이다. 점 O는 삼각형 ABC의 내부에 있다. ∠OBC=35°, ∠OCA=15°일 때 ∠OCB의 크기를 구하여라.",
+    "source_text_sha256": "d45131d4a1b75970f1045271f99d5afd08b894d976a70a405f239a767c984159",
+    "source_answer_sha256": "de6ced1ba3984b80937b986e63ee37ae88fca0d36f8a16e7b931a489e4b7b98e",
+    "image_sha256": "4bebd5fc8e2e9fe29892b25bc1131b9dcbebd8dc49caa78d10952d74fb9ff64b"
+  },
+  {
+    "question_id": "M2_2_06_00043_43422.png",
+    "type_code": "8206015",
+    "target_text": "점 O는 삼각형 ABC의 외심이다. AB=4cm이고 삼각형 AOB의 둘레는 10cm일 때 외접원의 반지름을 구하여라.",
+    "source_text_sha256": "e54e98d72265cec82a04bcf4fa89c00cffacb612e62e747e991f4ade3156cbd4",
+    "source_answer_sha256": "f359d29a5983dd3b5ac0f602c1439c130cd018ff255c771eb317e6974a516b02",
+    "image_sha256": "1bc665bad68aa3cd7eda24fe3703e46dc24989a9eaf4de7ab67f8b8fa8f7a60f"
+  },
+  {
+    "question_id": "M2_2_06_00041_39336.png",
+    "type_code": "8206026",
+    "target_text": "점 I는 삼각형 ABC의 내심이다. D는 변 AB 위, E는 변 AC 위의 점이고, C-I-D, B-I-E는 각각 순서대로 한 직선 위에 있다. ∠BIC=130°일 때 ∠BDC+∠BEC의 값을 구하여라.",
+    "source_text_sha256": "505c8cb56357c974990f78699caa92362f7feabf5fdff69c437a228b0c156479",
+    "source_answer_sha256": "937e4cd06d814ef9b5dede363427190d6adf1b8067c633a5f66076ced54c26b7",
+    "image_sha256": "428dfb782bb48776402747048176ae82d70dc767770b62416e0198570b5fa3c4"
+  },
+  {
+    "question_id": "M2_2_06_00043_43523.png",
+    "type_code": "8206026",
+    "target_text": "점 I는 삼각형 ABC의 내심이다. D는 변 AB 위, E는 변 AC 위의 점이고, C-I-D, B-I-E는 각각 순서대로 한 직선 위에 있다. ∠BAC=68°, ∠BDC=x°, ∠BEC=y°일 때 x+y의 값을 구하여라.",
+    "source_text_sha256": "039506668b7afb9365378dd887230425e255592371878821d1c2d591a42079c6",
+    "source_answer_sha256": "6a84f5f69c59867d5b02cb7d311615994ca18e78830dfefd1e932b7ab7117801",
+    "image_sha256": "bbb39aa8526daa7fe0ec80c68df21a795eeabaded681677244dc06a330e7f8db"
+  },
+  {
+    "question_id": "M2_2_06_00043_43566.png",
+    "type_code": "8206026",
+    "target_text": "점 I는 삼각형 ABC의 내심이다. D는 변 BC 위, E는 변 AC 위의 점이고, A-I-D, B-I-E는 각각 순서대로 한 직선 위에 있다. ∠ACB=60°, ∠AEB=x°, ∠BDA=y°일 때 x+y의 값을 구하여라.",
+    "source_text_sha256": "60ba8d0f8fb53c337d6ee4d9dfda5159e04bdb96a898d77121b2bff288b1c294",
+    "source_answer_sha256": "3bb413b120564361c094bc16eb37110f1835722edf09073e1ca542e115f82d18",
+    "image_sha256": "1cdae343ff01dca7cde2f333236d7422ddea9a26398cc9dd66304e105e1464f1"
+  },
+  {
+    "question_id": "M2_2_06_00043_43585.png",
+    "type_code": "8206026",
+    "target_text": "점 I는 삼각형 ABC의 내심이다. D는 변 AC 위, E는 변 AB 위의 점이고, B-I-D, C-I-E는 각각 순서대로 한 직선 위에 있다. ∠BAC=70°일 때 ∠BEC+∠BDC-∠BIC의 값을 구하여라.",
+    "source_text_sha256": "c8ad677a6494c83a3f9e3f15d0ef54f620f4b4a57468083561159d7a7f329e8e",
+    "source_answer_sha256": "fbf1220460185a67af6e7747d0818eb4df7b2b4d5e54df98a7322377ea30d5dc",
+    "image_sha256": "0f81eb41f4bb8d3a1126766669fcd330294e37c1abeaef1d23fd4f64e5ddab1a"
+  },
+  {
+    "question_id": "M2_2_06_00043_43613.png",
+    "type_code": "8206026",
+    "target_text": "점 I는 삼각형 ABC의 내심이다. E는 변 BC 위, F는 변 AC 위의 점이고, A-I-E, B-I-F는 각각 순서대로 한 직선 위에 있다. ∠ACB=60°일 때 ∠AEB+∠BFA의 값을 구하여라.",
+    "source_text_sha256": "9e7bc33c9454686d1de570d1d0b194745a4ada6e5a82667aebdb04eadea28d77",
+    "source_answer_sha256": "3bb413b120564361c094bc16eb37110f1835722edf09073e1ca542e115f82d18",
+    "image_sha256": "2d5a11abab81895f98c67649a309a00866b7efbaea461f5169da69dfe539730e"
+  },
+  {
+    "question_id": "M2_2_06_00041_44569.png",
+    "type_code": "8206035",
+    "target_text": "평행사변형 ABCD에서 AB=5, AD=7, BC=x이다. x의 값을 구하여라.",
+    "source_text_sha256": "92280868abd28f966b2a09bfd2769aafd63cda99c141cac16a635182b3773398",
+    "source_answer_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+    "image_sha256": "fdac1520fda5b9ddb5dd96d16681eace359561ea2d3898d22c86fc272c0049d0"
+  },
+  {
+    "question_id": "M2_2_06_00041_44570.png",
+    "type_code": "8206035",
+    "target_text": "평행사변형 ABCD에서 AD=2x-4, BC=x+2이다. x의 값을 구하여라.",
+    "source_text_sha256": "677cb640b228ccdcbbb5f1bb146cc7fddc196773efbd4b20d78099b3cf121aaa",
+    "source_answer_sha256": "8a8152cbdf0314b7ef02f6e5efead37efc72dd6286949a7cacbbaef7d5590fe9",
+    "image_sha256": "8d69d75e66c98f2883d50b48485de76aef33943c25398d4bdf90927ad7b33bca"
+  },
+  {
+    "question_id": "M2_2_06_00043_43710.png",
+    "type_code": "8206035",
+    "target_text": "평행사변형 ABCD의 둘레가 28cm이고 AB=6cm일 때 AD의 길이를 구하여라.",
+    "source_text_sha256": "8d2ae0ae08324c22d3ce568a86ed3a8a45f3fa296aaee300bc47d4e9b95aa01a",
+    "source_answer_sha256": "94949c29efab9d2966cf7cfe89bd165dcb3d4b21ce9a597b7420d49167109b8e",
+    "image_sha256": "06d1b1148556f64e68a0d8342c2dbd9e9f35db42fba7f0350b536b6e7dcd51b4"
+  },
+  {
+    "question_id": "M2_2_06_00043_43789.png",
+    "type_code": "8206035",
+    "target_text": "평행사변형 ABCD에서 AB=3, AD=5, BC=3x+2, DC=2y-1이다. x+y의 값을 구하여라.",
+    "source_text_sha256": "c6c430936dbdbea77b6ebe8606de77354bd4c56f3b53a3afa4dfe6437de68579",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "image_sha256": "2fdde4f8a5ada916adb57cc5079c7ad92af46490d200bfed446b162e66363d17"
+  },
+  {
+    "question_id": "M2_2_06_00041_44568.png",
+    "type_code": "8206035",
+    "target_text": "평행사변형 ABCD에서 AB=8, AD=12, BC=x, CD=y이다. x+y의 값을 구하여라.",
+    "source_text_sha256": "ce876d9cb054924b6358c6435755525818cbf170a76decd856b9ef927b0f0ae3",
+    "source_answer_sha256": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+    "image_sha256": "b4b6d3c3bbfeee835c11cad134b287690c2ccfb50b07952647caa0410fc03310"
+  },
+  {
+    "question_id": "M2_2_06_00041_44572.png",
+    "type_code": "8206036",
+    "target_text": "평행사변형 ABCD에서 ∠DAB=100°, ∠CDA=x°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1ff37b34f5c2921fde8577fd9d44f7b869508a59a8ef953d35b01fe500e6cfd4",
+    "source_answer_sha256": "61e7d2770cad344883553f0f33ca16ea8b542bd250b86b12ccadc3639cb575ba",
+    "image_sha256": "a0727c90faabb6a5e5e5e5c6ab52729f9743abbbd8c00fe8f46998b607f101d3"
+  },
+  {
+    "question_id": "M2_2_06_00043_43703.png",
+    "type_code": "8206036",
+    "target_text": "평행사변형 ABCD에서 E는 변 CD 위의 점이다. ∠DAE=30°, ∠BCE=100°일 때 ∠AED의 크기를 구하여라.",
+    "source_text_sha256": "34dc4b486d99e4e60315209544632da63f7f80976744e671d1477e11d1da89b9",
+    "source_answer_sha256": "e3931442045d1fb10ef999bca3cc819f5085dcec20b57b055ef113e791f2e34c",
+    "image_sha256": "c5f17d963914f784b378802d9bb74cb591d374f2e6761e01ee2cac95a1cf463b"
+  },
+  {
+    "question_id": "M2_2_06_00043_43743.png",
+    "type_code": "8206036",
+    "target_text": "평행사변형 ABCD에서 ∠DAB:∠ABC=3:2일 때 ∠CDA의 크기를 구하여라.",
+    "source_text_sha256": "39e7eef277f2ef0292192cdb3d5a0dd70ed99b76f02770142abab3e1092056b8",
+    "source_answer_sha256": "8e444606679fd38a8e946d88a0d7acbe9de2b0281010b68bc1a02bfc8a2354da",
+    "image_sha256": "dc8ac1ac03f2915b097c3d70d152bfb652316651fb2f68b54375b3dcfb375061"
+  },
+  {
+    "question_id": "M2_2_06_00043_43724.png",
+    "type_code": "8206036",
+    "target_text": "평행사변형 ABCD에서 P는 사각형 ABCD의 내부에 있고 AP는 ∠DAB의 이등분선이다. ∠CDA=76°, ∠APB=90°일 때 ∠PBC의 크기를 구하여라.",
+    "source_text_sha256": "c319a6ab58bb35bffb6f7b853ffd7f7dfbe18beb8834541004633d9f8903a0d9",
+    "source_answer_sha256": "8f1563371e343c227f6efc28b0dea0fe996e8147935834f704c0fe8319b5058c",
+    "image_sha256": "79ad85298c18553076976428216fddfc3803bdfea463fda53b004de6afc0396b"
+  },
+  {
+    "question_id": "M2_2_06_00043_43792.png",
+    "type_code": "8206036",
+    "target_text": "평행사변형 ABCD의 내부에 점 P가 있다. AP는 ∠DAB의 이등분선이고 BP는 ∠ABC의 이등분선이다. ∠APB의 크기를 구하여라.",
+    "source_text_sha256": "dada6ddb32db283a7514af8cfbd15e5d19be44701033016418987d2d09cdbbb2",
+    "source_answer_sha256": "da6d029ac36241d45f5d99560f2b95f228fcfe94d5fa468e74e87792ec8c90dc",
+    "image_sha256": "45cabef6393ab39f675d9cb43e84400a1fc51a67b902dc1acc2a2867f53d90e7"
+  },
+  {
+    "question_id": "M2_2_06_00041_44497.png",
+    "type_code": "8206038",
+    "target_text": "평행사변형 ABCD의 두 대각선 AC와 BD는 점 O에서 만난다. AO=x, DO=y, BO=14, CO=11일 때 x+y의 값을 구하여라.",
+    "source_text_sha256": "ce876d9cb054924b6358c6435755525818cbf170a76decd856b9ef927b0f0ae3",
+    "source_answer_sha256": "b7a56873cd771f2c446d369b649430b65a756ba278ff97ec81bb6f55b2e73569",
+    "image_sha256": "15c543ef76b1be75976289d28702ee4875b391bea29fcf16fe8efed847251955"
+  },
+  {
+    "question_id": "M2_2_06_00041_44498.png",
+    "type_code": "8206038",
+    "target_text": "평행사변형 ABCD의 두 대각선 AC와 BD는 점 O에서 만난다. AO=x, CO=7, BO=9, AD=12, CD=10일 때 x의 값을 구하여라.",
+    "source_text_sha256": "677cb640b228ccdcbbb5f1bb146cc7fddc196773efbd4b20d78099b3cf121aaa",
+    "source_answer_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+    "image_sha256": "0d14a3765d8cad0fcaa628248592a6ef749d394d3309cebb9352940ace1821c5"
+  },
+  {
+    "question_id": "M2_2_06_00041_44575.png",
+    "type_code": "8206038",
+    "target_text": "평행사변형 ABCD의 두 대각선 AC와 BD는 점 O에서 만난다. AO=x, BO=y, DO=15, CO=13일 때 x+y의 값을 구하여라.",
+    "source_text_sha256": "ce876d9cb054924b6358c6435755525818cbf170a76decd856b9ef927b0f0ae3",
+    "source_answer_sha256": "59e19706d51d39f66711c2653cd7eb1291c94d9b55eb14bda74ce4dc636d015a",
+    "image_sha256": "c765bf368327989976f684ab1e67d29824bb879c8c96bfee23d71d087e2f6168"
+  },
+  {
+    "question_id": "M2_2_06_00041_44576.png",
+    "type_code": "8206038",
+    "target_text": "평행사변형 ABCD의 두 대각선 AC와 BD는 점 O에서 만난다. AO=x+5, CO=3x-1일 때 x의 값을 구하여라.",
+    "source_text_sha256": "677cb640b228ccdcbbb5f1bb146cc7fddc196773efbd4b20d78099b3cf121aaa",
+    "source_answer_sha256": "347dda8e1d5a84be4bdb127370eb29c1029e921c9d072032815f2815d4536a52",
+    "image_sha256": "ad89af2cd6d4e63d90081ab7ffb685b71b6e0dfda183fca278d8ee5646ffdd64"
+  },
+  {
+    "question_id": "M2_2_06_00043_43737.png",
+    "type_code": "8206038",
+    "target_text": "평행사변형 ABCD의 두 대각선 AC와 BD는 점 O에서 만난다. AB=6cm, AC=10cm, BD=14cm일 때 삼각형 DOC의 둘레를 구하여라.",
+    "source_text_sha256": "8e16b26f8814f598b34ac1eb965066de5deec9aa8200b6aaea470d69dfca55a4",
+    "source_answer_sha256": "1ec5bb062112b719b2612b111f701e7890aca36118e61b046308f8404d2fa5e9",
+    "image_sha256": "0ed7e3b39b294e541aef6d08e9f653661a6484c02ca4ad9a3a1e4bbafa94cf26"
+  },
+  {
+    "question_id": "M2_2_06_00043_43824.png",
+    "type_code": "8206041",
+    "target_text": "사각형 ABCD에서 AB=DC, AD=BC이고 대각선 AC를 그었다. (사)번 빈칸에 들어갈 AD와 BC의 평행 관계를 식으로 나타내어라.",
+    "source_text_sha256": "bf7a51f2e018fb97f9ed16c4cc7e2ee73fa1df7711a42d07c7ad629d89ae6e2b",
+    "source_answer_sha256": "4157a968589146f47c3169522b254622b2cc2f9f151e6e1bb74e48acf7fe3e5e",
+    "image_sha256": "59e002a3d96687e420c9cf60994d6c3af2e955fc3a0495ac26d00474985ccc19",
+    "answer_part": 7
+  },
+  {
+    "question_id": "M2_2_06_00043_43825.png",
+    "type_code": "8206041",
+    "target_text": "사각형 ABCD에서 AB∥DC, AB=DC이고 대각선 AC를 그었다. (라)번 빈칸에 들어갈 AD와 BC의 관계 기호를 구하여라.",
+    "source_text_sha256": "108ba7a0b8988f5325db9019e6f7da957dfe089badcb57669f4f1642608618f6",
+    "source_answer_sha256": "49926211b5ada3cc264c7852c902e50c555ddd3276ff7c6610465426c8a0af22",
+    "image_sha256": "f07508febfd061642c743f790b4603d58becb2cb59a82f659a092aea4b0ef5d5",
+    "answer_part": 4
+  },
+  {
+    "question_id": "M2_2_06_00043_43827.png",
+    "type_code": "8206041",
+    "target_text": "사각형 ABCD에서 ∠DAB=∠BCD, ∠ABC=∠CDA이다. (마)번 빈칸에 들어갈 AD와 BC의 평행 관계를 식으로 나타내어라.",
+    "source_text_sha256": "5dca93b14585f7f8518fbc17c6b0eceb9f7bcac2255e49e4ed0a32bb8a26454b",
+    "source_answer_sha256": "d3aaa994f7b0a65b6f2971f3c645a0e399423970866e9aa5d87920fddf1d6688",
+    "image_sha256": "bbae8586ff5eccfae2dfe3215032c4637ae4aadcb53603bbe56edf25c097f066",
+    "answer_part": 5
+  },
+  {
+    "question_id": "M2_2_06_00043_43877.png",
+    "type_code": "8206041",
+    "target_text": "사각형 ABCD의 두 대각선 AC와 BD는 점 O에서 만난다. OA=OC, OB=OD일 때 마지막 빈칸에 들어갈 BC와 평행한 변을 구하여라.",
+    "source_text_sha256": "b0fc6063fee746a0a1f27858e57241d15d0691edefffca0aee263461bc1c14e3",
+    "source_answer_sha256": "eb34eb621c61ed9ca215ae34edd6a31dc4515ceb3dc256d4c6810dcf19e4acdb",
+    "image_sha256": "c7e000a53d29f476f90f432c6706bedfa9a539a2052618ed8509eb570c977c35",
+    "answer_part": 3
+  },
+  {
+    "question_id": "M2_2_06_00043_43879.png",
+    "type_code": "8206041",
+    "target_text": "사각형 ABCD에서 AD=BC, AD∥BC이고 대각선 AC를 그었다. 마지막 빈칸에 들어갈 AB와 평행한 변을 구하여라.",
+    "source_text_sha256": "bafea875f5fb6437de7ccdc60cef9bf6ba56eeadeccb1363c772a60f3739bdac",
+    "source_answer_sha256": "17bfce7482332caa934b608e5b367b245b3cbda242363c432f1ea5fda8fa28e4",
+    "image_sha256": "0c9d30a0b9030c9d8a2358fbb67a8d58ff123aa85dbf74bf10bcb05bf1dcf22f",
+    "answer_part": 3
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "question_id": "M2_2_09_00041_44121.png",
+    "type_code": "8209002",
+    "target_text": "공정한 주사위 한 개를 던질 때, 6의 약수인 눈이 나오는 경우의 수를 구하여라.",
+    "source_text_sha256": "e4d6f8e217aa761dac3ece98f42bcce08018fbb8802f518c7889fc8faf5dab76",
+    "source_answer_sha256": "b5bf55f9b15842893659e5a50b0a1453a58c26fb307723f9fdd35189d84c1714"
+  },
+  {
+    "question_id": "M2_2_09_00041_36083.png",
+    "type_code": "8209002",
+    "target_text": "서로 다른 공정한 동전 세 개를 동시에 던질 때, 모두 같은 면이 나오는 경우의 수를 구하여라.",
+    "source_text_sha256": "435cecba4736aacf16aeb1d2e6e6e90ea3ace31f85d7ce3e075a3f90f88129d9",
+    "source_answer_sha256": "5de49ef386babb919d2caa5abdbb1f09c5aff9e075bcdd82937990ade22a025a"
+  },
+  {
+    "question_id": "M2_2_09_00041_37485.png",
+    "type_code": "8209002",
+    "target_text": "공정한 주사위 한 개를 두 번 던질 때, 첫 번째 눈은 소수이고 두 번째 눈은 4의 배수인 경우의 수를 구하여라.",
+    "source_text_sha256": "8257367c9ccbbe948ae2db799e2049f6ebbf5311da07ab34f26d7c75967b6c7b",
+    "source_answer_sha256": "2d557c8eeed76ed6aedc65330a1e7e7ae7c058b8b0c131c891bd79cf66dab8f7"
+  },
+  {
+    "question_id": "M2_2_09_00041_37472.png",
+    "type_code": "8209002",
+    "target_text": "1부터 4까지의 수가 적힌 서로 다른 공정한 주사위 세 개를 던질 때, 나온 눈의 곱이 홀수인 경우의 수를 구하여라.",
+    "source_text_sha256": "3cff6b8337304541e288857a0f4f6a532e9c9b150d07f45f9c1eeca890d69731",
+    "source_answer_sha256": "9fdd470861ea835959da34011462e4ebf16d7b74c353b5cacf6a1ff3d8d7a7d9"
+  },
+  {
+    "question_id": "M2_2_09_00041_44082.png",
+    "type_code": "8209002",
+    "target_text": "공정한 주사위 한 개를 던질 때, 5 이상의 눈이 나오는 경우의 수를 구하여라.",
+    "source_text_sha256": "eb49287f1467c9e1ed5b4bf2660e8f23b6826c8a4a9a34d7f50691e3236abca6",
+    "source_answer_sha256": "b599219b9c2b5755c21ba9ebc3036e74c5f6edfa40fd7af60bf9a064cbb2e70f",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_2_09_00041_44102.png",
+    "type_code": "8209012",
+    "target_text": "서로 다른 공정한 동전 세 개를 던질 때, 전체 경우의 수를 구하여라.",
+    "source_text_sha256": "b85d0f0b84532ac0edb3f41ae08a20e177b424d3ee684ca8c5a56393f234ded3",
+    "source_answer_sha256": "9fdd470861ea835959da34011462e4ebf16d7b74c353b5cacf6a1ff3d8d7a7d9"
+  },
+  {
+    "question_id": "M2_2_09_00041_44091.png",
+    "type_code": "8209012",
+    "target_text": "공정한 동전 한 개와 공정한 주사위 한 개를 함께 던질 때, 전체 경우의 수를 구하여라.",
+    "source_text_sha256": "d08d4cb0eddb735aa3cc449219bc6fe460721ae3163e22f88a7079288e0a38c7",
+    "source_answer_sha256": "4871828d69feae685a95dad0528d2e325eb5c0049ef892ff5d968a4e97008de1"
+  },
+  {
+    "question_id": "M2_2_09_00041_37445.png",
+    "type_code": "8209012",
+    "target_text": "서로 다른 공정한 동전 두 개와 공정한 주사위 한 개를 동시에 던질 때, 앞면이 정확히 한 개 나오는 경우의 수를 구하여라.",
+    "source_text_sha256": "84069899b352dbb6aa013d6ddc5c82ee23ab4866a50ea8682a24d6537842f47c",
+    "source_answer_sha256": "4871828d69feae685a95dad0528d2e325eb5c0049ef892ff5d968a4e97008de1"
+  },
+  {
+    "question_id": "M2_2_09_00043_39734.png",
+    "type_code": "8209012",
+    "target_text": "공정한 주사위 한 개를 두 번 던질 때, 첫 번째 눈이 두 번째 눈보다 작은 경우의 수를 구하여라.",
+    "source_text_sha256": "0d1eafda757ab9c59ce283741dbbd801eb965ac5c1f8e0c5c92eb35ef4fcba3b",
+    "source_answer_sha256": "d47c958896333836d588908976c59f52b69e37b7cc9d3536ec6460c18a8a55f7"
+  },
+  {
+    "question_id": "M2_2_09_00043_39706.png",
+    "type_code": "8209012",
+    "target_text": "서로 다른 공정한 동전 두 개와 공정한 주사위 한 개를 동시에 던질 때, 앞면이 정확히 한 개 나오고 주사위에서 3의 배수인 눈이 나오는 경우의 수를 구하여라.",
+    "source_text_sha256": "a47533058b97c7e1014b6a5384f0d7ba04b40787f01e4c68517f287b8c716726",
+    "source_answer_sha256": "b5bf55f9b15842893659e5a50b0a1453a58c26fb307723f9fdd35189d84c1714"
+  },
+  {
+    "question_id": "M2_2_09_00043_39990.png",
+    "type_code": "8209032",
+    "target_text": "서로 다른 공정한 동전 세 개를 던질 때, 뒷면이 적어도 한 개 나올 확률을 구하여라.",
+    "source_text_sha256": "3ccfaa65925aa76200a8cb3a4ee625de78caf3f07a441fa5b7709cfb2b1d3c71",
+    "source_answer_sha256": "2be68f5a9ba37ab12dd39905f83a46c381df280c6d52363ef392be957f7fd097"
+  },
+  {
+    "question_id": "M2_2_09_00043_40008.png",
+    "type_code": "8209032",
+    "target_text": "서로 다른 공정한 주사위 세 개를 던질 때, 나온 눈의 합이 5일 확률을 구하여라.",
+    "source_text_sha256": "e9ea74047e038906ae48f86f5e7c785815e4fe956fe262f1261c586e00a98bbd",
+    "source_answer_sha256": "ebc0b6bcf01547e5a46c111d67e3c979a43be83512c4b6f010290143917768ca"
+  },
+  {
+    "question_id": "M2_2_09_00041_36178.png",
+    "type_code": "8209032",
+    "target_text": "제비 7개 중 당첨 제비가 3개 있다. 이 중 무작위로 한 개를 뽑을 때, 당첨될 확률을 구하여라.",
+    "source_text_sha256": "72183d15f67a04358cd93c818615cd925c4c6fd2715de1b109f26c0c24a49d32",
+    "source_answer_sha256": "156a0f4b14eb8697a6c1757e4e99dca6cec70f5613f2987ae67cc8a0b8b786b9"
+  },
+  {
+    "question_id": "M2_2_09_00041_36177.png",
+    "type_code": "8209032",
+    "target_text": "제비 10개 중 당첨 제비가 2개 있다. 이 중 무작위로 한 개를 뽑을 때, 당첨될 확률을 구하여라.",
+    "source_text_sha256": "99f6c49ea6ee80a85ec0f7bda7e9d3fc88ba252ee85081640c482357ed141a77",
+    "source_answer_sha256": "aa5de682da891a6191a0e7f8f28f7ddd3c9d33dfd1e3d10f21a34ac3c8867f0c"
+  },
+  {
+    "question_id": "M2_2_09_00043_39997.png",
+    "type_code": "8209032",
+    "target_text": "서로 다른 공정한 주사위 두 개를 던질 때, 나온 눈의 곱이 제곱수일 확률을 구하여라.",
+    "source_text_sha256": "e67f0d407d6b90024199027b9f1a7eed370fe905c891a26b0eff94219fc8007a",
+    "source_answer_sha256": "0ab6966023e6440b20cb486c4a3fa1d71648d1e034cf1ba48e27ba483032d24b"
+  },
+  {
+    "question_id": "M2_2_09_00041_36130.png",
+    "type_code": "8209044",
+    "target_text": "공정한 주사위 한 개를 던질 때, 나온 눈이 6이 아닐 확률을 구하여라.",
+    "source_text_sha256": "698a5d3023ff4a94075154a42ea6e4d2c298d88d7cc344d33ad217c1e26e9969",
+    "source_answer_sha256": "f3bf85e4b3e6b6f1ae5203efc05a687a1f6ace6bfb77a544d3bc3fbcd0252d34"
+  },
+  {
+    "question_id": "M2_2_09_00041_36131.png",
+    "type_code": "8209044",
+    "target_text": "공정한 주사위 한 개를 던질 때, 나온 눈이 3의 배수가 아닐 확률을 구하여라.",
+    "source_text_sha256": "b4ae48bcc41459a640fcdf3490a740de2400b8a37e4c2e4c39c54a508e0187a0",
+    "source_answer_sha256": "d103bbf440f114321e1e4d51dbb213f9460e05f8400bd51fbc8118916c7ea7cf"
+  },
+  {
+    "question_id": "M2_2_09_00043_40084.png",
+    "type_code": "8209044",
+    "target_text": "서로 다른 공정한 주사위 두 개를 던질 때, 두 눈이 서로 다를 확률을 구하여라.",
+    "source_text_sha256": "6606e66444f5c10be4f1594ce2a15cb3f1ecc6e6c10c9ea4d3945ba3cf254013",
+    "source_answer_sha256": "f3bf85e4b3e6b6f1ae5203efc05a687a1f6ace6bfb77a544d3bc3fbcd0252d34"
+  },
+  {
+    "question_id": "M2_2_09_00041_44221.png",
+    "type_code": "8209044",
+    "target_text": "서로 다른 공정한 주사위 두 개를 던질 때, 나온 눈의 합이 7이 아닐 확률을 구하여라.",
+    "source_text_sha256": "ac291be54ee335f25315b526c41c121332465ca558ef515fee99716e3208ee10",
+    "source_answer_sha256": "f3bf85e4b3e6b6f1ae5203efc05a687a1f6ace6bfb77a544d3bc3fbcd0252d34"
+  },
+  {
+    "question_id": "M2_2_09_00041_37730.png",
+    "type_code": "8209044",
+    "target_text": "1부터 12까지의 수가 적힌 공정한 주사위 한 개를 두 번 던질 때, 나온 눈의 합이 4 미만이 아닐 확률을 구하여라.",
+    "source_text_sha256": "b197e2074aa3d670e384d5a398b45067ba5cfbaa237d54de2493064e413e755f",
+    "source_answer_sha256": "27bdf71c4c47b0650e985f3bc394b5d4d8dd63663e7dbe91edad53a901633d76"
+  },
+  {
+    "question_id": "M2_2_09_00041_44229.png",
+    "type_code": "8209055",
+    "target_text": "공정한 주사위 한 개를 두 번 던질 때, 모두 소수인 눈이 나올 확률을 구하여라.",
+    "source_text_sha256": "dc4a323d396a57b11951cfd0605f0ae950441bebe28b5c57311a22a6f0160903",
+    "source_answer_sha256": "5f028113fb418f45cac471b6b6e510823b23a714b4cac2bb2755ddaf32d59a89"
+  },
+  {
+    "question_id": "M2_2_09_00041_44180.png",
+    "type_code": "8209055",
+    "target_text": "공정한 동전 한 개와 공정한 주사위 한 개를 던질 때, 앞면이 나오고 주사위에서 짝수인 눈이 나올 확률을 구하여라.",
+    "source_text_sha256": "f8554da67ca5d4d7788b3e1a710038e25047af988951719d72a777d7a3fd3d72",
+    "source_answer_sha256": "5f028113fb418f45cac471b6b6e510823b23a714b4cac2bb2755ddaf32d59a89"
+  },
+  {
+    "question_id": "M2_2_09_00041_44182.png",
+    "type_code": "8209055",
+    "target_text": "공정한 주사위 한 개를 두 번 던질 때, 첫 번째 눈은 3의 배수이고 두 번째 눈은 6의 약수일 확률을 구하여라.",
+    "source_text_sha256": "4401bf97c6715087c7047757d9158d6542919afe712c7fa74517c147eef6e54a",
+    "source_answer_sha256": "0ab6966023e6440b20cb486c4a3fa1d71648d1e034cf1ba48e27ba483032d24b"
+  },
+  {
+    "question_id": "M2_2_09_00043_40190.png",
+    "type_code": "8209055",
+    "target_text": "공정한 동전 한 개와 공정한 주사위 한 개를 던질 때, 앞면이 나오고 주사위에서 3 또는 4인 눈이 나올 확률을 구하여라.",
+    "source_text_sha256": "0f2891298db5069516fbfc3dcd2c0e5330e0c3470be6cd49a029e6d148d9e1d0",
+    "source_answer_sha256": "d81d7cfd91cb2342b3b697bee96c26c40aaf973c4776ed4618eacedf90879267"
+  },
+  {
+    "question_id": "M2_2_09_00043_40191.png",
+    "type_code": "8209055",
+    "target_text": "서로 다른 공정한 동전 두 개와 공정한 주사위 한 개를 던질 때, 모두 앞면이 나오고 주사위에서 짝수인 눈이 나올 확률을 구하여라.",
+    "source_text_sha256": "d4242e1b38884da33233330d731d0ae4c44309c8ec7a418379c31e501cc3f51e",
+    "source_answer_sha256": "3f3e912fe0cb999c7ce18e23fe256c043f496b357a4245c240806f98c79d2428"
+  }
+]

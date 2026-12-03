@@ -487,6 +487,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       <div className="tutor-layout">
         <div>
           <section className="solution-card"><p className="solution-eyebrow">01 · 확인한 문제</p><h2>이번에 풀 문제</h2><TutorText text={snapshot.target_text} />
+            {snapshot.geometry_image && <>
+              {snapshot.geometry_image.subquestion !== null && <p className="solution-help">원본 그림에서 ({snapshot.geometry_image.subquestion})번을 풀어요.</p>}
+              <img className="tutor-source-photo" src={`/api/tutor-sessions/${snapshot.id}/geometry-image`} alt="이번에 풀 문제의 원본 그림" />
+            </>}
             {independentAttempt && <p className="tutor-attempt-mode">{snapshot.attempt_mode === "review" ? "복습 풀이 · 시간을 두고 다시 확인해요" : "독립 풀이 · 새로운 문제에서 확인해요"}</p>}
             <TypeReference match={snapshot.type_match} />
             {snapshot.input_kind === "photo" && snapshot.condition_extraction && <details className="tutor-details"><summary>사진에서 읽은 조건 보기</summary>

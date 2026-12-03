@@ -311,6 +311,7 @@ def _evidence(turn):
         try:
             if number_problem is None:
                 verification = step_verifier.verify(source, observed, prepared_problem=parsed_problem,
+                                                    prepared_target=prepared,
                                                     require_reasoning=assessment)
             else:
                 verification = verify_number_problem(number_problem, source, observed)

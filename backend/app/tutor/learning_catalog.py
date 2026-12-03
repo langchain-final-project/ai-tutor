@@ -1,6 +1,7 @@
 """검수한 문항과 같은 단원의 개념 카드를 학생 학습에 연결한다."""
 
 from collections import defaultdict
+from contextlib import closing
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
@@ -20,6 +21,8 @@ from .frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePerce
 from .number_theory import GREATEST_COMMON_DIVISOR, NUMBER_THEORY_TYPES, PRIME_FACTORIZATION, read_number_theory
 from .frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
 from .frequency_relative import RELATIVE_FREQUENCY_REMEDIATION, RELATIVE_FREQUENCY_TYPE, read_relative_frequency
+from .geometry_assets import geometry_image
+from .geometry_problem import GEOMETRY_TYPES, read_geometry
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
 from .linear_function import (
@@ -38,14 +41,22 @@ from .linear_transform import (
     TRANSFORM_TYPES, read_linear_transform,
 )
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
-from .problem_target import ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target, read_structured_reasoning
+from .probability import PROBABILITY_TYPES, matches_probability_answer
+from .problem_target import (
+    ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES,
+    _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, normalize_expression,
+    prepare_target, read_structured_reasoning,
+)
 from .quadratic import QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE, QUADRATIC_TYPES
+from .quadratic_function_practice import QUADRATIC_FUNCTION_TYPES, matches_quadratic_function_answer
+from .radical_practice import RADICAL_TYPES, matches_radical_answer
 from .rational_order import (
     ABSOLUTE_COUNT_TYPE, NUMBER_ORDER_HELP, NUMERIC_ORDER_TYPES, ORDER_TYPES, PAIR_TYPE, RANGE_COUNT_TYPE,
     RANGE_TYPE, RELATIVE_NUMBER_TYPE, SORT_TYPE, read_order_problem,
 )
 from .reciprocal_problem import RECIPROCAL_POINT_TYPE, RECIPROCAL_REMEDIATION, ReciprocalPointProblem
 from .recurring_decimal import RECURRING_DECIMAL_GUIDE, RECURRING_DECIMAL_TYPE
+from .statistics_practice import STATISTICS_TYPES, matches_catalog_answer as matches_statistics_answer
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
 from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
 from .system_setup_problem import SYSTEM_SETUP_REMEDIATION, SYSTEM_SETUP_TYPE, SystemSetupProblem, check_stored_setup_answer
@@ -56,13 +67,27 @@ from .weighted_count_problem import (
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v19'
-STRUCTURED_REASONING_TYPES = QUADRATIC_TYPES | {RECURRING_DECIMAL_TYPE}
+POLICY_VERSION = 'didgo-learning-cycle-v21'
+_VERIFIED_SOURCE_ANSWERS = {
+    **dict.fromkeys(PROBABILITY_TYPES, matches_probability_answer),
+    **dict.fromkeys(RADICAL_TYPES, matches_radical_answer),
+    **dict.fromkeys(QUADRATIC_FUNCTION_TYPES, matches_quadratic_function_answer),
+    **dict.fromkeys(STATISTICS_TYPES, matches_statistics_answer),
+}
+STRUCTURED_REASONING_TYPES = QUADRATIC_TYPES | {RECURRING_DECIMAL_TYPE} | GEOMETRY_TYPES.keys() | _VERIFIED_SOURCE_ANSWERS.keys()
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
+TEXT_CURATED_DATA = tuple(Path(__file__).with_name(f'learning_curated_{family}.json')
+                          for family in ('probability', 'radical', 'quadratic_function', 'statistics'))
+GEOMETRY_CURATED_DATA = tuple(Path(__file__).with_name(f'geometry_curated_{family}.json')
+                              for family in ('angles', 'triangles', 'pythagorean', 'plane', 'properties', 'trig', 'circle', 'solids'))
 logger = logging.getLogger(__name__)
+_ELIGIBLE = '''SELECT q.* FROM questions q
+    WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id) '''
+_TEXT_SCOPE = _ELIGIBLE + "AND coalesce(trim(q.figure_text),'')='' "
+_BANK_BATCH = 300
 
 
 def type_options(bank_database, *, grade=None, semester=None, unit_code=None, topic_code=None):
@@ -88,9 +113,19 @@ class LearningType:
 GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys() | SYSTEM_TYPES.keys() | {RECIPROCAL_POINT_TYPE}
 CHECKED_WORD_TYPES = {FREQUENCY_TOTAL_TYPE, FREQUENCY_PERCENTAGE_TYPE, RELATIVE_FREQUENCY_TYPE,
                       SYSTEM_SETUP_TYPE, *WEIGHTED_COUNT_TYPES}
+_ADDITIONAL_ANSWER_TYPES = NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {
+    EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE,
+}
+_SOURCE_ANSWER_HASH_TYPES = STRUCTURED_REASONING_TYPES | NUMBER_THEORY_TYPES | CHECKED_WORD_TYPES | _ADDITIONAL_ANSWER_TYPES
+_FIRST_ANSWER_FORMULA = re.compile(r'\s*(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣]', re.S)
 
 
 TYPES = {
+    **{code: LearningType(*definition) for code, definition in GEOMETRY_TYPES.items()},
+    **{code: LearningType(*definition) for code, definition in RADICAL_TYPES.items()},
+    **{code: LearningType(*definition) for code, definition in QUADRATIC_FUNCTION_TYPES.items()},
+    **{code: LearningType(*definition) for code, definition in STATISTICS_TYPES.items()},
+    **{code: LearningType((2, 2, '09'), *definition) for code, definition in PROBABILITY_TYPES.items()},
     PRIME_FACTORIZATION: LearningType((1, 1, '01'), '소인수분해하기', '작은 소수로 나누어떨어지는지 확인하고, 곱에 소수만 남을 때까지 나누어요.'),
     GREATEST_COMMON_DIVISOR: LearningType((1, 1, '01'), '최대공약수 구하기', '각 수를 소인수분해한 뒤 공통 소인수의 지수 중 작은 것만 골라 곱해 보세요.'),
     RECURRING_DECIMAL_TYPE: LearningType((2, 1, '01'), '순환소수를 분수로 나타내기', RECURRING_DECIMAL_GUIDE),
@@ -245,6 +280,24 @@ def _numbered_answer(answer, number):
     return answer[markers[number - 1].end():end]
 
 
+def _first_numbered_answer(answer, number):
+    """뒤에 같은 번호의 해설이 붙은 원자료에서는 앞쪽의 순서대로 답을 고른다."""
+    if not 1 <= number <= 20:
+        return None
+    answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
+    answer = answer.translate(str.maketrans({chr(0x2474 + i): f'({i + 1})' for i in range(20)}))
+    markers = list(re.finditer(r'\(\s*\$?([1-9][0-9]?)\$?\s*\)', answer))
+    if not markers or not re.fullmatch(r'[\s$]*', answer[:markers[0].start()]):
+        return None
+    for index, marker in enumerate(markers):
+        if int(marker[1]) != index + 1:
+            return None
+        if index + 1 == number:
+            end = markers[index + 1].start() if index + 1 < len(markers) else len(answer)
+            return answer[marker.end():end].strip()
+    return None
+
+
 def _question_answer(row, subquestion=None):
     target, answer = row['question_text'], row['answer'] or ''
     if row['subquestion_number'] is not None:
@@ -271,12 +324,12 @@ def _question_answer(row, subquestion=None):
     return (target, answer) if target and answer else None
 
 
-def _checked_graph_target(row, entry):
-    pair = _question_answer(row, entry.get('subquestion'))
+def _checked_graph_target(row, entry, *, checked_pair=None):
+    pair = checked_pair or _question_answer(row, entry.get('subquestion'))
     if not pair:
         return None
     target, answer = pair
-    if row['question_type'] == '선택형':
+    if checked_pair is None and row['question_type'] == '선택형':
         target = graph_choice_stem(target)
     prepared = prepare_target(target)
     type_pair = entry['type_code'], prepared.learning_type_code
@@ -295,8 +348,8 @@ def _checked_graph_target(row, entry):
     return target if matches and complete else None
 
 
-def _checked_word_target(row, entry):
-    pair = _question_answer(row)
+def _checked_word_target(row, entry, *, checked_pair=None):
+    pair = checked_pair or _question_answer(row)
     if pair is None:
         return None
     target, answer = pair
@@ -315,8 +368,8 @@ def _checked_word_target(row, entry):
     return None
 
 
-def _checked_additional_target(row, entry):
-    pair = _question_answer(row, entry.get('subquestion'))
+def _checked_additional_target(row, entry, *, checked_pair=None):
+    pair = checked_pair or _question_answer(row, entry.get('subquestion'))
     if not pair:
         return None
     target, answer = pair
@@ -331,9 +384,7 @@ def _checked_additional_target(row, entry):
             expected = _equation(target, variable)['root']
         elif code == MIDDLE_2_SUBSTITUTION_TYPE and prepared.learning_type_code in SUBSTITUTION_TYPES:
             variable, expected = None, prepared.problem.answer
-        elif code == SHARED_ROOT_TYPE and prepared.learning_type_code == code:
-            variable, expected = prepared.problem.variable, prepared.problem.answer
-        elif code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES and prepared.learning_type_code == code:
+        elif code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {SHARED_ROOT_TYPE} and prepared.learning_type_code == code:
             variable, expected = prepared.problem.variable, prepared.problem.answer
             if code in NUMERIC_ORDER_TYPES:
                 answer = re.sub(r'개(?:이다)?[.。]?\s*$', '', answer.strip())
@@ -351,34 +402,108 @@ def _checked_additional_target(row, entry):
         return None
 
 
+def _checked_inequality_target(code, target, answer):
+    prepared = prepare_target(target)
+    if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, answer):
+        return target
+    return None
+
+
+def _curated_transcription(row, entry):
+    """원본을 대조해 보기·구분자·해설을 정리한 문항도 같은 풀이 도구로 검산한다."""
+    if not _matches_source_answer(row, entry):
+        return None
+    code = entry['type_code']
+    pair = _question_answer(row)
+    if pair is None:
+        return None
+    _, answer = pair
+    if (part := entry.get('subquestion')) is not None:
+        if type(part) is not int or not 1 <= part <= 20 or row['question_type'] != '단답형':
+            return None
+        answer = _first_numbered_answer(answer, part)
+    if not answer:
+        return None
+    target = entry['target_text']
+    if code in GRAPH_CHECKED_TYPES:
+        if row['question_type'] == '단답형' and (formula := _FIRST_ANSWER_FORMULA.match(answer)):
+            answer = formula[1] or formula[2]
+        answer = re.sub(r'절편\s*(?:은|이)\s*', '절편: ', answer)
+        return _checked_graph_target(row, entry, checked_pair=(target, answer))
+    if code in NUMERIC_ORDER_TYPES:
+        return _checked_additional_target(row, entry, checked_pair=(target, answer))
+    if code in {FREQUENCY_TOTAL_TYPE, RELATIVE_FREQUENCY_TYPE}:
+        return _checked_word_target(row, entry, checked_pair=(target, answer))
+    if code in INEQUALITY_TYPES:
+        return _checked_inequality_target(code, target, answer)
+    return None
+
+
 def _curated_arithmetic(row, entry):
     if row['subquestion_number'] is not None:
         return None
     target = entry['target_text']
+    code = entry['type_code']
+    expected = Fraction(entry['expected_answer'])
     subquestion = entry.get('subquestion')
+    normalization = entry.get('source_normalization')
     if choice_number := entry.get('source_choice'):
-        if row['question_type'] != '선택형' or entry['type_code'] != PRODUCT_TYPES['/']:
+        if (row['question_type'] != '선택형' or code not in PRODUCT_TYPES.values()
+                or type(choice_number) is not int or subquestion is not None or normalization is not None):
             return None
         parts = re.split(r'[①-⑳]', row['question_text'])
         if not 1 <= choice_number < len(parts):
             return None
-        excerpt = parts[choice_number].split('=')[0].strip().strip('$').strip()
-        extracted = analyze_target(excerpt)['normalized_text']
+        excerpt, equal, rhs = parts[choice_number].partition('=')
+        if code == PRODUCT_TYPES['*']:
+            # 곱셈은 원문에서 정답으로 표시한 보기의 수식과 우변을 다시 대조한다.
+            mark = normalize_math_text(row['answer'] or '').strip(' \\')
+            given_answer = normalize_math_text(rhs).strip(' \\')
+            if not equal or mark != chr(ord('①') + choice_number - 1) or expression_value(given_answer, '') != (0, expected):
+                return None
+        extracted = analyze_target(excerpt.strip().strip('$').strip())['normalized_text']
     elif row['question_type'] != '단답형':
         return None
     else:
         extracted = _selected_target(row['question_text'], subquestion)
-    if (extracted == target and prepare_target(target).learning_type_code == entry['type_code']
-            and expression_value(target, 'x')[1] == Fraction(entry['expected_answer'])):
+        if normalization is not None:
+            number = r'\d+(?:\.\d+)?'
+            if (normalization != 'subtract_negative_literal' or code != RATIONAL_TYPES['unsigned']
+                    or subquestion is not None or not extracted
+                    or not re.fullmatch(rf'-?{number}(?:[+-]{number})*-\(-{number}\)(?:[+-]{number})*', extracted)
+                    or expression_value(normalize_math_text(row['answer'] or '').strip(' \\'), '') != (0, expected)):
+                return None
+            # 원문의 한 음수 상수를 빼는 연산만 양수 상수를 더하는 꼴로 옮긴다.
+            extracted = re.sub(rf'-\(-({number})\)', r'+\1', extracted)
+    if (extracted == target and prepare_target(target).learning_type_code == code
+            and expression_value(target, 'x')[1] == expected):
         return target
     return None
 
 
 def _curated_target(row, entry):
     code = entry['type_code']
-    if code in STRUCTURED_REASONING_TYPES:
-        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
+    if entry.get('verified_transcription') is True:
+        return _curated_transcription(row, entry)
+    if code in _SOURCE_ANSWER_HASH_TYPES and not _matches_source_answer(row, entry):
+        return None
+    if matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
+        if row['question_type'] != '단답형' or not (pair := _question_answer(row)):
             return None
+        _, answer = pair
+        part = entry.get('subquestion')
+        if part is not None:
+            if type(part) is not int or not 1 <= part <= 20:
+                return None
+            answer_with_explanation = code in RADICAL_TYPES or code in QUADRATIC_FUNCTION_TYPES
+            select_answer = _first_numbered_answer if answer_with_explanation else _numbered_answer
+            answer = select_answer(answer, part)
+        target = entry['target_text']
+        problem = read_structured_reasoning(target)
+        if answer and problem and problem.type_code == code and matches_answer(problem, answer):
+            return target
+        return None
+    if code in STRUCTURED_REASONING_TYPES:
         if (source_choice := entry.get('source_choice')) and code in QUADRATIC_TYPES:
             from .quadratic import quadratic_bank_choice
 
@@ -392,7 +517,7 @@ def _curated_target(row, entry):
             problem = read_structured_reasoning(target)
             if problem and problem.type_code == code:
                 candidates = [answer]
-                if first_formula := re.match(r'\s*(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣]', answer, re.S):
+                if first_formula := _FIRST_ANSWER_FORMULA.match(answer):
                     candidates.append(first_formula[1] or first_formula[2])
                 for candidate in candidates:
                     try:
@@ -406,8 +531,6 @@ def _curated_target(row, entry):
                         continue
         return None
     if code in NUMBER_THEORY_TYPES:
-        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
-            return None
         pair = _question_answer(row, entry.get('subquestion'))
         if not pair:
             return None
@@ -425,12 +548,8 @@ def _curated_target(row, entry):
                 return target
         return None
     if code in CHECKED_WORD_TYPES:
-        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
-            return None
         return _checked_word_target(row, entry)
-    if code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE}:
-        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
-            return None
+    if code in _ADDITIONAL_ANSWER_TYPES:
         return _checked_additional_target(row, entry)
     comparison_types = ORDER_TYPES | set(SUBSTITUTION_TYPES)
     short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES | INEQUALITY_TYPES.keys() | {LINEAR_FUNCTION_TYPE}
@@ -439,7 +558,7 @@ def _curated_target(row, entry):
     # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
     needs_answer_hash = (code in (short_answer_types - WORD_PROBLEM_TYPES) | ARITHMETIC_CODES | EXPRESSION_TYPES
                          or code in GRAPH_CHECKED_TYPES or (code not in WORD_PROBLEM_TYPES and 'expected_answer' in entry))
-    if needs_answer_hash and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry['source_answer_sha256']:
+    if needs_answer_hash and not _matches_source_answer(row, entry):
         return None
 
     if code in GRAPH_CHECKED_TYPES:
@@ -463,13 +582,7 @@ def _curated_target(row, entry):
         return None
     if code in INEQUALITY_TYPES:
         pair = _question_answer(row, entry.get('subquestion'))
-        if not pair:
-            return None
-        target, answer = pair
-        prepared = prepare_target(target)
-        if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, answer):
-            return target
-        return None
+        return _checked_inequality_target(code, *pair) if pair else None
     if code in RECOVERY_TYPES | TRANSFORM_TYPES:
         prepared = prepare_target(row['question_text'])
         problem = prepared.problem
@@ -543,34 +656,111 @@ def _curated_target(row, entry):
     return target if is_simplified_expression(answer, variable) and expression_value(target, variable) == expression_value(answer, variable) else None
 
 
+def _source_digest(text):
+    return hashlib.sha256(canonical(text).encode()).hexdigest()
+
+
+def _matches_source_answer(row, entry):
+    return _source_digest(row['answer'] or '') == entry.get('source_answer_sha256')
+
+
+def _read_manifest(path):
+    entries = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(entries, list):
+        raise ValueError('Invalid curated catalog')
+    return [(path.name, index, entry) for index, entry in enumerate(entries, 1)]
+
+
+def _optional_manifests(paths):
+    for path in paths:
+        try:
+            yield from _read_manifest(path)
+        except (OSError, ValueError):
+            logger.warning('추천 검수 목록을 읽지 못했습니다. %s', path.name)
+
+
+def _bank_rows(connection, entries):
+    """원본은 묶어 조회하고, 출제 순서는 검수 목록으로 정한다."""
+    ids = list(dict.fromkeys(
+        question_id for _, _, entry in entries if isinstance(entry, dict)
+        and isinstance(question_id := entry.get('question_id'), str) and question_id.strip()
+    ))
+    found = {}
+    for start in range(0, len(ids), _BANK_BATCH):
+        batch = ids[start:start + _BANK_BATCH]
+        placeholders = ','.join('?' for _ in batch)
+        with closing(connection.execute(_ELIGIBLE + f'AND q.id IN ({placeholders})', batch)) as rows:
+            found.update((row['id'], row) for row in rows)
+    return found
+
+
+def _matched_bank_row(rows, entry):
+    row = rows.get(entry['question_id'])
+    code = entry['type_code']
+    if (row is not None and row['source_topic_code'] == code
+            and (row['grade'], row['semester'], row['unit_code']) == TYPES[code].unit
+            and _source_digest(row['question_text']) == entry['source_text_sha256']):
+        return row
+    return None
+
+
+def _geometry_item(row, entry):
+    code = entry['type_code']
+    if code not in GEOMETRY_TYPES or row['question_type'] != '단답형' or not _matches_source_answer(row, entry):
+        return None
+    part = entry.get('subquestion')
+    if part is not None and (type(part) is not int or not 1 <= part <= 20):
+        raise ValueError('Invalid geometry subquestion')
+    answer = row['answer'] if part is None else _numbered_answer(row['answer'], part)
+    if code == '8206041' and 'answer_part' in entry and answer:
+        from .geometry_properties import select_criterion_answer
+
+        answer = select_criterion_answer(answer, entry['answer_part'])
+    target = entry['target_text']
+    problem = read_geometry(target, catalog_answer=answer) if answer else None
+    if problem is None or problem.type_code != code:
+        logger.warning('도형 조건 또는 정답이 맞지 않는 문항을 제외했습니다. %s', row['id'])
+        return None
+    image = {'question_id': row['id'], 'sha256': entry['image_sha256'], 'subquestion': part}
+    geometry_image(image['question_id'], image['sha256'])
+    return dict(_item(row, target, subquestion=part), geometry_image=image)
+
+
+def _curated_items(entries, rows, *, geometry=False):
+    used = set()
+    for filename, index, entry in entries:
+        try:
+            row = _matched_bank_row(rows, entry)
+            if row is None:
+                continue
+            if geometry:
+                identity = row['source_topic_code'], row['source_id']
+                if identity in used or (item := _geometry_item(row, entry)) is None:
+                    continue
+            else:
+                if (row['figure_text'] or '').strip(' ') or not (target := _curated_target(row, entry)):
+                    continue
+                item = _item(row, target, entry.get('subquestion'), entry.get('source_choice'))
+                identity = item['id']
+                if identity in used:
+                    continue
+            used.add(identity)
+            yield item
+        except (OSError, ValueError, ArithmeticError, KeyError, TypeError, AttributeError):
+            logger.warning('추천 검수 목록의 문항을 제외했습니다. %s:%s', filename, index)
+
+
 def load_catalog(bank_database=DEFAULT_BANK):
     """기존 검수 목록을 보존하고 식과 답이 일치하는 검수 문항을 이어 붙인다."""
     items = []
     try:
-        curated = json.loads(CURATED_DATA.read_text(encoding='utf-8'))
-        if not isinstance(curated, list):
-            raise ValueError('Invalid curated catalog')
+        curated = _read_manifest(CURATED_DATA)
+        curated.extend(_optional_manifests(TEXT_CURATED_DATA))
+        geometry = list(_optional_manifests(GEOMETRY_CURATED_DATA))
         with bank_connection(bank_database) as connection:
-            scope = '''SELECT q.* FROM questions q
-                WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
-                AND coalesce(trim(q.figure_text),'')='' '''
-            for index, entry in enumerate(curated, 1):
-                try:
-                    question_id, code = entry['question_id'], entry['type_code']
-                    if not isinstance(question_id, str) or not question_id.strip():
-                        raise ValueError('Invalid question ID')
-                    row = connection.execute(scope + '''AND q.id=? AND q.source_topic_code=?
-                        AND (q.grade,q.semester,q.unit_code)=(?,?,?)''',
-                        (question_id, code, *TYPES[code].unit)).fetchone()
-                    if (row is None or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest()
-                            != entry['source_text_sha256']):
-                        continue
-                    target = _curated_target(row, entry)
-                    if target:
-                        items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
-                except (ValueError, ArithmeticError, KeyError, TypeError, AttributeError):
-                    # 원본·정답을 해석할 수 없는 문항만 제외한다.
-                    logger.warning('추천 검수 목록의 %s번째 항목을 제외했습니다.', index)
+            rows = _bank_rows(connection, (*curated, *geometry))
+            items.extend(_curated_items(curated, rows))
+            items.extend(_curated_items(geometry, rows, geometry=True))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES - STRUCTURED_REASONING_TYPES
@@ -579,9 +769,9 @@ def load_catalog(bank_database=DEFAULT_BANK):
                               - {LINEAR_FUNCTION_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, EQUALITY_PROPERTY_TYPE})
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
             scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
-            rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
+            rows = connection.execute(_TEXT_SCOPE + f"""AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
                 AND q.review_status='verified' AND q.question_type='단답형'
-                AND q.subquestion_number IS NULL ORDER BY q.id''', scopes)
+                AND q.subquestion_number IS NULL ORDER BY q.id""", scopes)
             for row in rows:
                 if row['id'] in used_ids:
                     continue
@@ -594,7 +784,6 @@ def load_catalog(bank_database=DEFAULT_BANK):
     except (sqlite3.Error, OSError, KeyError, ValueError):
         return [], '문제은행을 읽지 못했어요. 학습 기록은 보존했으니 문제은행 설정을 확인한 뒤 다시 시도해 주세요.'
     return items, None
-
 
 @lru_cache(maxsize=4)
 def _concept_index(root):
@@ -655,7 +844,7 @@ def problem_key(text):
         return 'substitution', tuple(substitution.values.get(token, token) for token in substitution.tokens)
     if operation := arithmetic_operation(text):
         _, operators, _, operands = operation
-        if product_operation(text):
+        if operators[0] in PRODUCT_TYPES:
             factors = (operands[0], *(value if op == '*' else 1 / value for op, value in zip(operators, operands[1:])))
             return 'product', tuple(sorted(factors))
         # 소수·분수 표기와 항의 순서만 바뀐 식은 같은 연습 문항으로 본다.
@@ -683,6 +872,12 @@ def problem_key(text):
     return None
 
 
+@lru_cache(maxsize=2048)
+def _catalog_problem_key(text):
+    # 문항의 수학적 키는 문항 본문에만 의존한다. 학생의 이력은 요청마다 계산한다.
+    return problem_key(text)
+
+
 @dataclass(frozen=True)
 class _Candidate:
     item: dict
@@ -695,36 +890,44 @@ class CatalogSelection:
     """한 요청에서 검수 문항의 키와 한 계정의 학습 이력을 재사용한다."""
 
     def __init__(self, items, *, used_ids, seen_questions=()):
-        self._key = lru_cache(maxsize=None)(problem_key)
-        self._candidates = [_Candidate(item, canonical(item['source_question_text']), canonical(item['target_text']),
-                                       self._key(item['target_text'])) for item in items]
-        by_body, by_signature = defaultdict(set), defaultdict(set)
-        for index, candidate in enumerate(self._candidates):
-            by_body[candidate.body].add(index)
+        self._keys = {}
+        self._candidates = []
+        self._by_body, self._by_target = defaultdict(set), defaultdict(set)
+        self._by_signature, self._by_type = defaultdict(set), defaultdict(list)
+        for index, item in enumerate(items):
+            target = item['target_text']
+            signature = self._keys.setdefault(target, _catalog_problem_key(target))
+            candidate = _Candidate(item, canonical(item['source_question_text']), canonical(target), signature)
+            self._candidates.append(candidate)
+            self._by_body[candidate.body].add(index)
+            self._by_target[candidate.target].add(index)
+            self._by_type[item['type_code']].append(index)
             if candidate.signature is not None:
-                by_signature[candidate.signature].add(index)
+                self._by_signature[candidate.signature].add(index)
         # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서를 모두 보존한다.
         used_ids = list(used_ids)
         for seen in seen_questions:
-            body = canonical(seen['source_text'])
-            signature = self._key(seen['target_text'])
-            indices = by_body[body] | by_signature[signature]
+            indices = self._matching_indices(seen['source_text'], seen['target_text'])
             used_ids.extend(self._candidates[index].item['id'] for index in sorted(indices))
         self._last_used = {ident: index for index, ident in enumerate(used_ids)}
         used = [candidate for candidate in self._candidates if candidate.item['id'] in self._last_used]
         self._used_families = {candidate.item['source_id'] for candidate in used}
         self._used_keys = {candidate.signature for candidate in used if candidate.signature is not None}
 
+    def _matching_indices(self, source_text, target_text):
+        if target_text not in self._keys:
+            self._keys[target_text] = problem_key(target_text)
+        return (set(self._by_body.get(canonical(source_text), ()))
+                .union(self._by_target.get(canonical(target_text), ()),
+                       self._by_signature.get(self._keys[target_text], ())))
+
     def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
         """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
-        original, equation = canonical(source_text), canonical(source_target)
-        source_key = self._key(source_target)
-        source_families = {candidate.item['source_id'] for candidate in self._candidates
-                           if candidate.body == original or candidate.target == equation
-                           or (source_key is not None and candidate.signature == source_key)}
-        eligible_types = {type_code, *related_types}
-        candidates = [candidate for candidate in self._candidates if candidate.item['type_code'] in eligible_types
-                      and candidate.item['source_id'] not in source_families]
+        source_families = {self._candidates[index].item['source_id']
+                           for index in self._matching_indices(source_text, source_target)}
+        indices = sorted(index for code in {type_code, *related_types} for index in self._by_type.get(code, ()))
+        candidates = [self._candidates[index] for index in indices
+                      if self._candidates[index].item['source_id'] not in source_families]
         if type_code == LINEAR_FUNCTION_TYPE:
             direction = type(read_linear_function(source_target))
             candidates = [candidate for candidate in candidates

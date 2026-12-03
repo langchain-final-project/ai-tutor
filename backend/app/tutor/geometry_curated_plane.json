@@ -1,0 +1,250 @@
+[
+  {
+    "question_id": "M1_2_06_00041_97431.png",
+    "type_code": "7206017",
+    "target_text": "십오각형의 내각의 크기의 합을 구하여라.",
+    "source_text_sha256": "02c8e9de511ceb59ce065ba0ef5f6577e72b5c5f12f1453887590e5dd3c39bbe",
+    "source_answer_sha256": "e664d5d72e3f863abf42593e656eae4d65760798f28743f8ab7c265b6fe97677",
+    "image_sha256": "7aed01721360562078c8a41f1a85f8f8934dcb049c80f34dd63133add36e52af"
+  },
+  {
+    "question_id": "M1_2_06_00041_97499.png",
+    "type_code": "7206017",
+    "target_text": "한 꼭짓점에서 그을 수 있는 대각선의 개수가 5인 다각형의 내각의 크기의 합을 구하여라.",
+    "source_text_sha256": "831472aac54fba07e270b6d2edac2351cbc59dca82b1fcae65f1b8364b038ba0",
+    "source_answer_sha256": "5754b5cd92f9e1b65100f788f0975b96ef336e76c60f32f1d8dff83711df85ea",
+    "image_sha256": "7085e406f530058c0dc56965aa8ce894b0ebd92493aa403384cfed1e69adc651"
+  },
+  {
+    "question_id": "M1_2_06_00042_00012.png",
+    "type_code": "7206017",
+    "target_text": "(3)번 육각형의 내각의 크기의 합을 구하여라.",
+    "source_text_sha256": "018ff4dfb22e3c5664f65feb53b104623555ef16beb6ad7cc6125441c5065a15",
+    "source_answer_sha256": "1b64a3f32249964b06622ac99d86740d1a4e5ac2ee7713c4916b25001fb7f0a2",
+    "image_sha256": "aaa7731490a2d782ebab061008ca393c173e82446fc7928d24b4a9e0034a2f3f",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_2_06_00043_12936.png",
+    "type_code": "7206017",
+    "target_text": "(1)번 오각형의 내각의 크기의 합을 구하여라.",
+    "source_text_sha256": "2eeed2c63b8a4e0f179941b5ceadaec486b462fbb36fc9c4092b7ff8be759758",
+    "source_answer_sha256": "679274ebf337766670d4e814cf9ef4c7ee21d20344410dd57c37fc0cd8c4daa4",
+    "image_sha256": "a1a5c277cc3ffee778ba4b9b9a6210ace5faf83ce059f6b24bad23ce9df51825",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_06_00043_21714.png",
+    "type_code": "7206017",
+    "target_text": "(2)번 구각형의 내각의 크기의 합을 구하여라.",
+    "source_text_sha256": "0aa5d863951a4fbb3c91dc0e3763c9e711d1746052737e38f5c628efa70c354d",
+    "source_answer_sha256": "f59acf344817446e5a860476db319a76d703c96b7ee621eb65b565e1eb67fe31",
+    "image_sha256": "6f1c96803770b717f307d4db3c7fbbe8faa17f2f265f684ee9dee3a870d5ced7",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00041_86667.png",
+    "type_code": "7206019",
+    "target_text": "(1)번 사각형의 네 내각의 크기는 각각 90°, 90°, 70°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "0dad9e00d4a2f7537efe76452697d8c229195b01b508879720eab86eb359689a",
+    "source_answer_sha256": "5fa8d8503d2694e9f7728dfba62e079e64fabcc7158887090ff9f0747599c3b5",
+    "image_sha256": "b64a9a55e60018f81c729400c69d9b669ec4504cd5f1dd6d55902096ccb01945",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_06_00041_89569.png",
+    "type_code": "7206019",
+    "target_text": "(1)번 오각형의 다섯 내각의 크기는 각각 90°, 135°, 105°, 100°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "5883d213c19716fc6f101b7d87cc8ecfc9b53385fa07d1ecd24c9516f0a9c847",
+    "image_sha256": "33b2923afc105427cc22f4bad966f1035bcb0ced43f32921c832e7940bd4265e",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_06_00042_04296.png",
+    "type_code": "7206019",
+    "target_text": "오각형 모양의 홈 플레이트에서 세 각은 직각이고 다른 두 내각의 크기는 같다. 다섯 내각의 크기는 각각 90°, 90°, 90°, x°, x°이다. 서로 같은 각의 크기를 구하여라.",
+    "source_text_sha256": "df9e0bef3908274a25f010379038293938de7300051bab3dbe8e3ec09db505f7",
+    "source_answer_sha256": "7b01bd75d89a96d0f05d4fee7bc71496f5f19663d54be304832091a023418fb4",
+    "image_sha256": "d24ef4e6cb11e1ba8f32bff1964c672cd75013395b7b253699cb244684d0267f"
+  },
+  {
+    "question_id": "M1_2_06_00043_10923.png",
+    "type_code": "7206019",
+    "target_text": "오각형의 다섯 내각의 크기는 각각 (x+20)°, (x+40)°, (x+30)°, x°, (x+10)°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "03bb88bb4736623ca41f875fea397f25e8a3be2b218409cf8fb328b72f686b41",
+    "image_sha256": "79bb7fa4e76854ed91cd0b164cddde11cd7898a2ca3ce9cdebcf3f21dceb4c3d"
+  },
+  {
+    "question_id": "M1_2_06_00043_10961.png",
+    "type_code": "7206019",
+    "target_text": "오각형의 다섯 내각의 크기는 각각 x°, 110°, 115°, 125°, 150°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "fa1f6409d13882023d1971574729465eeabf183b7c038b0858afff02f93a3c0d",
+    "image_sha256": "c8d1797007014e46dc301dfc1d34859b6a5152dd144a26abcad9a8de0718c545"
+  },
+  {
+    "question_id": "M1_2_06_00041_86671.png",
+    "type_code": "7206020",
+    "target_text": "사각형의 네 외각의 크기는 각각 x°, (2x-50)°, 2x°, 95°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "14b4928c9c3a9d758d50ad83fbe8e78a3fb7d51dcd45b6db4cd9ba338c8133aa",
+    "image_sha256": "1b9ca818c79c4960585d34001860cac12c9ab806359cd5a9f4eb4aa1881bf3df"
+  },
+  {
+    "question_id": "M1_2_06_00041_90048.png",
+    "type_code": "7206020",
+    "target_text": "육각형의 여섯 외각의 크기는 각각 x°, 45°, 53°, 70°, 87°, 30°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "dacde3c047ee3063dab09b8b6c2a07887ba55050de59fea9e9fc3ae3a0bdfc82",
+    "image_sha256": "ee39fcfbe9eafd16d58d8f3a61f8e5ede516122fb9c6b4b26ec476614a8f4e8d"
+  },
+  {
+    "question_id": "M1_2_06_00043_10967.png",
+    "type_code": "7206020",
+    "target_text": "사각형의 네 외각의 크기는 각각 70°, 85°, 100°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "09e3e1925b98e261d32d9cf165ea94297c65c0c73aa2f88dc7b462a2c326ddae",
+    "source_answer_sha256": "c03f3c1b481e5aa97e7a96622201aeeb77e301561bb2a3b61e864bf01434c782",
+    "image_sha256": "42fad4b9d801a02f1fadd4f7346c242c50bf13d6b762c5fa9dc98981ef0dccd2"
+  },
+  {
+    "question_id": "M1_2_06_00043_10971.png",
+    "type_code": "7206020",
+    "target_text": "오각형의 다섯 외각의 크기는 각각 (2x)°, 120°, 50°, 65°, (3x)°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "a18c896cde2e8bb7f4de5ca5bc640369994e2809a8b7875c9d6b1b574132c63a",
+    "image_sha256": "b1ffc21143b71b46ef1178f313d6a7b4f690528f3fbc03693df8fe442e852bc0"
+  },
+  {
+    "question_id": "M1_2_06_00043_12938.png",
+    "type_code": "7206020",
+    "target_text": "삼각형의 세 외각의 크기는 각각 115°, 137°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "d53ba714934ba297cea854a91aec82c302e2e11b982d4fd6c55439ec5af12eee",
+    "source_answer_sha256": "fb7054aa61cfb522fe5be2479cb9de0c7afe0392f715f5d34741ae04f093a1b2",
+    "image_sha256": "05ce7f1e60f56020ac23d6a571786523a9acca5ab3f21887bb9febfb4b7eb01e"
+  },
+  {
+    "question_id": "M1_2_06_00041_97456.png",
+    "type_code": "7206024",
+    "target_text": "대각선의 개수가 20인 정다각형의 한 내각의 크기를 구하여라.",
+    "source_text_sha256": "1b0254bddd994a061ae06b64191bce57987ecf3e70a386dc0438a446849bf75f",
+    "source_answer_sha256": "525a4c088a7898e2178630ba67d378af54e1f8b10dc7c40e2fad03d04ae17747",
+    "image_sha256": "584fc5e55817d62b7b0123127bd05b5c7f3076748bbac3332be150b3ae29bfac"
+  },
+  {
+    "question_id": "M1_2_06_00041_97534.png",
+    "type_code": "7206024",
+    "target_text": "대각선의 개수가 35인 정다각형의 한 내각의 크기를 구하여라.",
+    "source_text_sha256": "0e4596f6ee6521e562f02ec338e6cd7ae937a688b22fbc95fe1e0dc97909f450",
+    "source_answer_sha256": "b282bf6d6e7a6f47465d747c0244332cee3468a3900c32f2a275e5567cf93610",
+    "image_sha256": "8a8c9912e403f24a8cb80f1db9090504fff346da6e2c725128db8601af96acf5"
+  },
+  {
+    "question_id": "M1_2_06_00043_12943.png",
+    "type_code": "7206024",
+    "target_text": "(1)번 정오각형의 한 내각의 크기를 구하여라.",
+    "source_text_sha256": "d33a5bc77e836c54e3e91f758ae4451a71e6441327f5161ae4bdbf308947f84b",
+    "source_answer_sha256": "b6e5b74de624d486590c8359d89ec7fe5faf121760962f11af43925dfd4fb3c7",
+    "image_sha256": "567ebd372f8dc209095c1564747dfe284026c9ed9e075ccdd1e257154ad3745c",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_06_00041_89614.png",
+    "type_code": "7206024",
+    "target_text": "한 내각의 크기가 156°인 정다각형의 내각의 크기의 합을 구하여라.",
+    "source_text_sha256": "2f08ff451e3bb46c23904b108f47d7a97bef5a5962b3ac89437b050749d03356",
+    "source_answer_sha256": "614e695903c7e6bd51afb4d5bc39898a3cbd9345247bb1480a4ea5cff0c6a54c",
+    "image_sha256": "007ec69628122b29d8f705ea743ebbb35c95847505a5b1bbbb48e0acf23360ec"
+  },
+  {
+    "question_id": "M1_2_06_00043_21723.png",
+    "type_code": "7206024",
+    "target_text": "한 내각의 크기가 135°인 정다각형을 구하여라.",
+    "source_text_sha256": "1078b30d7c4cfa0e42c41f28459b4bdeb5df4b009c8da91a5e257511eac48032",
+    "source_answer_sha256": "43927d04c2bf3b2abc0abca47fb96591ae45dafaa26b2512cf4efb11c14a5fc1",
+    "image_sha256": "53142f68b606f369ca01f4188502831d4f675037bc9a2fa3105971676d5c4f76"
+  },
+  {
+    "question_id": "M1_2_06_00043_11131.png",
+    "type_code": "7206043",
+    "target_text": "반지름의 길이가 5cm, 중심각의 크기가 72°인 부채꼴의 호의 길이를 구하여라.",
+    "source_text_sha256": "7c38bae308fe7e353415d6688dc9ce59e4122829096ba4872cbbc614941da3b5",
+    "source_answer_sha256": "b8f0ac43fa434b6ed817a22280f85e7ed216cc674ade73d9deefa7043096ce81",
+    "image_sha256": "b08364f0ea826e057a37f68d23dc080c041777f654f04149489080aea68d7ccd"
+  },
+  {
+    "question_id": "M1_2_06_00043_12963.png",
+    "type_code": "7206043",
+    "target_text": "반지름의 길이가 4cm, 중심각의 크기가 90°인 부채꼴의 호의 길이를 구하여라.",
+    "source_text_sha256": "318cb526d8acc6a56f937f7e54f3b88728aecdb974f2697b8daf2c5e3ff64b47",
+    "source_answer_sha256": "fac740b460f42c05298fdb93f08649e30d095d0040d79d578ee066c0455a94e3",
+    "image_sha256": "5cd69e9e68e553560fac771baeda917dd4684f1f68ed7a6a4b8aa5bfb78e4861"
+  },
+  {
+    "question_id": "M1_2_06_00041_89850.png",
+    "type_code": "7206043",
+    "target_text": "중심각의 크기가 240°, 넓이가 54πcm²인 부채꼴의 호의 길이를 구하여라.",
+    "source_text_sha256": "4fe5aa03e16d90d0d0d995a1558e2564a2a44e42e05fd381966d8ba4d1b506b9",
+    "source_answer_sha256": "22050091376cba2fc7c4b4717e27d2eb3d273719dc5536d3b1d891530d7b761d",
+    "image_sha256": "2cebbba7f1d660846034deb4ee294f4f98fd11f52fdd0e96cb5a0395c306b75c"
+  },
+  {
+    "question_id": "M1_2_06_00041_89746.png",
+    "type_code": "7206043",
+    "target_text": "원 O에서 BC는 지름이고 ∠ACO=40°이다. 반지름의 길이는 9cm이다. 부채꼴 AOB의 호의 길이를 구하여라.",
+    "source_text_sha256": "4c1790c13d10ae7fe16bf96f27dfd41a2c221836aff8dd829058d22190a37df8",
+    "source_answer_sha256": "2f8d335fc1802eb39291d2046fca712bf458cb8e66cd56ad5b240d8f9a84c2a8",
+    "image_sha256": "da4df26f3c18f19d3d3dc84e07d85e954317445fd4739b0b805ca65477c1d5fb"
+  },
+  {
+    "question_id": "M1_2_06_00043_11179.png",
+    "type_code": "7206043",
+    "target_text": "한 변의 길이가 8cm인 정육각형이 원에 내접한다. 부채꼴의 작은 호 AB가 정육각형의 연이은 두 변에 대응한다. 호 AB의 길이를 구하여라.",
+    "source_text_sha256": "7bbdcd1fdf806bde2a356454e8cd5a24a87f0489d1c3f03045699c9b1de6175d",
+    "source_answer_sha256": "146f0a2b7326cc2d7f58ff5c18eeefe20313b7482818cf1ae4b19f0223a17587",
+    "image_sha256": "1f1ad142d72e3db86ec67de54d707eaccf1f2df22e01941f7ec590504de8a656"
+  },
+  {
+    "question_id": "M1_2_06_00043_11203.png",
+    "type_code": "7206044",
+    "target_text": "호의 길이가 12πcm, 중심각의 크기가 240°인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "7808ebdc17f889343e426bdb336d0b7b8aa71223cce1d3f987aeb3b35beff3a6",
+    "source_answer_sha256": "4ca47424b2ccb4824969e212bfde95261391a3f22e8766fb4c572d557a93568a",
+    "image_sha256": "55eb45ee2c74c5d7c1e9eb87f0516bf596bf38a4e8e5382d01e00d5532f7d482"
+  },
+  {
+    "question_id": "M1_2_06_00041_44709.png",
+    "type_code": "7206044",
+    "target_text": "(2)번 반지름의 길이가 12cm, 중심각의 크기가 60°인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "e0a8c8f0757a8425e9063655f598e6d164bcf9cf9cc1b492e0623df505910a98",
+    "source_answer_sha256": "c0bda5ce97917f31f23e0208ec2bc6450d75e19a63cc57d29ffc34fc52af2a3c",
+    "image_sha256": "f634297d393a2a148d6b5db56002bb16b46527911d899b135281c340e89be406",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00041_89847.png",
+    "type_code": "7206044",
+    "target_text": "중심각의 크기가 120°, 호의 길이가 10πcm인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "0ba6ff16b5925d0081d125efa6978fd4c1ccdb5bf98a2eaff22b43f9fa24d0f5",
+    "source_answer_sha256": "f79707f70f2258c50f8905f1d3025fa4da669b0a956ea76a3ba2d03b85ebfb15",
+    "image_sha256": "f14bbc3e3ed2916dac37d0a58a5cb2477b643bca0dd5053211277d4833c70044"
+  },
+  {
+    "question_id": "M1_2_06_00041_93850.png",
+    "type_code": "7206044",
+    "target_text": "(2)번 반지름의 길이가 8cm인 원에서 중심각의 크기가 90°인 부채꼴을 뺀 나머지 큰 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "9f9645792d410179d17315b96ca3dadfc51ecc3aae217521e79e4fb843369589",
+    "source_answer_sha256": "7dac8b39ebec2c5a60a724e1a251a04666e559c3ee35367e182d192d8d163746",
+    "image_sha256": "f119e979878c1b355e6c093ba3501172d74e65b18a731bdcdf8ecdda8d0f9a5c",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00043_12967.png",
+    "type_code": "7206044",
+    "target_text": "지름의 길이가 10cm, 중심각의 크기가 120°인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "81b91ef6ee3ef4d04f00046876b2d1b00d2bfea13ee862add9fe908f60a05715",
+    "source_answer_sha256": "b492470266e6befc1aefe3dbf9acab9a5d640fce2f890a6f85f387fd699ed012",
+    "image_sha256": "2ecc204908d9c019cf48cd7899319ed29b793ae6f89669bf979d81cbb9a08c1d"
+  }
+]

@@ -1,0 +1,283 @@
+[
+  {
+    "question_id": "M1_2_07_00041_38206.png",
+    "type_code": "7207007",
+    "target_text": "밑면이 칠각형이고 한 쌍의 면이 평행하며 옆면은 모두 직사각형인 다면체의 이름을 구하여라.",
+    "source_text_sha256": "82c578e697a74056f21bf214bcb294bee43a4c276ab9dc9e07dd87963fa0fbc8",
+    "source_answer_sha256": "505ab5c904239f412e685605c69ae7c739a4478e79f60cff2d6214d7180dff0f",
+    "image_sha256": "3b04ff59270653cf1121394beafad8179cb85e6010f9cbc42c565bb1e2d293e7"
+  },
+  {
+    "question_id": "M1_2_07_00041_38208.png",
+    "type_code": "7207007",
+    "target_text": "옆면이 모두 삼각형이고 밑면이 1개인 육면체는 어떤 입체도형인가?",
+    "source_text_sha256": "c584c34d0689a864e3807976d68567c5314ecd5039ead8fb33210542d78ccb9c",
+    "source_answer_sha256": "33afd154362e9d527a432a21480b17c39e6b4afa14f3e8d7647660b2de08068e",
+    "image_sha256": "62de6e73466a2a85dafff06012730da37d5d792e3b27ab3299fbe546cb8b3e35"
+  },
+  {
+    "question_id": "M1_2_07_00041_44340.png",
+    "type_code": "7207007",
+    "target_text": "두 밑면은 평행하고 옆면은 직사각형이며 꼭짓점의 개수는 12개, 면의 개수는 8개인 입체도형의 이름을 구하여라.",
+    "source_text_sha256": "bf43ee121441d94f055e5f82cad6ebc2ff951cd8e0aad9662d0ceee516b8f444",
+    "source_answer_sha256": "9cb189cfecafab38c7759bf792ada417304683f4b4030940ac084502df5d0573",
+    "image_sha256": "25d1164631ebfc3a177d086d5a68cde25fe599bffaddff15d359e68e84ddba0b"
+  },
+  {
+    "question_id": "M1_2_07_00041_86731.png",
+    "type_code": "7207007",
+    "target_text": "두 밑면은 서로 평행하고, 옆면의 모양은 사다리꼴이며, 모서리의 개수는 12개인 다면체를 구하여라.",
+    "source_text_sha256": "e595deb7d9003488ee9a8e09d1f683d1afdf612876bd63e260a319c3ebac7007",
+    "source_answer_sha256": "2973108d25c2ea35e5281e524be08be96837f15752f49266d81786d677f709d9",
+    "image_sha256": "62622755103226a14468a03f71e1bcb14fe4cdfb4ecb9b9ffd94d9cd14a9c0ed"
+  },
+  {
+    "question_id": "M1_2_07_00041_94450.png",
+    "type_code": "7207007",
+    "target_text": "옆면은 모두 삼각형이고 모서리의 개수는 16개인 다면체의 이름을 구하여라.",
+    "source_text_sha256": "51f096958c89c981d31db1250e6415ef2d5c180cf0dc82f809d1950ff2be6830",
+    "source_answer_sha256": "01b35955e44d5291ab01b7ab410a31ce0e275b5a6f0aa10ba49f803ad6368319",
+    "image_sha256": "9c79da097d2e6d69843ef3f44b11a339394bfa65f1e8490e4a286c231741c8e3"
+  },
+  {
+    "question_id": "M1_2_07_00041_86738.png",
+    "type_code": "7207011",
+    "target_text": "각 면은 정삼각형이고 한 꼭짓점에 모이는 면의 개수는 3개인 정다면체를 구하여라.",
+    "source_text_sha256": "e8679b506050b88d3a6555cd69dfa73ca0b2ed16a08692595b530bb3eb28ac6a",
+    "source_answer_sha256": "91a525cb0167fb5b1c41a683e57586f32abd200300f594a09ee227c2cfe0c319",
+    "image_sha256": "6a642ccaa0a99ec25e352fc9d7037f072816264ee24310346de7a05323d4acc1"
+  },
+  {
+    "question_id": "M1_2_07_00041_86300.png",
+    "type_code": "7207011",
+    "target_text": "각 면은 정사각형이고 평행한 면이 세 쌍인 정다면체를 구하여라.",
+    "source_text_sha256": "02f5f562751fbf13aa873b7c373d563cb24e74d6b8cc56acb42a1648707084fa",
+    "source_answer_sha256": "0715ebcf679a972a0a6538612f96b2e75c16a0762ed101d451d746468c0c9ca3",
+    "image_sha256": "529b733c8cfc0527084fe3af7406b1e09082f6c9ccec41aaa1389aa4d4023579"
+  },
+  {
+    "question_id": "M1_2_07_00041_44347.png",
+    "type_code": "7207011",
+    "target_text": "각 면은 합동인 정삼각형이고 한 꼭짓점에 모인 면의 개수는 4개, 꼭짓점의 개수는 6개인 정다면체를 구하여라.",
+    "source_text_sha256": "4e8da02eb34eacc0fa62f7af99562ac1b231d72fe3ad070bb51a2d75fd3dcd1c",
+    "source_answer_sha256": "d9966bb83f4e794a797035ab76d8dda4a945f85765341f57313dbac25a16fc8f",
+    "image_sha256": "306d65d86d58b1add4d27a296516d7238a789f491c457f7ce70f62be79339767"
+  },
+  {
+    "question_id": "M1_2_07_00041_44348.png",
+    "type_code": "7207011",
+    "target_text": "각 면은 합동인 정오각형이고 한 꼭짓점에 모인 면의 개수는 3개, 평행한 면이 6쌍인 정다면체를 구하여라.",
+    "source_text_sha256": "ccec3c740342b76047710639f9ef5899875b84f797f1176146baaa5e23f96c0d",
+    "source_answer_sha256": "5f4246d705ee7152fc5989128b31ba79e1a8c9247ca616459f437b214eff0d4b",
+    "image_sha256": "36f7398010ab7bea34a0c25a62cf7bce72432cfc061bcdaccc71aa901016a6bb"
+  },
+  {
+    "question_id": "M1_2_07_00041_95336.png",
+    "type_code": "7207011",
+    "target_text": "각 면은 합동인 정삼각형이고 각 꼭짓점에 모이는 면의 개수는 5개인 정다면체를 구하여라.",
+    "source_text_sha256": "21de2603dff49572ebdc83ef01967c1d5cf9cb19942a1c5ffa26629017b4d7bb",
+    "source_answer_sha256": "78d13aae55e42390421ae7c8266253e3b1a63a53a890c82600239c916a1da691",
+    "image_sha256": "6ad6f753114b9298fd54f69dd2b27b72475835b4ecbd68bf1843a9779ad56e67"
+  },
+  {
+    "question_id": "M1_2_07_00041_95023.png",
+    "type_code": "7207034",
+    "target_text": "밑면은 한 변의 길이가 4cm인 정사각형이고 높이는 5cm인 사각기둥의 부피를 구하여라.",
+    "source_text_sha256": "761ee42a4d6df7b08d6b977c82ffbd9e676af1d8dde8c0614f14e952f9ea080d",
+    "source_answer_sha256": "3ea60e39217ca5f0b802fdf5967e8f097e734964f4fa18058c64d43824beab18",
+    "image_sha256": "cd6b90dd267f5c53cb2dfbf9203f107683650d4e13a850e5a7e6602a2d325e78"
+  },
+  {
+    "question_id": "M1_2_07_00043_12613.png",
+    "type_code": "7207034",
+    "target_text": "직각을 낀 두 변의 길이가 각각 6cm, 7cm인 직각삼각형을 밑면으로 하고 높이가 5cm인 삼각기둥의 부피를 구하여라.",
+    "source_text_sha256": "d9803faf455f45ad97385b7c354cb6d70711b86af830b6968c0715235120195b",
+    "source_answer_sha256": "2d06b3a13f3c1bd36c1a66e7b0dec18e467a070d11f7fbff0adc547718b1f4da",
+    "image_sha256": "04a117aa0555d5151f2f4686522b1bdd67ef045f417df78c698e628d5645df7a"
+  },
+  {
+    "question_id": "M1_2_07_00043_12614.png",
+    "type_code": "7207034",
+    "target_text": "대각선의 길이가 각각 6cm, 8cm인 마름모를 밑면으로 하고 높이가 8cm인 사각기둥의 부피를 구하여라.",
+    "source_text_sha256": "f2490ec2bd72b293e759512612178b10a8fe5bec37b8c766aa249c728daa533d",
+    "source_answer_sha256": "70602ebc8e7b648fc1cd6ff5fc5b2f6b3cd553741e70e961cff0b8afd17a8ca0",
+    "image_sha256": "dece5adb96871cdf108131c432ccae8085eb9692313f22d71d5a9dc0df6ea0ff"
+  },
+  {
+    "question_id": "M1_2_07_00043_12604.png",
+    "type_code": "7207034",
+    "target_text": "다음 그림과 같은 사각형을 밑면으로 하고 높이가 10cm인 사각기둥의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 대각선 길이는 10cm이고, 이 대각선에 내린 두 수선의 길이는 각각 4cm, 5cm이다.",
+    "source_text_sha256": "4499a14c85e1ef7e70f7425d8f0ced0e55ea31e81c691faa821edf214fdc06a2",
+    "source_answer_sha256": "1752254da70414c6d94d9413a4abab2b369604d9b371ca6b6f32c69e2bbe1af6",
+    "image_sha256": "021ddb828edcaba9117fc36284345f8f8a86aace3ed8799a388477412c5a9918"
+  },
+  {
+    "question_id": "M1_2_07_00043_12997.png",
+    "type_code": "7207034",
+    "target_text": "밑넓이가 36cm²이고 높이가 5cm인 사각기둥의 부피를 구하여라.",
+    "source_text_sha256": "7c57e068c60fdbe74df88e5f1cae8d539b1a65088e6cd0bcbe1e0bae895f4e29",
+    "source_answer_sha256": "90893005e8d1d93ef5bc53ec7e2a3a343b044ea7a79acef0871881f1710f5311",
+    "image_sha256": "2d431794ed18f552e11f4732f2ab1a6c72264ca8cf82a21a09d3e6d77e1ed29e"
+  },
+  {
+    "question_id": "M1_2_07_00041_87342.png",
+    "type_code": "7207038",
+    "target_text": "다음 그림과 같은 원기둥 모양의 음료수 캔의 부피를 구하여라.\n[사진에서 확인한 조건]\n윗면의 반지름은 3cm이고 원기둥의 높이는 10cm이다.",
+    "source_text_sha256": "0016aa9479bde2f9a263c7784aa0de1264b9177a0fcab51ea35896c8a386f8b8",
+    "source_answer_sha256": "a525e115ed8dd54b20764276790313e05bf6921f307163b05bb0993005d91b6b",
+    "image_sha256": "99a4a76ce9b4e25bb0ce4855b28172aa24d0381c4f9714e99b42c46f2b496d91"
+  },
+  {
+    "question_id": "M1_2_07_00041_94770.png",
+    "type_code": "7207038",
+    "target_text": "다음 그림과 같은 원기둥의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 4cm이고 원기둥의 높이는 10cm이다.",
+    "source_text_sha256": "993957aa96b2acfe30a224a4b390c4efaf305859503df9d6bee071a1f256aaa9",
+    "source_answer_sha256": "5d2f76858993b53238f247e27de95a6bc4b47c29908f10dcddf9e19393597e51",
+    "image_sha256": "5f904dbb5dce290c153f5d60e4cb87006878974f2bd98117fe360ff9786fb6a0"
+  },
+  {
+    "question_id": "M1_2_07_00041_95040.png",
+    "type_code": "7207038",
+    "target_text": "다음 그림과 같은 원기둥의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 5cm이고 원기둥의 높이는 10cm이다.",
+    "source_text_sha256": "89a45c0af411af7a631e81df01aeb021039ab651089020e9d3e451bf8c86ef1f",
+    "source_answer_sha256": "e300abe56f67224a8de77ab87996e09669b85950c8ecf731f6065e2a73a58538",
+    "image_sha256": "3d674d90784e6fdd96938dc277a6a42d6f1d72bfe70e6983ad8e8abb7e41140e"
+  },
+  {
+    "question_id": "M1_2_07_00041_95504.png",
+    "type_code": "7207038",
+    "target_text": "다음 그림과 같은 원기둥의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 5cm이고 원기둥의 높이는 7cm이다.",
+    "source_text_sha256": "993957aa96b2acfe30a224a4b390c4efaf305859503df9d6bee071a1f256aaa9",
+    "source_answer_sha256": "ee82c095ddbd01fe99f0dcb82bba375cc2b784cbc1b6b979b0abd60d206a94f2",
+    "image_sha256": "3e50d83e3338a97dc44e05afe76477e271a6f6f7e23d2a91902ffea1de4b1f38"
+  },
+  {
+    "question_id": "M1_2_07_00043_12658.png",
+    "type_code": "7207038",
+    "target_text": "다음 전개도로 만들어지는 원기둥의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 둘레는 12πcm이고 원기둥의 높이는 3cm이다.",
+    "source_text_sha256": "9640d2f86abfa10ffac0fc6413aa0a3d4b7c402d49437762b610317e415dfcb5",
+    "source_answer_sha256": "1d2ffc38a8c7ab906136821ac30f1fe567dc74fa2f127a6abc3d806e6558c085",
+    "image_sha256": "bedc7372c9e643bf1b385e62277adbed4e78524daf27bf0f8220b6854c83bcdb"
+  },
+  {
+    "question_id": "M1_2_07_00041_86416.png",
+    "type_code": "7207047",
+    "target_text": "다음 그림과 같은 원뿔의 겉넓이를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 4cm이고 모선의 길이는 10cm이다.",
+    "source_text_sha256": "73d352c00db8157995bd2a5393ab64642809823a02b22ec83575c2439853583d",
+    "source_answer_sha256": "6116588399e6e2024facb3fa3c9ce19aeb798fa6fa2bb9d33ea17cc25ea70afd",
+    "image_sha256": "8e2ed27718c19f52fe70092466591f2dd3f39c76728e91715bfa36f48fd88e39"
+  },
+  {
+    "question_id": "M1_2_07_00043_13014.png",
+    "type_code": "7207047",
+    "target_text": "밑면의 반지름의 길이는 5cm이고 모선의 길이가 12cm인 원뿔의 겉넓이를 구하여라.",
+    "source_text_sha256": "b83b905f483e186b5f8e292d559ade6b8a633a006a464ee105220f78a5a1ab3e",
+    "source_answer_sha256": "37350dff6798016eeffd02325d0b332ceb2de1cff42595eb8caaefac220f2404",
+    "image_sha256": "fe033a446b31c63e5db2f9c9cb557f5d93d19fa2043902695b85b9c730d83165"
+  },
+  {
+    "question_id": "M1_2_07_00041_95533.png",
+    "type_code": "7207047",
+    "target_text": "다음 전개도로 만들어지는 원뿔의 겉넓이를 구하여라.\n[사진에서 확인한 조건]\n부채꼴의 반지름은 9cm이고 원뿔의 밑면 원의 반지름은 4cm이다.",
+    "source_text_sha256": "4d5db323f8cdba97383711bb6a57655e50dacb83f4604bdd6189805f536a4311",
+    "source_answer_sha256": "4b75b867c1a56525c35d7c9e87c4d4625f5f85487f71a11312feef34b4fc6f4c",
+    "image_sha256": "19022225d21f85fab4fde55a63b720386ef28f97a1e79529f5f1dfdaf14ad3b1"
+  },
+  {
+    "question_id": "M1_2_07_00043_12739.png",
+    "type_code": "7207047",
+    "target_text": "밑면의 반지름은 5cm이고 겉넓이가 65πcm²인 원뿔의 모선의 길이를 구하여라.",
+    "source_text_sha256": "6b96ce0b911815792f7746d2d7b6b0b9bbdc4b7c3d7cb33b229fd88799573a55",
+    "source_answer_sha256": "94949c29efab9d2966cf7cfe89bd165dcb3d4b21ce9a597b7420d49167109b8e",
+    "image_sha256": "689447b36a1d123f4b45f9d1ddef807fc57ba81cef763a78178697b098b473d1"
+  },
+  {
+    "question_id": "M1_2_07_00041_86420.png",
+    "type_code": "7207047",
+    "target_text": "원뿔 전개도에서 옆면인 부채꼴의 반지름의 길이가 15cm, 중심각의 크기가 120°일 때, 원뿔의 겉넓이를 구하여라.",
+    "source_text_sha256": "ea902301a5954727626063fa4c286b5ce8d9275d3d14b85b7dd0b35278db2f58",
+    "source_answer_sha256": "5e4ca7fd1c6d157d2a074be93c1074538b151107960c89d9a0ddd1c5d029d915",
+    "image_sha256": "524f3e86016d90eb578882e0bc95bf65f15aebb9b67d649e81f5aac4c2323802"
+  },
+  {
+    "question_id": "M1_2_07_00041_86429.png",
+    "type_code": "7207053",
+    "target_text": "다음 그림과 같은 원뿔의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 5cm이고 밑면에 수직인 높이는 6cm이다.",
+    "source_text_sha256": "6c5720c0ab8c6ea65ef948b4a6e513e6b0e8523547ea350a83c655964133db80",
+    "source_answer_sha256": "a4bba6296c0aba8844043209d752cbc54356e22cf56e9872af251c5f353fdfc4",
+    "image_sha256": "7c523e305dcea2f107100ecc4ec69bd06f1f3c9368958089603199ed52341b61"
+  },
+  {
+    "question_id": "M1_2_07_00041_94871.png",
+    "type_code": "7207053",
+    "target_text": "다음 그림과 같은 원뿔의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 5cm이고 높이는 12cm이다.",
+    "source_text_sha256": "af3fe9aecce33f1a94722b037b86f83496abf831079968d2032b737b991178e9",
+    "source_answer_sha256": "ad314e2fe87e2fbd3cdd14a3aa7e3c520c153d14de7bc6a74f646d628d653a8b",
+    "image_sha256": "f76573f0ca725fbcf95cef4af16c39657fd2d2856605ba4d53213ba39d8cf6cb"
+  },
+  {
+    "question_id": "M1_2_07_00043_13015.png",
+    "type_code": "7207053",
+    "target_text": "(2)번 원뿔의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 3cm이고 밑면에 수직인 높이는 4cm이다.",
+    "source_text_sha256": "dffd3817bbcbc7dfbdb1a5cb436cf52e71f63cf1b45ed5a2129c15e89e7ce4c4",
+    "source_answer_sha256": "77f53f63cdcbf1bd4f16bbaaefabdcc50466951af87e7464f913f453f9a6e28a",
+    "image_sha256": "fb52347e8f8cb25a9fb515b8d946548b11ee59bd9b4321ee350df35c3f2530d3",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_07_00041_86827.png",
+    "type_code": "7207053",
+    "target_text": "다음 그림과 같은 원뿔의 부피를 구하여라.\n[사진에서 확인한 조건]\n밑면의 반지름은 6cm, 모선의 길이는 10cm이고, 밑면에 수직인 높이는 8cm이다.",
+    "source_text_sha256": "6d6352592a2f590b9808acfc80812e06c9076bbc19df894a94d81c674e9bbf30",
+    "source_answer_sha256": "2d43fc5feccc163e00b133a53352b8dac7d302445c6375473e057aff4f387418",
+    "image_sha256": "58685dcf3a421371655d0758951ef5246488e26f186a786e8098491d208703d5"
+  },
+  {
+    "question_id": "M1_2_07_00043_12775.png",
+    "type_code": "7207053",
+    "target_text": "밑면의 반지름이 8cm인 원뿔의 부피가 128πcm³일 때, 원뿔의 높이를 구하여라.",
+    "source_text_sha256": "812a58ed5d5e56c24abaf25dfc97d6f665c08fe411000b841e18f259da1ff750",
+    "source_answer_sha256": "8647afdc3bd6c675187a93c9eb6a1d3c8ac8dae68cfc59afb259a7cad2788ffd",
+    "image_sha256": "2e26dfe930166fc58c42d9942aa34d7232b0a05d5cb7f0c3300b4b41a2e766fc"
+  },
+  {
+    "question_id": "M1_2_07_00041_86835.png",
+    "type_code": "7207068",
+    "target_text": "반지름의 길이가 5cm인 구의 겉넓이와 부피를 각각 구하여라.",
+    "source_text_sha256": "b4c2a7363b74306216641ad53bf8db41d9bfc53fa109e8dcfc5bf60e818350f5",
+    "source_answer_sha256": "0f25630eeb2c825225c0fa8eaae3719e2fbc113007430b77523054bb0ea836c5",
+    "image_sha256": "55ebfdaed955a94a20aa209b89826745c83d9e097b97df8b0d177b064ed568ff"
+  },
+  {
+    "question_id": "M1_2_07_00041_95148.png",
+    "type_code": "7207068",
+    "target_text": "반지름의 길이가 6cm인 구의 겉넓이와 부피를 구하여라.",
+    "source_text_sha256": "daf1112fe2df8a00875858487e0cee354651eec7bf79f397d0bf0dd8bafbf60a",
+    "source_answer_sha256": "69eb443072e25b0843389c47a9b733192496e1d19ef8622938f01d6db70f8d62",
+    "image_sha256": "4796d58c14136f1eab58308484bae38792a6d9eb2e9783b47080fcf009699f32"
+  },
+  {
+    "question_id": "M1_2_07_00041_86455.png",
+    "type_code": "7207068",
+    "target_text": "다음 그림과 같이 반지름이 6cm인 반구의 겉넓이와 부피를 차례로 구하여라.",
+    "source_text_sha256": "d1a898fd5ab7327af27eaac6189752dd888ff2533b9b23462e315966427bbffe",
+    "source_answer_sha256": "4d7c76196d6ad1428d7aa781583f5a8de532f26b863c4c00af40f7be985797cc",
+    "image_sha256": "fb00b82c7171d8a26669887cf1796f0b124c62fd0bf98eacdbbb9833dde84db6"
+  },
+  {
+    "question_id": "M1_2_07_00042_04187.png",
+    "type_code": "7207068",
+    "target_text": "지름의 길이가 7.2cm인 구 모양의 야구공의 겉넓이와 부피를 구하여라.",
+    "source_text_sha256": "feafd598f1d6f3024449495b29f65497df49f4ee8fd0d6fa02eda5f2d82a19dc",
+    "source_answer_sha256": "8a4b8ad2b7e4575afd88ef9cf6cb79b97d0962f843c5582af0dc46b97aaf04ed",
+    "image_sha256": "0ae06d5ab146c89d3518abad60e9a253d05f3116d8c455b73718ae5a9a7d018f"
+  },
+  {
+    "question_id": "M1_2_07_00041_95557.png",
+    "type_code": "7207068",
+    "target_text": "겉넓이가 25πcm²인 구의 부피를 구하여라.",
+    "source_text_sha256": "74d656ac9e407fd9538cc8b8c42659b1b8cba993f77292facbd4a1f8cdfbf3a7",
+    "source_answer_sha256": "22e6bbc784bb5a1b4011eec804edbffc2a06cfe3012d2588ce657b1c31db899b",
+    "image_sha256": "76cf57a5eacde37bc040e2c3d9d4f08e8cfa322fdaabc15a2f75e37b0ad0aebe"
+  }
+]

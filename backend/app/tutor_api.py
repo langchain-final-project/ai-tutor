@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.db import tutor_sessions as records
 from app.db.solution_records import ConflictError, solution_connection
+from app.tutor.geometry_assets import geometry_image
 from app.tutor.learning_catalog import type_options
 from app.tutor.unit_type_matcher import DEFAULT_BANK
 
@@ -126,6 +127,19 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.get('/tutor-sessions/{session_id}')
     def read(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
         return call(records.snapshot, owner_id, session_id=session_id)
+
+    @router.get('/tutor-sessions/{session_id}/geometry-image')
+    def diagram(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
+        problem = call(records.saved_problem, owner_id, session_id=session_id)
+        image = problem.get('geometry_image')
+        if not image:
+            raise HTTPException(404, '이 학습 문항에 등록된 그림이 없습니다.')
+        try:
+            content = geometry_image(image['question_id'], image['sha256'])
+        except (OSError, KeyError, ValueError) as error:
+            logger.warning('검수된 그림 조회 실패: session=%s, reason=%s', session_id, error)
+            raise HTTPException(404, '검수한 문항 그림을 불러오지 못했어요.') from None
+        return Response(content=content, media_type='image/png', headers={'Cache-Control': 'private, no-store'})
 
     @router.post('/tutor-sessions/{session_id}/turns')
     def turn(session_id: Annotated[int, Path(ge=1)], body: TutorTurnBody, response: Response,

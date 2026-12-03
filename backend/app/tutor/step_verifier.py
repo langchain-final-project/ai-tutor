@@ -393,7 +393,7 @@ def _blocked(result, work, code, reason, action="ask_confirmation"):
     return result
 
 
-def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasoning=False) -> dict:
+def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=None, require_reasoning=False) -> dict:
     """현재 관찰 등식들을 원래 식의 해집합과 비교한다.
 
     계약 위반은 ValueError이며 미확인·미지원 수학은 결과 상태로 반환한다.
@@ -449,9 +449,13 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
                 return _blocked(result, work, 'unsupported_number_theory', '주어진 자연수와 구하려는 값을 확인해 주세요.', 'unsupported')
             original = number_theory.values
         elif profile == STRUCTURED_REASONING_PROFILE:
-            from .problem_target import read_structured_reasoning
+            from .problem_target import STRUCTURED_REASONING_STATUS, read_structured_reasoning
 
-            structured = read_structured_reasoning(problem['equation'])
+            if (prepared_target is not None and prepared_target.verification_target == problem['equation']
+                    and prepared_target.analysis['status'] == STRUCTURED_REASONING_STATUS):
+                structured = prepared_target.problem
+            else:
+                structured = read_structured_reasoning(problem['equation'])
             if structured is None:
                 return _blocked(result, work, 'unsupported_structured_reasoning', '문제의 식과 요구한 답을 확인해 주세요.', 'unsupported')
             original = structured.key

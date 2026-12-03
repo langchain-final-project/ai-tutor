@@ -1,26 +1,41 @@
 """전체 문제은행 검색 → 기존 유형 비교 알고리즘으로 후보 재정렬. CPU 전용."""
 
-from collections import Counter, defaultdict
-from contextlib import closing
 import hashlib
 import json
-from pathlib import Path
 import re
 import sqlite3
-from app.db.student_store import bank_connection
+from collections import Counter, defaultdict
 from threading import RLock
 
+from app.db.student_store import bank_connection
+
 from .coordinate_problem import COORDINATE_TYPES, COORDINATE_UNIT
+from .geometry_problem import read_geometry
 from .linear_function import FORMULA_SLOPE_TYPE, PARALLEL_TYPES, read_graph_problem
 from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
 from .linear_system import LinearSystem
 from .linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
+from .probability import read_probability
 from .quadratic import QUADRATIC_FACTOR_TYPE, read_quadratic
+from .quadratic_function_practice import read_quadratic_function_practice
+from .radical_practice import read_radical_practice
 from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
-from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
+from .rational_type_focus import (
+    arithmetic_profile,
+    rational_focus,
+    suspect_rational_label,
+)
 from .recurring_decimal import read_recurring_decimal
+from .statistics_practice import read_statistics
 from .unit_type_matcher import (
-    MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
+    MIN_SIMILARITY,
+    SEARCH_SCOPE,
+    VERSION,
+    UnitTypeMatcher,
+    canonical,
+    equation_focus,
+    stem,
+    template,
 )
 
 
@@ -62,6 +77,16 @@ def requested_scope(text):
 
 
 def question_focus(text):
+    if probability := read_probability(text):
+        return probability.type_code, '확인한 시행과 조건에서 경우의 수·확률 유형을 찾았어요.'
+    if parabola := read_quadratic_function_practice(text):
+        return parabola.type_code, '이차함수의 식과 구해야 할 값을 확인했어요.'
+    if radical := read_radical_practice(text):
+        return radical.type_code, '근호가 붙은 식과 풀이 목표로 유형을 찾았어요.'
+    if statistics := read_statistics(text):
+        return statistics.type_code, '자료와 구해야 할 통계량을 확인했어요.'
+    if geometry := read_geometry(text):
+        return geometry.type_code, '확인한 도형 조건과 풀이 목표로 유형을 찾았어요.'
     if recurring := read_recurring_decimal(text):
         return recurring.type_code, '확인한 순환마디와 분수 변환 요구로 유형을 찾았어요.'
     if (quadratic := read_quadratic(text)) and (quadratic.type_code == QUADRATIC_FACTOR_TYPE or quadratic.factoring_required):
