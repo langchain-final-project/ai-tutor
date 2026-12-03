@@ -25,6 +25,8 @@ RECOVERY_PROFILE = "linear-expression-recovery-v1"
 TRANSFORM_PROFILE = "linear-equation-transform-v1"
 INEQUALITY_PROFILE = "linear-inequality-v1"
 GRAPH_PROFILE = "linear-graph-v1"
+FREQUENCY_PERCENTAGE_PROFILE = "frequency-percentage-v1"
+ASSESSMENT_REASONING_REQUIRED = "assessment_reasoning_required"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 MAX_TEXT = 512
@@ -389,7 +391,7 @@ def _blocked(result, work, code, reason, action="ask_confirmation"):
     return result
 
 
-def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
+def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasoning=False) -> dict:
     """현재 관찰 등식들을 원래 식의 해집합과 비교한다.
 
     계약 위반은 ValueError이며 미확인·미지원 수학은 결과 상태로 반환한다.
@@ -406,24 +408,44 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     profile = problem["profile"]
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
-    substitution, order, recovery, transform, inequality, graph = None, None, None, None, None, None
+    substitution, order, recovery, transform, inequality, graph, percentage = None, None, None, None, None, None, None
+    frequency_total = None
+    if profile == 'linear-equation-v1' and prepared_problem is not None:
+        from .frequency_problem import FrequencyTableTotal
+
+        if isinstance(prepared_problem, FrequencyTableTotal) and prepared_problem.target == problem['equation']:
+            frequency_total = prepared_problem
     if problem["domain"] != "real" or profile not in {
         INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE,
-        TRANSFORM_PROFILE, INEQUALITY_PROFILE, GRAPH_PROFILE, "linear-equation-v1",
+        TRANSFORM_PROFILE, INEQUALITY_PROFILE, GRAPH_PROFILE, FREQUENCY_PERCENTAGE_PROFILE, "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
     try:
         if profile == GRAPH_PROFILE:
             from .coordinate_problem import CoordinateProblem
-            from .linear_system import LinearSystem
+            from .line_reasoning import LINE_FINAL_NEEDS_WORK, ExtendedLineProblem
+            from .linear_system import (
+                SYSTEM_ASSESSMENT_TYPES, EqualAxisTriangleIntersection, LinearSystem, system_has_reasoning,
+            )
             from .linear_function import GraphProblem, check_graph_step, read_graph_problem
+            from .reciprocal_problem import ReciprocalPointProblem
 
-            graph = (prepared_problem if isinstance(prepared_problem, (GraphProblem, CoordinateProblem, LinearSystem))
+            graph = (prepared_problem if isinstance(prepared_problem, (
+                     GraphProblem, CoordinateProblem, LinearSystem, ExtendedLineProblem, ReciprocalPointProblem))
                      and prepared_problem.source_text == problem['equation'] else read_graph_problem(problem['equation']))
             if graph is None:
                 return _blocked(result, work, 'unsupported_graph', '함수식 또는 두 점의 좌표를 확인해 주세요.', 'unsupported')
             original = graph.answers
+        elif profile == FREQUENCY_PERCENTAGE_PROFILE:
+            from .frequency_percentage import FrequencyTablePercentage, read_frequency_percentage
+
+            percentage = (prepared_problem if isinstance(prepared_problem, FrequencyTablePercentage)
+                          and prepared_problem.recommendation_text == problem['equation']
+                          else read_frequency_percentage(problem['equation']))
+            if percentage is None:
+                return _blocked(result, work, 'unsupported_frequency_table', '표의 계급과 도수를 확인해 주세요.', 'unsupported')
+            original = percentage.answer
         elif profile == INEQUALITY_PROFILE:
             from .linear_inequality import LinearInequality, check_inequality_step, read_linear_inequality
 
@@ -484,6 +506,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
         basis = ('confirmed_linear_system' if isinstance(graph, LinearSystem) else
                  'confirmed_coordinate_conditions' if isinstance(graph, CoordinateProblem) else 'confirmed_linear_graph_conditions')
         result.update(verification_basis=basis, verifier_version=GRAPH_PROFILE)
+    elif percentage is not None:
+        result.update(verification_basis='confirmed_frequency_table_percentage', verifier_version=profile)
+    elif frequency_total is not None:
+        result.update(verification_basis='confirmed_frequency_table_ratio')
     elif inequality is not None:
         result.update(verification_basis="confirmed_linear_inequality_range", verifier_version=INEQUALITY_PROFILE)
     elif transform is not None:
@@ -523,6 +549,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
             try:
                 if graph is not None:
                     matches, complete, code, reason = check_graph_step(graph, step['text'], resolved)
+                elif percentage is not None:
+                    matches, complete, code, reason = percentage.check_step(step['text'])
+                elif frequency_total is not None:
+                    matches, complete, code, reason = frequency_total.check_step(step['text'], resolved)
                 elif inequality is not None:
                     matches, complete, code, reason = check_inequality_step(inequality, step["text"])
                 elif transform is not None:
@@ -573,7 +603,8 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
                         "numeric_value_changed": "이 줄에서 원래 식에 값을 넣어 계산한 결과와 값이 달라졌어요.",
                     }
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
-                elif order is not None or inequality is not None or graph is not None:
+                elif (order is not None or inequality is not None or graph is not None
+                      or percentage is not None or frequency_total is not None):
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
                 elif numeric:
                     row.update(judgement="correct" if matches else "incorrect",
@@ -624,4 +655,11 @@ def verify(problem: dict, work: dict, *, prepared_problem=None) -> dict:
     result["reason_code"] = ("observed_error" if first_error_index is not None else
                              "needs_confirmation" if unresolved_index is not None else "verified_observed_steps")
     result["reason"] = "관찰된 식의 타당성과 최종 답의 완료 여부를 구분한 결과입니다."
+    if require_reasoning and graph is not None and result['judgement'] == 'correct':
+        needs_work = isinstance(graph, ExtendedLineProblem) and last_active['reason_code'] == LINE_FINAL_NEEDS_WORK
+        needs_system_work = (final_correct and isinstance(graph, LinearSystem)
+                             and not isinstance(graph, EqualAxisTriangleIntersection)
+                             and graph.type_code in SYSTEM_ASSESSMENT_TYPES and not system_has_reasoning(graph, resolved))
+        if needs_work or needs_system_work:
+            result.update(completion='incomplete', reason_code=ASSESSMENT_REASONING_REQUIRED)
     return result

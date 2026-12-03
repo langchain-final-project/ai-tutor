@@ -1,5 +1,6 @@
 """실제 쿠키·임시 DB·모델 대역으로 학습 순환과 독립 수행의 저장 경계를 확인한다."""
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import importlib.util
@@ -15,17 +16,25 @@ from app.db import learning_paths
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.coordinate_problem import COORDINATE_TYPES, QUADRANT_TYPE
+from app.tutor.frequency_relative import RELATIVE_FREQUENCY_TYPE, RelativeFrequencyProblem
+from app.tutor.line_reasoning import (
+    CONCURRENT_LINES, LINE_FEATURES, LINE_REWRITE, LINE_THROUGH_INTERSECTION,
+    ExtendedLineProblem, _line_answer,
+)
 from app.tutor.linear_function import (
     GRAPH_TYPES, LINEAR_FUNCTION_TYPE, PARALLEL_INTERCEPT_TYPE, PARALLEL_POINT_TYPE,
     SLOPE_INTERCEPT_TYPE, SLOPE_POINT_TYPE, SLOPE_TYPE,
     read_graph_problem, read_linear_function,
 )
 from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
-from app.tutor.linear_system import SYSTEM_TYPES, read_linear_system
+from app.tutor.linear_system import (
+    ISOLATE_THEN_SUBSTITUTE_SYSTEM, LINE_INTERSECTION, SYSTEM_TYPES, LinearSystem, _row, read_linear_system,
+)
 from app.tutor.linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
 from app.tutor.problem_target import prepare_target
 from app.tutor.rational_order import NUMERIC_ORDER_TYPES, check_order_step, read_order_problem
+from app.tutor.reciprocal_problem import RECIPROCAL_POINT_TYPE, ReciprocalPointProblem
 from app.tutor.session_service import _linear_text, run_turn
 from app.tutor.substitution_problem import Substitution, read_substitution
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
@@ -569,10 +578,15 @@ def test_word_problem_lifecycle_requires_setup_and_preserves_question(learner):
 def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner):
     _, _, client, source, clock = learner
     path = independent(client, source)
-    hinted, _ = turn(client, path['active_session_id'], intent='hint')
-    assert hinted['state']['assisted'] is True
-    turn(client, path['active_session_id'], intent='answer')
-    assert read(client, path)['phase'] == 'independent'
+    for intent in ('hint', 'more_help', 'answer'):
+        # 답을 입력한 채 도움을 요청해도 제출 전에는 독립 풀이가 끝나지 않는다.
+        help_response, _ = turn(client, path['active_session_id'], intent=intent, lines=('x=2',))
+        assert not help_response['state']['solved'] and not help_response['state']['independent_verified']
+        assert help_response['state']['attempts'] == 0
+        waiting = read(client, path)
+        assert waiting['phase'] == 'independent' and waiting['review_due_at'] is None
+        assert waiting['history'][-1]['outcome']['verified_complete'] is False
+    assert help_response['state']['assisted'] is True
     turn(client, path['active_session_id'], 'x=0')
     still_active = read(client, path)
     assert still_active['phase'] == 'independent' and still_active['history'][-1]['outcome']['code'] == 'incorrect'
@@ -1045,6 +1059,46 @@ def test_catalog_skips_a_single_bad_row(monkeypatch):
     assert items == [item for item in before if item['source_question_id'] != bad_id]
 
 
+def test_catalog_skips_malformed_entries_without_reordering_valid_items(tmp_path, monkeypatch):
+    before, error = learning_catalog.load_catalog()
+    assert error is None
+    entries = json.loads(learning_catalog.CURATED_DATA.read_text(encoding='utf-8'))
+    first = entries[0]
+    entries[1:1] = [dict(first, type_code='9999999'), dict(first, question_id=['invalid']),
+                    dict(first, question_id=''), dict(first, target_text=[]), {'type_code': first['type_code']}, None]
+    curated = tmp_path / 'curated.json'
+    curated.write_text(json.dumps(entries), encoding='utf-8')
+    monkeypatch.setattr(learning_catalog, 'CURATED_DATA', curated)
+    assert learning_catalog.load_catalog() == (before, None)
+
+
+def test_path_listing_prepares_catalog_and_owner_history_once_per_request(learner, monkeypatch):
+    _, _, client, source, _ = learner
+    paths = [start(client, source)]
+    paths.extend(start(client, new_tutor(client, text)) for text in ('5x-2=38', '7x-4=10'))
+    expected = [read(client, path) for path in reversed(paths)]
+    original_context = learning_paths._selection_context
+    original_key = learning_catalog.problem_key
+    contexts, parsed = [], Counter()
+
+    def record_context(connection, bank_database, owner_id):
+        contexts.append(owner_id)
+        return original_context(connection, bank_database, owner_id)
+
+    def record_key(text):
+        parsed[text] += 1
+        return original_key(text)
+
+    monkeypatch.setattr(learning_paths, '_selection_context', record_context)
+    monkeypatch.setattr(learning_catalog, 'problem_key', record_key)
+    for request_number in (1, 2):
+        parsed.clear()
+        response = client.get('/learning-paths')
+        assert response.status_code == 200 and response.json() == expected
+        assert len(contexts) == request_number
+        assert len(parsed) > 400 and set(parsed.values()) == {1}
+
+
 @pytest.mark.parametrize(('code', 'text', 'work'), [
     ('7102012', '|x|<6인 음의 정수 x의 개수를 구하여라.', ('-6<x<0', '5개')),
     ('7102016', '-2.5<x<=2인 정수 x의 개수를 구하여라.', ('5',)),
@@ -1143,17 +1197,215 @@ def test_system_practice_accepts_elimination_and_reserves_review_for_two_verifie
         path = next_activity(client, path)
         attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
         system = read_linear_system(attempt['target_text'])
-        solved, _ = turn(client, attempt['id'], lines=(f'({system.answers[0]}, {system.answers[1]})',))
+        pair = f'({system.answers[0]}, {system.answers[1]})'
+        work = (*system.equations, pair) if system.type_code == LINE_INTERSECTION and mode != 'practice' else (pair,)
+        solved, _ = turn(client, attempt['id'], lines=work)
         assert solved['state']['independent_verified'] is (mode in {'independent', 'review'})
         ids.add(path['history'][-1]['source_question_id'])
         path = read(client, path)
     assert len(ids) == 3 and path['review_count'] == 1
 
 
+@pytest.mark.parametrize(('code', 'text'), (
+    ('8104032', '박물관의 입장료가 어른이 1000원, 어린이가 500원이다. '
+               '9500원을 내고 17명이 입장하였을 때, 입장한 어린이는 모두 몇 명인지 구하여라.'),
+    ('8104033', '어느 자전거 보관대에 두발자전거와 네발자전거가 모두 합하여 13대가 있고, '
+               '바퀴 수의 합은 34개라고 한다. 이때, 두발자전거는 모두 몇 대인지 구하여라.'),
+))
+def test_weighted_count_setup_and_arithmetic_stay_in_shared_learning_cycle(learner, code, text):
+    _, app, client, _, clock = learner
+    source = new_tutor(client, text)
+    problem = prepare_target(source['target_text']).problem
+    assert problem.type_code == code and source['source_text'] == text
+    assert problem.equations[0] not in source['target_text']
+
+    bad_setup, _ = turn(client, source['id'], lines=(f"x+y={problem.rows[0][2] + 1}",))
+    setup_reply = bad_setup['events'][-1]['response']
+    assert setup_reply['verification']['first_error_step_id'] == 'line-1'
+    assert setup_reply['verification']['steps'][0]['reason_code'] == 'weighted_setup_count'
+    assert '개수' in setup_reply['message'] and not bad_setup['state']['answer_revealed']
+
+    bad_calculation, _ = turn(client, source['id'], lines=(*problem.equations, 'x=0'))
+    reply = bad_calculation['events'][-1]['response']
+    assert reply['verification']['first_error_step_id'] == 'line-3'
+    assert reply['verification']['steps'][-1]['reason_code'] == 'weighted_calculation'
+    assert '계산' in reply['message'] and not bad_calculation['state']['answer_revealed']
+
+    def correct_work(parsed):
+        if parsed.asked is None:
+            answer = f'({parsed.answers[0]},{parsed.answers[1]})'
+        else:
+            answer = f"{'xy'[parsed.asked]}={parsed.answers[parsed.asked]}"
+        return (*parsed.equations, answer)
+
+    solved, _ = turn(client, source['id'], lines=correct_work(problem))
+    assert solved['state']['learning_status'] == 'solved_with_help'
+    path = start(client, source)
+    assert path['type']['code'] == code
+    source_ids = set()
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled'
+            with TestClient(app) as reopened:
+                login(reopened, register=False)
+                assert read(reopened, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=2)
+            path = read(client, path)
+        path = next_activity(client, path)
+        assert path['phase'] == mode
+        source_ids.add(path['history'][-1]['source_question_id'])
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        new_problem = prepare_target(attempt['target_text']).problem
+        assert new_problem.type_code == code and new_problem.equations[0] not in attempt['target_text']
+        if mode == 'independent':
+            wrong, _ = turn(client, attempt['id'], lines=(f'x+y={new_problem.rows[0][2] + 1}',))
+            event = wrong['events'][-1]
+            assert event['response']['action'] == 'retry' and wrong['state']['hint_count'] == 0
+            assert 'reason' not in event['response']['verification']['steps'][0]
+            assert 'evidence' not in event['response']
+            reloaded = client.get(f"/tutor-sessions/{attempt['id']}").json()
+            assert reloaded['events'][-1]['response'] == event['response']
+        result, _ = turn(client, attempt['id'], lines=correct_work(new_problem))
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len(source_ids) == 3 and path['review_count'] == 1
+
+
+def test_system_setup_only_uses_shared_learning_cycle_without_solving(learner):
+    _, _, client, _, clock = learner
+    text = ('문방구에서 500원짜리 공책 x권과 600원짜리 공책 y권을 합하여 9권 구입하고 '
+            '그 값으로 4900원을 지불할 때, 미지수가 2개인 연립일차방정식을 구하여라.')
+    source = new_tutor(client, text)
+    assert source['target_text'] == text
+    partial, _ = turn(client, source['id'], lines=('x+y=9',))
+    assert partial['events'][-1]['response']['action'] == 'next_step'
+    assert '금액' in partial['events'][-1]['response']['message'] and not partial['state']['solved']
+    wrong, _ = turn(client, source['id'], lines=('x+y=9', '500x+600y=5000'))
+    response = wrong['events'][-1]['response']
+    assert response['verification']['first_error_step_id'] == 'line-2'
+    assert response['verification']['steps'][0]['judgement'] == 'correct'
+    fixed, _ = turn(client, source['id'], lines=('x+y=9', '500x+600y=4900'))
+    assert fixed['state']['learning_status'] == 'solved_with_help'
+    assert not fixed['state']['answer_revealed']
+
+    path = start(client, source)
+    assert path['type']['code'] == '8104007'
+    families = set()
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled' and path['review_due_at']
+            assert read(client, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=2)
+            path = read(client, path)
+        path = next_activity(client, path)
+        assert path['phase'] == mode
+        families.add(path['history'][-1]['source_question_id'])
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        parsed = prepare_target(attempt['target_text'])
+        assert parsed.learning_type_code == '8104007' and parsed.analysis['normalized_text'] is None
+        result, _ = turn(client, attempt['id'], lines=parsed.problem.equations)
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len(families) == 3 and path['history'][-1]['outcome']['code'] == 'review_pass'
+
+
+_NEW_TYPE_PROBLEMS = (
+    ('8104012', '연립방정식 2x+y=8;3x-2y=-2를 대입법으로 풀어라.'),
+    ('8104020', '연립방정식 3x+y=4x-2y=9의 해를 구하여라.'),
+    ('8104019', '연립방정식 (x+1):y=2:1;x:(y+1)=3:2을 풀어라.'),
+    (LINE_REWRITE, '일차방정식 x-3y+9=0을 y=ax+b의 꼴로 고쳐라.'),
+    (LINE_FEATURES, '일차방정식 3x-2y-8=0의 그래프의 기울기와 y절편을 구하여라.'),
+    (LINE_THROUGH_INTERSECTION, '두 직선 x+y=6과 x-y=2의 교점과 점 (0,4)를 지나는 직선의 방정식을 구하여라.'),
+    (CONCURRENT_LINES, '두 직선 y=2x+1, y=-x+7의 교점이 직선 y=ax-1 위에 있을 때, 상수 a의 값을 구하여라.'),
+    (RELATIVE_FREQUENCY_TYPE, '도수의 총합이 52인 도수분포표에서 어떤 계급의 도수가 13일 때, 이 계급의 상대도수를 구하여라.'),
+    (RECIPROCAL_POINT_TYPE, '함수 y=a/x의 그래프가 두 점 (-6,4),(3,b)를 지날 때, a-b의 값을 구하여라.'),
+)
+
+
+def _worked_type_answer(problem):
+    if isinstance(problem, LinearSystem):
+        x, y = problem.answers
+        if problem.type_code == ISOLATE_THEN_SUBSTITUTE_SYSTEM:
+            a, b, c = problem.rows[0]
+            isolated = _line_answer(-a / b, c / b) if b else f'x={c/a}'
+            return (isolated, f'({x},{y})')
+        return (*problem.equations, f'({x},{y})')
+    if isinstance(problem, RelativeFrequencyProblem):
+        return (f'{problem.subtotal}/{problem.total}={problem.answer}',)
+    if isinstance(problem, ReciprocalPointProblem):
+        product = f'a=({problem.x})*({problem.y})'
+        if problem.other_x is None:
+            return (product,)
+        return product, f'({problem.other_x})*b={problem.variable_value}', str(problem.answer)
+    assert isinstance(problem, ExtendedLineProblem)
+    if problem.type_code == LINE_REWRITE:
+        slope, offset = problem.answers
+        return f'2y=({2 * slope})x+({2 * offset})', _line_answer(slope, offset)
+    if problem.type_code == LINE_FEATURES:
+        a, b, c = _row(problem.equation)
+        return _line_answer(-a / b, c / b), ', '.join(f'{name}={value}' for name, value in zip(problem.fields, problem.answers))
+    x, y = problem.intersection.answers
+    point = f'교점: ({x},{y})'
+    if problem.type_code == CONCURRENT_LINES:
+        return point, f'{problem.parameter}={problem.answers[0]}'
+    a, b, c = problem.answers
+    return point, _line_answer(-a / b, c / b) if b else f'x={c/a}'
+
+
+@pytest.mark.parametrize(('code', 'source_text'), _NEW_TYPE_PROBLEMS)
+def test_nine_expansion_types_use_shared_learning_cycle(learner, code, source_text):
+    _, _, client, _, clock = learner
+    source = new_tutor(client, source_text)
+    prepared = prepare_target(source['target_text'])
+    assert prepared.learning_type_code == code
+    hint, _ = turn(client, source['id'], intent='hint')
+    assert hint['events'][-1]['response']['action'] == 'first_hint' and not hint['state']['answer_revealed']
+    solved, _ = turn(client, source['id'], lines=_worked_type_answer(prepared.problem))
+    assert solved['state']['learning_status'] == 'solved_with_help'
+
+    path = start(client, source)
+    assert path['type']['code'] == code
+    families = set()
+    for mode in ('practice', 'independent', 'review'):
+        if mode == 'review':
+            assert path['status'] == 'review_scheduled' and path['review_due_at']
+            assert read(client, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=2)
+            path = read(client, path)
+        path = next_activity(client, path)
+        assert path['phase'] == mode and path['history'][-1]['is_new_question']
+        families.add(path['history'][-1]['source_question_id'])
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        parsed = prepare_target(attempt['target_text'])
+        assert parsed.learning_type_code == code
+        work = _worked_type_answer(parsed.problem)
+        if mode == 'practice':
+            draft, _ = turn(client, attempt['id'], intent='hint', lines=work)
+            assert draft['events'][-1]['response']['action'] == 'request_attempt'
+            assert draft['state']['attempts'] == 0 and not draft['state']['solved']
+            still_practice = read(client, path)
+            assert still_practice['phase'] == 'practice' and not still_practice['next_action']['available']
+        result, _ = turn(client, attempt['id'], lines=work)
+        assert result['state']['solved'] and not result['state']['assisted']
+        assert result['state']['independent_verified'] is (mode != 'practice')
+        path = read(client, path)
+    assert len(families) == 3 and path['history'][-1]['outcome']['code'] == 'review_pass'
+
+
 def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, monkeypatch):
     _, _, client, source, _ = learner
     items, error = learning_catalog.load_catalog()
-    assert error is None and len(items) == 436
+    assert error is None
+    new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
+    assert sum(item['type_code'] not in new_codes for item in items) == 459
+    for code in new_codes:
+        assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
+    for code in learning_catalog.CHECKED_WORD_TYPES:
+        selected_items = [item for item in items if item['type_code'] == code]
+        assert len({item['source_id'] for item in selected_items}) >= 3
+        assert all(prepare_target(item['target_text']).learning_type_code == code for item in selected_items)
     assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
@@ -1161,7 +1413,8 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         '7103032', '7103033', '7103042', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103058',
         '7103063', '7103064', '8102043',
         *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE, *GRAPH_TYPES, *COORDINATE_TYPES,
-        *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES, *SYSTEM_TYPES,
+        *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES, *SYSTEM_TYPES, *learning_catalog.CHECKED_WORD_TYPES,
+        RECIPROCAL_POINT_TYPE,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -1203,11 +1456,11 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
 
 
 def test_independent_excludes_siblings_of_a_free_entry_and_equivalent_used_items():
-    def item(ident, family, target):
-        return dict(id=ident, source_id=family, type_code='7102030', target_text=target,
+    def item(ident, family, target, code='7102030'):
+        return dict(id=ident, source_id=family, type_code=code, target_text=target,
                     source_question_text=ident)
 
-    candidates = [item('a', '원본1', '1+2-3'), item('b', '원본1', '9+8-6'),
+    candidates = [item('a', '원본1', '1+2-3', '7102032'), item('b', '원본1', '9+8-6'),
                   item('c', '원본2', '2-3+1'), item('d', '원본3', '7+5-3')]
     args = dict(type_code='7102030', source_text='다른 시작 문제', source_target='20+2-1',
                 mode='independent')
@@ -1217,6 +1470,22 @@ def test_independent_excludes_siblings_of_a_free_entry_and_equivalent_used_items
         assert fresh and selected['id'] == 'd'
         selected, fresh, _ = learning_catalog.choose(candidates[:-1], **args, **history)
         assert selected is None and not fresh
+    selected, fresh, _ = learning_catalog.choose(candidates, **dict(args, source_target='1-3+2'), used_ids=[])
+    assert fresh and selected['id'] == 'd'
+
+
+def test_review_fallback_uses_catalog_order_for_same_session_and_history_order_across_sessions():
+    items = [
+        dict(id='b', source_id='source-b', type_code='7102030', target_text='9+8-6', source_question_text='B'),
+        dict(id='a', source_id='source-a', type_code='7102030', target_text='1+2-3', source_question_text='A'),
+    ]
+    args = dict(type_code='7102030', source_text='원본 문제', source_target='20+2-1', mode='review')
+    seen = [{'source_text': 'A', 'target_text': '8-6+9'}]
+    selected, fresh, _ = learning_catalog.choose(items, **args, used_ids=[], seen_questions=seen)
+    assert selected['id'] == 'b' and not fresh
+    seen.append({'source_text': '다른 문제', 'target_text': '8-6+9'})
+    selected, fresh, _ = learning_catalog.choose(items, **args, used_ids=[], seen_questions=seen)
+    assert selected['id'] == 'a' and not fresh
 
 
 @pytest.mark.parametrize('code, text, wrong, correct, selection', [
