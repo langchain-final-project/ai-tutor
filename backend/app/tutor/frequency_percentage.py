@@ -5,6 +5,7 @@ from fractions import Fraction
 from html.parser import HTMLParser
 import re
 
+from .frequency_problem import division_terms
 from .step_verifier import _ExpressionIssue, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
@@ -15,7 +16,7 @@ _NUMBER = r'[0-9]{1,6}(?:\.[0-9]{1,4})?'
 _COUNT = r'[0-9]{1,6}'
 _UNIT = r'kg|cm|mm|m|초|분|시간|점|회|개|살'
 _INTERVAL = re.compile(
-    rf'(?P<lower>{_NUMBER}|\?)(?P<unit1>{_UNIT})?(?:이상)?[~–-]'
+    rf'(?P<lower>{_NUMBER}|\?)(?P<unit1>{_UNIT})?(?:(?:이상)?[~–-]|이상)'
     rf'(?P<upper>{_NUMBER})(?P<unit2>{_UNIT})?(?:미만)?'
 )
 _BOUND = rf'({_NUMBER})({_UNIT})?'
@@ -26,10 +27,12 @@ _ASK = re.compile(
 )
 _TABLE = re.compile(r'<table\b[^>]*>.*?</table\s*>', re.S | re.I)
 _LATEX = re.compile(r'\\begin\{(tabular|array)\}\{[^{}]*\}(.*?)\\end\{\1\}', re.S)
-_HEADER = re.compile(rf'(몸무게|키|통학시간|기록|점수|계급)\(({_UNIT})\)')
+_LATEX_BOUNDARY = re.compile(r'\\(?:begin|end)\{(?:array|tabular)\}')
+_HEADER = re.compile(rf'(몸무게|키|통학시간|봉사활동시간|기록|점수|계급)\(({_UNIT})\)')
 _TOPIC = re.compile(r'도수\s*분포표')
 _PLAIN_ROW = re.compile(
-    rf'^\s*(?:\||(?:{_NUMBER}|\?)(?:\s*(?:{_UNIT}))?\s*(?:이상\s*)?[~∼～–-]|'
+    rf'^\s*(?:\||(?:\$|\\\(|\\\[)?\s*(?:{_NUMBER}|\?)(?:\s*(?:{_UNIT}))?\s*(?:이상\s*)?(?:[~∼～–−-]|\\sim)|'
+    rf'{_NUMBER}(?:\s*(?:{_UNIT}))?\s*이상\s*{_NUMBER}(?:\s*(?:{_UNIT}))?\s*(?:미만)?\s*[:：\t]|'
     r'(?:합계|(?:몸무게|키|통학\s*시간|기록|점수|계급)\s*\([^()]+\))\s*[:：])'
 )
 _PERCENT = re.compile(rf'(?:답[:=]?)?({_NUMBER}|{_COUNT}/{_COUNT}|\({_COUNT}/{_COUNT}\))%')
@@ -93,7 +96,7 @@ class _Rows(HTMLParser):
     def handle_data(self, data):
         if self.cell is not None:
             self.cell.append(data)
-        elif data.strip():
+        elif data.strip() and self.stack[-1:] != ['caption']:
             raise ValueError('Unexpected text outside a cell')
 
     def read(self, text):
@@ -147,8 +150,15 @@ def _cells(text):
     """Plain two-column confirmation or a bank's original HTML table."""
     if text.lstrip().lower().startswith('<table'):
         return _Rows().read(text)
-    pairs = [line.strip().strip('|') for line in text.splitlines() if line.strip()]
-    return [re.split(r'[:：|]', line, maxsplit=1) for line in pairs if not re.fullmatch(r'[-| :]+', line)]
+    pairs = []
+    for line in text.splitlines():
+        line = line.lstrip().rstrip(' \r')
+        if not line or re.fullmatch(r'[-| :\t]+', line):
+            continue
+        if line.startswith('|') or line.count('|') > 1:
+            line = line.strip().removeprefix('|').removesuffix('|')
+        pairs.append(re.split(r'[:：|\t]', line, maxsplit=1))
+    return pairs
 
 
 def _ask(text):
@@ -228,6 +238,22 @@ class FrequencyTablePercentage:
                         or _PERCENT.fullmatch(value) or re.fullmatch(r'[.0-9()*/+=%\-]+', value))
         except ValueError:
             return False
+
+    def has_reasoning(self, steps):
+        for row in steps:
+            if row['judgement'] != 'correct':
+                continue
+            if row['reason_code'] in {'frequency_range_verified', 'frequency_subtotal_verified'}:
+                return True
+            try:
+                for part in re.split(r'[:=]', _compact(row['text']).removesuffix('%')):
+                    calculation = re.sub(r'^100\*|\*100$', '', part)
+                    if terms := division_terms(calculation):
+                        if tuple(self._value(term) for term in terms) == (self.subtotal, self.total):
+                            return True
+            except ValueError:
+                continue
+        return False
 
     def check_step(self, text):
         try:
@@ -331,7 +357,7 @@ def _step(correct, complete, code, context):
             f'{context} 일치해요.' if correct else f'{context} 다른 값이 나왔어요.')
 
 
-def _assemble(question, pairs):
+def _assemble(question, pairs, *, partial=False):
     lower, upper, unit = question
     rows, total = [], None
     for index, pair in enumerate(pairs):
@@ -363,7 +389,8 @@ def _assemble(question, pairs):
         raise ValueError('No fully confirmed interval matches the question')
     blank_count = sum(isinstance(row.count, str) for row in rows)
     known_total = sum(row.count for row in rows if isinstance(row.count, int))
-    if blank_count > 1 or known_total > total or not blank_count and known_total != total:
+    if (blank_count > 1 or known_total > total or partial and blank_count
+            or not partial and not blank_count and known_total != total):
         raise ValueError('The row counts and total do not determine a single blank')
     return FrequencyTablePercentage(lower, upper, unit, tuple(rows), total, selected)
 
@@ -414,9 +441,37 @@ def _table_parts(text):
             raise ValueError('Exactly one table is supported')
         rows = match[2].replace(r'\hline', '').split(r'\\')
         return (text[:match.start()] + text[match.end():]).strip(), [row.split('&') for row in rows if row.strip()], True
+    if _LATEX_BOUNDARY.search(text):
+        raise ValueError('Unclosed frequency table')
     lines = text.splitlines()
     first_row = next((index for index, line in enumerate(lines) if _PLAIN_ROW.match(line)), len(lines))
     return '\n'.join(lines[:first_row]), _cells('\n'.join(lines[first_row:])), False
+
+
+def source_frequency_counts(text, lower, upper, *, unit):
+    """선택한 행에 적힌 도수만 비교한다. 빈 칸은 학생이 원본에서 확인할 수 있다."""
+    counts = set()
+    while text:
+        text, pairs, _ = _table_parts(text)
+        if not pairs:
+            break
+        for pair in pairs:
+            # 잘못 붙은 숫자가 선택한 계급의 범위를 지워 버리지 않도록 분리한다.
+            interval = _compact(re.sub(r'(?<=\d)\s+(?=\d)', ';', pair[0]))
+            bounds = _INTERVAL.match(interval)
+            if (not bounds or bounds['lower'] == '?' or
+                    (Fraction(bounds['lower']), Fraction(bounds['upper'])) != (lower, upper)):
+                continue
+            if len(pair) != 2 or bounds.end() != len(interval):
+                raise ValueError('Malformed selected frequency row')
+            value = _compact(pair[1])
+            if value in {'판독불가', '[판독불가]'}:
+                value = ''
+            if value.startswith('+') and value[1:].removesuffix('명').isdigit():
+                value = value[1:]
+            if isinstance(count := _row(interval, value, unit).count, int):
+                counts.add(count)
+    return counts
 
 
 def read_frequency_percentage(text):

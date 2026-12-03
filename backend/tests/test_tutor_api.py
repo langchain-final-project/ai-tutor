@@ -27,6 +27,7 @@ from app.tutor.frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyT
 from app.tutor.frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal
 from app.tutor.linear_system import LINE_INTERSECTION
 from app.tutor.problem_target import prepare_target
+from app.tutor.reciprocal_problem import RECIPROCAL_POINT_TYPE, ReciprocalPointProblem
 from app.tutor.session_service import run_turn
 from app.tutor.unit_type_matcher import UnitTypeMatcher
 
@@ -378,6 +379,12 @@ def test_photo_visual_notes_reach_tutor_from_confirmed_version(tutor):
          '계급', '100', '20%', FREQUENCY_PERCENTAGE_TYPE,
          '다음 도수분포표를 보고 50kg 이상 70kg 미만인 학생은 전체의 몇 %인지 구하여라.\n'
          '30~40: 14\n40~50: 25\n50~60: A\n60~70: 4\n70~80: 1\n합계: 50'),
+        (r'오른쪽 그림은 반비례 관계를 나타내는 식 \( y=\frac{a}{x} \)의 그래프이다. '
+         r'이때 \(a-b\)의 값은? (단, \(a\)는 상수이다.)',
+         '오른쪽 점은 (6,4)\n왼쪽 점은 (-8,b)',
+         ('a=6*4', '-8b=24', 'b=-3'), 'a-b=21', 'a-b=24-(-3)=27',
+         '좌표', '부호', 'a-b=27', RECIPROCAL_POINT_TYPE,
+         '함수 y=a/x의 그래프가 두 점 A(6,4),B(-8,b)를 지날 때, a-b의 값을 구하여라.'),
     ),
 )
 def test_confirmed_photo_problem_reuses_verifier_through_student_api(
@@ -504,13 +511,33 @@ def test_confirmed_photo_problem_reuses_verifier_through_student_api(
         assert prepared.learning_type_code == type_code
         assert attempt['target_selection']['normalized_text'] is None
         if isinstance(prepared.problem, FrequencyTableTotal):
-            lines = prepared.problem.target, f'x={prepared.problem.answer}'
+            bare = str(prepared.problem.answer)
+            lines = (f'{prepared.problem.count}÷({prepared.problem.ratio})={bare}',)
         elif isinstance(prepared.problem, FrequencyTablePercentage):
-            lines = (f'{float(prepared.problem.answer):g}%',)
+            bare = f'{prepared.problem.answer}%'
+            lines = (f'{prepared.problem.subtotal}/{prepared.problem.total}={bare}',)
+        elif isinstance(prepared.problem, ReciprocalPointProblem):
+            problem = prepared.problem
+            bare = str(problem.answer)
+            product = f'a=({problem.x})*({problem.y})'
+            lines = (product,) if problem.other_x is None else (
+                product, f'({problem.other_x})*b={problem.variable_value}', bare,
+            )
         else:
             x, y = prepared.problem.answers
-            lines = (f'({x},{y})',)
-        same_mode_result, _ = take_turn(attempt['id'], 0, 'submit', lines)
+            bare = f'({x},{y})'
+            lines = (*prepared.problem.equations, bare)
+        if mode == 'practice':
+            waiting, revision = take_turn(attempt['id'], 0, 'hint', lines)
+            assert waiting['action'] == 'request_attempt'
+            assert client.get(path_url).json()['history'][-1]['status'] == 'active'
+        else:
+            partial, revision = take_turn(attempt['id'], 0, 'submit', (bare,))
+            assert partial['action'] == 'continue'
+            assert partial['verification']['judgement'] == 'correct'
+            assert client.get(path_url).json()['history'][-1]['status'] == 'active'
+        same_mode_result, _ = take_turn(attempt['id'], revision, 'submit', lines)
+        assert same_mode_result['action'] == 'complete'
         assert same_mode_result['verification']['judgement'] == 'correct'
         path = client.get(path_url).json()
     assert len(families) == 3

@@ -1,5 +1,6 @@
 """검수한 문항과 같은 단원의 개념 카드를 학생 학습에 연결한다."""
 
+from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass
 from fractions import Fraction
@@ -17,14 +18,19 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
 from .frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage, read_frequency_percentage
 from .frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
+from .frequency_relative import RELATIVE_FREQUENCY_REMEDIATION, RELATIVE_FREQUENCY_TYPE, read_relative_frequency
 from .guided_feedback import _sides
 from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
 from .linear_function import (
     GRAPH_REMEDIATION, GRAPH_TYPES, LINEAR_FUNCTION_TYPE, LINEAR_FUNCTION_UNIT,
     check_graph_step, graph_choice_stem, read_graph_problem, read_linear_function,
 )
+from .line_reasoning import ExtendedLineProblem, is_extended_line_bank_answer
 from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
-from .linear_system import LINE_INTERSECTION, LinearSystem, SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer
+from .linear_system import (
+    ISOLATE_THEN_SUBSTITUTE_SYSTEM, LINE_INTERSECTION, SUBSTITUTION_SYSTEM, LinearSystem,
+    SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer,
+)
 from .linear_transform import (
     INEQUALITY_COEFFICIENT_TYPE, INEQUALITY_CONSTANT_TYPE, NEW_TRANSFORM_TYPES, PARAMETER_TYPE, PROPORTIONAL_POINT_TYPE,
     PROPORTION_TYPE, SHARED_RANGE_TYPE, SHARED_ROOT_TYPE, TRANSPOSITION_TYPE, TRANSFORM_INSTRUCTIONS,
@@ -36,6 +42,7 @@ from .rational_order import (
     ABSOLUTE_COUNT_TYPE, NUMBER_ORDER_HELP, NUMERIC_ORDER_TYPES, ORDER_TYPES, PAIR_TYPE, RANGE_COUNT_TYPE,
     RANGE_TYPE, RELATIVE_NUMBER_TYPE, SORT_TYPE, read_order_problem,
 )
+from .reciprocal_problem import RECIPROCAL_POINT_TYPE, RECIPROCAL_REMEDIATION, ReciprocalPointProblem
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
 from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
 from .system_setup_problem import SYSTEM_SETUP_REMEDIATION, SYSTEM_SETUP_TYPE, SystemSetupProblem, check_stored_setup_answer
@@ -46,7 +53,7 @@ from .weighted_count_problem import (
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v16'
+POLICY_VERSION = 'didgo-learning-cycle-v17'
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
@@ -75,8 +82,9 @@ class LearningType:
     remediation: str
 
 
-GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys() | SYSTEM_TYPES.keys()
-CHECKED_WORD_TYPES = {FREQUENCY_TOTAL_TYPE, FREQUENCY_PERCENTAGE_TYPE, SYSTEM_SETUP_TYPE, *WEIGHTED_COUNT_TYPES}
+GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys() | SYSTEM_TYPES.keys() | {RECIPROCAL_POINT_TYPE}
+CHECKED_WORD_TYPES = {FREQUENCY_TOTAL_TYPE, FREQUENCY_PERCENTAGE_TYPE, RELATIVE_FREQUENCY_TYPE,
+                      SYSTEM_SETUP_TYPE, *WEIGHTED_COUNT_TYPES}
 
 
 TYPES = {
@@ -118,6 +126,8 @@ TYPES = {
         (1, 2, '08'), '도수분포표에서 구간 비율 구하기',
         '묻는 구간에 속하는 행의 도수를 더한 뒤 전체 도수로 나누고, 백분율로 나타내요.',
     ),
+    RELATIVE_FREQUENCY_TYPE: LearningType((1, 2, '08'), '상대도수 구하기', RELATIVE_FREQUENCY_REMEDIATION),
+    RECIPROCAL_POINT_TYPE: LearningType(COORDINATE_UNIT, '반비례 그래프의 상수와 미지 좌표', RECIPROCAL_REMEDIATION),
     SYSTEM_SETUP_TYPE: LearningType(
         SYSTEM_UNIT, '문장에서 연립방정식 세우기', SYSTEM_SETUP_REMEDIATION,
     ),
@@ -255,11 +265,16 @@ def _checked_graph_target(row, entry):
     if row['question_type'] == '선택형':
         target = graph_choice_stem(target)
     prepared = prepare_target(target)
-    if prepared.learning_type_code != entry['type_code']:
+    type_pair = entry['type_code'], prepared.learning_type_code
+    if type_pair[0] != type_pair[1] and type_pair != (SUBSTITUTION_SYSTEM, ISOLATE_THEN_SUBSTITUTE_SYSTEM):
         return None
     try:
         if isinstance(prepared.problem, LinearSystem):
             return target if check_stored_system_answer(prepared.problem, answer) else None
+        if isinstance(prepared.problem, ExtendedLineProblem):
+            return target if is_extended_line_bank_answer(prepared.problem, answer) else None
+        if isinstance(prepared.problem, ReciprocalPointProblem):
+            return target if prepared.problem.matches_answer(answer) else None
         matches, complete, _, _ = check_graph_step(prepared.problem, answer.strip().rstrip('\\').rstrip(), set())
     except ValueError:
         return None
@@ -471,27 +486,30 @@ def load_catalog(bank_database=DEFAULT_BANK):
     items = []
     try:
         curated = json.loads(CURATED_DATA.read_text(encoding='utf-8'))
+        if not isinstance(curated, list):
+            raise ValueError('Invalid curated catalog')
         with closing(sqlite3.connect(Path(bank_database).resolve().as_uri() + '?mode=ro', uri=True)) as connection:
             connection.row_factory = sqlite3.Row
             scope = '''SELECT q.* FROM questions q
                 WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
                 AND coalesce(trim(q.figure_text),'')='' '''
-            for entry in curated:
-                code = entry['type_code']
-                row = connection.execute(scope + '''AND q.id=? AND q.source_topic_code=?
-                    AND (q.grade,q.semester,q.unit_code)=(?,?,?)''',
-                    (entry['question_id'], code, *TYPES[code].unit)).fetchone()
-                if (row is None
-                        or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest() != entry['source_text_sha256']):
-                    continue
+            for index, entry in enumerate(curated, 1):
                 try:
+                    question_id, code = entry['question_id'], entry['type_code']
+                    if not isinstance(question_id, str) or not question_id.strip():
+                        raise ValueError('Invalid question ID')
+                    row = connection.execute(scope + '''AND q.id=? AND q.source_topic_code=?
+                        AND (q.grade,q.semester,q.unit_code)=(?,?,?)''',
+                        (question_id, code, *TYPES[code].unit)).fetchone()
+                    if (row is None or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest()
+                            != entry['source_text_sha256']):
+                        continue
                     target = _curated_target(row, entry)
-                except (ValueError, ArithmeticError, KeyError):
+                    if target:
+                        items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
+                except (ValueError, ArithmeticError, KeyError, TypeError, AttributeError):
                     # 원본·정답을 해석할 수 없는 문항만 제외한다.
-                    logger.warning('추천 검수 문항 제외 (문항 ID %s, 유형 %s)', row['id'], code)
-                    continue
-                if target:
-                    items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
+                    logger.warning('추천 검수 목록의 %s번째 항목을 제외했습니다.', index)
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES
@@ -547,6 +565,8 @@ def _equation_key(text):
 def problem_key(text):
     if graph := read_graph_problem(text):
         return graph.key
+    if relative := read_relative_frequency(text):
+        return relative.key
     if percentage := read_frequency_percentage(text):
         return percentage.key
     if frequency := read_frequency_total(text):
@@ -598,49 +618,72 @@ def problem_key(text):
     return None
 
 
+@dataclass(frozen=True)
+class _Candidate:
+    item: dict
+    body: str
+    target: str
+    signature: tuple | None
+
+
+class CatalogSelection:
+    """한 요청에서 검수 문항의 키와 한 계정의 학습 이력을 재사용한다."""
+
+    def __init__(self, items, *, used_ids, seen_questions=()):
+        self._key = lru_cache(maxsize=None)(problem_key)
+        self._candidates = [_Candidate(item, canonical(item['source_question_text']), canonical(item['target_text']),
+                                       self._key(item['target_text'])) for item in items]
+        by_body, by_signature = defaultdict(set), defaultdict(set)
+        for index, candidate in enumerate(self._candidates):
+            by_body[candidate.body].add(index)
+            if candidate.signature is not None:
+                by_signature[candidate.signature].add(index)
+        # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서를 모두 보존한다.
+        used_ids = list(used_ids)
+        for seen in seen_questions:
+            body = canonical(seen['source_text'])
+            signature = self._key(seen['target_text'])
+            indices = by_body[body] | by_signature[signature]
+            used_ids.extend(self._candidates[index].item['id'] for index in sorted(indices))
+        self._last_used = {ident: index for index, ident in enumerate(used_ids)}
+        used = [candidate for candidate in self._candidates if candidate.item['id'] in self._last_used]
+        self._used_families = {candidate.item['source_id'] for candidate in used}
+        self._used_keys = {candidate.signature for candidate in used if candidate.signature is not None}
+
+    def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
+        """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
+        original, equation = canonical(source_text), canonical(source_target)
+        source_key = self._key(source_target)
+        source_families = {candidate.item['source_id'] for candidate in self._candidates
+                           if candidate.body == original or candidate.target == equation
+                           or (source_key is not None and candidate.signature == source_key)}
+        eligible_types = {type_code, *related_types}
+        candidates = [candidate for candidate in self._candidates if candidate.item['type_code'] in eligible_types
+                      and candidate.item['source_id'] not in source_families]
+        if type_code == LINEAR_FUNCTION_TYPE:
+            direction = type(read_linear_function(source_target))
+            candidates = [candidate for candidate in candidates
+                          if type(read_linear_function(candidate.item['target_text'])) is direction]
+        # 직접 입력한 식도 원본에 연결된 뒤에는 같은 원본의 다른 소문항을 독립 문항으로 쓰지 않는다.
+        fresh = [candidate.item for candidate in candidates if candidate.item['source_id'] not in self._used_families
+                 and candidate.signature not in self._used_keys]
+        if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
+            for item in fresh:
+                if item['type_code'] in related_types:
+                    step = read_linear_inequality(item['target_text']).original
+                    if concept_error != 'inequality_direction' or step.coefficient < 0:
+                        return item, True, '같은 개념을 다른 형태의 새 일차부등식에서도 적용할 수 있는지 확인해요.'
+        elif related := next((item for item in fresh if item['type_code'] in related_types), None):
+            return related, True, '같은 역산을 다른 형태의 새 문제에서도 적용할 수 있는지 확인해요.'
+        if same_type := next((item for item in fresh if item['type_code'] == type_code), None):
+            return same_type, True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
+        if mode == 'review' and candidates:
+            item = min(candidates, key=lambda candidate: self._last_used.get(candidate.item['id'], -1)).item
+            return item, False, '새 문항 후보가 없어 이전 문항을 지연 복습해요. 새로운 문항의 독립 수행 평가와 구분해 기록해요.'
+        return None, False, '확인한 원문과 이전 시도를 제외하면 검수된 새 문항이 부족해요. 기록은 보존하고 문항 추가 검수 전까지 다음 학습을 보류해요.'
+
+
 def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen_questions=(), related_types=(), concept_error=None):
-    """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
-    original, equation = canonical(source_text), canonical(source_target)
-    # 한 번의 추천에서 같은 문항을 다시 해석하지 않는다.
-    key = lru_cache(maxsize=None)(problem_key)
-    source_key = key(source_target)
-    candidates_with_keys = [(item, canonical(item['source_question_text']), canonical(item['target_text']),
-                             key(item['target_text'])) for item in items]
-    source_families = {item['source_id'] for item, body, target, signature in candidates_with_keys
-                       if body == original or target == equation or (source_key is not None and signature == source_key)}
-    # 문항 ID가 없던 일반 튜터에서도 본문·확인한 식으로 이미 본 문항을 찾는다.
-    used_ids = list(used_ids)
-    for seen in seen_questions:
-        seen_key = key(seen['target_text'])
-        seen_source = canonical(seen['source_text'])
-        used_ids.extend(item['id'] for item, body, _, signature in candidates_with_keys
-                        if body == seen_source or (seen_key is not None and signature == seen_key))
-    eligible_types = {type_code, *related_types}
-    candidates = [item for item, body, target, _ in candidates_with_keys if item['type_code'] in eligible_types
-                  and target != equation and body != original
-                  and item['source_id'] not in source_families]
-    if type_code == LINEAR_FUNCTION_TYPE:
-        direction = type(read_linear_function(source_target))
-        candidates = [item for item in candidates if type(read_linear_function(item['target_text'])) is direction]
-    used_items = set(used_ids)
-    # 직접 입력한 식도 원본에 연결된 뒤에는 같은 원본의 다른 소문항을 독립 문항으로 쓰지 않는다.
-    used_families = {item['source_id'] for item in items if item['id'] in used_items}
-    used_keys = {signature for item, _, _, signature in candidates_with_keys
-                 if item['id'] in used_items and signature is not None}
-    fresh = [item for item in candidates if item['source_id'] not in used_families
-             and key(item['target_text']) not in used_keys]
-    if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
-        for item in fresh:
-            if item['type_code'] in related_types:
-                step = read_linear_inequality(item['target_text']).original
-                if concept_error != 'inequality_direction' or step.coefficient < 0:
-                    return item, True, '같은 개념을 다른 형태의 새 일차부등식에서도 적용할 수 있는지 확인해요.'
-    elif related := next((item for item in fresh if item['type_code'] in related_types), None):
-        return related, True, '같은 역산을 다른 형태의 새 문제에서도 적용할 수 있는지 확인해요.'
-    if same_type := next((item for item in fresh if item['type_code'] == type_code), None):
-        return same_type, True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
-    if mode == 'review' and candidates:
-        last_used = {ident: index for index, ident in enumerate(used_ids)}
-        item = min(candidates, key=lambda candidate: last_used.get(candidate['id'], -1))
-        return item, False, '새 문항 후보가 없어 이전 문항을 지연 복습해요. 새로운 문항의 독립 수행 평가와 구분해 기록해요.'
-    return None, False, '확인한 원문과 이전 시도를 제외하면 검수된 새 문항이 부족해요. 기록은 보존하고 문항 추가 검수 전까지 다음 학습을 보류해요.'
+    return CatalogSelection(items, used_ids=used_ids, seen_questions=seen_questions).choose(
+        type_code=type_code, source_text=source_text, source_target=source_target, mode=mode,
+        related_types=related_types, concept_error=concept_error)

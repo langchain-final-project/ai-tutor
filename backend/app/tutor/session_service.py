@@ -22,7 +22,9 @@ from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .problem_target import ARITHMETIC_STATUSES, prepare_session_target, arithmetic_operation, product_operation
 from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYPE, SHARED_RANGE_TYPE, TRANSPOSITION_TYPE
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
+from .reciprocal_problem import ReciprocalPointProblem
 from .visual_context import visual_confirmation_question
+from .visual_problem import axis_triangle_has_reasoning
 from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import (
@@ -31,7 +33,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v32"
+POLICY_VERSION = "didgo-tutor-policy-v34"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
 
@@ -206,8 +208,10 @@ def _evidence(turn):
     prepared = prepare_session_target(problem)
     target_analysis, parsed_problem = prepared.analysis, prepared.problem
     expression = target_analysis["status"] == "linear_expression"
+    assessment = problem.get('attempt_mode') in {'independent', 'review'}
     table = parsed_problem if isinstance(parsed_problem, (FrequencyTableTotal, FrequencyTablePercentage)) else None
     percentage = isinstance(table, FrequencyTablePercentage)
+    frequency_total = isinstance(table, FrequencyTableTotal)
     recovery = parsed_problem if target_analysis["status"] == RECOVERY_STATUS else None
     transform = parsed_problem if target_analysis["status"] == TRANSFORM_STATUS else None
     inequality = parsed_problem if target_analysis["status"] == INEQUALITY_STATUS else None
@@ -242,8 +246,7 @@ def _evidence(turn):
         r'(?:답\s*[:：]?\s*)?P\s*(?:=\s*)?\([^()]+\)', student_text
     ):
         inline_work = True
-    if (percentage and table.is_work(student_text)
-            or isinstance(table, FrequencyTableTotal) and table.work_text(student_text) != student_text):
+    if table and table.is_work(student_text):
         inline_work = True
     if not steps and request["intent"] == "submit" and inline_work:
         steps = [{"id": "response", "text": student_text, "state": "active"}]
@@ -294,12 +297,12 @@ def _evidence(turn):
         }
         observed = {"schema_version": "verification-work-v1", "problem_id": source["id"],
                     "problem_revision": source["revision"], "steps": [
-                        dict(step, text=table.work_text(step["text"]) if isinstance(table, FrequencyTableTotal) else step["text"],
-                             confirmed=step["state"] != "uncertain") for step in steps
+                        dict(step, confirmed=step["state"] != "uncertain") for step in steps
                     ]}
         try:
             if number_problem is None:
-                verification = step_verifier.verify(source, observed, prepared_problem=parsed_problem)
+                verification = step_verifier.verify(source, observed, prepared_problem=parsed_problem,
+                                                    require_reasoning=assessment)
             else:
                 verification = verify_number_problem(number_problem, source, observed)
                 verification['input_fingerprint'] = step_verifier.input_fingerprint(source, observed)
@@ -311,12 +314,14 @@ def _evidence(turn):
                 mark_setup_issue(verification, setup_issue, "연속하는 수를 나타낸 첫 식을 확인해 주세요.")
             elif word_problem is not None and not consecutive and supported:
                 check_setup(word_problem, source["variable"], verification)
-            if supported and (graph or percentage):
+            if supported and (graph or table):
                 error = next((row for row in verification['steps'] if row['step_id'] == verification['first_error_step_id']), None)
                 if error:
                     code = error['reason_code']
                     evidence = {'step_id': error['step_id'], 'reason_code': code,
-                                'target_side': 'table' if percentage else 'graph', 'concept_error': code}
+                                'target_side': 'table' if table else 'graph', 'concept_error': code}
+                if frequency_total:
+                    solution = table.answer
             elif supported and inequality:
                 error = next((row for row in verification['steps'] if row['step_id'] == verification['first_error_step_id']), None)
                 if error:
@@ -349,13 +354,14 @@ def _evidence(turn):
                 # 정상적인 다른 종류의 문제를 등호 누락 등 입력 오류로 안내하지 않는다.
                 code = verification["reason_code"]
                 verification = _generic_verification(code if code == "variable_denominator" else "unsupported_problem")
-            if isinstance(table, FrequencyTableTotal) and supported:
-                verification["verification_basis"] = "confirmed_frequency_table_ratio"
-                raw_lines = {step["id"]: step["text"] for step in steps}
-                for row in verification["steps"]:
-                    row["text"] = raw_lines[row["step_id"]]
         except ValueError:
             verification = _generic_verification("unsupported_observation")
+    if supported and assessment and verification['judgement'] == 'correct' and verification['completion'] == 'complete':
+        rows = verification['steps']
+        if ((table and not table.has_reasoning(rows))
+                or (isinstance(graph, ReciprocalPointProblem) and not graph.has_reasoning(rows))
+                or (isinstance(graph, EqualAxisTriangleIntersection) and not axis_triangle_has_reasoning(graph, rows))):
+            verification.update(completion='incomplete', reason_code=step_verifier.ASSESSMENT_REASONING_REQUIRED)
     if (is_math and target_analysis["status"] == "open_problem"
             and verification["reason_code"] in {"unsupported_scope", "unsupported_problem"}
             and _variable_denominator_in_stem(raw_target)):
@@ -670,6 +676,29 @@ def _inequality_help(observed, *, additional=False):
     return f'{label} 문자항의 계수는 {sign} {term.coefficient}예요. 그 계수로 양변을 나누면 부등호의 방향은 어떻게 될까요?'
 
 
+def _verified_type_hint(observed, action, *, explicit_more_help=False):
+    """선택된 행동에 맞는 유형별 문구를 만들고 도움 이력은 정책에서 처리한다."""
+    if not observed['tool_supported']:
+        return None
+    verification = observed['verification']
+    if graph := observed['graph']:
+        return graph_help(graph, verification, action)
+    if table := observed['table']:
+        return table.help(verification, action)
+    if observed['order']:
+        return _order_help(observed, action, additional=explicit_more_help)
+    if observed['substitution']:
+        return _substitution_help(observed, action, additional=explicit_more_help)
+    additional = action == 'scaffold'
+    if observed['recovery']:
+        return _recovery_help(observed, additional=additional)
+    if observed['transform']:
+        return _transform_help(observed, additional=additional)
+    if observed['inequality']:
+        return _inequality_help(observed, additional=additional)
+    return None
+
+
 def _policy(turn):
     request, previous, observed = turn["request"], turn["state"], turn["observation"]
     state = deepcopy(previous)
@@ -688,9 +717,10 @@ def _policy(turn):
         state["last_student_text"] = observed["student_text"]
     mode = turn["problem"].get("attempt_mode", "practice")
     assessment = mode in {"independent", "review"}
+    requires_submission = assessment or bool(turn['problem'].get('learning_context'))
     verified_complete = (observed["tool_supported"] and verification["judgement"] == "correct"
                          and verification["completion"] == "complete")
-    completed = verified_complete and (not assessment or request["intent"] == "submit")
+    completed = verified_complete and (not requires_submission or request["intent"] == "submit")
     clear_question = bool(_HELP_QUESTION.search(observed["student_text"]))
     concept_help_requested = request["intent"] == "more_help" and clear_question
     state["solved"] = completed
@@ -742,10 +772,6 @@ def _policy(turn):
                        f"양변을 {step.coefficient}(으)로 나누면 {direction}. "
                        f"따라서 해는 {inequality.variable} {step.relation} {step.boundary}예요.")
             needs_model, response_source = False, 'verified_answer'
-        elif graph:
-            message, needs_model, response_source = graph_help(graph, verification, action), False, 'verified_answer'
-        elif table:
-            message, needs_model, response_source = table.help(verification, action), False, 'verified_answer'
         elif transform:
             problem = observed['transform']
             operation = ('해의 경계값을 대입해 양변을 등호로 연결하면' if problem.type_code in INEQUALITY_TRANSFORM_TYPES else
@@ -792,12 +818,14 @@ def _policy(turn):
             message = "다시 확인할 풀이가 있어요. 도움 없이 다시 시도하거나 필요한 도움을 요청할 수 있어요."
         elif observed["tool_supported"] and verification["judgement"] == "correct":
             action, reason = "continue", "assessment_incomplete_without_hint"
-            message = "여기까지 입력한 풀이를 확인했어요. 마지막 답까지 작성해 주세요."
+            message = ("답은 맞아요. 답을 구한 식이나 근거를 함께 적어 주세요."
+                       if verification['reason_code'] == step_verifier.ASSESSMENT_REASONING_REQUIRED
+                       else "여기까지 입력한 풀이를 확인했어요. 마지막 답까지 작성해 주세요.")
         else:
             action, reason = "undetermined", "assessment_not_verified"
             message = (_input_check_message(observed)
                        or "이 문제는 자동 판정 범위 밖이라 이번 독립 수행은 판정을 보류했어요.")
-    elif assessment and verified_complete and not concept_help_requested:
+    elif requires_submission and verified_complete and request['intent'] != 'submit' and not concept_help_requested:
         action, reason, needs_model = "request_attempt", "assessment_requires_submission", False
         message = "입력한 풀이를 제출해 주세요. 제출한 풀이를 확인한 뒤 다음으로 이어갈 수 있어요."
     elif completed and not concept_help_requested:
@@ -827,21 +855,8 @@ def _policy(turn):
     elif request["intent"] == "more_help":
         # 유형별 첫 힌트보다 학생의 추가 도움 요청을 먼저 반영한다.
         action, reason = "scaffold", "additional_help_requested"
-        if graph:
-            message = graph_help(graph, verification, action)
-        elif table:
-            message = table.help(verification, action)
-        elif order:
-            message = _order_help(observed, action, additional=True)
-        elif substitution:
-            message = _substitution_help(observed, action, additional=True)
-        elif recovery:
-            message = _recovery_help(observed, additional=True)
-        elif transform:
-            message = _transform_help(observed, additional=True)
-        elif inequality:
-            message = _inequality_help(observed, additional=True)
-        else:
+        message = _verified_type_hint(observed, action, explicit_more_help=True)
+        if message is None:
             message = _verified_scaffold(observed) or additional_scaffold(observed)
         needs_model = message is None
         if not needs_model:
@@ -876,7 +891,7 @@ def _policy(turn):
         }.get(verification["reason_code"], "이 문제는 현재 자동 채점 범위 밖이에요.")
         message = detail + " 이번 풀이의 판정은 보류했어요."
     elif verification["judgement"] == "incorrect":
-        stage_error = recovery or transform or inequality or graph or isinstance(table, FrequencyTablePercentage)
+        stage_error = recovery or transform or inequality or graph or table
         signature = (observed['evidence'].get('reason_code') if stage_error else None) or str(
             observed['evidence'].get('target_side', 'unknown'))
         if new_attempt:
@@ -890,37 +905,14 @@ def _policy(turn):
     else:
         action = "first_hint" if not active and not observed["student_text"] else "guide"
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
-    if needs_model and graph:
-        message = graph_help(graph, verification, action)
+    if needs_model and (type_hint := _verified_type_hint(observed, action)) is not None:
+        message = type_hint
         response_source, needs_model = 'verified_' + action, False
-    elif needs_model and table:
-        message = table.help(verification, action)
-        response_source, needs_model = 'verified_' + action, False
-    elif needs_model and order:
-        message = _order_help(observed, action)
-        response_source = "verified_" + action
-        needs_model = False
-    elif needs_model and substitution:
-        message = _substitution_help(observed, action)
-        response_source = "verified_" + action
-        needs_model = False
     elif needs_model and numeric:
         message, response_source = _arithmetic_help(observed, action)
         needs_model = False
     elif needs_model and expression:
         message, response_source = _expression_help(observed, action)
-        needs_model = False
-    elif needs_model and recovery:
-        message = _recovery_help(observed, additional=action == 'scaffold')
-        response_source = "verified_" + action
-        needs_model = False
-    elif needs_model and transform:
-        message = _transform_help(observed, additional=action == 'scaffold')
-        response_source = "verified_" + action
-        needs_model = False
-    elif needs_model and inequality:
-        message = _inequality_help(observed, additional=action == 'scaffold')
-        response_source = 'verified_' + action
         needs_model = False
     elif needs_model and number_problem:
         if correction and not active:

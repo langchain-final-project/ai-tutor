@@ -80,7 +80,12 @@ class TutorPolicyTests(unittest.TestCase):
             (graph + ' A는 음의 y축 위에 있다.', facts),
             (graph + ' A와 B는 각각 양의 x축과 양의 y축 위에 있다.', facts),
             (graph + ' O=(1,0)이다.', facts),
+            (graph + ' A=(0,5)이다.', facts),
+            (graph + r' A=(0,\frac{5}{2})이다.', facts),
+            (graph, facts + ' B=(5,0)이다.'),
+            (graph.replace('18이다', '18/2이다'), facts.replace('18이다', '18/2이다')),
             (table, '18초 이상 20초 미만인 계급의 도수는 12명'),
+            (table + '\n16~18: 13', '16초 이상 18초 미만인 계급의 도수는 12명'),
             (table + '\n| 16~18 | 13 |', '16초 이상 18초 미만인 계급의 도수는 12명'),
             (table + '<table><tr><td>16~18</td><td>13</td></tr></table>',
              '16초 이상 18초 미만인 계급의 도수는 12명'),
@@ -97,6 +102,64 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertFalse(result['response']['tool_supported'])
                 self.assertFalse(result['state']['answer_revealed'])
                 self.assertEqual(model.calls, 0)
+
+    def test_composite_assessments_need_grounded_work_and_accept_direct_calculation(self):
+        graph = ('그림에서 직선 y=x/2와 선분 AB의 교점 P의 좌표를 구하여라. '
+                 'OA와 OB의 길이가 같고 삼각형 AOB의 넓이는 18이다.')
+        note = ('O는 원점이고 A는 y축의 양의 부분, B는 x축의 양의 부분에 있다. '
+                '선분 OA와 OB의 길이가 같고 삼각형 AOB의 넓이는 36/2이다.')
+        source = graph + '\n[사진에서 확인한 조건]\n' + note
+        photo = dict(PROBLEM, input_kind='photo', source_text=source, target_text=graph)
+        photo['visual_context'] = visual_context(photo, source)
+        percentage = ('다음 도수분포표를 보고 50kg 이상 70kg 미만인 학생은 전체의 몇 %인지 구하여라.\n'
+                      '30~40: 14\n40~50: 25\n50~60: A\n60~70: 4\n70~80: 1\n합계: 50')
+        total = '어떤 계급의 도수가 12이고 이 계급의 상대도수가 0.4일 때, 도수의 총합을 구하여라.'
+        cases = (
+            (photo, ('P=(4,2)',), ('x+y=6', 'P=(4,2)')),
+            (dict(PROBLEM, target_text='두 일차방정식 x+y=11, x-y=3의 그래프의 교점의 좌표를 구하여라.'),
+             ('(7,4)',), ('2x=14', '(7,4)')),
+            (dict(PROBLEM, target_text=percentage), ('20%',), ('10÷50=20%',)),
+            (dict(PROBLEM, target_text=percentage), ('2÷10=20%',), ('(6+4)÷50×100=20%',)),
+            (dict(PROBLEM, target_text=total), ('30',), ('12÷0.4=30',)),
+        )
+        for mode in ('independent', 'review'):
+            for problem, insufficient, genuine in cases:
+                with self.subTest(mode=mode, insufficient=insufficient):
+                    learner = dict(problem, attempt_mode=mode)
+                    model = Model()
+                    partial = run_turn(learner, {}, [], request('submit', *insufficient), model_client=model)
+                    verification = partial['response']['verification']
+                    self.assertEqual(partial['response']['action'], 'continue')
+                    self.assertEqual(verification['judgement'], 'correct')
+                    self.assertEqual(verification['completion'], 'incomplete')
+                    self.assertFalse(partial['state']['solved'] or partial['state']['assisted'])
+                    self.assertIn('근거', partial['response']['message'])
+                    complete = run_turn(learner, partial['state'], [], request('submit', *genuine), model_client=model)
+                    self.assertEqual(complete['response']['action'], 'complete')
+                    self.assertTrue(complete['state']['independent_verified'])
+                    self.assertEqual(model.calls, 0)
+
+    def test_frequency_total_checks_the_original_relation_before_calculation(self):
+        target = '어떤 계급의 도수가 12이고 이 계급의 상대도수가 0.4일 때, 도수의 총합을 구하여라.'
+        problem = dict(PROBLEM, target_text=target)
+        model = Model()
+        for lines, expected_step, expected_reason in (
+            (('0.3x=9', 'x=30'), 's1', 'frequency_total_setup'),
+            (('x=9÷0.3',), 's1', 'frequency_total_setup'),
+            (('12/x=0.4', 'x=29'), 's2', 'frequency_total_calculation'),
+            (('12÷40%=29',), 's1', 'frequency_total_calculation'),
+            (('12÷0.5-0.1=30',), 's1', 'frequency_total_calculation'),
+        ):
+            with self.subTest(lines=lines):
+                result = run_turn(problem, {}, [], request('submit', *lines), model_client=model)
+                verification = result['response']['verification']
+                self.assertEqual(result['response']['action'], 'error_hint')
+                self.assertEqual(verification['first_error_step_id'], expected_step)
+                self.assertEqual(result['response']['evidence']['concept_error'], expected_reason)
+                self.assertNotIn('x=30', result['response']['message'])
+        correct = run_turn(problem, {}, [], request('submit', '40%x=12', '0.3x=9', 'x=30'), model_client=model)
+        self.assertEqual(correct['response']['action'], 'complete')
+        self.assertEqual(model.calls, 0)
 
     def test_geometry_answer_with_conflicting_conclusions_is_not_shown(self):
         target = '평행사변형에서 밑변 4 cm, 높이 3 cm인 삼각형을 잘라냈어요. 남은 넓이를 구하여라.'
@@ -149,11 +212,12 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertEqual(fallback['response']['source'], 'verified_scaffold')
                 self.assertEqual(fallback['state']['hint_count'], 1)
 
-    def test_assessment_completion_requires_submission_even_when_work_is_already_correct(self):
-        for mode in ('independent', 'review'):
+    def test_linked_practice_and_assessment_completion_require_submitted_work(self):
+        for mode in ('practice', 'independent', 'review'):
             for intent in ('hint', 'more_help', 'answer'):
                 with self.subTest(mode=mode, intent=intent):
-                    problem = dict(PROBLEM, target_text='3x=12', attempt_mode=mode)
+                    context = {'mode': mode} if mode == 'practice' else None
+                    problem = dict(PROBLEM, target_text='3x=12', attempt_mode=mode, learning_context=context)
                     model = Model('정답은 x=4예요. 양변을 3으로 나누면 돼요.')
                     payload = request(intent, 'x=4')
                     result = run_turn(problem, {}, [], payload, model_client=model)
@@ -167,7 +231,7 @@ class TutorPolicyTests(unittest.TestCase):
                     submitted = run_turn(problem, result['state'], events, request('submit', 'x=4'), model_client=model)
                     self.assertTrue(submitted['state']['solved'])
                     self.assertEqual(submitted['state']['attempts'], 1)
-                    self.assertEqual(submitted['state']['independent_verified'], not help_delivered)
+                    self.assertEqual(submitted['state']['independent_verified'], mode != 'practice' and not help_delivered)
 
     def test_first_and_changed_work_questions_get_a_concept_explanation(self):
         problem = dict(PROBLEM, target_text='두 점 (-4,5),(2,-7)을 지나는 직선의 기울기를 구하여라.')
@@ -991,6 +1055,31 @@ class TutorPolicyTests(unittest.TestCase):
                     if expected == "complete":
                         self.assertEqual(result["state"]["learning_status"], mode + "_verified")
                         self.assertFalse(result["state"]["needs_independent_check"])
+
+    def test_correct_final_values_ask_for_the_missing_work_in_assessments(self):
+        cases = (
+            ('연립방정식 2x+y=8;3x-2y=-2를 대입법으로 풀어라.', ('y=8-2x',), '(2,4)'),
+            ('연립방정식 2x+y=4x-2y=8의 해를 구하여라.', ('2x+y=4x-2y', '4x-2y=8'), '(3,2)'),
+            ('연립방정식 (x+1):y=2:1;x:(y+1)=3:2을 풀어라.', ('x+1=2y', '2x=3(y+1)'), '(9,5)'),
+            ('일차방정식 x-2y+4=0을 y=ax+b의 꼴로 고쳐라.', ('2y=x+4',), 'y=x/2+2'),
+            ('일차방정식 5x-2y-6=0의 그래프의 기울기와 y절편을 구하여라.', ('y=(5/2)x-3',), '기울기=5/2, y절편=-3'),
+            ('두 직선 x+y=6과 x-y=2의 교점과 점 (0,4)를 지나는 직선의 방정식을 구하여라.', ('교점: (4,2)',), 'y=(-1/2)x+4'),
+            ('두 직선 y=2x+1, y=-x+7의 교점이 직선 y=ax-1 위에 있을 때, 상수 a의 값을 구하여라.', ('교점: (2,5)',), 'a=3'),
+        )
+        for mode in ('independent', 'review'):
+            for text, work, answer in cases:
+                with self.subTest(mode=mode, text=text):
+                    model = Model()
+                    problem = dict(PROBLEM, target_text=text, attempt_mode=mode)
+                    partial = run_turn(problem, {}, [], request('submit', answer), model_client=model)
+                    self.assertEqual(partial['response']['action'], 'continue')
+                    self.assertEqual(partial['response']['verification']['judgement'], 'correct')
+                    self.assertIn('답은 맞아요', partial['response']['message'])
+                    self.assertFalse(partial['state']['independent_verified'])
+                    complete = run_turn(problem, partial['state'], [], request('submit', *work, answer), model_client=model)
+                    self.assertEqual(complete['response']['action'], 'complete')
+                    self.assertTrue(complete['state']['independent_verified'])
+                    self.assertEqual(model.calls, 0)
 
     def test_explicit_help_prevents_later_independent_success(self):
         problem = dict(PROBLEM, attempt_mode="independent")

@@ -1,24 +1,23 @@
 """학생이 원본에서 확인한 그림·표를 지원되는 수학 문제로 연결한다."""
 
-from fractions import Fraction
 from math import isqrt
 import re
 
 from .frequency_problem import FrequencyTableTotal
-from .frequency_percentage import prepare_frequency_percentage_photo
-from .linear_system import EqualAxisTriangleIntersection, read_linear_system
-from .step_verifier import _ExpressionIssue, expression_value, normalize_math_text
+from .frequency_percentage import prepare_frequency_percentage_photo, source_frequency_counts
+from .linear_system import EqualAxisTriangleIntersection, _row, read_linear_system, system_row_key
+from .step_verifier import _ExpressionIssue, expression_notation, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
 
 _AXIS_ASK = re.compile(r'(?:교점P(?:의좌표)?|점P의좌표)[를은는]?(?:구|[?？])')
-_AXIS_AREA = re.compile(
-    r'(?:삼각형|△|\\triangle)AOB의?넓이(?:는|가|:|=)([+-]?[0-9]{1,5}(?:\.[0-9]{1,5})?)(?![0-9]|\.[0-9])'
-)
+_AXIS_AREA = re.compile(r'(?:삼각형|△|\\triangle)AOB의?넓이(?:는|가|:|=)')
+_AREA_EXPRESSION = re.compile(r'[0-9+*/().-]{1,64}(?=$|[가-힣、,;。]|\.(?![0-9])|(?:cm|mm|m)(?:²|\^2))')
 _AXIS_POSITION = r'(?:([xy])축(?:의?(양|음)의(?:부분|방향|반직선))?|(양|음)의([xy])축)'
 _AXIS_POSITION_CLAIM = re.compile(rf'(?:점)?([AB])(?:는|가|:){_AXIS_POSITION}')
 _AXIS_POSITIONS_CLAIM = re.compile(rf'A와B는각각{_AXIS_POSITION}[과와,]{_AXIS_POSITION}')
 _ORIGIN_COORDINATE = re.compile(r'O[=:]?\(([+-]?\d{1,5}),([+-]?\d{1,5})\)')
+_AXIS_COORDINATE = re.compile(r'(?<![A-Za-z])([AB])(?:의좌표(?:는|가))?[=:]?\(([0-9+*/().-]+),([0-9+*/().-]+)\)')
 _LENGTH_NOTATION = re.compile(r'\\(?:overline|overrightarrow|underline|vec|mathrm|text)\{(OA|OB)\}')
 _EQUAL_LENGTH_TEXT = re.compile(
     r'(?:선분)?(?:OA(?:의길이)?와(?:선분)?OB|OB(?:의길이)?와(?:선분)?OA)'
@@ -55,6 +54,24 @@ def _axis_positions(text):
             for point, axis, sign, alternate_sign, alternate_axis in claims}
 
 
+def _axis_areas(text):
+    values = set()
+    for label in _AXIS_AREA.finditer(text):
+        match = _AREA_EXPRESSION.match(text, label.end())
+        if match is None:
+            raise _ExpressionIssue('axis_triangle_area', '삼각형 AOB의 넓이를 원본에서 확인해 주세요.')
+        values.add(expression_value(match[0].rstrip('.'), '')[1])
+    return values
+
+
+def _axis_coordinate_conflict(text, length):
+    expected = {'A': (0, length), 'B': (length, 0)}
+    for name, x, y in _AXIS_COORDINATE.findall(text):
+        if tuple(expression_value(value, '')[1] for value in (x, y)) != expected[name]:
+            return f'확인한 넓이와 점 {name}의 좌표가 맞지 않아요. 원본에서 두 조건을 다시 확인해 주세요.'
+    return None
+
+
 def _axis_claim_conflicts(stem, area):
     """확인한 조건과 다른 명시적 조건이 있으면 식을 세우지 않는다."""
     stem = _LENGTH_NOTATION.sub(r'\1', stem)
@@ -68,7 +85,7 @@ def _axis_claim_conflicts(stem, area):
     lengths_left = _EQUAL_LENGTH_FORMULA.sub('', _EQUAL_LENGTH_TEXT.sub('', stem))
     if _LENGTH_MENTION.search(lengths_left):
         return '본문과 확인란에 있는 OA와 OB의 길이 관계를 원본에서 다시 확인해 주세요.'
-    body_areas = {Fraction(value) for value in _AXIS_AREA.findall(stem)}
+    body_areas = _axis_areas(stem)
     if area is not None and body_areas and body_areas != {area}:
         return '본문과 확인란의 삼각형 AOB 넓이가 달라요. 원본에서 넓이를 다시 확인해 주세요.'
     return None
@@ -77,7 +94,7 @@ def _axis_claim_conflicts(stem, area):
 def _axis_triangle_notes(notes):
     notes = _LENGTH_NOTATION.sub(r'\1', notes)
     positions = _axis_positions(notes)
-    areas = {Fraction(value) for value in _AXIS_AREA.findall(notes)}
+    areas = _axis_areas(notes)
     area = next(iter(areas)) if len(areas) == 1 else None
     if conflict := _axis_claim_conflicts(notes, area):
         return None, conflict
@@ -98,23 +115,21 @@ def _axis_triangle_notes(notes):
     return int(area), None
 
 
-def _source_table_counts(stem, lower, upper):
-    # 확인란은 표 값을 제공한다. 원문에서 같은 두 셀을 명확히 찾는 경우에는 일치도 확인한다.
-    stem = re.sub(r'\\[()[\]]|\$', '', stem).replace('−', '-')
-    interval = rf'{lower}\s*(?:[~∼～–−-]|\\sim|초\s*이상)\s*{upper}\s*(?:초\s*미만)?'
-    count = r'([+-]?[0-9]{1,4})\s*명?'
-    values = re.findall(rf'^\s*\|\s*{interval}\s*\|\s*{count}\s*\|[ \t]*$', stem, re.M)
-    values += re.findall(
-        rf'<tr\s*>\s*<td\s*>\s*{interval}\s*</td>\s*<td\s*>\s*{count}\s*</td>\s*</tr>',
-        stem, re.I,
-    )
-    for array in re.findall(r'\\begin\{array\}\{[^{}]*\}(.*?)\\end\{array\}', stem, re.S):
-        rows = array.replace(r'\\', '\n').replace(r'\hline', '').splitlines()
-        for row in rows:
-            match = re.fullmatch(rf'\s*{interval}\s*&\s*{count}\s*', row)
-            if match:
-                values.append(match[1])
-    return {int(value) for value in values}
+def axis_triangle_has_reasoning(problem, steps):
+    for step in steps:
+        if step['judgement'] != 'correct':
+            continue
+        code = step['reason_code']
+        if code in {'axis_triangle_area', 'axis_triangle_square', 'axis_triangle_length', 'axis_triangle_line'}:
+            return True
+        if code == 'verified_system_equation':
+            try:
+                line = _row(expression_notation(normalize_math_text(step['text'])))
+                if system_row_key(line) == system_row_key(problem.rows[1]):
+                    return True
+            except _ExpressionIssue:
+                continue
+    return False
 
 
 def prepare_visual_problem(target, notes):
@@ -127,18 +142,22 @@ def prepare_visual_problem(target, notes):
     axis_triangle = 'AOB' in compact and 'OA' in compact and 'OB' in compact
     if ('선분AB' in compact and _AXIS_ASK.search(compact)
             and (axis_triangle or (_ORIGIN_NOTE.search(notes) and _axis_positions(notes)))):
-        area, question = _axis_triangle_notes(notes)
-        if question:
-            return None, question
         try:
+            notes = _compact(normalize_math_text(notes))
+            area, question = _axis_triangle_notes(notes)
+            if question:
+                return None, question
             plain_stem = normalize_math_text(stem)
             lines = _GIVEN_LINE.findall(plain_stem)
-            if conflict := _axis_claim_conflicts(_compact(plain_stem), area):
+            body = _compact(plain_stem)
+            if conflict := _axis_claim_conflicts(body, area):
                 return None, conflict
             if len(lines) == 1:
                 length = isqrt(2 * area)
                 slope, constant = expression_value(lines[0].strip(), 'x')
                 if slope > 0 and constant == 0 and length ** 2 == 2 * area:
+                    if conflict := _axis_coordinate_conflict(body + ';' + notes, length):
+                        return None, conflict
                     normalized = f'두 일차방정식 y=({slope})*x와 x+y={length}의 그래프의 교점의 좌표를 구하여라.'
                     system = read_linear_system(normalized)
                     if system is not None:
@@ -155,7 +174,10 @@ def prepare_visual_problem(target, notes):
                 if row:
                     found_lower, found_upper, count = map(int, row.groups())
                     if (found_lower, found_upper) == (lower, upper) and (100 * count) % rate == 0:
-                        counts = _source_table_counts(stem, lower, upper)
+                        try:
+                            counts = source_frequency_counts(stem, lower, upper, unit='초')
+                        except ValueError:
+                            return None, '본문 표의 해당 행을 읽기 어려워요. 원본에서 계급과 도수를 확인하고 본문의 표를 수정해 주세요.'
                         if counts and counts != {count}:
                             return None, '본문 표와 확인란의 도수가 달라요. 원본에서 해당 행의 도수를 다시 확인해 주세요.'
                         return FrequencyTableTotal(lower, upper, rate, count), None

@@ -345,7 +345,8 @@ def finish(connection, *, owner_id, session_id, reservation, result):
     if linked:
         # 도움 공개와 다음 학습 상태는 같은 트랜잭션에서 함께 저장한다.
         from app.db.learning_paths import record_tutor_result
-        record_tutor_result(connection, owner_id=owner_id, session_id=session_id, result=result)
+        record_tutor_result(connection, owner_id=owner_id, session_id=session_id,
+                            intent=json.loads(turn['request_json'])['intent'], result=result)
     return True
 
 

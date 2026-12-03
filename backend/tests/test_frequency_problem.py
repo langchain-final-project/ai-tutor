@@ -3,6 +3,12 @@ from fractions import Fraction
 import pytest
 
 from app.tutor.frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
+from app.tutor.visual_problem import prepare_visual_problem
+
+
+_PHOTO_STEM = ('다음 도수분포표에서 16초 이상 18초 미만인 계급에 속하는 학생이 전체의 40%일 때 '
+               '전체 학생은 몇 명인지 구하시오.')
+_CONFIRMED_ROW = '16초 이상 18초 미만인 계급의 도수는 12명'
 
 
 @pytest.mark.parametrize('notation', ['$0.25$', r'$\frac{1}{4}$', r'$25\%$'])
@@ -53,3 +59,49 @@ def test_total_frequency_help_waits_for_explicit_answer():
     assert '30명' in problem.help({'first_error_step_id': None}, 'answer')
     assert problem.matches_answer('30명')
     assert not problem.matches_answer('30개')
+
+
+@pytest.mark.parametrize('source', (
+    '<table class="counts"><caption>달리기 기록</caption><tbody><tr><td>16~18</td>'
+    '<td class="value" data-source="ocr">VALUE</td></tr></tbody></table>',
+    '| 기록(초) | 도수(명) |\n| :--- | ---: |\n| 16~18 | VALUE |\n| 18~20 | [판독 불가] |',
+    '16~18 | VALUE |',
+    '16초 이상 18초 미만: VALUE',
+    '16−18：VALUE',
+    '기록(초)\t도수(명)\n16~18\tVALUE',
+    r'\(16 \sim 18\): VALUE',
+    r'\begin{array}{|c|c|}\hline 16 \sim 18 & VALUE \\ \end{array}',
+))
+def test_confirmed_frequency_photo_compares_selected_source_cell_across_table_formats(source):
+    def prepare(value):
+        return prepare_visual_problem(_PHOTO_STEM + '\n' + source.replace('VALUE', value), _CONFIRMED_ROW)
+
+    confirmed, question = prepare('12')
+    assert confirmed.answer == 30 and question is None
+    conflict, question = prepare('13')
+    assert conflict is None and '도수가 달라요' in question
+
+
+@pytest.mark.parametrize('source', (
+    '',
+    '<table><tbody><tr><td>16~18</td><td class="unreadable">&nbsp;</td></tr></tbody></table>',
+    '|16~18||',
+    '16~18\t',
+    '16~18: [판독 불가]',
+))
+def test_confirmed_frequency_photo_allows_absent_or_empty_ocr_cell(source):
+    confirmed, question = prepare_visual_problem(_PHOTO_STEM + '\n' + source, _CONFIRMED_ROW)
+    assert confirmed.answer == 30 and question is None
+
+
+@pytest.mark.parametrize('source', (
+    '<table><tbody><tr><td>16~18</td><td>13</td></tr>',
+    '<table><tr><td rowspan="2">16~18</td><td>13</td></tr></table>',
+    r'\begin{array}{cc}16 \sim 18 & 13',
+    '|16~18|13|7|',
+    '16~18 13',
+    '16~18: 13명?',
+))
+def test_confirmed_frequency_photo_asks_again_for_malformed_selected_source_cell(source):
+    problem, question = prepare_visual_problem(_PHOTO_STEM + '\n' + source, _CONFIRMED_ROW)
+    assert problem is None and '본문 표' in question

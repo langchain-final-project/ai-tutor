@@ -9,11 +9,14 @@ from .linear_system import LinearSystem
 from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
 from .frequency_problem import FrequencyTableTotal, read_frequency_total
 from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage, read_frequency_percentage
+from .frequency_relative import RelativeFrequencyProblem, prepare_relative_frequency_photo, read_relative_frequency
+from .line_reasoning import ExtendedLineProblem
 from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
 from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
 from .rational_order import NUMBER_ORDER_HELP, OrderProblem, order_choices, read_order_problem
+from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
@@ -295,7 +298,7 @@ def _equality_property_part(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | FrequencyTableTotal | FrequencyTablePercentage | None
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem | FrequencyTableTotal | FrequencyTablePercentage | None
     verification_target: str | None = None
     clarification: str | None = None
 
@@ -327,6 +330,8 @@ def prepare_session_target(session):
     original = session.get('source_text', target)
     if session.get('input_kind') != 'photo':
         return prepared
+    if isinstance(prepared.problem, RelativeFrequencyProblem) and prepared.problem.given_count is not None:
+        return prepared
     if isinstance(prepared.problem, FrequencyTablePercentage):
         # 사진 OCR의 표는 학생이 원본과 대조한 확인란을 통해서만 검증한다.
         prepared = PreparedTarget(_open(), None)
@@ -337,8 +342,11 @@ def prepare_session_target(session):
         return prepared
 
     notes = (session.get('visual_context') or {}).get('confirmed_conditions', '')
-    visual, question = prepare_visual_problem(target, notes)
-    if isinstance(visual, LinearSystem):
+    for reader in (prepare_reciprocal_photo, prepare_relative_frequency_photo, prepare_visual_problem):
+        visual, question = reader(target, notes)
+        if visual is not None or question:
+            break
+    if isinstance(visual, (LinearSystem, ReciprocalPointProblem)):
         return PreparedTarget(_graph_analysis(visual), visual, visual.source_text)
     if isinstance(visual, FrequencyTableTotal):
         return PreparedTarget(_frequency_analysis(), visual, visual.target)
@@ -371,6 +379,8 @@ def _analyze_target(text):
         return dict(_graph_analysis(graph), _problem=graph)
     if frequency := read_frequency_total(original):
         return dict(_frequency_analysis(), _problem=frequency)
+    if relative := read_relative_frequency(original):
+        return dict(_frequency_analysis(relative), _problem=relative)
     if percentage := read_frequency_percentage(original):
         return dict(_frequency_analysis(percentage), _problem=percentage)
     function = read_linear_function(original)

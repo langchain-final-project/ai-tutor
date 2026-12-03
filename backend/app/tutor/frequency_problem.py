@@ -4,7 +4,10 @@ from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .step_verifier import _ExpressionIssue, normalize_math_text
+from .step_verifier import (
+    MAX_DEPTH, _ExpressionIssue, _equation_result, _equation_sides, expression_notation,
+    expression_value, normalize_math_text,
+)
 
 
 FREQUENCY_TOTAL_TYPE = '7208034'
@@ -37,6 +40,30 @@ _PERCENT = re.compile(rf'(?<![.0-9])({_NUMBER})\s*\\?%')
 _TOTAL_SCOPE = re.compile(r'(?:이자료의|(?P<scope>[가-힣]{1,15}반|[1-9][0-9]?학년)|이때[,，]?)?')
 _GRADE_SCOPE = re.compile(r'(?<![0-9])[1-9][0-9]?학년')
 _CLASS_SCOPE = re.compile(r'^(?:어느|어떤)?([가-힣]{1,15}반)(?=의?학생|에서)')
+_SETUP = 'frequency_total_setup_verified'
+_DIRECT = 'frequency_total_calculation_verified'
+_SETUP_RETRY = '첫 식에서 확인한 도수와 상대도수가 각각 어떻게 쓰였는지 확인해 보세요.'
+
+
+def division_terms(text):
+    """수 전체를 한 번 나누는 식에서 피제수와 제수를 찾는다."""
+    text = expression_notation(text).strip()
+    for _ in range(MAX_DEPTH + 1):
+        depth, slash = 0, None
+        wrapped = text.startswith('(') and text.endswith(')')
+        for index, char in enumerate(text):
+            if depth == 0 and index:
+                wrapped = False
+            if char == '/' and depth == 0:
+                if slash is not None:
+                    return None
+                slash = index
+            depth += (char == '(') - (char == ')')
+        if wrapped:
+            text = text[1:-1].strip()
+        else:
+            return (text[:slash], text[slash + 1:]) if slash is not None else None
+    return None
 
 
 def _ratio(text):
@@ -87,6 +114,9 @@ class FrequencyTableTotal:
     def _unit_matches(self, unit):
         return not unit or unit == (self.unit or ('명' if self.lower is not None else '개'))
 
+    def is_work(self, text):
+        return bool(re.fullmatch(r'[0-9x+*/=().\s-]+', self.work_text(text)))
+
     def work_text(self, text):
         try:
             plain = normalize_math_text(text)
@@ -95,9 +125,58 @@ class FrequencyTableTotal:
         match = _ANSWER.fullmatch(plain)
         if match and self._unit_matches(match[2]):
             return f'x={match[1]}'
-        if '=' in plain and re.fullmatch(r'[0-9x+*/=().%\s\\-]+', plain):
-            return _PERCENT.sub(lambda value: f'({Fraction(value[1]) / 100})', plain)
-        return text
+        plain = re.sub(r'^답\s*[:：]?\s*', '', plain)
+        ending = re.search(r'(명|개)\s*$', plain)
+        if ending and self._unit_matches(ending[1]):
+            plain = plain[:ending.start()].rstrip()
+        if not re.fullmatch(r'[0-9x+*/=().%\s\\-]+', plain):
+            return text
+        return _PERCENT.sub(lambda value: f'({Fraction(value[1]) / 100})', plain)
+
+    def check_step(self, text, resolved):
+        text = self.work_text(text)
+        sides = text.split('=')
+        if len(sides) == 2:
+            for calculation, result in (sides, sides[::-1]):
+                if terms := division_terms(calculation):
+                    numerator, denominator = terms
+                    if not re.search(r'[A-Za-z]', calculation):
+                        values = tuple(expression_value(term, '')[1] for term in terms)
+                        isolates_total = re.fullmatch(r'\s*x\s*', result)
+                        if values == (self.count, self.ratio):
+                            if expression_value(calculation, '')[1] != self.answer:
+                                return False, False, 'frequency_total_calculation', '묶어 계산한 부분과 나눗셈 순서를 확인해 보세요.'
+                            if isolates_total:
+                                resolved.add(_SETUP)
+                                return True, True, _DIRECT, '문제의 도수를 상대도수로 나누는 식이에요.'
+                            if not re.search(r'[A-Za-z]', result):
+                                if expression_value(result, '')[1] == self.answer:
+                                    resolved.add(_SETUP)
+                                    return True, True, _DIRECT, '문제의 도수와 상대도수로 전체값을 구했어요.'
+                                return False, False, 'frequency_total_calculation', '확인한 도수를 상대도수로 나눈 값을 다시 계산해 보세요.'
+                        if isolates_total and _SETUP not in resolved:
+                            return False, False, 'frequency_total_setup', _SETUP_RETRY
+                    elif re.fullmatch(r'\s*\(?\s*x\s*\)?\s*', denominator) and not re.search(r'[A-Za-z]', numerator + result):
+                        if (expression_value(numerator, '')[1], expression_value(result, '')[1]) == (self.count, self.ratio):
+                            resolved.add(_SETUP)
+                            return True, False, _SETUP, '해당 도수를 전체 도수로 나눈 비율을 확인했어요.'
+                        return False, False, 'frequency_total_setup', _SETUP_RETRY
+        left, right = _equation_sides(expression_notation(text), 'x')
+        result = _equation_result(left, right)
+        if result['root'] == self.answer and result['complete']:
+            return True, True, 'frequency_total_value_verified', '이 줄의 값이 원래 관계를 유지해요.'
+        if any((value.coefficient, value.constant, constant.contains_variable, constant.constant)
+               == (self.ratio, 0, False, self.count) for value, constant in ((left, right), (right, left))):
+            resolved.add(_SETUP)
+            return True, False, _SETUP, '확인한 도수와 상대도수의 관계를 나타낸 식이에요.'
+        if result['root'] == self.answer and _SETUP in resolved:
+            return True, False, 'frequency_total_value_verified', '이 줄의 값이 원래 관계를 유지해요.'
+        if _SETUP in resolved:
+            return False, False, 'frequency_total_calculation', '앞에서 세운 식은 맞아요. 이 줄에서 양변에 한 계산을 다시 확인해 보세요.'
+        return False, False, 'frequency_total_setup', _SETUP_RETRY
+
+    def has_reasoning(self, steps):
+        return any(row['judgement'] == 'correct' and row.get('reason_code') in {_SETUP, _DIRECT} for row in steps)
 
     def help(self, verification, action):
         people = self.unit == '명' or self.lower is not None
@@ -107,11 +186,15 @@ class FrequencyTableTotal:
         rate = self.rate_label or (f'{self.rate}%' if isinstance(self.rate, int) else str(self.ratio))
         if action == 'answer':
             opening = '전체는' if people else '전체 도수는'
-            return (f'{opening} {self.answer}{unit}이에요. {whole}를 x라 두면 {group}의 도수 '
-                    f'{self.count}{unit}는 전체에 {rate}를 곱한 값이에요. '
+            return (f'{opening} {self.answer}{unit}이에요. {whole}를 x라 두면 {group}의 도수는 '
+                    f'전체에 {rate}를 곱한 값인 {self.count}{unit}이에요. '
                     f'그래서 {self.target}이고, {self.count} ÷ {self.ratio} = {self.answer}이에요. '
-                    f'구한 전체에 {rate}를 곱해 도수 {self.count}{unit}와 같은지 검산할 수 있어요.')
+                    f'구한 전체에 {rate}를 곱해 해당 계급의 도수가 나오는지 검산할 수 있어요.')
         if verification['first_error_step_id'] and action != 'scaffold':
+            error = next((row for row in verification.get('steps', ())
+                          if row['step_id'] == verification['first_error_step_id']), {})
+            if error.get('reason_code') == 'frequency_total_calculation':
+                return error['reason']
             return (f'{group}의 도수는 {self.count}{unit}이에요. '
                     f'구한 전체에 {rate}를 곱하면 이 도수와 같은지 확인해 볼까요?')
         if action in {'scaffold', 'next_step'}:
