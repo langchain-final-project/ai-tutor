@@ -57,6 +57,44 @@ def register_and_login(client, email):
     return user_id
 
 
+@pytest.mark.parametrize("legacy", [False, True])
+def test_student_startup_initializes_auth_and_preserves_accounts(tmp_path, legacy):
+    database = tmp_path / "startup.sqlite3"
+    setup.prepare(database, create_empty=True)
+    if legacy:
+        from app.auth import hash_password
+        with closing(sqlite3.connect(database)) as connection:
+            connection.execute(
+                "CREATE TABLE users (id VARCHAR(36) PRIMARY KEY, name TEXT NOT NULL, "
+                "email VARCHAR(254) UNIQUE NOT NULL, password_hash TEXT NOT NULL, "
+                "created_at DATETIME NOT NULL)"
+            )
+            connection.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)", (
+                "existing", "Existing student", "existing@example.com",
+                hash_password(PASSWORD), "2026-01-01T00:00:00+00:00",
+            ))
+            connection.commit()
+
+    with TestClient(make_app(database)) as client:
+        if legacy:
+            assert client.post("/auth/login", json={
+                "email": "existing@example.com", "password": PASSWORD,
+            }).status_code == 200
+            assert client.get("/me").json()["user_id"] == "existing"
+            assert client.get("/admin/session").status_code == 403
+        user_id = register_and_login(client, "new@example.com")
+        inquiry = client.post("/me/inquiries", json={
+            "category": "account", "title": "Question", "body": "Please help",
+        })
+        assert inquiry.status_code == 201, inquiry.text
+        cookies = dict(client.cookies)
+
+    with TestClient(make_app(database)) as restarted:
+        restarted.cookies.update(cookies)
+        assert restarted.get("/me").json()["user_id"] == user_id
+        assert restarted.get("/me/inquiries").json()["items"][0]["inquiry_id"] == inquiry.json()["inquiry_id"]
+
+
 @pytest.fixture
 def students(database):
     app = make_app(database)
