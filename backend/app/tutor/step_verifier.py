@@ -26,6 +26,8 @@ TRANSFORM_PROFILE = "linear-equation-transform-v1"
 INEQUALITY_PROFILE = "linear-inequality-v1"
 GRAPH_PROFILE = "linear-graph-v1"
 FREQUENCY_PERCENTAGE_PROFILE = "frequency-percentage-v1"
+NUMBER_THEORY_PROFILE = "number-theory-v1"
+STRUCTURED_REASONING_PROFILE = "structured-reasoning-v1"
 ASSESSMENT_REASONING_REQUIRED = "assessment_reasoning_required"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
@@ -409,7 +411,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
     expression = profile == EXPRESSION_PROFILE
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
     substitution, order, recovery, transform, inequality, graph, percentage = None, None, None, None, None, None, None
-    frequency_total = None
+    frequency_total = number_theory = structured = None
     if profile == 'linear-equation-v1' and prepared_problem is not None:
         from .frequency_problem import FrequencyTableTotal
 
@@ -417,7 +419,9 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
             frequency_total = prepared_problem
     if problem["domain"] != "real" or profile not in {
         INTEGER_PROFILE, RATIONAL_PROFILE, EXPRESSION_PROFILE, SUBSTITUTION_PROFILE, ORDER_PROFILE, RECOVERY_PROFILE,
-        TRANSFORM_PROFILE, INEQUALITY_PROFILE, GRAPH_PROFILE, FREQUENCY_PERCENTAGE_PROFILE, "linear-equation-v1",
+        TRANSFORM_PROFILE, INEQUALITY_PROFILE, GRAPH_PROFILE, FREQUENCY_PERCENTAGE_PROFILE, NUMBER_THEORY_PROFILE,
+        STRUCTURED_REASONING_PROFILE,
+        "linear-equation-v1",
     }:
         return _blocked(result, work, "unsupported_profile", "현재는 실수 범위의 유일해 일차방정식만 검증합니다.", "unsupported")
     variable = problem["variable"]
@@ -437,6 +441,20 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
             if graph is None:
                 return _blocked(result, work, 'unsupported_graph', '함수식 또는 두 점의 좌표를 확인해 주세요.', 'unsupported')
             original = graph.answers
+        elif profile == NUMBER_THEORY_PROFILE:
+            from .number_theory import read_number_theory
+
+            number_theory = read_number_theory(problem['equation'])
+            if number_theory is None:
+                return _blocked(result, work, 'unsupported_number_theory', '주어진 자연수와 구하려는 값을 확인해 주세요.', 'unsupported')
+            original = number_theory.values
+        elif profile == STRUCTURED_REASONING_PROFILE:
+            from .problem_target import read_structured_reasoning
+
+            structured = read_structured_reasoning(problem['equation'])
+            if structured is None:
+                return _blocked(result, work, 'unsupported_structured_reasoning', '문제의 식과 요구한 답을 확인해 주세요.', 'unsupported')
+            original = structured.key
         elif profile == FREQUENCY_PERCENTAGE_PROFILE:
             from .frequency_percentage import FrequencyTablePercentage, read_frequency_percentage
 
@@ -506,6 +524,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
         basis = ('confirmed_linear_system' if isinstance(graph, LinearSystem) else
                  'confirmed_coordinate_conditions' if isinstance(graph, CoordinateProblem) else 'confirmed_linear_graph_conditions')
         result.update(verification_basis=basis, verifier_version=GRAPH_PROFILE)
+    elif number_theory is not None:
+        result.update(verification_basis='confirmed_natural_numbers', verifier_version=profile)
+    elif structured is not None:
+        result.update(verification_basis='confirmed_structured_algebra', verifier_version=profile)
     elif percentage is not None:
         result.update(verification_basis='confirmed_frequency_table_percentage', verifier_version=profile)
     elif frequency_total is not None:
@@ -549,6 +571,21 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
             try:
                 if graph is not None:
                     matches, complete, code, reason = check_graph_step(graph, step['text'], resolved)
+                elif number_theory is not None:
+                    try:
+                        matches, complete, code, reason = number_theory.check_step(
+                            step['text'], resolved, require_reasoning=require_reasoning)
+                    except ValueError as error:
+                        raise _ExpressionIssue('unreadable_number_theory_step',
+                                               '이 줄을 곱의 식이나 공약수 목록으로 적어 주세요.') from error
+                elif structured is not None:
+                    try:
+                        matches, complete, code, reason = structured.check_step(
+                            step['text'], resolved, require_reasoning=require_reasoning)
+                    except _ExpressionIssue:
+                        raise
+                    except ValueError as error:
+                        raise _ExpressionIssue('unreadable_structured_step', structured.unreadable_step) from error
                 elif percentage is not None:
                     matches, complete, code, reason = percentage.check_step(step['text'])
                 elif frequency_total is not None:
@@ -604,7 +641,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
                     }
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
                 elif (order is not None or inequality is not None or graph is not None
-                      or percentage is not None or frequency_total is not None):
+                      or percentage is not None or frequency_total is not None or number_theory is not None or structured is not None):
                     row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
                 elif numeric:
                     row.update(judgement="correct" if matches else "incorrect",
@@ -655,6 +692,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, require_reasonin
     result["reason_code"] = ("observed_error" if first_error_index is not None else
                              "needs_confirmation" if unresolved_index is not None else "verified_observed_steps")
     result["reason"] = "관찰된 식의 타당성과 최종 답의 완료 여부를 구분한 결과입니다."
+    if require_reasoning and number_theory is not None and result['judgement'] == 'correct' and last_active['reason_code'] == 'gcd_reasoning_required':
+        result.update(completion='incomplete', reason_code=ASSESSMENT_REASONING_REQUIRED)
+    if require_reasoning and structured is not None and result['judgement'] == 'correct' and last_active['reason_code'].endswith('_reasoning_required'):
+        result.update(completion='incomplete', reason_code=ASSESSMENT_REASONING_REQUIRED)
     if require_reasoning and graph is not None and result['judgement'] == 'correct':
         needs_work = isinstance(graph, ExtendedLineProblem) and last_active['reason_code'] == LINE_FINAL_NEEDS_WORK
         needs_system_work = (final_correct and isinstance(graph, LinearSystem)

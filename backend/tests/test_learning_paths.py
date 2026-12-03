@@ -28,15 +28,19 @@ from app.tutor.linear_function import (
 )
 from app.tutor.linear_inequality import INEQUALITY_TYPES, read_linear_inequality
 from app.tutor.linear_system import (
-    ISOLATE_THEN_SUBSTITUTE_SYSTEM, LINE_INTERSECTION, SYSTEM_TYPES, LinearSystem, _row, read_linear_system,
+    ELIMINATION_SYSTEM, ISOLATE_THEN_SUBSTITUTE_SYSTEM, LINE_INTERSECTION, SYSTEM_TYPES, LinearSystem, _row, read_linear_system,
 )
 from app.tutor.linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
 from app.tutor.expression_recovery import read_expression_recovery
+from app.tutor.number_theory import GREATEST_COMMON_DIVISOR, PRIME_FACTORIZATION, _prime_product
 from app.tutor.problem_target import prepare_target
+from app.tutor.quadratic import QUADRATIC_TYPES
 from app.tutor.rational_order import NUMERIC_ORDER_TYPES, check_order_step, read_order_problem
+from app.tutor.recurring_decimal import RECURRING_DECIMAL_TYPE
 from app.tutor.reciprocal_problem import RECIPROCAL_POINT_TYPE, ReciprocalPointProblem
 from app.tutor.session_service import _linear_text, run_turn
 from app.tutor.substitution_problem import Substitution, read_substitution
+from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
 
 
@@ -575,7 +579,17 @@ def test_word_problem_lifecycle_requires_setup_and_preserves_question(learner):
         assert read(restored, path) == path
 
 
-def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner):
+@pytest.fixture
+def limited_equation_catalog(monkeypatch):
+    items, error = learning_catalog.load_catalog()
+    assert error is None
+    # 운영 문항이 보강되어도 이 두 테스트는 의도적으로 새 문항이 소진되는 상황을 재현한다.
+    equations = [item['id'] for item in items if item['type_code'] == '7103047'][:4]
+    limited = [item for item in items if item['type_code'] != '7103047' or item['id'] in equations]
+    monkeypatch.setattr(learning_catalog, 'load_catalog', lambda _bank: (limited, None))
+
+
+def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner, limited_equation_catalog):
     _, _, client, source, clock = learner
     path = independent(client, source)
     for intent in ('hint', 'more_help', 'answer'):
@@ -655,7 +669,7 @@ def test_cookie_ownership_and_duplicate_next_are_enforced(learner):
         assert second.post(f"/tutor-sessions/{source['id']}/learning-path", json={}).status_code == 404
 
 
-def test_new_questions_exclude_the_students_other_paths_and_answer_history(learner):
+def test_new_questions_exclude_the_students_other_paths_and_answer_history(learner, limited_equation_catalog):
     _, app, client, source, _ = learner
     viewed = new_tutor(client, '2*y-3=-5')
     answered, _ = turn(client, viewed['id'], intent='answer')
@@ -1399,13 +1413,18 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    assert sum(item['type_code'] not in new_codes for item in items) == 459
+    assert len(items) == 544
     for code in new_codes:
         assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
+    for code in (PRIME_FACTORIZATION, GREATEST_COMMON_DIVISOR):
+        assert len({item['source_id'] for item in items if item['type_code'] == code}) == 6
     for code in learning_catalog.CHECKED_WORD_TYPES:
         selected_items = [item for item in items if item['type_code'] == code]
         assert len({item['source_id'] for item in selected_items}) >= 3
         assert all(prepare_target(item['target_text']).learning_type_code == code for item in selected_items)
+    purchases = [item for item in items if item['type_code'] == '8104032']
+    assert len({item['source_id'] for item in purchases}) == 6
+    assert len({learning_catalog.problem_key(item['target_text']) for item in purchases}) == 6
     assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
@@ -1414,13 +1433,14 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         '7103063', '7103064', '8102043',
         *INEQUALITY_TYPES, LINEAR_FUNCTION_TYPE, *GRAPH_TYPES, *COORDINATE_TYPES,
         *NUMERIC_ORDER_TYPES, *NEW_TRANSFORM_TYPES, *SYSTEM_TYPES, *learning_catalog.CHECKED_WORD_TYPES,
-        RECIPROCAL_POINT_TYPE,
+        RECIPROCAL_POINT_TYPE, PRIME_FACTORIZATION, GREATEST_COMMON_DIVISOR,
+        RECURRING_DECIMAL_TYPE, *QUADRATIC_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
     }
     assert sum(item['type_code'] == '7103064' for item in items) == 6
-    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 4, 5, 4]
+    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 4, 5, 5]
     assert all('answer' not in item for item in items)
     # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',
@@ -1573,3 +1593,175 @@ def test_linear_types_follow_curated_paths(learner, code, text, wrong, correct):
             clock['now'] += timedelta(days=1)
     assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
     assert len({item['source_question_id'] for item in path['history']}) == 3
+
+
+@pytest.mark.parametrize(('calculation', 'practice_type', 'concept_id'), (
+    (False, SYSTEM_SETUP_TYPE, 'm2.s1.u04.c007'),
+    (True, ELIMINATION_SYSTEM, 'm2.s1.u04.c003'),
+))
+def test_repeated_word_problem_errors_select_focused_practice(learner, calculation, practice_type, concept_id):
+    _, _, client, _, clock = learner
+
+    def question(cost, visitors):
+        return (f'박물관의 입장료가 어른이 1000원, 어린이가 500원이다. {cost}원을 내고 '
+                f'{visitors}명이 입장하였을 때, 입장한 어린이는 모두 몇 명인지 구하여라.')
+
+    def wrong_answer(source):
+        problem = prepare_target(source['target_text']).problem
+        work = (*problem.equations, 'x=0') if calculation else (f'x+y={problem.rows[0][2]+1}',)
+        result, _ = turn(client, source['id'], lines=work)
+        assert result['events'][-1]['response']['verification']['first_error_step_id'] == (
+            'line-3' if calculation else 'line-1')
+
+    def availability(source):
+        return client.get(f"/tutor-sessions/{source['id']}/learning-availability").json()
+
+    first = new_tutor(client, question(8500, 15))
+    wrong_answer(first)
+    repeated_source = new_tutor(client, question(8500, 15))
+    wrong_answer(repeated_source)
+    assert 'remediation_suggestion' not in availability(repeated_source)
+
+    source = new_tutor(client, question(9500, 17))
+    wrong_answer(source)
+    assert 'remediation_suggestion' in availability(source)
+
+    def complete(active, *lines):
+        result, _ = turn(client, active['id'], lines=lines)
+        assert result['state']['solved'], result['events'][-1]['response']
+        return result
+
+    problem = prepare_target(source['target_text']).problem
+    complete(source, *problem.equations, f'y={problem.answers[1]}')
+    path = start(client, source)
+    assert path['remediation']['concept_cards'][0]['concept_id'] == concept_id
+    path = next_activity(client, path)
+    practice = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+    practice_problem = prepare_target(practice['target_text']).problem
+    assert practice_problem.type_code == practice_type
+    lines = practice_problem.equations
+    if calculation:
+        x, y = practice_problem.answers
+        (a, b, c), (d, e, f) = practice_problem.rows
+        lines = (*lines, f'{a*e-b*d}x={c*e-b*f}', f'x={x}', f'({x},{y})')
+    complete(practice, *lines)
+
+    path = next_activity(client, read(client, path))
+    independent = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+    problem = prepare_target(independent['target_text']).problem
+    assert path['phase'] == 'independent' and problem.type_code == '8104032'
+    x, y = problem.answers
+    answer = f'({x},{y})' if problem.asked is None else f"{'xy'[problem.asked]}={problem.answers[problem.asked]}"
+    result = complete(independent, *problem.equations, answer)
+    assert result['state']['independent_verified']
+    path = read(client, path)
+    assert path['status'] == 'review_scheduled'
+    assert path['review_due_at'].startswith((clock['now'] + timedelta(days=1)).date().isoformat())
+
+
+@pytest.mark.parametrize('recovery', ('retry', 'assisted_calculation', 'assisted_without_diagnosis'))
+def test_review_uses_recent_weighted_work_to_choose_follow_up(learner, recovery):
+    _, _, client, _, clock = learner
+    earlier = new_tutor(client, '600원짜리 공책과 400원짜리 연필을 모두 11개 사고 5600원을 냈다. '
+                               '공책은 모두 몇 개인가?')
+    source = new_tutor(client, '과학관의 입장료가 어른은 1500원, 어린이는 800원이다. '
+                              '14200원을 내고 16명이 들어갔을 때, 어린이는 모두 몇 명인가?')
+    for session in (earlier, source):
+        problem = prepare_target(session['target_text']).problem
+        _, _ = turn(client, session['id'], lines=(problem.equations[0], '5x+4y=80'))
+
+    path = start(client, source)
+    assert path['remediation']['concept_cards'][0]['concept_id'] == 'm2.s1.u04.c007'
+    path = next_activity(client, path)
+    practice = prepare_target(path['history'][-1]['target_text']).problem
+    assert practice.type_code == SYSTEM_SETUP_TYPE
+    assert turn(client, path['active_session_id'], lines=practice.equations)[0]['state']['solved']
+
+    def weighted_work(activity):
+        problem = prepare_target(activity['history'][-1]['target_text']).problem
+        x, y = problem.answers
+        answer = f'({x},{y})' if problem.asked is None else f"{'xy'[problem.asked]}={problem.answers[problem.asked]}"
+        return (*problem.equations, answer)
+
+    path = next_activity(client, read(client, path))
+    assert turn(client, path['active_session_id'], lines=weighted_work(path))[0]['state']['independent_verified']
+    clock['now'] += timedelta(days=1)
+    path = next_activity(client, read(client, path))
+    assert path['phase'] == 'review'
+    session_id = path['active_session_id']
+    work = weighted_work(path)
+    bad_work = ('x=999',) if recovery == 'assisted_without_diagnosis' else (*work[:2], 'x=999')
+    missed, _ = turn(client, session_id, lines=bad_work)
+    assert missed['events'][-1]['response']['action'] == 'retry'
+    still_review = read(client, path)
+    assert still_review['phase'] == 'review' and not still_review['next_action']['available']
+    if recovery != 'retry':
+        helped, _ = turn(client, session_id, intent='more_help', lines=bad_work)
+        assert helped['state']['assisted']
+    checked, _ = turn(client, session_id, lines=work)
+    path = read(client, path)
+    if recovery == 'retry':
+        assert checked['state']['independent_verified']
+        assert path['status'] == 'review_scheduled' and path['review_count'] == 1
+        return
+    assert not checked['state']['independent_verified']
+    assert path['phase'] == 'remediation' and path['review_due_at'] is None
+    if recovery == 'assisted_calculation':
+        assert path['remediation']['concept_cards'][0]['concept_id'] == 'm2.s1.u04.c003'
+        assert '최근 확인한 풀이' in path['next_action']['reason']
+        path = next_activity(client, path)
+        assert prepare_target(path['history'][-1]['target_text']).learning_type_code == ELIMINATION_SYSTEM
+        assert '최근 확인한 풀이' in path['history'][-1]['selection_reason']
+    else:
+        assert path['remediation']['title'] == path['type']['name'] + ' 다시 보기'
+        path = next_activity(client, path)
+        assert prepare_target(path['history'][-1]['target_text']).learning_type_code == '8104032'
+
+
+@pytest.mark.parametrize(('code', 'text', 'bad', 'good'), (
+    (PRIME_FACTORIZATION, '462를 소인수분해하시오.', '462=2*3*7*10', '462=11*7*3*2'),
+    (GREATEST_COMMON_DIVISOR, '114와 190의 최대공약수를 구하시오.', '최대공약수=19', '최대공약수=38'),
+))
+def test_number_theory_connects_new_problems_to_learning_cycle(learner, code, text, bad, good):
+    from math import gcd
+
+    _, app, client, _, clock = learner
+    source = new_tutor(client, text)
+    hinted, _ = turn(client, source['id'], intent='hint')
+    assert hinted['events'][-1]['response']['source'] == 'verified_first_hint'
+    wrong, _ = turn(client, source['id'], lines=(bad,))
+    assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    solved, _ = turn(client, source['id'], lines=(good,))
+    assert solved['state']['solved'] and solved['state']['assisted']
+
+    path = start(client, source)
+    assert path['type']['code'] == code and path['remediation']['concept_cards']
+    questions = set()
+    for phase in ('practice', 'independent', 'review'):
+        if phase == 'review':
+            assert path['status'] == 'review_scheduled'
+            with TestClient(app) as reopened:
+                login(reopened, register=False)
+                assert read(reopened, path)['review_due_at'] == path['review_due_at']
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, read(client, path))
+        assert path['phase'] == phase and path['history'][-1]['is_new_question']
+        questions.add(path['history'][-1]['source_question_id'])
+        attempt = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        problem = prepare_target(attempt['target_text']).problem
+        assert problem.type_code == code
+        if code == PRIME_FACTORIZATION:
+            number = problem.values[0]
+            work = (f'{number}={_prime_product(number)}',)
+        else:
+            answer = f'최대공약수={gcd(*problem.values)}'
+            if phase == 'independent':
+                bare, _ = turn(client, attempt['id'], lines=(answer,))
+                assert bare['events'][-1]['response']['action'] == 'continue'
+                assert not bare['state']['independent_verified']
+            work = (*(f'{number}={_prime_product(number)}' for number in problem.values), answer)
+        solved, _ = turn(client, attempt['id'], lines=work)
+        assert solved['state']['solved'] and not solved['state']['assisted']
+        assert solved['state']['independent_verified'] is (phase != 'practice')
+        path = read(client, path)
+    assert len(questions) == 3 and path['review_count'] == 1

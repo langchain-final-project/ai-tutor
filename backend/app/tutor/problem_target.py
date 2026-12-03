@@ -15,8 +15,11 @@ from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, g
 from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
 from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
 from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
+from .number_theory import NUMBER_THEORY_STATUS, NumberTheoryProblem, number_theory_choices, read_number_theory
+from .quadratic import QuadraticProblem, quadratic_choices, read_quadratic
 from .rational_order import NUMBER_ORDER_HELP, OrderProblem, order_choices, read_order_problem
 from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
+from .recurring_decimal import RecurringDecimalProblem, read_recurring_decimal, recurring_decimal_clarification
 from .step_verifier import (
     MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
 )
@@ -29,6 +32,7 @@ from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
 MAX_SOURCE = 24000
 MAX_CHOICES = 10
 MAX_CHOICE_TEXT = 2000
+STRUCTURED_REASONING_STATUS = 'structured_reasoning'
 _NUMBER = r'[+-]?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})'
 _FRACTION = re.compile(
     r'\\(?:dfrac|tfrac|frac)\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
@@ -298,7 +302,7 @@ def _equality_property_part(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem | FrequencyTableTotal | FrequencyTablePercentage | None
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | NumberTheoryProblem | QuadraticProblem | RecurringDecimalProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem | FrequencyTableTotal | FrequencyTablePercentage | None
     verification_target: str | None = None
     clarification: str | None = None
 
@@ -307,7 +311,7 @@ class PreparedTarget:
         return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
 
     def retain_source(self, original):
-        if self.problem is not None:
+        if self.problem is not None or self.clarification:
             return self.analysis['normalized_text'] or original.strip()
         return None
 
@@ -316,9 +320,10 @@ def prepare_target(text):
     """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
     analysis = _analyze_target(text)
     problem = analysis.pop('_problem', None)
+    clarification = analysis.pop('_clarification', None)
     verification_target = (problem.target if isinstance(problem, FrequencyTableTotal) else
                            problem.recommendation_text if isinstance(problem, FrequencyTablePercentage) else None)
-    return PreparedTarget(analysis, problem, verification_target)
+    return PreparedTarget(analysis, problem, verification_target, clarification)
 
 
 def prepare_session_target(session):
@@ -328,7 +333,7 @@ def prepare_session_target(session):
     target = session['target_text'].strip()
     prepared = prepare_target(target)
     original = session.get('source_text', target)
-    if session.get('input_kind') != 'photo':
+    if session.get('input_kind') != 'photo' or prepared.clarification:
         return prepared
     if isinstance(prepared.problem, RelativeFrequencyProblem) and prepared.problem.given_count is not None:
         return prepared
@@ -370,11 +375,26 @@ def analyze_target(text):
     return prepare_target(text).analysis
 
 
+def read_structured_reasoning(text):
+    return read_recurring_decimal(text) or read_quadratic(text)
+
+
 def _analyze_target(text):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if structured := read_structured_reasoning(original):
+        return {'status': STRUCTURED_REASONING_STATUS, 'normalized_text': None, 'choices': [], '_problem': structured,
+                'work_instruction': structured.instruction, 'message': structured.instruction}
+    if clarification := recurring_decimal_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if number_theory := read_number_theory(original):
+        return {'status': NUMBER_THEORY_STATUS, 'normalized_text': None, 'choices': [], '_problem': number_theory,
+                'work_instruction': number_theory.instruction, 'message': number_theory.instruction}
+    if choices := number_theory_choices(original) or quadratic_choices(original):
+        return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
+                'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
     if graph := read_graph_problem(original):
         return dict(_graph_analysis(graph), _problem=graph)
     if frequency := read_frequency_total(original):

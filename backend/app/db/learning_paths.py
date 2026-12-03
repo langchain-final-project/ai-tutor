@@ -17,6 +17,9 @@ from app.tutor.step_verifier import _equation
 from app.tutor.expression_recovery import RECOVERY_TYPES
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
+from app.tutor.linear_system import ELIMINATION_SYSTEM
+from app.tutor.quadratic import QUADRATIC_FACTOR_ERROR, QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE
+from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 
 
@@ -33,6 +36,37 @@ _REPEATED_REMEDIATION = {
         'text': '분자에서 두 번째 점의 y값에서 첫 번째 점의 y값을 뺐다면, 분모에서도 같은 점 순서로 x값을 빼요.',
         'concept_ids': ('m2.s1.u05.c006',),
     },
+    'weighted_setup': {
+        'prompt': '서로 다른 문제에서 문장의 조건을 식으로 옮기는 데 어려움이 있었어요. 식 세우기만 먼저 연습해 볼까요?',
+        'title': '문장의 두 조건을 각각 식으로 옮기기',
+        'text': '무엇을 x, y로 둘지 정해요. 전체 개수에 관한 식과 각 개수에 하나당 값을 곱해 더한 식을 한 줄씩 세워 보세요.',
+        'concept_ids': ('m2.s1.u04.c007',),
+        'practice_type': SYSTEM_SETUP_TYPE,
+        'practice_reason': '서로 다른 문제에서 조건을 식으로 옮기는 부분이 막혀, 식 세우기에 집중하는 새 문제를 골랐어요.',
+        'assessment_reason': '최근 확인한 풀이에서 조건을 식으로 옮기는 부분이 막혀, 식 세우기에 집중하는 새 문제를 골랐어요.',
+    },
+    'weighted_calculation': {
+        'prompt': '서로 다른 문제에서 식은 맞게 세웠지만 그 뒤 계산이 어려웠어요. 연립방정식의 계산부터 연습해 볼까요?',
+        'title': '세운 두 식에서 한 문자 소거하기',
+        'text': '이미 세운 두 식에서 없앨 문자를 골라요. 그 문자의 계수를 맞춘 뒤, 양변을 각각 더하거나 빼서 어떤 식이 남는지 확인해 보세요.',
+        'concept_ids': ('m2.s1.u04.c003',),
+        'practice_type': ELIMINATION_SYSTEM,
+        'practice_reason': '조건을 식으로 옮기는 단계는 확인됐어요. 두 식에서 한 문자를 없애는 계산에 집중할 새 문제를 골랐어요.',
+        'assessment_reason': '최근 확인한 풀이에서는 두 식을 맞게 세웠어요. 그다음 계산이 막혀, 가감법을 연습할 새 문제를 골랐어요.',
+    },
+}
+_WEIGHTED_ERRORS = {
+    'weighted_setup_count': 'weighted_setup',
+    'weighted_setup_total': 'weighted_setup',
+    'weighted_calculation': 'weighted_calculation',
+}
+_QUADRATIC_SUPPORT = {
+    'prompt': '인수분해한 식을 전개했을 때 원래 식과 달라졌어요. 인수분해부터 연습해 볼까요?',
+    'title': '이차방정식을 풀기 전에 인수분해 연습하기',
+    'text': '두 수의 합이 일차항의 계수, 곱이 상수항이 되는지 살펴보고 두 괄호를 다시 전개해 확인해 보세요.',
+    'concept_ids': ('m3.s1.u02.c018',),
+    'practice_type': QUADRATIC_FACTOR_TYPE,
+    'practice_reason': '확인한 풀이에서 인수분해한 식이 원래 식과 달라져, 인수분해를 연습할 새 문제를 골랐어요.',
 }
 _RECOVERY_CARDS = {'recovery_inverse': ('m1.s1.u03.c012',), 'recovery_apply': ('m1.s1.u03.c011', 'm1.s1.u03.c010')}
 _INEQUALITY_CARDS = {
@@ -135,12 +169,19 @@ def _selection_context(connection, bank_database, owner_id):
     return selection, targets, None
 
 
-def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None, selection_context=None):
+def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None, support=None, selection_context=None):
     selection, targets, error = (selection_context() if selection_context else
                                  _selection_context(connection, bank_database, owner_id))
     if error:
         return None, False, error
     code = path['type_code']
+    target = targets.get(source['id'], source['target_text'])
+    if mode == 'practice' and support:
+        if practice_type := support.get('practice_type'):
+            item, fresh, _ = selection.choose(type_code=practice_type, source_text=source['source_text'],
+                                              source_target=target, mode=mode)
+            if item is not None:
+                return item, fresh, support['practice_reason']
     focus = _concept_error(_concept_cards_by_error(code), practice, source)
     related_types = ()
     if mode == 'independent':
@@ -149,28 +190,49 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
         elif code in INEQUALITY_TYPES and focus:
             related_types = INEQUALITY_TYPES.keys() - {code}
     return selection.choose(type_code=code, source_text=source['source_text'], related_types=related_types,
-                            source_target=targets.get(source['id'], source['target_text']),
+                            source_target=target,
                             concept_error=focus, mode=mode)
 
 
 def _remediation_error(target, response):
-    evidence = response.get('evidence', {})
-    verification = response.get('verification', {})
-    if (verification.get('judgement') == 'incorrect' and verification.get('first_error_step_id')
-            and evidence.get('concept_error') == 'slope_point_order'):
-        return 'slope_point_order'
+    evidence = response.get('evidence') or {}
+    verification = response.get('verification') or {}
+    if (response.get('tool_supported') is True and verification.get('judgement') == 'incorrect'
+            and verification.get('first_error_step_id') and not verification.get('earliest_unresolved_step_id')):
+        concept = evidence.get('concept_error')
+        if concept == 'slope_point_order':
+            return concept
+        if concept in _WEIGHTED_ERRORS:
+            return _WEIGHTED_ERRORS[concept]
+        if evidence.get('reason_code') == QUADRATIC_FACTOR_ERROR:
+            return QUADRATIC_FACTOR_ERROR
     if negative_distribution_error(target, response):
         return 'negative_distribution'
     return None
 
 
+def _latest_incorrect_submission(session):
+    return next((event for event in reversed(session['events'])
+                 if event['intent'] == 'submit'
+                 and (event['response'].get('verification') or {}).get('judgement') == 'incorrect'), None)
+
+
 def _repeated_concept(connection, source, owner_id):
-    latest = next((event for event in reversed(source['events']) if event['intent'] == 'submit'), None)
-    if source['attempt_mode'] != 'practice' or latest is None:
+    if source['attempt_mode'] != 'practice':
         return None
-    error = _remediation_error(source['target_text'], latest['response'])
-    current_key = _error_problem_key(source['target_text'])
-    if not error or current_key is None:
+    latest = next((event for event in reversed(source['events']) if event['intent'] == 'submit'), None)
+    if latest is None:
+        return None
+    target = source['target_text']
+    response = latest['response']
+    error = _remediation_error(target, response)
+    if not error and (response.get('verification') or {}).get('judgement') == 'correct':
+        # 학생이 현재 문제를 고친 뒤에도 다른 문제에서 반복된 막힘은 연습에 반영한다.
+        corrected = _latest_incorrect_submission(source)
+        if corrected and (corrected['response'].get('evidence') or {}).get('concept_error') in _WEIGHTED_ERRORS:
+            latest = corrected
+            error = _remediation_error(target, corrected['response'])
+    if error not in _REPEATED_REMEDIATION or (current_key := _error_problem_key(target)) is None:
         return None
     # 이전 버전의 검증 기록에서도 근거를 확인하고, 같은 식의 재업로드는 한 문제로 센다.
     with closing(connection.execute('''SELECT t.target_text, r.response_json
@@ -179,7 +241,9 @@ def _repeated_concept(connection, source, owner_id):
         WHERE s.owner_id=? AND t.id<>? AND r.id<? AND t.subject='mathematics' AND r.status='completed'
           AND json_extract(r.request_json,'$.intent')='submit'
           AND json_extract(r.response_json,'$.verification.judgement')='incorrect'
-          AND json_extract(r.response_json,'$.evidence.reason_code') IN ('one_side_expression_changed','linear_expression_changed','slope_point_order')
+          AND json_extract(r.response_json,'$.evidence.reason_code') IN (
+              'one_side_expression_changed','linear_expression_changed','slope_point_order',
+              'weighted_setup_count','weighted_setup_total','weighted_calculation')
           AND t.input_version_id=(SELECT i.id FROM problem_input_versions i
               WHERE i.submission_id=s.id ORDER BY i.version_number DESC LIMIT 1)
         ''', (owner_id, source['id'], latest['id']))) as rows:
@@ -197,7 +261,38 @@ def _error_problem_key(text):
     return key
 
 
-def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, selection_context=None):
+def _latest_verified_error(session):
+    incorrect = _latest_incorrect_submission(session)
+    return _remediation_error(session['target_text'], incorrect['response']) if incorrect else None
+
+
+def _source_support(connection, source, owner_id, code):
+    if (code == QUADRATIC_SOLVE_TYPE and source['attempt_mode'] == 'practice'
+            and _latest_verified_error(source) == QUADRATIC_FACTOR_ERROR):
+        return _QUADRATIC_SUPPORT
+    return _repeated_concept(connection, source, owner_id)
+
+
+def _path_support(connection, path, source, active, active_session, owner_id):
+    if not source['is_current'] or (active_session and not active_session['is_current']):
+        return None
+    if path['phase'] == 'remediation':
+        if active and active['mode'] in {'independent', 'review'}:
+            # 도움을 받아 마친 평가에서는 그 문제의 막힌 단계부터 다시 연습한다.
+            error = _latest_verified_error(active_session)
+            if path['type_code'] == QUADRATIC_SOLVE_TYPE and error == QUADRATIC_FACTOR_ERROR:
+                return _QUADRATIC_SUPPORT
+            rule = _REPEATED_REMEDIATION.get(error)
+            if rule and 'assessment_reason' in rule:
+                return dict(rule, practice_reason=rule['assessment_reason'])
+            return rule
+        return _source_support(connection, source, owner_id, path['type_code'])
+    if path['phase'] == 'practice' and active_session:
+        return _repeated_concept(connection, active_session, owner_id)
+    return None
+
+
+def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None):
     mode = _next_mode(path, active)
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
@@ -214,7 +309,7 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
                            available_at=path['review_due_at'])
     elif mode:
         item, fresh, reason = _candidate(connection, path, source, mode, bank_database, owner_id, practice=active_session,
-                                         selection_context=selection_context)
+                                         support=support, selection_context=selection_context)
         labels = {'practice': '보충 확인 후 유사 문제 풀기', 'independent': '새 문제 도움 없이 풀기', 'review': '예약한 복습 시작'}
         next_action.update(label=labels[mode], reason=reason, available=item is not None)
         if item is None:
@@ -230,8 +325,10 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id,
                                               include_diagnostics=True)
                       if active and source['is_current'] else None)
+    support = _path_support(connection, path, source, active, active_session, owner_id)
     status, next_action, _, _, _ = _next_activity(
-        connection, path, source, active, active_session, bank_database, owner_id, now, selection_context=selection_context)
+        connection, path, source, active, active_session, bank_database, owner_id, now, support=support,
+        selection_context=selection_context)
     history = [{
         'activity_id': item['id'], 'session_id': item['session_id'], 'mode': item['mode'],
         'status': item['status'], 'question_text': item['question_text'], 'target_text': item['target_text'],
@@ -240,17 +337,14 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         'outcome': json.loads(item['outcome_json']), 'created_at': item['created_at'], 'completed_at': item['completed_at'],
     } for item in activities]
     remediation = None
-    repeat_source = source if path['phase'] == 'remediation' else active_session if path['phase'] == 'practice' else None
-    repeated = (repeat_source and repeat_source['is_current']
-                and _repeated_concept(connection, repeat_source, owner_id))
-    if path['phase'] == 'remediation' or repeated:
+    if path['phase'] == 'remediation' or support:
         cards = _concept_cards_by_error(path['type_code'])
         focus = _concept_error(cards, active_session, source)
         remediation = {
-            'title': repeated['title'] if repeated else path['type_name'] + ' 다시 보기',
-            'text': repeated['text'] if repeated else catalog.TYPES[path['type_code']].remediation,
+            'title': support['title'] if support else path['type_name'] + ' 다시 보기',
+            'text': support['text'] if support else catalog.TYPES[path['type_code']].remediation,
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
-                repeated['concept_ids'] if repeated else cards.get(focus, ()))),
+                support['concept_ids'] if support else cards.get(focus, ()))),
         }
     return {
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
@@ -329,10 +423,11 @@ def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK
         code = _new_path_type(connection, source, owner_id)
     except (ValueError, ConflictError) as error:
         return {'available': False, 'reason': str(error)}
-    item, _, reason = _candidate(connection, {'type_code': code}, source, 'practice', bank_database, owner_id)
+    support = _source_support(connection, source, owner_id, code)
+    item, _, reason = _candidate(connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support)
     result = {'available': item is not None, 'reason': reason}
-    if repeated := _repeated_concept(connection, source, owner_id):
-        result['remediation_suggestion'] = repeated['prompt']
+    if support:
+        result['remediation_suggestion'] = support['prompt']
     return result
 
 
@@ -373,8 +468,9 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id,
                                               include_diagnostics=True)
                       if active and source['is_current'] else None)
+    support = _path_support(connection, path, source, active, active_session, owner_id)
     _, next_action, mode, item, fresh = _next_activity(
-        connection, path, source, active, active_session, bank_database, owner_id, now)
+        connection, path, source, active, active_session, bank_database, owner_id, now, support=support)
     if item is None:
         raise ConflictError(next_action['reason'])
     reason = next_action['reason']

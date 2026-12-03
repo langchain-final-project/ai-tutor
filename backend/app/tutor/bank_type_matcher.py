@@ -15,8 +15,10 @@ from .linear_function import FORMULA_SLOPE_TYPE, PARALLEL_TYPES, read_graph_prob
 from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
 from .linear_system import LinearSystem
 from .linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
+from .quadratic import QUADRATIC_FACTOR_TYPE, read_quadratic
 from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
 from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
+from .recurring_decimal import read_recurring_decimal
 from .unit_type_matcher import (
     MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
 )
@@ -60,6 +62,10 @@ def requested_scope(text):
 
 
 def question_focus(text):
+    if recurring := read_recurring_decimal(text):
+        return recurring.type_code, '확인한 순환마디와 분수 변환 요구로 유형을 찾았어요.'
+    if (quadratic := read_quadratic(text)) and (quadratic.type_code == QUADRATIC_FACTOR_TYPE or quadratic.factoring_required):
+        return quadratic.type_code, '확인한 이차식과 인수분해 요구로 유형을 찾았어요.'
     if (graph := read_graph_problem(text)) and (isinstance(graph, LinearSystem) or graph.type_code in (
             PARALLEL_TYPES | {FORMULA_SLOPE_TYPE} | COORDINATE_TYPES.keys())):
         return graph.type_code, '확인한 수식·좌표와 문제에서 요구한 결과가 이 유형과 일치합니다.'

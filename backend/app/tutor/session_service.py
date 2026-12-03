@@ -19,7 +19,8 @@ from .linear_system import EqualAxisTriangleIntersection
 from .linear_transform import TRANSFORM_STATUS
 from .linear_inequality import INEQUALITY_STATUS, read_inequality_step
 from .number_problem import CORRECTION_TYPE, verify_number_problem
-from .problem_target import ARITHMETIC_STATUSES, prepare_session_target, arithmetic_operation, product_operation
+from .number_theory import NUMBER_THEORY_STATUS
+from .problem_target import ARITHMETIC_STATUSES, STRUCTURED_REASONING_STATUS, prepare_session_target, arithmetic_operation, product_operation
 from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYPE, SHARED_RANGE_TYPE, TRANSPOSITION_TYPE
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
 from .reciprocal_problem import ReciprocalPointProblem
@@ -33,7 +34,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v34"
+POLICY_VERSION = "didgo-tutor-policy-v35"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
 
@@ -216,6 +217,8 @@ def _evidence(turn):
     transform = parsed_problem if target_analysis["status"] == TRANSFORM_STATUS else None
     inequality = parsed_problem if target_analysis["status"] == INEQUALITY_STATUS else None
     graph = parsed_problem if target_analysis['status'] == GRAPH_STATUS else None
+    number_theory = parsed_problem if target_analysis['status'] == NUMBER_THEORY_STATUS else None
+    structured = parsed_problem if target_analysis['status'] == STRUCTURED_REASONING_STATUS else None
     numeric = target_analysis["status"] in ARITHMETIC_STATUSES
     substitution = parsed_problem if target_analysis["status"] == "substitution" else None
     order = parsed_problem if target_analysis["status"] == "rational_order" else None
@@ -248,6 +251,10 @@ def _evidence(turn):
         inline_work = True
     if table and table.is_work(student_text):
         inline_work = True
+    if number_theory and re.fullmatch(r'(?:답|최대공약수|공약수)?[:：]?\s*[0-9*×·^{}=,，\s]+', student_text):
+        inline_work = True
+    if structured and structured.is_work(student_text):
+        inline_work = True
     if not steps and request["intent"] == "submit" and inline_work:
         steps = [{"id": "response", "text": student_text, "state": "active"}]
     target = prepared.verification_target or target_analysis["normalized_text"] or raw_target
@@ -271,13 +278,13 @@ def _evidence(turn):
     verification = _generic_verification()
     evidence, source, observed, solution = {}, None, None, None
     supported = False
-    variable = "x" if numeric or substitution or order or recovery or graph or percentage else next(iter(letters)) if len(letters) == 1 else None
+    variable = "x" if numeric or substitution or order or recovery or graph or percentage or number_theory or structured else next(iter(letters)) if len(letters) == 1 else None
     if transform:
         variable = transform.variable
     elif inequality:
         variable, target = inequality.variable, inequality.source_text
     if (target_analysis["status"] != "selection_required" and is_math
-            and variable is not None and (len(target) <= 512 or substitution or order or inequality or percentage)):
+            and variable is not None and (len(target) <= 512 or substitution or order or inequality or percentage or number_theory or structured)):
         profile = {
             "integer_arithmetic": step_verifier.INTEGER_PROFILE,
             "rational_arithmetic": step_verifier.RATIONAL_PROFILE,
@@ -289,6 +296,8 @@ def _evidence(turn):
             INEQUALITY_STATUS: step_verifier.INEQUALITY_PROFILE,
             GRAPH_STATUS: step_verifier.GRAPH_PROFILE,
             FREQUENCY_PERCENTAGE_STATUS: step_verifier.FREQUENCY_PERCENTAGE_PROFILE,
+            NUMBER_THEORY_STATUS: step_verifier.NUMBER_THEORY_PROFILE,
+            STRUCTURED_REASONING_STATUS: step_verifier.STRUCTURED_REASONING_PROFILE,
         }.get(target_analysis["status"], "linear-equation-v1")
         source = {
             "schema_version": "verification-problem-v1", "id": str(problem.get("id", "tutor")),
@@ -314,12 +323,14 @@ def _evidence(turn):
                 mark_setup_issue(verification, setup_issue, "연속하는 수를 나타낸 첫 식을 확인해 주세요.")
             elif word_problem is not None and not consecutive and supported:
                 check_setup(word_problem, source["variable"], verification)
-            if supported and (graph or table):
+            if supported and (graph or table or number_theory or structured):
                 error = next((row for row in verification['steps'] if row['step_id'] == verification['first_error_step_id']), None)
                 if error:
                     code = error['reason_code']
                     evidence = {'step_id': error['step_id'], 'reason_code': code,
-                                'target_side': 'table' if table else 'graph', 'concept_error': code}
+                                'target_side': ('table' if table else 'graph' if graph else
+                                                'number_theory' if number_theory else STRUCTURED_REASONING_STATUS),
+                                'concept_error': code}
                 if frequency_total:
                     solution = table.answer
             elif supported and inequality:
@@ -367,7 +378,7 @@ def _evidence(turn):
             and _variable_denominator_in_stem(raw_target)):
         verification["reason_code"] = "variable_denominator"
     uncertain = any(step["state"] == "uncertain" for step in steps)
-    if supported and not (expression or substitution or order or recovery or transform or inequality or graph) and not uncertain and verification["action"] == "ask_confirmation":
+    if supported and not (expression or substitution or order or recovery or transform or inequality or graph or number_theory or structured) and not uncertain and verification["action"] == "ask_confirmation":
         # 학생이 확인한 표현을 도구가 읽지 못하는 경우와 OCR 확인 필요를 구분한다.
         verification.update(action="unsupported", judgement="undetermined", reason_code="unsupported_observation",
                             reason="현재 풀이 표현은 자동 검증 범위 밖이에요. 오답으로 판단하지 않았어요.")
@@ -383,7 +394,8 @@ def _evidence(turn):
                             "recovery": recovery,
                             "transform": transform,
                             "inequality": inequality, "graph": graph,
-                            "visual_question": prepared.clarification, "table": table,
+                            "visual_question": prepared.clarification, "table": table, "number_theory": number_theory,
+                            "structured_reasoning": structured,
                             "substitution": substitution, "order": order, "solution": solution, "fingerprint": fingerprint,
                             "help_comment": bool(re.search(r"모르겠|힌트|어떻게|막혔|도와", student_text)) and not inline_work}}
 
@@ -497,7 +509,7 @@ def _input_check_message(observed):
             return f"{prefix}에 다른 문자가 있어요. 같은 미지수라면 대소문자까지 ‘{variable}’로 맞춰 주세요."
     if code in {"invalid_syntax", "ambiguous_notation", "ambiguous_division", "word_setup_unreadable"}:
         return f"{prefix}의 수식을 읽기 어려워요. 괄호와 연산 기호를 확인하고, 생략한 곱셈은 × 또는 *로 적어 주세요."
-    if code in {"order_notation", "order_values", "inequality_notation", "frequency_step_notation"}:
+    if code in {"order_notation", "order_values", "inequality_notation", "frequency_step_notation", "unreadable_structured_step"}:
         return f"{prefix}을 확인해 주세요. {row['reason']}"
     return f"{prefix}의 수식을 자동으로 확인하기 어려워요. 숫자와 기호를 확인한 뒤 다시 제출해 주세요."
 
@@ -685,6 +697,8 @@ def _verified_type_hint(observed, action, *, explicit_more_help=False):
         return graph_help(graph, verification, action)
     if table := observed['table']:
         return table.help(verification, action)
+    if problem := observed['number_theory'] or observed['structured_reasoning']:
+        return problem.help(verification, action)
     if observed['order']:
         return _order_help(observed, action, additional=explicit_more_help)
     if observed['substitution']:
@@ -732,6 +746,8 @@ def _policy(turn):
     inequality = observed['inequality'] if observed['tool_supported'] else None
     graph = observed['graph'] if observed['tool_supported'] else None
     table = observed['table'] if observed['tool_supported'] else None
+    number_theory = observed['number_theory'] if observed['tool_supported'] else None
+    structured = observed['structured_reasoning'] if observed['tool_supported'] else None
     numeric = observed["tool_supported"] and observed["target_analysis"]["status"] in ARITHMETIC_STATUSES
     substitution = observed["tool_supported"] and observed["substitution"]
     order = observed["tool_supported"] and observed["order"]
@@ -800,6 +816,9 @@ def _policy(turn):
                 calculation = problem.corrected_template.replace('□', f'({recovered})')
                 message += f" 원래 요구한 연산을 하면 {calculation}={answer}예요."
             needs_model, response_source = False, "verified_answer"
+        elif number_theory or structured:
+            message = (number_theory or structured).help(verification, action)
+            needs_model, response_source = False, "verified_answer"
         elif number_problem:
             if correction:
                 message = (f"잘못 계산한 식은 {observed['source']['equation']}이고, 처음 수는 {observed['solution']}이에요. "
@@ -844,6 +863,10 @@ def _policy(turn):
             message = '문제에서 요구한 값과 입력한 풀이를 확인했어요.'
         elif table:
             message = '표의 도수와 상대도수의 관계를 이용한 풀이와 답을 확인했어요.'
+        elif number_theory:
+            message = '주어진 자연수와 입력한 풀이를 확인했어요.'
+        elif structured:
+            message = '문제에서 요구한 답과 적어 준 계산을 확인했어요.'
         elif number_problem:
             message = ("처음 수를 구한 식과 바르게 계산한 최종 답을 확인했어요." if correction
                        else "빈칸에 넣은 수가 원래 등식을 만족해요.")
@@ -891,7 +914,7 @@ def _policy(turn):
         }.get(verification["reason_code"], "이 문제는 현재 자동 채점 범위 밖이에요.")
         message = detail + " 이번 풀이의 판정은 보류했어요."
     elif verification["judgement"] == "incorrect":
-        stage_error = recovery or transform or inequality or graph or table
+        stage_error = recovery or transform or inequality or graph or table or number_theory or structured
         signature = (observed['evidence'].get('reason_code') if stage_error else None) or str(
             observed['evidence'].get('target_side', 'unknown'))
         if new_attempt:

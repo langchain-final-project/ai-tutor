@@ -17,6 +17,7 @@ from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
 from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
 from .frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage, read_frequency_percentage
+from .number_theory import GREATEST_COMMON_DIVISOR, NUMBER_THEORY_TYPES, PRIME_FACTORIZATION, read_number_theory
 from .frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
 from .frequency_relative import RELATIVE_FREQUENCY_REMEDIATION, RELATIVE_FREQUENCY_TYPE, read_relative_frequency
 from .guided_feedback import _sides
@@ -37,12 +38,14 @@ from .linear_transform import (
     TRANSFORM_TYPES, read_linear_transform,
 )
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
-from .problem_target import ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
+from .problem_target import ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target, read_structured_reasoning
+from .quadratic import QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE, QUADRATIC_TYPES
 from .rational_order import (
     ABSOLUTE_COUNT_TYPE, NUMBER_ORDER_HELP, NUMERIC_ORDER_TYPES, ORDER_TYPES, PAIR_TYPE, RANGE_COUNT_TYPE,
     RANGE_TYPE, RELATIVE_NUMBER_TYPE, SORT_TYPE, read_order_problem,
 )
 from .reciprocal_problem import RECIPROCAL_POINT_TYPE, RECIPROCAL_REMEDIATION, ReciprocalPointProblem
+from .recurring_decimal import RECURRING_DECIMAL_GUIDE, RECURRING_DECIMAL_TYPE
 from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
 from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
 from .system_setup_problem import SYSTEM_SETUP_REMEDIATION, SYSTEM_SETUP_TYPE, SystemSetupProblem, check_stored_setup_answer
@@ -53,7 +56,8 @@ from .weighted_count_problem import (
 from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
 
 
-POLICY_VERSION = 'didgo-learning-cycle-v17'
+POLICY_VERSION = 'didgo-learning-cycle-v19'
+STRUCTURED_REASONING_TYPES = QUADRATIC_TYPES | {RECURRING_DECIMAL_TYPE}
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
@@ -87,6 +91,13 @@ CHECKED_WORD_TYPES = {FREQUENCY_TOTAL_TYPE, FREQUENCY_PERCENTAGE_TYPE, RELATIVE_
 
 
 TYPES = {
+    PRIME_FACTORIZATION: LearningType((1, 1, '01'), '소인수분해하기', '작은 소수로 나누어떨어지는지 확인하고, 곱에 소수만 남을 때까지 나누어요.'),
+    GREATEST_COMMON_DIVISOR: LearningType((1, 1, '01'), '최대공약수 구하기', '각 수를 소인수분해한 뒤 공통 소인수의 지수 중 작은 것만 골라 곱해 보세요.'),
+    RECURRING_DECIMAL_TYPE: LearningType((2, 1, '01'), '순환소수를 분수로 나타내기', RECURRING_DECIMAL_GUIDE),
+    QUADRATIC_FACTOR_TYPE: LearningType((3, 1, '02'), '이차식을 일차식의 곱으로 인수분해하기',
+                                       '상수항을 만드는 두 수의 곱을 찾고, 두 수의 합이 일차항의 계수인지 확인해 보세요.'),
+    QUADRATIC_SOLVE_TYPE: LearningType((3, 1, '03'), '인수분해로 이차방정식 풀기',
+                                       '한쪽을 0으로 정리한 다음 인수분해하고, 각 인수가 0이 되는 해를 확인해 보세요.'),
     ABSOLUTE_COUNT_TYPE: LearningType(_NUMBER_UNIT, '절댓값에 대한 조건을 만족하는 미지수 구하기', NUMBER_ORDER_HELP[ABSOLUTE_COUNT_TYPE]),
     RANGE_COUNT_TYPE: LearningType(_NUMBER_UNIT, '주어진 범위에 속하는 수', NUMBER_ORDER_HELP[RANGE_COUNT_TYPE]),
     RELATIVE_NUMBER_TYPE: LearningType(_NUMBER_UNIT, '어떤 수보다 ~만큼 큰(작은) 수', NUMBER_ORDER_HELP[RELATIVE_NUMBER_TYPE]),
@@ -188,12 +199,16 @@ def _item(row, target, subquestion=None, source_choice=None):
         kind = 'linear-function' if row['source_topic_code'] == LINEAR_FUNCTION_TYPE else 'linear-graph'
         if subquestion is not None:
             kind = f'{kind}-{subquestion}'
+    structured = row['source_topic_code'] in STRUCTURED_REASONING_TYPES
+    if structured:
+        kind = f'structured-{subquestion}' if subquestion is not None else 'structured'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
         'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
         'type_name': row['source_topic_name'], 'target_text': target,
-        'question_text': target if word_problem or substitution or order or inequality or function else instruction + '\n' + target,
+        'question_text': target if (word_problem or substitution or order or inequality or function or structured
+                                    or row['source_topic_code'] in NUMBER_THEORY_TYPES) else instruction + '\n' + target,
         'unit': TYPES[row['source_topic_code']].unit,
     }
 
@@ -361,6 +376,54 @@ def _curated_arithmetic(row, entry):
 
 def _curated_target(row, entry):
     code = entry['type_code']
+    if code in STRUCTURED_REASONING_TYPES:
+        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
+            return None
+        if (source_choice := entry.get('source_choice')) and code in QUADRATIC_TYPES:
+            from .quadratic import quadratic_bank_choice
+
+            pair = quadratic_bank_choice(row['question_text'], row['answer'], code, source_choice)
+        elif row['question_type'] == '단답형':
+            pair = _question_answer(row, entry.get('subquestion'))
+        else:
+            return None
+        if pair:
+            target, answer = pair
+            problem = read_structured_reasoning(target)
+            if problem and problem.type_code == code:
+                candidates = [answer]
+                if first_formula := re.match(r'\s*(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣]', answer, re.S):
+                    candidates.append(first_formula[1] or first_formula[2])
+                for candidate in candidates:
+                    try:
+                        if code in QUADRATIC_TYPES:
+                            matched = problem.matches_answer(candidate)
+                        else:
+                            matched = problem.check_step(candidate, set())[:2] == (True, True)
+                        if matched:
+                            return target
+                    except ValueError:
+                        continue
+        return None
+    if code in NUMBER_THEORY_TYPES:
+        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
+            return None
+        pair = _question_answer(row, entry.get('subquestion'))
+        if not pair:
+            return None
+        target, answer = pair
+        if code == PRIME_FACTORIZATION and row['question_type'] == '선택형':
+            stem = canonical(target)
+            if not re.fullmatch(r'다음중(?:(?:자연수)?[0-9]+(?:을|를))?(?:바르게)?소인수분해(?:가바르게)?(?:한|된)것(?:은|으로옳은것은)\??', stem):
+                return None
+            if number := re.search(r'[0-9]+', stem):
+                target = f'다음 수를 소인수분해하여라. {number[0]}'
+            elif number := re.match(r'\s*\$?\s*([0-9]+)\s*=', answer):
+                target = f'다음 수를 소인수분해하여라. {number[1]}'
+        if problem := read_number_theory(target):
+            if problem.type_code == code and problem.check_step(answer, set())[:2] == (True, True):
+                return target
+        return None
     if code in CHECKED_WORD_TYPES:
         if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
             return None
@@ -510,8 +573,8 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     logger.warning('추천 검수 목록의 %s번째 항목을 제외했습니다.', index)
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
-            equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES
-                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
+            equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES - STRUCTURED_REASONING_TYPES
+                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - NUMBER_THEORY_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
                               - INEQUALITY_TYPES.keys() - GRAPH_CHECKED_TYPES
                               - {LINEAR_FUNCTION_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, EQUALITY_PROPERTY_TYPE})
             placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
@@ -561,6 +624,10 @@ def _equation_key(text):
 
 
 def problem_key(text):
+    if structured := read_structured_reasoning(text):
+        return structured.key
+    if number_theory := read_number_theory(text):
+        return number_theory.key
     if graph := read_graph_problem(text):
         return graph.key
     if relative := read_relative_frequency(text):
