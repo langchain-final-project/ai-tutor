@@ -23,7 +23,7 @@ HEADINGS = ("[본문과 선택지]", "[표]", "[그림에 표시된 정보]", "[
 ABSENT = {"없음", "없음.", "해당 없음", "해당 없음."}
 
 
-def parse_transcription(text):
+def parse_transcription(text, *, allow_missing_body=False):
     pattern = r"(?m)^[ \t]*(" + "|".join(re.escape(item) for item in HEADINGS) + r")[ \t]*\r?$"
     matches = list(re.finditer(pattern, text))
     if tuple(match.group(1) for match in matches) != HEADINGS or text[:matches[0].start()].strip():
@@ -32,7 +32,12 @@ def parse_transcription(text):
         heading: text[match.end():matches[index + 1].start() if index + 1 < len(matches) else len(text)].strip()
         for index, (heading, match) in enumerate(zip(HEADINGS, matches))
     }
-    if any(not content for content in sections.values()) or sections[HEADINGS[0]] in ABSENT:
+    body = sections[HEADINGS[0]]
+    missing_body = not body or body in ABSENT
+    has_visual = any(sections[heading] and sections[heading] not in ABSENT for heading in HEADINGS[1:3])
+    if any(not sections[heading] for heading in HEADINGS[1:]) or (
+        missing_body and not (allow_missing_body and has_visual)
+    ):
         raise ValueError("비어 있는 OCR 항목이 있습니다. 원시 응답을 확인해 주세요.")
     conditions, warnings = [], []
     for heading, label in zip(HEADINGS[1:], ("표 · 원문 전사", "그림 · 판독 후보", "판독 불가 · 미확정")):
@@ -54,6 +59,10 @@ def parse_transcription(text):
 
 class TrainingAlignedOCRPipeline(OCRPipeline):
     """모델에는 전체 이미지와 학습 지시만 전달한다. 영역별 재인식은 하지 않는다."""
+
+    def __init__(self, *args, allow_missing_body=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.allow_missing_body = allow_missing_body
 
     def complete_conditions(self, image, result):
         extraction = result["condition_extraction"]
@@ -121,7 +130,9 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
             text = ""
             if record["usable"]:
                 try:
-                    sections, extraction, parsed_warnings = parse_transcription(record["text"])
+                    sections, extraction, parsed_warnings = parse_transcription(
+                        record["text"], allow_missing_body=self.allow_missing_body,
+                    )
                     text = sections[HEADINGS[0]]
                     warnings.extend(parsed_warnings)
                 except ValueError as error:

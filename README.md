@@ -23,6 +23,8 @@
 
 ## 로컬 개발 환경
 
+Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Mac 하이브리드 OCR 실행 안내](backend/LOCAL_MAC_HYBRID.md)를 사용합니다.
+
 ### 웹 OCR — Neon과 R2
 
 `backend/scripts/run_student_api.py`가 로그인·OCR·풀이·튜터를 같은 학생 API에 연결합니다.

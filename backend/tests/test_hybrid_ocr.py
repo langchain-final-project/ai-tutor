@@ -7,6 +7,7 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 from PIL import Image
+import pytest
 
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.trained import TRAINING_PROMPT
@@ -72,6 +73,52 @@ def test_failed_omniedu_retains_qwen_candidates_and_marks_partial():
     assert result["hybrid_transcription"]["status"] == "partial"
     assert "Qwen 대체" in result["condition_extraction"]["conditions"][0]["label"]
     assert result["hybrid_transcription"]["omniedu"]["transcription"]["raw_text"] == "중간에 잘린 응답"
+
+
+@pytest.mark.parametrize("body", ("없음", "", "해당 없음."))
+def test_missing_omniedu_body_preserves_its_visuals_as_review_candidates(body):
+    qwen = Backend(transcription("∠ABC=26°를 확인하세요.", "선분 AB", table="Qwen 표"), "qwen")
+    # 두 모델이 같은 그림을 읽어도 본문이 빠진 OmniEdu 결과는 후보로 남긴다.
+    raw = transcription(body, figure="선분 AB")
+    omni = Backend(raw, "omniedu")
+    result = HybridOCRPipeline(qwen, omni).recognize(photo())
+
+    hybrid = result["hybrid_transcription"]
+    assert result["text"] == "∠ABC=26°를 확인하세요."
+    assert hybrid["status"] == "partial"
+    assert hybrid["content_accuracy_verified"] is False
+    assert hybrid["omniedu"]["transcription"]["raw_text"] == raw
+    assert hybrid["visual_sources"] == {"[표]": "qwen_fallback", "[그림에 표시된 정보]": "omniedu"}
+    table, figure = result["condition_extraction"]["conditions"]
+    assert "Qwen 대체" in table["label"] and table["source_text"] == "Qwen 표"
+    assert "OmniEdu" in figure["label"] and figure["source_text"] == "선분 AB"
+    assert figure["value"].startswith("미확정")
+    codes = {warning["code"] for warning in result["transcription_review_warnings"]}
+    assert "hybrid_omniedu_body_missing" in codes and "hybrid_body_difference" not in codes
+
+
+@pytest.mark.parametrize(("raw", "finish"), (
+    (transcription("없음", unreadable="보이지 않음"), "stop"),
+    (transcription("없음", figure="각 C는 직각").replace("[표]", "[그림에 표시된 정보]"), "stop"),
+    (transcription("없음", figure="각 C는 직각"), "length"),
+))
+def test_missing_omniedu_body_requires_complete_structured_visual_content(raw, finish):
+    qwen = Backend(transcription("본문", "Qwen 그림"), "qwen")
+    result = HybridOCRPipeline(qwen, Backend(raw, "omniedu", finish)).recognize(photo())
+
+    assert result["hybrid_transcription"]["status"] == "partial"
+    assert result["hybrid_transcription"]["omniedu"]["status"] == "failed"
+    assert result["hybrid_transcription"]["visual_sources"]["[그림에 표시된 정보]"] == "qwen_fallback"
+
+
+def test_missing_qwen_body_still_requires_retry_even_if_it_read_a_figure():
+    qwen = Backend(transcription("없음", figure="각 C는 직각"), "qwen")
+    omni = Backend(transcription("참고 본문", figure="선분 AB"), "omniedu")
+    result = HybridOCRPipeline(qwen, omni).recognize(photo())
+
+    assert result["status"] == "failed"
+    assert result["text"] == ""
+    assert not omni.calls
 
 
 def test_missing_visual_information_is_not_silently_deleted():

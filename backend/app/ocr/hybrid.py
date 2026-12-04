@@ -13,10 +13,15 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
     first = qwen["trained_transcription"]["sections"]
     second = (omniedu.get("trained_transcription") or {}).get("sections")
     omni_ok = omniedu.get("status") == "needs_review" and second is not None
+    omni_body = second[HEADINGS[0]] if omni_ok else ""
+    missing_omni_body = omni_ok and (not omni_body or omni_body in ABSENT)
     chosen, sources, disputed, warnings = dict(first), {}, set(), []
     if not omni_ok:
         warnings.append({"code": "omniedu_unavailable", "message": "OmniEdu 판독을 완료하지 못했어요. 시각 정보는 Qwen의 미확정 후보로 보존했습니다."})
-    elif critical_signature(first[HEADINGS[0]]) != critical_signature(second[HEADINGS[0]]):
+    elif missing_omni_body:
+        warnings.append({"code": "hybrid_omniedu_body_missing",
+                         "message": "OmniEdu의 본문 판독이 비어 있어요. 남아 있는 표·그림 후보를 원본에서 확인해 주세요."})
+    elif critical_signature(first[HEADINGS[0]]) != critical_signature(omni_body):
         warnings.append({"code": "hybrid_body_difference", "message": "두 모델이 읽은 본문의 숫자·수식이 다릅니다. 표시된 Qwen 본문과 원본을 확인해 주세요.",
                          "first_text": first[HEADINGS[0]], "second_text": second[HEADINGS[0]],
                          "first_label": "Qwen 본문(현재 표시)", "second_label": "OmniEdu 참고 판독"})
@@ -26,13 +31,13 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
         if omni_ok and value in ABSENT and first[heading] not in ABSENT:
             value, sources[heading] = first[heading], "qwen_fallback"
         chosen[heading] = value
-        if not omni_ok or (omni_ok and re.sub(r"\s+", "", first[heading]) != re.sub(r"\s+", "", second[heading])):
-            if value not in ABSENT:
-                disputed.add(heading)
-            if omni_ok:
-                warnings.append({"code": "hybrid_visual_difference", "message": f"두 모델의 {title} 판독이 다릅니다. 서로 다른 설명은 원본과 비교해 주세요.",
-                                 "first_text": first[heading], "second_text": second[heading],
-                                 "first_label": "Qwen 판독 후보", "second_label": "OmniEdu 판독 후보"})
+        different = omni_ok and re.sub(r"\s+", "", first[heading]) != re.sub(r"\s+", "", second[heading])
+        if value not in ABSENT and (not omni_ok or different or missing_omni_body):
+            disputed.add(heading)
+        if different:
+            warnings.append({"code": "hybrid_visual_difference", "message": f"두 모델의 {title} 판독이 다릅니다. 서로 다른 설명은 원본과 비교해 주세요.",
+                             "first_text": first[heading], "second_text": second[heading],
+                             "first_label": "Qwen 판독 후보", "second_label": "OmniEdu 판독 후보"})
     unreadable = []
     for name, sections in (("Qwen", first), ("OmniEdu", second if omni_ok else None)):
         if sections and sections[HEADINGS[3]] not in ABSENT:
@@ -47,14 +52,14 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
             provider = "OmniEdu" if sources[heading] == "omniedu" else "Qwen 대체"
             condition["label"] = condition["label"].split(" · ")[0] + f" · {provider} 판독 후보"
             if heading in disputed:
-                condition["value"] = "미확정(모델 간 판독 차이 또는 보조 판독 실패): " + condition["value"]
+                condition["value"] = "미확정(원본 확인 필요): " + condition["value"]
     layout = (qwen.get("layout_detection") or {}).get("layout") or {}
     if chosen[HEADINGS[2]] in ABSENT and any(node["kind"] in {"figure", "graph"} for node in layout.get("regions", [])):
         warnings.append({"code": "hybrid_figure_missing", "message": "그림 영역이 검출됐지만 두 모델의 설명이 비어 있어요. 그림 조건이 없다는 뜻은 아닙니다."})
     result = dict(qwen)
     result["condition_extraction"] = extraction
     result["hybrid_transcription"] = {
-        "schema_version": "hybrid-transcription-v1", "status": "completed" if omni_ok else "partial",
+        "schema_version": "hybrid-transcription-v1", "status": "completed" if omni_ok and not missing_omni_body else "partial",
         "body_source": "qwen", "visual_sources": sources,
         "qwen": {"model": qwen_model, "transcription": qwen["trained_transcription"]},
         "omniedu": {"model": omniedu_model, "status": omniedu.get("status"),
@@ -99,7 +104,7 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
                         content = output.getvalue()
                 finally:
                     source.close()
-            secondary = TrainingAlignedOCRPipeline(self.omni_backend, primary_engine="qwen")
+            secondary = TrainingAlignedOCRPipeline(self.omni_backend, primary_engine="qwen", allow_missing_body=True)
             secondary.max_tokens = self.max_tokens
             alternate = None
             for event in secondary.stream(content):

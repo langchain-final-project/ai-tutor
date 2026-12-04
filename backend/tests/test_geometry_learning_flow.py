@@ -169,7 +169,7 @@ def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner, hy
     pipeline_factory = None
     if hybrid_candidate:
         qwen = Backend(transcription(body), 'qwen')
-        omni = Backend(transcription(body, figure='각 C는 직각이다.'), 'omniedu')
+        omni = Backend(transcription('없음', figure='각 C는 직각이다.'), 'omniedu')
 
         def pipeline_factory():
             return HybridOCRPipeline(qwen, omni, primary_engine='qwen')
@@ -178,8 +178,10 @@ def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner, hy
         app, client, 'M2_2_08_00044_45944.png', body, pipeline_factory=pipeline_factory,
     )
     if hybrid_candidate:
-        candidates = client.get(endpoint).json()['condition_extraction']['conditions']
-        assert any('각 C는 직각이다.' in item['value'] for item in candidates)
+        recognized = client.get(endpoint).json()
+        candidates = recognized['condition_extraction']['conditions']
+        assert recognized['hybrid_transcription']['status'] == 'partial'
+        assert any('OmniEdu' in item['label'] and '각 C는 직각이다.' in item['value'] for item in candidates)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}', version)
     response, _ = turn(client, source['id'], lines=('AB=15',))
     feedback = response['events'][-1]['response']
