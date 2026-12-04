@@ -1,0 +1,154 @@
+[
+  {
+    "question_id": "M1_1_03_00043_03112.png",
+    "type_code": "7103022",
+    "target_text": "다항식 $6$의 상수항을 구하여라.",
+    "source_text_sha256": "70c108daf97f23cab9d9babc7a96b42b84da7768322065a4c02bb8fe6d7ea5bf",
+    "source_answer_sha256": "2377035ab2553c9c41458b955b26a35d8e948301b454a306b66e3086a8ebbf95",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M1_1_03_00041_61414.png",
+    "type_code": "7103022",
+    "target_text": "다항식 $3x-2y-7$에서 항을 구하여라.",
+    "source_text_sha256": "0191bd86c14b381545d5b684725c5d61ec6a5fedb4c7fc58f8af1e6f173790fa",
+    "source_answer_sha256": "fc22f2f739cf48f7303bde2c7b2236a665456d09cd35e6b6cb5787adf484de38",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00042_97001.png",
+    "type_code": "7103022",
+    "target_text": "다항식 $-4a^2+3a-5$에서 항의 개수를 구하여라.",
+    "source_text_sha256": "8f7917de32ad9f94846e48f7148009d55297683f76c404865ea074bd42e5f7b2",
+    "source_answer_sha256": "59c13b07fb59c150c490f35eb512c350e86f7051bb9fe6d26477587d6cc20a61",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00042_97002.png",
+    "type_code": "7103022",
+    "target_text": "다항식 $-4x+0.7y+3.2$의 상수항을 말하여라.",
+    "source_text_sha256": "1977af12b58cdbc6e1fb71de4c8fdbf5645502cecf3ea9f7b970688cef0061ea",
+    "source_answer_sha256": "a180aa0f7b0b3c6c7b7142f56854de89a8ff7373e96d80d682011d3b48210e7b",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00041_61415.png",
+    "type_code": "7103022",
+    "target_text": "다항식 $x/2+y/3$에서 $x$의 계수를 구하여라.",
+    "source_text_sha256": "5cf8728aaa842080c03e5e339a28a206273d6e6969d30cdc52db602cd2b8d9fe",
+    "source_answer_sha256": "ddc450268812a437639c5c2197fd8705cfc2b5abd0ad01e48854ccab6322d9ff",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00041_61954.png",
+    "type_code": "7103038",
+    "target_text": "다음 중 방정식을 모두 골라라. ㉠ $2x+3=x+4$ ㉡ $-1<3$ ㉢ $2x+5x-3x$ ㉣ $2+5=7$ ㉤ $2x-4=2x+8$ ㉥ $3x+1=x+7$",
+    "source_text_sha256": "79d3979ef19cb8cee7b349d4c831140524fee7354c1f14dbfacec09c6e2430e4",
+    "source_answer_sha256": "018d57abecc9a8d0d247caa8c36440e702cbd960f43d1b6699167d32bea5fbd2"
+  },
+  {
+    "question_id": "M1_1_03_00042_97096.png",
+    "type_code": "7103038",
+    "target_text": "다음 중 방정식을 모두 골라라. ㉠ $4-x=x-4$ ㉡ $2x-6=0$ ㉢ $3x+1$ ㉣ $-(x-2)=0$ ㉤ $x≤-3$ ㉥ $2(x+4)=2x+8$ ㉦ $2x-2≥x$ ㉧ $-x-x=-2x$",
+    "source_text_sha256": "16dbfff5ac2c6c19eac8e07474854871a8df72371cd53a17bed79efe452c8e6d",
+    "source_answer_sha256": "d6192c1f5b79deca5b2050334a0a7e7e666772548445bd85a09633c9eaa09a4d",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00042_97020.png",
+    "type_code": "7103038",
+    "target_text": "다음 중 항등식을 모두 골라라. ㉠ $2x-1$ ㉡ $y+1<x$ ㉢ $x/2+1$ ㉣ $4y-y=3y$ ㉤ $5x+1$ ㉥ $3a+2=1$ ㉦ $3(x+4)-6(y-2)$ ㉧ $7+2x≤4$ ㉨ $5(a+1)-3=4$ ㉩ $2(x+2)=2x+4$",
+    "source_text_sha256": "97412daf2cca4685bef5c56bc5e35555e3249baf27e79007edd316a7166d6d40",
+    "source_answer_sha256": "94840b269cd71943f2cd6d4d89b8fcea5c58a4112ca715e092333ccfa0b77236",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00042_97094.png",
+    "type_code": "7103038",
+    "target_text": "다음 등식 $-3x+5x=2x$는 방정식인지 항등식인지 구분하여라.",
+    "source_text_sha256": "868c02849f012a85cc9bf68a698f0488c5df115b02074715d06ef355469a19c2",
+    "source_answer_sha256": "aebc55befff667641a3f772aa86a766f0aa570b105fbc87367fdc65a623a9883",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_61062.png",
+    "type_code": "7103038",
+    "target_text": "다음 등식 $3x-6=3(x-2)$는 방정식인지 항등식인지 구분하여라.",
+    "source_text_sha256": "744a9df850086c20b722b2210f1f6006c4095d9848bf23565d92b7fa170c1872",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "source_choice": 2
+  },
+  {
+    "question_id": "M2_1_05_00043_30930.png",
+    "type_code": "8105018",
+    "target_text": "일차함수 $y=2x‒3$의 그래프를 $y$축의 방향으로 $p$만큼 평행이동하면 $y=2x+1$의 그래프가 된다. 이때, $p$의 값을 구하여라.",
+    "source_text_sha256": "1b5cca5a17122660fe9a884876962fac1d4f2a6bda5de95e3479b0ca4e936db1",
+    "source_answer_sha256": "70ba8da35ab1aa2f247e1eff7b7e883afe40d2c6bcc76295abdd161d9d926d95"
+  },
+  {
+    "question_id": "M2_1_05_00041_37975.png",
+    "type_code": "8105018",
+    "target_text": "일차함수 $y=x+b$의 그래프를 $y$축의 방향으로 $2$만큼 평행이동하였더니 일차함수 $y=x+1$의 그래프가 되었다. 이때, 상수 $b$의 값을 구하여라.",
+    "source_text_sha256": "db6e9a1dc59cba4d909d44c06e5351abb0580a061d324567b7138544d38cf7d7",
+    "source_answer_sha256": "1bad6b8cf97131fceab8543e81f7757195fbb1d36b376ee994ad1cf17699c464"
+  },
+  {
+    "question_id": "M2_1_05_00042_33694.png",
+    "type_code": "8105018",
+    "target_text": "일차함수 $y=-3x+4$의 그래프를 $y$축의 방향으로 $b$만큼 평행이동하였더니 일차함수 $y=ax+2$의 그래프와 일치하였다. 상수 $a,b$의 값을 각각 구하여라.",
+    "source_text_sha256": "0775c5441be995105bfe3bef550697fbc1451884afcf05aa9fafd233bfe457b4",
+    "source_answer_sha256": "5c63157cb177bbf7ced2314e676760a06e2faf545ff85726855a5618af89b227"
+  },
+  {
+    "question_id": "M2_1_05_00043_30987.png",
+    "type_code": "8105018",
+    "target_text": "일차함수  $ y=-\\frac{1}{2} x+1 $ 의 그래프를 $ y $ 축의 방향으로 $ a $ 만큼 평행이동하면 $ y=-\\frac{1}{2} x-1 $ 의 그래프와 일치한다고 할 때, $ a $의 값을 구하여라.",
+    "source_text_sha256": "cd5c69671cbe7760e6becb75fe03abfa76a469b2ad6b1bc0d67c2a35c4a7bab9",
+    "source_answer_sha256": "f4260d0abdaa8fee57cbd66a06c80ed172104cc523441c1226c6e7a88e0434dd"
+  },
+  {
+    "question_id": "M2_1_05_00042_29652.png",
+    "type_code": "8105018",
+    "target_text": "일차함수 $y=-2(x+3)$의 그래프를 y축의 방향으로 $5$만큼 평행이동한 그래프의 식을 구하여라.",
+    "source_text_sha256": "2cd627bb5f7633356ab9d0731c7b0bf42da64c0c11c847d4230a5eb467290420",
+    "source_answer_sha256": "21e3ce617c7126c6c426ff3666e1bca2307e89df9f1ed4cc865350d4e9e6c157",
+    "subquestion": 6
+  },
+  {
+    "question_id": "M2_1_04_00042_29635.png",
+    "type_code": "8104029",
+    "target_text": "연립방정식 $6x=3+10y, 3x-5y=-2$의 해를 구하여라.",
+    "source_text_sha256": "5509ce0d0dd7963f05a205d7c52d8e8c3f1737bee192d4ba58b3deeffd49287b",
+    "source_answer_sha256": "b38f2bcd48a3a2c9fc64450d208881a6befa970ddbc90883455a74ccc93daa67",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_04_00043_29818.png",
+    "type_code": "8104029",
+    "target_text": "연립방정식 $3x+6y=-12, x=-2y-4$의 해를 구하여라.",
+    "source_text_sha256": "cfa406966559c0cc6e3cb410a3542ed7139d2d69c10103870628cf47f31152fb",
+    "source_answer_sha256": "0ea7d2638fcf0be27bfe4c0021050dd1a7bb365cfee836ea69e24edfeebe5a9b",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_04_00042_23292.png",
+    "type_code": "8104029",
+    "target_text": "연립방정식 $x-4y=2, 2x+(1+k)y=4$의 해가 무수히 많을 때, $k$의 값을 구하여라.",
+    "source_text_sha256": "4186bda2406fe32aa4ff58d32bc8629c0972b68d4171d053c6e7afa265abbdb0",
+    "source_answer_sha256": "d5c534fde62beb89c745a59952c8efed8b7523cbd047e682782e4367de9ea3bf"
+  },
+  {
+    "question_id": "M2_1_04_00043_29794.png",
+    "type_code": "8104029",
+    "target_text": "연립방정식 $x-5y=-1, 2x+(3-k)y=-2$의 해가 무수히 많을 때, 상수 $k$의 값을 구하여라.",
+    "source_text_sha256": "24c17a7d810249eea70a1fd194da000d8b39150009e90f5857869bb70aa9de12",
+    "source_answer_sha256": "3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278"
+  },
+  {
+    "question_id": "M2_1_04_00043_29831.png",
+    "type_code": "8104029",
+    "target_text": "연립방정식 $ax+y=x+b, 2x+y=3$의 해가 무수히 많기 위한 상수 $a,b$의 값을 각각 구하여라.",
+    "source_text_sha256": "cc869d9b093230eb049c01fe3fc1419616be135aea54145362198e88228cbd4b",
+    "source_answer_sha256": "7cfe8b05b6f7aeb2b2ed0ade30129fde5022235093330d37eb2661f1707f700e"
+  }
+]

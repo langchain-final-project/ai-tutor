@@ -1,18 +1,22 @@
 """Exact arithmetic and reasoning checks for middle-school radical problems."""
 
+import re
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cmp_to_key
 from math import isqrt
-import re
 
+from .algebra_practice import _parse, _spelling, _value
+from .algebra_practice import _simplified as _algebra_simplified
 from .formula_text import MATH_SPAN, top_level_separators, unwrap_parentheses
-from .geometry_exact import compact, spelling, value
+from .geometry_exact import compact, formula_key, rational_square_root, spelling, value
 from .step_verifier import MAX_TEXT
-
 
 ROOTS, PRINCIPAL, COMPARE, CLASSIFY = '9101002', '9101005', '9101021', '9101026'
 REWRITE, RATIONALIZE, PRODUCT, ADD = '9101040', '9101044', '9101046', '9101052'
+MULTIPLY_ROOTS, SIMPLIFY_THEN_ADD = '9101039', '9101053'
+SIGNED_SQUARE_ROOTS, MIXED_RADICALS = '9101012', '9101060'
+ROOTS_AND_SQUARES, RADICAL_DISTRIBUTION = '9101010', '9101057'
 _RADICAL_RULES = {
     ROOTS: ('제곱근 구하기', '제곱해서 주어진 수가 되는 값을 찾고 가능한 부호를 확인해요.'),
     PRINCIPAL: ('근호를 사용하지 않고 나타내기', '근호 안을 제곱으로 나타내고 √가 0 이상인 값을 나타낸다는 점을 확인해요.'),
@@ -22,6 +26,12 @@ _RADICAL_RULES = {
     REWRITE: ('근호 안의 제곱인수 꺼내기', '근호 안에 제곱수인 인수가 있는지 확인해요.'),
     RATIONALIZE: ('분모를 유리화하기', '분모에 근호가 사라지도록 같은 수를 분자와 분모에 곱해요.'),
     ADD: ('같은 근호를 가진 항의 덧셈과 뺄셈', '근호 안의 수가 같은 항끼리 계수를 더하거나 빼요.'),
+    MULTIPLY_ROOTS: ('제곱근의 곱셈', '음이 아닌 제곱근끼리 곱할 때 근호 안의 수를 곱하고 제곱인수를 찾아요.'),
+    SIMPLIFY_THEN_ADD: ('근호를 정리한 뒤 덧셈과 뺄셈', '각 근호에서 제곱인수를 꺼낸 뒤, 같은 근호끼리 계수를 계산해요.'),
+    SIGNED_SQUARE_ROOTS: ('부호 조건에서 제곱식의 근호 정리', '제곱근은 음이 아니므로 제곱한 식의 밑에 절댓값을 붙이고 문제의 부호 조건을 적용해 보세요.'),
+    MIXED_RADICALS: ('근호를 포함한 식의 혼합 계산', '괄호와 곱셈·나눗셈을 먼저 계산하고 같은 근호의 항끼리 모아 보세요.'),
+    ROOTS_AND_SQUARES: ('제곱과 제곱근이 섞인 식 계산하기', '제곱을 근호로 묶은 식은 밑의 절댓값으로 바꾸고, 근호 자체의 제곱과 구분해 보세요.'),
+    RADICAL_DISTRIBUTION: ('근호가 있는 식에 분배법칙 적용하기', '괄호 안의 각 항에 같은 인수를 곱하거나 같은 수로 나눈 뒤 근호를 정리해 보세요.'),
 }
 RADICAL_TYPES = {code: ((3, 1, '01'), *rule) for code, rule in _RADICAL_RULES.items()}
 
@@ -37,6 +47,17 @@ _ASK = r'구(?:하여라|하라|하시오|하세요|해줘|해라|해)'
 _ROOT_TASK = re.compile(rf'({_EXPRESSION})의(양의|음의)?제곱근을(?:모두)?{_ASK}')
 _ROOT_HEADER = re.compile(rf'다음수의(양의|음의)?제곱근을(?:모두)?{_ASK}[.。:]({_EXPRESSION})')
 _SQUARE_TASK = re.compile(rf'제곱하면({_EXPRESSION})이되는(?:두수|수)(?:를)?(?:모두)?{_ASK}')
+_PRODUCT_GOAL = re.compile(r'제곱근의곱셈(?:으로|을이용하(?:여|고)|을써서)')
+_SIMPLIFY_SUM_GOAL = re.compile(r'근호(?:안(?:의수)?을|를)?(?:정리|간단히)한(?:뒤|다음)')
+_SQUARED_RADICAL = re.compile(
+    r'√\((?:\d+(?:\.\d+)?|\([+-]?[\d./]+\))\^2\)|\([+-]?√(?:\([^√()]+\)|\d+)\)\^2'
+)
+_NUMERIC_RADICAL = re.compile(rf'{_SQUARED_RADICAL.pattern}|√(?:\([^√()]+\)|\d+)')
+_SIGNED_MONOMIAL_TASK = re.compile(
+    r'(?:다음조건(?:에서|일때),?)?([a-z][<>]0(?:,[a-z][<>]0)*)(?:일때|이면),?'
+    r'(?:(?:다음(?:식을|을)?|식을)간단히하(?:여라|시오|세요)[.:：]?(.+)'
+    r'|(.+?)(?:을|를)(?:간단히하(?:여라|시오|세요)|근호(?:를)?없애어(?:나타내(?:어라|시오|세요)|써라)))'
+)
 
 
 def has_numbered_practice_parts(text):
@@ -55,6 +76,7 @@ def _normal(text):
         return f'({base + Fraction(int(repeat), 10 ** len(leading) * (10 ** len(repeat) - 1))})'
 
     text = _REPEATING.sub(repeating, text)
+    text = text.replace(r'\left|', '|').replace(r'\right|', '|')
     text = text.replace('﹣', '-').replace('－', '-').replace('−', '-').replace('–', '-')
     text = text.replace('÷', '/').replace('∓', '±').replace(r'\pm', '±').replace(r'\mp', '±')
     text = text.replace(r'\leq', '≤').replace(r'\geq', '≥').replace(r'\le', '≤').replace(r'\ge', '≥')
@@ -173,8 +195,66 @@ def _operands(expression):
     return tuple(mark for mark in ('+', '-', '*', '/') if mark in flat[1:])
 
 
+def _main_operations(expression):
+    expression = unwrap_parentheses(expression)
+    return {expression[index] for index in top_level_separators(expression, '+-*/', balanced=True)
+            if index and expression[index - 1] not in '+-*/'}
+
+
+def _mixes_operations(key):
+    if not key or key[0] in {'root', 'num', 'name'}:
+        return False
+    kind, *children = key
+    if kind in {'add', 'Sub'}:
+        return any(_has_radical_product(child) or _mixes_operations(child) for child in children)
+    if kind in {'mul', 'Div'} and any(child[0] in {'add', 'Sub'} for child in children):
+        return True
+    return any(_mixes_operations(child) for child in children)
+
+
+def _has_radical_product(key):
+    kind, *children = key
+    if kind == 'mul':
+        return sum(child[0] != 'num' for child in children) > 1
+    if kind == 'Div':
+        return children[1][0] != 'num'
+    return kind not in {'root', 'num', 'name'} and any(map(_has_radical_product, children))
+
+
+def _one_sided_distribution(key):
+    if not key:
+        return False
+    kind, *operands = key
+    sum_kinds = {'add', 'Sub'}
+    if kind == 'Div':
+        return operands[0][0] in sum_kinds and operands[1][0] == 'root'
+    return kind == 'mul' and sum(operand[0] in sum_kinds for operand in operands) == 1
+
+
+def _arithmetic_type(expression, exact):
+    operations = _operands(expression)
+    if expression.count('√') < 2:
+        if len(exact) <= 1:
+            return PRINCIPAL if all(term == _REAL for term in exact) else REWRITE
+    else:
+        form = formula_key(expression)
+        if _one_sided_distribution(form):
+            return RADICAL_DISTRIBUTION
+        if _SQUARED_RADICAL.search(expression) and {'+', '-'} & _main_operations(expression) and not exact.keys() - {_REAL}:
+            return ROOTS_AND_SQUARES
+        if any(mark in operations for mark in '+-'):
+            return MIXED_RADICALS if _mixes_operations(form) else ADD
+        if any(mark in operations for mark in '*/') or ')' in expression:
+            return PRODUCT
+    return None
+
+
 def _read_arithmetic(prompt, spans):
-    if '유리화' in prompt:
+    if _PRODUCT_GOAL.search(prompt):
+        code = MULTIPLY_ROOTS
+    elif _SIMPLIFY_SUM_GOAL.search(prompt):
+        code = SIMPLIFY_THEN_ADD
+    elif '유리화' in prompt:
         code = RATIONALIZE
     elif re.search(r'근호를(?:사용하지않고|없애)', prompt):
         code = PRINCIPAL
@@ -182,7 +262,8 @@ def _read_arithmetic(prompt, spans):
         code = REWRITE
     else:
         code = None
-    if not code and not re.search(r'간단히|계산|값', prompt):
+    expand = '전개' in prompt
+    if not code and not (expand or re.search(r'간단히|계산|값', prompt)):
         return None
     numeric_spans = tuple(span for span in spans if re.fullmatch(_EXPRESSION, span))
     expression = numeric_spans[0] if len(numeric_spans) == 1 else _after_task(prompt) if not spans else None
@@ -192,23 +273,138 @@ def _read_arithmetic(prompt, spans):
     if not expression or '√' not in expression:
         return None
     exact = value(expression)
-    if code is None:
-        operations = _operands(expression)
-        if len(re.findall('√', expression)) < 2:
-            if len(exact) > 1:
-                return None
-            code = PRINCIPAL if all(term == _REAL for term in exact) else REWRITE
-        elif any(mark in operations for mark in '+-'):
-            code = ADD
-        elif any(mark in operations for mark in '*/') or ')' in expression:
-            code = PRODUCT
-        else:
+    if code == MULTIPLY_ROOTS:
+        operations = _main_operations(expression)
+        implicit_product = not operations and re.search(r'(?:\d|\))(?:√|\()', expression)
+        if expression.count('√') < 2 or not (operations == {'*'} or implicit_product):
             return None
+    if code == SIMPLIFY_THEN_ADD and (expression.count('√') < 2 or not {'+', '-'} & _main_operations(expression)):
+        return None
+    code = code or _arithmetic_type(expression, exact)
+    if code is None or expand and code != RADICAL_DISTRIBUTION:
+        return None
     if code == REWRITE and (len(exact) != 1 or next(iter(exact)) == _REAL):
         return None
     if code == PRINCIPAL and any(term != _REAL for term in exact):
         return None
     return code, expression, exact
+
+
+def _signed_polynomial(text, signs):
+    polynomial, excluded = _value(_parse(text))
+    if excluded - signs.keys() or any(name not in signs for term in polynomial for name, _ in term):
+        raise ValueError('A variable is missing a sign condition')
+    return polynomial
+
+
+def _nonnegative_monomial(text, signs, *, root=False):
+    polynomial = _signed_polynomial(text, signs)
+    if not polynomial:
+        return '(0)'
+    if len(polynomial) != 1:
+        raise ValueError('Expected a signed monomial')
+    ((term, coefficient),) = polynomial.items()
+    if root:
+        if coefficient < 0 or any(power % 2 for _, power in term):
+            raise ValueError('Expected a monomial square')
+        coefficient = rational_square_root(coefficient)
+        if coefficient is None:
+            raise ValueError('Expected a rational square coefficient')
+        term = tuple((name, power // 2) for name, power in term)
+    coefficient = abs(coefficient)
+    if sum(power for name, power in term if signs[name] < 0) % 2:
+        coefficient = -coefficient
+    return '(' + _spelling({term: coefficient}) + ')'
+
+
+def _radicands(text):
+    start = 0
+    while (marker := text.find('√', start)) != -1:
+        first = marker + 1
+        if text[first:first + 1] != '(':
+            raise ValueError('Use parentheses around the radicand')
+        depth, end = 1, first + 1
+        while depth and end < len(text):
+            depth += (text[end] == '(') - (text[end] == ')')
+            end += 1
+        if depth:
+            raise ValueError('Unbalanced radical')
+        yield marker, end, text[first + 1:end - 1]
+        start = end
+
+
+def _rewrite_signed(text, signs):
+    for start, end, radicand in reversed(tuple(_radicands(text))):
+        text = text[:start] + _nonnegative_monomial(radicand, signs, root=True) + text[end:]
+    return re.sub(r'\|([^|]+)\|', lambda part: _nonnegative_monomial(part[1], signs), text)
+
+
+@dataclass(frozen=True)
+class SignedSquareRootPractice:
+    source_text: str
+    expression: str
+    signs: tuple
+    type_code = SIGNED_SQUARE_ROOTS
+    unreadable_step = '문제에 나온 문자만 사용하고 근호 안의 식은 √( )로 묶어 주세요.'
+
+    @property
+    def key(self):
+        return self.type_code, _same_presentation(self.expression), self.signs
+
+    @property
+    def instruction(self):
+        return _RADICAL_RULES[self.type_code][1]
+
+    def is_work(self, text):
+        return bool(re.search(r'[a-z0-9√|]|\\sqrt', text))
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        work = re.sub(r'^(?:정답|답|∴)(?:은)?[:：=]?', '', _normal(text)).lstrip('=')
+        parts = work.split('=')
+        if len(parts) > 8 or any(not part for part in parts):
+            raise ValueError('Invalid radical calculation')
+        signs = dict(self.signs)
+        source_roots = {
+            tuple(sorted(_signed_polynomial(radicand, signs).items())): self.expression[start:end]
+            for start, end, radicand in _radicands(self.expression)
+        }
+        first, last = parts[0], parts[-1]
+        focused = None
+        first_form = _same_presentation(first)
+        original_form = _same_presentation(self.expression)
+        first_expression = unwrap_parentheses(first)
+        first_radicals = tuple(_radicands(first_expression))
+        if first_form != original_form and len(first_radicals) == 1:
+            start, end, radicand = first_radicals[0]
+            if (start, end) == (0, len(first_expression)):
+                key = tuple(sorted(_signed_polynomial(radicand, signs).items()))
+                if key in source_roots:
+                    focused = key
+        goal = source_roots[focused] if focused is not None else self.expression
+        expected = _signed_polynomial(_rewrite_signed(goal, signs), signs)
+        if any(_signed_polynomial(_rewrite_signed(part, signs), signs) != expected for part in parts):
+            return False, False, 'radical_sign_condition', (
+                '제곱근은 음이 아니에요. 절댓값을 없앨 때 문제에서 주어진 문자의 부호를 확인해 보세요.'
+            )
+        if focused is not None:
+            if len(parts) > 1 and '√' not in last:
+                resolved.add(('signed_root', focused))
+            return True, False, 'radical_signed_term', '이 항의 부호가 맞아요. 같은 방법으로 나머지 항도 정리해 보세요.'
+        if len(parts) > 1 and first_form == original_form and '√' not in last:
+            resolved.add('signed_root_work')
+        if '√' in last or '|' in last or not _algebra_simplified(_parse(last), SIGNED_SQUARE_ROOTS):
+            return True, False, 'radical_not_simplified', self.instruction
+        if require_reasoning and 'signed_root_work' not in resolved and not all(
+            ('signed_root', key) in resolved for key in source_roots
+        ):
+            return True, False, 'radical_reasoning_required', '근호를 절댓값으로 바꾸거나 각 항에 부호 조건을 적용하는 식을 적어 주세요.'
+        return True, True, 'radical_simplified', '주어진 부호 조건에 맞게 근호를 정리했어요.'
+
+    def help(self, verification, action):
+        if action == 'answer':
+            signs = dict(self.signs)
+            return _spelling(_signed_polynomial(_rewrite_signed(self.expression, signs), signs)) + '예요.'
+        return self.instruction
 
 
 @dataclass(frozen=True)
@@ -231,7 +427,10 @@ class RadicalPractice:
             return self.type_code, _key(value(self.expression)), self.exact
         if self.type_code in {COMPARE, CLASSIFY}:
             return self.type_code, self.expression, tuple(sorted(self.exact))
-        return self.type_code, _same_presentation(self.expression)
+        kind = self.type_code
+        if kind in {MULTIPLY_ROOTS, SIMPLIFY_THEN_ADD, MIXED_RADICALS}:
+            kind = _arithmetic_type(self.expression, dict(self.exact)) or kind
+        return kind, _same_presentation(self.expression)
 
     def is_work(self, text):
         return bool(re.search(r'√|\\sqrt|[0-9]|유리수|무리수', text))
@@ -382,15 +581,40 @@ class RadicalPractice:
             raise ValueError('Invalid radical calculation')
         if '±' in text:
             return False, False, 'radical_principal_sign', '근호가 나타내는 값과 앞에 적힌 부호를 확인하고 한 값으로 나타내세요.'
-        exact = dict(self.exact)
-        if any(value(part) != exact for part in parts):
-            return False, False, 'radical_value_changed', '이 줄에서 부호·근호·계산 순서를 확인해 보세요.'
-        # Include a real change anchored in this problem before crediting an independent result.
+        computed = tuple(map(value, parts))
         first_form, last_form = _same_presentation(parts[0]), _same_presentation(parts[-1])
         original_form = _same_presentation(self.expression)
-        if len(parts) > 1 and first_form != last_form and (first_form == original_form or first_form in resolved):
+        starts_at_problem = first_form == original_form
+        if self.type_code == ROOTS_AND_SQUARES:
+            radicals = {_same_presentation(match[0]) for match in _NUMERIC_RADICAL.finditer(self.expression)}
+            if len(parts) > 1 and first_form in radicals:
+                if any(result != computed[0] for result in computed[1:]):
+                    return False, False, 'radical_value_changed', '이 항의 근호 값이나 제곱을 다시 확인해 보세요.'
+                if last_form == spelling(computed[0]):
+                    resolved.add(('radical_term', first_form))
+                return True, False, 'radical_term', '이 항을 확인했어요. 같은 방법으로 다른 항도 정리해 보세요.'
+
+            def replace_proven_term(match):
+                if ('radical_term', _same_presentation(match[0])) in resolved:
+                    return f'({spelling(value(match[0]))})'
+                return match[0]
+
+            reduced = _NUMERIC_RADICAL.sub(replace_proven_term, self.expression)
+            if reduced != self.expression and (reduced_form := formula_key(reduced)) is not None:
+                starts_at_problem |= formula_key(parts[0]) == reduced_form
+
+        exact = dict(self.exact)
+        if any(result != exact for result in computed):
+            return False, False, 'radical_value_changed', '이 줄에서 부호·근호·계산 순서를 확인해 보세요.'
+        # Include a real change anchored in this problem before crediting an independent result.
+        progress = first_form != last_form
+        if self.type_code in {MIXED_RADICALS, ROOTS_AND_SQUARES, RADICAL_DISTRIBUTION}:
+            first_key = formula_key(parts[0], identities=True)
+            last_key = formula_key(parts[-1], identities=True)
+            progress = first_key is not None and last_key is not None and first_key != last_key
+        if len(parts) > 1 and progress and (starts_at_problem or first_form in resolved):
             resolved.add('radical_arithmetic')
-        if first_form == original_form or 'radical_arithmetic' in resolved:
+        if starts_at_problem or 'radical_arithmetic' in resolved:
             resolved.add(last_form)
         final = parts[-1]
         if last_form == original_form or self.type_code == PRINCIPAL and '√' in final:
@@ -446,6 +670,12 @@ def read_radical_practice(text):
         prompt = _normal(text)
         if re.search(r'다음(?:그림|표)|수직선', prompt):
             return None
+        if signed := _SIGNED_MONOMIAL_TASK.fullmatch(prompt):
+            body = signed[2] or signed[3]
+            signs = {condition[0]: -1 if condition[1] == '<' else 1 for condition in signed[1].split(',')}
+            if '√(' in body and len(signs) == signed[1].count(',') + 1:
+                _signed_polynomial(_rewrite_signed(body, signs), signs)
+                return SignedSquareRootPractice(text, body, tuple(sorted(signs.items())))
         requested_root = _ROOT_TASK.fullmatch(prompt)
         root_header = _ROOT_HEADER.fullmatch(prompt)
         square = _SQUARE_TASK.fullmatch(prompt)

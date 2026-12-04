@@ -757,7 +757,7 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(incorrect["response"]["verification"]["judgement"], "incorrect")
 
     def test_unsupported_problem_still_allows_guidance_without_tool_proof(self):
-        problem = dict(PROBLEM, target_text="(4x^2+5)+(2x-6)을 간단히 하세요.")
+        problem = dict(PROBLEM, target_text="(4x^3+5)+(2x^2-6)을 간단히 하세요.")
         model = Model()
         result = run_turn(problem, initial_state(), [], request("hint"), model_client=model)
         self.assertEqual(result["response"]["action"], "first_hint")

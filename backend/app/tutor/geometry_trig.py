@@ -20,10 +20,15 @@ from .step_verifier import MAX_TEXT
 TRIG_RATIO = '9205001'
 TRIG_GIVEN_RATIO = '9205003'
 TRIG_SPECIAL_VALUES = '9205010'
+TRIG_AXIS_VALUES = '9205016'
 TRIG_SPECIAL_LENGTH = '9205012'
 
 _RATIO = re.compile(r'(sin|cos|tan)([A-Z])')
 _SPECIAL = re.compile(r'(sin|cos|tan)(?:\^[23])?(30|45|60)°')
+_AXIS = re.compile(r'(sin|cos|tan)(?:\^[23])?(0|90)°')
+_AXIS_ATOM = re.compile(r'(sin|cos|tan)(0|90)°?')
+_AXIS_POINT = re.compile(r'(?:단위원의점|좌표|점)[:=]\(([+-]?\d),([+-]?\d)\)')
+_UNDEFINED = re.compile(r'(?:(?:tan90°?)=)?(?:정의되지않(?:는다|음|아요)|값을정할수없(?:다|음|어요)|값이없(?:다|음|어요)|미정의)')
 _EQUALITY = re.compile(
     r'(?P<label>[A-Z]{2}|(?:sin|cos|tan)[A-Z])(?:=|의길이(?:는|가|이|은))'
     r'(?P<entry>[xy]|[\d√()+*/^.-]+)(?:cm|km|mm|m)?(?=[가-힣,.]|$)'
@@ -37,6 +42,7 @@ _MISSING = '직각인 꼭짓점, 그림에 표시된 변의 길이와 미지수 
 _CONFLICT = '직각, 각의 크기 또는 변의 길이가 서로 맞지 않아요. 원본에 표시된 조건을 확인해 주세요.'
 _TRIG_HINT = '기준각을 먼저 정하고 맞은편 변, 이웃 변과 빗변을 찾아 삼각비의 식을 적어 주세요.'
 _SPECIAL_HINT = '각각의 특수각 삼각비를 정확한 분수나 근호로 바꾼 뒤 계산해 보세요.'
+AXIS_TRIG_HINT = '0°와 90°에서 단위원 위 점의 가로·세로 좌표로 삼각비를 확인해 보세요.'
 _VALUE_TOKENS = re.compile(r'(?:sin|cos|tan)[A-Z0-9]|∠|[=√π0-9]')
 
 
@@ -54,15 +60,78 @@ def _roles(vertex, right, points):
 def _special_values():
     return {
         name: value(form) for angle, forms in (
+            (0, ('0', '1', '0')),
             (30, ('1/2', '√3/2', '√3/3')),
             (45, ('√2/2', '√2/2', '1')),
             (60, ('√3/2', '1/2', '√3')),
+            (90, ('1', '0', None)),
         ) for operation, form in zip(('sin', 'cos', 'tan'), forms)
+        if form is not None
         for name in (f'{operation}{angle}', f'{operation}{angle}°')
     }
 
 
 _SPECIAL_VALUES = _special_values()
+
+
+@dataclass(frozen=True)
+class AxisTrig:
+    target: str
+    operation: str
+    angle: int
+
+    type_code = TRIG_AXIS_VALUES
+    instruction = AXIS_TRIG_HINT
+    unreadable_step = '단위원의 점=(1,0)처럼 점을 적고, 그 좌표를 이용해 삼각비를 확인해 주세요.'
+
+    @property
+    def key(self):
+        return self.type_code, self.operation, self.angle
+
+    @property
+    def answer(self):
+        return _SPECIAL_VALUES.get(self.target)
+
+    def is_work(self, text):
+        return bool(_VALUE_TOKENS.search(text) or re.search(r'없|정의|단위원|무한대', text))
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        text = work_text(text)
+        point = (1, 0) if self.angle == 0 else (0, 1)
+        if coordinates := _AXIS_POINT.fullmatch(text):
+            if tuple(map(int, coordinates.groups())) != point:
+                return False, False, 'trig_axis_point_changed', '기준각이 양의 x축이나 양의 y축에서 가리키는 점을 확인해 보세요.'
+            resolved.add('axis_point')
+            return True, False, 'trig_axis_point', self.instruction
+        if self.answer is None and text in {
+            'cos90=0', 'cos90°=0', 'tan90=sin90/cos90', 'tan90°=sin90°/cos90°', 'tan90=1/0', 'tan90°=1/0',
+        }:
+            if text.startswith('cos') or text.endswith('1/0'):
+                resolved.add('axis_point')
+            return True, False, 'trig_axis_step', '탄젠트에서 분모가 0일 때 어떤지 확인해 보세요.'
+        if self.answer is None:
+            correct = bool(_UNDEFINED.fullmatch(text))
+        else:
+            parts = text.split('=')
+            if parts[0] in {self.target, self.target.removesuffix('°')}:
+                parts = parts[1:]
+            correct = not _UNDEFINED.fullmatch(text) and bool(parts) and all(value(part) == self.answer for part in parts)
+            x, y = point
+            numerator, denominator = {'sin': (y, 1), 'cos': (x, 1), 'tan': (y, x)}[self.operation]
+            if correct and any(formula_key(part) == formula_key(f'{numerator}/{denominator}') for part in parts):
+                resolved.add('axis_point')
+        if not correct:
+            return False, False, 'trig_axis_answer_changed', '단위원에서 좌표와 삼각비의 분자·분모를 확인해 보세요.'
+        if require_reasoning and 'axis_point' not in resolved:
+            return True, False, 'trig_axis_reason_needed', self.unreadable_step
+        return True, True, 'trig_axis_verified', '끝 각의 좌표를 이용해 삼각비를 확인했어요.'
+
+    def help(self, verification, action):
+        if action == 'answer':
+            return (f'{self.target}={spelling(self.answer)}예요.' if self.answer is not None
+                    else 'cos90°=0이어서 tan90°는 정의되지 않아요.')
+        row = next((row for row in verification['steps'] if row['step_id'] == verification['first_error_step_id']), None)
+        return row['reason'] if row else self.instruction
 
 
 def _squared_exact(number):
@@ -124,6 +193,8 @@ class TrigProblem:
 
     @property
     def instruction(self):
+        if self.type_code == TRIG_AXIS_VALUES:
+            return AXIS_TRIG_HINT
         return _SPECIAL_HINT if self.type_code == TRIG_SPECIAL_VALUES else _TRIG_HINT
 
     def is_work(self, text):
@@ -145,6 +216,7 @@ class TrigProblem:
         text = re.sub(r'^(?:피타고라스정리(?:로|에따라)|삼각비의정의(?:로|에따라|에의해)|특수각의삼각비를대입하면)[,:]?', '', text)
         partial = set()
         evidence = set()
+        axis_evidence = set()
         ratio_pairs = dict(self.ratio_pairs)
         dependencies = [set(map(self._name, expression(target, self.names)[1])) for target in self.targets]
         relationships = [symbols | {side for label in symbols for side in ratio_pairs.get(label, ())}
@@ -198,10 +270,12 @@ class TrigProblem:
                     for part, (_, refs) in zip(pieces, evaluated)
                 )
                 ratio_assignment = any(
-                    part in intermediates and (_RATIO.fullmatch(part) or _SPECIAL.fullmatch(part))
+                    part in intermediates and (_RATIO.fullmatch(part) or _SPECIAL.fullmatch(part) or _AXIS_ATOM.fullmatch(part))
                     and any(not refs for _, refs in evaluated)
                     for part in pieces
                 )
+                if self.type_code == TRIG_AXIS_VALUES and any(not refs for _, refs in evaluated):
+                    axis_evidence.update(self._name(part) for part in pieces if _AXIS_ATOM.fullmatch(part))
                 for index, relevant in enumerate(relationships):
                     if len(keys) <= 1 or not (relevant & normalized_used):
                         continue
@@ -209,7 +283,12 @@ class TrigProblem:
                         evidence.add(index)
         resolved.update(f'trig_target_{index}' for index in partial)
         resolved.update(f'trig_evidence_{index}' for index in evidence)
+        resolved.update(f'trig_axis_{name}' for name in axis_evidence)
         complete = all(f'trig_target_{index}' in resolved for index in range(len(self.targets)))
+        if complete and require_reasoning and self.type_code == TRIG_AXIS_VALUES:
+            required_axes = {f'trig_axis_{name}' for names in dependencies for name in names if _AXIS_ATOM.fullmatch(name)}
+            if not required_axes <= resolved:
+                return True, False, 'trig_axis_reason_needed', '식에서 쓰인 0°와 90°의 삼각비 값을 각각 적어 주세요.'
         if complete and require_reasoning and not all(f'trig_evidence_{index}' in resolved for index in range(len(self.targets))):
             return True, False, 'trig_reasoning_required', self.instruction
         return True, complete, 'trig_result' if complete else 'trig_step', (
@@ -233,7 +312,7 @@ def _request(body):
         return matches[-1][1] or matches[-1][2].lstrip(",")
     # Stand-alone special-angle calculations can follow an imperative.
     expression_text = re.split(r'[가-힣。:,.]', body.rstrip('.。'))[-1]
-    return expression_text if _SPECIAL.search(expression_text) else ''
+    return expression_text if _SPECIAL.search(expression_text) or _AXIS.search(expression_text) else ''
 
 
 def prepare_trig(target, notes=''):
@@ -244,6 +323,11 @@ def prepare_trig(target, notes=''):
         ask = _request(body)
         if not ask:
             return None, None
+        if _AXIS.search(ask):
+            if atom := _AXIS_ATOM.fullmatch(ask):
+                return AxisTrig(ask, atom[1], int(atom[2])), None
+            answer = value(ask, _SPECIAL_VALUES)
+            return TrigProblem(TRIG_AXIS_VALUES, (ask,), (answer,), _SPECIAL_VALUES, frozenset(), roles=(ask,)), None
         if _SPECIAL.search(ask):
             answer = value(ask, _SPECIAL_VALUES)
             return TrigProblem(TRIG_SPECIAL_VALUES, (ask,), (answer,), _SPECIAL_VALUES, frozenset(), roles=(ask,)), None
@@ -357,6 +441,8 @@ def prepare_trig(target, notes=''):
 
 def matches_catalog_answer(problem, answer):
     try:
+        if isinstance(problem, AxisTrig):
+            return problem.check_step(answer, set())[1]
         answer = work_text(answer).replace('\\\\', '').replace('~', '')
         parts = answer.split(',')
         if len(parts) != len(problem.expected):

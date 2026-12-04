@@ -33,6 +33,7 @@ from app.tutor.quadratic import (
     QUADRATIC_FACTOR_TYPE,
     QUADRATIC_SOLVE_TYPE,
 )
+from app.tutor.radical_practice import ROOTS
 from app.tutor.step_verifier import _equation
 from app.tutor.substitution_problem import (
     MIDDLE_2_SUBSTITUTION_TYPE,
@@ -41,6 +42,8 @@ from app.tutor.substitution_problem import (
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
+
+_NO_LEARNING_PATH = '이 문제에서 이어서 풀 수 있는 학습 경로를 찾지 못했어요.'
 
 _REPEATED_REMEDIATION = {
     'negative_distribution': {
@@ -89,10 +92,28 @@ _REPEATED_REMEDIATION = {
         'practice_type': TRIG_RATIO,
         'practice_reason': '서로 다른 삼각비 활용 문제에서 기준각에 맞는 변을 고르는 부분이 막혀, 기본 삼각비 문제를 골랐어요.',
     },
+    'algebra_distribution_error': {
+        'prompt': '서로 다른 식에서 괄호 안의 항이나 부호를 빠뜨렸어요. 각 항에 곱하는 것부터 연습해 볼까요?',
+        'title': '괄호 안의 모든 항에 분배하기',
+        'text': '괄호 밖의 항을 괄호 안의 각 항에 한 번씩 곱해요. 그다음 각 곱의 부호를 확인해요.',
+        'concept_ids': ('m2.s1.u02.c010',),
+        'practice_type': '8102035',
+        'practice_reason': '서로 다른 식에서 분배하는 단계가 막혀, 단항식을 각 항에 곱하는 새 문제를 골랐어요.',
+    },
+    'quadratic_method_missing_root': {
+        'prompt': '서로 다른 이차방정식에서 해를 하나씩 빠뜨렸어요. 제곱근의 부호를 먼저 연습해 볼까요?',
+        'title': '제곱해서 같은 수가 되는 값 찾기',
+        'text': '양수를 제곱해도 그 반대 부호의 수를 제곱해도 같은 값이 나와요. 제곱한 값이 양수일 때 두 경우를 적어 보세요.',
+        'concept_ids': ('m3.s1.u01.c001', 'm3.s1.u01.c002'),
+        'practice_type': ROOTS,
+        'practice_reason': '서로 다른 이차방정식에서 한쪽 부호의 해를 빠뜨려, 두 제곱근을 모두 찾는 새 문제를 골랐어요.',
+    },
 }
 _REPEATED_STRUCTURED_TYPES = {
     'probability_total': {BASIC_PROBABILITY, COMPLEMENT, INDEPENDENT_EVENTS},
     'trig_wrong_ratio': {TRIG_GIVEN_RATIO, TRIG_SPECIAL_LENGTH},
+    'algebra_distribution_error': {'algebra'},
+    'quadratic_method_missing_root': {'quadratic'},
 }
 _WEIGHTED_ERRORS = {
     'weighted_setup_count': 'weighted_setup',
@@ -436,7 +457,7 @@ def _new_path_type(connection, source, owner_id):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     if source['subject'] != 'mathematics':
-        raise ValueError('이번 학습 경로는 수의 사칙계산, 일차식, 일차방정식, 일차부등식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError(_NO_LEARNING_PATH)
     target = source['target_text']
     reference = source.get('type_match') or {}
     selected = reference.get('selected_type') or {}
@@ -462,7 +483,7 @@ def _new_path_type(connection, source, owner_id):
     equation = (target_info['normalized_text'] or target) if target_info['status'] == 'single_equation' else target
     letters = set(re.findall(r'[A-Za-z]', equation))
     if len(letters) != 1:
-        raise ValueError('이번 학습 경로는 수의 사칙계산, 일차식, 일차방정식, 일차부등식, 일부 수 관계 문장제를 지원해요.')
+        raise ValueError(_NO_LEARNING_PATH)
     try:
         if _equation(equation, next(iter(letters)))['root'] is None:
             raise ValueError

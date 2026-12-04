@@ -1,21 +1,44 @@
 """확인된 다각형의 각과 부채꼴의 호·넓이를 검증한다."""
 
+import re
 from dataclasses import dataclass
 from fractions import Fraction
-import re
+from math import pi
 
 from .formula_text import unwrap_parentheses
 from .geometry_exact import formula_key, length_unit, rational_square_root
 from .quadratic import _polynomial
 from .step_verifier import MAX_TEXT, normalize_math_text
 
-
 INTERIOR_SUM = '7206017'
 INTERIOR_ANGLE = '7206019'
 EXTERIOR_ANGLE = '7206020'
 REGULAR_ANGLE = '7206024'
+POLYGON_DIAGONALS = '7206004'
 ARC_LENGTH = '7206043'
 SECTOR_AREA = '7206044'
+VERTEX_DIAGONALS = '7206003'
+SIDES_FROM_DIAGONALS = '7206005'
+SIDES_FROM_INTERIOR_SUM = '7206018'
+REGULAR_EXTERIOR = '7206025'
+CIRCLE_MEASURES = '7206042'
+SECTOR_FROM_ARC = '7206045'
+
+_PLANE_UNIT = (1, 2, '06')
+_VERTEX_HINT = '꼭짓점 수에서 대각선을 그을 수 없는 세 꼭짓점을 빼는 관계를 이용해 보세요.'
+_DIAGONALS_HINT = '꼭짓점 수에 한 꼭짓점에서 그은 대각선 수를 곱한 뒤 두 번씩 센 것을 2로 나눠 보세요.'
+_INTERIOR_HINT = '한 꼭짓점에서 나뉘는 삼각형의 수와 내각의 합을 식으로 연결해 보세요.'
+_EXTERIOR_HINT = '모든 외각이 같고 외각의 합은 360°라는 점을 이용해 보세요.'
+_CIRCLE_HINT = '지름과 반지름의 관계를 확인하고 원의 둘레 또는 넓이 공식을 써 보세요.'
+_SECTOR_ARC_HINT = '반지름과 호의 길이를 곱한 뒤 2로 나누는 식을 적어 주세요.'
+PLANE_EXPANSION_TYPES = {
+    VERTEX_DIAGONALS: (_PLANE_UNIT, '한 꼭짓점에서 그을 수 있는 대각선의 수', _VERTEX_HINT),
+    SIDES_FROM_DIAGONALS: (_PLANE_UNIT, '대각선의 총수로 다각형 구하기', _DIAGONALS_HINT),
+    SIDES_FROM_INTERIOR_SUM: (_PLANE_UNIT, '내각의 합으로 다각형 구하기', _INTERIOR_HINT),
+    REGULAR_EXTERIOR: (_PLANE_UNIT, '정다각형의 한 외각의 크기', _EXTERIOR_HINT),
+    CIRCLE_MEASURES: (_PLANE_UNIT, '원의 둘레와 넓이', _CIRCLE_HINT),
+    SECTOR_FROM_ARC: (_PLANE_UNIT, '반지름과 호의 길이로 부채꼴 넓이 구하기', _SECTOR_ARC_HINT),
+}
 
 _ASK = r'(?:을|를)?(?:구하여라|구하세요|구하시오|구하라|구해줘|구해보세요|얼마[인가요]*)'
 _LENGTH = r'(?:cm|mm|m|km|㎝|㎜|센티미터|밀리미터|미터)'
@@ -28,11 +51,40 @@ _INTERIOR_ASK = re.compile(rf'내각(?:의크기)?의합(?:계)?{_ASK}')
 _REGULAR_ASK = re.compile(rf'한내각의크기{_ASK}|정다각형(?:의이름)?{_ASK}')
 _SECTOR_ASK = re.compile(rf'(?P<arc>호[A-Z]{{0,3}}의길이){_ASK}|(?P<area>(?:부채꼴의)?넓이){_ASK}')
 _COUNT_NAMES = ('', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구')
-_COUNT = r'십[일이삼사오육칠팔구]?|[삼사오육칠팔구]|[1-9][0-9]?'
+_COUNT = r'[이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|[삼사오육칠팔구]|[1-9][0-9]?'
 _POLYGON = re.compile(rf'(?:정)?({_COUNT})각형')
 _DIAGONAL_FROM_ONE = re.compile(r'한꼭짓점에서그을수있는대각선(?:의개수)?(?:는|가|이|=)(\d{1,2})')
 _DIAGONAL_TOTAL = re.compile(r'대각선(?:의개수)?(?:는|가|이|=)(\d{1,4})')
+_DIAGONAL_LABEL = r'대각선(?:의)?(?:총)?(?:개수|수)'
+_DIAGONAL_ASK = rf'(?:{_DIAGONAL_LABEL}(?:는\?|{_ASK})|대각선(?:은|이)?몇개(?:인가|인가요)?\?)'
+_DIAGONAL_PROMPT = re.compile(rf'(?:다음)?(?:정)?({_COUNT})각형(?:에서?그을수있는|의|에서){_DIAGONAL_ASK}')
+_DIAGONAL_FROM_ONE_PROMPT = re.compile(
+    rf'한꼭짓점에서그을수있는대각선의개수가(\d{{1,2}})개인(?:정)?다각형의{_DIAGONAL_ASK}'
+)
 _REGULAR_GIVEN_ANGLE = re.compile(rf'한내각(?:의크기)?(?:가|이|는|=)({_NUMBER})°')
+_VERTEX_ASK = rf'한꼭짓점에서그을수있는{_DIAGONAL_LABEL}'
+_EXTERIOR_ONE = r'한외각(?:의크기)?'
+_SIDE_COUNT = r'(?:변|꼭짓점)의(?:개수|수)'
+_ASK_OR_QUESTION = rf'(?:{_ASK}|(?:는|은)\?|(?:를|을)?(?:말하여라|말하시오|써라|쓰시오))'
+_DIRECT_SMALL_POLYGON = re.compile(
+    rf'(?:다음)?(?P<regular>정)?(?P<n>{_COUNT})각형의(?P<goal>{_VERTEX_ASK}|{_EXTERIOR_ONE}){_ASK_OR_QUESTION}'
+)
+_INVERSE_SMALL_POLYGON = re.compile(
+    rf'(?:다음)?(?P<given>{_VERTEX_ASK}|{_DIAGONAL_LABEL}|내각의(?:크기의)?합|{_EXTERIOR_ONE})'
+    rf'(?:가|이|는|은|=)(?P<number>{_NUMBER})(?P<unit>개|°)?인'
+    rf'(?P<regular>정)?다각형(?:의(?P<goal>{_SIDE_COUNT}|이름))?{_ASK_OR_QUESTION}'
+)
+_MEASURE_LABEL = r'반지름|지름|둘레|넓이|호의길이'
+_MEASURE_FACT = rf'(?:원의)?(?:{_MEASURE_LABEL})(?:의길이)?(?:가|이|는|은|=)[0-9π().+*/-]{{1,36}}(?:{_LENGTH})?(?:\^2)?'
+_MEASURE_PARTS = re.compile(
+    rf'(?:원의)?({_MEASURE_LABEL})(?:의길이)?(?:가|이|는|은|=)([0-9π().+*/-]{{1,36}})({_LENGTH})?(\^2)?'
+)
+_CIRCLE_PROMPT = re.compile(
+    rf'(?:다음)?({_MEASURE_FACT})인원의(둘레(?:의길이)?|넓이){_ASK_OR_QUESTION}'
+)
+_SECTOR_ARC_PROMPT = re.compile(
+    rf'(?:다음)?({_MEASURE_FACT})(?:이고,?|이며,?|,)({_MEASURE_FACT})인부채꼴의넓이{_ASK_OR_QUESTION}'
+)
 _UNCERTAIN = re.compile(r'추정|불확실|모호|모르겠|안보|인지|것같|같아요|수도있|아닐|아니라')
 _UNRELATED = re.compile(r'피타고라스|삼각비|원주각|현의성질|원뿔|원기둥|구의겉넓이|오목|별모양')
 _RULES = {
@@ -45,8 +97,11 @@ _RULES = {
 _LABELS = {
     '내각(?:의크기)?의합': 'i', '외각(?:의크기)?의합': 'e',
     '반지름(?:의길이)?': 'r', '지름(?:의길이)?': 'd', '중심각(?:의크기)?': 't',
-    '호[A-Z]{0,3}의길이': 'l', '부채꼴의넓이|넓이': 's',
-    '변의개수|꼭짓점의개수': 'n', '한내각(?:의크기)?': 'a',
+    '호[A-Z]{0,3}의길이': 'l', '원의둘레(?:의길이)?|둘레(?:의길이)?': 'c',
+    '부채꼴의넓이|원의넓이|넓이': 's',
+    _SIDE_COUNT: 'n', '한내각(?:의크기)?': 'a', _EXTERIOR_ONE: 'e',
+    _VERTEX_ASK: 'j',
+    _DIAGONAL_LABEL: 'k',
 }
 
 
@@ -75,9 +130,9 @@ def _one(facts):
 def _count(name):
     if name.isdecimal():
         return int(name)
-    if name.startswith('십'):
-        tail = name.removeprefix('십')
-        return 10 + _COUNT_NAMES.index(tail)
+    if '십' in name:
+        tens, _, units = name.partition('십')
+        return 10 * (_COUNT_NAMES.index(tens) if tens else 1) + _COUNT_NAMES.index(units)
     return _COUNT_NAMES.index(name)
 
 
@@ -147,8 +202,9 @@ class PlaneProblem:
     instruction: str
     unit: str = ''
     polygon_name: bool = False
+    regular_name: bool = True
 
-    unreadable_step = '그림에서 확인한 수와 도형의 성질을 연결한 등식을 한 줄씩 적어 주세요.'
+    unreadable_step = '주어진 수와 도형의 성질을 연결한 등식을 한 줄씩 적어 주세요.'
 
     @property
     def key(self):
@@ -159,7 +215,7 @@ class PlaneProblem:
         return _value(dict(self.facts)[self.goal], {})
 
     def is_work(self, text):
-        return bool(re.search(r'\d|[=＝π]|정[가-힣]+각형', text))
+        return bool(re.search(rf'\d|[=＝π]|{_COUNT}각형', text))
 
     def _work_and_rules(self, text):
         text = re.sub(r'^(?:정답|답)(?:(?:은|이|는|가|:)[:=]?|=)?', '', text)
@@ -187,14 +243,14 @@ class PlaneProblem:
         math, changed = self._work_and_rules(_compact(text))
         if changed:
             return False, False, 'geometry_plane_rule_changed', '이 문제에서 주어진 각이나 길이와 사용한 성질을 다시 대조해 보세요.'
-        if self.polygon_name and (named := re.fullmatch(rf'정({_COUNT})각형(?:이다|이에요|입니다)?', math)):
-            if _count(named[1]) != self.answer[0]:
-                return False, False, 'geometry_plane_wrong_answer', '한 외각의 크기로 한 바퀴 360°를 나눈 값을 다시 확인해 보세요.'
+        if self.polygon_name and (named := re.fullmatch(rf'(정)?({_COUNT})각형(?:이다|이에요|입니다)?', math)):
+            if _count(named[2]) != self.answer[0] or bool(named[1]) != self.regular_name:
+                return False, False, 'geometry_plane_wrong_answer', self.instruction
             return self._complete(resolved, require_reasoning)
         math = math.replace('°', '')
         for label, variable in _LABELS.items():
             math = re.sub(rf'(?:{label})(?=[=+*/)-]|$)', variable, math)
-        math = math.replace('θ', 't').replace('ℓ', 'l').replace('S', 's').replace('L', 'l')
+        math = math.translate(str.maketrans('θℓSLC', 'tlslc'))
         units = re.findall(rf'({_LENGTH})(\^2)?(?=[=+*/(),.-]|$)', math)
         math = re.sub(rf'{_LENGTH}(?:\^2)?(?=[=+*/(),.-]|$)', '', math)
         parts = tuple(map(unwrap_parentheses, math.rstrip('개').split('=')))
@@ -203,7 +259,7 @@ class PlaneProblem:
         facts = dict(self.facts)
         evaluated = tuple(_value(part, facts) for part in parts)
         if len(set(evaluated)) > 1 or len(parts) == 1 and evaluated[0] != self.answer:
-            return False, False, 'geometry_plane_calculation_changed', '그림에서 확인한 수를 식에 넣고 양변의 계산을 대조해 보세요.'
+            return False, False, 'geometry_plane_calculation_changed', '주어진 수를 식에 넣고 양변의 계산을 대조해 보세요.'
         proofs = _equations(self.proofs)
         evidence = {name for left, right in zip(parts, parts[1:]) for name, pairs in proofs.items()
                     if frozenset((_shape(left), _shape(right))) in pairs}
@@ -212,8 +268,8 @@ class PlaneProblem:
                  not identity and (self.goal in parts or len(parts) == 1
                                    or not any(re.search(r'[a-zθ]', part) for part in parts)))
         if final and units and self.unit:
-            length, power = units[-1]
             expected_length = self.unit.removesuffix('²')
+            length, power = units[-1]
             if length_unit(length) != length_unit(expected_length) or bool(power) != self.unit.endswith('²'):
                 return False, False, 'geometry_plane_unit_changed', '길이와 넓이에서 사용하는 단위를 다시 확인해 보세요.'
         resolved.update(evidence)
@@ -224,11 +280,12 @@ class PlaneProblem:
     def _complete(self, resolved, require_reasoning):
         if require_reasoning and not self.required <= resolved:
             return True, False, 'geometry_plane_reasoning_required', '답의 값을 확인했어요. ' + self.instruction
-        return True, True, 'geometry_plane_answer', '그림에서 확인한 조건과 계산으로 답을 검산했어요.'
+        return True, True, 'geometry_plane_answer', '문제의 조건과 계산으로 답을 확인했어요.'
 
     def help(self, verification, action):
         if action == 'answer':
-            value = f'정{self.answer[0]}각형' if self.polygon_name else _display(self.answer) + self.unit
+            name = '정' if self.regular_name else ''
+            value = f'{name}{self.answer[0]}각형' if self.polygon_name else _display(self.answer) + self.unit
             return f'{self.instruction} 계산하면 {value}예요.'
         rows = [row for row in verification['steps'] if not row['skipped']]
         wrong = next((row for row in rows if row['step_id'] == verification['first_error_step_id']), None)
@@ -237,6 +294,153 @@ class PlaneProblem:
 
 def _proof(name, results, expressions):
     return name, tuple((result, expression) for result in results for expression in expressions)
+
+
+def _formula_problem(code, signature, goal, facts, proofs, rules, unit='', *, named=False, regular=False):
+    return PlaneProblem(code, signature, goal, tuple(facts.items()), tuple(proofs),
+                        frozenset(name for name, _ in proofs), frozenset(rules),
+                        PLANE_EXPANSION_TYPES[code][2], unit, named, regular)
+
+
+def _small_polygon(text):
+    if direct := _DIRECT_SMALL_POLYGON.fullmatch(text):
+        n = _count(direct['n'])
+        vertex = direct['goal'].startswith('한꼭짓점')
+        if n < 3 or not (direct['regular'] or vertex):
+            return None
+        goal = 'j' if vertex else 'e'
+        code = VERTEX_DIAGONALS if vertex else REGULAR_EXTERIOR
+        result = str(n - 3 if vertex else Fraction(360, n))
+        expressions = ('n-3', f'{n}-3') if vertex else ('360/n', f'360/{n}')
+        proof = _proof('answer', (goal, result), expressions)
+        return _formula_problem(code, (n, goal), goal, {'n': str(n), goal: result}, (proof,),
+                                ('diagonal',) if vertex else ('regular', 'exterior'), '' if vertex else '°')
+
+    inverse = _INVERSE_SMALL_POLYGON.fullmatch(text)
+    if not inverse:
+        return None
+    given, value = inverse['given'], Fraction(inverse['number'])
+    named = inverse['goal'] in (None, '이름')
+    regular = bool(inverse['regular'])
+    if given.startswith('한외각'):
+        if not regular or inverse['unit'] != '°' or value <= 0:
+            return None
+        code, n, symbol = REGULAR_EXTERIOR, 360 / value, 'e'
+        proofs = (_proof('sides', ('n', str(n)), ('360/e', f'360/{value}')),)
+        rules = ('regular', 'exterior')
+    elif given.startswith('내각'):
+        if inverse['unit'] != '°':
+            return None
+        code, n, symbol = SIDES_FROM_INTERIOR_SUM, value / 180 + 2, 'i'
+        proofs = (
+            _proof('sides', ('i', str(value)), ('(n-2)*180', '180*(n-2)', f'({n}-2)*180', f'180*({n}-2)')),
+            _proof('sides', ('n', str(n)), ('i/180+2', f'{value}/180+2')),
+        )
+        rules = ('interior',)
+    elif inverse['unit'] == '°' or value.denominator != 1:
+        return None
+    elif given.startswith('한꼭짓점'):
+        code, n, symbol = VERTEX_DIAGONALS, value + 3, 'j'
+        proofs = (
+            _proof('sides', ('n', str(n)), ('j+3', f'{value}+3', f'3+{value}')),
+            _proof('sides', ('j', str(value)), ('n-3', f'{n}-3')),
+        )
+        rules = ('diagonal',)
+    else:
+        code, symbol = SIDES_FROM_DIAGONALS, 'k'
+        n = next((candidate for candidate in range(3, 100) if candidate * (candidate - 3) == 2 * value), 0)
+        proofs = (
+            _proof('sides', ('k', str(value)), ('n(n-3)/2', 'n*(n-3)/2', f'{n}*({n}-3)/2', f'{n}*{n-3}/2')),
+            _proof('sides', (str(2 * value),), ('n(n-3)', 'n*(n-3)', f'{n}*({n}-3)')),
+        )
+        rules = ('diagonal',)
+    if n != int(n) or not 3 <= n <= 99:
+        return None
+    facts = {'n': str(n), symbol: str(value)}
+    return _formula_problem(code, (int(n), 'n', regular, named), 'n', facts, proofs, rules,
+                            named=named, regular=regular)
+
+
+def _measurement(text):
+    match = _MEASURE_PARTS.fullmatch(text)
+    if match is None:
+        raise ValueError('Expected a measured length or area')
+    label, form, unit, power = match.groups()
+    name = {'반지름': 'r', '지름': 'd', '둘레': 'c', '넓이': 's', '호의길이': 'l'}[label]
+    constant, coefficient = _value(form, {})
+    if ((name != 's' and power) or (name == 's' and unit and not power)
+            or min(constant, coefficient) < 0 or bool(constant) == bool(coefficient)):
+        raise ValueError('Expected a positive length or area with consistent units')
+    return name, (constant, coefficient), length_unit(unit) if unit else ''
+
+
+def _radius_proof(diameter):
+    return _proof('radius', ('r', str(diameter / 2)), ('d/2', f'{diameter}/2'))
+
+
+def _circle(text):
+    if not (prompt := _CIRCLE_PROMPT.fullmatch(text)):
+        return None
+    name, (constant, coefficient), unit = _measurement(prompt[1])
+    goal = 's' if prompt[2] == '넓이' else 'c'
+    if name == goal or name == 'l' or (name in {'r', 'd'}) != bool(constant):
+        return None
+    proofs = []
+    if name == 'r':
+        radius = constant
+    elif name == 'd':
+        radius = constant / 2
+        if goal == 's':
+            proofs.append(_radius_proof(constant))
+    elif name == 'c':
+        radius = coefficient / 2
+        proofs.append(_proof('radius', ('r', str(radius)), ('c/(2π)', f'{_pi(coefficient)}/(2π)')))
+    else:
+        radius = rational_square_root(coefficient)
+        if radius is None:
+            return None
+        proofs.extend((
+            _proof('radius', ('s', _pi(coefficient)), ('π*r^2', f'π*({radius})^2', f'π*{radius}^2')),
+            _proof('radius', (str(coefficient),), ('r^2',)),
+        ))
+    diameter = 2 * radius
+    facts = {'r': str(radius), 'd': str(diameter), 'c': _pi(diameter), 's': _pi(radius**2)}
+    forms = [form for r in ('r', str(radius)) for form in (
+        (f'π*({r})^2', f'π*{r}^2', f'{r}^2*π', f'π*{r}*{r}') if goal == 's'
+        else (f'2π*{r}', f'2*π*{r}', f'2*{r}*π')
+    )]
+    if goal == 'c':
+        forms += ['π*d', 'd*π', f'π*{diameter}', f'{diameter}*π']
+    proofs.append(_proof('answer', (goal, facts[goal]), forms))
+    return _formula_problem(CIRCLE_MEASURES, (name, radius, goal), goal, facts, proofs, ('sector',),
+                            unit + ('²' if goal == 's' and unit else ''))
+
+
+def _sector_from_arc(text):
+    if not (prompt := _SECTOR_ARC_PROMPT.fullmatch(text)):
+        return None
+    first, second = map(_measurement, prompt.groups())
+    measures = {row[0]: row[1:] for row in (first, second)}
+    radius_name = 'd' if 'd' in measures else 'r'
+    if measures.keys() != {'l', radius_name}:
+        return None
+    (radius_value, radius_pi), radius_unit = measures[radius_name]
+    (arc_value, arc_pi), arc_unit = measures['l']
+    radius = radius_value / 2 if radius_name == 'd' else radius_value
+    if (radius_pi or radius <= 0 or (radius_unit and arc_unit and radius_unit != arc_unit)
+            or (arc_pi > 2 * radius if arc_pi else arc_value / (2 * radius) > pi)):
+        return None
+    arc = _display((arc_value, arc_pi))
+    area = _display((radius * arc_value / 2, radius * arc_pi / 2))
+    facts = {'r': str(radius), 'd': str(2 * radius), 'l': arc, 's': area}
+    forms = [form for r in ('r', str(radius)) for length in ('l', arc)
+             for form in (f'{r}*{length}/2', f'{length}*{r}/2', f'({r}*{length})/2', f'1/2*{r}*{length}')]
+    proofs = [_proof('answer', ('s', area), forms)]
+    if radius_name == 'd':
+        proofs.append(_radius_proof(radius_value))
+    unit = radius_unit or arc_unit
+    return _formula_problem(SECTOR_FROM_ARC, (radius, arc), 's', facts, proofs, ('sector',),
+                            unit + ('²' if unit else ''))
 
 
 def _polygon_angles(n, forms, exterior, variable):
@@ -334,6 +538,36 @@ def _polygon(body, text):
     n, = candidates
     name = regular and regular_ask is not None and regular_ask[0].startswith('정다각형')
     return _polygon_total(n, from_one, diagonals, interior, 'i' if total else 'n' if name else 'a', regular, name)
+
+
+def _diagonal_problem(body):
+    prompt = body.removesuffix(r'\square').rstrip('.。')
+    from_one = None
+    if direct := _DIAGONAL_PROMPT.fullmatch(prompt):
+        n = _count(direct[1])
+    elif derived := _DIAGONAL_FROM_ONE_PROMPT.fullmatch(prompt):
+        from_one = int(derived[1])
+        n = from_one + 3
+    else:
+        return None
+    if not 3 <= n <= 99:
+        return None
+    per_vertex = n - 3
+    total = n * per_vertex // 2
+    answer = _proof('answer', ('k', str(total)), (
+        'n(n-3)/2', '(n-3)n/2', 'n*(n-3)/2', '(n-3)*n/2',
+        f'{n}({n}-3)/2', f'({n}-3){n}/2', f'{n}*({n}-3)/2', f'({n}-3)*{n}/2',
+        f'{n}*{per_vertex}/2', f'{per_vertex}*{n}/2',
+    ))
+    proofs = [answer]
+    if from_one is not None:
+        proofs.extend((
+            _proof('sides', ('n', str(n)), (f'{from_one}+3', f'3+{from_one}')),
+            _proof('sides', (str(from_one),), ('n-3',)),
+        ))
+    return PlaneProblem(POLYGON_DIAGONALS, (n,), 'k', (('n', str(n)), ('k', str(total))),
+                        tuple(proofs), frozenset(name for name, _ in proofs), frozenset({'diagonal'}),
+                        '꼭짓점마다 나오는 대각선 수에 꼭짓점 수를 곱하고, 두 번씩 센 것을 2로 나누세요.')
 
 
 def _sector_fact(text, label, *, pi=False):
@@ -445,8 +679,14 @@ def prepare_plane(target, notes=''):
     try:
         body = _compact(target)
         text = body + ';' + _compact(notes)
-    except ValueError:
+        if not notes and not _UNCERTAIN.search(body):
+            prompt = body.removesuffix(r'\square').rstrip('.。')
+            if extension := _small_polygon(prompt) or _circle(prompt) or _sector_from_arc(prompt):
+                return extension, None
+    except (ValueError, ArithmeticError):
         return None, None
+    if diagonal := _diagonal_problem(body):
+        return diagonal, None
     sector = _SECTOR_ASK.search(body) and re.search(r'부채꼴|호[A-Z]{2}', text)
     polygon = re.search(rf'다각형|{_COUNT}각형|[내외]각의크기는', text) and (
         _ANGLE_ASK.search(body) or _INTERIOR_ASK.search(body) or _REGULAR_ASK.search(body))

@@ -8,7 +8,10 @@ import pytest
 
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.geometry_problem import GEOMETRY_TYPES, read_geometry
-from app.tutor.geometry_pythagorean import _display_length
+from app.tutor.geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
+from app.tutor.geometry_triangle_sides import TRIANGLE_SIDES
+from app.tutor.geometry_trig import TRIG_AXIS_VALUES
+from app.tutor.geometry_pythagorean import RIGHT_TRIANGLE_CHOICES, _display_length
 from app.tutor.learning_catalog import load_catalog, problem_key
 from app.tutor.problem_target import prepare_session_target, prepare_target
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
@@ -136,7 +139,9 @@ def test_geometry_catalog_has_five_distinct_checked_figures_per_type():
     items, error = load_catalog()
     assert error is None
     figures = [item for item in items if item.get('geometry_image')]
-    assert Counter(item['type_code'] for item in figures) == {code: 5 for code in GEOMETRY_TYPES}
+    image_types = GEOMETRY_TYPES.keys() - {POLYGON_DIAGONALS, TRIANGLE_SIDES, TRIG_AXIS_VALUES,
+                                         RIGHT_TRIANGLE_CHOICES, *PLANE_EXPANSION_TYPES}
+    assert Counter(item['type_code'] for item in figures) == dict.fromkeys(image_types, 5)
     assert len({item['source_id'] for item in figures}) == 210
     assert {row[1] for row in HOLDOUTS}.isdisjoint(item['source_question_id'] for item in figures)
     assert all(read_geometry(item['target_text']).type_code == item['type_code'] for item in figures)
@@ -152,6 +157,32 @@ def test_geometry_asks_for_clarification_on_ambiguous_mixed_fraction():
     prepared = prepare_target(r'밑면의 반지름이 $2\frac{1}{3}$cm인 원기둥의 부피를 구하여라.')
     assert prepared.problem is None
     assert prepared.clarification == '대분수인지 곱셈인지 확인해 주세요.'
+
+
+def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner):
+    _, app, client, _, _ = learner
+    body = '다음 그림의 삼각형 ABC에서 변 AB의 길이를 구하여라.'
+    notes = 'AC=9 cm, BC=12 cm.'
+    endpoint, version = _upload_with_transcription(app, client, 'M2_2_08_00044_45944.png', body)
+    source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}', version)
+    response, _ = turn(client, source['id'], lines=('AB=15',))
+    feedback = response['events'][-1]['response']
+    assert feedback['action'] == 'ask_confirmation' and '직각 표시' in feedback['message']
+    assert not response['state']['solved'] and not response['state']['independent_verified']
+    availability = client.get(f"/tutor-sessions/{source['id']}/learning-availability").json()
+    assert not availability['available'] and '직각 표시' in availability['reason']
+
+
+def test_photo_accepts_confirmed_angle_observations_in_korean():
+    body = r'다음 그림의 삼각형 ABC에서 \(\angle B\)의 크기를 구하여라.'
+    notes = '점 A. 점 B. 점 C. 각 A는 53도. 각 C는 79도. 각 B는 x.'
+    target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+    prepared = prepare_session_target({
+        'input_kind': 'photo', 'target_confirmed': True, 'target_text': target, 'source_text': target,
+        'visual_context': {'kind': '그림', 'confirmed_conditions': notes},
+    })
+    assert prepared.learning_type_code == '7206009'
+    assert prepared.problem.answer == 48
 
 
 def test_photo_solver_uses_only_conditions_from_confirmed_original():

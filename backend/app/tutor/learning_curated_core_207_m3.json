@@ -1,0 +1,67 @@
+[
+  {
+    "question_id": "M3_1_04_00041_46740.png",
+    "type_code": "9104001",
+    "target_text": "다음 중 이차함수가 아닌 것을 모두 골라라. ㄱ. $y=\\frac{1}{2}x^2$; ㄴ. $y=(x+1)(x+3)$; ㄷ. $y=(x+1)^2-x^2$; ㄹ. $y=-\\frac{1}{x}$; ㅁ. $y=x(x+2)$",
+    "source_text_sha256": "9d7ecbb64a6798a7ed683a1bab9759479fe95a3689e7b468c913dff5abe28f18",
+    "source_answer_sha256": "0e08084a3dbb2abd7c0bf5af33593a503d2c97a46d7abc9e977a2ecdd1d84daa"
+  },
+  {
+    "question_id": "M3_1_04_00041_46810.png",
+    "type_code": "9104001",
+    "target_text": "다음 중 이차함수인 것을 모두 골라라. ㄱ. $4x^2+3x+1=0$; ㄴ. $y=\\frac{2}{x^2}$; ㄷ. $y=3x(x-1)-x^2$; ㄹ. $y=\\frac{x^2}{4}$; ㅁ. $y=-2$; ㅂ. $y=3x-1$",
+    "source_text_sha256": "35456e3a52db544a0d222f98589fc6e7654253d49c381a5062758ae0a46d410c",
+    "source_answer_sha256": "0e08084a3dbb2abd7c0bf5af33593a503d2c97a46d7abc9e977a2ecdd1d84daa"
+  },
+  {
+    "question_id": "M3_1_04_00041_46811.png",
+    "type_code": "9104001",
+    "target_text": "다음 중 이차함수인 것을 모두 골라라. ㄱ. $y=4x$; ㄴ. $y=5x^2$; ㄷ. $y=\\frac{1}{x^2}-1$; ㄹ. $y=(x+1)(x-1)-x^2$; ㅁ. $y=3-4x^2$; ㅂ. $x^2+3x+1=0$",
+    "source_text_sha256": "a0fde585bbcac00002b35b87c77a7273303dd1434cbfdf7a8d7962bc1e78de20",
+    "source_answer_sha256": "a6399fba0d16e8d8bbee994db0fc84bd58520920c595db3ac853cc5013bf4940"
+  },
+  {
+    "question_id": "M3_1_04_00041_46812.png",
+    "type_code": "9104001",
+    "target_text": "다음 중 이차함수인 것을 모두 골라라. ㄱ. $y=3x-x^2$; ㄴ. $y=5x^2$; ㄷ. $y=x(x+1)-x^2$; ㄹ. $y=\\frac{x^2}{3}+1$; ㅁ. $y=-\\frac{5}{x^2}$; ㅂ. $x^2=3x+1$",
+    "source_text_sha256": "9cd83fedd6927162653f43283bdd6a0874cce19ff2db2f991cefd19c731adfbe",
+    "source_answer_sha256": "6ebdcfa18ff657aee55d48cbd10f2f542c48dab02de900b7cb6df111399961fe"
+  },
+  {
+    "question_id": "M3_2_05_00044_13934.png",
+    "type_code": "9205016",
+    "target_text": "$\\sin 90^\\circ$의 값을 구하여라.",
+    "source_text_sha256": "669b6abaa50b2d708ac966fefffb3c0732752760e410959c3ecf4dfa4ba8d118",
+    "source_answer_sha256": "5d7308af46eef4a1f725b75ba362c3cda199016b5d9d99f59f0878ac4793ffff",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_05_00044_42262.png",
+    "type_code": "9205016",
+    "target_text": "$\\cos 0^\\circ+\\sin 90^\\circ-\\sin 45^\\circ\\times\\cos 45^\\circ+\\tan 0^\\circ-2\\tan 45^\\circ$의 값을 구하여라.",
+    "source_text_sha256": "770ca9e8d868b21193ae971a2faf1deddbd0be83f54d0ee3995716ef50cf4526",
+    "source_answer_sha256": "6dec992eb676dfa96c49a0560b5926883bcc735f0c2cde9057569425707cffa4"
+  },
+  {
+    "question_id": "M3_2_05_00044_42320.png",
+    "type_code": "9205016",
+    "target_text": "$\\sin 45^\\circ\\times\\cos 0^\\circ\\times\\tan 60^\\circ-\\sin 60^\\circ\\times\\sin 90^\\circ\\times\\tan 0^\\circ$의 값을 구하여라.",
+    "source_text_sha256": "5921628db752a4e58a6c10f6803a03624c930d2ef4bf3fc8974dc8194aa701e9",
+    "source_answer_sha256": "aa88dcffc3b86db9d28fc8fae6807e6daa702a681b1b2648ae651f25338c0a2b"
+  },
+  {
+    "question_id": "M3_2_05_00044_42330.png",
+    "type_code": "9205016",
+    "target_text": "$\\sin 30^\\circ\\times\\cos 0^\\circ-\\cos 30^\\circ\\times\\sin 90^\\circ+2\\sin 60^\\circ\\times\\tan 45^\\circ$의 값을 구하여라.",
+    "source_text_sha256": "c8a1512b125830e5b01af8f579428541118c227dd0135fd2beed6e6170a417ec",
+    "source_answer_sha256": "adb66567f1f1eb1df28755bec0e2fd5b1828836801d6b8aec1e3b793fb0e6547"
+  },
+  {
+    "question_id": "M3_2_05_00044_42346.png",
+    "type_code": "9205016",
+    "target_text": "$\\sin 0^\\circ-\\tan 30^\\circ\\times\\tan 60^\\circ+\\cos 90^\\circ$의 값을 구하여라.",
+    "source_text_sha256": "c8439a5d5424d7e6ffddc20b495386e0cae234904a64d0a252ff6f62525c4bb3",
+    "source_answer_sha256": "72d63d6105d05a9a85f3a9e01c9a03efc6cca33172f89c74e4caffa1289fd72b",
+    "subquestion": 1
+  }
+]

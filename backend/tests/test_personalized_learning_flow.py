@@ -3,15 +3,16 @@
 from datetime import datetime, timedelta
 from io import BytesIO
 
-from fastapi.testclient import TestClient
-from PIL import Image
-
 from app.tutor.linear_system import ELIMINATION_SYSTEM
 from app.tutor.problem_target import prepare_target
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.weighted_count_problem import PURCHASE_TOTAL_TYPE, WeightedCountProblem
-from test_learning_paths import learner, login, new_tutor, next_activity, read, start, turn
+from fastapi.testclient import TestClient
+from PIL import Image
+from test_learning_paths import learner as _learner_fixture
+from test_learning_paths import login, new_tutor, next_activity, read, start, turn
 
+learner = _learner_fixture
 
 PENCIL_PROBLEM = ('700원짜리 연필과 1100원짜리 공책을 총 13개 사고, 11100원을 냈다. '
                   '공책은 몇 개인지 구하여라.')
@@ -81,9 +82,11 @@ def solve_purchase(client, session, *, independent=False):
     return solve(client, session, (*problem.equations, answer), independent=independent)
 
 
-def practice_and_transfer(client, source, practice_type):
+def practice_and_transfer(client, source, practice_type, support_title):
     assert solve_purchase(client, source)['state']['assisted']
-    path = next_activity(client, start(client, source))
+    path = start(client, source)
+    assert path['remediation']['title'] == support_title
+    path = next_activity(client, path)
     assert path['phase'] == 'practice'
     practice = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
     problem = prepare_target(practice['target_text']).problem
@@ -124,16 +127,17 @@ def test_two_accounts_follow_different_support_and_restore_spaced_reviews(learne
         calculation_source = new_tutor(calculation_client, ZOO_PROBLEM)
         assert record_error(calculation_client, calculation_source, ('x+y=23',),
                             step='line-1', reason='weighted_setup_count') is None
-        assert record_error(calculation_client, calculation_source, ('x+y=22', '1300x+750y=23100', 'x=2'),
+        assert record_error(calculation_client, calculation_source, ('x+y=22', '1300x+750y=23100', '550x=-6600'),
                             step='line-3', reason='weighted_calculation') is None
         calculation_source = photo_tutor(app, calculation_client, DRINK_PROBLEM)
         calculation_suggestion = record_error(calculation_client, calculation_source,
-                                              ('x+y=18', '1200x+1500y=23400', 'x=1'),
+                                              ('x+y=18', '1200x+1500y=23400', '-300x=3600'),
                                               step='line-3', reason='weighted_calculation')
         assert '계산부터 연습' in calculation_suggestion
 
-        setup_path = practice_and_transfer(setup_client, setup_source, SYSTEM_SETUP_TYPE)
-        calculation_path = practice_and_transfer(calculation_client, calculation_source, ELIMINATION_SYSTEM)
+        setup_path = practice_and_transfer(setup_client, setup_source, SYSTEM_SETUP_TYPE, '문장의 두 조건을 각각 식으로 옮기기')
+        calculation_path = practice_and_transfer(calculation_client, calculation_source, ELIMINATION_SYSTEM,
+                                                 '세운 두 식에서 한 문자 소거하기')
         assert '조건을 식으로 옮기는' in setup_path['history'][0]['selection_reason']
         assert '문자를 없애는 계산' in calculation_path['history'][0]['selection_reason']
         assert setup_client.get(f"/learning-paths/{calculation_path['id']}").status_code == 404

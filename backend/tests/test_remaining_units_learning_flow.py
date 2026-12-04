@@ -41,15 +41,16 @@ STAT_WRONG = '평균=160/4=40'
 STAT_WORK = ('평균=(7.5*1+12.5*3+17.5*4+22.5*2)/10=16',)
 
 
-def test_four_units_have_five_checked_originals_per_type():
+def test_four_units_have_at_least_five_checked_originals_per_type():
     codes = SOLID_TYPES.keys() | RADICAL_TYPES.keys() | QUADRATIC_FUNCTION_TYPES.keys() | STATISTICS_TYPES.keys()
     items, error = load_catalog()
     assert error is None
     items = [item for item in items if item['type_code'] in codes]
-    assert len(codes) == 30
-    assert Counter(item['type_code'] for item in items) == dict.fromkeys(codes, 5)
-    assert len({item['source_id'] for item in items}) == 150
-    assert len({problem_key(item['target_text']) for item in items}) == 150
+    assert len(codes) == 36
+    counts = Counter(item['type_code'] for item in items)
+    assert counts.keys() == codes and min(counts.values()) >= 5
+    assert len({item['source_id'] for item in items}) == len(items)
+    assert len({problem_key(item['target_text']) for item in items}) == len(items)
 
 
 def _complete_path(client, clock, source, code, wrong, correction):

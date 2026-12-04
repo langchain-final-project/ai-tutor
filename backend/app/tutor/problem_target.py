@@ -4,35 +4,130 @@ import re
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
+from .algebra_practice import AlgebraPractice, algebra_choices, read_algebra_practice
 from .coordinate_problem import CoordinateProblem
-from .linear_system import LinearSystem
-from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
-from .frequency_problem import FrequencyTableTotal, read_frequency_total
-from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage, read_frequency_percentage
-from .frequency_relative import RelativeFrequencyProblem, prepare_relative_frequency_photo, read_relative_frequency
-from .geometry_problem import GEOMETRY_TYPES, GeometryProblem, prepare_geometry, read_geometry
-from .probability import ProbabilityProblem, probability_clarification, read_probability
-from .line_reasoning import ExtendedLineProblem
-from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
-from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
-from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
-from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
-from .number_theory import NUMBER_THEORY_STATUS, NumberTheoryProblem, number_theory_choices, read_number_theory
-from .quadratic import QuadraticProblem, quadratic_choices, read_quadratic
-from .quadratic_function_practice import ParabolaPractice, read_quadratic_function_practice
-from .radical_practice import RadicalPractice, read_radical_practice
-from .rational_order import NUMBER_ORDER_HELP, OrderProblem, order_choices, read_order_problem
-from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
-from .recurring_decimal import RecurringDecimalProblem, read_recurring_decimal, recurring_decimal_clarification
-from .step_verifier import (
-    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
+from .core_207_text import Core207TextProblem, read_core_207_text
+from .core_m1 import CoreM1Problem, read_core_m1
+from .core_m2 import CoreM2Problem, read_core_m2
+from .expression_recovery import (
+    BLANK_EXPRESSION,
+    RECOVERY_STATUS,
+    ExpressionRecovery,
+    read_expression_recovery,
 )
-from .statistics_practice import StatisticsProblem, prepare_statistics_photo, read_statistics
+from .frequency_percentage import (
+    FREQUENCY_PERCENTAGE_STATUS,
+    FrequencyTablePercentage,
+    read_frequency_percentage,
+)
+from .frequency_problem import FrequencyTableTotal, read_frequency_total
+from .frequency_relative import (
+    RelativeFrequencyProblem,
+    prepare_relative_frequency_photo,
+    read_relative_frequency,
+)
+from .geometry_problem import (
+    GEOMETRY_TYPES,
+    GeometryProblem,
+    prepare_geometry,
+    read_geometry,
+)
+from .graph_drawing import DrawingProblem, read_graph_drawing
+from .line_reasoning import ExtendedLineProblem
+from .linear_function import (
+    GRAPH_STATUS,
+    LINEAR_FUNCTION_TYPE,
+    GraphProblem,
+    graph_choice,
+    linear_function_choice_stem,
+    read_graph_problem,
+    read_linear_function,
+)
+from .linear_inequality import (
+    INEQUALITY_HEADER,
+    INEQUALITY_STATUS,
+    LinearInequality,
+    read_linear_inequality,
+)
+from .linear_system import LinearSystem
+from .linear_transform import (
+    PARAMETER_TYPE,
+    TRANSFORM_INSTRUCTIONS,
+    TRANSFORM_STATUS,
+    LinearTransform,
+    read_linear_transform,
+)
+from .number_problem import (
+    BLANK_TYPE,
+    NumberProblem,
+    is_blank_prompt,
+    read_number_problem,
+)
+from .number_properties import (
+    CommonMultiplesProblem,
+    NumberPropertyProblem,
+    read_number_property,
+)
+from .number_theory import (
+    NUMBER_THEORY_STATUS,
+    NumberTheoryProblem,
+    number_theory_choices,
+    read_number_theory,
+)
+from .polynomial_classification import (
+    DegreeProblem,
+    LikeTermsProblem,
+    read_polynomial_classification,
+)
+from .probability import ProbabilityProblem, probability_clarification, read_probability
+from .quadratic import QuadraticProblem, quadratic_choices, read_quadratic
+from .quadratic_function_practice import (
+    ParabolaPractice,
+    read_quadratic_function_practice,
+)
+from .quadratic_kind import QuadraticKindProblem, read_quadratic_kind
+from .quadratic_methods import (
+    QuadraticMethod,
+    QuadraticRootCheck,
+    read_quadratic_method,
+)
+from .radical_practice import (
+    RadicalPractice,
+    SignedSquareRootPractice,
+    read_radical_practice,
+)
+from .rational_order import (
+    NUMBER_ORDER_HELP,
+    OrderProblem,
+    order_choices,
+    read_order_problem,
+)
+from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
+from .recurring_decimal import (
+    RecurringDecimalProblem,
+    RecurringNotationProblem,
+    read_recurring_decimal,
+    read_recurring_notation,
+    recurring_decimal_clarification,
+)
+from .statistics_practice import (
+    StatisticsProblem,
+    prepare_statistics_photo,
+    read_statistics,
+)
+from .step_verifier import (
+    MAX_NUMBER_DIGITS,
+    MAX_TEXT,
+    _equation,
+    _tokens,
+    expression_notation,
+    expression_value,
+    is_simplified_expression,
+)
 from .substitution_problem import Substitution, read_substitution, substitution_choices
 from .visual_context import VISUAL_CONDITIONS_HEADING
 from .visual_problem import prepare_visual_problem
 from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
-
 
 MAX_SOURCE = 24000
 MAX_CHOICES = 10
@@ -319,7 +414,11 @@ class PreparedTarget:
         | QuadraticProblem | RecurringDecimalProblem | GeometryProblem | ProbabilityProblem | RadicalPractice
         | ParabolaPractice | StatisticsProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum
         | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem
-        | FrequencyTableTotal | FrequencyTablePercentage | None
+        | FrequencyTableTotal | FrequencyTablePercentage | AlgebraPractice | QuadraticMethod
+        | NumberPropertyProblem | CommonMultiplesProblem | RecurringNotationProblem | CoreM1Problem
+        | CoreM2Problem | QuadraticRootCheck
+        | SignedSquareRootPractice | Core207TextProblem | DrawingProblem | QuadraticKindProblem
+        | DegreeProblem | LikeTermsProblem | None
     )
     verification_target: str | None = None
     clarification: str | None = None
@@ -434,8 +533,11 @@ def read_structured_reasoning(text):
 
 
 def _read_text_reasoning(text):
-    return (read_recurring_decimal(text) or read_quadratic(text) or read_probability(text)
-            or read_quadratic_function_practice(text) or read_radical_practice(text) or read_statistics(text))
+    return (read_graph_drawing(text) or read_core_207_text(text) or read_quadratic_kind(text)
+            or read_core_m1(text) or read_core_m2(text) or read_polynomial_classification(text)
+            or read_recurring_decimal(text) or read_recurring_notation(text) or read_number_property(text)
+            or read_quadratic_method(text) or read_probability(text) or read_quadratic_function_practice(text)
+            or read_radical_practice(text) or read_statistics(text) or read_algebra_practice(text) or read_quadratic(text))
 
 
 def _analyze_target(text):
@@ -444,14 +546,19 @@ def _analyze_target(text):
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
     if structured := _read_text_reasoning(original):
-        return dict(_instruction_analysis(STRUCTURED_REASONING_STATUS, structured.instruction), _problem=structured)
+        analysis = _instruction_analysis(STRUCTURED_REASONING_STATUS, structured.instruction)
+        if isinstance(structured, DrawingProblem):
+            analysis['drawing'] = structured.drawing
+        if isinstance(structured, (QuadraticMethod, QuadraticRootCheck)):
+            analysis['supports_final_answer'] = True
+        return dict(analysis, _problem=structured)
     if clarification := recurring_decimal_clarification(original):
         return dict(_open(clarification), _clarification=clarification)
     if clarification := probability_clarification(original):
         return dict(_open(clarification), _clarification=clarification)
     if number_theory := read_number_theory(original):
         return dict(_instruction_analysis(NUMBER_THEORY_STATUS, number_theory.instruction), _problem=number_theory)
-    if choices := number_theory_choices(original) or quadratic_choices(original):
+    if choices := number_theory_choices(original) or quadratic_choices(original) or algebra_choices(original):
         return _selection(choices)
     if graph := read_graph_problem(original):
         return dict(_instruction_analysis(GRAPH_STATUS, graph.instruction), _problem=graph)

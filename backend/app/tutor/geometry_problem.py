@@ -4,17 +4,26 @@ import re
 from typing import Protocol
 
 from . import (
-    geometry_angles, geometry_circle, geometry_plane, geometry_properties,
-    geometry_pythagorean, geometry_solids, geometry_triangles, geometry_trig,
+    geometry_angles,
+    geometry_circle,
+    geometry_plane,
+    geometry_properties,
+    geometry_pythagorean,
+    geometry_solids,
+    geometry_triangle_sides,
+    geometry_triangles,
+    geometry_trig,
 )
 from .step_verifier import _ExpressionIssue
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
-
 GEOMETRY_TYPES = {
     **geometry_solids.SOLID_TYPES,
+    **geometry_plane.PLANE_EXPANSION_TYPES,
     '7205016': ((1, 2, '05'), '맞꼭지각', '두 직선이 만나는 점을 확인하고 마주 보는 각을 짝지어요.'),
     '7205037': ((1, 2, '05'), '평행선의 동위각과 엇각', '두 직선의 평행 조건과 한 직선이 두 선을 가르는 위치를 확인해요.'),
+    geometry_triangle_sides.TRIANGLE_SIDES: ((1, 2, '05'), '삼각형의 세 변의 길이 사이의 관계',
+                                            geometry_triangle_sides.TRIANGLE_GUIDE),
     '7206009': ((1, 2, '06'), '삼각형의 내각의 합', '삼각형의 세 꼭짓점에서 안쪽에 있는 각을 확인하고 합을 구해요.'),
     '7206010': ((1, 2, '06'), '삼각형의 외각', '어느 변을 연장했는지 확인하고 외각에 이웃하지 않는 두 내각을 찾아요.'),
     '7205071': ((1, 2, '05'), '합동인 도형의 대응 관계', '합동식에서 같은 위치에 적힌 꼭짓점을 짝지어요.'),
@@ -23,8 +32,12 @@ GEOMETRY_TYPES = {
     '8207005': ((2, 2, '07'), '평면도형에서 닮음의 성질', '서로 대응하는 각의 크기와 변의 길이의 비를 확인해요.'),
     '8207009': ((2, 2, '07'), '삼각형의 닮음 조건', '확인한 각과 변의 비를 대응 순서에 맞춰 정리해요.'),
     '8208001': ((2, 2, '08'), '직각삼각형의 변의 길이', '직각 맞은편의 변을 찾아 빗변으로 두고 나머지 두 변을 확인해요.'),
+    geometry_pythagorean.RIGHT_TRIANGLE_CHOICES: ((2, 2, '08'), '세 변의 길이로 직각삼각형 찾기',
+                                                 geometry_pythagorean.RIGHT_TRIANGLE_CHOICES_HINT),
     '8208015': ((2, 2, '08'), '직각삼각형이 되게 하는 미지수', '정해진 직각의 맞은편이나 가장 긴 변을 빗변으로 두어요.'),
     '8208019': ((2, 2, '08'), '세 변의 길이로 삼각형 종류 판별', '가장 긴 변의 제곱과 나머지 두 변의 제곱의 합을 비교해요.'),
+    geometry_plane.POLYGON_DIAGONALS: ((1, 2, '06'), '다각형의 대각선 수',
+                                      '한 꼭짓점에서 그을 수 있는 대각선을 센 뒤 중복을 없애요.'),
     '7206017': ((1, 2, '06'), '다각형의 내각의 합', '꼭짓점에서 삼각형으로 나누어 삼각형이 몇 개 생기는지 확인해요.'),
     '7206019': ((1, 2, '06'), '다각형의 한 내각', '전체 내각의 합과 그림에서 주어진 각을 식으로 연결해요.'),
     '7206020': ((1, 2, '06'), '다각형의 외각의 합', '각 꼭짓점에서 방향이 같은 외각을 하나씩 고르고 한 바퀴 돈 각을 확인해요.'),
@@ -42,6 +55,7 @@ GEOMETRY_TYPES = {
     '9205001': ((3, 2, '05'), '직각삼각형의 삼각비', '기준각을 정하고 대변·밑변·빗변을 구분해요.'),
     '9205003': ((3, 2, '05'), '삼각비로 변의 길이 구하기', '기준각에 대한 삼각비와 주어진 변을 비례식으로 연결해요.'),
     '9205010': ((3, 2, '05'), '특수각의 삼각비', '30도·45도·60도 직각삼각형에서 대응하는 두 변의 비를 찾아요.'),
+    geometry_trig.TRIG_AXIS_VALUES: ((3, 2, '05'), '0°와 90°의 삼각비', geometry_trig.AXIS_TRIG_HINT),
     '9205012': ((3, 2, '05'), '특수각의 삼각비로 길이 구하기', '주어진 변과 구할 변이 기준각에서 어떤 변인지 확인해요.'),
     '9206001': ((3, 2, '06'), '원의 중심과 현의 수직이등분선', '중심에서 현에 내린 수선이 현을 어떻게 나누는지 확인해요.'),
     '9206007': ((3, 2, '06'), '원에 접하는 직선과 반지름이 이루는 각', '접점을 확인하고 접점까지의 반지름과 접선의 관계를 살펴봐요.'),
@@ -51,8 +65,8 @@ GEOMETRY_TYPES = {
 }
 
 _GEOMETRY_WORD = re.compile(
-    r'삼각형|사각형|다각형|평행사변형|평행선|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
-    r'반지름|부채꼴|중심각|원주각|반원|접선|수직이등분선|삼각비|외심|내심|'
+    r'삼각형|사각형|다각형|대각선|평행사변형|평행선|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
+    r'반지름|부채꼴|중심각|원주각|반원|접선|수직이등분선|삼각비|외심|내심|원의\s*(?:둘레|넓이)|'
     r'기둥|각뿔|원뿔|반구|다면체|입체도형|겉넓이|부피|'
     r'∠|△|∼|∽|≡|⊥|\\angle|\\triangle|원\s*[A-Z]|(?:현|호)\s*[A-Z]{2}|\b(?:sin|cos|tan)(?=\s|[A-Z0-9²³^\\])'
 )
@@ -63,6 +77,7 @@ _VERIFIERS = (
     (geometry_circle.prepare_circle, geometry_circle.matches_catalog_answer),
     (geometry_properties.prepare_properties, geometry_properties.matches_catalog_answer),
     (geometry_plane.prepare_plane, geometry_plane.matches_catalog_answer),
+    (geometry_triangle_sides.prepare_triangle_sides, geometry_triangle_sides.matches_catalog_answer),
     (geometry_triangles.prepare_triangles, geometry_triangles.matches_catalog_answer),
     (geometry_pythagorean.prepare_pythagorean, geometry_pythagorean.matches_catalog_answer),
     (geometry_angles.prepare_angles, geometry_angles.matches_catalog_answer),

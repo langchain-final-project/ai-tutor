@@ -1,4 +1,5 @@
 import { ApiError } from "../auth";
+import type { TutorDrawing } from "../tutor-drawing";
 import type { Step } from "./solutionFlow";
 import type { ConditionExtraction } from "../types/problemCondition";
 
@@ -70,6 +71,8 @@ export type TutorTargetChoice = { id: string; label: string; display_text: strin
 export type TutorTargetSelection = {
   status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "expression_recovery" | "linear_equation_transform" | "linear_inequality" | "linear_graph" | "substitution" | "rational_order" | "frequency_percentage" | "number_theory" | "structured_reasoning" | "selection_required" | "open_problem";
   work_instruction?: string;
+  supports_final_answer?: boolean;
+  drawing?: TutorDrawing;
   word_type_code?: string;
   order_type_code?: string;
   normalized_text: string | null;

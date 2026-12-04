@@ -1463,7 +1463,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    assert len(items) == 917
+    assert len(items) == 1238
     assert len({item['unit'] for item in items}) == 24
     for code in new_codes:
         assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
@@ -1488,6 +1488,11 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         RECURRING_DECIMAL_TYPE, *QUADRATIC_TYPES,
         *learning_catalog.GEOMETRY_TYPES, *learning_catalog.PROBABILITY_TYPES,
         *learning_catalog.RADICAL_TYPES, *learning_catalog.QUADRATIC_FUNCTION_TYPES, *learning_catalog.STATISTICS_TYPES,
+        *learning_catalog.ALGEBRA_TYPES, *learning_catalog.NUMBER_PROPERTY_TYPES,
+        *learning_catalog.RECURRING_NOTATION_TYPES, *learning_catalog.QUADRATIC_METHOD_TYPES,
+        *learning_catalog.CORE_M1_TYPES, *learning_catalog.CORE_M2_TYPES,
+        *learning_catalog.CORE_207_TEXT_TYPES, *learning_catalog.DRAWING_TYPES, *learning_catalog.QUADRATIC_KIND_TYPES,
+        *learning_catalog.POLYNOMIAL_CLASSIFICATION_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -1517,10 +1522,12 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
     assert error is None
     products = [item for item in items if item['type_code'] == '7102035']
     divisions = [item for item in items if item['type_code'] == '7102042']
-    assert len(products) == 5 and len(divisions) == 3
-    assert len({item['source_question_id'] for item in divisions}) == 3
-    assert all('원문 보기' in item['question_text'] for item in divisions)
-    assert all(item['source_question_text'] != item['question_text'] for item in divisions)
+    assert len(products) == 5 and len(divisions) == 5
+    assert len({item['source_question_id'] for item in divisions}) == 5
+    bank = [item for item in divisions if item.get('source_kind') != 'authored']
+    assert len(bank) == 3
+    assert all('원문 보기' in item['question_text'] for item in bank)
+    assert all(item['source_question_text'] != item['question_text'] for item in bank)
     # 표기·순서만 바꾼 곱셈과 역수로 고친 나눗셈은 새 독립 문제로 세지 않는다.
     key = learning_catalog.problem_key
     assert key('0.5*(-3)') == key('(-3)*(1/2)')

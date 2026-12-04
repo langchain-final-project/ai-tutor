@@ -1,0 +1,119 @@
+[
+  {
+    "question_id": "M3_1_03_00041_41295.png",
+    "type_code": "9103005",
+    "target_text": "다음 이차방정식을 AB=0의 성질을 이용하여 풀어라. $(3x‒1)(2x+3)=0$",
+    "source_text_sha256": "499dd3b09e83cae7789268412d502451b7eeeb80ca612c107d155c2ef067b01d",
+    "source_answer_sha256": "97e610e234c76c38782b8fb03a7a6d808312900e2b6bb6fbffc0608d5255567e"
+  },
+  {
+    "question_id": "M3_1_03_00041_41296.png",
+    "type_code": "9103005",
+    "target_text": "다음 이차방정식을 AB=0의 성질을 이용하여 풀어라. $[x+5][4x+1]=0$",
+    "source_text_sha256": "2090068f2354646fc3f5bd199163b5db8128191356b8b38b6e1a98621a3db840",
+    "source_answer_sha256": "7fc09022fe6a5fecb3d65a725a82ad55c5a4dec411c80b179e44f7c9e7fb16ac"
+  },
+  {
+    "question_id": "M3_1_03_00041_46599.png",
+    "type_code": "9103005",
+    "target_text": "다음 이차방정식을 AB=0의 성질을 이용하여 풀어라. $[x+3][2 x-1]=0$",
+    "source_text_sha256": "114917e40ce314389ef04e85e6307ab63e4a539f2ea2b1dd1d443ccad96a5f20",
+    "source_answer_sha256": "c287cad6887722f180362826a0c2fbeca4baf637ecb3dd8da57c583aa0cb7512"
+  },
+  {
+    "question_id": "M3_1_03_00043_61909.png",
+    "type_code": "9103005",
+    "target_text": "다음 이차방정식을 AB=0의 성질을 이용하여 풀어라. $x(x+2)=0$",
+    "source_text_sha256": "c60fe1d3d344ce15a2443240d8873e31d38501b0ea9b415edfedeee155492b16",
+    "source_answer_sha256": "4545ec8fe8de105d5cf6e6b441a77947e0e99c629f561473932c60b8888a0718",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_03_00043_61911.png",
+    "type_code": "9103005",
+    "target_text": "다음 이차방정식을 AB=0의 성질을 이용하여 풀어라. $(5 x+3)(2 x-1)=0$",
+    "source_text_sha256": "c4af7a67be35459a2fd8d0dbf46ad6125a7bff97bfff1ba0bca45a01ad3fa0fb",
+    "source_answer_sha256": "6234f8fb3289caf8e8f6e9fd58d7f3b9568a04a50b278c71e9043a9742fca060"
+  },
+  {
+    "question_id": "M3_1_03_00041_46617.png",
+    "type_code": "9103014",
+    "target_text": "다음 이차방정식을 제곱근을 이용하여 풀어라. $2(x-5)^{2}=14$",
+    "source_text_sha256": "0c0a29c00fe8f709094c50d0119fb5a1cb04efe8541277f9b8980778208965ac",
+    "source_answer_sha256": "2de4d8212d4b29695f93427fa9cac64bd4f6c6d5a00d5b8cc3e5396a80dfde4f"
+  },
+  {
+    "question_id": "M3_1_03_00041_46656.png",
+    "type_code": "9103014",
+    "target_text": "다음 이차방정식을 제곱근을 이용하여 풀어라. $3(2 x-1)^{2}=15$",
+    "source_text_sha256": "d5a0af11a007e65e690f08945b7044d7529dda5423cd249d5629bebe96d0f864",
+    "source_answer_sha256": "ee8863ad75c86b6d375d21b5c209c45f5f0f20b5edf73c8de7302ee505ba761b"
+  },
+  {
+    "question_id": "M3_1_03_00041_46657.png",
+    "type_code": "9103014",
+    "target_text": "다음 이차방정식을 제곱근을 이용하여 풀어라. $2(3 x-4)^{2}-6=0$",
+    "source_text_sha256": "41be94529fa46bb5de46db095833e8fd1fc995e9180eee7365bc7a6831f770ca",
+    "source_answer_sha256": "aeb3a58700affeda6deb1fa429e838cd9b7bccbbe111b2bbf36529926dd59396"
+  },
+  {
+    "question_id": "M3_1_03_00041_46658.png",
+    "type_code": "9103014",
+    "target_text": "다음 이차방정식을 제곱근을 이용하여 풀어라. $(2 x-1)^{2}=8$",
+    "source_text_sha256": "19acc87b32daae9fb2cb82d0e51a90b5a3f2c58a7d01fd5c49eb40bd753d875b",
+    "source_answer_sha256": "aeb4e2f59e19af5b120aa71fecd27ba878d9e38c3ccf4a0691d5ce6ab253fa24"
+  },
+  {
+    "question_id": "M3_1_03_00043_62111.png",
+    "type_code": "9103014",
+    "target_text": "다음 이차방정식을 제곱근을 이용하여 풀어라. $2[x+2]^{2}=50$",
+    "source_text_sha256": "bc45edfe0e48d071c2f9d92b5150386594f2003e7019311e96c0b36c5a09491f",
+    "source_answer_sha256": "34dd7058ea612d9c1b0e4add7674de480294689f36186356bc8afd92a4067241",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_03_00041_46618.png",
+    "type_code": "9103017",
+    "target_text": "다음 이차방정식을 완전제곱식을 이용하여 풀어라. $3 x^{2}-12 x+2=0$",
+    "source_text_sha256": "a99f00a0a32b6262159d97b8df6ce1e97b34c116bc9d3beddbf4554455b4ba31",
+    "source_answer_sha256": "4271c029789b15aeaea32c88e92c15bd114cc85c44d73bb1c576d8c00580e18e"
+  },
+  {
+    "question_id": "M3_1_03_00041_46634.png",
+    "type_code": "9103017",
+    "target_text": "다음 이차방정식을 완전제곱식을 이용하여 풀어라. $2 x^{2}-4 x-3=0$",
+    "source_text_sha256": "4351144c42d4eb365164ec497b7a80c67524535f431be73cc62f64e228ffb29d",
+    "source_answer_sha256": "4639f8aea6bbd054af5e53f8d3099ffb83bf57433064ae0941bf027b6ba87f3e"
+  },
+  {
+    "question_id": "M3_1_03_00043_62183.png",
+    "type_code": "9103017",
+    "target_text": "다음 이차방정식을 완전제곱식을 이용하여 풀어라. $x^{2}-6 x+1=0$",
+    "source_text_sha256": "05025d0b9a5b3b0e8275cdf98855f19b531069a10d000b22aacc3ec259d652f7",
+    "source_answer_sha256": "36539a31d50f0b64873aae51e463695c5a173e330269e8e28bbfd92741f2ec6a",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_03_00043_62184.png",
+    "type_code": "9103017",
+    "target_text": "다음 이차방정식을 완전제곱식을 이용하여 풀어라. $x^{2}+8 x+13=0$",
+    "source_text_sha256": "e5a4d26f7bd05e7b508b74874fd1827ded14bc05847092578e0795a9ef387b4c",
+    "source_answer_sha256": "b62a302ce5172c1726ae306e8c3bd99490d89bdea5d64f529bea86a98f2f74dd",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_03_00043_62213.png",
+    "type_code": "9103017",
+    "target_text": "다음 이차방정식을 완전제곱식을 이용하여 풀어라. $2 x^{2}+3 x-1=0$",
+    "source_text_sha256": "d334feb8bf8134ba37393656fd6cd4aa7d55623cd59c78cacaf1291b3c2d31bb",
+    "source_answer_sha256": "61676db459103befbec1ec2a45ca01f772b5b092fac65b3ffe91675041a1a15a",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M3_1_03_00043_62155.png",
+    "type_code": "9103014",
+    "source_text_sha256": "f5f30ebc75fb89a643cdcab7ba8bc09958e611f95f2a527a446d3d7d487a670e",
+    "source_answer_sha256": "656e994ec7703f53dde6546c464e12754050d7556005314fbd4c015607ee34ff",
+    "target_text": "다음 이차방정식을 제곱근을 이용하여 풀어라. $4(x-5)^2-24=0$"
+  }
+]

@@ -173,7 +173,7 @@ def test_multiplication_cannot_be_auto_selected_as_integer_subtraction(matcher):
 
 def test_polynomial_calculation_does_not_use_first_degree_focus():
     from app.tutor.bank_type_matcher import question_focus
-    assert question_focus(r"다음 다항식을 계산하여라. $3x^2\times 2x$") == (None, None)
+    assert question_focus(r"다음 다항식을 계산하여라. $3x^2\times 2x$")[0] == "8102001"
     assert question_focus(r"다음을 계산하여라. $3ab\times 2a$") == (None, None)
 
 

@@ -1,13 +1,18 @@
 """순환마디가 확인된 소수의 분수 변환을 정확한 유리수로 검증한다."""
 
+import re
 from dataclasses import dataclass
 from fractions import Fraction
-import re
 
+from .formula_text import unwrap_parentheses
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 
-
 RECURRING_DECIMAL_TYPE = '8101014'
+RECURRING_NOTATION_TYPE = '8101011'
+RECURRING_NOTATION_GUIDE = '반복되는 가장 짧은 순환마디를 찾아 처음과 끝을 표시해 보세요.'
+RECURRING_NOTATION_TYPES = {
+    RECURRING_NOTATION_TYPE: ((2, 1, '01'), '순환소수의 표현', RECURRING_NOTATION_GUIDE),
+}
 RECURRING_DECIMAL_GUIDE = '소수에 10의 거듭제곱을 곱해 반복되는 소수 부분이 같은 두 식을 만든 뒤, 두 식을 빼 보세요.'
 RECURRING_DECIMAL_CLARIFICATION = '어느 숫자부터 어느 숫자까지 반복되나요? 점이나 윗줄을 확인하고, 예를 들어 0.1(6)처럼 반복되는 숫자를 괄호에 넣어 주세요.'
 _DOT = r'\\dot\s*(?:\{\s*([0-9])\s*\}|([0-9]))'
@@ -222,3 +227,120 @@ def recurring_decimal_clarification(text):
     if (match := _prompt(text)) and not match['task'].startswith('대분수'):
         return RECURRING_DECIMAL_CLARIFICATION
     return None
+
+
+_NOTATION_TASK = (r'(?:순환소수로|순환마디(?:에점을찍어|를이용하여)(?:간단히)?)'
+                  r'(?:나타내(?:어라|라|시오|세요)|표현(?:하여라|하시오|하세요))')
+_NOTATION_HEAD = re.compile(rf'다음(?:분수|수|순환소수)?(?:을|를)?(?:소수로고쳐)?{_NOTATION_TASK}[.:：]?(.+)')
+_NOTATION_TAIL = re.compile(rf'(?:분수|순환소수)?(.+?)(?:을|를)(?:소수로고쳐)?{_NOTATION_TASK}')
+_PERIOD_LABEL = re.compile(r'순환마디(?:는|[:：=])([0-9]{1,12})(?:[,，;](.+))?')
+
+
+def _fraction_source(text):
+    body = unwrap_parentheses(normalize_math_text(text).replace(' ', ''))
+    if '/' not in body or not re.fullmatch(r'[-+0-9/()]+', body):
+        raise ValueError('Expected an exact fraction')
+    coefficient, value = expression_value(body, '')
+    if coefficient or max(abs(value.numerator), value.denominator) > 1_000_000:
+        raise ValueError('Recurring fraction exceeds the supported range')
+    return value
+
+
+def _fraction_digits(value):
+    whole, remainder = divmod(abs(value.numerator), value.denominator)
+    digits = []
+    place = {}
+    while remainder not in place:
+        if not remainder or len(digits) >= 24:
+            raise ValueError('Expected a bounded repeating decimal')
+        place[remainder] = len(digits)
+        digit, remainder = divmod(10 * remainder, value.denominator)
+        digits.append(str(digit))
+    split = place[remainder]
+    return f'{"-" if value < 0 else ""}{whole}', ''.join(digits[:split]), ''.join(digits[split:])
+
+
+@dataclass(frozen=True)
+class RecurringNotationProblem:
+    source_text: str
+    answer: Fraction
+    from_fraction: bool
+    parts: tuple[str, str, str]
+
+    type_code = RECURRING_NOTATION_TYPE
+    instruction = RECURRING_NOTATION_GUIDE
+    unreadable_step = '순환마디를 적거나, 0.1(6)처럼 반복되는 부분을 괄호로 표시해 주세요.'
+
+    @property
+    def key(self):
+        return self.type_code, self.answer
+
+    def is_work(self, text):
+        return bool(re.search(r'[0-9]', text) and not re.search(r'[?？]|어떻게|왜|모르|알려', text))
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        text = re.sub(r'^답(?:은)?[:：=]?', '', _compact(text)).rstrip('\\')
+        whole, prefix, period = self.parts
+        if named := _PERIOD_LABEL.fullmatch(text):
+            if named[1] != period:
+                return False, False, 'recurring_period_changed', '반복되는 가장 짧은 숫자 묶음의 순서를 다시 확인해 보세요.'
+            if not self.from_fraction:
+                resolved.add('recurring_notation_evidence')
+            if not named[2]:
+                return True, False, 'recurring_mark_needed', '찾은 순환마디를 소수에 표시해 주세요.'
+            text = named[2]
+        sides = text.split('=')
+        expanded = False
+        notation = None
+        for side in sides:
+            if '/' in side:
+                value = _fraction_source(side)
+                notation = None
+            else:
+                value = _decimal_value(side)
+                notation = _BRACKETED.fullmatch(side.lstrip('+-'))
+                expanded |= '…' in side
+            if value != self.answer:
+                return False, False, 'recurring_mark_changed', '반복이 시작되는 자리와 반복 순서를 확인해 보세요.'
+        if expanded:
+            resolved.add('recurring_notation_evidence')
+        if not notation:
+            return True, False, 'recurring_mark_needed', '같은 숫자가 반복되는 부분을 표시해 주세요.'
+        if notation.groups() != (whole.lstrip('-'), prefix, period):
+            return True, False, 'recurring_shortest_period', '반복이 처음 시작되는 자리에 가장 짧은 순환마디를 표시해 보세요.'
+        if require_reasoning and 'recurring_notation_evidence' not in resolved:
+            message = ('나눗셈에서 같은 숫자가 반복되는 모습도 소수로 써 보세요.' if self.from_fraction else
+                       '어떤 숫자 묶음이 반복되는지도 먼저 적어 보세요.')
+            return True, False, 'recurring_notation_reasoning_needed', message
+        return True, True, 'recurring_notation', '반복되는 숫자의 시작과 끝을 정확히 표시했어요.'
+
+    def help(self, verification, action):
+        if action == 'answer':
+            whole, prefix, period = self.parts
+            return f'순환마디는 {period}예요. 소수로 나타내면 {whole}.{prefix}({period})예요.'
+        rows = [row for row in verification['steps'] if not row['skipped']]
+        error = next((row for row in rows if row['step_id'] == verification['first_error_step_id']), None)
+        return (error or rows[-1])['reason'] if rows else self.instruction
+
+
+def read_recurring_notation(text):
+    if '순환소수로' not in text and '순환마디' not in text:
+        return None
+    try:
+        compact = _compact(text).rstrip('.。?!\\')
+        match = _NOTATION_HEAD.fullmatch(compact) or _NOTATION_TAIL.fullmatch(compact)
+        if not match:
+            return None
+        source = match[1]
+        from_fraction = '/' in source or bool(re.search(r'\\(?:frac|dfrac|tfrac)', source))
+        answer = _fraction_source(source) if from_fraction else _decimal_value(source)
+        return RecurringNotationProblem(text, answer, from_fraction, _fraction_digits(answer))
+    except (ArithmeticError, ValueError):
+        return None
+
+
+def matches_recurring_notation_answer(problem, answer):
+    try:
+        return problem.check_step(answer, set())[:2] == (True, True)
+    except (ArithmeticError, ValueError):
+        return False

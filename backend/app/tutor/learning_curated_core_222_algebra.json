@@ -1,0 +1,151 @@
+[
+  {
+    "question_id": "M1_1_03_00041_62819.png",
+    "type_code": "7103023",
+    "source_text_sha256": "abf0317e92731ace268fe65605337b264132eab683e9be916e57f439509d235c",
+    "source_answer_sha256": "287ff4dc39b41de3383c72b9b2d611c2cce4a4afd2f1983fb8674587aae08f83",
+    "target_text": "다항식 $3x^2+1$의 차수를 말하여라.",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00042_97003.png",
+    "type_code": "7103023",
+    "source_text_sha256": "03d63ea8e41e438847cacbae85488f676fe6cb63ea75e0e3e08d158ad5dad010",
+    "source_answer_sha256": "d33f6681fe254daa72ae373e03e310222e3bd0fb65028e19a869dcb4e3996931",
+    "target_text": "다항식 $-6x+1$의 차수를 구하여라.",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00042_97006.png",
+    "type_code": "7103023",
+    "source_text_sha256": "aed7314060e08ffa7af3f0a9b08516c7f596b8644572be628bba6ab14d70c58a",
+    "source_answer_sha256": "4695ba63b39c8a3472613bcc23597f04e2e2d14854927c007aee116b85cb97d4",
+    "target_text": "다항식 $4x+5y$의 차수를 구하여라.",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00042_97083.png",
+    "type_code": "7103023",
+    "source_text_sha256": "a70e3dc0dcafc818d09f59dfdfe7a2dc9bbb3fb094c44d920f5ca68cfa2e7087",
+    "source_answer_sha256": "945fbfa970b79bea5140c2c2efe4fc4e52b159294efb10da72d6e0bfdc5dce85",
+    "target_text": "다항식 $x^2+3x+1$의 차수를 말하고, 일차식인지 아닌지 말하여라.",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00043_05968.png",
+    "type_code": "7103023",
+    "source_text_sha256": "becb4bc7ba3da885350f613b57b1fffc61a79abd219dfea215c806bd915386f1",
+    "source_answer_sha256": "a6399fba0d16e8d8bbee994db0fc84bd58520920c595db3ac853cc5013bf4940",
+    "target_text": "다음 보기 중 일차식인 것을 모두 골라라. ㄱ. $4$; ㄴ. $-5x$; ㄷ. $\\frac{1}{x}+3$; ㄹ. $x^2+1$; ㅁ. $\\frac{x}{3}-2$; ㅂ. $1+x-x^2$"
+  },
+  {
+    "question_id": "M1_1_03_00041_61420.png",
+    "type_code": "7103027",
+    "source_text_sha256": "f9cd424f45311e1e413ed8d065bfe4a2831abe5c6836fd1d0e994c6eb72c5eaf",
+    "source_answer_sha256": "637d2f9b39f3a9cb93458e51ed2df5b53cb5d839639490acba132e065a63f415",
+    "target_text": "다음 중 $3x$와 동류항인 것을 모두 찾아라.$ -x, x^{3}, \\frac{2}{5} x,-2, x^{2}, 3 a, 0.1 x, \\frac{1}{2}, \\frac{1}{x} $"
+  },
+  {
+    "question_id": "M1_1_03_00041_61421.png",
+    "type_code": "7103027",
+    "source_text_sha256": "d8b67675810eab7e38c9e9e2d583a9a55317ff089dd626a6c2ccf06ab9b44cd4",
+    "source_answer_sha256": "53630aaa90f7ee471b83933064434fe495b5678557f412728a7bef17fc9ec2ef",
+    "target_text": "다항식 $12x-6y-4y-5x$에서 동류항을 말하여라.",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00041_61503.png",
+    "type_code": "7103027",
+    "source_text_sha256": "7e43f0d462d4a05189f0f14ac6e8414a2b03fec3f4734b387732d956b0eef1de",
+    "source_answer_sha256": "efe6357c9b8b4fa981c9f2c82e4b08ad033a67598eaf55d47cb595759f1cb687",
+    "target_text": "다항식  $ -2+16 a-6 b-7 a+3-9 b $에서 동류항을 모두 찾아라."
+  },
+  {
+    "question_id": "M1_1_03_00041_63032.png",
+    "type_code": "7103027",
+    "source_text_sha256": "84c4e8c8e98a5282a9cd10e94617086dc5fc1c4546de1c253844ba2004dd9231",
+    "source_answer_sha256": "1d1640e03fe3bd6dcb24c55b6974b6535b102d875dbb0295448bc406a2e4acfc",
+    "target_text": "다음 중 $2x$와 동류항인 것을 모두 골라라. $ -x, \\frac{2}{x}, \\frac{2}{3} x,-2,2 x^{2}, 2 a, 0.1 x $"
+  },
+  {
+    "question_id": "M1_1_03_00043_01357.png",
+    "type_code": "7103027",
+    "source_text_sha256": "7169b5431ac405992649ccbb18f3965d66e18827ab980cf8de25c4e9605d9cd5",
+    "source_answer_sha256": "276aca83ba2d4a2a662910b3e06ce6d5ee815e247dc73bb75be1c0ad72ab4a85",
+    "target_text": "다음 중 $2a$와 동류항인 것의 개수를 구하여라.$ 3, \\frac{2}{a}, 3 a,-3 b, a^{2}, \\frac{1}{2} a $"
+  },
+  {
+    "question_id": "M2_1_02_00041_40169.png",
+    "type_code": "8102031",
+    "source_text_sha256": "d9838e1f50bdc9f42eee4c13385fc71f95c5dcf01f6f78bfb10e79132a56d3c4",
+    "source_answer_sha256": "0cf0ff79d67820da3669fb414522e90ccea8144f65e61fcfd841ac47a1e5a4c3",
+    "target_text": "$ 5 b-[3 a-\\{(2 a-3 b)-(b+3)\\}-(5 a+3)] $ 을 간단히 하여라."
+  },
+  {
+    "question_id": "M2_1_02_00041_45355.png",
+    "type_code": "8102031",
+    "source_text_sha256": "520d3835e1bf1311b07f9a0dea01e281ad787679ca3ebce3d544cb9e6ee1e0b3",
+    "source_answer_sha256": "782b5c81b63877a8dcdb9c5d8b3968d6c58ad875a25b7bf3e1a97bb647cbcb91",
+    "target_text": "$ 2 a-[4 b-5 a+\\{b-[4 a-3 b]\\}] $를 계산하여라."
+  },
+  {
+    "question_id": "M2_1_02_00041_45356.png",
+    "type_code": "8102031",
+    "source_text_sha256": "9ab5a22e217bec739be07ae51ab440154a829bbb0525d3f54c5abe74f2863d35",
+    "source_answer_sha256": "6a2221453567593ec984ffa4eb2e0ed3ffbdef667234282aaaaad5b08bfd99a7",
+    "target_text": "$ 2 x-[-4 y+5 x+\\{3 x-(6 y+8)\\}] $ 을 계산하여라."
+  },
+  {
+    "question_id": "M2_1_02_00043_27976.png",
+    "type_code": "8102031",
+    "source_text_sha256": "285ad5065a959803ce9c5ceaaf6f07ac86a0a49b558f9ece684a0d9aca9be782",
+    "source_answer_sha256": "2ba5434e3a7c8174df300f4f48dadff70d55b0bd14dda9bc376ed6f39407a214",
+    "target_text": "$ 3 a+2 b-[-b+\\{2 a-(3 a-4 b)\\}] $를 간단히 하여라."
+  },
+  {
+    "question_id": "M2_1_02_00043_27977.png",
+    "type_code": "8102031",
+    "source_text_sha256": "2a2656e5b394512543fd91f86d39ac21f2018ecd7eccc98d98e29790d0e3f8b7",
+    "source_answer_sha256": "4daed5dce4b85cff2b6b1de0ff7ededd15e1ccf486d9e3bec55283ddf00e4284",
+    "target_text": "다음 식을 간단히 하여라. $ 4 x^{2}-\\left[3 x-2-\\left\\{2 x^{2}+4 x-\\left(x^{2}+3 x-5\\right)\\right\\}\\right] $"
+  },
+  {
+    "question_id": "M2_1_03_00041_35979.png",
+    "type_code": "8103006",
+    "source_text_sha256": "f909751607e82a6fc7fe6ac9961c85eeafcc5452e1b983af708ed78e9cb2408b",
+    "source_answer_sha256": "e7411ca54b8d3237ce43c3dac5055f12f915034d4974a412698c22926d25b04f",
+    "target_text": "부등식 $a+3>b+3$이 성립할 때, 빈칸에 알맞은 부등호를 써넣어라. $a+2 \\square b+2$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_03_00041_35980.png",
+    "type_code": "8103006",
+    "source_text_sha256": "58da525bf30d85f4c8d5f942326b46e1d53983a3d3456e280f594f0216c5f7bb",
+    "source_answer_sha256": "63dd7fd4e50b9d6dbd2a5d3fdc644c04d474e31f8b9877074e0b0a035b88d4f2",
+    "target_text": "부등식 $-a>-b$가 성립할 때, 빈칸에 알맞은 부등호를 써넣어라. $a \\square b$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_03_00041_35981.png",
+    "type_code": "8103006",
+    "source_text_sha256": "08da5b4c21794fe20fdc5e4ce3464b123bacf7c390a82461e6facedac99db777",
+    "source_answer_sha256": "90c3d346a3a88efa68a31fa0a12f88172174f91734aeb0da02cb62d3575f5fce",
+    "target_text": "부등식 $-3x<-3y$가 성립할 때, 빈칸에 알맞은 부등호를 써넣어라. $x \\square y$",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_03_00041_35982.png",
+    "type_code": "8103006",
+    "source_text_sha256": "8da64444b4ad893ba98f4dabfeeddf953bec2196234330c16930a6e488971405",
+    "source_answer_sha256": "47c996379689001b4f816923e5c7929793b835f0222bd900fca271bfd053f502",
+    "target_text": "부등식 $-\\frac{2}{5}a>-\\frac{2}{5}b$가 성립할 때, 빈칸에 알맞은 부등호를 써넣어라. $a \\square b$",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_03_00041_40337.png",
+    "type_code": "8103006",
+    "source_text_sha256": "53f2c313154d9250b930c621e482654b42a59c9ba80e39841c7dd4535e2acc51",
+    "source_answer_sha256": "7381f2aff795ba44a8c90d313001fa6acfeb93f7168a50c7aa8770f81b29928d",
+    "target_text": "$ \\frac{1}{2}+4 a \\geq \\frac{1}{2}+4 b $ 일 때, $ a $ 와 $ b $ 사이의 대소 관계를 바르게 나타내어라"
+  }
+]

@@ -306,5 +306,91 @@
     "target_text": "다음 식을 간단히 하여라. $\\frac{\\sqrt{5}}{5}-\\frac{\\sqrt{3}}{4}+\\frac{\\sqrt{3}}{5}-\\frac{\\sqrt{5}}{3}$",
     "source_text_sha256": "98f6016f92735398a93783d6d53664e36f6022d8afb5018379ba38546882179a",
     "source_answer_sha256": "9c340d75acd7b55da35dbef46d93ccb94279b5e0dcccaa6c880f2b5ec08545d0"
+  },
+  {
+    "question_id": "M3_1_01_00041_45118.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $\\sqrt{2} \\times 3 \\sqrt{5}$",
+    "source_text_sha256": "4341f7116cd0b0c5bfeb9ac346314aa2d4417daf1b080e3940f751d5b996299e",
+    "source_answer_sha256": "de39744b28b35171956c4be787a6621f57602841e17afe6920f63a4563e6839e",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66141.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $[-7 \\sqrt{3}] \\times 2 \\sqrt{10}$",
+    "source_text_sha256": "286e31208e78645cb5f33ff7986616e01b2edf81a6c719991bbbe928eddef687",
+    "source_answer_sha256": "cf486c0a9bd30405f947720a883ef25197af67adda0e186fbe3a669e8e3a0c37",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66205.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $\\sqrt{2} \\times \\sqrt{5} \\times \\sqrt{7}$",
+    "source_text_sha256": "4689063574e708cf7112e076a3361a12d91465efd8b09cd41738a3de8c2db2db",
+    "source_answer_sha256": "0dfc085d245104af1fd724b65db433de7261763e7e1089fcd54a98523cbc0100",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66251.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $6 \\sqrt{2} \\times \\sqrt{50}$",
+    "source_text_sha256": "e83d53c0110ab5cff84a7d6c844e58d27ec10dc013a890136d958df3ece40b6b",
+    "source_answer_sha256": "b3752b29f23ce4180338cc8c96c39dc83d6cd12c1ef201a021188be1906373f9",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66275.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $\\sqrt{5} \\times \\sqrt{11}$",
+    "source_text_sha256": "cbc5a345db8aa99f0f71ae73aeaf6e17f7bc8845233ac92808cbd804c0b31b25",
+    "source_answer_sha256": "b95487e6c67a264df688218c4fd7ad67fd492006d0fe172ba97bb8ca70102d31",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45080.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{24}-2 \\sqrt{54}$",
+    "source_text_sha256": "192836eae516fa01606f5a189691c064b01e3476a2e46c98dc6cfb1f943fe9b5",
+    "source_answer_sha256": "1d9584f63b6189227778a50e6616c72a08d945cebe6a0fb48de730bc99281cc3",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45081.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $2 \\sqrt{72}+\\sqrt{8}$",
+    "source_text_sha256": "4f5a78cd3b4e5be2beae10995cf4b8867e3ce4f299af021bfb5c69413939797a",
+    "source_answer_sha256": "0d567468d40d6a6ae7738bc3177003a20d0fa71958c551844db7e55ff6a512ad",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45134.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{8}+\\sqrt{48}-\\sqrt{18}-\\sqrt{3}$",
+    "source_text_sha256": "0e8b97a46acc5de9654fdf997483dcedf547495bae3acbbb787392690034bb40",
+    "source_answer_sha256": "00ae237b88db4af1f0637d53b5d0f35bf3f6561b302c29da1693f87275713e46"
+  },
+  {
+    "question_id": "M3_1_01_00041_45135.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{5}+\\sqrt{112}-\\sqrt{63}+\\sqrt{20}$",
+    "source_text_sha256": "80e7ed75bd35b24452e47142958c4baad3a5dc3d737a6a7d81445f842e2ab3b1",
+    "source_answer_sha256": "7bf4669c1db87110dd7c0d23b26faf338436a99362d002aad47636e596ee8690"
+  },
+  {
+    "question_id": "M3_1_01_00043_66495.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{27}+\\sqrt{75}-2 \\sqrt{12}$",
+    "source_text_sha256": "0f48554a10b69f50e724bc9e00651781def8d6c77ffa7ac031ffcc9f8401e39d",
+    "source_answer_sha256": "71b664949df34bb728eaf55a98f97ceac5a4103e5e02d460dc0ea89c62c7fd36",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_63366.png",
+    "type_code": "9101002",
+    "source_text_sha256": "864d4680dc1dedc09a4bbc1be1ddf95bd4d61864c6bf33b0219f0509e87adcca",
+    "source_answer_sha256": "a066828d615f4f2ce7ea4a84f991f615851889d54d45c9a5a57635c9bf507f67",
+    "target_text": "$\\frac{16}{25}$의 제곱근을 구하여라.",
+    "subquestion": 1
   }
 ]

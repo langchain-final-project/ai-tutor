@@ -1,22 +1,25 @@
 """원본·정답과 검증용 조건을 대조하고 독립 풀이의 근거를 확인한다."""
 
+import json
 from collections import Counter
 from hashlib import sha256
-import json
 from pathlib import Path
 
 import pytest
-
 from app.db.student_store import bank_connection
 from app.tutor.learning_catalog import _first_numbered_answer, _numbered_answer
+from app.tutor.problem_target import prepare_target
 from app.tutor.quadratic_function_practice import (
-    QUADRATIC_FUNCTION_TYPES, matches_quadratic_function_answer, read_quadratic_function_practice,
+    QUADRATIC_FUNCTION_TYPES,
+    matches_quadratic_function_answer,
+    read_quadratic_function_practice,
 )
 from app.tutor.radical_practice import (
-    RADICAL_TYPES, matches_radical_answer, read_radical_practice,
+    RADICAL_TYPES,
+    matches_radical_answer,
+    read_radical_practice,
 )
 from app.tutor.unit_type_matcher import DEFAULT_BANK, canonical
-
 
 DATA = Path(__file__).parents[1] / 'app' / 'tutor'
 
@@ -27,7 +30,12 @@ DATA = Path(__file__).parents[1] / 'app' / 'tutor'
 ])
 def test_bank_originals_have_exact_answers_and_distinct_problem_keys(name, types, read, matches):
     entries = json.loads((DATA / f'learning_curated_{name}.json').read_text(encoding='utf-8'))
-    assert Counter(entry['type_code'] for entry in entries) == dict.fromkeys(types, 5)
+    if name == 'radical':
+        for family in ('core_m3', 'core_222_radical'):
+            extra = json.loads((DATA / f'learning_curated_{family}.json').read_text(encoding='utf-8'))
+            entries.extend(entry for entry in extra if entry['type_code'] in types)
+    counts = Counter(entry['type_code'] for entry in entries)
+    assert counts.keys() == types.keys() and min(counts.values()) >= 5
     sources, signatures = set(), set()
     with bank_connection(DEFAULT_BANK) as bank:
         for entry in entries:
@@ -62,6 +70,10 @@ def test_bank_originals_have_exact_answers_and_distinct_problem_keys(name, types
      '2√3*√8/√2=2√3', ('2√3*√8/√2=4√3',)),
     (r'다음 식을 간단히 하여라. $4\sqrt{3}+3\sqrt{3}-6\sqrt{3}$', '9101052',
      '4√3+3√3-6√3=√10', ('4√3+3√3-6√3=√3',)),
+    (r'다음을 계산하여라. $\sqrt{(-8)^2}-(\sqrt{3})^2$', '9101010',
+     '√((-8)^2)-(√3)^2=-11', ('√((-8)^2)-(√3)^2=8-3=5',)),
+    (r'다음 식을 전개하여라. $\sqrt{7}(\sqrt{3}-\sqrt{7})$', '9101057',
+     '√7(√3-√7)=√21-√7', ('√7(√3-√7)=√7*√3-√7*√7', '√21-7')),
 ])
 def test_radical_first_error_and_exact_alternative_work(target, code, wrong, proof):
     problem = read_radical_practice(target)
@@ -71,6 +83,16 @@ def test_radical_first_error_and_exact_alternative_work(target, code, wrong, pro
     for step in proof[:-1]:
         assert problem.check_step(step, resolved, require_reasoning=True)[:2] == (True, False)
     assert problem.check_step(proof[-1], resolved, require_reasoning=True)[:2] == (True, True)
+
+
+def test_square_root_calculation_accepts_verified_partial_steps():
+    problem = read_radical_practice(r'다음을 계산하여라. $\sqrt{(-8)^2}-(\sqrt{3})^2$')
+    resolved = set()
+    assert problem.check_step('8-3=5', resolved, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('√((-8)^2)=-8', resolved, require_reasoning=True)[:2] == (False, False)
+    assert problem.check_step('√((-8)^2)=8', resolved, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('(√3)^2=3', resolved, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('8-3=5', resolved, require_reasoning=True)[:2] == (True, True)
 
 
 @pytest.mark.parametrize(('target', 'code', 'wrong', 'proof'), [
@@ -165,6 +187,21 @@ def test_radical_comparison_needs_a_comparison_operator():
 ])
 def test_incompatible_or_multi_problem_prompts_are_not_reduced_to_one_assumption(reader, target):
     assert reader(target) is None
+
+
+@pytest.mark.parametrize('target', [
+    ('이차함수 y=-2x²의 그래프를 x축의 방향으로 2만큼, y축의 방향으로 -5만큼 '
+     '평행이동한 후 x축에 대하여 대칭이동한 그래프의 식을 구하여라.'),
+    '이차함수 y=2(x+3)²-5의 그래프를 y축에 대하여 대칭이동한 그래프가 점 (4,k)를 지날 때 k의 값을 구하여라.',
+    ('이차함수 y=x²의 그래프를 x축의 방향으로 2만큼, y축의 방향으로 5만큼 '
+     '평행이동한 그래프가 점 (4,k)를 지날 때 k의 값을 구하여라.'),
+    ('이차함수 y=x²의 그래프를 x축의 방향으로 2만큼, y축의 방향으로 5만큼 평행이동한 뒤 '
+     'x축의 방향으로 1만큼 더 평행이동한 그래프의 식을 구하여라.'),
+])
+def test_unhandled_graph_transformations_do_not_credit_the_original_formula(target):
+    prepared = prepare_target(target)
+    assert prepared.problem is None
+    assert prepared.analysis['status'] == 'open_problem'
 
 
 def test_axis_proof_needs_original_coefficients():

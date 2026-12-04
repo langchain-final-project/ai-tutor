@@ -366,6 +366,8 @@ def read_quadratic(text):
 
 def quadratic_choices(text):
     """소문항의 조건을 원문 그대로 유지하고, 확인 가능한 항목만 선택하도록 한다."""
+    from .quadratic_methods import read_quadratic_method
+
     numbered = text.translate(_NUMBER_MARKS)
     markers = list(_SUBQUESTION.finditer(numbered))
     if len(markers) < 2 or [int(mark[1]) for mark in markers] != list(range(1, len(markers) + 1)):
@@ -378,7 +380,7 @@ def quadratic_choices(text):
     for mark, end in zip(markers, ends):
         part = numbered[mark.end():end].strip().strip('$').strip()
         target = f'{header} {part}'
-        if read_quadratic(target):
+        if read_quadratic_method(target) or read_quadratic(target):
             choices.append({'id': f'subquestion-{mark[1]}', 'label': f'({mark[1]})',
                             'display_text': part, 'target_text': target})
     return choices

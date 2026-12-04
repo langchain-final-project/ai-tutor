@@ -12,8 +12,11 @@ from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 PYTHAGOREAN_SIDE = '8208001'
 PYTHAGOREAN_CLASSIFY = '8208019'
 PYTHAGOREAN_UNKNOWN = '8208015'
+RIGHT_TRIANGLE_CHOICES = '8208014'
+RIGHT_TRIANGLE_CHOICES_HINT = '각 보기에서 가장 긴 변의 제곱을 나머지 두 변의 제곱의 합과 비교해 보세요.'
 
 _CONFIRM_RIGHT = '어느 꼭짓점이 직각인지, 또는 빗변이 어느 변인지 원본에서 확인해 주세요.'
+_CONFIRM_RIGHT_MARK = '원본 그림에 직각 표시가 있는지, 있다면 어느 꼭짓점인지 확인해 주세요.'
 _CONFIRM_LENGTHS = '그림에 표시된 각 변의 길이와 미지수의 위치를 확인해 주세요.'
 _CONFIRM_CONFLICT = '본문과 확인한 조건의 직각 위치나 변의 길이가 서로 달라요. 원본 표시를 확인해 주세요.'
 _OPT_NUM = r'(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})'
@@ -39,6 +42,7 @@ _THREE_SIDES = re.compile(
 _REQUEST_RIGHT = re.compile(r'(?:가|이)되(?:기위한|도록|려면)|되게하는')
 _REQUEST_CLASSIFY = re.compile(r'(?:어떤삼각형|삼각형의종류|예각[·,]?직각[·,]?둔각|예각,?직각,?둔각)')
 _ASK = re.compile(r'(?:구하(?:여라|시오|세요)|구해(?:라|줘|보세요|주세요)|말하(?:여라|시오|세요)|말해줘|구하라|얼마|알려)')
+_TARGET_SIDE = re.compile(r'([A-Z]{2})의길이(?:를|을)')
 _RELATION = re.compile(r'[=<>≤≥]')
 _CLASSIFICATION = re.compile(r'(예각|직각|둔각)(?:삼각형)?(?:이다|이에요|입니다)?')
 _LEGS = re.compile(
@@ -49,6 +53,17 @@ _HYPOTENUSE = re.compile(rf'빗변(?:의길이)?(?:는|가|=|이|은)({_TERM})({
 _HYPOTENUSE_LABEL = re.compile(r'빗변(?:은|이|=|인)([A-Z]{2})|([A-Z]{2})(?:이|가)빗변')
 _NO_PICTURE = object()
 _ZERO = Fraction()
+_CHOICE_LABELS = 'ㄱㄴㄷㄹㅁㅂ'
+_CHOICE_MARKS = str.maketrans({mark: label for marks in ('㉠㉡㉢㉣㉤㉥', '①②③④⑤⑥')
+                              for mark, label in zip(marks, _CHOICE_LABELS, strict=True)})
+_RIGHT_CHOICE_PROMPT = re.compile(
+    r'(?:다음중|세변의길이가(?:각각)?다음(?:보기|<보기>|과)?(?:와같은삼각형중에서|같은삼각형중에서|같을때)[,，]?)'
+    r'직각삼각형(?:이되는|인|이아닌)것(?:을모두|만을|을)?(?:골라라|고르시오|고르세요|골라보세요|고르면\?|은\?)'
+    r'[.:]?(?:<보기>|보기:?)?(.*)'
+)
+_OPTION = re.compile(rf'([{_CHOICE_LABELS}])[.):]?([^{_CHOICE_LABELS}]+)')
+_CHOICE_PROOF = re.compile(rf'([{_CHOICE_LABELS}])[:.](.+)')
+_NOT_EQUAL = re.compile(r'([^=<>≤≥≠!]+)(?:≠|!=)([^=<>≤≥≠!]+)')
 
 
 def _compact(text):
@@ -362,6 +377,101 @@ class PythagoreanProblem:
         return (first or rows[-1])['reason'] if rows else self.instruction
 
 
+@dataclass(frozen=True)
+class RightTriangleChoices:
+    choices: tuple
+    choose_right: bool
+
+    type_code = RIGHT_TRIANGLE_CHOICES
+    instruction = RIGHT_TRIANGLE_CHOICES_HINT
+    unreadable_step = '보기 번호와 비교식을 함께 적어 주세요. 예를 들어 ㄱ: 3²+4²=5²처럼 쓸 수 있어요.'
+
+    @property
+    def key(self):
+        computed = frozenset(tuple(side.polynomial[0] for side in problem.sides) for _, problem in self.choices)
+        return self.type_code, self.choose_right, computed
+
+    @property
+    def answer(self):
+        return frozenset(label for label, problem in self.choices
+                         if (problem.triangle_kind == '직각') == self.choose_right)
+
+    def is_work(self, text):
+        return bool(re.search(rf'[{_CHOICE_LABELS}㉠-㉥①-⑥]|\d|=', text))
+
+    def matches_answer(self, text):
+        answer = re.sub(r'^(?:정답|답)(?:은|는)?[:：]?', '', _compact(text).translate(_CHOICE_MARKS)).rstrip('.')
+        if answer in {'없음', '없다'}:
+            return not self.answer
+        selected = re.sub(r'[,、와과및]', '', answer)
+        if not re.fullmatch(rf'[{_CHOICE_LABELS}]+', selected):
+            raise ValueError('Expected choice labels')
+        return len(selected) == len(set(selected)) and frozenset(selected) == self.answer
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        if len(text) > MAX_TEXT:
+            raise ValueError('The step is too long')
+        work = _compact(text).translate(_CHOICE_MARKS)
+        if (proof := _CHOICE_PROOF.fullmatch(work)) and (case := dict(self.choices).get(proof[1])):
+            label, equation = proof.groups()
+            if unequal := _NOT_EQUAL.fullmatch(equation):
+                first, second = unequal.groups()
+                left = _polynomial_values(first, '')[0]
+                right = _polynomial_values(second, '')[0]
+                if left == right:
+                    return False, False, 'pythagorean_square_comparison', '양쪽의 제곱을 계산한 값이 같은지 확인해 보세요.'
+                equation = first + ('<' if left < right else '>') + second
+            if not _RELATION.search(equation):
+                raise ValueError('Expected a comparison of squared lengths')
+            state = {name for index, name in resolved if index == label}
+            correct, _, reason, feedback = case.check_step(equation, state)
+            if correct:
+                resolved.update((label, name) for name in state)
+            return correct, False, reason, feedback
+        if not self.matches_answer(text):
+            return False, False, 'pythagorean_choices_changed', self.instruction
+        if require_reasoning and any((label, 'comparison') not in resolved for label, _ in self.choices):
+            return True, False, 'pythagorean_reasoning_required', self.unreadable_step
+        return True, True, 'pythagorean_choices_verified', '가장 긴 변을 기준으로 직각인지 확인했어요.'
+
+    def help(self, verification, action):
+        if action == 'answer':
+            answer = ', '.join(sorted(self.answer)) or '없음'
+            return f'{self.instruction} 조건에 맞는 보기는 {answer}예요.'
+        failure = next((row for row in verification['steps']
+                        if row['step_id'] == verification['first_error_step_id']), None)
+        return failure['reason'] if failure else self.instruction
+
+
+def _right_triangle_choices(text):
+    prompt = _RIGHT_CHOICE_PROMPT.fullmatch(text.translate(_CHOICE_MARKS))
+    if prompt is None:
+        return None
+    body = prompt[1].rstrip('.')
+    choices = []
+    end = 0
+    for option in _OPTION.finditer(body):
+        label, lengths = option.groups()
+        if option.start() != end or any(key == label for key, _ in choices):
+            return None
+        end = option.end()
+        measurements = lengths.rstrip(';').split(',')
+        parts = [re.fullmatch(rf'({_LENGTH_ATOM})({_UNIT})?', length) for length in measurements]
+        if len(parts) != 3 or not all(parts):
+            return None
+        units = {length_unit(part[2]) for part in parts if part[2]}
+        if len(units) > 1:
+            return None
+        sides = tuple(sorted((_side(part[1], '') for part in parts), key=lambda side: side.polynomial[0]))
+        a, b, c = (side.polynomial[0] for side in sides)
+        kind = '직각' if a + b == c else '예각' if a + b > c else '둔각'
+        choices.append((label, PythagoreanProblem(text, RIGHT_TRIANGLE_CHOICES, sides, (2,), triangle_kind=kind,
+                                                  unit=next(iter(units), ''))))
+    if not 2 <= len(choices) <= 6 or end != len(body):
+        return None
+    return RightTriangleChoices(tuple(choices), '직각삼각형이아닌' not in text)
+
+
 def _named_facts(raw, target_side):
     names = tuple(dict.fromkeys(tuple(sorted(m[1])) for m in _TRIANGLE_LABEL.finditer(raw)))
     if len(names) > 1:
@@ -413,7 +523,7 @@ def _read_problem(target, raw):
     wants_kind = bool(_REQUEST_CLASSIFY.search(target))
     wants_right = bool(_REQUEST_RIGHT.search(target)) and ('직각' in target or '90°' in target)
     variables_match = re.search(r'([a-z])(?:(?:의|에)값|(?:을|를)구)', target)
-    target_label = re.search(r'([A-Z]{2})의길이(?:를|을)', target)
+    target_label = _TARGET_SIDE.search(target)
     target_side = ''.join(sorted(target_label[1])) if target_label else ''
     variable = variables_match[1] if variables_match else 'x' if target_side else ''
     labels = ()
@@ -517,18 +627,28 @@ def prepare_pythagorean(target, notes=''):
         return None, None
     try:
         compact_target = _compact(target)
+        if not notes and (options := _right_triangle_choices(compact_target)):
+            return options, None
         if re.search(r'(?:∠|각)[A-Za-z]{1,3}의크기(?:를|을)', compact_target):
             return None, None
-        if not (_ASK.search(compact_target) and (
+        if not _ASK.search(compact_target):
+            return None, None
+        raw = compact_target + ';' + _compact(notes)
+        if not (
             '피타고라스' in compact_target or '직각삼각형' in compact_target
             or _THREE_SIDES.search(compact_target) and _REQUEST_CLASSIFY.search(compact_target)
             or ('삼각형' in compact_target or '△' in compact_target)
             and ('90°' in compact_target or '직각' in compact_target or '빗변' in compact_target)
             or notes and ('그림' in compact_target or '삼각형' in compact_target)
             and ('직각' in notes or '빗변' in notes or '90' in notes)
-        )):
+        ):
+            if notes and '그림' in compact_target and (side := _TARGET_SIDE.search(compact_target)):
+                given, _ = _named_facts(raw, '')
+                label = ''.join(sorted(side[1]))
+                if isinstance(given, dict) and len(given) == 2 and label not in given and set(label) <= set(''.join(given)):
+                    return None, _CONFIRM_RIGHT_MARK
             return None, None
-        problem, clarification = _read_problem(compact_target, compact_target + ';' + _compact(notes))
+        problem, clarification = _read_problem(compact_target, raw)
     except (ValueError, ArithmeticError):
         return None, _CONFIRM_LENGTHS
     if problem:
@@ -538,6 +658,8 @@ def prepare_pythagorean(target, notes=''):
 
 def matches_catalog_answer(problem, answer):
     try:
+        if isinstance(problem, RightTriangleChoices):
+            return problem.matches_answer(answer)
         text = re.sub(r'^(?:답|해)(?:은)?[:：]?', '', _compact(answer)).rstrip('.。')
         if problem.triangle_kind:
             match = _CLASSIFICATION.fullmatch(text)

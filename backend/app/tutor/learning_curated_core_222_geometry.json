@@ -1,0 +1,253 @@
+[
+  {
+    "question_id": "M1_2_06_00041_89500.png",
+    "type_code": "7206003",
+    "target_text": "칠각형의 한 꼭짓점에서 그을 수 있는 대각선의 개수를 구하여라.",
+    "source_text_sha256": "c9984d2dc6b252f5e8718cb7150f1b8f0683bc39b233f69183d4e94735d8f317",
+    "source_answer_sha256": "7ad2c7cd97141c76b40c64a01dfd73627e76600ababab3223818421916d3293a",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_06_00041_89501.png",
+    "type_code": "7206003",
+    "target_text": "한 꼭짓점에서 그을 수 있는 대각선의 개수가 5개인 다각형을 구하여라.",
+    "source_text_sha256": "4004b5c7f16b47060ed8a5cc80112df64e331954c3e9e6f4b503522e7acd9754",
+    "source_answer_sha256": "e9e2d916172a94cf2b9cabefe42645966f97a20cf0e9a6f61353d1b030b3fd60"
+  },
+  {
+    "question_id": "M1_2_06_00041_97393.png",
+    "type_code": "7206003",
+    "target_text": "십각형의 한 꼭짓점에서 그을 수 있는 대각선의 개수를 구하여라.",
+    "source_text_sha256": "0c7ac7c5829c542c32e2659206e6cdbd088fb97dfb322df91248540853f17a41",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "source_choice": 4
+  },
+  {
+    "question_id": "M1_2_06_00043_10767.png",
+    "type_code": "7206003",
+    "target_text": "한 꼭짓점에서 그을 수 있는 대각선의 개수가 12개인 다각형의 이름을 구하여라.",
+    "source_text_sha256": "1ad142fb6ced5e4505ef9838cf577e6b2317e3d1f26000d9841b9c5c2f9526df",
+    "source_answer_sha256": "bd95fa4f1084211b88d90eec8d1a01832ecb272c068855bba899be26c2f900cb"
+  },
+  {
+    "question_id": "M1_2_06_00043_21700.png",
+    "type_code": "7206003",
+    "target_text": "오각형의 한 꼭짓점에서 그을 수 있는 대각선의 개수를 구하여라.",
+    "source_text_sha256": "d5f54168a1cb25398d0c0cde9f92d169164c4bd99b47828c8a63d749b677d737",
+    "source_answer_sha256": "276aca83ba2d4a2a662910b3e06ce6d5ee815e247dc73bb75be1c0ad72ab4a85"
+  },
+  {
+    "question_id": "M1_2_06_00041_89508.png",
+    "type_code": "7206005",
+    "target_text": "대각선의 개수가 35개인 다각형의 꼭짓점의 개수를 구하여라.",
+    "source_text_sha256": "d650fc2cd061b3743f6c333cf7f2573356aefb427bd3f9279355275acdd435f3",
+    "source_answer_sha256": "bb40a8c2bc46094bd59dc0b3a34bfe9473cb7b6b9e228eb7faa007dee0174748"
+  },
+  {
+    "question_id": "M1_2_06_00041_89509.png",
+    "type_code": "7206005",
+    "target_text": "대각선의 개수가 20개인 다각형을 구하여라.",
+    "source_text_sha256": "97088289b8e1441bb5b544d8b9d543e991df3fef3b7a4ea63c9e8b0ec82f3235",
+    "source_answer_sha256": "e9e2d916172a94cf2b9cabefe42645966f97a20cf0e9a6f61353d1b030b3fd60"
+  },
+  {
+    "question_id": "M1_2_06_00041_89514.png",
+    "type_code": "7206005",
+    "target_text": "대각선의 개수가 54개인 정다각형의 이름을 구하여라.",
+    "source_text_sha256": "5982f10c6030e39162ac434209706dbe3ea8bedcf5fbd6794c455fbaa6f0961e",
+    "source_answer_sha256": "739046e847520f7ba125951132b685d40d67dc81f8b5e88c0817247dde2eb7b2"
+  },
+  {
+    "question_id": "M1_2_06_00043_12925.png",
+    "type_code": "7206005",
+    "target_text": "대각선의 개수가 5개인 정다각형을 구하여라.",
+    "source_text_sha256": "3c7bf38af42a8bd1a09908a59ccaba2b601abd62983d02d6c863e028f5ff6737",
+    "source_answer_sha256": "047b0a5188e6fc807bf2d54c0887dff7a9f275f7a26d716970e2b80fdb6125c5"
+  },
+  {
+    "question_id": "M1_2_06_00043_21705.png",
+    "type_code": "7206005",
+    "target_text": "대각선의 개수가 14개인 다각형을 구하여라.",
+    "source_text_sha256": "9adcf7a86f24cea5160eb1de1599c73d09fd129d360a19f16d231d91cdb5da1a",
+    "source_answer_sha256": "68588dc174be31eb4ceb4f93ae847f55f6ad1f2c1ecb9213486e045625c4ec51"
+  },
+  {
+    "question_id": "M1_2_06_00041_86156.png",
+    "type_code": "7206018",
+    "target_text": "내각의 크기의 합이 1260°인 다각형을 구하여라.",
+    "source_text_sha256": "d61f0c1e4566902c1f73c121eab9f2b042b6ca3c7715f08016cb437d02b5ffca",
+    "source_answer_sha256": "c9326e436864aa6386213853d89329df1d35961f7588c61f1a91b791a8528d1e"
+  },
+  {
+    "question_id": "M1_2_06_00041_89564.png",
+    "type_code": "7206018",
+    "target_text": "내각의 크기의 합이 1440°인 다각형의 변의 개수를 구하여라.",
+    "source_text_sha256": "b1c7599d3f33eb6da96cc90920568533b11d295f2691e3709b2fce651ac16cfc",
+    "source_answer_sha256": "bb40a8c2bc46094bd59dc0b3a34bfe9473cb7b6b9e228eb7faa007dee0174748"
+  },
+  {
+    "question_id": "M1_2_06_00041_89568.png",
+    "type_code": "7206018",
+    "target_text": "내각의 크기의 합이 2520°인 다각형을 구하여라.",
+    "source_text_sha256": "bfa40a2e7d25a49320d52b63e0301e089614886ed92b4f2b797f6afd6f4bcac9",
+    "source_answer_sha256": "44f33ca6ea7d9c1f9c26d1bfbddff613a32f8469b0b30d34b57f97f48ca74625"
+  },
+  {
+    "question_id": "M1_2_06_00041_93801.png",
+    "type_code": "7206018",
+    "target_text": "내각의 크기의 합이 1800°인 다각형의 이름을 구하여라.",
+    "source_text_sha256": "53ebb38b7c7329d3f25629bebec1b9798c30d71a684d5776daae811286c43cd1",
+    "source_answer_sha256": "3cec3c4f0f4500fa569dd480a23fe772fbf41e698d5e21c9cd1c895bde09b195"
+  },
+  {
+    "question_id": "M1_2_06_00043_21715.png",
+    "type_code": "7206018",
+    "target_text": "내각의 크기의 합이 1080°인 다각형을 구하여라.",
+    "source_text_sha256": "c509f64ea37e9fb48fd8aa5aa231e2e8d21f97a2c8f3507925f7dee667c6893e",
+    "source_answer_sha256": "e9e2d916172a94cf2b9cabefe42645966f97a20cf0e9a6f61353d1b030b3fd60"
+  },
+  {
+    "question_id": "M1_2_06_00041_86675.png",
+    "type_code": "7206025",
+    "target_text": "한 외각의 크기가 36°인 정다각형을 구하여라.",
+    "source_text_sha256": "974070a79c7aa113308cbb8b8312c79234d4552b8ea84e857e022c7fe0a47503",
+    "source_answer_sha256": "9a3f09ed767f946f5e8c397b62194c8c14aa53267737217ea26641f744b7f99d"
+  },
+  {
+    "question_id": "M1_2_06_00041_97451.png",
+    "type_code": "7206025",
+    "target_text": "한 외각의 크기가 20°인 정다각형의 꼭짓점의 개수를 구하여라.",
+    "source_text_sha256": "fecc99e5316658afc294d0d99c00d1fcfb2010dadfa7923d3d19c71f5d93327b",
+    "source_answer_sha256": "a12cb563156a62101d435edb60c715deab5ec744fb1323def738aedeaf1b7427"
+  },
+  {
+    "question_id": "M1_2_06_00043_11017.png",
+    "type_code": "7206025",
+    "target_text": "정팔각형의 한 외각의 크기를 구하여라.",
+    "source_text_sha256": "72753b88dcaa02467d680918fa89d1fcc72f36e8d3d026bca2185eaff60c274e",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "source_choice": 3
+  },
+  {
+    "question_id": "M1_2_06_00043_11026.png",
+    "type_code": "7206025",
+    "target_text": "정십이각형의 한 외각의 크기를 구하여라.",
+    "source_text_sha256": "7051030e8ffba364402ad2ec7cea6cff7cd8c9e9d1d6f059f5551f53a180b887",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "source_choice": 2
+  },
+  {
+    "question_id": "M1_2_06_00043_21722.png",
+    "type_code": "7206025",
+    "target_text": "정오각형의 한 외각의 크기를 구하여라.",
+    "source_text_sha256": "335c71f742361a7d06b4ead15d1815dc4902157bcd7c80fb1bb21712bffd2c7b",
+    "source_answer_sha256": "4c0d79d524587faadd545beb6a3a7b55af66f572b732ae75aa883ebdf8806965"
+  },
+  {
+    "question_id": "M1_2_06_00041_44705.png",
+    "type_code": "7206042",
+    "target_text": "원의 둘레의 길이가 20πcm인 원의 넓이를 구하여라.",
+    "source_text_sha256": "786c048f7901520acc1258968bc8ff2a16c292b09d969971ab2665981dc290a8",
+    "source_answer_sha256": "5e4ca7fd1c6d157d2a074be93c1074538b151107960c89d9a0ddd1c5d029d915"
+  },
+  {
+    "question_id": "M1_2_06_00041_44747.png",
+    "type_code": "7206042",
+    "target_text": "원의 둘레의 길이가 6πcm인 원의 넓이를 구하여라.",
+    "source_text_sha256": "8cc89279984757ec7daaad32446bdcc6c714c0737b2cc7c92f1c1dd8dba61417",
+    "source_answer_sha256": "37ccfaa40b138c2ff2b10f69575ca4e21f32241feefed9294c59b363f937d0ac"
+  },
+  {
+    "question_id": "M1_2_06_00041_86699.png",
+    "type_code": "7206042",
+    "target_text": "둘레의 길이가 30πcm인 원의 넓이를 구하여라.",
+    "source_text_sha256": "db2769e7fa2cc5de39178807034957d4f5d7dee0b30e52c6a252caeeb2fac4d2",
+    "source_answer_sha256": "b46609787b03f5059fc0fb21cd33454d1fe093e6de332e72642978073f64b721"
+  },
+  {
+    "question_id": "M1_2_06_00041_97657.png",
+    "type_code": "7206042",
+    "target_text": "반지름의 길이가 6cm인 원의 둘레의 길이를 구하여라.",
+    "source_text_sha256": "baa470a801a5e6bbee57c2cde003e55a34bb3d667a9b30305170100c2683b53d",
+    "source_answer_sha256": "22050091376cba2fc7c4b4717e27d2eb3d273719dc5536d3b1d891530d7b761d"
+  },
+  {
+    "question_id": "M1_2_06_00043_12962.png",
+    "type_code": "7206042",
+    "target_text": "원의 넓이가 36π인 원의 둘레의 길이를 구하여라.",
+    "source_text_sha256": "3b72da82fae08b8bd805e4e6350c025c80461a633d173116ebb43405d5c6dc99",
+    "source_answer_sha256": "b62fc24ad9440232d3f0e9e67e48603ca8e3c9d4b8ff0a225e5c3eaebca3e17a",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00041_86236.png",
+    "type_code": "7206045",
+    "target_text": "반지름의 길이가 10cm이고 호의 길이가 16cm인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "69cbeffde1c7630a6bb2993c1deb15275b5eacffc528a8fb74ceb948e9dbf1bd",
+    "source_answer_sha256": "0fcdadfa91da5751005aabc7767394b6337bc2979b3b06317a0672d59e37b40c"
+  },
+  {
+    "question_id": "M1_2_06_00041_93851.png",
+    "type_code": "7206045",
+    "target_text": "반지름의 길이가 6cm이고 호의 길이가 4πcm인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "60f121f1b743438ebe0d56ab5957565c2b3489930aa19d3fdfb606fc4fdd28b8",
+    "source_answer_sha256": "3ed9d0e8c33677714960f2d743ef0a9827f184b11722cb8d59ce76eb326ce431"
+  },
+  {
+    "question_id": "M1_2_06_00041_93999.png",
+    "type_code": "7206045",
+    "target_text": "반지름의 길이가 6cm이고 호의 길이가 10πcm인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "100930a5e73fb45efd83188d2b81f338ddb40cd08f5bb80c3da1b2803e7b0696",
+    "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "source_choice": 5
+  },
+  {
+    "question_id": "M1_2_06_00043_11191.png",
+    "type_code": "7206045",
+    "target_text": "지름의 길이가 4cm이고 호의 길이가 πcm인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "0de6e261847f73d60b61c64cbeb7212a26fbdc3efad9722bcbfd146ee31aefb4",
+    "source_answer_sha256": "78bc9fd4ee9af8813d02799e89074232898d82259e2379978903b79bb2d77c87"
+  },
+  {
+    "question_id": "M1_2_06_00043_12971.png",
+    "type_code": "7206045",
+    "target_text": "반지름의 길이가 9cm이고 호의 길이가 8πcm인 부채꼴의 넓이를 구하여라.",
+    "source_text_sha256": "6d4209032a5dfb5f94acddf71525788b6f417dedd8e428123a8267c976891c71",
+    "source_answer_sha256": "b7291c930acb57290d9a084c147ae957fa2aaa7980d641a9a4f844e9c441e7c0"
+  },
+  {
+    "question_id": "M2_2_08_00044_12674.png",
+    "type_code": "8208014",
+    "target_text": "다음 중 직각삼각형이 아닌 것을 모두 골라라. ㄱ. $2,2, 2 \\sqrt{2} $; ㄴ. $6,8,10$; ㄷ. $5,12,13$; ㄹ. $6,7,9$; ㅁ. $2,4, 2 \\sqrt{5} $",
+    "source_text_sha256": "ce5e761de6149746f9b87136636f6cce0f69b21e685404ebc0856bddcc68a626",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a"
+  },
+  {
+    "question_id": "M2_2_08_00044_13638.png",
+    "type_code": "8208014",
+    "target_text": "다음 중 직각삼각형인 것을 모두 골라라. ㄱ. $2, 3, 4$; ㄴ. $3, 4, 5$; ㄷ. $4, 5, 6$; ㄹ. $5, 12, 13$; ㅁ. $7, 10, 11$",
+    "source_text_sha256": "39e9962ea6683d06952fdbc9d5be7feadc0515cd91940f56b3cf7c27811c68c0",
+    "source_answer_sha256": "ec75f1bc739bcd3152b74a55c792294f2e67f2aa385db15aca121a73c740fa35"
+  },
+  {
+    "question_id": "M2_2_08_00044_45930.png",
+    "type_code": "8208014",
+    "target_text": "다음 중 직각삼각형인 것을 모두 골라라. ㄱ. $ 1, \\sqrt{2}, \\sqrt{3} $; ㄴ. $ 1,2, \\sqrt{5} $; ㄷ. $ 3,4 \\sqrt{3}, 7 $; ㄹ. $ 4,5,6 $; ㅁ. $ 6,8,10 $; ㅂ. $ 5,12,14 $",
+    "source_text_sha256": "e3a4815c35d42c2bc0166b7b5e47a1c3404ad4cc7c9d1884db41657ea186f295",
+    "source_answer_sha256": "e2a24c40caf63b3198de8ba87fe6dbb07c089484094e95629085068c1d4bb3aa"
+  },
+  {
+    "question_id": "M2_2_08_00044_45932.png",
+    "type_code": "8208014",
+    "target_text": "다음 중 직각삼각형인 것을 모두 골라라. ㄱ. $ 1, \\sqrt{3}, 2 $; ㄴ. $ 6,6,6 \\sqrt{3} $; ㄷ. $ 4,5, \\sqrt{41} $; ㄹ. $ \\sqrt{7}, 3,4 $; ㅁ. $ 2 \\sqrt{2}, 3,4 \\sqrt{2} $; ㅂ. $ \\sqrt{15}, 4,6 $",
+    "source_text_sha256": "d21d66d37e927ee4d9a65d63bb2a457906e47b31603219b6ee38af2317eafac3",
+    "source_answer_sha256": "601a4f90690b276793ab7f56349f2e3dfdd30bc604af53d894d9e7af8439266d"
+  },
+  {
+    "question_id": "M2_2_08_00044_45979.png",
+    "type_code": "8208014",
+    "target_text": "다음 중 직각삼각형인 것을 모두 골라라. ㄱ. $ 1 \\mathrm{~cm}, \\sqrt{3} \\mathrm{~cm}, 2 \\mathrm{~cm} $; ㄴ. $ 1 \\mathrm{~cm}, 2 \\mathrm{~cm}, \\sqrt{6} \\mathrm{~cm} $; ㄷ. $ \\sqrt{15} \\mathrm{~cm}, 7 \\mathrm{~cm}, 8 \\mathrm{~cm} $; ㄹ. $6 cm,7 cm,10 cm$; ㅁ. $7 cm,9 cm,12 cm$",
+    "source_text_sha256": "f3e9a20fbca947c8e0938250fa9c61e549c4260d2d234fbaf0debeaefb12aa8d",
+    "source_answer_sha256": "ef96f1f6b55a072e70c2b4e8bd6585793f5f05ace0c01a5b07fad298a4d0051a"
+  }
+]

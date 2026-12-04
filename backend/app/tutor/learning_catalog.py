@@ -1,86 +1,257 @@
 """검수한 문항과 같은 단원의 개념 카드를 학생 학습에 연결한다."""
 
+import hashlib
+import json
+import logging
+import os
+import re
+import sqlite3
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-import hashlib
-import json
-import logging
-import os
 from pathlib import Path
-import re
-import sqlite3
-from app.db.student_store import bank_connection
 
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
+from app.db.student_store import bank_connection
+
+from .algebra_practice import ALGEBRA_TYPES, POWER_PRODUCT, matches_algebra_answer
 from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
-from .frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage, read_frequency_percentage
-from .number_theory import GREATEST_COMMON_DIVISOR, NUMBER_THEORY_TYPES, PRIME_FACTORIZATION, read_number_theory
-from .frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
-from .frequency_relative import RELATIVE_FREQUENCY_REMEDIATION, RELATIVE_FREQUENCY_TYPE, read_relative_frequency
-from .geometry_assets import geometry_image
-from .geometry_problem import GEOMETRY_TYPES, read_geometry
-from .guided_feedback import _sides
-from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
-from .linear_function import (
-    GRAPH_REMEDIATION, GRAPH_TYPES, LINEAR_FUNCTION_TYPE, LINEAR_FUNCTION_UNIT,
-    check_graph_step, graph_choice_stem, read_graph_problem, read_linear_function,
+from .core_207_text import (
+    CORE_207_TEXT_TYPES,
+    EQUATION_KIND,
+    matches_core_207_text_answer,
 )
+from .core_m1 import CORE_M1_TYPES, matches_core_m1_answer
+from .core_m2 import CORE_M2_TYPES, matches_core_m2_answer
+from .expression_recovery import (
+    BLANK_EXPRESSION,
+    CORRECTED_EXPRESSION,
+    RECOVERY_TYPES,
+    read_expression_recovery,
+)
+from .frequency_percentage import (
+    FREQUENCY_PERCENTAGE_TYPE,
+    FrequencyTablePercentage,
+    read_frequency_percentage,
+)
+from .frequency_problem import (
+    FREQUENCY_TOTAL_TYPE,
+    FrequencyTableTotal,
+    read_frequency_total,
+)
+from .frequency_relative import (
+    RELATIVE_FREQUENCY_REMEDIATION,
+    RELATIVE_FREQUENCY_TYPE,
+    read_relative_frequency,
+)
+from .geometry_assets import geometry_image
+from .geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
+from .geometry_plane import matches_catalog_answer as matches_plane_answer
+from .geometry_problem import GEOMETRY_TYPES, read_geometry
+from .geometry_pythagorean import RIGHT_TRIANGLE_CHOICES
+from .geometry_pythagorean import matches_catalog_answer as matches_pythagorean_answer
+from .geometry_triangle_sides import TRIANGLE_SIDES
+from .geometry_triangle_sides import (
+    matches_catalog_answer as matches_triangle_sides_answer,
+)
+from .geometry_trig import TRIG_AXIS_VALUES
+from .geometry_trig import matches_catalog_answer as matches_trig_answer
+from .graph_drawing import DRAWING_TYPES, matches_graph_drawing_answer
+from .guided_feedback import _sides
 from .line_reasoning import ExtendedLineProblem, is_extended_line_bank_answer
-from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
+from .linear_function import (
+    GRAPH_REMEDIATION,
+    GRAPH_TYPES,
+    LINEAR_FUNCTION_TYPE,
+    LINEAR_FUNCTION_UNIT,
+    check_graph_step,
+    graph_choice_stem,
+    read_graph_problem,
+    read_linear_function,
+)
+from .linear_inequality import (
+    INEQUALITY_TYPES,
+    INEQUALITY_UNIT,
+    check_stored_inequality_answer,
+    read_linear_inequality,
+)
 from .linear_system import (
-    ISOLATE_THEN_SUBSTITUTE_SYSTEM, LINE_INTERSECTION, SUBSTITUTION_SYSTEM, LinearSystem,
-    SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer,
+    ISOLATE_THEN_SUBSTITUTE_SYSTEM,
+    LINE_INTERSECTION,
+    SUBSTITUTION_SYSTEM,
+    SYSTEM_REMEDIATION,
+    SYSTEM_TYPES,
+    SYSTEM_UNIT,
+    LinearSystem,
+    check_stored_system_answer,
 )
 from .linear_transform import (
-    INEQUALITY_COEFFICIENT_TYPE, INEQUALITY_CONSTANT_TYPE, NEW_TRANSFORM_TYPES, PARAMETER_TYPE, PROPORTIONAL_POINT_TYPE,
-    PROPORTION_TYPE, SHARED_RANGE_TYPE, SHARED_ROOT_TYPE, TRANSPOSITION_TYPE, TRANSFORM_INSTRUCTIONS,
-    TRANSFORM_TYPES, read_linear_transform,
+    INEQUALITY_COEFFICIENT_TYPE,
+    INEQUALITY_CONSTANT_TYPE,
+    NEW_TRANSFORM_TYPES,
+    PARAMETER_TYPE,
+    PROPORTION_TYPE,
+    PROPORTIONAL_POINT_TYPE,
+    SHARED_RANGE_TYPE,
+    SHARED_ROOT_TYPE,
+    TRANSFORM_INSTRUCTIONS,
+    TRANSFORM_TYPES,
+    TRANSPOSITION_TYPE,
+    read_linear_transform,
 )
 from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
+from .number_properties import (
+    LEAST_COMMON_MULTIPLE,
+    NUMBER_PROPERTY_TYPES,
+    matches_number_property_answer,
+)
+from .number_theory import (
+    GREATEST_COMMON_DIVISOR,
+    NUMBER_THEORY_TYPES,
+    PRIME_FACTORIZATION,
+    read_number_theory,
+)
+from .polynomial_classification import (
+    POLYNOMIAL_CLASSIFICATION_TYPES,
+    matches_polynomial_classification_answer,
+)
 from .probability import PROBABILITY_TYPES, matches_probability_answer
 from .problem_target import (
-    ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES,
-    _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, normalize_expression,
-    prepare_target, read_structured_reasoning,
+    _MARKER,
+    ARITHMETIC_CODES,
+    EQUALITY_PROPERTY_TYPE,
+    INTEGER_TYPES,
+    PRODUCT_TYPES,
+    RATIONAL_TYPES,
+    analyze_number_problem,
+    analyze_target,
+    arithmetic_operation,
+    normalize_expression,
+    prepare_target,
+    read_structured_reasoning,
 )
 from .quadratic import QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE, QUADRATIC_TYPES
-from .quadratic_function_practice import QUADRATIC_FUNCTION_TYPES, matches_quadratic_function_answer
+from .quadratic_function_practice import (
+    QUADRATIC_FUNCTION_TYPES,
+    matches_quadratic_function_answer,
+)
+from .quadratic_kind import (
+    QUADRATIC_KIND,
+    QUADRATIC_KIND_TYPES,
+    matches_quadratic_kind_answer,
+)
+from .quadratic_methods import (
+    QUADRATIC_FORMULA_TYPE,
+    QUADRATIC_METHOD_TYPES,
+    matches_quadratic_method_answer,
+)
 from .radical_practice import RADICAL_TYPES, matches_radical_answer
 from .rational_order import (
-    ABSOLUTE_COUNT_TYPE, NUMBER_ORDER_HELP, NUMERIC_ORDER_TYPES, ORDER_TYPES, PAIR_TYPE, RANGE_COUNT_TYPE,
-    RANGE_TYPE, RELATIVE_NUMBER_TYPE, SORT_TYPE, read_order_problem,
+    ABSOLUTE_COUNT_TYPE,
+    NUMBER_ORDER_HELP,
+    NUMERIC_ORDER_TYPES,
+    ORDER_TYPES,
+    PAIR_TYPE,
+    RANGE_COUNT_TYPE,
+    RANGE_TYPE,
+    RELATIVE_NUMBER_TYPE,
+    SORT_TYPE,
+    read_order_problem,
 )
-from .reciprocal_problem import RECIPROCAL_POINT_TYPE, RECIPROCAL_REMEDIATION, ReciprocalPointProblem
-from .recurring_decimal import RECURRING_DECIMAL_GUIDE, RECURRING_DECIMAL_TYPE
-from .statistics_practice import STATISTICS_TYPES, matches_catalog_answer as matches_statistics_answer
-from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
-from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
-from .system_setup_problem import SYSTEM_SETUP_REMEDIATION, SYSTEM_SETUP_TYPE, SystemSetupProblem, check_stored_setup_answer
+from .reciprocal_problem import (
+    RECIPROCAL_POINT_TYPE,
+    RECIPROCAL_REMEDIATION,
+    ReciprocalPointProblem,
+)
+from .recurring_decimal import (
+    RECURRING_DECIMAL_GUIDE,
+    RECURRING_DECIMAL_TYPE,
+    RECURRING_NOTATION_TYPES,
+    matches_recurring_notation_answer,
+)
+from .statistics_practice import STATISTICS_TYPES
+from .statistics_practice import matches_catalog_answer as matches_statistics_answer
+from .step_verifier import (
+    _equation,
+    _tokens,
+    expression_value,
+    is_simplified_expression,
+    normalize_math_text,
+)
+from .substitution_problem import (
+    MIDDLE_2_SUBSTITUTION_TYPE,
+    SUBSTITUTION_TYPES,
+    Substitution,
+    read_substitution,
+)
+from .system_setup_problem import (
+    SYSTEM_SETUP_REMEDIATION,
+    SYSTEM_SETUP_TYPE,
+    SystemSetupProblem,
+    check_stored_setup_answer,
+)
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .weighted_count_problem import (
-    WEIGHTED_COUNT_REMEDIATION, WEIGHTED_COUNT_TYPES, WEIGHTED_COUNT_UNIT, WeightedCountProblem, check_stored_weighted_answer,
+    WEIGHTED_COUNT_REMEDIATION,
+    WEIGHTED_COUNT_TYPES,
+    WEIGHTED_COUNT_UNIT,
+    WeightedCountProblem,
+    check_stored_weighted_answer,
 )
-from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
+from .word_problem import (
+    CONSECUTIVE_TYPE,
+    WORD_PROBLEM_TYPE,
+    WORD_PROBLEM_TYPES,
+    ConsecutiveSum,
+    analyze_word_problem,
+    integer_answer,
+)
 
-
-POLICY_VERSION = 'didgo-learning-cycle-v21'
+POLICY_VERSION = 'didgo-learning-cycle-v22'
+_NEW_TEXT_TYPES = {
+    **ALGEBRA_TYPES, **NUMBER_PROPERTY_TYPES, **RECURRING_NOTATION_TYPES, **QUADRATIC_METHOD_TYPES,
+    **CORE_M1_TYPES, **CORE_M2_TYPES, **CORE_207_TEXT_TYPES, **DRAWING_TYPES, **QUADRATIC_KIND_TYPES,
+    **POLYNOMIAL_CLASSIFICATION_TYPES,
+}
 _VERIFIED_SOURCE_ANSWERS = {
     **dict.fromkeys(PROBABILITY_TYPES, matches_probability_answer),
     **dict.fromkeys(RADICAL_TYPES, matches_radical_answer),
     **dict.fromkeys(QUADRATIC_FUNCTION_TYPES, matches_quadratic_function_answer),
     **dict.fromkeys(STATISTICS_TYPES, matches_statistics_answer),
+    **dict.fromkeys(ALGEBRA_TYPES, matches_algebra_answer),
+    **dict.fromkeys(NUMBER_PROPERTY_TYPES, matches_number_property_answer),
+    **dict.fromkeys(RECURRING_NOTATION_TYPES, matches_recurring_notation_answer),
+    **dict.fromkeys(QUADRATIC_METHOD_TYPES, matches_quadratic_method_answer),
+    **dict.fromkeys(CORE_M1_TYPES, matches_core_m1_answer),
+    **dict.fromkeys(CORE_M2_TYPES, matches_core_m2_answer),
+    **dict.fromkeys(CORE_207_TEXT_TYPES, matches_core_207_text_answer),
+    **dict.fromkeys(DRAWING_TYPES, matches_graph_drawing_answer),
+    **dict.fromkeys(POLYNOMIAL_CLASSIFICATION_TYPES, matches_polynomial_classification_answer),
+    **dict.fromkeys(PLANE_EXPANSION_TYPES, matches_plane_answer),
+    POLYGON_DIAGONALS: matches_plane_answer,
+    RIGHT_TRIANGLE_CHOICES: matches_pythagorean_answer,
+    TRIANGLE_SIDES: matches_triangle_sides_answer,
+    TRIG_AXIS_VALUES: matches_trig_answer,
+    QUADRATIC_KIND: matches_quadratic_kind_answer,
 }
+_TEXT_CHOICE_TYPES = {POWER_PRODUCT, POLYGON_DIAGONALS, EQUATION_KIND, *PLANE_EXPANSION_TYPES}
 STRUCTURED_REASONING_TYPES = QUADRATIC_TYPES | {RECURRING_DECIMAL_TYPE} | GEOMETRY_TYPES.keys() | _VERIFIED_SOURCE_ANSWERS.keys()
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
+AUTHORED_DATA = Path(__file__).with_name('learning_authored.json')
 TEXT_CURATED_DATA = tuple(Path(__file__).with_name(f'learning_curated_{family}.json')
-                          for family in ('probability', 'radical', 'quadratic_function', 'statistics'))
+                          for family in ('probability', 'radical', 'quadratic_function', 'statistics',
+                                         'algebra', 'number_properties', 'recurring_notation',
+                                         'quadratic_methods', 'quadratic_formula', 'reinforcement',
+                                         'core_m1', 'core_geometry', 'core_m2', 'core_m3',
+                                         'graph_drawing', 'core_207_text', 'core_207_m3',
+                                         'core_222_algebra', 'core_222_number_line', 'core_222_radical',
+                                         'core_222_geometry'))
 GEOMETRY_CURATED_DATA = tuple(Path(__file__).with_name(f'geometry_curated_{family}.json')
                               for family in ('angles', 'triangles', 'pythagorean', 'plane', 'properties', 'trig', 'circle', 'solids'))
 logger = logging.getLogger(__name__)
@@ -117,6 +288,8 @@ _ADDITIONAL_ANSWER_TYPES = NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {
     EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE,
 }
 _SOURCE_ANSWER_HASH_TYPES = STRUCTURED_REASONING_TYPES | NUMBER_THEORY_TYPES | CHECKED_WORD_TYPES | _ADDITIONAL_ANSWER_TYPES
+_AUTHORED_TYPES = {RATIONAL_TYPES['unsigned'], PRODUCT_TYPES['/'], WORD_PROBLEM_TYPE,
+                   LEAST_COMMON_MULTIPLE, QUADRATIC_FORMULA_TYPE, QUADRATIC_KIND, *DRAWING_TYPES}
 _FIRST_ANSWER_FORMULA = re.compile(r'\s*(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣]', re.S)
 
 
@@ -125,6 +298,7 @@ TYPES = {
     **{code: LearningType(*definition) for code, definition in RADICAL_TYPES.items()},
     **{code: LearningType(*definition) for code, definition in QUADRATIC_FUNCTION_TYPES.items()},
     **{code: LearningType(*definition) for code, definition in STATISTICS_TYPES.items()},
+    **{code: LearningType(*definition) for code, definition in _NEW_TEXT_TYPES.items()},
     **{code: LearningType((2, 2, '09'), *definition) for code, definition in PROBABILITY_TYPES.items()},
     PRIME_FACTORIZATION: LearningType((1, 1, '01'), '소인수분해하기', '작은 소수로 나누어떨어지는지 확인하고, 곱에 소수만 남을 때까지 나누어요.'),
     GREATEST_COMMON_DIVISOR: LearningType((1, 1, '01'), '최대공약수 구하기', '각 수를 소인수분해한 뒤 공통 소인수의 지수 중 작은 것만 골라 곱해 보세요.'),
@@ -284,7 +458,7 @@ def _first_numbered_answer(answer, number):
     """뒤에 같은 번호의 해설이 붙은 원자료에서는 앞쪽의 순서대로 답을 고른다."""
     if not 1 <= number <= 20:
         return None
-    answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
+    answer = re.sub(r'^\s*(?:\(해답(?:\)|(?=\s*\$))|\\\[)\s*', '', answer)
     answer = answer.translate(str.maketrans({chr(0x2474 + i): f'({i + 1})' for i in range(20)}))
     markers = list(re.finditer(r'\(\s*\$?([1-9][0-9]?)\$?\s*\)', answer))
     if not markers or not re.fullmatch(r'[\s$]*', answer[:markers[0].start()]):
@@ -298,7 +472,7 @@ def _first_numbered_answer(answer, number):
     return None
 
 
-def _question_answer(row, subquestion=None):
+def _question_answer(row, subquestion=None, *, source_choice=None):
     target, answer = row['question_text'], row['answer'] or ''
     if row['subquestion_number'] is not None:
         return None
@@ -306,7 +480,7 @@ def _question_answer(row, subquestion=None):
         options = re.split(r'[①-⑳]', target)
         marked = normalize_math_text(answer).strip(' \\')
         choice = ord(marked) - ord('①') + 1 if re.fullmatch(r'[①-⑳]', marked) else 0
-        if not 1 <= choice < len(options):
+        if not 1 <= choice < len(options) or (source_choice is not None and choice != source_choice):
             return None
         target, answer = options[0].strip(), options[choice]
     elif row['question_type'] == '단답형':
@@ -429,6 +603,9 @@ def _curated_transcription(row, entry):
         if row['question_type'] == '단답형' and (formula := _FIRST_ANSWER_FORMULA.match(answer)):
             answer = formula[1] or formula[2]
         answer = re.sub(r'절편\s*(?:은|이)\s*', '절편: ', answer)
+        if code == LINE_INTERSECTION:
+            # 답에 붙은 점 이름은 좌표의 값과 따로 확인한다.
+            answer = re.sub(r'^(\s*\$?\s*)[A-Z]\s*(?=(?:\\left\s*)?\()', r'\1', answer)
         return _checked_graph_target(row, entry, checked_pair=(target, answer))
     if code in NUMERIC_ORDER_TYPES:
         return _checked_additional_target(row, entry, checked_pair=(target, answer))
@@ -488,14 +665,28 @@ def _curated_target(row, entry):
     if code in _SOURCE_ANSWER_HASH_TYPES and not _matches_source_answer(row, entry):
         return None
     if matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
-        if row['question_type'] != '단답형' or not (pair := _question_answer(row)):
-            return None
-        _, answer = pair
+        choice = entry.get('source_choice')
+        if row['question_type'] == '선택형' and code == RIGHT_TRIANGLE_CHOICES:
+            if choice is not None or row['subquestion_number'] is not None:
+                return None
+            answer = row['answer']
+        else:
+            if row['question_type'] == '선택형':
+                if code not in _TEXT_CHOICE_TYPES or type(choice) is not int:
+                    return None
+            elif row['question_type'] != '단답형' or choice is not None:
+                return None
+            if not (pair := _question_answer(row, source_choice=choice)):
+                return None
+            _, answer = pair
         part = entry.get('subquestion')
         if part is not None:
-            if type(part) is not int or not 1 <= part <= 20:
+            if type(part) is not int or not 1 <= part <= 20 or row['question_type'] != '단답형':
                 return None
-            answer_with_explanation = code in RADICAL_TYPES or code in QUADRATIC_FUNCTION_TYPES
+            answer_with_explanation = (
+                code in RADICAL_TYPES or code in QUADRATIC_FUNCTION_TYPES or code in _NEW_TEXT_TYPES
+                or code in PLANE_EXPANSION_TYPES
+            )
             select_answer = _first_numbered_answer if answer_with_explanation else _numbered_answer
             answer = select_answer(answer, part)
         target = entry['target_text']
@@ -750,6 +941,43 @@ def _curated_items(entries, rows, *, geometry=False):
             logger.warning('추천 검수 목록의 문항을 제외했습니다. %s:%s', filename, index)
 
 
+def _authored_items(entries, registered):
+    """문제은행에 원본이 부족한 경우 별도 작성한 문항도 같은 검증기로 확인한다."""
+    sources = {item['source_id'] for item in registered}
+    # 풀이 방법이 달라도 같은 이차방정식이면 독립 풀이에 다시 쓰지 않는다.
+    comparable_types = _AUTHORED_TYPES | QUADRATIC_TYPES | QUADRATIC_METHOD_TYPES.keys()
+    keys = {_catalog_problem_key(item['target_text']) for item in registered
+            if item['type_code'] in comparable_types}
+    for filename, index, entry in entries:
+        try:
+            code, source, target = entry['type_code'], entry['id'], entry['target_text']
+            if (code not in _AUTHORED_TYPES or source in sources
+                    or not re.fullmatch(rf'didgo-authored-{code}-[0-9]{{2}}', source)):
+                continue
+            prepared = prepare_target(target)
+            if prepared.learning_type_code != code:
+                continue
+            expected = entry['expected_answer']
+            if matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
+                correct = matches_answer(prepared.problem, expected)
+            else:
+                if code == WORD_PROBLEM_TYPE:
+                    computed = _equation(prepared.problem.equation, 'x')['root']
+                else:
+                    _, computed = expression_value(prepared.analysis['normalized_text'], 'x')
+                correct = computed == Fraction(expected)
+            key = _catalog_problem_key(target)
+            if key is None or key in keys or not correct:
+                continue
+            keys.add(key)
+            sources.add(source)
+            row = {'id': source, 'source_id': source, 'question_filename': None, 'question_text': target,
+                   'source_topic_code': code, 'source_topic_name': TYPES[code].name}
+            yield dict(_item(row, target), source_kind='authored')
+        except (ArithmeticError, ValueError, KeyError, TypeError, AttributeError):
+            logger.warning('별도 작성 문항을 제외했습니다. %s:%s', filename, index)
+
+
 def load_catalog(bank_database=DEFAULT_BANK):
     """기존 검수 목록을 보존하고 식과 답이 일치하는 검수 문항을 이어 붙인다."""
     items = []
@@ -781,6 +1009,8 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     if signature is not None and signature not in signatures:
                         items.append(_item(row, equation))
                         signatures.add(signature)
+        authored = list(_authored_items(_optional_manifests((AUTHORED_DATA,)), items))
+        items.extend(authored)
     except (sqlite3.Error, OSError, KeyError, ValueError):
         return [], '문제은행을 읽지 못했어요. 학습 기록은 보존했으니 문제은행 설정을 확인한 뒤 다시 시도해 주세요.'
     return items, None

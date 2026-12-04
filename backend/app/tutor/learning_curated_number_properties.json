@@ -1,0 +1,184 @@
+[
+  {
+    "question_id": "M1_1_01_00041_42237.png",
+    "type_code": "7101001",
+    "target_text": "다음 수 중 소수를 골라라. 51, 52, 53, 54",
+    "source_text_sha256": "550075fcedac3a231632271db0d0f7611ad50f955123caff55a7eb02ec0901af",
+    "source_answer_sha256": "2858dcd1057d3eae7f7d5f782167e24b61153c01551450a628cee722509f6529"
+  },
+  {
+    "question_id": "M1_1_01_00041_60847.png",
+    "type_code": "7101001",
+    "target_text": "다음 수 중 소수를 모두 찾아라. 1, 5, 9, 15, 23, 26, 39, 57, 81",
+    "source_text_sha256": "3b30fc003c70693d69aa84c6a00d1f2ab1139d0c9eef18f887aea962d7cad378",
+    "source_answer_sha256": "a376c5b747951f0cd52442c6bc3af6765bb44c5cb029f503d56098fef4e21716"
+  },
+  {
+    "question_id": "M1_1_01_00041_60849.png",
+    "type_code": "7101001",
+    "target_text": "다음 수 중 소수는 모두 몇 개인지 구하여라. 7, 13, 25, 49, 71, 91, 101, 111",
+    "source_text_sha256": "a942562a8a69e7677d8294f5b5291719222b50f65a328bc352d2cf325db2b3e4",
+    "source_answer_sha256": "c0750b12402c91dc2265c936277c02388c343809796ecfe8b451ebbb504b2e6b"
+  },
+  {
+    "question_id": "M1_1_01_00041_63311.png",
+    "type_code": "7101001",
+    "target_text": "다음 수 중 소수인 것을 모두 골라라. 2, 13, 19, 33, 51, 53, 79",
+    "source_text_sha256": "eafa875f03136db97761576844daa479082164157f5246e4b587ef8ad508ff86",
+    "source_answer_sha256": "05cb8b407fcc2cd587cebb6a92544abfd330b58a24e20410227b9974598ec9f7"
+  },
+  {
+    "question_id": "M1_1_01_00042_94380.png",
+    "type_code": "7101001",
+    "target_text": "다음 수 중 합성수를 모두 골라라. 2, 8, 12, 17, 25, 37, 79, 155",
+    "source_text_sha256": "10ff1b8072ea62562dcf6ca8af36213fe361788c6b6cfd821cf0683601842d8b",
+    "source_answer_sha256": "a3a48120fcfeeb431e2d9a4538a7e81cc3d61f8883dda5d04f133796cb64c35f"
+  },
+  {
+    "question_id": "M1_1_01_00043_00676.png",
+    "type_code": "7101002",
+    "target_text": "다음 곱을 거듭제곱으로 나타내어라. 3×3×3×3",
+    "source_text_sha256": "7ec156db6cc91d3717b8f0caa3c3c669dca34af79bfc3d987123509732e24ffc",
+    "source_answer_sha256": "325f7b221e0b8abc31cd28ec13a75c4821878af8a343355547aca8b9a985a2e4"
+  },
+  {
+    "question_id": "M1_1_01_00043_00677.png",
+    "type_code": "7101002",
+    "target_text": "다음 곱을 거듭제곱으로 나타내어라. 13×13×13×13×13×13",
+    "source_text_sha256": "c663b48e61d235a216493f9ecc45616b12f1db5206b1a61d13f30ffd14fe0d46",
+    "source_answer_sha256": "70de114900911b357eaf14fffbaa347c365ad9c460713a879719611ad9f1a997"
+  },
+  {
+    "question_id": "M1_1_01_00043_00678.png",
+    "type_code": "7101002",
+    "target_text": "다음 곱을 거듭제곱으로 나타내어라. 2×2×5×17×17×5",
+    "source_text_sha256": "f2a8d4d3bd4c38c97e7e5bd9e9f2e5717b6af07d962525ac4a7bded0eed14af8",
+    "source_answer_sha256": "2bf4a5bb7a9e51aba724b1cfe6e151d1269eb407504ffdd9bcaf0eb805518ee7"
+  },
+  {
+    "question_id": "M1_1_01_00043_00688.png",
+    "type_code": "7101002",
+    "target_text": "다음 곱을 거듭제곱으로 나타내어라. 5×5×5×5×5",
+    "source_text_sha256": "0c9e70ed43e54766ccc5f884f8ada0559102e55e0f69254309ca19adc2ea7b39",
+    "source_answer_sha256": "bfcd97571e7419466293a716db61d5706417e423f732e27d958516fd3bb68325"
+  },
+  {
+    "question_id": "M1_1_01_00043_00681.png",
+    "type_code": "7101002",
+    "target_text": "다음 곱을 거듭제곱으로 나타내어라. (1/5)×(1/5)×(1/5)×(1/13)×(1/13)×(1/13)",
+    "source_text_sha256": "3e3aefecf55bae4e1be58b86bd2c34a925d8c61cca8d18137466fec6783f6c0f",
+    "source_answer_sha256": "e81312586e9299ae959c726633ea6cda5ddbc476729e944e09057bba482a11b5"
+  },
+  {
+    "question_id": "M1_1_01_00041_60852.png",
+    "type_code": "7101005",
+    "target_text": "30의 소인수를 모두 구하여라.",
+    "source_text_sha256": "25f5605c68668f385fb123de47eb0538b6b7cf72d31896f74f9a5369be6f91ce",
+    "source_answer_sha256": "7057022f1f3a48fa7b0458e3d36a813340b41eb70993bdd17675095c3cc04de1",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00041_60853.png",
+    "type_code": "7101005",
+    "target_text": "36의 소인수를 모두 구하여라.",
+    "source_text_sha256": "36f8962f4ab42760aba5a12dc1b0260229b13219b0324e38bdb3e64e71d118de",
+    "source_answer_sha256": "e95556e5daca8008ce120a61c9618f8540efb740d47fc4e12256ec38b61760e1",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00042_94387.png",
+    "type_code": "7101005",
+    "target_text": "42의 소인수를 모두 구하여라.",
+    "source_text_sha256": "fcf7fbe99039d3828b88e6e40c82fe5afc8612940aa32613f86cae64c578ae35",
+    "source_answer_sha256": "e77d81e551f1d72d3a0a8663028dc4f9c4331cc5c04e9fbadf4574b31a73b5d7",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_01_00043_00694.png",
+    "type_code": "7101005",
+    "target_text": "75의 소인수를 모두 구하여라.",
+    "source_text_sha256": "f369cb89fc627e668987007d121ed1eacdc01db9e28f8bb26f358b7d8c4f08ac",
+    "source_answer_sha256": "f129ab6516df2cf50bd628a5d4893a12157b6f9f8c9e8268a3406ce616d53f42"
+  },
+  {
+    "question_id": "M1_1_01_00041_63320.png",
+    "type_code": "7101005",
+    "target_text": "49의 소인수의 개수를 구하여라.",
+    "source_text_sha256": "1f66cf0bf34113571672b21a534e2370bd90ee2f7356ef4d95633b32b8de7c06",
+    "source_answer_sha256": "989beb1b90b25405fe44ace956bd50a337de0e10fed7278dcbc9b4c5e0541ae4"
+  },
+  {
+    "question_id": "M1_1_01_00041_45767.png",
+    "type_code": "7101010",
+    "target_text": "자연수 54의 약수의 개수를 구하여라.",
+    "source_text_sha256": "8fdde3a95839893a56002ec9f8e7b15b69f2c2b344f2da5e8c4f7ffe698e9eb8",
+    "source_answer_sha256": "77e34e31f3da3e438b24a6abacfdcd3d5387b938c8cc0cdfa8e79e9bb98cf135"
+  },
+  {
+    "question_id": "M1_1_01_00041_45768.png",
+    "type_code": "7101010",
+    "target_text": "자연수 48의 약수의 개수를 구하여라.",
+    "source_text_sha256": "f6cecbb0d87a157d1ce827e861742cf1f8c5460eb1ec545beb8d5c22ba2cdee3",
+    "source_answer_sha256": "bb40a8c2bc46094bd59dc0b3a34bfe9473cb7b6b9e228eb7faa007dee0174748"
+  },
+  {
+    "question_id": "M1_1_01_00041_63905.png",
+    "type_code": "7101010",
+    "target_text": "2^2×3^3의 약수의 개수를 구하여라.",
+    "source_text_sha256": "8e7afa7102b8ead1dc1cb7f4bb803217288caa620f1c76794c45f1ce5ab32ca9",
+    "source_answer_sha256": "b139709b0ffd1d1d8ce1b2fc7e6c6d281f0113723a27c9859f4216a5d4754fc0",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00042_94392.png",
+    "type_code": "7101010",
+    "target_text": "3^3×5^2의 약수의 개수를 구하여라.",
+    "source_text_sha256": "bcf6cb549b6cbb51625496f2311c02d53582aaf827ee34d2fcf42d0548b7b981",
+    "source_answer_sha256": "97cc5b23fcc8d089ea01c76d5610b49235c98841fe6f8beb0c5bda8e8e6436ce",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00042_94394.png",
+    "type_code": "7101010",
+    "target_text": "5^4×7^2의 약수의 개수를 구하여라.",
+    "source_text_sha256": "d8ffecb561f777d6abd52e6ae934ce17e21cb381decfa2940a45f4eac2556b83",
+    "source_answer_sha256": "b1451fc1be9f33aeb6ac1d5ca0d0111dd14a556f0ffcf1df5e5129012f106178",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00041_42252.png",
+    "type_code": "7101016",
+    "target_text": "최대공약수가 2×3^2인 두 자연수의 공약수의 개수를 구하여라.",
+    "source_text_sha256": "13bbcaca01ed6d15a1c9b4c41db79228c512c25f7b8454b9ce99da36197cd8a5",
+    "source_answer_sha256": "bb6a459e40734a7c87edf7e202606d957156cbc0f9c1b49c60afa9df1e634654"
+  },
+  {
+    "question_id": "M1_1_01_00041_60877.png",
+    "type_code": "7101016",
+    "target_text": "최대공약수가 20인 두 자연수의 공약수를 모두 구하여라.",
+    "source_text_sha256": "0ba1ac5f7cd82b2f2220256e457e699290673b9dc9839552b8d0561e5f418aac",
+    "source_answer_sha256": "f4f0cf060677aa054f3aab0fe4f00c557835bc8420b085d6ecd6d52ab7885039"
+  },
+  {
+    "question_id": "M1_1_01_00041_62772.png",
+    "type_code": "7101016",
+    "target_text": "최대공약수가 60인 두 자연수의 공약수의 개수를 구하여라.",
+    "source_text_sha256": "e88165104a9fbb5a49597f9ee760055be11b1159b5ba8f935edf51142bb622aa",
+    "source_answer_sha256": "409b80822db00dec2b1fb3da916fc734714e69e22b7ce38c60d9a77ac9ce8d25"
+  },
+  {
+    "question_id": "M1_1_01_00041_63468.png",
+    "type_code": "7101016",
+    "target_text": "두 수 48, 360의 공약수의 개수를 구하여라.",
+    "source_text_sha256": "37c1bb24cc1a38221fe0625c46b230573ddc827e95faaa7d935df4ee6398b3b6",
+    "source_answer_sha256": "77e34e31f3da3e438b24a6abacfdcd3d5387b938c8cc0cdfa8e79e9bb98cf135"
+  },
+  {
+    "question_id": "M1_1_01_00042_94397.png",
+    "type_code": "7101016",
+    "target_text": "최대공약수가 34인 두 자연수의 공약수를 모두 구하여라.",
+    "source_text_sha256": "5b4d942ece61960e6c4eedda4999a21f51b0c652baeedac6407c28ba3fee2436",
+    "source_answer_sha256": "8cfeda9bbef61fe46095c6e6fb4dbae1e185dbbaeef1050b4edfc2d242cc8fa2",
+    "subquestion": 1
+  }
+]

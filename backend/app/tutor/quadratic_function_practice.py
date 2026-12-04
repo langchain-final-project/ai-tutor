@@ -1,15 +1,14 @@
 """Exact reasoning for text-defined parabolas and their graph properties."""
 
+import re
 from dataclasses import dataclass
 from fractions import Fraction
-import re
 
 from .formula_text import MATH_SPAN, top_level_separators, unwrap_parentheses
 from .geometry_exact import compact
 from .quadratic import _polynomial
 from .radical_practice import has_numbered_practice_parts
 from .step_verifier import MAX_TEXT
-
 
 FUNCTION_VALUE, POINT, TRANSLATE, COMPLETE_SQUARE = '9104004', '9104007', '9104024', '9104035'
 AXIS, VERTEX, MONOTONIC, FIT_VERTEX = '9104036', '9104037', '9104039', '9104041'
@@ -38,6 +37,10 @@ _VERTEX_ANSWER = re.compile(rf'\(?({_NUM}),({_NUM})\)?(?:,x=({_NUM}))?')
 _TASK = r'구(?:하여라|하라|하시오|하세요|해줘|해보세요|해라|해)'
 _VALUE_CONDITION = re.compile(rf'f\(({_EXPRESSION})\)=({_NUM})(?=일때|이며|이고|,)')
 _MONOTONIC_TASK = re.compile(r'x(?:의)?값이증가(?:할때|하면)[,，]?y(?:의)?값(?:은|이|도)?(증가|감소)하는x(?:의)?값의범위')
+_UNSUPPORTED_GRAPH = re.compile(
+    r'(?:다음|아래|위의|오른쪽)그림|좌표평면에그|그래프를그려|그래프를보고|빠진부분'
+    r'|대칭(?:이동|변환|시키|시킨)|(?:원점|[xy]축)에(?:대해|대하여)대칭'
+)
 
 
 def _normalize(text):
@@ -451,6 +454,9 @@ def _build(source, body, formula):
     task_vertex = _task_vertex(body)
     vertex_point = _VERTEX_COORDINATE.search(body)
     named_point = _COORDINATE.search(body)
+    translation = '평행이동' in body
+    if translation and (not fixed or not task_equation or named_point or body.count('평행이동') != 1):
+        return None
     point_count = len(_COORDINATE_PAIR.findall(body))
     if point_count > (2 if vertex_point and named_point and task_equation else 1):
         return None
@@ -468,7 +474,7 @@ def _build(source, body, formula):
                                 shape=(h, k), vertex_form_required='y=a(x-p)^2+q의꼴' in body)
     if formula is None:
         return None
-    if fixed and re.search(r'평행이동|모양이같', body) and task_equation:
+    if fixed and task_equation and (translation or '모양이같' in body):
         h, k = _vertex(fixed)
         if vertex_point:
             h, k = _coordinates(*vertex_point.groups())
@@ -548,7 +554,7 @@ def read_quadratic_function_practice(text):
         if has_numbered_practice_parts(text):
             return None
         body = _normalize(text)
-        if re.search(r'(?:다음|아래|위의|오른쪽)그림|좌표평면에그|그래프를그려|그래프를보고|빠진부분', body):
+        if _UNSUPPORTED_GRAPH.search(body):
             return None
         formulas = _formulas(body)
         if len(formulas) > 1 and (len(formulas) != 2 or formulas[1] != 'a(x-p)^2+q' or '꼴' not in body):

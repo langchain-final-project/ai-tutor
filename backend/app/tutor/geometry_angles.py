@@ -1,14 +1,13 @@
 """Check one unknown angle from explicitly confirmed planar angle relationships."""
 
+import re
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import permutations
-import re
 
 from .formula_text import unwrap_parentheses
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
-
 
 VERTICAL_ANGLE_TYPE = '7205016'
 PARALLEL_ANGLE_TYPE = '7205037'
@@ -52,7 +51,8 @@ _ASK = re.compile(
     rf'(?:∠(?P<angle>{_ANGLE_LABEL})(?:의)?크기|(?P<variable>[a-z])(?:의)?값)[을를은는]?'
     r'(?:구(?:하여라|하라|하시오|하세요|해보세요)|[?？])'
 )
-_ASSIGN = re.compile(rf'∠(?P<label>{_ANGLE_LABEL})(?:의크기)?(?:=|:|는|은|이|가)(?P<value>{_VALUE}){_DEGREE}')
+_ASSIGN = re.compile(rf'(?:∠|(?<![가-힣])각)(?P<label>{_ANGLE_LABEL})(?:의크기)?(?:=|:|는|은|이|가)'
+                     rf'(?P<value>{_VALUE}){_DEGREE}')
 _TRIANGLE = re.compile(r'(?:△|삼각형)([A-Z]{3})')
 _TRIPLET = re.compile(
     rf'(?:세)?내각(?:의크기)?(?:은|는|가|이)?(?:각각|차례로|순서대로)(?P<a>{_VALUE}){_DEGREE},'

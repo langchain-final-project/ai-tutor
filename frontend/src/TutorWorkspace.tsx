@@ -7,7 +7,9 @@ import { tutorApi, tutorMessage } from "./api/tutorSession";
 import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
 import { MathFormula } from "./components/MathFormula";
 import { ProblemConditions } from "./components/ProblemConditions";
+import { TutorGraphAnswer } from "./components/TutorGraphAnswer";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
+import { drawingSummary, isDrawingStep } from "./tutor-drawing";
 import { LearningPathList, LearningPathPanel } from "./LearningPathPanel";
 import "./tutor-workspace.css";
 
@@ -16,6 +18,9 @@ type Draft = { steps: Step[]; studentText: string };
 type Pending = { body: TutorTurn; startedAt: number };
 type TypedSubmission = Submission & { type_match?: TypeMatch | null };
 const newStep = (): Step => ({ id: crypto.randomUUID(), text: "", state: "active" });
+const finalAnswerPrefix = /^\s*(?:정답|답)\s*(?:은\s*)?[:：=]\s*/;
+const maxStepLength = 10000;
+const maxSteps = 100;
 const numericId = (value: string | null) => value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
 const intentLabel: Record<TutorIntent, string> = { hint: "첫 힌트", submit: "풀이 확인과 도움", more_help: "추가 도움", answer: "답·해설 보기" };
 const metricLabels: Record<string, string> = {
@@ -330,7 +335,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   }
   async function send(intent: TutorIntent, saved?: Pending) {
     if (busy.current || !snapshot || !canSubmit || readingPhoto || photoSteps) return;
-    const active = steps.filter((step) => step.text.trim() || step.state === "uncertain");
+    const active = writtenSteps;
+    if (!saved && active.length > maxSteps) {
+      setError("그래프 답안을 포함해 풀이가 100줄 이하가 되도록 줄여 주세요."); return;
+    }
     if (!saved && intent === "submit" && !active.length && !studentText.trim()) {
       setError("풀이 한 줄이나 생각한 내용을 적어 주세요. 풀이 없이 시작하려면 첫 힌트를 선택해 주세요."); return;
     }
@@ -355,8 +363,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     } catch (reason) { fail(reason); if (alive.current) void load(true); }
     finally { busy.current = false; if (alive.current) setPending(""); }
   }
-  function updateStep(index: number, changes: Partial<Step>) {
-    const update = (current: Step[]) => current.map((step, position) => position === index ? { ...step, ...changes } : step);
+  function updateStep(id: string, changes: Partial<Step>) {
+    const update = (current: Step[]) => current.map((step) => step.id === id ? { ...step, ...changes } : step);
     if (photoSteps) setPhotoSteps(update(photoSteps));
     else setSteps(update);
   }
@@ -385,14 +393,34 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const blankProblem = snapshot?.target_selection?.status === "blank_equation";
   const correctedCalculation = snapshot?.target_selection?.status === "corrected_calculation";
   const consecutiveProblem = snapshot?.target_selection?.word_type_code === "7103064";
+  const drawing = snapshot?.target_selection?.drawing;
+  const drawingStep = drawing ? [...steps].reverse().find((step) => step.state === "active" && isDrawingStep(step.text)) : undefined;
+  const workSteps = steps.filter((step) => step.id !== drawingStep?.id);
+  const displayedSteps = photoSteps ?? workSteps;
+  const textStepLimit = drawing ? maxSteps - 1 : maxSteps;
+  function changeDrawing(text: string) {
+    const fallbackId = drawingStep?.id ?? crypto.randomUUID();
+    setSteps((current) => {
+      const isActiveDrawing = (step: Step) => step.state === "active" && isDrawingStep(step.text);
+      const id = current.find(isActiveDrawing)?.id ?? fallbackId;
+      const work = current.filter((step) => !isActiveDrawing(step));
+      return text ? [...work, { id, text, state: "active" }] : work;
+    });
+  }
   const last = snapshot?.events?.at(-1);
-  const writtenSteps = steps.filter((step) => step.text.trim() || step.state === "uncertain");
+  const writtenSteps = workSteps.filter((step) => step.text.trim() || step.state === "uncertain");
+  if (drawingStep) writtenSteps.push(drawingStep);
   const lastSubmission = [...(snapshot?.events ?? [])].reverse().find((event) => event.intent === "submit");
   const currentCheck = !photoSteps && lastSubmission && lastSubmission.steps.length === writtenSteps.length &&
     lastSubmission.steps.every((saved, index) => {
       const current = writtenSteps[index];
       return saved.id === current.id && saved.text === current.text && saved.state === current.state;
     }) ? lastSubmission.response.verification : null;
+  const drawingWrong = !!drawingStep && !independentAttempt && currentCheck?.first_error_step_id === drawingStep.id;
+  const drawingUnresolved = !!drawingStep && currentCheck?.earliest_unresolved_step_id === drawingStep.id;
+  const drawingFeedback = drawingWrong
+    ? currentCheck?.steps?.find((step) => step.step_id === drawingStep?.id)?.reason
+    : drawingUnresolved ? lastSubmission?.response.message : undefined;
 
   return <div className="solution-workspace tutor-workspace" aria-busy={disabled}>
     <div className="solution-section-header tutor-top-links">
@@ -523,12 +551,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수로 답을 적어 주세요.</p>}
             {snapshot.target_selection?.status === "rational_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수, 분수 또는 소수로 답을 적어 주세요.</p>}
+            {snapshot.target_selection?.supports_final_answer &&
+              <p className="solution-help">해를 모두 구했다면 한 줄에 모아 적고 줄 상태에서 ‘최종 답’을 선택해 주세요.</p>}
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
             <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
               reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps} />
             {photoSteps && <p className="solution-notice" role="status">사진과 대조해 사용하려는 줄을 확인해 주세요. ‘확인 필요’가 남아 있으면 풀이 판정을 보류해요.</p>}
             <form className="solution-form" onSubmit={(event) => { event.preventDefault(); void send("submit"); }}>
-              <ol className="solution-work-lines">{(photoSteps ?? steps).map((step, index) => {
+              <ol className="solution-work-lines">{displayedSteps.map((step, index) => {
                 const checked = currentCheck?.steps?.find((item) => item.step_id === step.id);
                 const needsInput = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id
                   || checked?.reason_code === "word_setup_unreadable";
@@ -537,31 +567,47 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   ? "사진과 대조해 고친 뒤 ‘사용’을 선택해 주세요. 아래에 다시 적었다면 이 줄을 ‘지운 줄’로 바꿔 주세요."
                   : needsInput ? lastSubmission?.response.message : wrong ? checked?.reason : undefined;
                 const lineMessageId = lineMessage ? `tutor-line-result-${step.id}` : undefined;
+                const supportsFinalAnswer = snapshot.target_selection?.supports_final_answer;
+                const isFinal = supportsFinalAnswer && finalAnswerPrefix.test(step.text);
                 return <li key={step.id} className={`solution-line ${needsInput ? "is-unresolved" : wrong ? "is-error" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
                   <span className="solution-line-number">{index + 1}</span><label className="solution-label solution-line-input">풀이 {index + 1}번째 줄
-                    <input className="solution-input" value={step.text} maxLength={10000} disabled={editingDisabled}
+                    <input className="solution-input" value={step.text} maxLength={maxStepLength} disabled={editingDisabled}
                       aria-invalid={wrong && !needsInput || undefined} aria-describedby={lineMessageId}
-                      onChange={(event) => updateStep(index, { text: event.target.value })} placeholder="내가 계산한 식 또는 풀이" /></label>
-                  <label className="solution-label solution-line-state">줄 상태<select className="solution-input" value={step.state} disabled={editingDisabled}
-                    onChange={(event) => updateStep(index, { state: event.target.value as Step["state"] })}>
-                    <option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label>
+                      onChange={(event) => updateStep(step.id, { text: event.target.value })} placeholder="내가 계산한 식 또는 풀이" /></label>
+                  <label className="solution-label solution-line-state">줄 상태<select className="solution-input" value={step.state === "active" && isFinal ? "final" : step.state} disabled={editingDisabled}
+                    onChange={(event) => {
+                      const state = event.target.value as Step["state"] | "final";
+                      if (state === "final") {
+                        updateStep(step.id, { state: "active", text: isFinal ? step.text : `답: ${step.text.trim()}` });
+                      } else if (state === "active" && isFinal) {
+                        updateStep(step.id, { state, text: step.text.replace(finalAnswerPrefix, "") });
+                      } else {
+                        updateStep(step.id, { state });
+                      }
+                    }}>
+                    <option value="active">사용</option>
+                    {supportsFinalAnswer && <option value="final" disabled={!isFinal && (!step.text.trim() || step.text.trim().length > maxStepLength - 3)}>최종 답</option>}
+                    <option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label>
                   {lineMessage && <p id={lineMessageId} className="solution-line-result">{lineMessage}</p>}
                 </li>;
               })}</ol>
-              <button className="solution-button is-secondary" type="button" disabled={editingDisabled || (photoSteps ?? steps).length >= 100} onClick={() => {
+              <button className="solution-button is-secondary" type="button" disabled={editingDisabled || displayedSteps.length >= textStepLimit} onClick={() => {
                 if (photoSteps) setPhotoSteps([...photoSteps, newStep()]);
                 else setSteps((value) => [...value, newStep()]);
               }}>+ 풀이 줄 추가</button>
               {photoSteps && <div className="tutor-actions">
                 <button className="solution-button" type="button" disabled={editingDisabled} onClick={() => {
-                  setSteps(photoSteps);
+                  setSteps(drawingStep ? [...photoSteps, drawingStep] : photoSteps);
                   setPhotoSteps(null);
                   setNotice(photoSteps.some((step) => step.state === "uncertain")
                     ? "사진 풀이를 입력했어요. 노란 줄을 확인하거나 제외한 뒤 제출해 주세요."
                     : "확인한 사진 풀이를 입력했어요. 제출하면 튜터 기록에 저장돼요.");
-                }}>{steps.some((step) => step.text.trim()) ? "사진 속 줄로 풀이 바꾸기" : "확인한 줄 사용하기"}</button>
+                }}>{workSteps.some((step) => step.text.trim()) ? "사진 속 줄로 풀이 바꾸기" : "확인한 줄 사용하기"}</button>
                 <button className="solution-button is-secondary" type="button" onClick={() => setPhotoSteps(null)}>사진 풀이 취소</button>
               </div>}
+              {drawing && <TutorGraphAnswer key={`${snapshot.id}-${drawing.kind}`} drawing={drawing}
+                text={drawingStep?.text ?? ""} onChange={changeDrawing} disabled={submittingDisabled}
+                feedback={drawingFeedback} wrong={drawingWrong} />}
               <label className="solution-label" htmlFor="tutor-student-text">궁금한 점·내 생각<textarea id="tutor-student-text" className="solution-input" rows={3} maxLength={10000}
                 value={studentText} disabled={editingDisabled} onChange={(event) => setStudentText(event.target.value)} placeholder="어디에서 막혔는지 자유롭게 적어 주세요." /></label>
               <div className="tutor-actions">
@@ -606,7 +652,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               const metrics = Object.entries(event.response.usage ?? {}).filter(([, value]) => typeof value === "number");
               return <li key={event.id} className="tutor-event" ref={event.id === last?.id ? responseAnchor : null} aria-live={event.id === last?.id ? "polite" : "off"}><div className="solution-meta">{timeLabel(event.created_at)} · {event.intent === "submit" && independentAttempt ? "풀이 확인" : intentLabel[event.intent]}</div>
                 {(event.student_text || event.steps?.length > 0) && <details className="tutor-details"><summary>이때 제출한 풀이·생각</summary>
-                  {event.steps?.map((step, index) => <p key={step.id} className={step.state === "deleted" ? "tutor-deleted" : ""}>{index + 1}. {step.text || "읽기 확인 필요"}{step.state === "uncertain" ? " · 확인 필요" : step.state === "deleted" ? " · 지운 줄" : ""}</p>)}
+                  {event.steps?.map((step, index) => <p key={step.id} className={step.state === "deleted" ? "tutor-deleted" : ""}>{index + 1}. {drawingSummary(step.text) ?? (step.text || "읽기 확인 필요")}{step.state === "uncertain" ? " · 확인 필요" : step.state === "deleted" ? " · 지운 줄" : ""}</p>)}
                   {event.student_text && <p>{event.student_text}</p>}</details>}
                 {event.response && <>
                   <p className={`tutor-verdict ${summary.tone}`}>{title}</p>
