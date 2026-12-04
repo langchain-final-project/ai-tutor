@@ -1,0 +1,28 @@
+# Python 3.12: local NVIDIA Qwen/OmniEdu inference and 4-bit QLoRA.
+# Direct dependency versions recorded from the working finetune environment.
+# From the repository root:
+# python -X utf8 -m pip install -r backend/requirements-finetune.txt
+# Keep this environment separate from requirements-api.txt.
+
+# Official CUDA 12.8 wheel source; the +cu128 pins select GPU builds.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+
+transformers==5.24.0
+peft==0.22.0
+accelerate==1.16.0
+bitsandbytes==0.50.2
+datasets==5.2.0
+huggingface-hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
+
+Pillow==13.0.0
+numpy==2.5.5
+pydantic==2.14.4
+PyYAML==6.0.4
+jinja2==3.1.6
+psutil==7.2.2
+packaging==26.3
+tqdm==4.70.1

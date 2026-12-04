@@ -67,17 +67,19 @@ def test_pipeline_and_metadata_use_same_configured_model(monkeypatch, tmp_path, 
     else:
         monkeypatch.setenv("DIDGO_QWEN_MODEL", configured)
     monkeypatch.setenv("DIDGO_QWEN_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.delenv("DIDGO_OMNIEDU_URL", raising=False)
+    monkeypatch.setenv("DIDGO_OMNIEDU_MODEL", "omniedu-4b-ocr-lora")
     pipeline = build_qwen_pipeline()
     manager = OCRJobManager(tmp_path / "unused.sqlite3")
-    expected = MODEL if configured == MODEL else None
+    expected = MODEL if configured == MODEL else "qwen3vl-4b-ocr-lora"
     assert pipeline.paddle.model_name == expected
     assert pipeline.paddle.url == "http://127.0.0.1:11434/v1"
-    assert pipeline.condition_extractor.backend.model_name == expected
-    assert pipeline.condition_extractor.backend.url == pipeline.paddle.url
-    assert manager.model_name == (expected or "Qwen3-VL-4B-Instruct")
+    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
+    assert pipeline.omni_backend.url == pipeline.paddle.url
+    assert manager.model_name == expected + "+omniedu-4b-ocr-lora"
     assert pipeline.primary_engine == "qwen"
     assert pipeline.orientation_detector is not None
-    assert pipeline.layout_detector is not None
+    assert pipeline.layout_detector is None
 
 
 def test_explicit_metadata_model_overrides_environment(monkeypatch, tmp_path):
@@ -113,7 +115,7 @@ def test_photo_quality_uses_configured_remote_model(monkeypatch):
     assert requested == [("http://127.0.0.1:11434/v1", {"timeout": 15, "model_name": MODEL})]
 
 
-def test_live_check_cli_passes_remote_model_without_running_it(monkeypatch):
+def test_live_check_cli_selects_hybrid_endpoints_without_running_models(monkeypatch):
     path = Path(__file__).resolve().parents[1] / "scripts/check_live_ocr_stream.py"
     spec = importlib.util.spec_from_file_location("remote_model_live_check", path)
     command = importlib.util.module_from_spec(spec)
@@ -124,23 +126,24 @@ def test_live_check_cli_passes_remote_model_without_running_it(monkeypatch):
         pass
 
     def capture_app(_database, *, pipeline_factory, **_options):
-        pipeline_factory()
+        captured.append(pipeline_factory())
         raise StopBeforeRequests
 
     monkeypatch.setenv("DIDGO_QWEN_MODEL", "environment-model")
     monkeypatch.setattr(command, "create_submission_app", capture_app)
-    monkeypatch.setattr(command, "OCRPipeline", lambda backend, **_options: captured.append(backend))
+    monkeypatch.setattr(command, "load_dotenv", lambda *_args: None)
     monkeypatch.setattr("sys.argv", [
         "check_live_ocr_stream.py", "--qwen-url", "http://127.0.0.1:11434/v1",
-        "--qwen-model-name", MODEL,
+        "--omniedu-url", "http://127.0.0.1:8091/v1",
     ])
     with pytest.raises(StopBeforeRequests):
         command.main()
-    assert captured[0].model_name == MODEL
-    assert captured[0].url == "http://127.0.0.1:11434/v1"
+    assert captured[0].paddle.model_name == "environment-model"
+    assert captured[0].paddle.url == "http://127.0.0.1:11434/v1"
+    assert captured[0].omni_backend.url == "http://127.0.0.1:8091/v1"
 
 
-def test_live_check_rejects_remote_name_with_local_model_files(monkeypatch):
+def test_live_check_rejects_retired_local_gguf_flags(monkeypatch):
     path = Path(__file__).resolve().parents[1] / "scripts/check_live_ocr_stream.py"
     spec = importlib.util.spec_from_file_location("remote_model_conflict_check", path)
     command = importlib.util.module_from_spec(spec)

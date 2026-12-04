@@ -32,9 +32,13 @@ from app.db.submissions import (
     submission_connection,
 )
 from app.db import tutor_sessions
-from app.db.student_store import is_postgres
+from app.db.student_store import is_postgres, configured_student_database
 from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
+from app.ocr_training_api import create_training_review_router, training_review_options
+from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
+from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
+from app.ocr.problem_package import package_archive
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
@@ -161,8 +165,8 @@ def create_submission_app(
     type_bank_database: str | Path | None = None,
     tutor_runner=None,
 ) -> FastAPI:
-    database = database if database is not None else (os.getenv("NEON_DATABASE_URL") or os.getenv(
-        "DIDGO_DATABASE", str(ROOT / "data/problem_bank/didgo.sqlite3")))
+    database = database if database is not None else configured_student_database(
+        str(ROOT / "data/problem_bank/didgo.sqlite3"))
     if not is_postgres(database):
         database = Path(database)
 
@@ -182,15 +186,19 @@ def create_submission_app(
     )
 
     manager = OCRJobManager(database, pipeline_factory=pipeline_factory)
-    type_bank = type_bank_database or (database if is_postgres(database) else
-        os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK)))
+    type_bank = type_bank_database or os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))
     if not is_postgres(type_bank):
         type_bank = Path(type_bank)
+    training_options = training_review_options()
 
     @asynccontextmanager
     async def lifespan(_app):
         with submission_connection(database) as connection:
             ensure_type_match_schema(connection)
+            if not is_postgres(database):
+                ensure_training_review_schema(connection)
+                ensure_auto_training_schema(connection, training_options['threshold'])
+                collect_existing_confirmed(connection, **training_options)
         # DB 복구와 모델 작업의 종료 대기는 별도 스레드에서 처리한다.
         await run_in_threadpool(manager.start)
         try:
@@ -431,6 +439,27 @@ def create_submission_app(
                 owner_id=student_id,
             )
 
+    @app.get("/submissions/{submission_id}/package")
+    def download_problem_package(
+        submission_id: int,
+        student_id: Annotated[str, Depends(current_owner)],
+    ):
+        with submission_connection(database) as connection:
+            current = get_submission(connection, submission_id=submission_id, owner_id=student_id)
+            package = current.get("problem_package")
+            if package is None:
+                raise HTTPException(409, "문제 자료가 준비되지 않았습니다. 사진 인식이 완료된 뒤 다시 시도해 주세요.")
+            photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=student_id)
+        try:
+            content = package_archive(read_photo_bytes(photo), package)
+        except ValueError as error:
+            raise HTTPException(409, "문제 자료를 원본과 일치시킬 수 없습니다. 사진을 다시 인식해 주세요.") from error
+        return Response(
+            content=content, media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="problem-{submission_id}-v{package["input_version_number"]}.zip"',
+                     "Cache-Control": "no-store"},
+        )
+
     @app.get("/submissions/{submission_id}/photo")
     def read_photo(
         submission_id: int,
@@ -559,6 +588,10 @@ def create_submission_app(
                 owner_id=student_id,
             )
 
+            if not is_postgres(database):
+                try_collect_confirmed(connection, submission_id, student_id,
+                                      expected_version=saved["latest_input"]["version_number"], **training_options)
+
         version = saved["latest_input"]["version_number"]
         classify_confirmed_input(submission_id, student_id, version)
 
@@ -659,6 +692,8 @@ def create_submission_app(
         )
 
     app.include_router(create_ocr_router(manager, current_owner))
+    if not is_postgres(database):
+        app.include_router(create_training_review_router(database, current_owner))
     app.include_router(create_solution_router(database, current_owner))
     app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))

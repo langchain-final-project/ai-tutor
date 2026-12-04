@@ -14,7 +14,7 @@ import pytest
 
 from app.ocr.images import Region, open_image, prepare
 from app.ocr.layout_conversion import convert_detections
-from app.ocr.layout_detector import DocumentLayoutDetector, get_layout_detector
+from app.ocr.layout_detector import DocumentLayoutDetector
 from app.ocr.pipeline import OCRPipeline, PROBLEM_PROMPT
 from app.ocr_jobs import build_qwen_pipeline
 from app.submission_api import create_submission_app
@@ -123,9 +123,8 @@ def test_layout_failure_still_returns_the_same_primary_ocr(failure, tmp_path):
     json.dumps(result, allow_nan=False)
 
 
-def test_factory_reuses_detector_and_old_callers_need_no_layout():
-    assert build_qwen_pipeline().layout_detector is get_layout_detector()
-    assert build_qwen_pipeline().layout_detector is build_qwen_pipeline().layout_detector
+def test_web_hybrid_and_direct_callers_can_run_without_layout():
+    assert build_qwen_pipeline().layout_detector is None
     result = OCRPipeline(TextBackend(), primary_engine="qwen").recognize(photo_bytes())
     assert result["layout_detection"] is None
     assert result["text"] == TEXT

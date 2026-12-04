@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from app.ocr.hybrid import HybridOCRPipeline
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.geometry_problem import GEOMETRY_TYPES, read_geometry
 from app.tutor.geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
@@ -15,6 +16,7 @@ from app.tutor.geometry_pythagorean import RIGHT_TRIANGLE_CHOICES, _display_leng
 from app.tutor.learning_catalog import load_catalog, problem_key
 from app.tutor.problem_target import prepare_session_target, prepare_target
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
+from test_hybrid_ocr import Backend, transcription
 from test_learning_paths import learner, login, next_activity, read, start, turn
 
 
@@ -113,7 +115,7 @@ def _confirm_and_start(client, endpoint, text, version):
     return session.json(), version
 
 
-def _upload_with_transcription(app, client, file, body):
+def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None):
     content = (PHOTOS / file).read_bytes()
     media_type = 'image/jpeg' if file.endswith('.jpg') else 'image/png'
 
@@ -124,7 +126,7 @@ def _upload_with_transcription(app, client, file, body):
                 'status': 'needs_review', 'text': body, 'rotation_ccw': 0, 'issues': [], 'regions': [],
             }}
 
-    app.state.ocr_jobs.pipeline_factory = Transcription
+    app.state.ocr_jobs.pipeline_factory = pipeline_factory or Transcription
     uploaded = client.post('/submissions/photo', files={'files': (file, content, media_type)})
     assert uploaded.status_code == 201, uploaded.text
     endpoint = f"/submissions/{uploaded.json()['id']}"
@@ -159,11 +161,25 @@ def test_geometry_asks_for_clarification_on_ambiguous_mixed_fraction():
     assert prepared.clarification == '대분수인지 곱셈인지 확인해 주세요.'
 
 
-def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner):
+@pytest.mark.parametrize('hybrid_candidate', [False, True], ids=['transcription', 'hybrid-candidate'])
+def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner, hybrid_candidate):
     _, app, client, _, _ = learner
     body = '다음 그림의 삼각형 ABC에서 변 AB의 길이를 구하여라.'
     notes = 'AC=9 cm, BC=12 cm.'
-    endpoint, version = _upload_with_transcription(app, client, 'M2_2_08_00044_45944.png', body)
+    pipeline_factory = None
+    if hybrid_candidate:
+        qwen = Backend(transcription(body), 'qwen')
+        omni = Backend(transcription(body, figure='각 C는 직각이다.'), 'omniedu')
+
+        def pipeline_factory():
+            return HybridOCRPipeline(qwen, omni, primary_engine='qwen')
+
+    endpoint, version = _upload_with_transcription(
+        app, client, 'M2_2_08_00044_45944.png', body, pipeline_factory=pipeline_factory,
+    )
+    if hybrid_candidate:
+        candidates = client.get(endpoint).json()['condition_extraction']['conditions']
+        assert any('각 C는 직각이다.' in item['value'] for item in candidates)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}', version)
     response, _ = turn(client, source['id'], lines=('AB=15',))
     feedback = response['events'][-1]['response']

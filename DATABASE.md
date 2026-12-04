@@ -116,9 +116,11 @@ python -B -m unittest discover -s backend/tests -p test_problem_distribution_db.
 python -B backend/scripts/setup_problem_classification.py --database data/problem_bank/problem_bank.seed.sqlite3 --verify
 ```
 
-기본 DB 구조: `docs/problem_bank_db.md`
+DB 테이블 정의와 변경 이력: `backend/migrations/`
 
-사진·OCR·분류 데이터 연결: `docs/problem_classification_db.md`
+사진·OCR·수정 입력 연결: `backend/app/db/submissions.py`
+
+유형분류 결과 저장: `backend/app/db/type_matches.py`
 
 ## 6. Git 공유 대상
 

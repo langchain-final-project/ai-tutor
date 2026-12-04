@@ -1,0 +1,52 @@
+Qwen + OmniEdu 하이브리드 OCR — didgo-ocr
+=======================================
+
+이 브랜치의 웹·CLI OCR 경로는 하이브리드 하나다. OCR 모드 선택은 없다.
+두 모델에 같은 전체 문제 사진과 공통 학습 지시문을 전달한다.
+
+본문·선택지·본문 수식: Qwen
+표·도형·수직선·그래프 설명: OmniEdu 우선
+판독 불가·불일치: 두 모델의 원문과 출처를 보존
+OmniEdu 실패/누락: Qwen의 시각 정보 후보를 미확정으로 보존
+
+행·열 구조나 기하 관계가 수학적으로 검증됐다는 뜻은 아니다.
+원본 사진 대조, 학생의 본문 수정, 불일치 경고, 문제 자료 다운로드를 유지한다.
+FormulaNet을 별도로 호출하거나 도형을 TikZ로 다시 그리지 않는다.
+
+프로젝트 루트 .env 설정:
+  DIDGO_QWEN_URL=http://127.0.0.1:8091/v1
+  DIDGO_QWEN_MODEL=qwen3vl-4b-ocr-lora
+  DIDGO_OMNIEDU_URL=http://127.0.0.1:8091/v1
+  DIDGO_OMNIEDU_MODEL=omniedu-4b-ocr-lora
+
+첫 번째 PowerShell — 모델 서버:
+  .\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
+  두 모델을 기본 활성화한다. 예전 --enable-omniedu 옵션도 호환되지만 필요하지 않다.
+  8GB GPU에서는 Qwen 판독 후 모델을 해제하고 OmniEdu를 로딩한다.
+  다음 본문/튜터 요청 때 Qwen을 다시 로딩하므로 모델 전환 시간이 추가된다.
+  --check-only는 두 체크포인트와 공통 데이터 해시만 확인하고 모델을 로딩하지 않는다.
+
+두 번째 PowerShell — 로그인·OCR·풀이·튜터 통합 학생 API:
+  .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
+  API 주소는 http://127.0.0.1:8000 이다. 프런트엔드의 /api 프록시와 세션 쿠키를 사용한다.
+  기존 8000번 app.main 서버와 8001번 run_review_api 서버는 종료한 뒤 실행한다.
+  .env의 DATABASE_URL과 R2 비밀 설정은 Git에 넣지 않는다.
+  DIDGO_STUDENT_R2_ENDPOINT_URL도 지원하므로 기존 .env를 바꾸지 않아도 된다.
+
+세 번째 PowerShell — 웹:
+  npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+  http://localhost:5173/home 에서 로그인하고 사진 문제를 등록한다.
+  run_review_api.py는 독립 OCR API 점검용으로만 유지한다.
+
+한 장을 CLI에서 확인:
+  .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/recognize_problem.py "사진.jpg" --stream
+
+raw_response_json의 hybrid_transcription에는 각 모델 원문·채택 출처·부분 실패가 남는다.
+OCR 기록의 model_name에는 Qwen과 OmniEdu 모델 이름을 함께 기록한다.
+이 경로를 고정하는 코드 변경만으로 실제 사진 인식 정확도가 검증되는 것은 아니다.
+
+과거 모든 방법·TikZ·영역별 OCR 실험의 로컬 보존 브랜치:
+  backup/didgo-ocr-all-methods-20261204
+  보존 커밋: 0403f91e
+  .venv 모델과 학습 결과는 삭제하지 않았다. Git 브랜치에는 포함하지 않는다.
+  정리 전 .env는 .venv/branch-backups/didgo-ocr-all-methods-20261204/local.env 에 별도 보관한다.

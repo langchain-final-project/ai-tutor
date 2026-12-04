@@ -24,6 +24,8 @@ import { ProblemConditions } from "./components/ProblemConditions"
 import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
+import { OcrTrainingReview } from "./components/OcrTrainingReview"
+//import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
 
 function PartContent({ part }: { part: ContentPart }) {
@@ -631,12 +633,8 @@ function applyMathEdit(latex: string) {
             imageUrl={problem.imageUrl}
             disabled={locked}
             retakeRequired={retakeRequired}
-            layout={
-              phase === "completed" &&
-              submission?.layout_detection?.status === "detected"
-                ? submission.layout_detection.layout
-                : null
-            }
+            layout={null}
+            
             photoContent={phase === "region_review" && pendingPhoto ? (
               <PhotoRegionSelector
                 key={pendingPhoto.imageUrl}
@@ -795,6 +793,7 @@ function applyMathEdit(latex: string) {
             )}
           </div>
         </section>
+        
         {phase === "completed" && (
           <ProblemConditions
             extraction={submission?.condition_extraction}
@@ -858,6 +857,11 @@ function applyMathEdit(latex: string) {
           </div>
         </section>}
 
+        {submission?.latest_input && submission.training_collection_available !== false && <OcrTrainingReview
+          key={`${submission.id}:${submission.latest_input.version_number}`}
+          submissionId={submission.id} version={submission.latest_input.version_number}
+          confirmed={!!confirmed} blocked={locked || hasEdits || !confirmed || needsReload}
+        />}
         {submission?.latest_input && (
           <section className="review-completion" aria-label="수정본 저장과 확인 완료" aria-busy={saving !== null}>
             <p className="review-help">

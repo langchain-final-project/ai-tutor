@@ -370,6 +370,7 @@ def get_submission(
     latest = _latest_input(connection, submission_id, owner_id)
 
     result["latest_input"] = latest
+    result["training_collection_available"] = not isinstance(connection, PostgresStore)
     result["source_photo"] = None
     if connection.execute(
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'photo_equation_sources'"
@@ -404,6 +405,8 @@ def get_submission(
     result["region_assembly"] = None
     result["figure_extraction"] = None
     result["trained_transcription"] = None
+    result["hybrid_transcription"] = None
+    result["problem_package"] = None
     result["condition_extraction"] = {
         "schema_version": "conditions-v1",
         "status": "not_run",
@@ -417,6 +420,11 @@ def get_submission(
         )
         if ocr and ocr["raw_response_json"]:
             raw = json.loads(ocr["raw_response_json"])
+            if isinstance(raw.get("problem_package"), dict):
+                from app.ocr.problem_package import with_latest_input
+                result["problem_package"] = with_latest_input(
+                    raw["problem_package"], latest, result["review_status"],
+                )
             rotation = raw.get("rotation_ccw", 0)
             if type(rotation) is int and rotation in {0, 90, 180, 270}:
                 result["image_rotation_ccw"] = rotation
@@ -434,6 +442,8 @@ def get_submission(
                 result["figure_extraction"] = raw["figure_extraction"]
             if isinstance(raw.get("trained_transcription"), dict):
                 result["trained_transcription"] = raw["trained_transcription"]
+            if isinstance(raw.get("hybrid_transcription"), dict):
+                result["hybrid_transcription"] = raw["hybrid_transcription"]
             if "condition_extraction" in raw:
                 from app.ocr.conditions import ConditionExtraction
 

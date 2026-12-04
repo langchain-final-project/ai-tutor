@@ -1,4 +1,4 @@
-"""임시 DB와 실제 Qwen 서버로 OCR·SSE·재연결을 확인한다."""
+"""임시 DB와 실제 Qwen·OmniEdu 서버로 하이브리드 OCR·SSE를 확인한다."""
 
 import argparse
 from contextlib import closing
@@ -15,8 +15,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
+from dotenv import load_dotenv
 
-from app.ocr import Backend, OCRPipeline
+from app.ocr_jobs import build_qwen_pipeline
 from app.submission_api import create_submission_app
 
 
@@ -51,48 +52,24 @@ def sample_image():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group()
-    source.add_argument(
-        "--qwen-url",
-        help="실행 중인 llama.cpp 서버. 생략하면 환경변수 또는 기본 주소 사용.",
-    )
-    source.add_argument("--qwen-model", type=Path, help="검증용 임시 서버로 실행할 GGUF 모델")
-    parser.add_argument("--qwen-model-name", help="원격 서버에서 선택할 모델 이름. 생략하면 DIDGO_QWEN_MODEL 사용")
-    parser.add_argument("--qwen-mmproj", type=Path, help="GGUF 모델의 vision projector")
-    parser.add_argument("--server-binary", default="llama-server")
+    parser.add_argument("--qwen-url", help="실행 중인 하이브리드 서버의 Qwen 주소")
+    parser.add_argument("--omniedu-url", help="OmniEdu 주소; 기본은 Qwen과 같은 서버")
     parser.add_argument("--image", type=Path, help="생략하면 검증용 이미지를 사용한다.")
-    parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--timeout", type=float, default=300)
     args = parser.parse_args()
-    if (args.qwen_model is None) != (args.qwen_mmproj is None):
-        parser.error("--qwen-model과 --qwen-mmproj는 함께 지정해야 합니다.")
-    if args.qwen_model is not None and args.qwen_model_name is not None:
-        parser.error("--qwen-model-name은 원격 서버를 사용할 때 지정해 주세요.")
-    backend_options = (
-        {
-            "model": args.qwen_model,
-            "mmproj": args.qwen_mmproj,
-            "executable": args.server_binary,
-        }
-        if args.qwen_model is not None
-        else {
-            "url": args.qwen_url
-            or os.getenv("DIDGO_QWEN_URL", "http://127.0.0.1:8081/v1"),
-            "model_name": args.qwen_model_name or os.getenv("DIDGO_QWEN_MODEL", "").strip() or None,
-        }
-    )
+    if args.timeout <= 0:
+        parser.error("--timeout은 양수여야 합니다.")
+    load_dotenv(ROOT / ".env")
+    for key, value in (("DIDGO_QWEN_URL", args.qwen_url), ("DIDGO_OMNIEDU_URL", args.omniedu_url)):
+        if value is not None:
+            os.environ[key] = value
+    os.environ["DIDGO_OCR_TIMEOUT"] = str(args.timeout)
+    os.environ["DIDGO_OMNIEDU_TIMEOUT"] = str(args.timeout)
 
     content = args.image.read_bytes() if args.image else sample_image()
     filename = args.image.name if args.image else "stream-check.png"
 
-    def pipeline_factory():
-        return OCRPipeline(
-            Backend(
-                **backend_options,
-                timeout=args.timeout,
-                image_tokens=(256, 2048),
-            ),
-            primary_engine="qwen",
-        )
+    pipeline_factory = build_qwen_pipeline
 
     with TemporaryDirectory(prefix="didgo-stream-check-") as directory:
         database = Path(directory) / "check.sqlite3"
@@ -114,8 +91,6 @@ def main():
             owner_id="stream-check-user",
             pipeline_factory=pipeline_factory,
         )
-        if backend_options.get("model_name") is not None:
-            app.state.ocr_jobs.model_name = backend_options["model_name"]
         headers = {"Authorization": "Bearer stream-check-token"}
         with TestClient(app) as client:
             response = client.post(
@@ -131,8 +106,7 @@ def main():
             response.raise_for_status()
             job_id = response.json()["id"]
             print("사진 업로드·OCR 작업 시작 성공", flush=True)
-            target = str(args.qwen_model) if args.qwen_model else backend_options["url"]
-            print(f"실제 모델 호출: {target}", flush=True)
+            print("실제 모델 호출: Qwen + OmniEdu 하이브리드", flush=True)
 
             response = client.get(f"/ocr-jobs/{job_id}/events", headers=headers)
             response.raise_for_status()

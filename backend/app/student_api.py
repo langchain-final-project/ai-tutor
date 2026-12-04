@@ -8,8 +8,9 @@ from fastapi import FastAPI, Request
 from sqlalchemy.engine import URL
 
 from app.auth import create_auth_router, require_session_profile
+from app.admin_ocr_api import create_admin_ocr_router
 from app.db.connection import build_engine
-from app.db.student_store import is_postgres, build_student_engine
+from app.db.student_store import is_postgres, build_student_engine, configured_student_database
 from app.ocr_jobs import build_qwen_pipeline
 from app.submission_api import create_submission_app
 from migrations.auth_initial import initialize_database
@@ -28,8 +29,8 @@ def create_student_app(
     configured_neon = os.getenv("NEON_DATABASE_URL")
     if database is None and configured_neon and not is_postgres(configured_neon):
         raise ValueError("NEON_DATABASE_URL must be a PostgreSQL connection URL")
-    database = database if database is not None else (
-        configured_neon or os.getenv("DIDGO_DATABASE", str(ROOT / "data/local/solution-flow.sqlite3")))
+    database = database if database is not None else configured_student_database(
+        str(ROOT / "data/local/solution-flow.sqlite3"))
     if is_postgres(database):
         engine = build_student_engine(database)
     else:
@@ -45,6 +46,7 @@ def create_student_app(
             tutor_runner=tutor_runner,
         )
         app.include_router(create_auth_router(engine))
+        app.include_router(create_admin_ocr_router(database=database, auth_engine=engine))
     except BaseException:
         engine.dispose()
         raise

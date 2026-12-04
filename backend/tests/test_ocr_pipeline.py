@@ -125,34 +125,31 @@ class OCRCommandTests(unittest.TestCase):
         cls.command = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.command)
 
-    def test_cli_routes_qwen_and_rotation_to_pipeline(self):
+    def test_cli_uses_hybrid_factory_and_applies_rotation(self):
         with tempfile.TemporaryDirectory() as directory:
             image = Path(directory) / "photo.png"
             image.write_bytes(b"photo bytes")
-            arguments = ["recognize_problem.py", str(image), "--ocr-engine", "qwen",
+            arguments = ["recognize_problem.py", str(image),
                          "--qwen-url", "http://127.0.0.1:8082", "--rotate", "90"]
-            with patch("sys.argv", arguments), patch.object(self.command, "OCRPipeline") as factory:
+            with patch("sys.argv", arguments), patch.dict("os.environ", {}), patch.object(self.command, "load_dotenv"), patch.object(self.command, "build_qwen_pipeline") as factory:
                 factory.return_value.stream.return_value = iter([
                     {"type": "result", "result": {"status": "needs_review", "text": "본문"}},
                 ])
                 with redirect_stdout(Capture()):
                     self.assertEqual(self.command.main(), 0)
 
-                positional, keywords = factory.call_args
-                self.assertEqual(positional[0].url, "http://127.0.0.1:8082")
-                self.assertIsNone(positional[1])
-                self.assertEqual(keywords["primary_engine"], "qwen")
-                self.assertEqual(keywords["rotation"], 90)
+                factory.assert_called_once_with()
+                self.assertEqual(factory.return_value.rotation, 90)
                 factory.return_value.stream.assert_called_once_with(
-                    b"photo bytes", None, check_text=False,
+                    b"photo bytes",
                 )
 
-    def test_qwen_primary_rejects_duplicate_check_text_mode(self):
+    def test_removed_ocr_engine_flag_cannot_select_another_method(self):
         arguments = ["recognize_problem.py", "unused.png", "--ocr-engine", "qwen", "--check-text"]
-        with patch("sys.argv", arguments), patch.object(self.command, "OCRPipeline") as factory:
+        with patch("sys.argv", arguments), patch.object(self.command, "build_qwen_pipeline") as factory:
             output = Capture()
-            with redirect_stdout(Capture()), redirect_stderr(output):
-                self.assertEqual(self.command.main(), 2)
+            with redirect_stdout(Capture()), redirect_stderr(output), self.assertRaises(SystemExit):
+                self.command.main()
             factory.assert_not_called()
             self.assertIn("--check-text", output.getvalue())
 
