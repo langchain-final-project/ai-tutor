@@ -26,7 +26,7 @@ from app.ocr.problem_package import build_problem_package
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
-from app.ocr.layout_detector import get_layout_detector
+# from app.ocr.layout_detector import get_layout_detector
 from app.ocr.selection import crop_photo_region, validate_photo_region
 from app.ocr.retry import (
     MAX_ATTEMPTS, OCR_BUDGET_SECONDS, assess_result, critical_signature, select_result,
@@ -67,7 +67,7 @@ def build_qwen_pipeline():
     return HybridOCRPipeline(
         backend, omni_backend, primary_engine="qwen",
         orientation_detector=get_orientation_detector(),
-        layout_detector=get_layout_detector(),
+        #layout_detector=get_layout_detector(),
     )
 
 
@@ -389,7 +389,7 @@ class OCRJobManager:
                     connection, submission_id=job["submission_id"], owner_id=job["owner_id"],
                 )
                 result["problem_package"] = build_problem_package(
-                    photo["image_content"], result, package_id=job_id,
+                    read_photo_bytes(photo), result, package_id=job_id,
                 )
             if ocr_id is None:
                 ocr_id = record_ocr_attempt(

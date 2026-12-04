@@ -25,7 +25,7 @@ import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
 import { OcrTrainingReview } from "./components/OcrTrainingReview"
-import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
+//import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
 
 function PartContent({ part }: { part: ContentPart }) {
@@ -633,12 +633,8 @@ function applyMathEdit(latex: string) {
             imageUrl={problem.imageUrl}
             disabled={locked}
             retakeRequired={retakeRequired}
-            layout={
-              phase === "completed" &&
-              submission?.layout_detection?.status === "detected"
-                ? submission.layout_detection.layout
-                : null
-            }
+            layout={null}
+            
             photoContent={phase === "region_review" && pendingPhoto ? (
               <PhotoRegionSelector
                 key={pendingPhoto.imageUrl}
@@ -797,9 +793,7 @@ function applyMathEdit(latex: string) {
             )}
           </div>
         </section>
-        {phase === "completed" && (
-          <ProblemPackageDownload submission={submission} disabled={locked || needsReload} hasEdits={hasEdits} />
-        )}
+        
         {phase === "completed" && (
           <ProblemConditions
             extraction={submission?.condition_extraction}
