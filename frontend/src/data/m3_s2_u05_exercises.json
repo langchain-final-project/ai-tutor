@@ -1,0 +1,575 @@
+{
+  "unit": "m3.s2.u05",
+  "sources": [
+    {
+      "id": "1-1",
+      "filename": "[3-2개념서]1-1.삼각비.hwp",
+      "title": "삼각비"
+    },
+    {
+      "id": "1-2",
+      "filename": "[3-2개념서]1-2.삼각비의 활용.hwp",
+      "title": "삼각비의 활용"
+    }
+  ],
+  "by_concept_id": {
+    "m3.s2.u05.c001": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-1",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "그림의 직각삼각형 ABC에서 ∠A의 사인, 코사인, 탄젠트 값을 각각 구하여라.",
+        "solution": [
+          {
+            "text": "∠C가 직각이므로 빗변은 AB이다. 기준각 A의 맞은편 변은 BC, 이웃 변은 AC이다.",
+            "latex": "AB=\\sqrt{13},\\quad BC=2,\\quad AC=3"
+          },
+          {
+            "text": "각 비를 구하고 분모를 유리화한다.",
+            "latex": "\\sin A=\\frac2{\\sqrt{13}}=\\frac{2\\sqrt{13}}{13},\\quad\\cos A=\\frac3{\\sqrt{13}}=\\frac{3\\sqrt{13}}{13},\\quad\\tan A=\\frac23"
+          }
+        ],
+        "answer_text": "sin A=2√13/13, cos A=3√13/13, tan A=2/3",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/1_BIN0003.png",
+            "alt": "∠C가 직각이고 AB=√13, BC=2, AC=3인 삼각형 ABC"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s2-u05-1-1-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "그림과 같은 직각삼각형 ABC에서 sin C의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "직각은 A에 있으므로 빗변은 BC이다. 각 C의 맞은편 변은 AB이다.",
+            "latex": "\\sin C=\\frac{AB}{BC}=\\frac5{13}"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/1_BIN0006.png",
+            "alt": "∠A가 직각이고 AB=5, AC=12, BC=13인 회전된 직각삼각형"
+          }
+        ],
+        "answer_text": "5/13"
+      }
+    ],
+    "m3.s2.u05.c002": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "그림에서 AD=20, DE=9, ∠ACB=x일 때 cos x의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "두 직각삼각형 ABC와 AED는 각 A를 공유하여 닮음이다. 따라서 ∠ACB=∠ADE이다.",
+            "latex": ""
+          },
+          {
+            "text": "큰 직각삼각형 AED에서 각 D의 이웃 변은 DE, 빗변은 AD이다.",
+            "latex": "\\cos x=\\frac{DE}{AD}=\\frac9{20}"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/1_BIN0009.png",
+            "alt": "A, B, D가 한 직선 위에 있고 A, C, E가 다른 직선 위에 있다. ∠ABC와 ∠AED가 직각이고 ∠ACB=x이다."
+          }
+        ],
+        "answer_text": "9/20"
+      }
+    ],
+    "m3.s2.u05.c003": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "다음 관계를 만족하는 예각 A, B, C, D, E, F의 크기를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "(1)과 (2)는 특수각의 사인과 코사인 값을 이용한다.",
+            "latex": "\\cos45^\\circ=\\frac{\\sqrt2}2=\\sin45^\\circ\\Rightarrow A=45^\\circ,\\qquad\\cos30^\\circ=\\frac{\\sqrt3}2=\\sin60^\\circ\\Rightarrow B=60^\\circ"
+          },
+          {
+            "text": "(3)은 사인과 코사인이 1/2인 예각을 각각 찾는다.",
+            "latex": "\\sin30^\\circ=\\cos60^\\circ=\\frac12\\Rightarrow C=30^\\circ,\\ D=60^\\circ"
+          },
+          {
+            "text": "(4)는 예각의 탄젠트가 양수임을 이용하고, (5)는 tan 30°의 역수를 구한다.",
+            "latex": "\\tan^2E=1,\\ \\tan E>0\\Rightarrow E=45^\\circ,\\qquad\\tan F=\\frac1{\\tan30^\\circ}=\\sqrt3\\Rightarrow F=60^\\circ"
+          }
+        ],
+        "answer_text": "(1) A=45°  (2) B=60°  (3) C=30°, D=60°  (4) E=45°  (5) F=60°",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "\\sin A=\\cos45^\\circ"
+          },
+          {
+            "label": "(2)",
+            "latex": "\\cos30^\\circ=\\sin B"
+          },
+          {
+            "label": "(3)",
+            "latex": "\\sin C=\\cos D=\\frac12"
+          },
+          {
+            "label": "(4)",
+            "latex": "\\tan E=\\frac1{\\tan E}"
+          },
+          {
+            "label": "(5)",
+            "latex": "\\tan30^\\circ\\tan F=1"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c004": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-8",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "그림의 반지름 1인 사분원을 이용하여 sin 37°, cos 37°, tan 37°의 근삿값을 각각 구하여라.",
+        "solution": [
+          {
+            "text": "삼각형 OAB에서 OA=1이다. 세로 길이 AB와 가로 길이 OB를 읽는다.",
+            "latex": "\\sin37^\\circ=\\frac{AB}{OA}\\approx0.6018,\\qquad\\cos37^\\circ=\\frac{OB}{OA}\\approx0.7986"
+          },
+          {
+            "text": "삼각형 OCD에서 OD=1이므로 높이 CD를 읽으면 탄젠트의 근삿값이 된다.",
+            "latex": "\\tan37^\\circ=\\frac{CD}{OD}\\approx0.7536"
+          }
+        ],
+        "answer_text": "sin 37°≈0.6018, cos 37°≈0.7986, tan 37°≈0.7536",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/1_BIN000D.png",
+            "alt": "반지름 1인 사분원과 37°의 반직선. A의 높이 0.6018, B의 가로 좌표 0.7986, 접선 위 C의 높이 0.7536이 표시되어 있다."
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c005": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-9",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "보기의 삼각비 중 그 값이 0이 아닌 것을 모두 골라라.",
+        "solution": [
+          {
+            "text": "0°와 90°의 삼각비를 확인한다.",
+            "latex": "\\sin0^\\circ=\\tan0^\\circ=\\cos90^\\circ=0,\\qquad\\cos0^\\circ=\\sin90^\\circ=1"
+          }
+        ],
+        "answer_text": "ㄴ, ㄹ",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "\\sin0^\\circ"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "\\cos0^\\circ"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "\\tan0^\\circ"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "\\sin90^\\circ"
+          },
+          {
+            "label": "ㅁ",
+            "latex": "\\cos90^\\circ"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c006": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-10",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "보기의 삼각비를 크기가 작은 것부터 나열하여라.",
+        "solution": [
+          {
+            "text": "사인은 각이 커질수록 증가하므로 sin 10°<sin 50°<sin 60°이다. 코사인은 감소하므로 cos 20°>cos 30°=sin 60°이다.",
+            "latex": "\\sin10^\\circ<\\sin50^\\circ<\\frac{\\sqrt3}2<\\cos20^\\circ<1"
+          },
+          {
+            "text": "탄젠트는 증가하므로 tan 70°>tan 60°=√3>1이다.",
+            "latex": "\\sin10^\\circ<\\sin50^\\circ<\\cos20^\\circ<\\tan70^\\circ"
+          }
+        ],
+        "answer_text": "ㄱ → ㄷ → ㄴ → ㄹ",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "\\sin10^\\circ"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "\\cos20^\\circ"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "\\sin50^\\circ"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "\\tan70^\\circ"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c007": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-12",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12",
+        "question": "다음 식의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "삼각비의 제곱은 해당 삼각비 값을 먼저 구한 뒤 제곱한다.",
+            "latex": "\\sin^260^\\circ+\\cos^260^\\circ=\\left(\\frac{\\sqrt3}2\\right)^2+\\left(\\frac12\\right)^2=\\frac34+\\frac14=1"
+          }
+        ],
+        "answer_text": "1",
+        "latex": "\\sin^260^\\circ+\\cos^260^\\circ"
+      }
+    ],
+    "m3.s2.u05.c008": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-13",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13",
+        "question": "다음 표를 이용하여 식의 근삿값을 구하여라.",
+        "solution": [
+          {
+            "text": "각도에 해당하는 행과 삼각비에 해당하는 열에서 값을 읽고 계산한다.",
+            "latex": "\\cos15^\\circ-\\sin15^\\circ-\\tan16^\\circ\\approx0.9659-0.2588-0.2867=0.4204"
+          }
+        ],
+        "answer_text": "약 0.4204",
+        "latex": "\\cos15^\\circ-\\sin15^\\circ-\\tan16^\\circ",
+        "tables": [
+          {
+            "caption": "원문 삼각비 표의 필요한 행 (소수점 아래 넷째 자리까지 반올림)",
+            "headers": [
+              "각도",
+              "sin",
+              "cos",
+              "tan"
+            ],
+            "rows": [
+              [
+                "15°",
+                "0.2588",
+                "0.9659",
+                "0.2679"
+              ],
+              [
+                "16°",
+                "0.2756",
+                "0.9613",
+                "0.2867"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c009": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-15",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 15",
+        "question": "직선 ax−y+√6=0이 x축의 양의 방향과 이루는 예각이 60°일 때, 이 직선과 x축의 음의 방향의 교점 좌표를 구하여라. (a는 상수)",
+        "solution": [
+          {
+            "text": "식을 y=ax+√6으로 정리한다. 직선의 기울기는 tan 60°이다.",
+            "latex": "a=\\tan60^\\circ=\\sqrt3,\\qquad y=\\sqrt3x+\\sqrt6"
+          },
+          {
+            "text": "x축 위에서는 y=0이므로 x좌표를 구한다.",
+            "latex": "0=\\sqrt3x+\\sqrt6\\Rightarrow x=-\\sqrt2"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u05/1_BIN0011.png",
+            "alt": "기울기가 √3인 직선 y=√3x+√6과 x절편 −√2를 표시한 풀이 그림"
+          }
+        ],
+        "answer_text": "(−√2, 0)"
+      }
+    ],
+    "m3.s2.u05.c010": [
+      {
+        "id": "hwp-m3-s2-u05-1-1-17",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 17",
+        "question": "예각 A에 대해 다음 값이 주어질 때 tan A의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "탄젠트는 사인을 코사인으로 나눈 값이다.",
+            "latex": "\\tan A=\\frac{\\sin A}{\\cos A}=\\frac{2\\sqrt5}{5}\\div\\frac{\\sqrt5}{5}=2"
+          }
+        ],
+        "answer_text": "2",
+        "latex": "\\sin A=\\frac{2\\sqrt5}5,\\qquad\\cos A=\\frac{\\sqrt5}5\\qquad(0^\\circ<A<90^\\circ)"
+      },
+      {
+        "id": "hwp-m3-s2-u05-1-1-19",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 19",
+        "question": "예각 x에 대해 cos x=2/3일 때 sin x와 tan x의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "이웃 변의 길이가 2, 빗변의 길이가 3인 직각삼각형을 생각한다. 피타고라스 정리로 맞은편 변을 구한다.",
+            "latex": "\\sqrt{3^2-2^2}=\\sqrt5"
+          },
+          {
+            "text": "맞은편 변을 각각 빗변과 이웃 변으로 나눈다.",
+            "latex": "\\sin x=\\frac{\\sqrt5}3,\\qquad\\tan x=\\frac{\\sqrt5}2"
+          }
+        ],
+        "answer_text": "sin x=√5/3, tan x=√5/2",
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u05/1_BIN0013.png",
+            "alt": "cos x=2/3을 만족하는 직각삼각형에서 나머지 변을 √5로 구한 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c011": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "그림의 직각삼각형 ABC에서 AC와 BC의 길이를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "빗변 AB=4 cm이고 ∠A=30°이다. 이웃 변 AC에는 코사인을, 맞은편 변 BC에는 사인을 이용한다.",
+            "latex": "AC=4\\cos30^\\circ=4\\cdot\\frac{\\sqrt3}2=2\\sqrt3\\ \\mathrm{cm}"
+          },
+          {
+            "text": "사인 값을 대입하여 나머지 변을 구한다.",
+            "latex": "BC=4\\sin30^\\circ=4\\cdot\\frac12=2\\ \\mathrm{cm}"
+          }
+        ],
+        "answer_text": "AC=2√3 cm, BC=2 cm",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0014.png",
+            "alt": "∠C=90°, ∠A=30°, AB=4 cm인 직각삼각형 ABC"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c012": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-4",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "삼각형 ABC에서 AB=10, AC=12, ∠A=60°일 때 BC의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "B에서 AC에 내린 수선의 발을 H라 한다. 직각삼각형 ABH에서 두 직각변을 구한다.",
+            "latex": "AH=10\\cos60^\\circ=5,\\qquad BH=10\\sin60^\\circ=5\\sqrt3"
+          },
+          {
+            "text": "CH=AC−AH=7이다. 직각삼각형 BCH에서 피타고라스 정리를 이용한다.",
+            "latex": "BC=\\sqrt{(5\\sqrt3)^2+7^2}=\\sqrt{124}=2\\sqrt{31}"
+          }
+        ],
+        "answer_text": "2√31"
+      }
+    ],
+    "m3.s2.u05.c013": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "그림의 삼각형 ABC에서 AB와 BC의 길이를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "A에서 BC에 내린 수선의 발을 H라 한다. ∠B=180°−75°−60°=45°이다. AC=12인 직각삼각형 ACH에서 높이와 밑변의 일부를 구한다.",
+            "latex": "AH=12\\sin60^\\circ=6\\sqrt3,\\qquad CH=12\\cos60^\\circ=6"
+          },
+          {
+            "text": "삼각형 ABH는 직각이등변삼각형이므로 BH=AH이고 AB=√2·AH이다.",
+            "latex": "AB=\\sqrt2\\cdot6\\sqrt3=6\\sqrt6,\\qquad BC=BH+CH=6\\sqrt3+6=6(\\sqrt3+1)"
+          }
+        ],
+        "answer_text": "AB=6√6, BC=6(√3+1)",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0008.png",
+            "alt": "∠A=75°, ∠C=60°, AC=12인 삼각형 ABC"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0007.png",
+            "alt": "A에서 BC로 내린 높이 AH와 ∠B=45°를 추가한 풀이 그림"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c014": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-9",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "그림에서 BC=12, ∠B=60°, ∠C=45°이다. 높이 AH의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "AH=h라 놓는다. 두 직각삼각형에서 ∠BAH=30°, ∠CAH=45°이므로 밑변을 높이로 나타낸다.",
+            "latex": "BH=h\\tan30^\\circ=\\frac h{\\sqrt3},\\qquad CH=h\\tan45^\\circ=h"
+          },
+          {
+            "text": "H가 B와 C 사이에 있으므로 두 길이를 더하면 12이다.",
+            "latex": "\\frac h{\\sqrt3}+h=12\\Rightarrow h=\\frac{12\\sqrt3}{1+\\sqrt3}=18-6\\sqrt3"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0006.png",
+            "alt": "밑변 BC=12, ∠B=60°, ∠C=45°이고 A에서 BC에 내린 수선의 발이 H인 삼각형"
+          }
+        ],
+        "answer_text": "18−6√3"
+      }
+    ],
+    "m3.s2.u05.c015": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-10",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10",
+        "question": "그림에서 BC=4, ∠ABH=60°, ∠ACB=45°이다. A에서 BC의 연장선에 내린 높이 AH의 길이를 구하여라.",
+        "solution": [
+          {
+            "text": "AH=h라 한다. H, B, C 순서로 놓이고 삼각형 ACH는 직각이등변삼각형이므로 CH=h, BH=h−4이다.",
+            "latex": "CH=AH=h,\\qquad BH=CH-BC=h-4"
+          },
+          {
+            "text": "직각삼각형 ABH에서 tan 60°를 이용해 방정식을 세운다.",
+            "latex": "h=(h-4)\\tan60^\\circ=\\sqrt3(h-4)\\Rightarrow h=\\frac{4\\sqrt3}{\\sqrt3-1}=6+2\\sqrt3"
+          }
+        ],
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0005.png",
+            "alt": "수선의 발 H가 B 바깥쪽에 있으며 H, B, C 순서로 놓인다. BC=4, ∠ABH=60°, ∠C=45°이다."
+          }
+        ],
+        "answer_text": "6+2√3"
+      }
+    ],
+    "m3.s2.u05.c016": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-13",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13",
+        "question": "그림에서 AB=4, AC=9, ∠A=135°인 삼각형 ABC의 넓이를 구하여라.",
+        "solution": [
+          {
+            "text": "끼인각이 둔각이므로 보각인 45°의 사인으로 높이를 구한다. C에서 AB의 연장선에 내린 수선의 발을 E라 하면 높이는 AC sin 45°이다.",
+            "latex": "CE=9\\sin45^\\circ=\\frac{9\\sqrt2}2"
+          },
+          {
+            "text": "밑변 AB와 높이 CE를 곱하고 2로 나눈다.",
+            "latex": "S=\\frac12\\cdot4\\cdot9\\sin(180^\\circ-135^\\circ)=9\\sqrt2"
+          }
+        ],
+        "answer_text": "9√2",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0004.png",
+            "alt": "AB=4, AC=9, 끼인각 A=135°인 둔각삼각형 ABC"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0003.png",
+            "alt": "변의 연장선에 수선을 내려 보각 45°로 높이를 구하는 풀이 그림"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s2-u05-1-2-14",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 14",
+        "question": "그림과 같은 삼각형 ABC의 넓이를 구하여라.",
+        "solution": [
+          {
+            "text": "삼각형의 내각의 합에서 두 변 AB와 BC의 끼인각 B를 구한다.",
+            "latex": "\\angle B=180^\\circ-40^\\circ-110^\\circ=30^\\circ"
+          },
+          {
+            "text": "AB=11, BC=8과 끼인각의 사인으로 넓이를 구한다.",
+            "latex": "S=\\frac12\\cdot11\\cdot8\\sin30^\\circ=22"
+          }
+        ],
+        "answer_text": "22",
+        "images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0002.png",
+            "alt": "AB=11, BC=8, ∠A=40°, ∠C=110°인 삼각형 ABC"
+          }
+        ]
+      }
+    ],
+    "m3.s2.u05.c017": [
+      {
+        "id": "hwp-m3-s2-u05-1-2-15",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 15",
+        "question": "AB=4, BC=7, ∠A=120°인 평행사변형 ABCD의 넓이를 구하여라.",
+        "solution": [
+          {
+            "text": "평행사변형의 이웃한 두 내각의 합은 180°이므로 ∠B=60°이다.",
+            "latex": ""
+          },
+          {
+            "text": "대각선 AC로 나누면 합동인 두 삼각형이 된다. 삼각형 ABC의 넓이의 두 배를 구한다.",
+            "latex": "S=2\\left(\\frac12\\cdot4\\cdot7\\sin60^\\circ\\right)=28\\cdot\\frac{\\sqrt3}2=14\\sqrt3"
+          }
+        ],
+        "answer_text": "14√3",
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s2-u05/2_BIN0001.png",
+            "alt": "평행사변형 ABCD를 대각선으로 두 합동인 삼각형으로 나누어 넓이를 구하는 풀이 그림"
+          }
+        ]
+      }
+    ]
+  }
+}

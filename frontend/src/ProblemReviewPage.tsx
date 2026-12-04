@@ -3,7 +3,7 @@ import type { FormEvent } from "react"
 import { MathFormula } from "./components/MathFormula"
 import type { ContentPart, ProblemReview } from "./types/problemReview"
 import {
-uploadPhoto,
+  uploadPhoto,
   recognizeSubmission,
   createReviewProblem,
   loadReview,
@@ -26,6 +26,7 @@ import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
 import { OcrTrainingReview } from "./components/OcrTrainingReview"
 import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
+import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
 
 function PartContent({ part }: { part: ContentPart }) {
   if (part.kind === "math") {
@@ -62,6 +63,21 @@ function createEmptyProblem(imageUrl: string | null = null): ProblemReview {
   return { id: "", imageUrl, original: [], draft: [] }
 }
 
+const visualNotesSeparator = "\n\n[사진에서 확인한 조건]\n"
+
+function restoreReviewDraft(submission: Submission, originalText: string, imageUrl: string | null) {
+  const latest = submission.latest_input
+  const separator = latest?.content_text.indexOf(visualNotesSeparator) ?? -1
+  if (!latest || separator < 0) {
+    return { problem: createReviewProblem(submission, originalText, imageUrl), visualNotes: "" }
+  }
+  const contentText = latest.content_text.slice(0, separator)
+  return {
+    problem: createReviewProblem({ ...submission, latest_input: { ...latest, content_text: contentText } }, originalText, imageUrl),
+    visualNotes: latest.content_text.slice(separator + visualNotesSeparator.length),
+  }
+}
+
 function rememberSubmission(id: number | null) {
   const url = new URL(window.location.href)
   if (id === null) url.searchParams.delete("submission")
@@ -69,7 +85,10 @@ function rememberSubmission(id: number | null) {
   window.history.replaceState(null, "", url)
 }
 
-export function ProblemReviewPage() {
+export function ProblemReviewPage({ onConfirmed, onTutor }: {
+  onConfirmed?: (submission: Submission) => void
+  onTutor?: (submission: Submission) => void
+}) {
 const [problem, setProblem] = useState(() => createEmptyProblem())
 const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -88,6 +107,7 @@ const [textEdit, setTextEdit] = useState<{
 
 const [phase, setPhase] = useState<OcrPhase>("idle")
 const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null)
+const timing = useRecognitionTiming()
 const [ocrError, setOcrError] = useState("")
 const ocrControllerRef = useRef<AbortController | null>(null)
 const [submission, setSubmission] = useState<Submission | null>(null)
@@ -102,6 +122,7 @@ const [photoRegion, setPhotoRegion] = useState<PhotoRegion | null>(null)
 const [saveNotice, setSaveNotice] = useState("")
 const [saveError, setSaveError] = useState("")
 const [needsReload, setNeedsReload] = useState(false)
+const [visualNotes, setVisualNotes] = useState("")
 const saveControllerRef = useRef<AbortController | null>(null)
 const originalTextRef = useRef("")
 
@@ -125,7 +146,8 @@ let draftError = ""
 try {
   draftText = serializeReviewContent(problem.draft)
   if (submission && !draftText.trim()) draftError = "문제 내용을 입력해 주세요."
-  else if (draftText.length > 24000) draftError = "문제 내용은 24,000자 이하로 입력해 주세요."
+  if (visualNotes.trim()) draftText += visualNotesSeparator + visualNotes.trim()
+  if (draftText.length > 24000) draftError = "문제 내용은 24,000자 이하로 입력해 주세요."
 } catch (error) {
   draftError = error instanceof Error ? error.message : "문제 내용을 확인해 주세요."
 }
@@ -133,6 +155,8 @@ try {
 const hasEdits = !!submission &&
   (!!draftError || draftText !== submission.latest_input?.content_text)
 const confirmed = submission?.review_status === "confirmed" && !hasEdits
+const typeMatch = submission?.type_match
+const currentTypeMatch = !hasEdits && typeMatch?.input_version_number === submission?.latest_input?.version_number
 
 useEffect(() => {
   const imageUrl = problem.imageUrl
@@ -185,6 +209,7 @@ useEffect(() => {
 
 async function restoreSubmission(id: number) {
   ocrControllerRef.current?.abort()
+  timing.mark("restored")
   const controller = new AbortController()
   ocrControllerRef.current = controller
   const timeout = window.setTimeout(() => controller.abort(), 30_000)
@@ -197,7 +222,9 @@ async function restoreSubmission(id: number) {
     if (ocrControllerRef.current !== controller) return
     const imageUrl = URL.createObjectURL(result.photo)
     originalTextRef.current = result.originalText
-    setProblem(createReviewProblem(result.submission, result.originalText, imageUrl))
+    const restored = restoreReviewDraft(result.submission, result.originalText, imageUrl)
+    setProblem(restored.problem)
+    setVisualNotes(restored.visualNotes)
     setSubmission(result.submission)
     setPhotoRegion(result.submission.selected_region ?? null)
     setSelectedId(null)
@@ -219,10 +246,10 @@ async function restoreSubmission(id: number) {
   }
 }
 
-function startPhotoRecognition(file: File, imageUrl: string) {
+function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number) {
   ocrControllerRef.current?.abort()
   ocrControllerRef.current = null
-
+  timing.mark("photo-selected", selectedAt)
   setPhase("region_review")
   setOcrProgress(null)
   setPendingPhoto({ file, submission: null, imageUrl })
@@ -231,6 +258,7 @@ function startPhotoRecognition(file: File, imageUrl: string) {
   setOcrError("")
   setSelectedId(null)
   setProblem(createEmptyProblem(imageUrl))
+  setVisualNotes("")
   setSubmission(null)
   setSaveNotice("")
   setSaveError("")
@@ -239,7 +267,6 @@ function startPhotoRecognition(file: File, imageUrl: string) {
   rememberSubmission(null)
   textDialogRef.current?.close()
   mathDialogRef.current?.close()
-
 }
 
 async function recognizeUploadedPhoto(
@@ -275,6 +302,7 @@ async function recognizeUploadedPhoto(
         imageUrl: previewUrl,
       }))
     }
+    timing.mark("ocr-started")
     const result = await recognizeSubmission(uploaded, controller.signal, (nextPhase) => {
       if (ocrControllerRef.current === controller) setPhase(nextPhase)
     }, region, (progress) => {
@@ -282,6 +310,7 @@ async function recognizeUploadedPhoto(
     })
     if (ocrControllerRef.current !== controller) return
 
+    timing.mark("ocr-finished")
     let displayedUrl = imageUrl
     if (result.image_rotation_ccw || (result.selected_region && !isFullPhotoRegion(result.selected_region))) {
       const photo = await readReviewPhoto(result.id, controller.signal)
@@ -294,9 +323,11 @@ async function recognizeUploadedPhoto(
     setSubmission(result)
     setPhotoRegion(result.selected_region ?? null)
     rememberSubmission(result.id)
+    timing.mark("completed")
     setPhase("completed")
   } catch (error) {
     if (ocrControllerRef.current !== controller) return
+    timing.mark(controller.signal.aborted ? "cancelled" : "failed")
     setPhase("failed")
     setOcrError(
       controller.signal.aborted
@@ -324,7 +355,6 @@ async function continuePhotoRecognition() {
   const controller = new AbortController()
   ocrControllerRef.current = controller
   const timeout = window.setTimeout(() => controller.abort(), 30_000)
-
   setPhase("uploading")
   setOcrError("")
 
@@ -333,8 +363,10 @@ async function continuePhotoRecognition() {
 
     // 범위를 확정한 뒤 업로드하고, 품질 경고 확인 후에는 업로드를 재사용합니다.
     if (!uploaded) {
+      timing.mark("upload-started")
       uploaded = await uploadPhoto(pending.file, controller.signal)
       if (ocrControllerRef.current !== controller) return
+      timing.mark("upload-finished")
 
       const quality = uploaded.photo_quality
       if (!isPhotoQuality(quality)) {
@@ -343,6 +375,7 @@ async function continuePhotoRecognition() {
 
       setPhotoQuality(quality)
       if (quality.retake_required) {
+        timing.mark("failed")
         setPendingPhoto(null)
         setPhase("quality_review")
         return
@@ -360,6 +393,7 @@ async function continuePhotoRecognition() {
     await recognizeUploadedPhoto(uploaded, pending.imageUrl, controller, region)
   } catch (error) {
     if (ocrControllerRef.current !== controller) return
+    timing.mark(controller.signal.aborted ? "cancelled" : "failed")
     if (error instanceof ReviewApiError && error.photoQuality?.retake_required) {
       setPhotoQuality(error.photoQuality)
       setPendingPhoto(null)
@@ -387,7 +421,7 @@ function choosePhoto(file: File): boolean {
     return false
   }
 
-  startPhotoRecognition(file, URL.createObjectURL(file))
+  startPhotoRecognition(file, URL.createObjectURL(file), performance.now())
   return true
 }
 
@@ -414,9 +448,9 @@ async function persistReview(confirm: boolean) {
     }
 
     setSubmission(updated)
-    setProblem((current) => createReviewProblem(
-      updated, originalTextRef.current, current.imageUrl,
-    ))
+    const restored = restoreReviewDraft(updated, originalTextRef.current, problem.imageUrl)
+    setProblem(restored.problem)
+    setVisualNotes(restored.visualNotes)
     setSelectedId(null)
     setSaveNotice(confirm ? "문제 내용 확인을 완료하고 저장했습니다." : "수정본을 저장했습니다.")
   } catch (error) {
@@ -544,7 +578,7 @@ function applyMathEdit(latex: string) {
   return (
     <div className={`review-page ${showComparison ? "review-page--compare" : "review-page--prepare"}`}>
       <header className="review-header">
-        <span className="review-brand">딛고</span>
+        <a className="review-brand" href="/home">딛고</a>
         <span className="review-badge">
           {phase === "region_review" ? "범위 확인"
             : phase === "quality_review" ? (retakeRequired ? "재촬영 필요" : "사진 확인")
@@ -580,6 +614,8 @@ function applyMathEdit(latex: string) {
             </li>
           ))}
         </ol>
+
+        <RecognitionTiming timing={timing} />
 
         <div className="review-workspace">
         <section
@@ -769,6 +805,48 @@ function applyMathEdit(latex: string) {
             extraction={submission?.condition_extraction}
           />
         )}
+        {phase === "completed" && <details className="review-section">
+          <summary>그림·그래프·표에서 확인한 조건 추가</summary>
+          <label htmlFor="visual-notes">원본 사진에서 확인한 조건</label>
+          <p className="review-help">축 눈금, 각도, 단위처럼 풀이에 필요한 내용을 적고 문제 내용을 확인해 주세요.</p>
+          <textarea id="visual-notes" rows={3} maxLength={2000} disabled={locked || needsReload}
+            value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
+        </details>}
+        {phase === "completed" && typeMatch && (
+          <section className="review-section" aria-labelledby="review-type-title">
+            <div className="review-section-heading">
+              <h2 id="review-type-title">유형 후보 · 확인 필요</h2>
+            </div>
+            {!currentTypeMatch ? (
+              <p className="review-help">수정한 내용을 저장한 뒤 해당 내용의 유형 결과를 확인해 주세요.</p>
+            ) : (
+              <>
+                <p className="review-help">
+                  {typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
+                  {typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
+                    : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."
+                      : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
+                </p>
+                {typeMatch.selected_type && (
+                  <p className="review-help">학습 참고 유형: {typeMatch.selected_type.source_topic_name}</p>
+                )}
+                {!typeMatch.selected_type && <p className="review-help">유형 자동 선택을 보류했어요. 문제 내용을 확인하고 AI 튜터를 시작하면 ‘단원과 유형 직접 선택’에서 고를 수 있어요. 유형 선택 없이도 시작할 수 있어요.</p>}
+                {!!typeMatch.candidates?.length && (
+                  <ul className="review-condition-list">
+                    {typeMatch.candidates.slice(0, 3).map((candidate) => (
+                      <li className="review-condition-card" key={candidate.source_topic_code}>
+                        <p className="review-condition-label">{candidate.source_topic_name}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {typeMatch.reasons?.slice(0, 2).map((reason, index) => (
+                  <p className="review-help" key={index}>{reason}</p>
+                ))}
+              </>
+            )}
+          </section>
+        )}
         {selectedPart && <section
           className="review-section review-selection"
           aria-labelledby="review-selection-title"
@@ -776,20 +854,12 @@ function applyMathEdit(latex: string) {
           <h2 id="review-selection-title">선택한 부분</h2>
 
           <div aria-live="polite" aria-atomic="true">
-            {selectedPart ? (
-              <>
-                <p className="review-selection-kind">
-                  {selectedPart.kind === "math" ? "수식" : "본문"}
-                </p>
-                <div className="review-selected-content">
-                  <PartContent part={selectedPart} />
-                </div>
-              </>
-            ) : (
-              <p className="review-selection-empty">
-                위에서 확인할 부분을 선택해 주세요.
-              </p>
-            )}
+            <p className="review-selection-kind">
+              {selectedPart.kind === "math" ? "수식" : "본문"}
+            </p>
+            <div className="review-selected-content">
+              <PartContent part={selectedPart} />
+            </div>
           </div>
         </section>}
 
@@ -823,6 +893,14 @@ function applyMathEdit(latex: string) {
               onClick={() => void persistReview(true)}>
               {saving === "confirm" ? "확인 완료 처리 중…" : confirmed ? "확인 완료됨" : "문제 내용 확인 완료"}
             </button>
+            {confirmed && onTutor && <button type="button" className="review-confirm" disabled={locked}
+              onClick={() => submission && onTutor(submission)}>
+              이 문제로 AI 튜터 시작
+            </button>}
+            {confirmed && onConfirmed && <button type="button" className="review-confirm" disabled={locked}
+              onClick={() => submission && onConfirmed(submission)}>
+              풀이에 사용할 식 입력
+            </button>}
           </section>
         )}
         </div>

@@ -1,0 +1,687 @@
+"""검수한 문항과 같은 단원의 개념 카드를 학생 학습에 연결한다."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from fractions import Fraction
+from functools import lru_cache
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import sqlite3
+from app.db.student_store import bank_connection
+
+from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
+
+from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
+from .frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage, read_frequency_percentage
+from .frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
+from .frequency_relative import RELATIVE_FREQUENCY_REMEDIATION, RELATIVE_FREQUENCY_TYPE, read_relative_frequency
+from .guided_feedback import _sides
+from .expression_recovery import BLANK_EXPRESSION, CORRECTED_EXPRESSION, RECOVERY_TYPES, read_expression_recovery
+from .linear_function import (
+    GRAPH_REMEDIATION, GRAPH_TYPES, LINEAR_FUNCTION_TYPE, LINEAR_FUNCTION_UNIT,
+    check_graph_step, graph_choice_stem, read_graph_problem, read_linear_function,
+)
+from .line_reasoning import ExtendedLineProblem, is_extended_line_bank_answer
+from .linear_inequality import INEQUALITY_TYPES, INEQUALITY_UNIT, check_stored_inequality_answer, read_linear_inequality
+from .linear_system import (
+    ISOLATE_THEN_SUBSTITUTE_SYSTEM, LINE_INTERSECTION, SUBSTITUTION_SYSTEM, LinearSystem,
+    SYSTEM_REMEDIATION, SYSTEM_TYPES, SYSTEM_UNIT, check_stored_system_answer,
+)
+from .linear_transform import (
+    INEQUALITY_COEFFICIENT_TYPE, INEQUALITY_CONSTANT_TYPE, NEW_TRANSFORM_TYPES, PARAMETER_TYPE, PROPORTIONAL_POINT_TYPE,
+    PROPORTION_TYPE, SHARED_RANGE_TYPE, SHARED_ROOT_TYPE, TRANSPOSITION_TYPE, TRANSFORM_INSTRUCTIONS,
+    TRANSFORM_TYPES, read_linear_transform,
+)
+from .number_problem import BLANK_TYPE, CORRECTION_TYPE, NUMBER_PROBLEM_TYPES
+from .problem_target import ARITHMETIC_CODES, EQUALITY_PROPERTY_TYPE, INTEGER_TYPES, RATIONAL_TYPES, PRODUCT_TYPES, _MARKER, analyze_number_problem, analyze_target, arithmetic_operation, product_operation, normalize_expression, prepare_target
+from .rational_order import (
+    ABSOLUTE_COUNT_TYPE, NUMBER_ORDER_HELP, NUMERIC_ORDER_TYPES, ORDER_TYPES, PAIR_TYPE, RANGE_COUNT_TYPE,
+    RANGE_TYPE, RELATIVE_NUMBER_TYPE, SORT_TYPE, read_order_problem,
+)
+from .reciprocal_problem import RECIPROCAL_POINT_TYPE, RECIPROCAL_REMEDIATION, ReciprocalPointProblem
+from .step_verifier import _equation, _tokens, expression_value, is_simplified_expression, normalize_math_text
+from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES, Substitution, read_substitution
+from .system_setup_problem import SYSTEM_SETUP_REMEDIATION, SYSTEM_SETUP_TYPE, SystemSetupProblem, check_stored_setup_answer
+from .unit_type_matcher import DEFAULT_BANK, canonical
+from .weighted_count_problem import (
+    WEIGHTED_COUNT_REMEDIATION, WEIGHTED_COUNT_TYPES, WEIGHTED_COUNT_UNIT, WeightedCountProblem, check_stored_weighted_answer,
+)
+from .word_problem import CONSECUTIVE_TYPE, WORD_PROBLEM_TYPE, WORD_PROBLEM_TYPES, ConsecutiveSum, analyze_word_problem, integer_answer
+
+
+POLICY_VERSION = 'didgo-learning-cycle-v17'
+EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
+_NUMBER_UNIT = (1, 1, '02')
+_LINEAR_UNIT = (1, 1, '03')
+CURATED_DATA = Path(__file__).with_name('learning_curated.json')
+logger = logging.getLogger(__name__)
+
+
+def type_options(bank_database, *, grade=None, semester=None, unit_code=None, topic_code=None):
+    """팀 문제은행에서 학년·학기·단원과 유형 코드가 일치하는 목록을 읽는다."""
+    with bank_connection(bank_database) as connection:
+        return [dict(row) for row in connection.execute('''
+            SELECT grade, semester, unit_code, unit_name, source_topic_code, source_topic_name
+            FROM problem_topic_catalog
+            WHERE substr(source_topic_code, 1, 4) = CAST(grade + 6 AS TEXT) || CAST(semester AS TEXT) || unit_code
+              AND (? IS NULL OR grade=?) AND (? IS NULL OR semester=?)
+              AND (? IS NULL OR unit_code=?) AND (? IS NULL OR source_topic_code=?)
+            ORDER BY grade, semester, unit_code, source_topic_code''',
+            (grade, grade, semester, semester, unit_code, unit_code, topic_code, topic_code))]
+
+
+@dataclass(frozen=True)
+class LearningType:
+    unit: tuple[int, int, str]
+    name: str
+    remediation: str
+
+
+GRAPH_CHECKED_TYPES = GRAPH_TYPES.keys() | COORDINATE_TYPES.keys() | SYSTEM_TYPES.keys() | {RECIPROCAL_POINT_TYPE}
+CHECKED_WORD_TYPES = {FREQUENCY_TOTAL_TYPE, FREQUENCY_PERCENTAGE_TYPE, RELATIVE_FREQUENCY_TYPE,
+                      SYSTEM_SETUP_TYPE, *WEIGHTED_COUNT_TYPES}
+
+
+TYPES = {
+    ABSOLUTE_COUNT_TYPE: LearningType(_NUMBER_UNIT, '절댓값에 대한 조건을 만족하는 미지수 구하기', NUMBER_ORDER_HELP[ABSOLUTE_COUNT_TYPE]),
+    RANGE_COUNT_TYPE: LearningType(_NUMBER_UNIT, '주어진 범위에 속하는 수', NUMBER_ORDER_HELP[RANGE_COUNT_TYPE]),
+    RELATIVE_NUMBER_TYPE: LearningType(_NUMBER_UNIT, '어떤 수보다 ~만큼 큰(작은) 수', NUMBER_ORDER_HELP[RELATIVE_NUMBER_TYPE]),
+    TRANSPOSITION_TYPE: LearningType(_LINEAR_UNIT, '이항하기', TRANSFORM_INSTRUCTIONS[TRANSPOSITION_TYPE]),
+    PROPORTIONAL_POINT_TYPE: LearningType(COORDINATE_UNIT, 'y=ax의 그래프 위의 점', TRANSFORM_INSTRUCTIONS[PROPORTIONAL_POINT_TYPE]),
+    INEQUALITY_CONSTANT_TYPE: LearningType(INEQUALITY_UNIT, '해가 주어진 부등식에서 미지수의 값 구하기(1)-상수가 미지수', TRANSFORM_INSTRUCTIONS[INEQUALITY_CONSTANT_TYPE]),
+    INEQUALITY_COEFFICIENT_TYPE: LearningType(INEQUALITY_UNIT, '해가 주어진 부등식에서 미지수의 값 구하기(2)-x의 계수가 미지수', TRANSFORM_INSTRUCTIONS[INEQUALITY_COEFFICIENT_TYPE]),
+    SHARED_RANGE_TYPE: LearningType(INEQUALITY_UNIT, '해가 서로 같은 두 일차부등식에서 미지수의 값 구하기', TRANSFORM_INSTRUCTIONS[SHARED_RANGE_TYPE]),
+    PAIR_TYPE: LearningType(_NUMBER_UNIT, '두 유리수의 대소 관계', '서로 부호가 다르면 양수가 더 커요. 두 수가 모두 음수이면 절댓값이 큰 수가 더 작아요.'),
+    SORT_TYPE: LearningType(_NUMBER_UNIT, '세 개 이상의 유리수의 대소 관계', '음수, 0, 양수로 나눈 뒤 같은 부호의 수끼리 비교해요. 문제에서 요구한 방향으로 이웃한 수를 한 쌍씩 확인해요.'),
+    RANGE_TYPE: LearningType(_NUMBER_UNIT, '부등호를 사용한 대소 관계', '이상과 이하는 경계값을 포함해요. 초과와 미만은 경계값을 포함하지 않아요. 두 경계를 따로 적은 뒤 하나의 부등식으로 이어요.'),
+    SUBSTITUTION_TYPES[0]: LearningType(_LINEAR_UNIT, '간단한 식의 값 구하기', '문자가 나오는 자리에 주어진 수를 넣어요. 음수를 괄호로 묶고 계산 순서를 확인해요.'),
+    SUBSTITUTION_TYPES[1]: LearningType(_LINEAR_UNIT, '문자가 2개 이상인 식의 값 구하기', '각 문자에 어떤 값이 주어졌는지 먼저 짝지어요. 같은 문자가 나올 때마다 그 값을 넣고 계산해요.'),
+    SUBSTITUTION_TYPES[2]: LearningType(_LINEAR_UNIT, '주어진 값이 분수일 때 식의 값 구하기', '분수 값을 괄호로 묶어 대입해요. 괄호와 곱셈·나눗셈을 먼저 계산하고, 필요한 곳에서 통분해요.'),
+    MIDDLE_2_SUBSTITUTION_TYPE: LearningType((2, 1, '02'), '수를 대입하여 식의 값 구하기', '문자가 들어 있는 모든 자리에 주어진 수를 넣어요. 괄호를 계산한 뒤 곱셈과 뺄셈의 순서를 확인해요.'),
+    PRODUCT_TYPES['*']: LearningType(_NUMBER_UNIT, '분수, 소수가 있는 복잡한 곱셈', '음수인 인수가 짝수 개면 양수, 홀수 개면 음수예요. 분수는 약분한 뒤 분자끼리, 분모끼리 곱해요.'),
+    PRODUCT_TYPES['/']: LearningType(_NUMBER_UNIT, '곱셈과 나눗셈의 혼합 계산', '나누는 수가 0인지 확인하고, 그 수의 역수를 곱해요. 곱셈과 나눗셈은 같은 순위이므로 왼쪽부터 계산해요.'),
+    '7103024': LearningType(_LINEAR_UNIT, '일차식과 수와의 곱셈', '일차식에 수를 곱할 때는 문자항과 상수항 각각에 그 수를 곱해요.'),
+    '7103025': LearningType(_LINEAR_UNIT, '일차식과 수와의 나눗셈', '0이 아닌 수로 나눌 때는 그 수의 역수를 일차식의 각 항에 곱해요.'),
+    '7103028': LearningType(_LINEAR_UNIT, '간단한 일차식의 덧셈, 뺄셈', '같은 문자가 들어 있는 항끼리 모으고, 숫자만 있는 항은 따로 계산해요.'),
+    '7103029': LearningType(_LINEAR_UNIT, '계수가 분수인 일차식의 덧셈, 뺄셈', '문자항의 계수를 통분해 계산하고, 상수항은 따로 계산해요. 괄호 앞이 빼기라면 안의 각 항의 부호를 바꿔요.'),
+    '7103030': LearningType(_LINEAR_UNIT, '복잡한 괄호가 포함된 일차식의 덧셈, 뺄셈', '안쪽 괄호부터 정리하고, 괄호 앞의 수와 부호가 안쪽의 각 항에 적용되는지 확인해요.'),
+    '7103047': LearningType(_LINEAR_UNIT, '간단한 일차방정식의 풀이', '양변에 같은 계산을 해도 해가 유지되는지 확인해 보세요. 문자가 있는 항과 상수항을 정리한 다음 원래 등식에 대입해 확인해요.'),
+    EQUALITY_PROPERTY_TYPE: LearningType(_LINEAR_UNIT, '등식의 성질을 이용한 방정식의 풀이', '양변에 같은 수를 더하거나 빼고, 0이 아닌 같은 수를 곱하거나 나눠 해를 구해요.'),
+    '7103048': LearningType(_LINEAR_UNIT, '괄호가 있는 일차방정식의 풀이', '괄호 앞의 수를 괄호 안의 각 항에 곱해 보세요. 부호를 확인하고 양변에 같은 계산을 하며 문자를 혼자 남겨요.'),
+    '7103049': LearningType(_LINEAR_UNIT, '계수에 소수가 있는 일차방정식의 풀이', '소수 자릿수를 확인한 뒤 양변에 10이나 100 같은 같은 수를 곱해 정수로 바꿔 보세요.'),
+    '7103050': LearningType(_LINEAR_UNIT, '계수에 분수가 있는 일차방정식의 풀이', '양변에 분모의 최소공배수를 곱해 분수를 없앤 뒤 식을 정리해 보세요.'),
+    '7103051': LearningType(_LINEAR_UNIT, '계수에 소수와 분수가 혼합된 일차방정식의 풀이', '소수를 분수로 바꾼 뒤, 양변의 모든 항에 분모의 공배수를 곱해 정수로 바꿔 보세요.'),
+    WORD_PROBLEM_TYPE: LearningType(_LINEAR_UNIT, '어떤 수에 대한 문제', '어떤 수를 문자 하나로 놓고, 비교하는 두 값을 각각 식으로 적어 보세요. ‘보다’ 앞의 값을 기준으로 얼마만큼 더하거나 빼야 하는지 확인한 뒤 등식으로 연결해요.'),
+    CONSECUTIVE_TYPE: LearningType(_LINEAR_UNIT, '연속하는 둘 이상의 수에 대한 문제', '연속한 자연수의 간격은 1이고, 연속한 홀수나 짝수끼리는 2만큼 차이 나요. 수 하나를 문자로 두고 나머지 수를 나타낸 뒤 합의 등식을 세워요. 끝으로 문제에서 묻는 수를 확인해요.'),
+    FREQUENCY_TOTAL_TYPE: LearningType(
+        (1, 2, '08'), '도수와 상대도수로 전체 도수 구하기',
+        '해당 계급의 도수는 전체 도수에 상대도수를 곱한 값이에요. 전체를 x로 두고 그 관계를 식으로 나타내 보세요.',
+    ),
+    FREQUENCY_PERCENTAGE_TYPE: LearningType(
+        (1, 2, '08'), '도수분포표에서 구간 비율 구하기',
+        '묻는 구간에 속하는 행의 도수를 더한 뒤 전체 도수로 나누고, 백분율로 나타내요.',
+    ),
+    RELATIVE_FREQUENCY_TYPE: LearningType((1, 2, '08'), '상대도수 구하기', RELATIVE_FREQUENCY_REMEDIATION),
+    RECIPROCAL_POINT_TYPE: LearningType(COORDINATE_UNIT, '반비례 그래프의 상수와 미지 좌표', RECIPROCAL_REMEDIATION),
+    SYSTEM_SETUP_TYPE: LearningType(
+        SYSTEM_UNIT, '문장에서 연립방정식 세우기', SYSTEM_SETUP_REMEDIATION,
+    ),
+    **{code: LearningType(WEIGHTED_COUNT_UNIT, name, WEIGHTED_COUNT_REMEDIATION)
+       for code, name in WEIGHTED_COUNT_TYPES.items()},
+    INTEGER_TYPES['+']: LearningType(_NUMBER_UNIT, '정수끼리의 덧셈', '부호가 같은 두 수는 절댓값을 더해 같은 부호를 붙여요. 부호가 다르면 절댓값의 차에 절댓값이 큰 수의 부호를 붙여요.'),
+    INTEGER_TYPES['-']: LearningType(_NUMBER_UNIT, '정수끼리의 뺄셈', '빼는 수를 반대 부호로 바꿔 더해요. 빼는 수가 음수라면 더하는 수는 양수가 돼요.'),
+    RATIONAL_TYPES['+']: LearningType(_NUMBER_UNIT, '분수, 소수의 덧셈', '분수는 분모를 같게 바꾸고, 소수는 소수점의 자리를 맞춰요. 두 수의 부호를 확인해 더해요.'),
+    RATIONAL_TYPES['-']: LearningType(_NUMBER_UNIT, '분수, 소수의 뺄셈', '빼는 수의 부호를 바꿔 덧셈으로 고쳐요. 분수끼리는 통분하고, 소수끼리는 소수점의 자리를 맞춰요.'),
+    RATIONAL_TYPES['signed']: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈의 혼합 계산 - 부호가 있는 경우', '빼는 수의 부호를 바꿔 모두 덧셈으로 쓴 뒤, 부호나 분모가 같은 항을 모아 계산해요.'),
+    RATIONAL_TYPES['unsigned']: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈의 혼합 계산 - 부호가 없는 경우', '생략된 양수의 부호를 떠올려 보세요. 겹친 부호를 정리하고, 부호나 분모가 같은 항끼리 모아요.'),
+    BLANK_TYPE: LearningType(_NUMBER_UNIT, '덧셈과 뺄셈 사이의 관계(□ 안의 수 구하기)', '빈칸을 문자로 두고, 양변에 같은 연산을 해서 문자를 혼자 남겨요. 마지막으로 구한 수를 원래 빈칸에 넣어 보세요.'),
+    CORRECTION_TYPE: LearningType(_NUMBER_UNIT, '바르게 계산한 답 구하기 - 덧셈과 뺄셈', '잘못 계산한 식으로 처음 수를 구해요. 처음 수를 다시 출발점으로 삼아 문제에서 원래 요구한 연산을 적용해요.'),
+    BLANK_EXPRESSION: LearningType(_LINEAR_UNIT, '□ 안에 알맞은 식 구하기', '빈칸과 함께 있는 식을 반대 연산으로 없애요. 얻은 식을 빈칸에 넣어서 양쪽의 문자항과 상수항이 같은지 확인해요.'),
+    CORRECTED_EXPRESSION: LearningType(_LINEAR_UNIT, '바르게 계산한 식 구하기', '실제로 한 연산을 되돌려 빠진 식을 구해요. 그 식으로 원래 요구한 계산을 한 뒤 문자항과 상수항을 각각 정리해요.'),
+    PARAMETER_TYPE: LearningType(_LINEAR_UNIT, '해가 주어지고 미지수 구하기', '주어진 해를 그 문자가 들어 있는 모든 자리에 넣어요. 남은 미지수에 대한 등식을 풀어요.'),
+    PROPORTION_TYPE: LearningType(_LINEAR_UNIT, '비례식으로 주어진 일차방정식의 풀이', '양쪽 비에서 나누는 수가 0이 될 수 없어요. 내항끼리 곱한 식과 외항끼리 곱한 식을 등호로 이어 보세요.'),
+    SHARED_ROOT_TYPE: LearningType(_LINEAR_UNIT, '두 방정식의 해가 같을 때 미지수 구하기', '미지수가 하나인 식에서 공통 해를 구하고 그 해를 다른 식에 대입해 남은 문자를 구해요.'),
+    LINEAR_FUNCTION_TYPE: LearningType(LINEAR_FUNCTION_UNIT, '일차함수의 함숫값 구하기',
+                                      '입력값이 주어지면 함수식에 대입해요. 함숫값이 주어지면 그 값과 함수식을 등호로 잇고 입력값을 구해요.'),
+    **{code: LearningType(LINEAR_FUNCTION_UNIT, name, GRAPH_REMEDIATION[code])
+       for code, name in GRAPH_TYPES.items()},
+    **{code: LearningType(COORDINATE_UNIT, name, COORDINATE_HELP[code]) for code, name in COORDINATE_TYPES.items()},
+    **{code: LearningType(LINEAR_FUNCTION_UNIT if code == LINE_INTERSECTION else SYSTEM_UNIT, name, SYSTEM_REMEDIATION)
+       for code, name in SYSTEM_TYPES.items()},
+    **{code: LearningType(INEQUALITY_UNIT, name, '문자를 한쪽에 모은 뒤 계수로 나눠요. 음수로 나눌 때 부등호 방향을 바꾸고, 경계값이 해에 포함되는지 확인해요.')
+       for code, name in INEQUALITY_TYPES.items()},
+}
+
+
+def _item(row, target, subquestion=None, source_choice=None):
+    expression = row['source_topic_code'] in EXPRESSION_TYPES
+    word_problem = row['source_topic_code'] in (
+        WORD_PROBLEM_TYPES | CHECKED_WORD_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES
+    )
+    instruction = '다음 식을 간단히 하세요.' if expression else '다음 일차방정식을 풀어보세요.'
+    kind = 'word' if word_problem else 'expression' if expression else 'equation'
+    if row['source_topic_code'] in ARITHMETIC_CODES:
+        instruction = '다음을 계산해 보세요.'
+        kind = f'calculation-{subquestion}' if subquestion is not None else 'calculation'
+        if source_choice is not None:
+            instruction = f'원문 보기 {source_choice}번에서 가져온 계산식을 계산해 보세요.'
+            kind = f'calculation-choice-{source_choice}'
+    substitution = row['source_topic_code'] in (*SUBSTITUTION_TYPES, MIDDLE_2_SUBSTITUTION_TYPE)
+    if substitution:
+        kind = f'substitution-{subquestion}' if subquestion is not None else 'substitution'
+    if row['source_topic_code'] == EQUALITY_PROPERTY_TYPE:
+        instruction = '등식의 성질을 이용하여 다음 방정식을 풀어라.'
+        if subquestion is not None:
+            kind = f'equation-{subquestion}'
+    order = row['source_topic_code'] in ORDER_TYPES
+    if order:
+        kind = f'rational-order-{subquestion}' if subquestion is not None else 'rational-order'
+    inequality = row['source_topic_code'] in INEQUALITY_TYPES
+    if inequality:
+        kind = f'linear-inequality-{subquestion}' if subquestion is not None else 'linear-inequality'
+    function = row['source_topic_code'] == LINEAR_FUNCTION_TYPE or row['source_topic_code'] in GRAPH_CHECKED_TYPES
+    if function:
+        kind = 'linear-function' if row['source_topic_code'] == LINEAR_FUNCTION_TYPE else 'linear-graph'
+        if subquestion is not None:
+            kind = f'{kind}-{subquestion}'
+    return {
+        'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
+        'source_id': row['source_id'], 'question_filename': row['question_filename'],
+        'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
+        'type_name': row['source_topic_name'], 'target_text': target,
+        'question_text': target if word_problem or substitution or order or inequality or function else instruction + '\n' + target,
+        'unit': TYPES[row['source_topic_code']].unit,
+    }
+
+
+def _verified_equation(row):
+    parsed = analyze_target(row['equation_latex'])
+    equation = parsed['normalized_text']
+    answer = re.fullmatch(r'\s*(?:([A-Za-z])\s*=\s*)?([+-]?\d+(?:/\d+|\.\d+)?)\s*', row['answer'] or '')
+    if parsed['status'] != 'single_equation' or not equation or answer is None:
+        return None
+    variable = re.search(r'[A-Za-z]', equation).group()
+    if answer[1] is not None and answer[1] != variable:
+        return None
+    try:
+        return equation if _equation(equation, variable)['root'] == Fraction(answer[2]) else None
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def _selected_target(text, subquestion):
+    parsed = analyze_target(text)
+    if subquestion is None:
+        return parsed['normalized_text']
+    return next((choice['target_text'] for choice in parsed['choices']
+                 if choice['id'] == f'subquestion-{subquestion}'), None)
+
+
+def _numbered_answer(answer, number):
+    answer = answer.translate(str.maketrans({chr(0x2474 + i): f'({i + 1})' for i in range(20)}))
+    markers = list(_MARKER.finditer(answer))
+    if [int(marker[1]) for marker in markers] != list(range(1, len(markers) + 1)) or not 1 <= number <= len(markers):
+        return None
+    end = markers[number].start() if number < len(markers) else len(answer)
+    return answer[markers[number - 1].end():end]
+
+
+def _question_answer(row, subquestion=None):
+    target, answer = row['question_text'], row['answer'] or ''
+    if row['subquestion_number'] is not None:
+        return None
+    if row['question_type'] == '선택형':
+        options = re.split(r'[①-⑳]', target)
+        marked = normalize_math_text(answer).strip(' \\')
+        choice = ord(marked) - ord('①') + 1 if re.fullmatch(r'[①-⑳]', marked) else 0
+        if not 1 <= choice < len(options):
+            return None
+        target, answer = options[0].strip(), options[choice]
+    elif row['question_type'] == '단답형':
+        if subquestion is not None:
+            if row['source_topic_code'] in SYSTEM_TYPES:
+                # 연립방정식의 풀이 방법은 소문항 앞의 공통 지시문에 있다.
+                part = _numbered_answer(target, subquestion)
+                marker = _MARKER.search(target)
+                target = target[:marker.start()] + part if marker and part else None
+            else:
+                target = _selected_target(target, subquestion)
+            answer = _numbered_answer(answer, subquestion)
+    else:
+        return None
+    return (target, answer) if target and answer else None
+
+
+def _checked_graph_target(row, entry):
+    pair = _question_answer(row, entry.get('subquestion'))
+    if not pair:
+        return None
+    target, answer = pair
+    if row['question_type'] == '선택형':
+        target = graph_choice_stem(target)
+    prepared = prepare_target(target)
+    type_pair = entry['type_code'], prepared.learning_type_code
+    if type_pair[0] != type_pair[1] and type_pair != (SUBSTITUTION_SYSTEM, ISOLATE_THEN_SUBSTITUTE_SYSTEM):
+        return None
+    try:
+        if isinstance(prepared.problem, LinearSystem):
+            return target if check_stored_system_answer(prepared.problem, answer) else None
+        if isinstance(prepared.problem, ExtendedLineProblem):
+            return target if is_extended_line_bank_answer(prepared.problem, answer) else None
+        if isinstance(prepared.problem, ReciprocalPointProblem):
+            return target if prepared.problem.matches_answer(answer) else None
+        matches, complete, _, _ = check_graph_step(prepared.problem, answer.strip().rstrip('\\').rstrip(), set())
+    except ValueError:
+        return None
+    return target if matches and complete else None
+
+
+def _checked_word_target(row, entry):
+    pair = _question_answer(row)
+    if pair is None:
+        return None
+    target, answer = pair
+    prepared = prepare_target(target)
+    if prepared.learning_type_code != entry['type_code']:
+        return None
+    problem = prepared.problem
+    if isinstance(problem, FrequencyTablePercentage) and problem.matches_answer(answer):
+        return problem.recommendation_text
+    if isinstance(problem, FrequencyTableTotal) and problem.matches_answer(answer):
+        return target
+    if isinstance(problem, SystemSetupProblem) and check_stored_setup_answer(problem, answer):
+        return target
+    if isinstance(problem, WeightedCountProblem) and check_stored_weighted_answer(problem, answer):
+        return target
+    return None
+
+
+def _checked_additional_target(row, entry):
+    pair = _question_answer(row, entry.get('subquestion'))
+    if not pair:
+        return None
+    target, answer = pair
+    code = entry['type_code']
+    prepared = prepare_target(target)
+    try:
+        if code == EQUALITY_PROPERTY_TYPE:
+            target = prepared.analysis['normalized_text']
+            if prepared.analysis['status'] != 'single_equation' or not target:
+                return None
+            variable = re.search(r'[A-Za-z]', target)[0]
+            expected = _equation(target, variable)['root']
+        elif code == MIDDLE_2_SUBSTITUTION_TYPE and prepared.learning_type_code in SUBSTITUTION_TYPES:
+            variable, expected = None, prepared.problem.answer
+        elif code == SHARED_ROOT_TYPE and prepared.learning_type_code == code:
+            variable, expected = prepared.problem.variable, prepared.problem.answer
+        elif code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES and prepared.learning_type_code == code:
+            variable, expected = prepared.problem.variable, prepared.problem.answer
+            if code in NUMERIC_ORDER_TYPES:
+                answer = re.sub(r'개(?:이다)?[.。]?\s*$', '', answer.strip())
+        else:
+            return None
+        # 수식 뒤에 해설이 붙은 원문은 첫 답 수식만 분리하여 대조한다.
+        answer = answer.strip()
+        if formula := re.match(r'(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣\\$]', answer, re.S):
+            answer = formula[1] or formula[2]
+        value = normalize_math_text(answer).strip(' \\')
+        if variable:
+            value = re.sub(rf'^{re.escape(variable)}\s*=\s*', '', value)
+        return target if expected is not None and expression_value(value, '') == (0, expected) else None
+    except ValueError:
+        return None
+
+
+def _curated_arithmetic(row, entry):
+    if row['subquestion_number'] is not None:
+        return None
+    target = entry['target_text']
+    subquestion = entry.get('subquestion')
+    if choice_number := entry.get('source_choice'):
+        if row['question_type'] != '선택형' or entry['type_code'] != PRODUCT_TYPES['/']:
+            return None
+        parts = re.split(r'[①-⑳]', row['question_text'])
+        if not 1 <= choice_number < len(parts):
+            return None
+        excerpt = parts[choice_number].split('=')[0].strip().strip('$').strip()
+        extracted = analyze_target(excerpt)['normalized_text']
+    elif row['question_type'] != '단답형':
+        return None
+    else:
+        extracted = _selected_target(row['question_text'], subquestion)
+    if (extracted == target and prepare_target(target).learning_type_code == entry['type_code']
+            and expression_value(target, 'x')[1] == Fraction(entry['expected_answer'])):
+        return target
+    return None
+
+
+def _curated_target(row, entry):
+    code = entry['type_code']
+    if code in CHECKED_WORD_TYPES:
+        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
+            return None
+        return _checked_word_target(row, entry)
+    if code in NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {EQUALITY_PROPERTY_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, SHARED_ROOT_TYPE}:
+        if hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry.get('source_answer_sha256'):
+            return None
+        return _checked_additional_target(row, entry)
+    comparison_types = ORDER_TYPES | set(SUBSTITUTION_TYPES)
+    short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES | INEQUALITY_TYPES.keys() | {LINEAR_FUNCTION_TYPE}
+    if code in short_answer_types - {WORD_PROBLEM_TYPE} and (row['question_type'] != '단답형' or row['subquestion_number'] is not None):
+        return None
+    # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
+    needs_answer_hash = (code in (short_answer_types - WORD_PROBLEM_TYPES) | ARITHMETIC_CODES | EXPRESSION_TYPES
+                         or code in GRAPH_CHECKED_TYPES or (code not in WORD_PROBLEM_TYPES and 'expected_answer' in entry))
+    if needs_answer_hash and hashlib.sha256(canonical(row['answer'] or '').encode()).hexdigest() != entry['source_answer_sha256']:
+        return None
+
+    if code in GRAPH_CHECKED_TYPES:
+        return _checked_graph_target(row, entry)
+    if code == LINEAR_FUNCTION_TYPE:
+        subquestion = entry.get('subquestion')
+        target, answer = row['question_text'], row['answer']
+        if subquestion is not None:
+            target = _selected_target(target, subquestion)
+            answer = _numbered_answer(answer, subquestion)
+            if not target or not answer:
+                return None
+        prepared = prepare_target(target)
+        if prepared.learning_type_code == code:
+            try:
+                value = normalize_math_text(answer).strip(' \\')
+                if expression_value(value, '') == (0, prepared.problem.answer):
+                    return target
+            except ValueError:
+                pass
+        return None
+    if code in INEQUALITY_TYPES:
+        pair = _question_answer(row, entry.get('subquestion'))
+        if not pair:
+            return None
+        target, answer = pair
+        prepared = prepare_target(target)
+        if prepared.learning_type_code == code and check_stored_inequality_answer(prepared.problem, answer):
+            return target
+        return None
+    if code in RECOVERY_TYPES | TRANSFORM_TYPES:
+        prepared = prepare_target(row['question_text'])
+        problem = prepared.problem
+        if prepared.learning_type_code == code:
+            try:
+                answer = normalize_math_text(row['answer'])
+                expected = problem.answer
+                if code in TRANSFORM_TYPES:
+                    answer = answer.strip(' \\')
+                    expected = (0, expected)
+                if expression_value(answer, problem.variable) == expected:
+                    return row['question_text']
+            except ValueError:
+                pass
+        return None
+    if code in ARITHMETIC_CODES:
+        return _curated_arithmetic(row, entry)
+    if code in comparison_types:
+        if entry.get('subquestion') is None:
+            prepared = prepare_target(row['question_text'])
+            target = prepared.analysis['normalized_text']
+        else:
+            target = _selected_target(row['question_text'], entry['subquestion'])
+            prepared = prepare_target(target)
+        if (target == entry['target_text'] and prepared.learning_type_code == code
+                and str(prepared.problem.answer) == entry['expected_answer']):
+            return target
+        return None
+    if code in NUMBER_PROBLEM_TYPES:
+        problem = analyze_number_problem(row['question_text'])
+        if problem and problem.type_code == code and str(problem.answer) == entry['expected_answer']:
+            return row['question_text']
+        return None
+    if code == CONSECUTIVE_TYPE:
+        problem = analyze_word_problem(row['question_text'])
+        if (isinstance(problem, ConsecutiveSum)
+                and problem.answer == tuple(entry['expected_answer'])
+                and integer_answer(canonical(row['answer'] or '').removesuffix(r'\\')) == problem.answer):
+            # 앱에서는 풀이 줄을 사용하므로 문제은행 끝의 빈 답칸과 여분의 구두점만 정리한다.
+            display_text = re.sub(r'\s*\$\s*\\square(?:\s*[,，]\s*\\square)*\s*\$\s*$', '', row['question_text'])
+            return display_text.rstrip(' \t\r\n.,。，') + '.'
+        return None
+    target = entry['target_text']
+    if code == WORD_PROBLEM_TYPE:
+        # 문제은행 원문과 답을 다시 대조하고, 학생에게는 식 대신 원문만 전달한다.
+        answer = entry['expected_answer']
+        pair = _question_answer(row)
+        if not pair:
+            return None
+        body, stored_answer = pair
+        comparison = analyze_word_problem(body)
+        if (comparison is not None and comparison.type_code == WORD_PROBLEM_TYPE
+                and comparison.equation == target and canonical(stored_answer) == answer
+                and _equation(target, 'x')['root'] == Fraction(answer)):
+            return body
+        return None
+    if code not in EXPRESSION_TYPES and 'expected_answer' not in entry:
+        return target if canonical(target) in canonical(row['question_text']) and _equation_key(target) else None
+    if code not in EXPRESSION_TYPES or entry.get('subquestion') is not None:
+        if (row['question_type'] != '단답형' or row['subquestion_number'] is not None
+                or _selected_target(row['question_text'], entry.get('subquestion')) != target):
+            return None
+    if code not in EXPRESSION_TYPES:
+        variable = re.search(r'[A-Za-z]', target)
+        return target if variable and _equation(target, variable[0])['root'] == Fraction(entry['expected_answer']) else None
+    source = entry['source_expression']
+    answer = entry['expected_answer']
+    if canonical(source) not in canonical(row['question_text']) or normalize_expression(source) != target:
+        return None
+    variable = re.search(r'[A-Za-z]', target)[0]
+    return target if is_simplified_expression(answer, variable) and expression_value(target, variable) == expression_value(answer, variable) else None
+
+
+def load_catalog(bank_database=DEFAULT_BANK):
+    """기존 검수 목록을 보존하고 식과 답이 일치하는 검수 문항을 이어 붙인다."""
+    items = []
+    try:
+        curated = json.loads(CURATED_DATA.read_text(encoding='utf-8'))
+        if not isinstance(curated, list):
+            raise ValueError('Invalid curated catalog')
+        with bank_connection(bank_database) as connection:
+            scope = '''SELECT q.* FROM questions q
+                WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)
+                AND coalesce(trim(q.figure_text),'')='' '''
+            for index, entry in enumerate(curated, 1):
+                try:
+                    question_id, code = entry['question_id'], entry['type_code']
+                    if not isinstance(question_id, str) or not question_id.strip():
+                        raise ValueError('Invalid question ID')
+                    row = connection.execute(scope + '''AND q.id=? AND q.source_topic_code=?
+                        AND (q.grade,q.semester,q.unit_code)=(?,?,?)''',
+                        (question_id, code, *TYPES[code].unit)).fetchone()
+                    if (row is None or hashlib.sha256(canonical(row['question_text']).encode()).hexdigest()
+                            != entry['source_text_sha256']):
+                        continue
+                    target = _curated_target(row, entry)
+                    if target:
+                        items.append(_item(row, target, entry.get('subquestion'), entry.get('source_choice')))
+                except (ValueError, ArithmeticError, KeyError, TypeError, AttributeError):
+                    # 원본·정답을 해석할 수 없는 문항만 제외한다.
+                    logger.warning('추천 검수 목록의 %s번째 항목을 제외했습니다.', index)
+            used_ids = {item['source_question_id'] for item in items}
+            signatures = {_equation_key(item['target_text']) for item in items}
+            equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES
+                              - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
+                              - INEQUALITY_TYPES.keys() - GRAPH_CHECKED_TYPES
+                              - {LINEAR_FUNCTION_TYPE, MIDDLE_2_SUBSTITUTION_TYPE, EQUALITY_PROPERTY_TYPE})
+            placeholders = ','.join('(?,?,?,?)' for _ in equation_types)
+            scopes = tuple(value for code in sorted(equation_types) for value in (*TYPES[code].unit, code))
+            rows = connection.execute(scope + f'''AND (q.grade,q.semester,q.unit_code,q.source_topic_code) IN (VALUES {placeholders})
+                AND q.review_status='verified' AND q.question_type='단답형'
+                AND q.subquestion_number IS NULL ORDER BY q.id''', scopes)
+            for row in rows:
+                if row['id'] in used_ids:
+                    continue
+                equation = _verified_equation(row)
+                if equation is not None:
+                    signature = _equation_key(equation)
+                    if signature is not None and signature not in signatures:
+                        items.append(_item(row, equation))
+                        signatures.add(signature)
+    except (sqlite3.Error, OSError, KeyError, ValueError):
+        return [], '문제은행을 읽지 못했어요. 학습 기록은 보존했으니 문제은행 설정을 확인한 뒤 다시 시도해 주세요.'
+    return items, None
+
+
+@lru_cache(maxsize=4)
+def _concept_index(root):
+    return load_index(root)
+
+
+def concept_cards(type_code, *, prerequisite_ids=()):
+    root = Path(os.getenv('DIDGO_CONCEPT_BANK_DIR', str(DEFAULT_CONCEPTS))).resolve()
+    try:
+        _, by_id, mapping, _ = _concept_index(root)
+        match = mapping.get((*TYPES[type_code].unit, type_code), {})
+        identifiers = dict.fromkeys((*prerequisite_ids, *match.get('concept_ids', [])))
+        cards = [by_id[ident][1] for ident in identifiers]
+    except (OSError, KeyError, TypeError, ValueError):
+        return []
+    # 연습에 앞서 필요한 정의와 규칙부터 보여준다. 문제은행의 답과 해설은 전달하지 않는다.
+    return [{key: card[key] for key in ('concept_id', 'title', 'definition', 'rules') if key in card}
+            for card in cards]
+
+
+def _equation_key(text):
+    letters = set(re.findall(r'[A-Za-z]', text))
+    try:
+        return _sides(text, next(iter(letters))) if len(letters) == 1 else None
+    except ValueError:
+        return None
+
+
+def problem_key(text):
+    if graph := read_graph_problem(text):
+        return graph.key
+    if relative := read_relative_frequency(text):
+        return relative.key
+    if percentage := read_frequency_percentage(text):
+        return percentage.key
+    if frequency := read_frequency_total(text):
+        return 'equation', _equation_key(frequency.target)
+    if function := read_linear_function(text):
+        # 같은 함수에서 같은 입력·출력 쌍을 뒤집어 묻는 경우도 이미 본 대응으로 센다.
+        if isinstance(function, Substitution):
+            return 'linear_function', expression_value(function.expression, 'x'), function.values['x']
+        return 'linear_function', function.setup_sides[1], function.answer
+    if inequality := read_linear_inequality(text):
+        step = inequality.original
+        return 'linear_inequality', step.solution, abs(step.coefficient)
+    if transform := read_linear_transform(text):
+        return ('linear_transform', transform.type_code, frozenset(transform.setup_sides),
+                frozenset(expression_value(divisor, transform.variable) for divisor in transform.divisors))
+    if recovery := read_expression_recovery(text):
+        return ('expression_recovery', recovery.type_code, canonical(recovery.equation.replace(recovery.variable, 'x')))
+    if order := read_order_problem(text):
+        return order.key
+    if substitution := read_substitution(text):
+        return 'substitution', tuple(substitution.values.get(token, token) for token in substitution.tokens)
+    if operation := arithmetic_operation(text):
+        _, operators, _, operands = operation
+        if product_operation(text):
+            factors = (operands[0], *(value if op == '*' else 1 / value for op, value in zip(operators, operands[1:])))
+            return 'product', tuple(sorted(factors))
+        # 소수·분수 표기와 항의 순서만 바뀐 식은 같은 연습 문항으로 본다.
+        addends = (operands[0], *(value if op == '+' else -value for op, value in zip(operators, operands[1:])))
+        return 'arithmetic', tuple(sorted(addends))
+    if problem := analyze_number_problem(text):
+        sides = _sides(problem.equation, 'x')
+        return problem.type_code, min(sides, sides[::-1]), problem.adjustment
+    word_problem = analyze_word_problem(text)
+    if isinstance(word_problem, ConsecutiveSum):
+        # 묻는 수의 순서만 다른 문제도 같은 조건을 푼 기록으로 센다.
+        return 'consecutive_sum', word_problem.kind, len(word_problem.numbers), word_problem.total
+    if comparison := word_problem:
+        left, right = _equation_key(comparison.left + '=' + comparison.baseline)
+        difference = comparison.difference
+        return 'word_problem', min((left, right, difference), (right, left, -difference))
+    equation = _equation_key(text)
+    if equation is not None:
+        return 'equation', equation
+    expression = normalize_expression(text)
+    if expression is not None:
+        variable = re.search(r'[A-Za-z]', expression)[0]
+        tokens = tuple('variable' if token.value == variable else token.value for token in _tokens(expression, variable))
+        return 'expression', tokens
+    return None
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    item: dict
+    body: str
+    target: str
+    signature: tuple | None
+
+
+class CatalogSelection:
+    """한 요청에서 검수 문항의 키와 한 계정의 학습 이력을 재사용한다."""
+
+    def __init__(self, items, *, used_ids, seen_questions=()):
+        self._key = lru_cache(maxsize=None)(problem_key)
+        self._candidates = [_Candidate(item, canonical(item['source_question_text']), canonical(item['target_text']),
+                                       self._key(item['target_text'])) for item in items]
+        by_body, by_signature = defaultdict(set), defaultdict(set)
+        for index, candidate in enumerate(self._candidates):
+            by_body[candidate.body].add(index)
+            if candidate.signature is not None:
+                by_signature[candidate.signature].add(index)
+        # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서를 모두 보존한다.
+        used_ids = list(used_ids)
+        for seen in seen_questions:
+            body = canonical(seen['source_text'])
+            signature = self._key(seen['target_text'])
+            indices = by_body[body] | by_signature[signature]
+            used_ids.extend(self._candidates[index].item['id'] for index in sorted(indices))
+        self._last_used = {ident: index for index, ident in enumerate(used_ids)}
+        used = [candidate for candidate in self._candidates if candidate.item['id'] in self._last_used]
+        self._used_families = {candidate.item['source_id'] for candidate in used}
+        self._used_keys = {candidate.signature for candidate in used if candidate.signature is not None}
+
+    def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
+        """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
+        original, equation = canonical(source_text), canonical(source_target)
+        source_key = self._key(source_target)
+        source_families = {candidate.item['source_id'] for candidate in self._candidates
+                           if candidate.body == original or candidate.target == equation
+                           or (source_key is not None and candidate.signature == source_key)}
+        eligible_types = {type_code, *related_types}
+        candidates = [candidate for candidate in self._candidates if candidate.item['type_code'] in eligible_types
+                      and candidate.item['source_id'] not in source_families]
+        if type_code == LINEAR_FUNCTION_TYPE:
+            direction = type(read_linear_function(source_target))
+            candidates = [candidate for candidate in candidates
+                          if type(read_linear_function(candidate.item['target_text'])) is direction]
+        # 직접 입력한 식도 원본에 연결된 뒤에는 같은 원본의 다른 소문항을 독립 문항으로 쓰지 않는다.
+        fresh = [candidate.item for candidate in candidates if candidate.item['source_id'] not in self._used_families
+                 and candidate.signature not in self._used_keys]
+        if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
+            for item in fresh:
+                if item['type_code'] in related_types:
+                    step = read_linear_inequality(item['target_text']).original
+                    if concept_error != 'inequality_direction' or step.coefficient < 0:
+                        return item, True, '같은 개념을 다른 형태의 새 일차부등식에서도 적용할 수 있는지 확인해요.'
+        elif related := next((item for item in fresh if item['type_code'] in related_types), None):
+            return related, True, '같은 역산을 다른 형태의 새 문제에서도 적용할 수 있는지 확인해요.'
+        if same_type := next((item for item in fresh if item['type_code'] == type_code), None):
+            return same_type, True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
+        if mode == 'review' and candidates:
+            item = min(candidates, key=lambda candidate: self._last_used.get(candidate.item['id'], -1)).item
+            return item, False, '새 문항 후보가 없어 이전 문항을 지연 복습해요. 새로운 문항의 독립 수행 평가와 구분해 기록해요.'
+        return None, False, '확인한 원문과 이전 시도를 제외하면 검수된 새 문항이 부족해요. 기록은 보존하고 문항 추가 검수 전까지 다음 학습을 보류해요.'
+
+
+def choose(items, *, type_code, source_text, source_target, used_ids, mode, seen_questions=(), related_types=(), concept_error=None):
+    return CatalogSelection(items, used_ids=used_ids, seen_questions=seen_questions).choose(
+        type_code=type_code, source_text=source_text, source_target=source_target, mode=mode,
+        related_types=related_types, concept_error=concept_error)

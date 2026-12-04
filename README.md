@@ -25,8 +25,8 @@
 
 ### 웹 OCR — Neon과 R2
 
-`backend/scripts/run_review_api.py`의 기본 경로는 Neon PostgreSQL과 R2입니다.
-원본 사진은 R2, 사진 경로·OCR 실행 이력·수정 버전·유형분류 결과는 `didgo_app` 스키마에 저장합니다.
+`backend/scripts/run_student_api.py`가 로그인·OCR·풀이·튜터를 같은 학생 API에 연결합니다.
+원본 사진은 R2, 사진 경로·OCR 실행 이력·수정 버전·유형분류·풀이·학습 기록은 Neon의 `didgo_app` 스키마에 저장합니다.
 유형 검색에는 기존 로컬 문제은행 `data/problem_bank/problem_bank.seed.sqlite3`를 사용합니다.
 기존 SQLite 자료를 자동으로 이전하거나 삭제하지 않습니다.
 
@@ -34,7 +34,7 @@
 연결 주소와 키는 프런트엔드에 전달하지 않습니다. 다음 검사는 외부 요청이나 OCR을 실행하지 않습니다.
 
 ```powershell
-.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_review_api.py --check-only
+.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
 ```
 
 이 브랜치의 웹·CLI OCR은 Qwen·OmniEdu 하이브리드 하나로 고정합니다.
@@ -50,20 +50,30 @@
 .\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
 ```
 
-두 번째 터미널에서 기존 8001번 OCR API를 종료한 뒤 실행합니다.
+두 번째 터미널에서 기존 8000번 로그인 API와 8001번 OCR API를 종료한 뒤 통합 학생 API를 실행합니다.
 
 ```powershell
-.\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_review_api.py
+.\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
 ```
 
-API는 `127.0.0.1:8001`에만 열리며 미리보기용 고정 계정·토큰을 사용합니다.
-기존 Vite `/ocr-api` 프록시와 `/review-preview` 화면을 그대로 사용합니다.
+학생 API는 `127.0.0.1:8000`에서 로그인 세션 쿠키를 사용하며, 웹의 모든 요청은 Vite `/api` 프록시를 통합니다.
+기존 `.env`의 `DATABASE_URL`과 `DIDGO_STUDENT_R2_ENDPOINT_URL`을 그대로 지원합니다.
+별도로 지정한 `NEON_DATABASE_URL` 또는 `DIDGO_DATABASE`가 있으면 해당 학생 DB를 우선합니다.
+튜터 기본 연결은 같은 로컬 모델 서버의 `qwen3vl-4b-base-tutor`이며 OCR LoRA는 튜터에 적용하지 않습니다.
+
+세 번째 터미널에서 프론트엔드를 실행하고 `http://localhost:5173/home`에 접속합니다.
+
+```powershell
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+로그인 후 홈에서 사진 문제를 등록하면 인식·확인·유형분류·풀이·튜터로 이어집니다.
+사진 인식 화면의 직접 주소는 `/review`이며 `/review-preview`도 로그인 후 같은 화면으로 연결됩니다.
 `/health`의 `database`가 `postgresql`인지 확인한 뒤 새 사진으로 테스트합니다.
-기존 SQLite의 제출 ID는 새 DB와 공유하지 않으므로 이전 화면의 복원된 ID로 저장하지 않습니다.
-실제 로그인 세션은 `create_postgres_submission_app()`을 개발용 토큰 없이 구성할 때 사용합니다.
+`run_review_api.py`는 독립 OCR API를 점검하기 위한 예전 8001번 진입점으로만 유지합니다.
 
 현재 클라우드 경로는 학습 승인·자동 학습을 실행하지 않으며, 해당 수집 패널도 표시하지 않습니다.
-관리자 검토 대기·승인은 별도 연결 대상입니다. 이전 SQLite 미리보기는 `--sqlite` 옵션으로 실행합니다.
+관리자 검토 대기·승인은 별도 연결 대상입니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
 
 원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지 다운로드도 유지합니다.
 한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 같은 하이브리드를 사용합니다.
@@ -86,7 +96,7 @@ docker compose down
 Docker가 빌드 경로에 대해 `fs.read` 권한 오류를 표시하면 이미지를 직접 빌드한 뒤 Compose로 실행
 
 ```bash
-docker build -t ai-tutor-api ./backend
+docker build -f backend/Dockerfile -t ai-tutor-api .
 docker compose -p ai-tutor up --no-build --wait
 ```
 

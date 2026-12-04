@@ -26,11 +26,17 @@ FormulaNet을 별도로 호출하거나 도형을 TikZ로 다시 그리지 않�
   다음 본문/튜터 요청 때 Qwen을 다시 로딩하므로 모델 전환 시간이 추가된다.
   --check-only는 두 체크포인트와 공통 데이터 해시만 확인하고 모델을 로딩하지 않는다.
 
-두 번째 PowerShell — Neon/R2 웹 API:
-  .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_review_api.py
-  API 주소는 http://127.0.0.1:8001 이다. 기존 프런트엔드 프록시를 사용한다.
+두 번째 PowerShell — 로그인·OCR·풀이·튜터 통합 학생 API:
+  .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
+  API 주소는 http://127.0.0.1:8000 이다. 프런트엔드의 /api 프록시와 세션 쿠키를 사용한다.
+  기존 8000번 app.main 서버와 8001번 run_review_api 서버는 종료한 뒤 실행한다.
   .env의 DATABASE_URL과 R2 비밀 설정은 Git에 넣지 않는다.
-  예전 SQLite 미리보기는 --sqlite 옵션을 사용하며 OCR 방식은 동일하다.
+  DIDGO_STUDENT_R2_ENDPOINT_URL도 지원하므로 기존 .env를 바꾸지 않아도 된다.
+
+세 번째 PowerShell — 웹:
+  npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+  http://localhost:5173/home 에서 로그인하고 사진 문제를 등록한다.
+  run_review_api.py는 독립 OCR API 점검용으로만 유지한다.
 
 한 장을 CLI에서 확인:
   .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/recognize_problem.py "사진.jpg" --stream

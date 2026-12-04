@@ -139,6 +139,20 @@ def test_job_lifecycle_and_editable_result(database):
     assert app.state.ocr_jobs.executor is None
 
 
+def test_configured_hybrid_models_are_recorded_in_ocr_history(database, monkeypatch):
+    model_name = "qwen3-vl:4b-instruct-q4_K_M"
+    monkeypatch.setenv("DIDGO_QWEN_MODEL", model_name)
+    monkeypatch.setenv("DIDGO_OMNIEDU_MODEL", "omniedu-4b-ocr-lora")
+    app = make_app(database)
+    with TestClient(app) as client:
+        submission_id = upload(client)
+        assert client.post(f"/submissions/{submission_id}/ocr", headers=HEADERS).status_code == 202
+        drain(app)
+        history = client.get(f"/submissions/{submission_id}/ocr/history", headers=HEADERS).json()
+        assert len(history) == 1
+        assert history[0]["model_name"] == model_name + "+omniedu-4b-ocr-lora"
+
+
 def test_running_queued_and_duplicate_requests(database):
     entered, release = Event(), Event()
     app = make_app(

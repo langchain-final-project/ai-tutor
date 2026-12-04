@@ -1,5 +1,6 @@
 # 문제 제출과 학생 입력 버전의 저장·조회를 담당
 import sqlite3
+from app.db.student_store import record_connection, PostgresStore
 import hashlib
 import json
 from contextlib import closing, contextmanager
@@ -49,6 +50,7 @@ def save_uploaded_problem(
     original_filename: str,
     mime_type: str,
     image_content: bytes,
+    r2_asset: dict | None = None,
 ) -> int:
     """사진 원본을 저장하고 생성된 사진 ID를 반환한다."""
     if not original_filename.strip():
@@ -73,15 +75,26 @@ def save_uploaded_problem(
 
     image_sha256 = hashlib.sha256(image_content).hexdigest()
 
-    cursor = connection.execute(
-        """
-        INSERT INTO uploaded_problems (
-            original_filename, mime_type, image_sha256, image_content
+    if r2_asset is not None:
+        if not isinstance(connection, PostgresStore):
+            raise ValueError("R2 사진 저장에는 Neon 학생 DB가 필요합니다.")
+        cursor = connection.execute(
+            """INSERT INTO uploaded_problems
+            (original_filename, mime_type, image_sha256, image_content,
+             r2_bucket, r2_key, r2_byte_count) VALUES (?, ?, ?, NULL, ?, ?, ?)""",
+            (original_filename, mime_type, image_sha256,
+             r2_asset['r2_bucket'], r2_asset['r2_key'], r2_asset['r2_byte_count']),
         )
-        VALUES (?, ?, ?, ?)
-        """,
-        (original_filename, mime_type, image_sha256, image_content),
-    )
+    else:
+        cursor = connection.execute(
+            """
+            INSERT INTO uploaded_problems (
+                original_filename, mime_type, image_sha256, image_content
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (original_filename, mime_type, image_sha256, image_content),
+        )
 
     uploaded_problem_id = cursor.lastrowid
     cursor.close()
@@ -91,7 +104,7 @@ def save_uploaded_problem(
 
     return uploaded_problem_id
 
-def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, original_filename: str, mime_type: str, image_content: bytes,) -> dict[str, int]:
+def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, original_filename: str, mime_type: str, image_content: bytes, r2_asset: dict | None = None) -> dict[str, int]:
     # 사진 원본과 문제 제출 기록을 하나의 작업으로 저장한다.
     """
     → OCR 실행
@@ -114,6 +127,7 @@ def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, or
             original_filename=original_filename,
             mime_type=mime_type,
             image_content=image_content,
+            r2_asset=r2_asset,
         )
 
         submission_id = create_submission(
@@ -249,21 +263,18 @@ def create_initial_input_version(connection: sqlite3.Connection, *, submission_i
     return input_version_id
 
 @contextmanager
-def submission_connection(database: str | Path | None = None, *, immediate: bool = False):
+def submission_connection(
+    database: str | Path | None = None, *, immediate: bool = False, write: bool = False,
+):
     """개인 DB를 열고, 성공 시 확정하고 오류 시 되돌린 뒤 닫는다."""
     path = (
-        Path(database)
+        database
         if database is not None
         else Path(__file__).resolve().parents[3]
         / "data/problem_bank/didgo.sqlite3"
     )
-    uri = path.resolve().as_uri() + "?mode=rw"
-
-    with closing(sqlite3.connect(uri, uri=True)) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
-        with connection:
-            connection.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
-            yield connection
+    with record_connection(path, write=immediate or write) as connection:
+        yield connection
 
 
 @contextmanager
@@ -359,8 +370,26 @@ def get_submission(
     latest = _latest_input(connection, submission_id, owner_id)
 
     result["latest_input"] = latest
+    result["training_collection_available"] = not isinstance(connection, PostgresStore)
+    result["source_photo"] = None
+    if connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'photo_equation_sources'"
+    ).fetchone() is not None:
+        result["source_photo"] = _fetch_one(
+            connection,
+            """
+            SELECT s.id AS submission_id, v.version_number AS input_version_number
+            FROM photo_equation_sources link
+            JOIN problem_submissions s ON s.id = link.source_submission_id
+            JOIN problem_input_versions v ON v.id = link.source_input_version_id
+                AND v.submission_id = s.id
+            WHERE link.submission_id = ? AND s.owner_id = ?
+            """,
+            (submission_id, owner_id),
+        )
     from .type_matches import load_type_match
     result["type_match"] = load_type_match(connection, latest["id"]) if latest and latest["confirmed_at"] else None
+
     result["review_status"] = (
         "awaiting_input" if latest is None
         else "confirmed" if latest["confirmed_at"] is not None
@@ -482,11 +511,12 @@ def get_uploaded_photo(
     """학생이 제출한 원본 사진 바이트와 파일 정보를 조회한다."""
     _require_submission(connection, submission_id, owner_id)
 
+    storage_columns = ", p.r2_bucket, p.r2_key, p.r2_byte_count" if isinstance(connection, PostgresStore) else ""
     result = _fetch_one(
         connection,
-        """
+        f"""
         SELECT p.id, p.original_filename, p.mime_type,
-               p.image_sha256, p.image_content
+               p.image_sha256, p.image_content{storage_columns}
         FROM uploaded_problems p
         JOIN problem_submissions s ON s.uploaded_problem_id = p.id
         WHERE s.id = ? AND s.owner_id = ?
@@ -747,3 +777,28 @@ def create_text_submission(
             "submission_id": submission_id,
             "input_version_id": _inserted_id(cursor),
         }
+
+
+def create_equation_submission(
+    connection, *, source_submission_id: int, owner_id: str,
+    content_text: str, expected_version_number: int,
+) -> dict[str, int]:
+    """확인한 사진 원문은 그대로 두고 학생의 등식과 출처를 함께 저장한다."""
+    if not isinstance(content_text, str) or not content_text.strip() or len(content_text) > 512:
+        raise ValueError("등식을 512자 이내로 직접 입력해 주세요.")
+    with _submission_write(connection):
+        source = get_submission(connection, submission_id=source_submission_id, owner_id=owner_id)
+        latest = source["latest_input"]
+        if source["input_kind"] != "photo" or latest is None or latest["confirmed_at"] is None:
+            raise ValueError("사진의 인식 내용을 먼저 확인해 주세요.")
+        _check_expected_version(latest, expected_version_number)
+        ids = create_text_submission(connection, owner_id=owner_id, content_text=content_text)
+        connection.execute(
+            """
+            INSERT INTO photo_equation_sources
+                (submission_id, source_submission_id, source_input_version_id)
+            VALUES (?, ?, ?)
+            """,
+            (ids["submission_id"], source_submission_id, latest["id"]),
+        )
+        return ids

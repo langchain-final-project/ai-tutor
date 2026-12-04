@@ -104,7 +104,7 @@ test("partial text arrives before completion, but the saved server result wins",
   mockFetch(t, async (url) => {
     if (url.endsWith("/ocr")) return json(job())
     if (url.endsWith("/events")) return sse(new ReadableStream({ start(value) { controller = value } }))
-    assert.equal(url, "/ocr-api/submissions/1")
+    assert.equal(url, "/api/submissions/1")
     return json({ id: 1, latest_input: { content_text: "저장된 최종 본문" } })
   })
   const result = recognizeSubmission({ id: 1 }, new AbortController().signal, () => {}, region, (progress) => {
@@ -128,6 +128,7 @@ test("reconnection preserves 64-bit IDs and does not append replayed deltas twic
       connections++
       if (connections === 1) return sse(stream([frame("9007199254740993", "delta", { text: "첫" })]))
       assert.equal(options.headers["Last-Event-ID"], "9007199254740993")
+      assert.equal(options.credentials, "same-origin")
       return sse(stream([
         frame("9007199254740993", "delta", { text: "첫" }),
         frame("9007199254740994", "delta", { text: "번째" }),

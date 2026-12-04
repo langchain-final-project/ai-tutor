@@ -89,10 +89,11 @@ export async function connectOcrStream(
 
   try {
     activity()
-    const response = await fetch(`/ocr-api/ocr-jobs/${encodeURIComponent(jobId)}/events`, {
+    const response = await fetch(`/api/ocr-jobs/${encodeURIComponent(jobId)}/events`, {
       headers: { Accept: "text/event-stream", "Last-Event-ID": afterId },
       signal: connection.signal,
       cache: "no-store",
+      credentials: "same-origin",
     })
     if (!response.ok) throw new OcrStreamHttpError(response.status)
     if (!response.body || !response.headers.get("content-type")?.includes("text/event-stream")) {

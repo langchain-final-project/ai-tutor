@@ -1,0 +1,885 @@
+{
+  "scope": "개념서 4종의 본문 예제와 설명 예시를 concept_id별 최대 2개씩 연결. 실력키우기는 제외. 원문 문장·풀이를 화면용으로 정리하고 수식을 LaTeX로 옮겼습니다. 번호가 없는 본문 설명 예시는 별도 출처 표시와 함께 문제 형태로 구성했습니다.",
+  "by_concept_id": {
+    "m1.s1.u03.c025": [
+      {
+        "id": "hwp-example-2",
+        "source_label": "원문 예제 2",
+        "question": "밑변의 길이가 a cm, 높이가 2b cm인 삼각형의 넓이와 한 변의 길이가 c cm인 정사각형의 넓이의 합을 문자를 사용한 식으로 간단히 나타내어라.",
+        "solution": [
+          {
+            "text": "삼각형의 넓이를 구한다.",
+            "latex": "\\frac12\\times a\\times2b=ab\\;(\\mathrm{cm}^2)"
+          },
+          {
+            "text": "정사각형의 넓이를 구한다.",
+            "latex": "c\\times c=c^2\\;(\\mathrm{cm}^2)"
+          },
+          {
+            "text": "두 도형의 넓이를 더한다.",
+            "latex": "ab+c^2"
+          }
+        ],
+        "answer_latex": "(ab+c^2)\\;\\mathrm{cm}^2",
+        "source_id": "3-1",
+        "source_kind": "numbered_example"
+      },
+      {
+        "id": "hwp-example-3",
+        "source_label": "원문 예제 3",
+        "question": "a원에 구매한 중고차에 b%의 이익을 붙여 판매하려고 하였다. 판매가 잘 이루어지지 않아 그 판매 가격에서 c%를 할인하였다. 할인한 가격을 a, b, c의 식으로 나타내어라.",
+        "solution": [
+          {
+            "text": "구매 가격에 b%의 이익을 붙인 판매 가격을 나타낸다.",
+            "latex": "a\\left(1+\\frac b{100}\\right)"
+          },
+          {
+            "text": "그 판매 가격에 할인 후 비율을 곱한다.",
+            "latex": "a\\left(1+\\frac b{100}\\right)\\left(1-\\frac c{100}\\right)"
+          }
+        ],
+        "answer_latex": "a\\left(1+\\frac b{100}\\right)\\left(1-\\frac c{100}\\right)\\;\\text{원}",
+        "source_id": "3-1",
+        "source_kind": "numbered_example"
+      }
+    ],
+    "m1.s1.u03.c006": [
+      {
+        "id": "hwp-3-2-example-1",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "다음 중 옳은 것은?",
+        "choices": [
+          {
+            "label": "①",
+            "text": "3x+1은 단항식이다."
+          },
+          {
+            "label": "②",
+            "text": "4x²은 단항식이지만 다항식은 아니다."
+          },
+          {
+            "label": "③",
+            "text": "3y⁴의 차수는 3이다."
+          },
+          {
+            "label": "④",
+            "text": "6y-7은 상수항이 없다."
+          },
+          {
+            "label": "⑤",
+            "text": "3x-2y-1에서 모든 계수와 상수항의 합은 0이다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "①은 항이 2개이므로 단항식이 아니다. ②의 단항식은 다항식에도 포함된다.",
+            "latex": "3x+1=3x+1,\\qquad 4x^2\\;\\text{은 단항식이자 다항식}"
+          },
+          {
+            "text": "③의 차수는 4이고 ④의 상수항은 -7이다.",
+            "latex": "\\deg(3y^4)=4,\\qquad 6y-7\\;\\text{의 상수항은 }-7"
+          },
+          {
+            "text": "⑤의 모든 계수와 상수항을 더하면 0이다.",
+            "latex": "3+(-2)+(-1)=0"
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m1.s1.u03.c007": [
+      {
+        "id": "hwp-3-2-example-2",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "다음 식을 계산하여라.",
+        "latex": "\\left(\\frac14x-\\frac16y+3\\right)\\div\\left(-\\frac32\\right)",
+        "solution": [
+          {
+            "text": "나눗셈을 역수의 곱셈으로 바꾼다.",
+            "latex": "\\left(\\frac14x-\\frac16y+3\\right)\\times\\left(-\\frac23\\right)"
+          },
+          {
+            "text": "각 항에 -2/3을 곱한다.",
+            "latex": "-\\frac16x+\\frac19y-2"
+          }
+        ],
+        "answer_latex": "-\\frac16x+\\frac19y-2"
+      }
+    ],
+    "m1.s1.u03.c008": [
+      {
+        "id": "hwp-3-2-example-3",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "다음 중 2022x와 동류항인 것을 모두 골라라.",
+        "latex": "2021,\\quad2022,\\quad2022y,\\quad-2022,\\quad-x,\\quad x^2,\\quad2022x^2,\\quad xy,\\quad\\frac{x}{2022}",
+        "solution": [
+          {
+            "text": "동류항은 문자와 차수가 모두 같아야 한다. 2022x는 문자 부분이 x인 일차항이다.",
+            "latex": "2022x=2022\\cdot x"
+          },
+          {
+            "text": "상수항·y항·이차항을 제외하면 -x와 x/2022가 남는다.",
+            "latex": "-x=(-1)x,\\qquad\\frac{x}{2022}=\\frac1{2022}x"
+          }
+        ],
+        "answer_latex": "-x,\\quad\\frac{x}{2022}"
+      }
+    ],
+    "m1.s1.u03.c009": [
+      {
+        "id": "hwp-3-2-like-terms-add",
+        "source_id": "3-2",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 · 03 동류항의 덧셈",
+        "question": "다음 동류항의 합을 계산하여라.",
+        "latex": "2x+3x",
+        "solution": [
+          {
+            "text": "문자 부분은 그대로 두고 계수끼리 더한다.",
+            "latex": "2x+3x=(2+3)x=5x"
+          }
+        ],
+        "answer_latex": "5x"
+      },
+      {
+        "id": "hwp-3-2-like-terms-subtract",
+        "source_id": "3-2",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 · 03 동류항의 뺄셈",
+        "question": "다음 동류항의 차를 계산하여라.",
+        "latex": "5x-2x",
+        "solution": [
+          {
+            "text": "문자 부분은 그대로 두고 계수끼리 뺀다.",
+            "latex": "5x-2x=(5-2)x=3x"
+          }
+        ],
+        "answer_latex": "3x"
+      }
+    ],
+    "m1.s1.u03.c012": [
+      {
+        "id": "hwp-3-2-example-4",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "다음 식을 계산하여라.",
+        "latex": "-\\frac23(6x-9)+(14x+4)\\div(-2)+\\{3x-(2x+7)\\}",
+        "solution": [
+          {
+            "text": "세 부분을 각각 간단히 정리한다.",
+            "latex": "(-4x+6)+(-7x-2)+(x-7)"
+          },
+          {
+            "text": "동류항끼리 모아 계산한다.",
+            "latex": "(-4x-7x+x)+(6-2-7)=-10x-3"
+          }
+        ],
+        "answer_latex": "-10x-3"
+      },
+      {
+        "id": "hwp-3-2-example-5",
+        "source_id": "3-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "다음 식을 간단히 하여라.",
+        "latex": "\\frac{2(3a-1)}5-\\frac{4a+3}2",
+        "solution": [
+          {
+            "text": "각 분수를 곱셈 형태로 보고 분배법칙을 적용한다.",
+            "latex": "\\frac25(3a-1)-\\frac12(4a+3)=\\frac65a-\\frac25-2a-\\frac32"
+          },
+          {
+            "text": "일차항끼리, 상수항끼리 모아 계산한다.",
+            "latex": "\\left(\\frac65-2\\right)a-\\left(\\frac25+\\frac32\\right)=-\\frac45a-\\frac{19}{10}"
+          }
+        ],
+        "answer_latex": "-\\frac45a-\\frac{19}{10}"
+      }
+    ],
+    "m1.s1.u03.c013": [
+      {
+        "id": "hwp-3-3-example-1",
+        "source_id": "3-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "보기에서 등식을 하나 찾아 우변과 좌변을 각각 말하여라.",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "x<3"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "x^2+2x=3+x^2"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "3x+2\\ge7"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "2x+3-1"
+          }
+        ],
+        "solution": [
+          {
+            "text": "등식은 등호를 사용한 식이다. 보기에서 등호가 있는 것은 ㄴ이다.",
+            "latex": "x^2+2x=3+x^2"
+          },
+          {
+            "text": "등호 오른쪽이 우변이고, 왼쪽이 좌변이다.",
+            "latex": "\\text{우변: }3+x^2,\\qquad\\text{좌변: }x^2+2x"
+          }
+        ],
+        "answer_latex": "\\text{우변: }3+x^2,\\quad\\text{좌변: }x^2+2x",
+        "answer_text": "등식: ㄴ"
+      }
+    ],
+    "m1.s1.u03.c015": [
+      {
+        "id": "hwp-3-3-example-2-2",
+        "source_id": "3-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2",
+        "question": "다음 등식 중 방정식인 것은 해를 구하고, 항등식인 것은 ‘항등식’이라고 나타내어라. (단, 방정식은 정수인 단 하나의 해를 가진다.)",
+        "solution": [
+          {
+            "text": "(1) x의 값에 따라 참과 거짓이 달라지므로 방정식이다.",
+            "latex": "4x=9-1=8"
+          },
+          {
+            "text": "(1) 양변을 4로 나누고, 구한 값을 원래 식에 대입하여 확인한다.",
+            "latex": "x=2,\\qquad4\\times2+1=9"
+          },
+          {
+            "text": "(2) 좌변의 동류항을 계산하면 양변이 같은 식이 된다.",
+            "latex": "-3x=-3x"
+          },
+          {
+            "text": "(2) 어떤 수를 x에 대입해도 항상 참이므로 항등식이다.",
+            "latex": "\\text{항등식}"
+          },
+          {
+            "text": "(3) 우변의 괄호를 풀면 양변이 같다.",
+            "latex": "x-3=x-3"
+          },
+          {
+            "text": "(4) 좌변의 동류항을 계산한다.",
+            "latex": "4x=3x"
+          },
+          {
+            "text": "(4) 양변에서 3x를 빼면 x=0이다. 모든 x에서 참인 식은 아니다.",
+            "latex": "x=0,\\qquad6\\times0-2\\times0=3\\times0"
+          }
+        ],
+        "merged_from": [
+          "hwp-3-3-example-2-1",
+          "hwp-3-3-example-2-2",
+          "hwp-3-3-example-2-4"
+        ],
+        "source_exercise_key": "3-3|||2|",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "4x+1=9"
+          },
+          {
+            "label": "(2)",
+            "latex": "2x-5x=-3x"
+          },
+          {
+            "label": "(3)",
+            "latex": "x-3=-(3-x)"
+          },
+          {
+            "label": "(4)",
+            "latex": "6x-2x=3x"
+          }
+        ],
+        "answer_latex": "(1)\\ \\text{방정식, 해는 }x=2\\qquad(2)\\ \\text{항등식}\\qquad(3)\\ \\text{항등식}\\qquad(4)\\ \\text{방정식, 해는 }x=0"
+      },
+      {
+        "id": "hwp-3-3-example-3",
+        "source_id": "3-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "다음 등식이 x에 대한 항등식일 때 두 상수 A, B의 값을 각각 구하여라.",
+        "latex": "A(x+B)=2(6+3x)",
+        "solution": [
+          {
+            "text": "양변을 각각 전개하고 일차항과 상수항을 비교한다.",
+            "latex": "Ax+AB=6x+12"
+          },
+          {
+            "text": "일차항의 계수가 같으므로 A=6, 상수항이 같으므로 AB=12이다.",
+            "latex": "A=6,\\qquad6B=12\\;\\Rightarrow\\;B=2"
+          }
+        ],
+        "answer_latex": "A=6,\\quad B=2"
+      }
+    ],
+    "m1.s1.u03.c018": [
+      {
+        "id": "hwp-3-3-example-6",
+        "source_id": "3-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "다음 중 x에 대한 일차방정식이 아닌 것은?",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "x=0"
+          },
+          {
+            "label": "②",
+            "latex": "3x=27"
+          },
+          {
+            "label": "③",
+            "latex": "4x+34=20"
+          },
+          {
+            "label": "④",
+            "latex": "6x^2=24"
+          },
+          {
+            "label": "⑤",
+            "latex": "x^2+2x+1=x^2+3"
+          }
+        ],
+        "solution": [
+          {
+            "text": "①, ②, ③은 항을 한쪽으로 옮기면 x에 대한 일차식=0 꼴이 된다.",
+            "latex": "x=0,\\qquad3x-27=0,\\qquad4x+14=0"
+          },
+          {
+            "text": "④는 정리해도 x²항이 남는 이차방정식이다.",
+            "latex": "6x^2-24=0"
+          },
+          {
+            "text": "⑤는 양변의 x²항이 없어지므로 일차방정식이다.",
+            "latex": "x^2+2x+1=x^2+3\\;\\Rightarrow\\;2x-2=0"
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m1.s1.u03.c019": [
+      {
+        "id": "hwp-3-3-linear-solution",
+        "source_id": "3-3",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 · 05 일반적인 풀이",
+        "question": "다음 방정식을 풀어라.",
+        "latex": "4x-3=2x-15",
+        "solution": [
+          {
+            "text": "미지수가 있는 항은 좌변으로, 상수항은 우변으로 이항한다.",
+            "latex": "4x-2x=-15+3"
+          },
+          {
+            "text": "양변을 정리한 뒤 x의 계수로 나눈다.",
+            "latex": "2x=-12\\;\\Rightarrow\\;x=-6"
+          }
+        ],
+        "answer_latex": "x=-6"
+      }
+    ],
+    "m1.s1.u03.c020": [
+      {
+        "id": "hwp-3-3-decimal-coefficients",
+        "source_id": "3-3",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 · 05 소수 계수",
+        "question": "다음 방정식을 풀어라.",
+        "latex": "0.02x+1=0.3x",
+        "solution": [
+          {
+            "text": "양변에 100을 곱하여 계수를 정수로 바꾼다.",
+            "latex": "2x+100=30x"
+          },
+          {
+            "text": "x항을 모아 계산한다.",
+            "latex": "100=28x\\;\\Rightarrow\\;x=\\frac{25}7"
+          }
+        ],
+        "answer_latex": "x=\\frac{25}7"
+      }
+    ],
+    "m1.s1.u03.c021": [
+      {
+        "id": "hwp-3-3-fraction-coefficients",
+        "source_id": "3-3",
+        "source_kind": "explanation_example",
+        "source_label": "원문 설명 예시 · 05 분수 계수",
+        "question": "다음 방정식을 풀어라.",
+        "latex": "\\frac14x+\\frac16=0",
+        "solution": [
+          {
+            "text": "분모 4와 6의 최소공배수 12를 양변에 곱한다.",
+            "latex": "3x+2=0"
+          },
+          {
+            "text": "상수항을 이항하고 양변을 3으로 나눈다.",
+            "latex": "3x=-2\\;\\Rightarrow\\;x=-\\frac23"
+          }
+        ],
+        "answer_latex": "x=-\\frac23"
+      }
+    ],
+    "m1.s1.u03.c022": [
+      {
+        "id": "hwp-3-3-example-7",
+        "source_id": "3-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "다음 비례식을 만족하는 x의 값을 구하여라.",
+        "latex": "0.4(x+3):2=\\left(\\frac14x+\\frac15\\right):3",
+        "solution": [
+          {
+            "text": "내항의 곱과 외항의 곱이 같다는 성질을 이용한다.",
+            "latex": "2\\left(\\frac14x+\\frac15\\right)=1.2(x+3)"
+          },
+          {
+            "text": "괄호를 풀고 양변에 10을 곱하여 분수와 소수를 정수로 바꾼다.",
+            "latex": "\\frac12x+\\frac25=1.2x+3.6\\;\\Rightarrow\\;5x+4=12x+36"
+          },
+          {
+            "text": "이항하여 x의 값을 구한다.",
+            "latex": "-7x=32\\;\\Rightarrow\\;x=-\\frac{32}7"
+          }
+        ],
+        "answer_latex": "x=-\\frac{32}7"
+      }
+    ],
+    "m1.s1.u03.c023": [
+      {
+        "id": "hwp-3-4-example-1",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1",
+        "question": "1개에 1000원인 사과를 1개에 1500원인 배의 개수의 2배로 사고, 12000원짜리 멜론 1통을 더 샀더니 전체 가격이 26000원이었다. 사과, 배, 멜론의 개수의 합을 구하여라.",
+        "solution": [
+          {
+            "text": "배를 x개로 놓으면 사과는 2x개이다. 전체 가격으로 방정식을 세운다.",
+            "latex": "1000\\cdot2x+1500x+12000=26000"
+          },
+          {
+            "text": "방정식을 풀어 배의 개수를 구한다.",
+            "latex": "3500x=14000\\;\\Rightarrow\\;x=4"
+          },
+          {
+            "text": "문제에서 구하는 것은 배의 개수가 아닌 세 과일의 개수의 합이다.",
+            "latex": "2x+x+1=3\\cdot4+1=13"
+          }
+        ],
+        "answer_latex": "13\\;\\text{개}"
+      },
+      {
+        "id": "hwp-3-4-example-3",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3",
+        "question": "50보다 큰 두 자리 자연수 A가 있다. 각 자리 숫자의 합은 11이고, A에서 각 자리 숫자를 서로 바꾼 수를 빼면 27이다. A의 일의 자리 숫자를 구하여라.",
+        "solution": [
+          {
+            "text": "일의 자리 숫자를 x로 놓으면 십의 자리 숫자는 11-x이다.",
+            "latex": "A=10(11-x)+x=110-9x"
+          },
+          {
+            "text": "숫자를 바꾼 수를 B로 놓고 차에 대한 방정식을 세운다.",
+            "latex": "B=10x+(11-x)=9x+11,\\qquad(110-9x)-(9x+11)=27"
+          },
+          {
+            "text": "방정식을 풀면 x=4이다. A=74이고 바꾼 수 47과의 차도 27이다.",
+            "latex": "99-18x=27\\;\\Rightarrow\\;72=18x\\;\\Rightarrow\\;x=4,\\qquad74-47=27"
+          }
+        ],
+        "answer_latex": "4"
+      }
+    ],
+    "m1.s1.u03.c024": [
+      {
+        "id": "hwp-3-4-example-4",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4",
+        "question": "A지점에서 B지점까지 시속 10 km인 자전거로 가면 시속 60 km인 자동차로 가는 것보다 30분이 더 걸린다. 두 지점 사이의 거리를 구하여라.",
+        "solution": [
+          {
+            "text": "거리를 x km로 놓고 30분을 1/2시간으로 바꾼다.",
+            "latex": "\\frac{x}{10}-\\frac{x}{60}=\\frac12"
+          },
+          {
+            "text": "양변에 60을 곱하고 방정식을 푼다.",
+            "latex": "6x-x=30\\;\\Rightarrow\\;5x=30\\;\\Rightarrow\\;x=6"
+          },
+          {
+            "text": "자전거는 36분, 자동차는 6분이 걸려 시간 차가 30분이다.",
+            "latex": "\\frac6{10}\\cdot60-\\frac6{60}\\cdot60=36-6=30"
+          }
+        ],
+        "answer_latex": "6\\;\\mathrm{km}"
+      }
+    ],
+    "m1.s1.u03.c026": [
+      {
+        "id": "hwp-3-4-example-5",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "(2x)% 소금물 100 g과 (x+2)% 소금물 200 g을 섞었더니 12% 소금물 300 g이 되었다. x의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "섞기 전 두 소금물의 소금의 양을 더하면 섞은 후 소금의 양과 같다.",
+            "latex": "100\\cdot\\frac{2x}{100}+200\\cdot\\frac{x+2}{100}=300\\cdot\\frac{12}{100}"
+          },
+          {
+            "text": "식을 정리하여 x를 구한다.",
+            "latex": "2x+2(x+2)=36\\;\\Rightarrow\\;4x=32\\;\\Rightarrow\\;x=8"
+          }
+        ],
+        "answer_latex": "x=8"
+      },
+      {
+        "id": "hwp-3-4-example-6",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6",
+        "question": "3% 소금물 200 g에 물을 넣었다가 농도가 너무 낮아 다시 소금 4 g을 넣었더니 2% 소금물이 되었다. 넣은 물의 양을 구하여라.",
+        "solution": [
+          {
+            "text": "물의 양을 x g으로 놓는다. 처음 소금 6 g에 추가한 소금 4 g을 더하면 10 g이다.",
+            "latex": "200\\cdot\\frac3{100}+4=10"
+          },
+          {
+            "text": "소금 4 g도 전체 소금물의 양에 포함하여 방정식을 세운다.",
+            "latex": "10=(200+x+4)\\cdot\\frac2{100}"
+          },
+          {
+            "text": "방정식을 풀면 넣은 물의 양은 296 g이다.",
+            "latex": "500=204+x\\;\\Rightarrow\\;x=296"
+          }
+        ],
+        "answer_latex": "296\\;\\mathrm{g}"
+      }
+    ],
+    "m1.s1.u03.c027": [
+      {
+        "id": "hwp-3-4-example-7",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7",
+        "question": "지난해 유료 회원과 무료 회원이 합쳐 500명이었다. 올해 유료 회원은 15% 증가하고 무료 회원은 5% 감소하여 전체가 523명이 되었다. 지난해 무료 회원 수를 구하여라.",
+        "solution": [
+          {
+            "text": "지난해 무료 회원을 x명으로 놓으면 유료 회원은 500-x명이다. 증가한 전체 인원은 23명이다.",
+            "latex": "(500-x)\\cdot\\frac{15}{100}-x\\cdot\\frac5{100}=23"
+          },
+          {
+            "text": "양변에 100을 곱한 뒤 정리한다.",
+            "latex": "15(500-x)-5x=2300\\;\\Rightarrow\\;7500-20x=2300"
+          },
+          {
+            "text": "지난해 무료 회원은 260명이다.",
+            "latex": "20x=5200\\;\\Rightarrow\\;x=260"
+          }
+        ],
+        "answer_latex": "260\\;\\text{명}"
+      },
+      {
+        "id": "hwp-3-4-example-8",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8",
+        "question": "중고 컴퓨터를 20만원에 매입하여 정비한 후 매입 금액의 x%를 이익으로 붙여 정가를 정했다. 정가의 10%를 할인하여 판매했을 때 판매 가격과 매입 금액의 차가 52000원이었다. 처음에 붙이려던 이익은 얼마인지 구하여라. (단, x는 양수이다.)",
+        "solution": [
+          {
+            "text": "정가는 매입 금액에 x%의 이익을 붙인 금액이다. 판매 가격은 정가의 90%이다.",
+            "latex": "200000\\left(1+\\frac{x}{100}\\right)\\cdot0.9=180000+1800x"
+          },
+          {
+            "text": "판매 가격에서 매입 금액을 뺀 차로 방정식을 세운다.",
+            "latex": "180000+1800x-200000=52000\\;\\Rightarrow\\;1800x=72000\\;\\Rightarrow\\;x=40"
+          },
+          {
+            "text": "구하는 것은 이익률이 아니라 처음에 붙이려던 이익 금액이다.",
+            "latex": "200000\\cdot\\frac{40}{100}=80000"
+          }
+        ],
+        "answer_latex": "80000\\;\\text{원}\\;(8\\text{만원})"
+      }
+    ],
+    "m1.s1.u03.c028": [
+      {
+        "id": "hwp-3-4-example-9",
+        "source_id": "3-4",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9",
+        "question": "언니가 혼자 하면 2시간, 동생이 혼자 하면 3시간이 걸리는 일을 둘이 함께 하면 얼마나 걸리는지 구하여라.",
+        "solution": [
+          {
+            "text": "전체 일을 1로 놓으면 한 시간에 언니는 1/2, 동생은 1/3만큼 일한다. 걸리는 시간을 x시간으로 놓는다.",
+            "latex": "\\frac12x+\\frac13x=1"
+          },
+          {
+            "text": "양변에 6을 곱하여 방정식을 푼다.",
+            "latex": "3x+2x=6\\;\\Rightarrow\\;x=\\frac65"
+          },
+          {
+            "text": "1/5시간은 12분이므로 전체 시간은 1시간 12분이다.",
+            "latex": "\\frac65=1+\\frac15,\\qquad\\frac15\\cdot60=12"
+          }
+        ],
+        "answer_latex": "\\frac65\\;\\text{시간}\\;(1\\text{시간 }12\\text{분})"
+      }
+    ],
+    "m1.s1.u03.c002": [
+      {
+        "id": "hwp-example-1-4",
+        "source_label": "원문 예제 1",
+        "question": "곱셈 기호와 나눗셈 기호를 생략하여 간단히 나타내어라. (단, z≠0)",
+        "solution": [
+          {
+            "text": "(1) 1과 문자의 곱에서는 1과 곱셈 기호를 생략한다.",
+            "latex": "1\\times x=x"
+          },
+          {
+            "text": "(1) -1로 나누면 부호가 바뀐다.",
+            "latex": "y\\div(-1)=-y"
+          },
+          {
+            "text": "(1) 두 식을 합하여 정리한다.",
+            "latex": "x+(-y)=x-y"
+          },
+          {
+            "text": "(2) 3/4로 나누는 것을 그 역수인 4/3을 곱하는 것으로 바꾼다.",
+            "latex": "a\\times b\\times\\frac43"
+          },
+          {
+            "text": "(2) 수를 문자 앞에 쓰고 곱셈 기호를 생략한다.",
+            "latex": "\\frac43ab"
+          },
+          {
+            "text": "(3) 나눗셈을 역수의 곱셈으로 바꾼다.",
+            "latex": "3\\times x\\times(-4)\\times y\\times\\frac16\\times\\left(-\\frac1z\\right)"
+          },
+          {
+            "text": "(3) 수끼리 계산하고 문자를 모아 쓴다.",
+            "latex": "\\frac{3\\times(-4)\\times(-1)}6\\times\\frac{xy}z=\\frac{2xy}z"
+          },
+          {
+            "text": "(4) 소수와 문자의 곱에서도 곱셈 기호를 생략한다.",
+            "latex": "0.2\\times x=0.2x"
+          },
+          {
+            "text": "(4) 괄호 안 전체를 분자로 하여 5로 나눈다.",
+            "latex": "(a+b)\\div5=\\frac{a+b}5"
+          }
+        ],
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "merged_from": [
+          "hwp-example-1-1",
+          "hwp-example-1-2",
+          "hwp-example-1-3",
+          "hwp-example-1-4"
+        ],
+        "source_exercise_key": "3-1|||1|",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "1\\times x+y\\div(-1)"
+          },
+          {
+            "label": "(2)",
+            "latex": "a\\times b\\div\\frac34"
+          },
+          {
+            "label": "(3)",
+            "latex": "3\\times x\\times(-4)\\times y\\div6\\div(-z)"
+          },
+          {
+            "label": "(4)",
+            "latex": "0.2\\times x-(a+b)\\div5"
+          }
+        ],
+        "answer_latex": "(1)\\ x-y\\qquad(2)\\ \\frac43ab\\qquad(3)\\ \\frac{2xy}z\\qquad(4)\\ 0.2x-\\frac{a+b}5"
+      }
+    ],
+    "m1.s1.u03.c005": [
+      {
+        "id": "hwp-example-8-5",
+        "source_label": "원문 예제 8",
+        "question": "x=2, y=−1/2일 때 다음 식의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "(1) 생략된 곱셈 기호를 다시 쓰고 값을 대입한다.",
+            "latex": "xy=x\\times y=2\\times\\left(-\\frac12\\right)=-1"
+          },
+          {
+            "text": "(2) 분수를 나눗셈으로 나타낸 뒤 대입한다.",
+            "latex": "\\frac xy=x\\div y=2\\div\\left(-\\frac12\\right)"
+          },
+          {
+            "text": "(2) 나누는 수의 역수를 곱한다.",
+            "latex": "2\\times(-2)=-4"
+          },
+          {
+            "text": "(3) 분자와 분모 각각에 값을 대입한다.",
+            "latex": "\\frac{2+(-\\frac12)}{2-(-\\frac12)}=\\frac{\\frac32}{\\frac52}"
+          },
+          {
+            "text": "(3) 분모의 역수를 곱하여 계산한다.",
+            "latex": "\\frac32\\div\\frac52=\\frac32\\times\\frac25=\\frac35"
+          },
+          {
+            "text": "(4) 생략된 곱셈 기호를 쓰고, 음수는 괄호로 묶어 대입한다.",
+            "latex": "x^2y^3=2^2\\times\\left(-\\frac12\\right)^3"
+          },
+          {
+            "text": "(4) 거듭제곱을 먼저 계산하고 곱한다.",
+            "latex": "4\\times\\left(-\\frac18\\right)=-\\frac12"
+          },
+          {
+            "text": "(5) 1/x와 1/y는 각각 x와 y의 역수이다.",
+            "latex": "\\frac1x=\\frac12,\\qquad\\frac1y=-2"
+          },
+          {
+            "text": "(5) 두 값을 더한다.",
+            "latex": "\\frac12+(-2)=-\\frac32"
+          },
+          {
+            "text": "(6) 음수를 대입할 때는 괄호를 사용한다.",
+            "latex": "y^x=\\left(-\\frac12\\right)^2"
+          },
+          {
+            "text": "(6) 분자와 분모를 각각 제곱한다.",
+            "latex": "\\frac{(-1)^2}{2^2}=\\frac14"
+          }
+        ],
+        "source_id": "3-1",
+        "source_kind": "numbered_example",
+        "merged_from": [
+          "hwp-example-8-1",
+          "hwp-example-8-2",
+          "hwp-example-8-3",
+          "hwp-example-8-4",
+          "hwp-example-8-5",
+          "hwp-example-8-6"
+        ],
+        "source_exercise_key": "3-1|||8|",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "xy"
+          },
+          {
+            "label": "(2)",
+            "latex": "\\frac xy"
+          },
+          {
+            "label": "(3)",
+            "latex": "\\frac{x+y}{x-y}"
+          },
+          {
+            "label": "(4)",
+            "latex": "x^2y^3"
+          },
+          {
+            "label": "(5)",
+            "latex": "\\frac1x+\\frac1y"
+          },
+          {
+            "label": "(6)",
+            "latex": "y^x"
+          }
+        ],
+        "answer_latex": "(1)\\ -1\\qquad(2)\\ -4\\qquad(3)\\ \\frac35\\qquad(4)\\ -\\frac12\\qquad(5)\\ -\\frac32\\qquad(6)\\ \\frac14"
+      }
+    ],
+    "m1.s1.u03.c016": [
+      {
+        "id": "hwp-3-3-example-5-3",
+        "source_id": "3-3",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5",
+        "question": "등식의 성질을 이용하여 다음을 각각 설명하여라.",
+        "solution": [
+          {
+            "text": "(1) 양변에 −1을 곱한다.",
+            "latex": "(-1)(-a)=(-1)(-b)\\Rightarrow a=b"
+          },
+          {
+            "text": "(2) 양변을 0이 아닌 같은 수 2로 나눈다.",
+            "latex": "a-1=b-1"
+          },
+          {
+            "text": "(2) 양변에 같은 수 1을 더한다.",
+            "latex": "a-1+1=b-1+1\\;\\Rightarrow\\;a=b"
+          },
+          {
+            "text": "(3) 양변을 같은 수로 나누려면 그 수가 0이 아니어야 한다. c=0일 수 있으므로 무조건 c로 나눌 수 없다.",
+            "latex": "c=0,\\quad a=2,\\quad b=3"
+          },
+          {
+            "text": "(3) 이 경우 ac=bc=0이지만 a와 b는 다르다.",
+            "latex": "2\\times0=3\\times0=0,\\qquad2\\ne3"
+          }
+        ],
+        "merged_from": [
+          "hwp-3-3-example-5-2",
+          "hwp-3-3-example-5-3"
+        ],
+        "source_exercise_key": "3-3|||5|",
+        "choices": [
+          {
+            "label": "(1)",
+            "text": "−a=−b이면 a=b이다.",
+            "latex": "-a=-b"
+          },
+          {
+            "label": "(2)",
+            "text": "등식의 성질을 이용하여, 2(a-1)=2(b-1)이면 a=b임을 설명하여라.",
+            "latex": "2(a-1)=2(b-1)"
+          },
+          {
+            "label": "(3)",
+            "text": "‘ac=bc이면 a=b이다’가 항상 참인 것은 아닌 이유를 설명하여라.",
+            "latex": "ac=bc"
+          }
+        ],
+        "answer_latex": "(1)\\ a=b\\qquad(2)\\ a=b\\qquad(3)\\ \\text{항상 참이 아니다. }c=0\\text{인 경우 반례가 있다.}"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "3-1",
+      "filename": "[1-1개념서]3-1문자와식-베타Ver.2.hwp",
+      "title": "문자와 식"
+    },
+    {
+      "id": "3-2",
+      "filename": "[1-1개념서]3-2다항식과일차식-베타Ver.2.hwp",
+      "title": "다항식과 일차식"
+    },
+    {
+      "id": "3-3",
+      "filename": "[1-1개념서]3-3일차방정식의풀이-베타Ver.2.hwp",
+      "title": "일차방정식의 풀이"
+    },
+    {
+      "id": "3-4",
+      "filename": "[1-1개념서]3-4일차방정식의활용-베타Ver.2.hwp",
+      "title": "일차방정식의 활용"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {equivalentShortAnswer,answerStatus,gradeExam} from './src/exam-grading.ts';
+const exams=['m1_s1','m1_s2','m2_s1','m2_s2','m3_s1','m3_s2'].flatMap(name=>JSON.parse(readFileSync(new URL(`./src/data/${name}_exams.json`,import.meta.url),'utf8')));
+
+test('all 12 exams grade 25 correct answers as 100 points and blanks as unanswered',()=>{
+ for(const e of exams){
+  const answers=Object.fromEntries(e.questions.map(q=>[q.id,String(q.answer)]));
+  const complete=gradeExam(e.questions,answers);assert.equal(complete.score,100,e.id);assert.equal(complete.correct,25);assert.equal(complete.incorrect,0);assert.equal(complete.unanswered,0);
+  const blank=gradeExam(e.questions,{});assert.equal(blank.score,0);assert.equal(blank.unanswered,25);assert.equal(blank.incorrect,0);assert.ok(Object.values(blank.statuses).every(v=>v==='unanswered'));
+ }
+});
+test('choice index zero, wrong choices and unanswered inputs are distinguished',()=>{
+ const qs=exams[0].questions,q=qs.find(v=>v.answer===0),incorrect=String((q.answer+1)%5);
+ assert.equal(answerStatus(q,'0'),'correct');assert.equal(answerStatus(q,incorrect),'incorrect');assert.equal(answerStatus(q,''),'unanswered');assert.equal(answerStatus(q,'   '),'unanswered');
+ const short=qs[20],answers={[q.id]:'0',[short.id]:String(short.answer),[qs[1].id]:String((qs[1].answer+1)%5)};
+ const mixed=gradeExam(qs,answers);assert.equal(mixed.score,8);assert.equal(mixed.correct,2);assert.equal(mixed.incorrect,1);assert.equal(mixed.unanswered,22);
+});
+test('short answers compare exact values, signs and fractions without rounding false positives',()=>{
+ for(const input of ['20','２０','20.00','40/2','(10+10)','2×10','100÷5','+20'])assert.ok(equivalentShortAnswer(input,'20'),input);
+ assert.ok(equivalentShortAnswer('−3','-3'));assert.ok(equivalentShortAnswer('60,000',60000));assert.ok(equivalentShortAnswer('1/2','.5'));assert.ok(equivalentShortAnswer('½','.5'));
+ for(const input of ['2','20.0000001','20/0','0/0','4.0.5','1,5','20abc','x=20','20;alert(1)','NaN','Infinity','2^999999','9'.repeat(200)])assert.equal(equivalentShortAnswer(input,'20'),false,input);
+ assert.equal(equivalentShortAnswer('1.0000000001','1'),false);assert.equal(equivalentShortAnswer('2/3','0.6666666667'),false);
+});
+test('polynomial answers accept reordered and equivalent expressions but reject wrong coefficients',()=>{
+ const expected='7x²−5x+1';
+ for(const input of ['7x^2-5x+1','1-5x+7x²','7*x*x-5*x+1','(14x^2-10x+2)/2','7x(x-1)+2x+1'])assert.ok(equivalentShortAnswer(input,expected),input);
+ for(const input of ['7x^2+5x+1','7x^2-5x','7x2-5x+1','(7x^3-5x^2+x)/x','7y^2-5y+1','7x^2-5x+1=0'])assert.equal(equivalentShortAnswer(input,expected),false,input);
+});
+test('optional units must agree with the unit requested in the question',()=>{
+ assert.ok(equivalentShortAnswer('50cm²','50','넓이를 구하여라. (단위: cm²)'));
+ assert.ok(equivalentShortAnswer('50 cm2','50','넓이를 구하여라. (단위: cm²)'));
+ assert.ok(equivalentShortAnswer('110도','110','(단위: °)'));
+ assert.ok(equivalentShortAnswer('60000원','60000','답의 단위: 원'));
+ assert.ok(equivalentShortAnswer('38명','38','전체 학생 수를 구하여라.'));
+ assert.equal(equivalentShortAnswer('50cm','50','(단위: cm²)'),false);
+ assert.equal(equivalentShortAnswer('50m²','50','(단위: cm²)'),false);
+ assert.equal(equivalentShortAnswer('50개','50','합을 구하여라.'),false);
+});

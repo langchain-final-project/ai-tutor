@@ -1,0 +1,894 @@
+{
+  "unit": "m3.s1.u01",
+  "sources": [
+    {
+      "id": "1-1",
+      "filename": "[3-1개념서]1-1.제곱근과 실수.hwp",
+      "title": "제곱근과 실수"
+    },
+    {
+      "id": "1-2",
+      "filename": "[3-1개념서]1-2.근호를 포함한 식의 계산.hwp",
+      "title": "근호를 포함한 식의 계산"
+    }
+  ],
+  "by_concept_id": {
+    "m3.s1.u01.c001": [
+      {
+        "id": "hwp-m3-s1-u01-1-1-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (1-1)",
+        "question": "다음 설명 중 나머지 넷과 다른 수를 설명한 것을 골라라.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "5의 제곱근"
+          },
+          {
+            "label": "②",
+            "text": "제곱근 5"
+          },
+          {
+            "label": "③",
+            "text": "5의 양의 제곱근"
+          },
+          {
+            "label": "④",
+            "text": "루트 5"
+          },
+          {
+            "label": "⑤",
+            "text": "5에 근호를 씌운 형태"
+          }
+        ],
+        "solution": [
+          {
+            "text": "‘5의 제곱근’은 제곱해서 5가 되는 두 수를 모두 가리킨다.",
+            "latex": "\\pm\\sqrt5"
+          },
+          {
+            "text": "나머지 표현들은 5의 양의 제곱근 한 수를 가리킨다.",
+            "latex": "\\sqrt5"
+          }
+        ],
+        "answer_text": "①"
+      }
+    ],
+    "m3.s1.u01.c002": [
+      {
+        "id": "hwp-m3-s1-u01-1-1-2",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (1-1)",
+        "question": "다음 중 36의 제곱근이 아닌 것을 모두 골라라. 정답은 2개이다.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "√36"
+          },
+          {
+            "label": "②",
+            "text": "6"
+          },
+          {
+            "label": "③",
+            "text": "−36"
+          },
+          {
+            "label": "④",
+            "text": "−√6"
+          },
+          {
+            "label": "⑤",
+            "text": "−√36"
+          }
+        ],
+        "solution": [
+          {
+            "text": "36의 제곱근은 제곱해서 36이 되는 두 수이다.",
+            "latex": "\\sqrt{36}=6,\\quad-\\sqrt{36}=-6"
+          },
+          {
+            "text": "−36과 −√6은 제곱했을 때 각각 1296과 6이므로 36의 제곱근이 아니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "③, ④"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-1-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (1-1)",
+        "question": "다음 중 실수 범위에서 제곱근이 없는 수를 골라라.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "9"
+          },
+          {
+            "label": "②",
+            "text": "7"
+          },
+          {
+            "label": "③",
+            "text": "√36"
+          },
+          {
+            "label": "④",
+            "text": "0"
+          },
+          {
+            "label": "⑤",
+            "text": "−2"
+          }
+        ],
+        "solution": [
+          {
+            "text": "양수에는 제곱근이 두 개 있고 0의 제곱근은 0 하나이다. √36도 양수 6이다.",
+            "latex": ""
+          },
+          {
+            "text": "실수를 제곱한 값은 음수가 될 수 없으므로 −2는 실수인 제곱근이 없다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "⑤ −2"
+      }
+    ],
+    "m3.s1.u01.c003": [
+      {
+        "id": "hwp-m3-s1-u01-1-1-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (1-1)",
+        "question": "다음 다섯 식 중 값이 나머지 넷과 다른 하나를 골라라.",
+        "solution": [
+          {
+            "text": "①, ②, ③, ⑤의 값은 모두 5/7이다.",
+            "latex": ""
+          },
+          {
+            "text": "④는 분자가 5이고 분모는 −7이다.",
+            "latex": "\\frac{\\sqrt{(-5)^2}}{-(\\sqrt7)^2}=-\\frac57"
+          }
+        ],
+        "answer_text": "④",
+        "choices": [
+          {
+            "label": "①",
+            "latex": "\\frac{(\\sqrt5)^2}{7}"
+          },
+          {
+            "label": "②",
+            "latex": "\\frac5{(-\\sqrt7)^2}"
+          },
+          {
+            "label": "③",
+            "latex": "\\frac{\\sqrt{5^2}}{\\sqrt{(-7)^2}}"
+          },
+          {
+            "label": "④",
+            "latex": "\\frac{\\sqrt{(-5)^2}}{-(\\sqrt7)^2}"
+          },
+          {
+            "label": "⑤",
+            "latex": "\\sqrt{\\frac{25}{49}}"
+          }
+        ]
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-1-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (1-1)",
+        "question": "a>0, b<0, |a|<|b|일 때 다음 식을 근호 없이 간단히 나타내어라.",
+        "latex": "\\sqrt{a^2}-\\sqrt{b^2}+\\sqrt{(ab)^2}-\\sqrt{(a+b)^2}",
+        "solution": [
+          {
+            "text": "ab<0이고 |a|<|b|이므로 a+b<0이다. 각 근호를 절댓값으로 바꿔 부호를 확인한다.",
+            "latex": "\\sqrt{a^2}=a,\\quad\\sqrt{b^2}=-b,\\quad\\sqrt{(ab)^2}=-ab,\\quad\\sqrt{(a+b)^2}=-(a+b)"
+          },
+          {
+            "text": "구한 값을 대입하여 정리한다.",
+            "latex": "a-(-b)-ab-\\{-(a+b)\\}=2a+2b-ab"
+          }
+        ],
+        "answer_text": "2a+2b−ab"
+      }
+    ],
+    "m3.s1.u01.c004": [
+      {
+        "id": "hwp-m3-s1-u01-1-1-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (1-1)",
+        "question": "108a가 완전제곱수가 되도록 하는 소수 a의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "완전제곱수는 소인수분해했을 때 각 소인수의 지수가 짝수이다.",
+            "latex": "108a=2^2\\times3^3\\times a"
+          },
+          {
+            "text": "a는 소수이므로 3을 곱해 3의 지수를 4로 만든다.",
+            "latex": "108\\times3=2^2\\times3^4=18^2"
+          }
+        ],
+        "answer_text": "3"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-1-8",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 8 (1-1)",
+        "question": "다음 값이 정수가 되도록 하는 자연수 x를 모두 구하여라.",
+        "latex": "\\sqrt{2(14-x)}",
+        "solution": [
+          {
+            "text": "근호 안이 0 이상이어야 하므로 x≤14이다. 근호 안의 수는 짝수이며 26 이하이므로 가능한 제곱수는 0, 4, 16이다.",
+            "latex": "2(14-x)=0,4,16"
+          },
+          {
+            "text": "각 식을 풀면 x=14, 12, 6이다. 정수 0이 되는 경우도 포함한다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "6, 12, 14"
+      }
+    ],
+    "m3.s1.u01.c005": [
+      {
+        "id": "hwp-m3-s1-u01-1-1-9",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (1-1)",
+        "question": "2.5와 √7의 대소 관계를 부등호로 나타내어라.",
+        "solution": [
+          {
+            "text": "두 수는 양수이므로 제곱한 값을 비교한다.",
+            "latex": "2.5^2=6.25<7=(\\sqrt7)^2"
+          },
+          {
+            "text": "따라서 2.5가 더 작다.",
+            "latex": "2.5<\\sqrt7"
+          }
+        ],
+        "answer_text": "2.5 < √7"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-1-10",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 10 (1-1)",
+        "question": "다음 부등식을 만족하는 자연수 x의 개수를 구하여라.",
+        "latex": "1.1\\le\\sqrt{x-3}\\le2.5",
+        "solution": [
+          {
+            "text": "세 항이 0 이상이므로 각각 제곱한다.",
+            "latex": "1.21\\le x-3\\le6.25"
+          },
+          {
+            "text": "각 항에 3을 더한다.",
+            "latex": "4.21\\le x\\le9.25"
+          },
+          {
+            "text": "자연수는 5, 6, 7, 8, 9의 다섯 개이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "5개"
+      }
+    ],
+    "m3.s1.u01.c006": [
+      {
+        "id": "hwp-m3-s1-u01-1-1-12",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 12 (1-1)",
+        "question": "한 변의 길이가 √8인 정사각형을 밑면으로 하고 높이가 3인 직각기둥의 공간 대각선의 길이를 구하여라.",
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s1-u01/1_BIN0008.png",
+            "alt": "1-1 예제 12의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "밑면의 대각선 길이를 먼저 구한다.",
+            "latex": "BC^2=(\\sqrt8)^2+(\\sqrt8)^2=16\\quad\\Rightarrow\\quad BC=4"
+          },
+          {
+            "text": "밑면 대각선과 높이를 두 직각변으로 보는 직각삼각형에 다시 피타고라스 정리를 적용한다.",
+            "latex": "AC^2=3^2+4^2=25\\quad\\Rightarrow\\quad AC=5"
+          }
+        ],
+        "answer_text": "5"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-1-13",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 13 (1-1)",
+        "question": "정삼각형 ABC의 한 변의 길이가 √12일 때, 꼭짓점 A에서 BC에 내린 높이 AH의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m3-s1-u01/1_BIN0007.png",
+            "alt": "1-1 예제 13의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "정삼각형의 높이는 밑변을 이등분하므로 BH는 BC의 절반이다.",
+            "latex": "BH=\\frac{\\sqrt{12}}2"
+          },
+          {
+            "text": "직각삼각형 ABH에서 피타고라스 정리를 적용한다.",
+            "latex": "AH^2=(\\sqrt{12})^2-\\left(\\frac{\\sqrt{12}}2\\right)^2=12-3=9"
+          },
+          {
+            "text": "높이는 양수이므로 AH=3이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "3"
+      }
+    ],
+    "m3.s1.u01.c009": [
+      {
+        "id": "hwp-m3-s1-u01-1-2-3",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (1-2)",
+        "question": "다음 제곱근표의 일부를 이용하여 (1) √1.47, (2) √13.1의 근삿값을 각각 구하여라.",
+        "solution_images": [
+          {
+            "src": "/concepts/m3-s1-u01/1_BIN0003.png",
+            "alt": "1-2 예제 3의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "1.47은 1.4행과 7열에서 읽는다.",
+            "latex": "\\sqrt{1.47}\\approx1.212"
+          },
+          {
+            "text": "13.1은 13행과 1열에서 읽는다.",
+            "latex": "\\sqrt{13.1}\\approx3.619"
+          }
+        ],
+        "answer_text": "(1) 약 1.212 (2) 약 3.619",
+        "tables": [
+          {
+            "caption": "원문 예제 3 제곱근표 일부",
+            "headers": [
+              "수",
+              "0",
+              "1",
+              "2",
+              "…",
+              "6",
+              "7",
+              "8",
+              "9"
+            ],
+            "rows": [
+              [
+                "1.4",
+                "1.183",
+                "1.187",
+                "1.192",
+                "…",
+                "1.208",
+                "1.212",
+                "1.217",
+                "1.221"
+              ],
+              [
+                "13",
+                "3.606",
+                "3.619",
+                "3.633",
+                "…",
+                "3.688",
+                "3.701",
+                "3.715",
+                "3.728"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "m3.s1.u01.c010": [
+      {
+        "id": "hwp-m3-s1-u01-1-2-4",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 4 (1-2)",
+        "question": "실수와 수직선의 대응에 관한 다음 설명 중 옳지 않은 것을 골라라.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "서로 다른 두 유리수 사이에는 무수히 많은 무리수가 있다."
+          },
+          {
+            "label": "②",
+            "text": "서로 다른 두 무리수 사이에는 무수히 많은 실수가 있다."
+          },
+          {
+            "label": "③",
+            "text": "서로 다른 두 정수 사이에는 유리수와 무리수가 각각 1개 이상 있다."
+          },
+          {
+            "label": "④",
+            "text": "서로 다른 두 실수 사이에는 양수 또는 음수가 적어도 1개 이상 있다."
+          },
+          {
+            "label": "⑤",
+            "text": "서로 다른 두 무리수 사이에는 정수가 적어도 1개 이상 있다."
+          }
+        ],
+        "solution": [
+          {
+            "text": "서로 다른 두 실수 사이에는 유리수와 무리수가 모두 무수히 많다. 그러나 정수가 반드시 들어 있는 것은 아니다.",
+            "latex": ""
+          },
+          {
+            "text": "예를 들어 √2와 √3은 모두 1과 2 사이에 있으므로 두 수 사이에 정수는 없다.",
+            "latex": "1<\\sqrt2<\\sqrt3<2"
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m3.s1.u01.c011": [
+      {
+        "id": "hwp-m3-s1-u01-1-2-5",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (1-2)",
+        "question": "그림의 정사각형은 한 변의 길이가 1이다. 대각선을 반지름으로 하는 부채꼴을 이용해 수직선 위에 잡은 점 A, B, C, D의 좌표를 각각 구하여라. O는 원점이다.",
+        "images": [
+          {
+            "src": "/concepts/m3-s1-u01/1_BIN0006.png",
+            "alt": "1-2 예제 5의 그림"
+          }
+        ],
+        "solution": [
+          {
+            "text": "각 정사각형의 대각선과 부채꼴 반지름의 길이를 구한다.",
+            "latex": "\\sqrt{1^2+1^2}=\\sqrt2"
+          },
+          {
+            "text": "A는 원점에서 오른쪽으로 √2, B는 2에서 오른쪽으로 √2만큼 떨어져 있다.",
+            "latex": "A(\\sqrt2),\\quad B(2+\\sqrt2)"
+          },
+          {
+            "text": "C는 6에서 왼쪽으로 √2, D는 −1에서 왼쪽으로 √2만큼 떨어져 있다.",
+            "latex": "C(6-\\sqrt2),\\quad D(-1-\\sqrt2)"
+          }
+        ],
+        "answer_text": "A(√2), B(2+√2), C(6−√2), D(−1−√2)"
+      }
+    ],
+    "m3.s1.u01.c012": [
+      {
+        "id": "hwp-m3-s1-u01-1-2-6",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (1-2)",
+        "question": "다음 다섯 수를 작은 것부터 부등호로 연결하여 나타내어라.",
+        "latex": "1+\\sqrt2,\\quad-1,\\quad3,\\quad-\\frac{\\sqrt5}2,\\quad1-\\sqrt2",
+        "solution": [
+          {
+            "text": "1<√2<2이므로 −1<1−√2<0이고 1+√2<3이다.",
+            "latex": ""
+          },
+          {
+            "text": "√5>2이므로 −√5/2<−1이다. 음수부터 양수 순서로 정리한다.",
+            "latex": "-\\frac{\\sqrt5}2<-1<1-\\sqrt2<1+\\sqrt2<3"
+          }
+        ],
+        "answer_text": "−√5/2 < −1 < 1−√2 < 1+√2 < 3"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-2-7",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (1-2)",
+        "question": "수직선 위에서 (1) A(3), B(7)에서 같은 거리에 있는 점 M₁, (2) C(3), D(√3)의 중점 M₂, (3) E(−√3), F(√5)의 중점 M₃의 좌표를 각각 구하여라.",
+        "solution": [
+          {
+            "text": "수직선의 중점 좌표는 두 끝점 좌표의 평균이다.",
+            "latex": "M_1\\left(\\frac{3+7}2\\right)=M_1(5)"
+          },
+          {
+            "text": "근호가 있는 좌표에도 같은 공식을 적용한다.",
+            "latex": "M_2\\left(\\frac{3+\\sqrt3}2\\right),\\quad M_3\\left(\\frac{\\sqrt5-\\sqrt3}2\\right)"
+          }
+        ],
+        "answer_text": "M₁(5), M₂((3+√3)/2), M₃((√5−√3)/2)"
+      }
+    ],
+    "m3.s1.u01.c013": [
+      {
+        "id": "hwp-m3-s1-u01-1-3-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (1-3)",
+        "question": "다음 네 식을 계산하여라.",
+        "latex": "\\begin{aligned}(1)\\;&\\sqrt2\\sqrt3\\sqrt5\\\\(2)\\;&2\\times3\\sqrt5\\times7\\\\(3)\\;&(3\\sqrt7)^2\\\\(4)\\;&2\\sqrt3\\times3\\sqrt5\\times5\\sqrt2\\end{aligned}",
+        "solution": [
+          {
+            "text": "근호 안의 수끼리 곱한다.",
+            "latex": "\\sqrt2\\sqrt3\\sqrt5=\\sqrt{30}"
+          },
+          {
+            "text": "근호 밖의 유리수끼리 곱한다.",
+            "latex": "2\\times3\\sqrt5\\times7=42\\sqrt5"
+          },
+          {
+            "text": "계수와 근호를 각각 제곱한다.",
+            "latex": "(3\\sqrt7)^2=9\\times7=63"
+          },
+          {
+            "text": "계수끼리, 근호 안끼리 묶어서 곱한다.",
+            "latex": "(2\\times3\\times5)\\sqrt{3\\times5\\times2}=30\\sqrt{30}"
+          }
+        ],
+        "answer_text": "(1) √30 (2) 42√5 (3) 63 (4) 30√30"
+      }
+    ],
+    "m3.s1.u01.c014": [
+      {
+        "id": "hwp-m3-s1-u01-1-3-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (1-3)",
+        "question": "다음 다섯 식을 계산하여라.",
+        "latex": "\\begin{aligned}(1)\\;&\\sqrt8\\div\\sqrt2\\\\(2)\\;&\\frac{\\sqrt{42}}{\\sqrt3\\sqrt7}\\\\(3)\\;&12\\sqrt6\\div(3\\sqrt2)\\\\(4)\\;&\\frac{\\sqrt7}{\\sqrt3}\\div\\frac{\\sqrt2}{\\sqrt5}\\\\(5)\\;&\\frac4{\\sqrt3}\\div\\frac{\\sqrt2}9\\end{aligned}",
+        "solution": [
+          {
+            "text": "양의 제곱근끼리 나눈다.",
+            "latex": "\\sqrt8\\div\\sqrt2=\\sqrt4=2"
+          },
+          {
+            "text": "분모를 하나의 근호로 정리한다.",
+            "latex": "\\frac{\\sqrt{42}}{\\sqrt{21}}=\\sqrt2"
+          },
+          {
+            "text": "계수끼리 나누고 근호 안끼리 나눈다.",
+            "latex": "\\frac{12}3\\sqrt{\\frac62}=4\\sqrt3"
+          },
+          {
+            "text": "나누는 분수를 뒤집어 곱한다.",
+            "latex": "\\frac{\\sqrt7}{\\sqrt3}\\times\\frac{\\sqrt5}{\\sqrt2}=\\sqrt{\\frac{35}6}=\\frac{\\sqrt{210}}6"
+          },
+          {
+            "text": "마지막 식도 역수를 곱하고 정리한다.",
+            "latex": "\\frac4{\\sqrt3}\\times\\frac9{\\sqrt2}=\\frac{36}{\\sqrt6}=6\\sqrt6"
+          }
+        ],
+        "answer_text": "(1) 2 (2) √2 (3) 4√3 (4) √210/6 (5) 6√6"
+      }
+    ],
+    "m3.s1.u01.c017": [
+      {
+        "id": "hwp-m3-s1-u01-1-3-5",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 5 (1-3)",
+        "question": "다음 식을 계산하여 분모에 근호가 없도록 정리하여라.",
+        "latex": "\\sqrt{\\frac13}\\times\\frac2{\\sqrt5}\\times\\frac{\\sqrt3}{\\sqrt2}\\times\\frac3{7\\sqrt2}",
+        "solution": [
+          {
+            "text": "중간의 √3을 약분하고 분모의 √2 두 개를 곱한다.",
+            "latex": "\\frac1{\\sqrt3}\\times\\frac2{\\sqrt5}\\times\\frac{\\sqrt3}{\\sqrt2}\\times\\frac3{7\\sqrt2}=\\frac3{7\\sqrt5}"
+          },
+          {
+            "text": "분자와 분모에 √5를 곱한다.",
+            "latex": "\\frac3{7\\sqrt5}=\\frac{3\\sqrt5}{35}"
+          }
+        ],
+        "answer_text": "3√5/35"
+      }
+    ],
+    "m3.s1.u01.c018": [
+      {
+        "id": "hwp-m3-s1-u01-1-3-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (1-3)",
+        "question": "√2의 근삿값 1.414를 이용할 때 다음 중 그 값만으로 근삿값을 바로 구하기 어려운 것을 골라라.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "√0.02"
+          },
+          {
+            "label": "②",
+            "text": "√20000"
+          },
+          {
+            "label": "③",
+            "text": "√8"
+          },
+          {
+            "label": "④",
+            "text": "√(1/5000)"
+          },
+          {
+            "label": "⑤",
+            "text": "√20"
+          }
+        ],
+        "solution": [
+          {
+            "text": "①, ②, ③, ④는 √2의 유리수 배수로 바꿀 수 있다.",
+            "latex": "\\sqrt{0.02}=\\frac{\\sqrt2}{10},\\quad\\sqrt{20000}=100\\sqrt2,\\quad\\sqrt8=2\\sqrt2,\\quad\\sqrt{\\frac1{5000}}=\\frac{\\sqrt2}{100}"
+          },
+          {
+            "text": "⑤는 √2에 √10을 곱해야 하므로 같은 방식으로 소수점 이동이나 유리수 배수 계산만으로 구할 수 없다.",
+            "latex": "\\sqrt{20}=\\sqrt2\\sqrt{10}"
+          }
+        ],
+        "answer_text": "⑤ √20"
+      }
+    ],
+    "m3.s1.u01.c019": [
+      {
+        "id": "hwp-m3-s1-u01-1-3-7",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (1-3)",
+        "question": "√2=x, √5=y일 때 √40을 근호 없이 x, y의 식으로 나타내어라.",
+        "solution": [
+          {
+            "text": "40을 4×2×5로 나누고 곱셈 성질을 이용한다.",
+            "latex": "\\sqrt{40}=2\\sqrt2\\sqrt5=2xy"
+          },
+          {
+            "text": "x²=2이므로 x³y로 나타내어도 같은 값이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "2xy (또는 x³y)"
+      }
+    ],
+    "m3.s1.u01.c020": [
+      {
+        "id": "hwp-m3-s1-u01-1-4-1",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 1 (1-4)",
+        "question": "다음 식을 간단히 하여라.",
+        "latex": "\\sqrt{27}+\\sqrt{32}+\\sqrt{48}-\\sqrt{72}",
+        "solution": [
+          {
+            "text": "근호 안의 제곱인 인수를 밖으로 꺼낸다.",
+            "latex": "3\\sqrt3+4\\sqrt2+4\\sqrt3-6\\sqrt2"
+          },
+          {
+            "text": "근호 안이 같은 항끼리 계수를 계산한다.",
+            "latex": "(3+4)\\sqrt3+(4-6)\\sqrt2=7\\sqrt3-2\\sqrt2"
+          }
+        ],
+        "answer_text": "7√3−2√2"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-4-2",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (1-4)",
+        "question": "다음 식을 간단히 하여라. 근호 안에는 자연수만 있도록 정리하여라.",
+        "latex": "\\sqrt{\\frac32}+\\sqrt{\\frac34}+\\sqrt{\\frac38}+\\sqrt{\\frac3{16}}",
+        "solution": [
+          {
+            "text": "각 분수의 근호를 정리하고 필요한 곳은 분모를 유리화한다.",
+            "latex": "\\frac{\\sqrt6}2+\\frac{\\sqrt3}2+\\frac{\\sqrt6}4+\\frac{\\sqrt3}4"
+          },
+          {
+            "text": "같은 근호끼리 더한 뒤 공통 계수로 묶는다.",
+            "latex": "\\frac34\\sqrt6+\\frac34\\sqrt3=\\frac34(\\sqrt6+\\sqrt3)"
+          }
+        ],
+        "answer_text": "3(√6+√3)/4"
+      }
+    ],
+    "m3.s1.u01.c021": [
+      {
+        "id": "hwp-m3-s1-u01-1-4-3",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (1-4)",
+        "question": "분배법칙을 이용하여 다음 식의 분모를 유리화하여라.",
+        "latex": "\\frac{\\sqrt2+\\sqrt3}{\\sqrt5}",
+        "solution": [
+          {
+            "text": "분자와 분모에 √5를 곱한다.",
+            "latex": "\\frac{(\\sqrt2+\\sqrt3)\\sqrt5}{5}"
+          },
+          {
+            "text": "분자의 두 항에 각각 √5를 곱한다.",
+            "latex": "\\frac{\\sqrt{10}+\\sqrt{15}}5"
+          }
+        ],
+        "answer_text": "(√10+√15)/5"
+      }
+    ],
+    "m3.s1.u01.c022": [
+      {
+        "id": "hwp-m3-s1-u01-1-4-6",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 6 (1-4)",
+        "question": "다음 두 실수의 대소 관계를 부등호로 나타내어라.",
+        "latex": "\\sqrt{32}+5,\\quad6+\\sqrt{18}",
+        "solution": [
+          {
+            "text": "앞의 수에서 뒤의 수를 빼고 같은 근호끼리 계산한다.",
+            "latex": "(\\sqrt{32}+5)-(6+\\sqrt{18})=(4\\sqrt2+5)-(6+3\\sqrt2)=\\sqrt2-1"
+          },
+          {
+            "text": "√2>1이므로 차가 양수이다.",
+            "latex": "\\sqrt{32}+5>6+\\sqrt{18}"
+          }
+        ],
+        "answer_text": "√32+5 > 6+√18"
+      }
+    ],
+    "m3.s1.u01.c023": [
+      {
+        "id": "hwp-m3-s1-u01-1-4-7",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 7 (1-4)",
+        "question": "√7의 정수 부분을 a, 소수 부분을 b라 할 때 ab의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "앞뒤의 완전제곱수와 비교하여 정수 부분을 구한다.",
+            "latex": "2<\\sqrt7<3\\quad\\Rightarrow\\quad a=2"
+          },
+          {
+            "text": "전체에서 정수 부분을 빼면 소수 부분이다.",
+            "latex": "b=\\sqrt7-2"
+          },
+          {
+            "text": "두 값을 곱한다.",
+            "latex": "ab=2(\\sqrt7-2)=2\\sqrt7-4"
+          }
+        ],
+        "answer_text": "2√7−4"
+      },
+      {
+        "id": "hwp-m3-s1-u01-1-4-9",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 9 (1-4)",
+        "question": "3+√11의 소수 부분을 구하여라.",
+        "solution": [
+          {
+            "text": "√11은 3과 4 사이이므로 3+√11은 6과 7 사이이다.",
+            "latex": "3<\\sqrt{11}<4\\quad\\Rightarrow\\quad6<3+\\sqrt{11}<7"
+          },
+          {
+            "text": "정수 부분 6을 빼면 소수 부분이다.",
+            "latex": "(3+\\sqrt{11})-6=\\sqrt{11}-3"
+          }
+        ],
+        "answer_text": "√11−3"
+      }
+    ],
+    "m3.s1.u01.c008": [
+      {
+        "id": "hwp-m3-s1-u01-1-2-2-8",
+        "source_id": "1-1",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 2 (1), (2), (4) (1-2)",
+        "question": "보기의 수 중 (1) 정수, (2) 정수가 아닌 유리수, (3) 무리수, (4) 실수를 각각 모두 골라라.",
+        "solution": [
+          {
+            "text": "ㄴ은 0, ㄷ은 1/2, ㄹ은 −6이다. 따라서 정수는 ㄴ, ㄹ이고 정수가 아닌 유리수는 ㄷ이다.",
+            "latex": ""
+          },
+          {
+            "text": "ㄱ은 √15, ㅁ은 −√π로 모두 실수이다. ㅂ은 근호 안이 −4라 실수가 아니다.",
+            "latex": ""
+          },
+          {
+            "text": "ㄱ부터 ㅂ까지 차례대로 간단히 정리하면 다음과 같다.",
+            "latex": "\\sqrt{15},\\quad0,\\quad\\frac12,\\quad-6,\\quad-\\sqrt\\pi,\\quad\\sqrt{-4}"
+          },
+          {
+            "text": "√15와 −√π는 무리수이다. ㅂ은 실수가 아니므로 무리수에도 속하지 않는다.",
+            "latex": ""
+          }
+        ],
+        "merged_from": [
+          "hwp-m3-s1-u01-1-2-2-8",
+          "hwp-m3-s1-u01-1-2-2-7"
+        ],
+        "source_exercise_key": "1-1||1-2|2|",
+        "choices": [
+          {
+            "label": "ㄱ",
+            "latex": "\\sqrt{1+2+3+4+5}"
+          },
+          {
+            "label": "ㄴ",
+            "latex": "\\sqrt0"
+          },
+          {
+            "label": "ㄷ",
+            "latex": "\\sqrt{0.25}"
+          },
+          {
+            "label": "ㄹ",
+            "latex": "-\\sqrt{4\\times9}"
+          },
+          {
+            "label": "ㅁ",
+            "latex": "-\\sqrt\\pi"
+          },
+          {
+            "label": "ㅂ",
+            "latex": "\\sqrt{-(-2)^2}"
+          }
+        ],
+        "answer_text": "(1) ㄴ, ㄹ / (2) ㄷ / (3) ㄱ, ㅁ / (4) ㄱ, ㄴ, ㄷ, ㄹ, ㅁ"
+      }
+    ],
+    "m3.s1.u01.c016": [
+      {
+        "id": "hwp-m3-s1-u01-1-3-3-16",
+        "source_id": "1-2",
+        "source_kind": "numbered_example",
+        "source_label": "원문 예제 3 (3) (1-3)",
+        "question": "다음 식을 a√b 꼴로 나타내어라. a는 유리수, b는 가능한 작은 자연수이다.",
+        "solution": [
+          {
+            "text": "(1) 근호 안의 제곱인 인수를 밖으로 꺼낸다.",
+            "latex": "\\sqrt{27}=3\\sqrt3,\\quad\\sqrt{32}=4\\sqrt2"
+          },
+          {
+            "text": "(1) 계수와 근호를 각각 곱한다.",
+            "latex": "3\\sqrt3\\times4\\sqrt2=12\\sqrt6"
+          },
+          {
+            "text": "(2) 나눗셈을 역수의 곱셈으로 바꾸고 분모를 유리화한다.",
+            "latex": "\\frac6{\\sqrt7}\\times\\frac7{\\sqrt3}=\\frac{42}{\\sqrt{21}}=2\\sqrt{21}"
+          },
+          {
+            "text": "(3) 분모 9는 3²이므로 근호 밖으로 꺼낸다.",
+            "latex": "\\sqrt{\\frac{50}9}=\\frac{5\\sqrt2}3,\\quad\\sqrt{18}=3\\sqrt2"
+          },
+          {
+            "text": "(3) 두 음수의 곱은 양수이다. 계수와 근호를 정리한다.",
+            "latex": "(-3\\sqrt2)\\times\\left(-\\frac{5\\sqrt2}3\\right)\\times\\sqrt3=10\\sqrt3"
+          }
+        ],
+        "merged_from": [
+          "hwp-m3-s1-u01-1-3-3-15",
+          "hwp-m3-s1-u01-1-3-3-16"
+        ],
+        "source_exercise_key": "1-2||1-3|3|",
+        "choices": [
+          {
+            "label": "(1)",
+            "latex": "\\sqrt{27}\\times\\sqrt{32}"
+          },
+          {
+            "label": "(2)",
+            "latex": "\\frac6{\\sqrt7}\\div\\sqrt{\\frac3{49}}"
+          },
+          {
+            "label": "(3)",
+            "latex": "-\\sqrt{18}\\times\\left(-\\sqrt{\\frac{50}9}\\right)\\times\\sqrt3"
+          }
+        ],
+        "answer_text": "(1) 12√6 / (2) 2√21 / (3) 10√3"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1739 @@
+[
+  {
+    "id": "m3-s1-midterm",
+    "semester": "m3-s1",
+    "kind": "midterm",
+    "version": 1,
+    "title": "중3 · 1학기 중간고사",
+    "scope": "제곱근과 실수 · 근호를 포함한 식의 계산 · 다항식의 곱셈",
+    "calibration": "제공된 중3-1 중급 모의고사 PDF 두 자료의 문항 구성과 풀이 단계를 참고해 새로 구성. 중간은 다항식의 곱셈까지, 인수분해는 기말에 배치. 실제 학생 정답률에 따른 보정은 아님.",
+    "questions": [
+      {
+        "id": "m3-s1-midterm-01",
+        "number": 1,
+        "concept_ids": [
+          "m3.s1.u01.c001",
+          "m3.s1.u01.c002",
+          "m3.s1.u01.c003"
+        ],
+        "topic": "제곱근의 뜻과 절댓값",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "옳은 것만 모두 고른 것은?\nㄱ. −7은 49의 제곱근이다.\nㄴ. √49=±7이다.\nㄷ. a<0이면 √(a²)=−a이다.\nㄹ. √(9+16)=√9+√16이다.",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ",
+          "ㄴ, ㄷ, ㄹ",
+          "ㄱ, ㄷ",
+          "ㄴ, ㄷ",
+          "ㄱ, ㄷ, ㄹ"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "(−7)²=49이므로 ㄱ은 참이다. √49는 49의 양의 제곱근인 7만 나타내므로 ㄴ은 거짓이다.",
+            "latex": ""
+          },
+          {
+            "text": "√(a²)=|a|이고 a<0일 때 |a|=−a이므로 ㄷ은 참이다. √25=5와 3+4=7은 다르므로 ㄹ은 거짓이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-02",
+        "number": 2,
+        "concept_ids": [
+          "m3.s1.u02.c001",
+          "m3.s1.u02.c002",
+          "m3.s1.u02.c004"
+        ],
+        "topic": "두 다항식의 전개와 계수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식을 전개하여 정리했을 때 x의 계수는?",
+        "latex": "(3x-2)(2x+5)-(x-1)^2",
+        "choices": [
+          "11",
+          "9",
+          "15",
+          "13",
+          "12"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "첫 번째 곱과 제곱을 각각 전개한다.",
+            "latex": "(3x-2)(2x+5)=6x^2+11x-10,\\quad(x-1)^2=x^2-2x+1"
+          },
+          {
+            "text": "빼는 식의 모든 항에 부호를 바꾸어 더하면 x의 계수는 13이다.",
+            "latex": "6x^2+11x-10-(x^2-2x+1)=5x^2+13x-11"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-03",
+        "number": 3,
+        "concept_ids": [
+          "m3.s1.u01.c004"
+        ],
+        "topic": "제곱근이 자연수가 되는 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "1≤n≤50인 자연수 n 중 √(180n)이 자연수가 되게 하는 n의 개수는?",
+        "latex": "",
+        "choices": [
+          "2개",
+          "4개",
+          "5개",
+          "3개",
+          "6개"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "180=36×5이므로 √(180n)=6√(5n)이다. 5n이 완전제곱수여야 하므로 n=5k²인 자연수 k로 나타낼 수 있다.",
+            "latex": "180n=36\\cdot5n,\\quad n=5k^2"
+          },
+          {
+            "text": "5k²≤50에서 k=1, 2, 3이다. 따라서 n=5, 20, 45로 모두 3개이다.",
+            "latex": "n\\in\\{5,20,45\\}"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-04",
+        "number": 4,
+        "concept_ids": [
+          "m3.s1.u01.c014",
+          "m3.s1.u01.c016",
+          "m3.s1.u01.c020"
+        ],
+        "topic": "근호가 있는 분수와 사칙계산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식의 값은?",
+        "latex": "\\frac{\\sqrt{75}-\\sqrt{12}}{\\sqrt3}+\\sqrt{\\frac89}\\cdot\\frac3{\\sqrt2}",
+        "choices": [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "같은 근호로 바꾸면 첫 번째 항은 3이다.",
+            "latex": "\\frac{\\sqrt{75}-\\sqrt{12}}{\\sqrt3}=\\frac{5\\sqrt3-2\\sqrt3}{\\sqrt3}=3"
+          },
+          {
+            "text": "두 번째 항은 2이므로 전체 값은 5이다.",
+            "latex": "\\sqrt{\\frac89}\\cdot\\frac3{\\sqrt2}=\\frac{2\\sqrt2}{3}\\cdot\\frac3{\\sqrt2}=2"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-05",
+        "number": 5,
+        "concept_ids": [
+          "m3.s1.u01.c005",
+          "m3.s1.u01.c022"
+        ],
+        "topic": "양수인 근호의 대소 비교",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "A=3√2−1, B=2√5−1, C=√19−1일 때 세 수의 대소 관계는?",
+        "latex": "",
+        "choices": [
+          "C<A<B",
+          "A<C<B",
+          "C<B<A",
+          "A<B<C",
+          "B<A<C"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "세 수에 공통으로 있는 −1을 없애 비교한다. 3√2, 2√5, √19는 모두 양수이다.",
+            "latex": ""
+          },
+          {
+            "text": "양수는 제곱의 대소 관계와 같으므로 18<19<20에서 3√2<√19<2√5이다. 따라서 A<C<B이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-06",
+        "number": 6,
+        "concept_ids": [
+          "m3.s1.u02.c010"
+        ],
+        "topic": "곱셈 공식의 변형",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 실수 x, y가 x+y=5, xy=3을 만족한다. x²+y²와 (x−y)²의 합은?",
+        "latex": "",
+        "choices": [
+          "32",
+          "28",
+          "26",
+          "30",
+          "34"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "합의 제곱 공식으로 x²+y²를 구한다.",
+            "latex": "x^2+y^2=(x+y)^2-2xy=25-6=19"
+          },
+          {
+            "text": "차의 제곱은 13이므로 합은 32이다.",
+            "latex": "(x-y)^2=(x+y)^2-4xy=25-12=13,\\quad19+13=32"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-07",
+        "number": 7,
+        "concept_ids": [
+          "m3.s1.u01.c003"
+        ],
+        "topic": "문자 범위에 따른 제곱근 정리",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "2<a<3일 때 다음 식을 간단히 한 것은?",
+        "latex": "\\sqrt{(a-3)^2}-\\sqrt{(a-2)^2}",
+        "choices": [
+          "1",
+          "2a−5",
+          "5−2a",
+          "2a−1",
+          "1−2a"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "a−3<0이므로 첫 번째 제곱근은 3−a이다. a−2>0이므로 두 번째 제곱근은 a−2이다.",
+            "latex": "\\sqrt{(a-3)^2}=3-a,\\quad\\sqrt{(a-2)^2}=a-2"
+          },
+          {
+            "text": "따라서 (3−a)−(a−2)=5−2a이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-08",
+        "number": 8,
+        "concept_ids": [
+          "m3.s1.u01.c013",
+          "m3.s1.u01.c015",
+          "m3.s1.u01.c020"
+        ],
+        "topic": "직사각형의 넓이와 근호 계산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "직사각형의 가로는 √27+√12 cm, 세로는 √48−√3 cm이다. 이 직사각형의 넓이는?",
+        "latex": "",
+        "choices": [
+          "60 cm²",
+          "30 cm²",
+          "40 cm²",
+          "36 cm²",
+          "45 cm²"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "근호를 정리하면 가로는 5√3 cm, 세로는 3√3 cm이다.",
+            "latex": "\\sqrt{27}+\\sqrt{12}=5\\sqrt3,\\quad\\sqrt{48}-\\sqrt3=3\\sqrt3"
+          },
+          {
+            "text": "가로와 세로를 곱하면 45 cm²이다.",
+            "latex": "5\\sqrt3\\cdot3\\sqrt3=15\\cdot3=45"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-09",
+        "number": 9,
+        "concept_ids": [
+          "m3.s1.u01.c007",
+          "m3.s1.u01.c008"
+        ],
+        "topic": "유리수와 무리수의 연산",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "a는 0이 아닌 유리수, b는 무리수이다. 다음 중 반드시 무리수인 것은?",
+        "latex": "",
+        "choices": [
+          "b/a",
+          "b−b",
+          "a²",
+          "b²",
+          "ab−ab"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "b/a가 유리수라고 가정하면 유리수 a를 곱한 b도 유리수가 되어 조건에 모순이다. 따라서 b/a는 반드시 무리수이다.",
+            "latex": ""
+          },
+          {
+            "text": "a²은 유리수이고 b−b, ab−ab는 0이다. b²은 b=√2일 때 2가 되므로 반드시 무리수는 아니다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-10",
+        "number": 10,
+        "concept_ids": [
+          "m3.s1.u02.c008",
+          "m3.s1.u02.c011"
+        ],
+        "topic": "역수 관계와 식의 값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "x=√5+2, y=√5−2일 때 다음 식의 값은?",
+        "latex": "\\frac{x}{y}+\\frac{y}{x}",
+        "choices": [
+          "16",
+          "14",
+          "22",
+          "20",
+          "18"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "합차 공식으로 xy=1이고 x+y=2√5이다.",
+            "latex": "xy=(\\sqrt5+2)(\\sqrt5-2)=1,\\quad x+y=2\\sqrt5"
+          },
+          {
+            "text": "분모를 통일하고 합의 제곱 공식을 이용한다.",
+            "latex": "\\frac{x}{y}+\\frac{y}{x}=\\frac{x^2+y^2}{xy}=\\frac{(x+y)^2-2xy}{xy}=20-2=18"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-11",
+        "number": 11,
+        "concept_ids": [
+          "m3.s1.u01.c018",
+          "m3.s1.u01.c019"
+        ],
+        "topic": "소수점 위치와 제곱근의 근삿값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "√7≈2.646을 이용하여 √700+√0.07의 근삿값을 구한 것은?",
+        "latex": "",
+        "choices": [
+          "29.106",
+          "26.5246",
+          "26.7246",
+          "26.48646",
+          "26.9106"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "700=100×7, 0.07=7/100이므로 제곱근은 각각 10√7과 √7/10이다.",
+            "latex": "\\sqrt{700}=10\\sqrt7,\\quad\\sqrt{0.07}=\\frac{\\sqrt7}{10}"
+          },
+          {
+            "text": "주어진 근삿값을 각각 대입하고 더한다.",
+            "latex": "26.46+0.2646=26.7246"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-12",
+        "number": 12,
+        "concept_ids": [
+          "m3.s1.u02.c004"
+        ],
+        "topic": "잘못 전개한 계수 대신 원래 상수 찾기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "등식 (2x+a)(x−3)=2x²−11x+b가 모든 실수 x에 대하여 성립한다. 두 상수 a, b의 합은?",
+        "latex": "",
+        "choices": [
+          "20",
+          "5",
+          "−20",
+          "−10",
+          "10"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "왼쪽을 전개하고 x의 계수와 상수항을 비교한다.",
+            "latex": "(2x+a)(x-3)=2x^2+(a-6)x-3a"
+          },
+          {
+            "text": "a−6=−11에서 a=−5이고 b=−3a=15이다. 따라서 a+b=10이다.",
+            "latex": "a=-5,\\quad b=15,\\quad a+b=10"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-13",
+        "number": 13,
+        "concept_ids": [
+          "m3.s1.u01.c023"
+        ],
+        "topic": "무리수의 정수 부분과 소수 부분",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "7−√13의 정수 부분을 a, 소수 부분을 b라고 할 때 a+2b의 값은?",
+        "latex": "",
+        "choices": [
+          "13−2√13",
+          "9−2√13",
+          "12−2√13",
+          "11−2√13",
+          "10−2√13"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "3<√13<4이므로 3<7−√13<4이다. 따라서 정수 부분 a=3이다.",
+            "latex": ""
+          },
+          {
+            "text": "소수 부분은 원래 수에서 정수 부분을 뺀 b=4−√13이다. 따라서 a+2b=3+8−2√13=11−2√13이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-14",
+        "number": 14,
+        "concept_ids": [
+          "m3.s1.u02.c003",
+          "m3.s1.u02.c006"
+        ],
+        "topic": "공통 부분을 이용한 곱셈",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식을 전개하여 정리했을 때 y의 계수는?",
+        "latex": "(x+2y-1)(x-2y+1)",
+        "choices": [
+          "4",
+          "−4",
+          "0",
+          "−2",
+          "2"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "x+(2y−1)과 x−(2y−1)의 곱으로 보고 합차 공식을 쓴다.",
+            "latex": "(x+2y-1)(x-2y+1)=x^2-(2y-1)^2"
+          },
+          {
+            "text": "제곱을 전개하면 y의 계수는 4이다.",
+            "latex": "x^2-(4y^2-4y+1)=x^2-4y^2+4y-1"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-15",
+        "number": 15,
+        "concept_ids": [
+          "m3.s1.u01.c005"
+        ],
+        "topic": "두 제곱근 부등식을 동시에 만족하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "자연수 n이 √(n+5)<4와 √(2n−1)≥3을 동시에 만족할 때 가능한 n의 개수는?",
+        "latex": "",
+        "choices": [
+          "6개",
+          "7개",
+          "8개",
+          "5개",
+          "4개"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "각 제곱근과 비교하는 수가 음이 아니므로 양변을 제곱할 수 있다. n+5<16에서 n<11이고, 2n−1≥9에서 n≥5이다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 n=5, 6, 7, 8, 9, 10으로 모두 6개이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-16",
+        "number": 16,
+        "concept_ids": [
+          "m3.s1.u02.c009"
+        ],
+        "topic": "합차 공식을 이용한 분모의 유리화",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식의 값은?",
+        "latex": "\\frac1{\\sqrt3-\\sqrt2}+\\frac1{\\sqrt3+\\sqrt2}",
+        "choices": [
+          "2√2",
+          "4√3",
+          "√3",
+          "3√2",
+          "2√3"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "각 분모에 짝이 되는 식을 곱해 유리화한다. 분모는 모두 3−2=1이다.",
+            "latex": "\\frac1{\\sqrt3-\\sqrt2}=\\sqrt3+\\sqrt2,\\quad\\frac1{\\sqrt3+\\sqrt2}=\\sqrt3-\\sqrt2"
+          },
+          {
+            "text": "두 식을 더하면 √2가 소거되어 2√3이 남는다.",
+            "latex": "(\\sqrt3+\\sqrt2)+(\\sqrt3-\\sqrt2)=2\\sqrt3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-17",
+        "number": 17,
+        "concept_ids": [
+          "m3.s1.u02.c007"
+        ],
+        "topic": "가까운 두 수의 제곱의 차",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "1002²−998²의 값은?",
+        "latex": "",
+        "choices": [
+          "6000",
+          "8000",
+          "8008",
+          "7992",
+          "4000"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "1000을 기준으로 두 수를 나타내고 합차 공식을 이용한다.",
+            "latex": "(1000+2)^2-(1000-2)^2=4\\cdot1000\\cdot2"
+          },
+          {
+            "text": "따라서 계산 결과는 8000이다.",
+            "latex": "1002^2-998^2=8000"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-18",
+        "number": 18,
+        "concept_ids": [
+          "m3.s1.u02.c008",
+          "m3.s1.u02.c011"
+        ],
+        "topic": "켤레인 근호와 역수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "t=√3+√2일 때 다음 식의 값은?",
+        "latex": "t^2+\\frac1{t^2}",
+        "choices": [
+          "12",
+          "10",
+          "14",
+          "8",
+          "6"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "합차 공식으로 (√3+√2)(√3−√2)=1이므로 1/t=√3−√2이다.",
+            "latex": "\\frac1t=\\sqrt3-\\sqrt2"
+          },
+          {
+            "text": "두 제곱의 합에서 근호가 있는 항이 서로 소거된다.",
+            "latex": "t^2+\\frac1{t^2}=(5+2\\sqrt6)+(5-2\\sqrt6)=10"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-19",
+        "number": 19,
+        "concept_ids": [
+          "m3.s1.u01.c012",
+          "m3.s1.u01.c014",
+          "m3.s1.u01.c020"
+        ],
+        "topic": "수직선의 중점과 두 점 사이 거리",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "수직선 위의 두 점 A, B의 좌표는 각각 −2√5, 3√5이다. 선분 AB의 중점을 M, 원점을 O라 할 때 AB의 길이는 OM의 길이의 몇 배인가?",
+        "latex": "",
+        "choices": [
+          "5배",
+          "10배",
+          "12배",
+          "6배",
+          "8배"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "중점 M의 좌표는 두 좌표의 평균이므로 √5/2이다. M은 양의 방향에 있어 OM=√5/2이다.",
+            "latex": "M:\\ \\frac{-2\\sqrt5+3\\sqrt5}{2}=\\frac{\\sqrt5}{2}"
+          },
+          {
+            "text": "AB=3√5−(−2√5)=5√5이므로 비는 10이다.",
+            "latex": "\\frac{AB}{OM}=\\frac{5\\sqrt5}{\\sqrt5/2}=10"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-20",
+        "number": 20,
+        "concept_ids": [
+          "m3.s1.u02.c001",
+          "m3.s1.u02.c002",
+          "m3.s1.u02.c004"
+        ],
+        "topic": "도형의 남은 넓이를 다항식으로 나타내기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "x>1이다. 가로 2x+1 cm, 세로 3x−2 cm인 직사각형에서 한 변이 x−1 cm인 정사각형을 잘라 냈다. 남은 부분의 넓이를 나타내는 식은?",
+        "latex": "",
+        "choices": [
+          "7x²−3x−1",
+          "5x²+x−1",
+          "5x²−x−3",
+          "5x²+x−3",
+          "7x²+x−3"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "직사각형의 넓이는 (2x+1)(3x−2), 잘라 낸 정사각형의 넓이는 (x−1)²이다.",
+            "latex": "(2x+1)(3x-2)-(x-1)^2"
+          },
+          {
+            "text": "각각 전개한 뒤 빼면 5x²+x−3 cm²이다.",
+            "latex": "(6x^2-x-2)-(x^2-2x+1)=5x^2+x-3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-21",
+        "number": 21,
+        "concept_ids": [
+          "m3.s1.u01.c004"
+        ],
+        "topic": "두 수의 제곱근이 동시에 자연수가 되기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "100<n<200인 자연수 n에 대하여 √(72n), √(50n)이 모두 자연수이다. 가능한 n을 모두 더하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "290",
+        "solution": [
+          {
+            "text": "72=36×2, 50=25×2이므로 두 조건은 모두 2n이 완전제곱수라는 뜻이다. 따라서 n=2k²인 자연수 k로 쓸 수 있다.",
+            "latex": "\\sqrt{72n}=6\\sqrt{2n},\\quad\\sqrt{50n}=5\\sqrt{2n}"
+          },
+          {
+            "text": "50<k²<100에서 k=8, 9이다. 따라서 n=128, 162이고 합은 290이다.",
+            "latex": "128+162=290"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-22",
+        "number": 22,
+        "concept_ids": [
+          "m3.s1.u02.c002",
+          "m3.s1.u02.c008"
+        ],
+        "topic": "제곱인 근호 안의 수 알아보기",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "a=3−2√2, b=3+2√2일 때 다음 식의 값을 구하여라.",
+        "latex": "(\\sqrt a+\\sqrt b)^2",
+        "choices": [],
+        "answer": "8",
+        "solution": [
+          {
+            "text": "3−2√2=(√2−1)², 3+2√2=(√2+1)²이다. √2−1>0이므로 각각의 양의 제곱근은 √2−1, √2+1이다.",
+            "latex": "\\sqrt a=\\sqrt2-1,\\quad\\sqrt b=\\sqrt2+1"
+          },
+          {
+            "text": "따라서 합은 2√2이고 이를 제곱하면 8이다.",
+            "latex": "(\\sqrt a+\\sqrt b)^2=(2\\sqrt2)^2=8"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-23",
+        "number": 23,
+        "concept_ids": [
+          "m3.s1.u02.c011"
+        ],
+        "topic": "역수 관계를 두 번 이용하는 식의 값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "0이 아닌 실수 x가 x+1/x=4를 만족한다. 다음 식의 값을 구하여라.",
+        "latex": "x^4+\\frac1{x^4}",
+        "choices": [],
+        "answer": "194",
+        "solution": [
+          {
+            "text": "주어진 식을 제곱하여 x²+1/x²를 구한다.",
+            "latex": "x^2+\\frac1{x^2}=\\left(x+\\frac1x\\right)^2-2=14"
+          },
+          {
+            "text": "이 식을 다시 제곱하여 2를 빼면 된다.",
+            "latex": "x^4+\\frac1{x^4}=\\left(x^2+\\frac1{x^2}\\right)^2-2=196-2=194"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-24",
+        "number": 24,
+        "concept_ids": [
+          "m3.s1.u02.c009"
+        ],
+        "topic": "유리화한 결과의 계수 비교",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 등식이 성립할 때 유리수 a, b에 대하여 a+b의 값을 구하여라.",
+        "latex": "\\frac2{\\sqrt5-1}+\\frac3{\\sqrt5+1}=\\frac{a\\sqrt5+b}{4}",
+        "choices": [],
+        "answer": "4",
+        "solution": [
+          {
+            "text": "각 분수의 분모를 유리화하면 공통 분모가 4가 된다.",
+            "latex": "\\frac2{\\sqrt5-1}+\\frac3{\\sqrt5+1}=\\frac{2(\\sqrt5+1)+3(\\sqrt5-1)}4"
+          },
+          {
+            "text": "분자를 정리하면 (5√5−1)/4이다. √5는 무리수이고 a, b는 유리수이므로 a=5, b=−1이다.",
+            "latex": "a=5,\\quad b=-1,\\quad a+b=4"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-midterm-25",
+        "number": 25,
+        "concept_ids": [
+          "m3.s1.u02.c001",
+          "m3.s1.u02.c010"
+        ],
+        "topic": "넓이 식을 전개한 뒤 주어진 값 이용하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "x>0이고 x²+11x=30이다. 가로 2x+3 cm, 세로 x+4 cm인 직사각형에서 한 변의 길이가 x cm인 정사각형을 잘라 냈다. 남은 부분의 넓이를 구하여라. (단위: cm²)",
+        "latex": "",
+        "choices": [],
+        "answer": "42",
+        "solution": [
+          {
+            "text": "직사각형 넓이에서 정사각형 넓이를 빼고 전개한다.",
+            "latex": "(2x+3)(x+4)-x^2=x^2+11x+12"
+          },
+          {
+            "text": "x를 직접 구할 필요 없이 주어진 x²+11x=30을 대입한다.",
+            "latex": "x^2+11x+12=30+12=42"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m3-s1-final",
+    "semester": "m3-s1",
+    "kind": "final",
+    "version": 1,
+    "title": "중3 · 1학기 기말고사",
+    "scope": "인수분해 · 이차방정식 · 이차함수",
+    "calibration": "제공된 중3-1 중급 모의고사 PDF 두 자료의 문항 구성과 풀이 단계를 참고해 새로 구성. 중간은 다항식의 곱셈까지, 인수분해는 기말에 배치. 실제 학생 정답률에 따른 보정은 아님.",
+    "questions": [
+      {
+        "id": "m3-s1-final-01",
+        "number": 1,
+        "concept_ids": [
+          "m3.s1.u02.c019"
+        ],
+        "topic": "이차항 계수가 1이 아닌 식의 인수분해",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "6x²−13x+6을 바르게 인수분해한 것은?",
+        "latex": "",
+        "choices": [
+          "(3x−3)(2x−2)",
+          "(3x+2)(2x+3)",
+          "(6x−2)(x−3)",
+          "(2x−1)(3x−6)",
+          "(3x−2)(2x−3)"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "상수항 6을 만드는 수를 찾고 가운데 항의 계수를 확인한다.",
+            "latex": "(3x-2)(2x-3)=6x^2-9x-4x+6"
+          },
+          {
+            "text": "가운데 두 항을 합치면 −13x이므로 (3x−2)(2x−3)이다.",
+            "latex": "6x^2-13x+6=(3x-2)(2x-3)"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-02",
+        "number": 2,
+        "concept_ids": [
+          "m3.s1.u03.c002",
+          "m3.s1.u03.c004"
+        ],
+        "topic": "한 근으로 계수와 다른 근 찾기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "이차방정식 x²+ax−18=0의 한 근이 −3이다. 상수 a와 다른 한 근의 합은?",
+        "latex": "",
+        "choices": [
+          "9",
+          "−9",
+          "6",
+          "3",
+          "−3"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "x=−3을 대입하면 9−3a−18=0이므로 a=−3이다.",
+            "latex": "a=-3"
+          },
+          {
+            "text": "방정식은 (x−6)(x+3)=0이므로 다른 한 근은 6이다. 따라서 a와 다른 한 근의 합은 3이다.",
+            "latex": "x^2-3x-18=(x-6)(x+3),\\quad-3+6=3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-03",
+        "number": 3,
+        "concept_ids": [
+          "m3.s1.u04.c010",
+          "m3.s1.u04.c018"
+        ],
+        "topic": "완전제곱식과 이차함수의 최댓값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "이차함수 y=−2x²+8x−5의 최댓값은?",
+        "latex": "",
+        "choices": [
+          "−5",
+          "5",
+          "2",
+          "3",
+          "−3"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "x에 관한 부분을 완전제곱식으로 바꾼다.",
+            "latex": "y=-2(x^2-4x)-5=-2(x-2)^2+3"
+          },
+          {
+            "text": "제곱은 0 이상이고 계수 −2는 음수이므로 x=2에서 최댓값 3을 갖는다.",
+            "latex": "y\\le3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-04",
+        "number": 4,
+        "concept_ids": [
+          "m3.s1.u02.c017",
+          "m3.s1.u02.c023"
+        ],
+        "topic": "차수가 높은 식의 인수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 중 x⁴−5x²+4의 인수가 아닌 것은?",
+        "latex": "",
+        "choices": [
+          "x−2",
+          "x+1",
+          "x+4",
+          "x−1",
+          "x+2"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "x²을 한 문자처럼 보고 인수분해한다.",
+            "latex": "x^4-5x^2+4=(x^2-1)(x^2-4)"
+          },
+          {
+            "text": "각각 제곱의 차로 인수분해하면 (x−1)(x+1)(x−2)(x+2)이므로 x+4는 인수가 아니다.",
+            "latex": "(x-1)(x+1)(x-2)(x+2)"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-05",
+        "number": 5,
+        "concept_ids": [
+          "m3.s1.u03.c004",
+          "m3.s1.u03.c009"
+        ],
+        "topic": "양변에 공통인수가 있을 때의 방정식",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "(x−1)(x+2)=2x+4를 만족하는 양수 x의 값은?",
+        "latex": "",
+        "choices": [
+          "6",
+          "3",
+          "2",
+          "4",
+          "1"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "2x+4=2(x+2)이므로 한쪽으로 이항하고 공통인수 x+2를 묶는다. x+2로 먼저 나누면 x=−2를 잃을 수 있다.",
+            "latex": "(x-1)(x+2)-2(x+2)=(x+2)(x-3)=0"
+          },
+          {
+            "text": "두 근은 −2, 3이고 양수인 근은 3이다.",
+            "latex": "x=-2\\ \\text{or}\\ x=3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-06",
+        "number": 6,
+        "concept_ids": [
+          "m3.s1.u04.c008",
+          "m3.s1.u04.c012"
+        ],
+        "topic": "포물선의 위치로 계수의 부호 판단",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림은 이차함수 y=ax²+bx+c의 그래프이다. 꼭짓점은 V(2, −3)이고 y축과 만나는 점 C는 x축 아래에 있다. a, b, c의 부호를 바르게 나타낸 것은?",
+        "latex": "",
+        "choices": [
+          "a>0, b<0, c>0",
+          "a<0, b>0, c<0",
+          "a>0, b>0, c>0",
+          "a<0, b<0, c<0",
+          "a>0, b<0, c<0"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "포물선이 위쪽으로 열리므로 a>0이다. 대칭축 −b/(2a)=2가 양수이고 a>0이므로 b<0이다.",
+            "latex": ""
+          },
+          {
+            "text": "y절편은 c이고 점 C가 x축 아래에 있으므로 c<0이다.",
+            "latex": ""
+          }
+        ],
+        "plot": {
+          "caption": "꼭짓점 V와 y축 아래쪽의 교점을 지나는 포물선",
+          "x_range": [
+            -2,
+            6
+          ],
+          "y_range": [
+            -5,
+            7
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y",
+          "show_ticks": false,
+          "show_grid": false,
+          "series": [
+            {
+              "relation": "quadratic",
+              "a": 0.5,
+              "p": 2,
+              "q": -3,
+              "label": "y=ax²+bx+c"
+            }
+          ],
+          "points": [
+            {
+              "x": 2,
+              "y": -3,
+              "label": "V(2, −3)"
+            },
+            {
+              "x": 0,
+              "y": -1,
+              "label": "C"
+            }
+          ],
+          "segments": [],
+          "polygons": []
+        }
+      },
+      {
+        "id": "m3-s1-final-07",
+        "number": 7,
+        "concept_ids": [
+          "m3.s1.u02.c016"
+        ],
+        "topic": "완전제곱식이 되는 자연수 계수",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "x에 관한 식 x²−mx+3m이 완전제곱식이 되도록 하는 자연수 m의 값은?",
+        "latex": "",
+        "choices": [
+          "18",
+          "6",
+          "9",
+          "3",
+          "12"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "완전제곱식 (x−m/2)²의 상수항은 m²/4이므로 3m=m²/4이어야 한다.",
+            "latex": "m^2=12m"
+          },
+          {
+            "text": "m은 자연수라서 0이 아니므로 양변을 m으로 나누면 m=12이다. 실제로 x²−12x+36=(x−6)²이다.",
+            "latex": "m=12"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-08",
+        "number": 8,
+        "concept_ids": [
+          "m3.s1.u03.c004",
+          "m3.s1.u03.c014"
+        ],
+        "topic": "두 근의 비를 만족하는 매개변수",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "이차방정식 x²−(m+2)x+2m=0의 서로 다른 두 양의 근의 비가 1:2이다. 가능한 모든 실수 m의 값을 더한 것은?",
+        "latex": "",
+        "choices": [
+          "3",
+          "6",
+          "5",
+          "8",
+          "4"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "서로 다른 양의 근을 t, 2t (t>0)라 하면 (x−t)(x−2t)를 전개해 계수를 비교할 수 있다.",
+            "latex": "3t=m+2,\\quad2t^2=2m"
+          },
+          {
+            "text": "m=t²를 대입하면 t²−3t+2=0이다. t=1 또는 2일 때 각각 m=1, 4가 되므로 합은 5이다.",
+            "latex": "(t-1)(t-2)=0,\\quad m\\in\\{1,4\\}"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-09",
+        "number": 9,
+        "concept_ids": [
+          "m3.s1.u04.c009"
+        ],
+        "topic": "포물선의 평행이동과 함숫값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "y=2(x+1)²−3의 그래프를 오른쪽으로 3만큼, 아래로 2만큼 평행이동했다. 옮긴 그래프가 (1, k)를 지날 때 k의 값은?",
+        "latex": "",
+        "choices": [
+          "−5",
+          "3",
+          "−3",
+          "−1",
+          "1"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "오른쪽으로 3만큼 옮길 때 x 대신 x−3을 넣고 아래로 2만큼 옮길 때 2를 뺀다.",
+            "latex": "y=2((x-3)+1)^2-3-2=2(x-2)^2-5"
+          },
+          {
+            "text": "x=1을 대입하면 k=2−5=−3이다.",
+            "latex": "k=2(1-2)^2-5=-3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-10",
+        "number": 10,
+        "concept_ids": [
+          "m3.s1.u02.c021"
+        ],
+        "topic": "공통 부분을 치환한 인수분해",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 중 (x²−x)²−5(x²−x)+6의 인수인 것은?",
+        "latex": "",
+        "choices": [
+          "x+1",
+          "x−3",
+          "x+2",
+          "x+3",
+          "x−1"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "t=x²−x로 놓으면 t²−5t+6=(t−2)(t−3)이다.",
+            "latex": "(x^2-x-2)(x^2-x-3)"
+          },
+          {
+            "text": "첫 번째 인수가 (x−2)(x+1)로 인수분해되므로 x+1은 인수이다. 나머지 보기의 근을 원래 식에 대입하면 0이 되지 않는다.",
+            "latex": "(x-2)(x+1)(x^2-x-3)"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-11",
+        "number": 11,
+        "concept_ids": [
+          "m3.s1.u03.c010"
+        ],
+        "topic": "서로 다른 두 실근을 갖는 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "이차방정식 x²−4x+m−1=0이 서로 다른 두 실근을 갖도록 하는 모든 자연수 m의 합은?",
+        "latex": "",
+        "choices": [
+          "15",
+          "10",
+          "8",
+          "12",
+          "6"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "서로 다른 두 실근을 가지려면 판별식이 양수여야 한다.",
+            "latex": "D=(-4)^2-4(m-1)=20-4m>0"
+          },
+          {
+            "text": "m<5이므로 가능한 자연수는 1, 2, 3, 4이고 합은 10이다.",
+            "latex": "1+2+3+4=10"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-12",
+        "number": 12,
+        "concept_ids": [
+          "m3.s1.u04.c010",
+          "m3.s1.u04.c014"
+        ],
+        "topic": "꼭짓점이 같은 두 포물선",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 이차함수 y=x²−6x+5와 y=−2x²+bx+c의 그래프의 꼭짓점이 같다. b+c의 값은?",
+        "latex": "",
+        "choices": [
+          "12",
+          "−22",
+          "10",
+          "−10",
+          "−12"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "첫 번째 함수를 완전제곱식으로 바꾸면 꼭짓점은 (3, −4)이다.",
+            "latex": "y=(x-3)^2-4"
+          },
+          {
+            "text": "두 번째 함수는 y=−2(x−3)²−4=−2x²+12x−22이므로 b+c=−10이다.",
+            "latex": "b=12,\\quad c=-22,\\quad b+c=-10"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-13",
+        "number": 13,
+        "concept_ids": [
+          "m3.s1.u03.c007",
+          "m3.s1.u03.c010"
+        ],
+        "topic": "두 근이 모두 유리수가 되는 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "이차방정식 3x²−6x+a−1=0의 두 근이 모두 유리수가 되도록 하는 모든 자연수 a의 합은? (중근도 포함한다.)",
+        "latex": "",
+        "choices": [
+          "3",
+          "5",
+          "7",
+          "4",
+          "6"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "근의 공식에서 판별식 D=36−12(a−1)=48−12a가 0 이상의 완전제곱수여야 한다. D≥0이므로 자연수 a는 1, 2, 3, 4 중 하나이다.",
+            "latex": "D=48-12a"
+          },
+          {
+            "text": "각 판별식은 36, 24, 12, 0이다. 완전제곱수인 경우는 a=1, 4이고 합은 5이다.",
+            "latex": "a\\in\\{1,4\\},\\quad1+4=5"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-14",
+        "number": 14,
+        "concept_ids": [
+          "m3.s1.u02.c018",
+          "m3.s1.u02.c019"
+        ],
+        "topic": "공통인수를 이용한 계수 결정",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 다항식 x²+ax−12, 2x²−5x+b가 공통인수 x−3을 갖는다. 2a−b의 값은?",
+        "latex": "",
+        "choices": [
+          "−5",
+          "5",
+          "3",
+          "−1",
+          "1"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "첫 번째 식은 (x−3)(x+4)이므로 a=1이다. 두 번째 식은 (x−3)(2x+1)이므로 b=−3이다.",
+            "latex": "x^2+x-12=(x-3)(x+4),\\quad2x^2-5x-3=(x-3)(2x+1)"
+          },
+          {
+            "text": "따라서 2a−b=2×1−(−3)=5이다.",
+            "latex": "2a-b=5"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-15",
+        "number": 15,
+        "concept_ids": [
+          "m3.s1.u04.c015",
+          "m3.s1.u04.c017"
+        ],
+        "topic": "두 x절편과 꼭짓점의 조건",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "이차함수 y=ax²+bx+c의 그래프가 x축과 (−1, 0), (5, 0)에서 만나고 꼭짓점이 직선 y=2x+5 위에 있다. a+b+c의 값은?",
+        "latex": "",
+        "choices": [
+          "12",
+          "−8",
+          "8",
+          "−4",
+          "4"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "두 x절편으로 y=a(x+1)(x−5)라 놓는다. 대칭축은 두 근의 평균인 x=2이고 꼭짓점은 직선 위에 있으므로 y=9이다.",
+            "latex": "9=a(2+1)(2-5)=-9a"
+          },
+          {
+            "text": "a=−1이므로 y=−x²+4x+5이다. 따라서 a+b+c=−1+4+5=8이다.",
+            "latex": "a+b+c=8"
+          }
+        ],
+        "plot": {
+          "caption": "x축과 A, B에서 만나고 꼭짓점이 직선 l 위에 있는 포물선",
+          "x_range": [
+            -3,
+            7
+          ],
+          "y_range": [
+            -5,
+            15
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y",
+          "show_ticks": false,
+          "show_grid": false,
+          "series": [
+            {
+              "relation": "quadratic",
+              "a": -1,
+              "p": 2,
+              "q": 9,
+              "label": "y=ax²+bx+c"
+            },
+            {
+              "relation": "linear",
+              "a": 2,
+              "b": 5,
+              "label": "l: y=2x+5"
+            }
+          ],
+          "points": [
+            {
+              "x": -1,
+              "y": 0,
+              "label": "A(−1, 0)"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "label": "B(5, 0)"
+            },
+            {
+              "x": 2,
+              "y": 9,
+              "label": "V"
+            }
+          ],
+          "segments": [],
+          "polygons": []
+        }
+      },
+      {
+        "id": "m3-s1-final-16",
+        "number": 16,
+        "concept_ids": [
+          "m3.s1.u03.c002"
+        ],
+        "topic": "방정식의 근을 포함하는 식의 값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "p는 x²−2x−2=0의 한 근이고, q는 3x²+6x−1=0의 한 근이다. 다음 식의 값은?",
+        "latex": "(3p^2-6p)(q^2+2q)",
+        "choices": [
+          "2",
+          "6",
+          "−6",
+          "−2",
+          "0"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "각 근이 방정식을 만족한다는 조건을 이용한다.",
+            "latex": "p^2-2p=2,\\quad q^2+2q=\\frac13"
+          },
+          {
+            "text": "첫 번째 괄호는 6, 두 번째 괄호는 1/3이므로 곱은 2이다.",
+            "latex": "(3p^2-6p)(q^2+2q)=6\\cdot\\frac13=2"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-17",
+        "number": 17,
+        "concept_ids": [
+          "m3.s1.u03.c013"
+        ],
+        "topic": "직사각형 안쪽 길의 폭",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "가로 20 m, 세로 14 m인 직사각형 땅의 안쪽 가장자리를 따라 폭이 일정한 길을 만들었다. 가운데 남은 직사각형의 넓이가 160 m²일 때 길의 폭은?",
+        "latex": "",
+        "choices": [
+          "2 m",
+          "5 m",
+          "3 m",
+          "1 m",
+          "4 m"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "길의 폭을 x m라 하면 0<x<7이고 가운데 직사각형의 두 변은 20−2x, 14−2x이다.",
+            "latex": "(20-2x)(14-2x)=160"
+          },
+          {
+            "text": "정리하면 (x−2)(x−15)=0이다. x=15는 땅의 폭보다 커서 불가능하므로 x=2 m이다.",
+            "latex": "4x^2-68x+120=0\\ \\Rightarrow\\ (x-2)(x-15)=0"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-18",
+        "number": 18,
+        "concept_ids": [
+          "m3.s1.u04.c016"
+        ],
+        "topic": "세 점을 지나는 포물선의 식",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "세 점 (−1, 6), (0, 1), (2, −3)을 지나는 이차함수를 y=f(x)라 하자. f(3)의 값은?",
+        "latex": "",
+        "choices": [
+          "−2",
+          "−4",
+          "−3",
+          "1",
+          "−1"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "y=ax²+bx+c라 놓고 (0, 1)을 대입하면 c=1이다. 나머지 두 점에서 a−b=5, 4a+2b=−4이다.",
+            "latex": "a-b=5,\\quad2a+b=-2"
+          },
+          {
+            "text": "두 식을 풀면 a=1, b=−4이므로 f(x)=x²−4x+1이다. 따라서 f(3)=9−12+1=−2이다.",
+            "latex": "f(3)=-2"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-19",
+        "number": 19,
+        "concept_ids": [
+          "m3.s1.u03.c012"
+        ],
+        "topic": "유리수 계수와 두 무리수 근",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "a, b가 유리수이고 이차방정식 x²+ax+b=0의 한 근이 2+√3이다. a+b의 값은?",
+        "latex": "",
+        "choices": [
+          "3",
+          "−5",
+          "1",
+          "−3",
+          "−1"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "유리수 계수의 방정식이므로 다른 한 근은 2−√3이다. 두 근을 이용해 식을 전개한다.",
+            "latex": "(x-(2+\\sqrt3))(x-(2-\\sqrt3))=(x-2)^2-3"
+          },
+          {
+            "text": "전개하면 x²−4x+1=0이므로 a=−4, b=1이고 합은 −3이다.",
+            "latex": "a+b=-4+1=-3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-20",
+        "number": 20,
+        "concept_ids": [
+          "m3.s1.u04.c011",
+          "m3.s1.u04.c013"
+        ],
+        "topic": "포물선과 수평선의 교점 사이 거리",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "포물선 y=x²−2x−3과 직선 y=5가 두 점 A, B에서 만난다. 선분 AB의 길이는?",
+        "latex": "",
+        "choices": [
+          "8",
+          "5",
+          "4",
+          "7",
+          "6"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "교점에서 y의 값이 같으므로 x²−2x−3=5를 푼다.",
+            "latex": "x^2-2x-8=(x-4)(x+2)=0"
+          },
+          {
+            "text": "교점의 x좌표는 −2와 4이고 y좌표가 같으므로 AB=4−(−2)=6이다.",
+            "latex": "AB=6"
+          }
+        ],
+        "plot": {
+          "caption": "포물선과 수평선 y=5의 두 교점 A, B",
+          "x_range": [
+            -4,
+            6
+          ],
+          "y_range": [
+            -6,
+            10
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y",
+          "show_ticks": false,
+          "show_grid": false,
+          "series": [
+            {
+              "relation": "quadratic",
+              "a": 1,
+              "p": 1,
+              "q": -4,
+              "label": "y=x²−2x−3"
+            },
+            {
+              "relation": "linear",
+              "a": 0,
+              "b": 5,
+              "label": "y=5"
+            }
+          ],
+          "points": [
+            {
+              "x": -2,
+              "y": 5,
+              "label": "A"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "label": "B"
+            },
+            {
+              "x": 0,
+              "y": 5,
+              "label": "C(0, 5)"
+            }
+          ],
+          "segments": [
+            [
+              [
+                -2,
+                5
+              ],
+              [
+                4,
+                5
+              ]
+            ]
+          ],
+          "polygons": []
+        }
+      },
+      {
+        "id": "m3-s1-final-21",
+        "number": 21,
+        "concept_ids": [
+          "m3.s1.u02.c022"
+        ],
+        "topic": "네 항을 묶어 인수분해하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "항등식 x³−2x²−9x+18=(x−2)(x+a)(x+b)가 성립한다. 두 실수 a, b에 대하여 a²+b²의 값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "18",
+        "solution": [
+          {
+            "text": "앞의 두 항과 뒤의 두 항을 묶어 공통인수를 찾는다.",
+            "latex": "x^2(x-2)-9(x-2)=(x-2)(x^2-9)"
+          },
+          {
+            "text": "제곱의 차로 인수분해하면 (x−2)(x−3)(x+3)이다. a, b는 순서에 관계없이 −3, 3이므로 제곱의 합은 18이다.",
+            "latex": "a^2+b^2=(-3)^2+3^2=18"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-22",
+        "number": 22,
+        "concept_ids": [
+          "m3.s1.u03.c013"
+        ],
+        "topic": "연속하는 홀수와 이차방정식",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "연속하는 세 양의 홀수의 제곱의 합이 371이다. 세 수 중 가장 작은 수를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "9",
+        "solution": [
+          {
+            "text": "가운데 수를 x라 하면 세 수는 x−2, x, x+2이다.",
+            "latex": "(x-2)^2+x^2+(x+2)^2=371"
+          },
+          {
+            "text": "3x²+8=371에서 x²=121이다. 세 수가 모두 양수이므로 x=11이고 가장 작은 수는 9이다.",
+            "latex": "x=11,\\quad x-2=9"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-23",
+        "number": 23,
+        "concept_ids": [
+          "m3.s1.u04.c010",
+          "m3.s1.u04.c015"
+        ],
+        "topic": "두 포물선의 대칭축과 삼각형의 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 포물선 y=x², y=x²−4x가 있다. 직선 l은 두 번째 포물선의 대칭축이다. l이 첫 번째 포물선, 두 번째 포물선과 만나는 점을 각각 P, Q라 할 때 원점 O와 두 점이 이루는 △OPQ의 넓이를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "8",
+        "solution": [
+          {
+            "text": "y=x²−4x=(x−2)²−4이므로 대칭축은 x=2이다. 각 식에 대입하면 P(2, 4), Q(2, −4)이다.",
+            "latex": "PQ=4-(-4)=8"
+          },
+          {
+            "text": "PQ를 밑변으로 하면 O에서 직선 x=2까지의 거리가 높이 2이다. 색칠한 부분은 곡선 사이가 아니라 세 선분 OP, PQ, QO가 둘러싼 삼각형이다.",
+            "latex": "[\\triangle OPQ]=\\frac12\\cdot8\\cdot2=8"
+          }
+        ],
+        "plot": {
+          "caption": "직선 l은 y=x²−4x의 대칭축이고 P, Q는 각 포물선 위의 점",
+          "x_range": [
+            -2,
+            6
+          ],
+          "y_range": [
+            -6,
+            10
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y",
+          "show_ticks": false,
+          "show_grid": false,
+          "series": [
+            {
+              "relation": "quadratic",
+              "a": 1,
+              "p": 0,
+              "q": 0,
+              "label": "y=x²"
+            },
+            {
+              "relation": "quadratic",
+              "a": 1,
+              "p": 2,
+              "q": -4,
+              "label": "y=x²−4x"
+            },
+            {
+              "relation": "vertical_line",
+              "x": 2,
+              "label": "l"
+            }
+          ],
+          "points": [
+            {
+              "x": 2,
+              "y": 4,
+              "label": "P"
+            },
+            {
+              "x": 2,
+              "y": -4,
+              "label": "Q"
+            }
+          ],
+          "segments": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                4
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                -4
+              ]
+            ]
+          ],
+          "polygons": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                2,
+                -4
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m3-s1-final-24",
+        "number": 24,
+        "concept_ids": [
+          "m3.s1.u03.c004",
+          "m3.s1.u03.c011"
+        ],
+        "topic": "잘못 읽은 상수항을 바로잡기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "어떤 이차방정식은 x²의 계수가 1이다. x의 계수는 바르게 읽고 상수항만 잘못 읽어 풀었더니 두 근이 2, 5였다. 실제 상수항은 12이다. 원래 방정식의 두 근의 제곱의 합을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "25",
+        "solution": [
+          {
+            "text": "잘못 읽은 식은 (x−2)(x−5)=x²−7x+10이다. x의 계수는 바르게 읽었으므로 원래 식은 x²−7x+12=0이다.",
+            "latex": "x^2-7x+12=(x-3)(x-4)=0"
+          },
+          {
+            "text": "원래 두 근은 3, 4이므로 제곱의 합은 9+16=25이다.",
+            "latex": "3^2+4^2=25"
+          }
+        ]
+      },
+      {
+        "id": "m3-s1-final-25",
+        "number": 25,
+        "concept_ids": [
+          "m3.s1.u04.c010",
+          "m3.s1.u04.c018"
+        ],
+        "topic": "정해진 구간에서 최댓값과 최솟값",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "0≤x≤4에서 이차함수 y=−x²+6x−5의 최댓값을 M, 최솟값을 m이라 할 때 M−m의 값을 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "9",
+        "solution": [
+          {
+            "text": "완전제곱식으로 바꾸면 y=−(x−3)²+4이다. 꼭짓점 x=3이 구간 안에 있으므로 최댓값 M=4이다.",
+            "latex": "y=-(x-3)^2+4"
+          },
+          {
+            "text": "꼭짓점에서 더 먼 구간 끝점에서 최솟값을 갖는다. x=0에서 −5, x=4에서 3이므로 m=−5이고 차는 9이다.",
+            "latex": "M-m=4-(-5)=9"
+          }
+        ]
+      }
+    ]
+  }
+]

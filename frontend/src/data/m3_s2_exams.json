@@ -1,0 +1,3950 @@
+[
+  {
+    "id": "m3-s2-midterm",
+    "semester": "m3-s2",
+    "kind": "midterm",
+    "version": 1,
+    "title": "중3 · 2학기 중간고사",
+    "scope": "삼각비 · 삼각비의 활용",
+    "calibration": "제공된 중3-2 중급 PDF 두 자료의 문항 구성과 풀이 단계를 참고한 새 문항. 기존 지정 범위에 맞춰 중간은 삼각비, 기말은 원의 성질~통계로 구성. 실제 학생 정답률에 따른 보정은 아님.",
+    "questions": [
+      {
+        "id": "m3-s2-midterm-01",
+        "number": 1,
+        "concept_ids": [
+          "m3.s2.u05.c001"
+        ],
+        "topic": "기준각에 따른 삼각비",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "∠C=90°인 △ABC에서 AC=8, BC=15, AB=17이다. sin A+cos B의 값은?",
+        "latex": "",
+        "choices": [
+          "16/17",
+          "23/17",
+          "15/8",
+          "17/15",
+          "30/17"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "A의 맞은편 변은 BC이고 B의 이웃한 직각변도 BC이다. 두 삼각비의 분모는 빗변 AB이다.",
+            "latex": "\\sin A=\\frac{15}{17},\\quad\\cos B=\\frac{15}{17}"
+          },
+          {
+            "text": "따라서 합은 30/17이다.",
+            "latex": "\\sin A+\\cos B=\\frac{30}{17}"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "∠C=90°, AC=8, BC=15, AB=17",
+          "points": {
+            "A": [
+              0,
+              8
+            ],
+            "B": [
+              15,
+              0
+            ],
+            "C": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "C",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-02",
+        "number": 2,
+        "concept_ids": [
+          "m3.s2.u05.c003",
+          "m3.s2.u05.c005",
+          "m3.s2.u05.c007"
+        ],
+        "topic": "특수각과 제곱 표기",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "다음 식의 값은?",
+        "latex": "\\sin^2 30^\\circ+\\cos^2 60^\\circ+\\tan45^\\circ",
+        "choices": [
+          "2",
+          "3/2",
+          "1",
+          "5/2",
+          "1/2"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "sin 30°=1/2, cos 60°=1/2, tan 45°=1이다. sin² 30°는 삼각비의 값을 제곱한다는 뜻이다.",
+            "latex": "\\sin^2 30^\\circ=\\frac14,\\quad\\cos^2 60^\\circ=\\frac14"
+          },
+          {
+            "text": "각 값을 더하면 3/2이다.",
+            "latex": "\\frac14+\\frac14+1=\\frac32"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-03",
+        "number": 3,
+        "concept_ids": [
+          "m3.s2.u05.c003",
+          "m3.s2.u05.c011"
+        ],
+        "topic": "사다리의 각도를 바꿀 때 높이 차",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "길이가 8 m인 사다리를 수직인 벽에 기대었다. 사다리와 수평인 땅이 이루는 각을 60°에서 30°로 바꾸면 사다리의 위쪽 끝은 몇 m 내려오는가?",
+        "latex": "",
+        "choices": [
+          "4√3−2 m",
+          "8−4√3 m",
+          "4 m",
+          "4√3 m",
+          "4√3−4 m"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "각도가 θ일 때 사다리 위쪽 끝의 높이는 8 sin θ이다.",
+            "latex": "h_1=8\\sin60^\\circ=4\\sqrt3,\\quad h_2=8\\sin30^\\circ=4"
+          },
+          {
+            "text": "처음 높이에서 바뀐 높이를 빼면 4√3−4 m이다.",
+            "latex": "h_1-h_2=4\\sqrt3-4"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-04",
+        "number": 4,
+        "concept_ids": [
+          "m3.s2.u05.c001",
+          "m3.s2.u05.c011"
+        ],
+        "topic": "하나의 삼각비로 다른 삼각비 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "θ가 예각이고 sin θ=3/5이다. 5 cos θ−4 tan θ의 값은?",
+        "latex": "",
+        "choices": [
+          "3",
+          "−1",
+          "1",
+          "2",
+          "0"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "빗변과 맞은편 변을 5, 3으로 놓으면 이웃한 직각변은 피타고라스 정리에 따라 4이다.",
+            "latex": "\\cos\\theta=\\frac45,\\quad\\tan\\theta=\\frac34"
+          },
+          {
+            "text": "삼각비를 대입하면 4−3=1이다.",
+            "latex": "5\\cdot\\frac45-4\\cdot\\frac34=1"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-05",
+        "number": 5,
+        "concept_ids": [
+          "m3.s2.u05.c013",
+          "m3.s2.u05.c014"
+        ],
+        "topic": "한 변과 양 끝 각으로 높이 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC에서 BC=8(1+√3) cm, ∠B=30°, ∠C=45°이다. A에서 BC에 내린 높이 h는?",
+        "latex": "",
+        "choices": [
+          "6 cm",
+          "8 cm",
+          "4 cm",
+          "8√3 cm",
+          "12 cm"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "수선의 발을 D라 한다. 두 직각삼각형에서 BD=h/tan 30°=√3h, DC=h/tan 45°=h이다.",
+            "latex": "BC=(\\sqrt3+1)h"
+          },
+          {
+            "text": "BC=8(1+√3)이므로 h=8 cm이다.",
+            "latex": "h=\\frac{8(1+\\sqrt3)}{1+\\sqrt3}=8"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AD⊥BC, ∠B=30°, ∠C=45°",
+          "points": {
+            "A": [
+              13.856406460551018,
+              8
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              21.856406460551018,
+              0
+            ],
+            "D": [
+              13.856406460551018,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "D"
+              ],
+              "label": "h",
+              "label_offset": 15
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "B",
+              "arms": [
+                "C",
+                "A"
+              ],
+              "mark": "arc",
+              "label": "30°",
+              "label_radius": 31
+            },
+            {
+              "vertex": "C",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "45°",
+              "label_radius": 31
+            },
+            {
+              "vertex": "D",
+              "arms": [
+                "A",
+                "C"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-06",
+        "number": 6,
+        "concept_ids": [
+          "m3.s2.u05.c008",
+          "m3.s2.u05.c011"
+        ],
+        "topic": "삼각비 표와 눈높이를 포함한 높이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "수평인 땅 위의 관찰자가 건물에서 수평으로 24 m 떨어진 곳에 서 있다. 눈높이는 1.6 m이고 건물 꼭대기의 올려다본각은 37°이다. 표를 이용한 건물 높이의 근삿값은?",
+        "latex": "",
+        "choices": [
+          "19.2 m",
+          "19.6 m",
+          "18.0 m",
+          "16.4 m",
+          "20.8 m"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "눈높이에서 꼭대기까지의 높이를 h라 하면 tan 37°=h/24이다. 표에서 tan 37°≈0.75를 읽는다.",
+            "latex": "h\\approx24\\cdot0.75=18"
+          },
+          {
+            "text": "땅에서 건물 꼭대기까지의 높이는 눈높이를 더한 18+1.6=19.6 m이다.",
+            "latex": "H\\approx19.6"
+          }
+        ],
+        "table": {
+          "caption": "삼각비의 근삿값",
+          "headers": [
+            "각",
+            "sin",
+            "cos",
+            "tan"
+          ],
+          "rows": [
+            [
+              "37°",
+              "0.60",
+              "0.80",
+              "0.75"
+            ],
+            [
+              "53°",
+              "0.80",
+              "0.60",
+              "1.33"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-midterm-07",
+        "number": 7,
+        "concept_ids": [
+          "m3.s2.u05.c006"
+        ],
+        "topic": "삼각비의 대소 관계",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "30°<θ<45°일 때 항상 옳은 것만 모두 고른 것은?\nㄱ. sin θ>1/2\nㄴ. cos θ<√2/2\nㄷ. tan θ<1\nㄹ. sin θ>cos θ",
+        "latex": "",
+        "choices": [
+          "ㄱ, ㄴ",
+          "ㄴ, ㄷ",
+          "ㄴ, ㄷ, ㄹ",
+          "ㄱ, ㄷ",
+          "ㄱ, ㄷ, ㄹ"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "예각에서 각이 커질수록 sin, tan은 커지고 cos는 작아진다. 따라서 sin θ>sin 30°=1/2이고 tan θ<tan 45°=1이다.",
+            "latex": ""
+          },
+          {
+            "text": "θ<45°이므로 cos θ>√2/2이고 sin θ<√2/2<cos θ이다. 따라서 ㄱ, ㄷ만 옳다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-08",
+        "number": 8,
+        "concept_ids": [
+          "m3.s2.u05.c015",
+          "m3.s2.u05.c016"
+        ],
+        "topic": "둔각삼각형의 높이와 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC에서 AB=5 cm, AC=8 cm, ∠A=120°이다. △ABC의 넓이는?",
+        "latex": "",
+        "choices": [
+          "20√3 cm²",
+          "15√3 cm²",
+          "10√3 cm²",
+          "40√3 cm²",
+          "5√3 cm²"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "B에서 직선 AC에 내린 수선의 발 H는 A의 바깥쪽에 있다. ∠BAH=60°이므로 높이 BH=5 sin 60°=5√3/2이다.",
+            "latex": "BH=\\frac{5\\sqrt3}{2}"
+          },
+          {
+            "text": "밑변 AC=8을 이용하면 넓이는 10√3 cm²이다.",
+            "latex": "[\\triangle ABC]=\\frac12\\cdot8\\cdot\\frac{5\\sqrt3}{2}=10\\sqrt3"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "∠A=120°인 둔각삼각형과 높이 BH",
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              -2.5,
+              4.330127018922193
+            ],
+            "C": [
+              8,
+              0
+            ],
+            "H": [
+              -2.5,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "H"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "H"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "C",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "120°",
+              "label_radius": 38
+            },
+            {
+              "vertex": "H",
+              "arms": [
+                "B",
+                "A"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-09",
+        "number": 9,
+        "concept_ids": [
+          "m3.s2.u05.c003",
+          "m3.s2.u05.c009",
+          "m3.s2.u05.c011"
+        ],
+        "topic": "경사로의 기울기와 실제 길이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "직선 모양의 경사로의 기울기가 √3/3이다. 수평 방향으로 150 m 이동할 때 이 경사로를 따라 이동한 실제 거리는?",
+        "latex": "",
+        "choices": [
+          "150√3 m",
+          "300 m",
+          "100√3 m",
+          "50√3 m",
+          "200 m"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "경사로가 수평선과 이루는 각을 θ라 하면 tan θ=√3/3이므로 θ=30°이다.",
+            "latex": "\\cos30^\\circ=\\frac{150}{L}"
+          },
+          {
+            "text": "실제 거리 L은 수평 거리보다 길며 L=150÷(√3/2)=100√3 m이다.",
+            "latex": "L=\\frac{150}{\\sqrt3/2}=100\\sqrt3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-10",
+        "number": 10,
+        "concept_ids": [
+          "m3.s2.u05.c003",
+          "m3.s2.u05.c011"
+        ],
+        "topic": "추의 높아진 거리",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "길이 12 cm인 줄에 매단 추의 크기를 무시한다. 추의 줄이 연직 아래 방향과 30°를 이룰 때, 추는 가장 아래에 있을 때보다 몇 cm 높아지는가?",
+        "latex": "",
+        "choices": [
+          "6 cm",
+          "12−3√3 cm",
+          "6√3 cm",
+          "12−6√3 cm",
+          "6−3√3 cm"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "줄의 연직 방향 길이는 12 cos 30°=6√3 cm이다. 가장 아래일 때에는 연직 길이가 12 cm이다.",
+            "latex": "OH=12\\cos30^\\circ=6\\sqrt3"
+          },
+          {
+            "text": "높아진 거리는 줄의 길이에서 연직 길이를 뺀 12−6√3 cm이다.",
+            "latex": "AH=12-6\\sqrt3"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "OA는 연직 아래 방향이고 ∠AOB=30°",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              0,
+              -12
+            ],
+            "B": [
+              6,
+              -10.392304845413264
+            ],
+            "H": [
+              0,
+              -10.392304845413264
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ],
+              "label": "12 cm",
+              "label_offset": 15
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "H"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "H"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "30°",
+              "label_radius": 44
+            },
+            {
+              "vertex": "H",
+              "arms": [
+                "O",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [],
+          "point_label_offsets": {
+            "A": [
+              -6,
+              30
+            ],
+            "H": [
+              -12,
+              -28
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-midterm-11",
+        "number": 11,
+        "concept_ids": [
+          "m3.s2.u05.c012"
+        ],
+        "topic": "두 변과 끼인각으로 나머지 변 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC에서 AB=5 cm, AC=8 cm, ∠A=60°이다. BC의 길이는?",
+        "latex": "",
+        "choices": [
+          "7 cm",
+          "9 cm",
+          "6 cm",
+          "2√13 cm",
+          "√39 cm"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "B에서 AC에 내린 수선의 발을 H라 하면 AH=5 cos 60°=5/2, BH=5 sin 60°=5√3/2이다.",
+            "latex": "HC=8-\\frac52=\\frac{11}{2}"
+          },
+          {
+            "text": "직각삼각형 BHC에서 피타고라스 정리를 이용하면 BC²=49이므로 BC=7 cm이다.",
+            "latex": "BC^2=\\left(\\frac{11}2\\right)^2+\\left(\\frac{5\\sqrt3}2\\right)^2=49"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AB=5, AC=8, ∠A=60°",
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              2.5,
+              4.330127018922193
+            ],
+            "C": [
+              8,
+              0
+            ],
+            "H": [
+              2.5,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "H"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "C",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "60°",
+              "label_radius": 31
+            },
+            {
+              "vertex": "H",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-12",
+        "number": 12,
+        "concept_ids": [
+          "m3.s2.u05.c018"
+        ],
+        "topic": "대각선과 끼인각으로 사각형의 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "볼록사각형 ABCD의 대각선 AC, BD가 O에서 만난다. AC=8 cm, BD=10 cm, ∠BOC=60°일 때 사각형의 넓이는?",
+        "latex": "",
+        "choices": [
+          "30√3 cm²",
+          "40√3 cm²",
+          "80 cm²",
+          "20√3 cm²",
+          "10√3 cm²"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "네 삼각형으로 나누면 서로 보각인 끼인각의 높이 계산에 같은 sin 60°가 쓰인다. 넓이의 합은 대각선 길이 곱의 절반에 sin 60°를 곱한 값이다.",
+            "latex": "S=\\frac12(OA+OC)(OB+OD)\\sin60^\\circ"
+          },
+          {
+            "text": "대각선 길이를 대입하면 20√3 cm²이다.",
+            "latex": "S=\\frac12\\cdot8\\cdot10\\cdot\\frac{\\sqrt3}2=20\\sqrt3"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AC=8, BD=10이고 ∠BOC=60°",
+          "points": {
+            "A": [
+              -3,
+              0
+            ],
+            "C": [
+              5,
+              0
+            ],
+            "B": [
+              2.0000000000000004,
+              3.4641016151377544
+            ],
+            "D": [
+              -3.0000000000000027,
+              -5.196152422706631
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "D"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "C",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "60°",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [],
+          "point_label_offsets": {
+            "D": [
+              -18,
+              26
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-midterm-13",
+        "number": 13,
+        "concept_ids": [
+          "m3.s2.u05.c011",
+          "m3.s2.u05.c013"
+        ],
+        "topic": "두 지점의 올려다본각으로 높이 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "수평한 땅에서 탑의 밑점 H, 가까운 지점 B, 먼 지점 C가 이 순서로 한 직선 위에 있고 BC=40 m이다. 탑 꼭대기의 올려다본각은 B에서 60°, C에서 30°이다. 관찰 높이를 0으로 볼 때 탑의 높이는?",
+        "latex": "",
+        "choices": [
+          "40√3 m",
+          "10√3 m",
+          "20 m",
+          "40 m",
+          "20√3 m"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "HB=x, 탑의 높이를 h라 하면 h=√3x이고 h=(x+40)/√3이다.",
+            "latex": "\\sqrt3x=\\frac{x+40}{\\sqrt3}"
+          },
+          {
+            "text": "3x=x+40에서 x=20이므로 h=20√3 m이다.",
+            "latex": "h=20\\sqrt3"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "수평한 땅 위 B, C에서 같은 꼭대기 A를 관찰",
+          "points": {
+            "A": [
+              0,
+              34.64101615137754
+            ],
+            "H": [
+              0,
+              0
+            ],
+            "B": [
+              20,
+              0
+            ],
+            "C": [
+              60,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "H"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "C"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "H",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            },
+            {
+              "vertex": "B",
+              "arms": [
+                "H",
+                "A"
+              ],
+              "mark": "arc",
+              "label": "60°",
+              "label_radius": 40
+            },
+            {
+              "vertex": "C",
+              "arms": [
+                "H",
+                "A"
+              ],
+              "mark": "arc",
+              "label": "30°",
+              "label_radius": 43
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-14",
+        "number": 14,
+        "concept_ids": [
+          "m3.s2.u05.c016"
+        ],
+        "topic": "삼각형의 넓이로 변의 길이 역산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC에서 AB=6 cm, ∠A=60°이고 넓이가 18√3 cm²이다. AC의 길이는?",
+        "latex": "",
+        "choices": [
+          "12 cm",
+          "6 cm",
+          "9 cm",
+          "18 cm",
+          "8 cm"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "AC=x라 놓고 두 변과 끼인각으로 넓이를 나타낸다.",
+            "latex": "\\frac12\\cdot6\\cdot x\\cdot\\sin60^\\circ=18\\sqrt3"
+          },
+          {
+            "text": "왼쪽은 3√3x/2이므로 x=12 cm이다.",
+            "latex": "\\frac{3\\sqrt3}{2}x=18\\sqrt3\\ \\Rightarrow\\ x=12"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-15",
+        "number": 15,
+        "concept_ids": [
+          "m3.s2.u05.c001",
+          "m3.s2.u05.c002"
+        ],
+        "topic": "빗변에 내린 높이와 기준각 바꾸기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠C=90°인 △ABC에서 AC=9 cm, BC=12 cm, AB=15 cm이다. C에서 AB에 내린 수선의 발이 D일 때 tan ∠ACD의 값은?",
+        "latex": "",
+        "choices": [
+          "4/5",
+          "4/3",
+          "5/4",
+          "3/5",
+          "3/4"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "△ACD에서 ∠ACD=90°−∠A이고, △ABC에서 ∠B=90°−∠A이다. 따라서 ∠ACD=∠B이다.",
+            "latex": ""
+          },
+          {
+            "text": "B의 맞은편 직각변은 AC, 이웃한 직각변은 BC이므로 3/4이다.",
+            "latex": "\\tan\\angle ACD=\\tan B=\\frac{AC}{BC}=\\frac9{12}=\\frac34"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "∠C=90°, CD⊥AB",
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              15,
+              0
+            ],
+            "C": [
+              5.4,
+              7.2
+            ],
+            "D": [
+              5.4,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "C",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            },
+            {
+              "vertex": "D",
+              "arms": [
+                "A",
+                "C"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [],
+          "point_label_offsets": {
+            "C": [
+              8,
+              -38
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-midterm-16",
+        "number": 16,
+        "concept_ids": [
+          "m3.s2.u05.c004",
+          "m3.s2.u05.c007"
+        ],
+        "topic": "사분원 위의 점과 삼각비",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반지름 10인 사분원에서 P에서 수평 반지름 OX에 내린 수선의 발을 H라 하자. OH=6, PH=8이고 ∠POX=θ이다. 5 sin θ+3 cos θ의 값은?",
+        "latex": "",
+        "choices": [
+          "22/5",
+          "26/5",
+          "29/5",
+          "31/5",
+          "24/5"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "빗변 OP는 반지름 10이므로 sin θ=8/10, cos θ=6/10이다.",
+            "latex": "\\sin\\theta=\\frac45,\\quad\\cos\\theta=\\frac35"
+          },
+          {
+            "text": "식을 계산하면 29/5이다.",
+            "latex": "5\\cdot\\frac45+3\\cdot\\frac35=4+\\frac95=\\frac{29}5"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "반지름 10인 사분원 위의 P와 수선 PH",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "X": [
+              10,
+              0
+            ],
+            "Y": [
+              0,
+              10
+            ],
+            "P": [
+              6,
+              8
+            ],
+            "H": [
+              6,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "X"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "Y"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "P"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "P",
+                "H"
+              ],
+              "label": "8",
+              "label_offset": 15
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "H"
+              ],
+              "label": "6",
+              "label_offset": 15
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "O",
+              "arms": [
+                "X",
+                "P"
+              ],
+              "mark": "arc",
+              "label": "θ",
+              "label_radius": 39
+            },
+            {
+              "vertex": "H",
+              "arms": [
+                "O",
+                "P"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "X",
+              "sweep_offsets_degrees": [
+                0,
+                90
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-midterm-17",
+        "number": 17,
+        "concept_ids": [
+          "m3.s2.u05.c011",
+          "m3.s2.u05.c016"
+        ],
+        "topic": "등변사다리꼴의 높이와 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "AD∥BC이고 AB=CD인 사다리꼴 ABCD에서 AD=6 cm, BC=14 cm, ∠B=60°이다. 이 사다리꼴의 넓이는?",
+        "latex": "",
+        "choices": [
+          "40√3 cm²",
+          "32√3 cm²",
+          "28√3 cm²",
+          "56√3 cm²",
+          "20√3 cm²"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "양옆에 생기는 직각삼각형의 수평 길이는 각각 (14−6)/2=4 cm이다. 높이는 4 tan 60°=4√3 cm이다.",
+            "latex": "h=4\\sqrt3"
+          },
+          {
+            "text": "사다리꼴의 넓이 공식에 대입하면 40√3 cm²이다.",
+            "latex": "S=\\frac{6+14}{2}\\cdot4\\sqrt3=40\\sqrt3"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AB=CD인 사다리꼴, AD∥BC",
+          "points": {
+            "A": [
+              4,
+              6.928203230275509
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              14,
+              0
+            ],
+            "D": [
+              10,
+              6.928203230275509
+            ],
+            "H": [
+              4,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "H"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "B",
+              "arms": [
+                "C",
+                "A"
+              ],
+              "mark": "arc",
+              "label": "60°",
+              "label_radius": 31
+            },
+            {
+              "vertex": "H",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-18",
+        "number": 18,
+        "concept_ids": [
+          "m3.s2.u05.c003",
+          "m3.s2.u05.c011"
+        ],
+        "topic": "내려다본각과 수평 거리",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "높이가 30 m인 지점에서 수평한 땅 위의 물체를 내려다본각이 30°이다. 관찰 지점의 바로 아래에서 물체까지의 수평 거리는?",
+        "latex": "",
+        "choices": [
+          "60 m",
+          "30 m",
+          "15√3 m",
+          "30√3 m",
+          "10√3 m"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "내려다본각과 물체에서 올려다본각은 수평선의 평행 관계로 모두 30°이다.",
+            "latex": "\\tan30^\\circ=\\frac{30}{x}"
+          },
+          {
+            "text": "수평 거리 x=30÷(1/√3)=30√3 m이다.",
+            "latex": "x=30\\sqrt3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-19",
+        "number": 19,
+        "concept_ids": [
+          "m3.s2.u05.c002"
+        ],
+        "topic": "서로 여각인 두 각의 삼각비",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 식의 값은?",
+        "latex": "\\frac{\\sin63^\\circ}{\\cos27^\\circ}+\\tan63^\\circ\\tan27^\\circ",
+        "choices": [
+          "2",
+          "1/2",
+          "1",
+          "3/2",
+          "3"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "27°와 63°는 서로 여각이므로 sin 63°=cos 27°이다. 첫 번째 분수의 값은 1이다.",
+            "latex": ""
+          },
+          {
+            "text": "같은 직각삼각형에서 두 예각의 탄젠트는 서로 역수이므로 두 번째 곱도 1이다.",
+            "latex": "\\tan63^\\circ\\tan27^\\circ=1,\\quad1+1=2"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-20",
+        "number": 20,
+        "concept_ids": [
+          "m3.s2.u05.c003",
+          "m3.s2.u05.c011",
+          "m3.s2.u05.c017"
+        ],
+        "topic": "마름모의 넓이와 대각선",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "한 내각이 60°이고 넓이가 50√3 cm²인 마름모의 긴 대각선 길이는?",
+        "latex": "",
+        "choices": [
+          "10 cm",
+          "10√3 cm",
+          "20 cm",
+          "5√3 cm",
+          "10√2 cm"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "한 변을 a라 하면 넓이는 a² sin 60°이다. 따라서 a²=100이고 a=10 cm이다.",
+            "latex": "a^2\\frac{\\sqrt3}2=50\\sqrt3\\ \\Rightarrow\\ a=10"
+          },
+          {
+            "text": "마름모의 대각선은 60°를 이등분한다. 긴 대각선의 절반은 10 cos 30°=5√3이므로 긴 대각선은 10√3 cm이다.",
+            "latex": "d=2\\cdot10\\cos30^\\circ=10\\sqrt3"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-21",
+        "number": 21,
+        "concept_ids": [
+          "m3.s2.u05.c011",
+          "m3.s2.u05.c013"
+        ],
+        "topic": "거리가 근호로 주어진 두 관측점",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "탑의 밑점 H, 관측점 B, C가 수평한 땅 위에 이 순서로 한 직선 위에 있다. BC=24(√3−1) m이고 꼭대기의 올려다본각이 B에서 45°, C에서 30°이다. 관찰 높이를 0으로 볼 때 탑의 높이를 구하여라. (단위: m)",
+        "latex": "",
+        "choices": [],
+        "answer": "24",
+        "solution": [
+          {
+            "text": "높이를 h라 하면 HB=h/tan 45°=h이고 HC=h/tan 30°=√3h이다.",
+            "latex": "BC=HC-HB=(\\sqrt3-1)h"
+          },
+          {
+            "text": "주어진 BC와 비교하면 h=24 m이다.",
+            "latex": "(\\sqrt3-1)h=24(\\sqrt3-1)\\ \\Rightarrow\\ h=24"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-22",
+        "number": 22,
+        "concept_ids": [
+          "m3.s2.u05.c016",
+          "m3.s2.u05.c017"
+        ],
+        "topic": "평행사변형의 넓이와 중점",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "평행사변형 ABCD에서 AB=8 cm, BC=12 cm, ∠ABC=30°이다. E는 BC의 중점, F는 CD의 중점일 때 △AEF의 넓이를 구하여라. (단위: cm²)",
+        "latex": "",
+        "choices": [],
+        "answer": "18",
+        "solution": [
+          {
+            "text": "평행사변형의 넓이는 8×12×sin 30°=48 cm²이다.",
+            "latex": "S=48"
+          },
+          {
+            "text": "△ABE의 넓이는 전체의 1/4, △ADF의 넓이도 1/4, △ECF의 넓이는 1/8이다. 이 세 부분을 전체에서 빼면 △AEF는 전체의 3/8이다.",
+            "latex": "[\\triangle AEF]=48\\left(1-\\frac14-\\frac14-\\frac18\\right)=18"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AB=8, BC=12, ∠ABC=30°이고 E, F는 각각 BC, CD의 중점",
+          "points": {
+            "A": [
+              6.928203230275509,
+              4
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              12,
+              0
+            ],
+            "D": [
+              18.928203230275507,
+              4
+            ],
+            "E": [
+              6,
+              0
+            ],
+            "F": [
+              15.464101615137753,
+              2
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "E",
+                "F"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "F",
+                "A"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "B",
+              "arms": [
+                "C",
+                "A"
+              ],
+              "mark": "arc",
+              "label": "30°",
+              "label_radius": 43
+            }
+          ],
+          "arcs": [],
+          "planes": [
+            {
+              "corners": [
+                "A",
+                "E",
+                "F"
+              ],
+              "label": ""
+            }
+          ],
+          "point_label_offsets": {
+            "C": [
+              -4,
+              28
+            ],
+            "E": [
+              -10,
+              28
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-midterm-23",
+        "number": 23,
+        "concept_ids": [
+          "m3.s2.u05.c011",
+          "m3.s2.u05.c016"
+        ],
+        "topic": "코사인으로 높이를 구한 뒤 넓이 계산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "△ABC에서 AB=26 cm, AC=20 cm이고 ∠A는 예각이다. cos A=12/13일 때 △ABC의 넓이를 구하여라. (단위: cm²)",
+        "latex": "",
+        "choices": [],
+        "answer": "100",
+        "solution": [
+          {
+            "text": "cos A=12/13인 직각삼각형의 나머지 변의 비는 피타고라스 정리에 따라 5이다. 따라서 sin A=5/13이다.",
+            "latex": "\\sin A=\\frac5{13}"
+          },
+          {
+            "text": "두 변과 끼인각을 이용하면 넓이는 100 cm²이다.",
+            "latex": "S=\\frac12\\cdot26\\cdot20\\cdot\\frac5{13}=100"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-midterm-24",
+        "number": 24,
+        "concept_ids": [
+          "m3.s2.u05.c016",
+          "m3.s2.u05.c018"
+        ],
+        "topic": "대각선 양쪽의 두 삼각형 넓이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "볼록사각형 ABCD에서 AC=12 cm, AB=5 cm, AD=8 cm이고 ∠BAC=∠CAD=30°이다. B와 D는 직선 AC의 서로 반대쪽에 있다. 사각형의 넓이를 구하여라. (단위: cm²)",
+        "latex": "",
+        "choices": [],
+        "answer": "39",
+        "solution": [
+          {
+            "text": "대각선 AC로 나눈 두 삼각형의 높이는 각각 AB sin 30°=5/2, AD sin 30°=4이다.",
+            "latex": "h_B=\\frac52,\\quad h_D=4"
+          },
+          {
+            "text": "두 삼각형 넓이를 더하면 39 cm²이다.",
+            "latex": "S=\\frac12\\cdot12\\left(\\frac52+4\\right)=39"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "대각선 AC의 양쪽에 B와 D가 있고 ∠BAC=∠CAD=30°",
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4.330127018922193,
+              2.5
+            ],
+            "C": [
+              12,
+              0
+            ],
+            "D": [
+              6.928203230275509,
+              -4
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "C"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "C",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "30°",
+              "label_radius": 44
+            },
+            {
+              "vertex": "A",
+              "arms": [
+                "D",
+                "C"
+              ],
+              "mark": "arc",
+              "label": "30°",
+              "label_radius": 44
+            }
+          ],
+          "arcs": []
+        }
+      },
+      {
+        "id": "m3-s2-midterm-25",
+        "number": 25,
+        "concept_ids": [
+          "m3.s2.u05.c001",
+          "m3.s2.u05.c011",
+          "m3.s2.u05.c016"
+        ],
+        "topic": "삼각비와 둘레로 변의 길이 결정",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠C=90°인 △ABC에서 sin A=3/5이고 둘레가 60 cm이다. △ABC의 넓이를 구하여라. (단위: cm²)",
+        "latex": "",
+        "choices": [],
+        "answer": "150",
+        "solution": [
+          {
+            "text": "sin A=BC/AB=3/5이므로 세 변의 비는 BC:AC:AB=3:4:5이다. 세 변을 3k, 4k, 5k로 놓는다.",
+            "latex": "12k=60\\ \\Rightarrow\\ k=5"
+          },
+          {
+            "text": "두 직각변은 15 cm, 20 cm이므로 넓이는 150 cm²이다.",
+            "latex": "S=\\frac12\\cdot15\\cdot20=150"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m3-s2-final",
+    "semester": "m3-s2",
+    "kind": "final",
+    "version": 1,
+    "title": "중3 · 2학기 기말고사",
+    "scope": "원과 직선 · 원주각 · 대푯값과 산포도 · 상자그림 · 산점도와 상관관계",
+    "calibration": "제공된 중3-2 중급 PDF 두 자료의 문항 구성과 풀이 단계를 참고한 새 문항. 기존 지정 범위에 맞춰 중간은 삼각비, 기말은 원의 성질~통계로 구성. 실제 학생 정답률에 따른 보정은 아님.",
+    "questions": [
+      {
+        "id": "m3-s2-final-01",
+        "number": 1,
+        "concept_ids": [
+          "m3.s2.u06.c001",
+          "m3.s2.u06.c002"
+        ],
+        "topic": "현의 길이와 원의 반지름",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원의 중심 O에서 현 AB에 내린 수선의 발이 H이고, 반직선 OH가 원과 만나는 점이 P이다. AB=16 cm, HP=4 cm일 때 반지름은?",
+        "latex": "",
+        "choices": [
+          "12 cm",
+          "14 cm",
+          "8 cm",
+          "10 cm",
+          "9 cm"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "중심에서 현에 내린 수선은 현을 이등분하므로 AH=8이다. 반지름을 r라 하면 OH=r−4이다.",
+            "latex": "r^2=8^2+(r-4)^2"
+          },
+          {
+            "text": "전개하여 정리하면 8r=80이므로 r=10 cm이다.",
+            "latex": "r=10"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "현 AB의 중점 H와 가까운 원 위의 점 P",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              -8,
+              6
+            ],
+            "B": [
+              8,
+              6
+            ],
+            "H": [
+              0,
+              6
+            ],
+            "P": [
+              0,
+              10
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "H"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H",
+                "P"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "H",
+              "arms": [
+                "O",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "P",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-02",
+        "number": 2,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c002",
+          "m3.s2.u07.c003"
+        ],
+        "topic": "평균·중앙값·여러 최빈값",
+        "difficulty": "중급 입문",
+        "points": 4,
+        "question": "자료 4, 6, 6, 7, 9, 10, 10, 12의 평균, 중앙값, 최빈값을 차례대로 바르게 나타낸 것은?",
+        "latex": "",
+        "choices": [
+          "8, 9, 6",
+          "8, 8, 10",
+          "8, 7, 10",
+          "9, 8, 6과 10",
+          "8, 8, 6과 10"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "합은 64이고 자료 수는 8이므로 평균은 8이다. 중앙의 두 수 7, 9의 평균도 8이다.",
+            "latex": ""
+          },
+          {
+            "text": "6과 10이 각각 두 번씩 나와 가장 자주 나타나므로 최빈값은 둘 다이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-03",
+        "number": 3,
+        "concept_ids": [
+          "m3.s2.u06.c014",
+          "m3.s2.u06.c016"
+        ],
+        "topic": "내접사각형의 두 대각과 나머지 각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원에 내접하는 사각형 ABCD에서 ∠A=(3x+5)°, ∠C=(2x+25)°, ∠D=110°이다. ∠A+∠B의 크기는?",
+        "latex": "",
+        "choices": [
+          "170°",
+          "175°",
+          "160°",
+          "155°",
+          "165°"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "원에 내접하는 사각형의 대각의 합은 180°이므로 5x+30=180에서 x=30, ∠A=95°이다.",
+            "latex": ""
+          },
+          {
+            "text": "∠B=180°−110°=70°이므로 ∠A+∠B=165°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "원에 내접하는 사각형 ABCD",
+          "points": {
+            "A": [
+              5.0,
+              0.0
+            ],
+            "B": [
+              2.5000000000000004,
+              4.330127018922193
+            ],
+            "C": [
+              -3.83022221559489,
+              -3.2139380484326963
+            ],
+            "D": [
+              -1.7101007166283426,
+              -4.698463103929543
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "D": "D",
+            "O": "O"
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-04",
+        "number": 4,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c006",
+          "m3.s2.u07.c007"
+        ],
+        "topic": "평균으로 빠진 값을 구하고 표준편차 계산",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "자료 2, 4, x, 8, 11의 평균은 6이다. 이 자료의 표준편차는?",
+        "latex": "",
+        "choices": [
+          "√8",
+          "√5",
+          "√10",
+          "√12",
+          "√15"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "자료의 합은 5×6=30이다. 따라서 x=30−(2+4+8+11)=5이다.",
+            "latex": "x=5"
+          },
+          {
+            "text": "평균 6에 대한 편차는 −4, −2, −1, 2, 5이다. 분산은 10이고 표준편차는 √10이다.",
+            "latex": "V=\\frac{16+4+1+4+25}{5}=10,\\quad\\sigma=\\sqrt{10}"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-05",
+        "number": 5,
+        "concept_ids": [
+          "m3.s2.u06.c003",
+          "m3.s2.u06.c004"
+        ],
+        "topic": "두 접선과 반지름으로 둘레 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원 밖의 점 P에서 원에 그은 접선의 접점이 A, B이다. 중심 O에 대하여 OA=5 cm, OP=13 cm일 때 사각형 OAPB의 둘레는?",
+        "latex": "",
+        "choices": [
+          "32 cm",
+          "26 cm",
+          "34 cm",
+          "36 cm",
+          "30 cm"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "반지름 OA는 접선 PA와 수직이므로 PA²=13²−5²=144이다. 따라서 PA=12 cm이다.",
+            "latex": "PA=PB=12"
+          },
+          {
+            "text": "두 접선의 길이는 같고 두 반지름은 5이므로 둘레는 5+12+12+5=34 cm이다.",
+            "latex": "5+12+12+5=34"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "PA, PB는 접선, OA=OB=5, OP=13",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "P": [
+              13,
+              0
+            ],
+            "A": [
+              1.9230769230769231,
+              4.615384615384615
+            ],
+            "B": [
+              1.9230769230769231,
+              -4.615384615384615
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "P"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "P",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "O"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "P"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "O",
+                "P"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            },
+            {
+              "vertex": "B",
+              "arms": [
+                "O",
+                "P"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_label_offsets": {
+            "A": [
+              12,
+              -36
+            ],
+            "O": [
+              -27,
+              10
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-06",
+        "number": 6,
+        "concept_ids": [
+          "m3.s2.u07.c008"
+        ],
+        "topic": "자료를 일괄 변환한 평균과 표준편차",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "어떤 자료의 평균은 12, 표준편차는 3이다. 각 변량 x를 y=2x−5로 바꾼 새 자료의 평균과 표준편차를 더한 값은?",
+        "latex": "",
+        "choices": [
+          "28",
+          "25",
+          "22",
+          "19",
+          "24"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "평균도 같은 방식으로 바뀌므로 새 평균은 2×12−5=19이다.",
+            "latex": "\\overline y=19"
+          },
+          {
+            "text": "상수 −5는 퍼짐에 영향을 주지 않고 2배는 표준편차를 2배로 만든다. 새 표준편차는 6이고 합은 25이다.",
+            "latex": "\\sigma_y=2\\cdot3=6,\\quad19+6=25"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-07",
+        "number": 7,
+        "concept_ids": [
+          "m3.s2.u06.c008",
+          "m3.s2.u06.c010",
+          "m3.s2.u06.c011"
+        ],
+        "topic": "지름과 원주각으로 호의 길이 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반지름이 9 cm인 원에서 AC는 지름이고 B는 A와 C 사이의 한 반원 위에 있다. D는 B와 C 사이의 작은 호 BC의 내부에 있으며 ∠ADB=20°이다. 작은 호 BC의 길이는?",
+        "latex": "",
+        "choices": [
+          "7π cm",
+          "6π cm",
+          "4π cm",
+          "8π cm",
+          "5π cm"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "같은 작은 호 AB에 대한 중심각은 원주각의 두 배이므로 40°이다. 반원 AC의 중심각이 180°이므로 작은 호 BC의 중심각은 140°이다.",
+            "latex": "\\angle BOC=180^\\circ-40^\\circ=140^\\circ"
+          },
+          {
+            "text": "호의 길이는 원둘레에 중심각의 비를 곱한 7π cm이다.",
+            "latex": "\\ell=2\\pi\\cdot9\\cdot\\frac{140}{360}=7\\pi"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AC는 지름이고 ∠ADB=20°",
+          "points": {
+            "A": [
+              -9.0,
+              1.102182119232618e-15
+            ],
+            "B": [
+              -6.894399988070801,
+              5.7850884871788555
+            ],
+            "C": [
+              9.0,
+              0.0
+            ],
+            "D": [
+              3.0781812899310195,
+              8.457233587073175
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "C"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "D",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "arc",
+              "label": "20°",
+              "label_radius": 40
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "D": "D",
+            "O": "O"
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-08",
+        "number": 8,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c006",
+          "m3.s2.u07.c009"
+        ],
+        "topic": "평균이 다른 두 집단을 합친 분산",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "A집단 4명의 평균은 10, 분산은 4이고 B집단 6명의 평균은 15, 분산은 9이다. 10명을 합친 자료의 분산은?",
+        "latex": "",
+        "choices": [
+          "13",
+          "15",
+          "11",
+          "9",
+          "7"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "전체 평균은 (4×10+6×15)/10=13이다.",
+            "latex": "\\overline x=13"
+          },
+          {
+            "text": "집단 평균에서의 편차 합은 0이다. 따라서 전체 평균 13에 대한 편차 제곱의 합은 A집단에서 4×4+4×(10−13)²=52, B집단에서 6×9+6×(15−13)²=78이다.",
+            "latex": "V=\\frac{52+78}{10}=13"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-09",
+        "number": 9,
+        "concept_ids": [
+          "m3.s2.u06.c008",
+          "m3.s2.u06.c011"
+        ],
+        "topic": "호의 길이비와 원주각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원 위에 네 점 A, B, C, D가 이 순서로 있다. 이웃한 두 점 사이의 호의 길이비가 AB:BC:CD:DA=1:2:3:4일 때 ∠ABC의 크기는?",
+        "latex": "",
+        "choices": [
+          "126°",
+          "90°",
+          "72°",
+          "54°",
+          "108°"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "원 전체를 10등분한 한 부분의 중심각은 36°이다. ∠ABC가 보는 B를 포함하지 않는 호 ADC는 4+3=7부분이다.",
+            "latex": "\\angle AOC\\ \\text{(along ADC)}=7\\cdot36^\\circ=252^\\circ"
+          },
+          {
+            "text": "원주각은 자신이 보는 호의 중심각의 절반이므로 126°이다.",
+            "latex": "\\angle ABC=\\frac{252^\\circ}{2}=126^\\circ"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "연속한 네 호의 길이비가 AB:BC:CD:DA=1:2:3:4",
+          "points": {
+            "A": [
+              5.0,
+              0.0
+            ],
+            "B": [
+              4.045084971874737,
+              2.938926261462366
+            ],
+            "C": [
+              -1.5450849718747368,
+              4.755282581475768
+            ],
+            "D": [
+              -4.045084971874737,
+              -2.938926261462365
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "D": "D",
+            "O": "O"
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-10",
+        "number": 10,
+        "concept_ids": [
+          "m3.s2.u07.c012",
+          "m3.s2.u07.c014"
+        ],
+        "topic": "산점도에서 두 조건을 동시에 읽기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "학생 12명의 연습 시간과 점수를 나타낸 산점도이다. 연습 시간이 2시간 이상 4시간 미만이면서 점수가 70점 이상인 학생은 몇 명인가? (중복되는 점은 없다.)",
+        "latex": "",
+        "choices": [
+          "3명",
+          "2명",
+          "6명",
+          "4명",
+          "5명"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "x좌표가 2 이상 4 미만인 점을 먼저 찾는다. (2, 65), (2, 75), (2.5, 70), (3, 80), (3.5, 85)이다.",
+            "latex": ""
+          },
+          {
+            "text": "이 중 점수가 70 이상인 점은 (2, 75), (2.5, 70), (3, 80), (3.5, 85)로 4개이다. x=4인 점은 포함하지 않는다.",
+            "latex": ""
+          }
+        ],
+        "plot": {
+          "caption": "한 점은 한 학생의 연습 시간과 점수를 나타낸다.",
+          "x_range": [
+            0,
+            5.5
+          ],
+          "y_range": [
+            0,
+            100
+          ],
+          "x_step": 0.5,
+          "y_step": 10,
+          "x_label": "연습 시간(시간)",
+          "y_label": "점수(점)",
+          "show_ticks": true,
+          "show_grid": true,
+          "series": [],
+          "segments": [],
+          "polygons": [],
+          "points": [
+            {
+              "x": 0.5,
+              "y": 50,
+              "label": ""
+            },
+            {
+              "x": 1,
+              "y": 55,
+              "label": ""
+            },
+            {
+              "x": 1.5,
+              "y": 70,
+              "label": ""
+            },
+            {
+              "x": 2,
+              "y": 65,
+              "label": ""
+            },
+            {
+              "x": 2,
+              "y": 75,
+              "label": ""
+            },
+            {
+              "x": 2.5,
+              "y": 70,
+              "label": ""
+            },
+            {
+              "x": 3,
+              "y": 80,
+              "label": ""
+            },
+            {
+              "x": 3.5,
+              "y": 85,
+              "label": ""
+            },
+            {
+              "x": 4,
+              "y": 90,
+              "label": ""
+            },
+            {
+              "x": 4.5,
+              "y": 85,
+              "label": ""
+            },
+            {
+              "x": 5,
+              "y": 95,
+              "label": ""
+            },
+            {
+              "x": 1,
+              "y": 60,
+              "label": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-11",
+        "number": 11,
+        "concept_ids": [
+          "m3.s2.u06.c014",
+          "m3.s2.u06.c017"
+        ],
+        "topic": "접선과 현의 각 및 내접사각형",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원에 내접하는 사각형 ABCD에서 ∠BCD=105°이다. A에서의 접선 AT가 ∠DAT=50°를 이루고 T는 그림처럼 A의 왼쪽에 있다. ∠ADB의 크기는?",
+        "latex": "",
+        "choices": [
+          "35°",
+          "65°",
+          "45°",
+          "55°",
+          "50°"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "내접사각형의 대각의 합이 180°이므로 ∠DAB=75°이다. 접선과 현 AD가 이루는 각은 그 반대쪽 원주각 ∠ABD와 같으므로 50°이다.",
+            "latex": ""
+          },
+          {
+            "text": "△ABD에서 ∠ADB=180°−75°−50°=55°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "AT는 A에서의 접선, ∠DAT=50°, ∠BCD=105°",
+          "points": {
+            "A": [
+              -9.184850993605148e-16,
+              -5.0
+            ],
+            "B": [
+              4.698463103929543,
+              1.7101007166283435
+            ],
+            "C": [
+              -1.7101007166283435,
+              4.698463103929543
+            ],
+            "D": [
+              -4.92403876506104,
+              0.8682408883346514
+            ],
+            "O": [
+              0,
+              0
+            ],
+            "T": [
+              -8,
+              -5
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "T"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "D",
+                "T"
+              ],
+              "mark": "arc",
+              "label": "50°",
+              "label_radius": 41
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "D": "D",
+            "O": "O",
+            "T": "T"
+          },
+          "point_label_offsets": {
+            "D": [
+              -22,
+              4
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-12",
+        "number": 12,
+        "concept_ids": [
+          "m3.s2.u07.c010",
+          "m3.s2.u07.c011"
+        ],
+        "topic": "상자그림의 중앙값과 사분위범위",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "두 반의 상자그림에서 각 반의 사분위범위를 더한 뒤 두 반 중앙값의 차의 절댓값을 더한 값은?",
+        "latex": "",
+        "choices": [
+          "50",
+          "40",
+          "45",
+          "35",
+          "55"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "A반의 사분위범위는 75−55=20, B반의 사분위범위는 80−60=20이다.",
+            "latex": ""
+          },
+          {
+            "text": "두 중앙값은 각각 65, 70이므로 차의 절댓값은 5이다. 구하는 값은 20+20+5=45이다.",
+            "latex": ""
+          }
+        ],
+        "boxplot": {
+          "caption": "두 반의 점수 분포를 나타낸 상자그림",
+          "minimum": 20,
+          "maximum": 100,
+          "step": 20,
+          "rows": [
+            {
+              "name": "A반",
+              "summary": [
+                40,
+                55,
+                65,
+                75,
+                90
+              ]
+            },
+            {
+              "name": "B반",
+              "summary": [
+                35,
+                60,
+                70,
+                80,
+                95
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-13",
+        "number": 13,
+        "concept_ids": [
+          "m3.s2.u06.c002"
+        ],
+        "topic": "평행한 두 현 사이의 거리",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반지름이 10 cm인 원에서 평행한 두 현 AB, CD의 길이는 각각 16 cm, 12 cm이다. 두 현이 중심의 서로 반대쪽에 있을 때 두 현 사이의 거리는?",
+        "latex": "",
+        "choices": [
+          "12 cm",
+          "14 cm",
+          "8 cm",
+          "2 cm",
+          "6 cm"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "중심에서 각 현에 내린 수선은 현을 이등분한다. 두 현까지의 거리는 각각 √(100−8²)=6, √(100−6²)=8 cm이다.",
+            "latex": "OH=6,\\quad OK=8"
+          },
+          {
+            "text": "중심의 서로 반대쪽에 있으므로 두 거리를 더한 14 cm이다. 같은 쪽일 때의 차 2 cm와 구별한다.",
+            "latex": "HK=6+8=14"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "반지름 10, AB∥CD이고 두 현은 중심의 서로 반대쪽",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "A": [
+              -8,
+              6
+            ],
+            "B": [
+              8,
+              6
+            ],
+            "C": [
+              6,
+              -8
+            ],
+            "D": [
+              -6,
+              -8
+            ],
+            "H": [
+              0,
+              6
+            ],
+            "K": [
+              0,
+              -8
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "H",
+                "K"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "C"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "H",
+              "arms": [
+                "O",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            },
+            {
+              "vertex": "K",
+              "arms": [
+                "O",
+                "C"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-14",
+        "number": 14,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c006",
+          "m3.s2.u07.c007"
+        ],
+        "topic": "평균인 값을 자료에 추가하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "자료 7, 9, 11, 13에 새 변량 10을 하나 추가했다. 새 자료의 표준편차는?",
+        "latex": "",
+        "choices": [
+          "2",
+          "4",
+          "√8",
+          "√5",
+          "1"
+        ],
+        "answer": 0,
+        "solution": [
+          {
+            "text": "기존 평균은 10이고 같은 값 10을 추가해도 평균은 10이다. 기존 편차 제곱의 합은 9+1+1+9=20이다.",
+            "latex": ""
+          },
+          {
+            "text": "추가한 변량의 편차는 0이다. 새 분산은 20/5=4이고 표준편차는 2이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-15",
+        "number": 15,
+        "concept_ids": [
+          "m3.s2.u06.c008",
+          "m3.s2.u06.c010"
+        ],
+        "topic": "내접육각형의 번갈아 있는 내각",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "원에 내접하는 육각형 ABCDEF에서 ∠A=104°, ∠C=116°이다. ∠E의 크기는?",
+        "latex": "",
+        "choices": [
+          "135°",
+          "120°",
+          "140°",
+          "130°",
+          "150°"
+        ],
+        "answer": 2,
+        "solution": [
+          {
+            "text": "세 원주각 ∠A, ∠C, ∠E가 보는 호를 합치면 원 전체를 두 번 덮는다. 따라서 세 각의 합은 360°이다.",
+            "latex": ""
+          },
+          {
+            "text": "또는 △ACE로 나누어 같은 호에 대한 원주각을 비교해도 같은 결과를 얻는다. ∠E=360°−104°−116°=140°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "원에 내접하는 육각형 ABCDEF",
+          "points": {
+            "A": [
+              5.0,
+              0.0
+            ],
+            "B": [
+              1.7101007166283442,
+              4.698463103929542
+            ],
+            "C": [
+              -3.7157241273869706,
+              3.3456530317942916
+            ],
+            "D": [
+              -4.755282581475768,
+              -1.5450849718747364
+            ],
+            "E": [
+              -2.649596321166025,
+              -4.24024048078213
+            ],
+            "F": [
+              0.6958655048003273,
+              -4.951340343707852
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "E",
+                "F"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "F",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "E"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "E",
+                "A"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "D": "D",
+            "E": "E",
+            "F": "F",
+            "O": "O"
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-16",
+        "number": 16,
+        "concept_ids": [
+          "m3.s2.u07.c015",
+          "m3.s2.u07.c016"
+        ],
+        "topic": "상관관계와 인과관계 구별",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "그림의 두 변량 x, y에 대한 설명으로 가장 적절한 것은?",
+        "latex": "",
+        "choices": [
+          "양의 상관관계가 있다.",
+          "x가 증가하면 y는 예외 없이 감소한다.",
+          "상관관계가 전혀 없다.",
+          "모든 점이 한 직선 위에 있다.",
+          "음의 상관관계가 있지만 이것만으로 인과관계를 단정할 수 없다."
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "전체적으로 x가 커질수록 y가 작아지는 경향이 있으므로 음의 상관관계이다. 일부 구간의 증가나 같은 값이 있어도 전체 경향을 읽는다.",
+            "latex": ""
+          },
+          {
+            "text": "산점도의 경향만으로 x가 y를 변화시키는 원인이라고 단정할 수는 없다.",
+            "latex": ""
+          }
+        ],
+        "plot": {
+          "caption": "두 변량 x, y의 관측값",
+          "x_range": [
+            0,
+            10
+          ],
+          "y_range": [
+            0,
+            10
+          ],
+          "x_step": 1,
+          "y_step": 1,
+          "x_label": "x",
+          "y_label": "y",
+          "show_ticks": true,
+          "show_grid": true,
+          "series": [],
+          "segments": [],
+          "polygons": [],
+          "points": [
+            {
+              "x": 1,
+              "y": 9,
+              "label": ""
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "label": ""
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "label": ""
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "label": ""
+            },
+            {
+              "x": 5,
+              "y": 7,
+              "label": ""
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "label": ""
+            },
+            {
+              "x": 7,
+              "y": 3,
+              "label": ""
+            },
+            {
+              "x": 8,
+              "y": 4,
+              "label": ""
+            },
+            {
+              "x": 9,
+              "y": 2,
+              "label": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-17",
+        "number": 17,
+        "concept_ids": [
+          "m3.s2.u06.c005"
+        ],
+        "topic": "내접원의 접점과 선분 길이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "∠C=90°인 △ABC에서 AC=9 cm, BC=12 cm, AB=15 cm이다. 내접원이 AB와 접하는 점을 D라 할 때 AD×BD의 값은?",
+        "latex": "",
+        "choices": [
+          "36 cm²",
+          "60 cm²",
+          "45 cm²",
+          "54 cm²",
+          "48 cm²"
+        ],
+        "answer": 3,
+        "solution": [
+          {
+            "text": "같은 꼭짓점에서 그은 접선의 길이는 같다. 반둘레는 18이므로 AD=18−BC=6, BD=18−AC=9이다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 AD×BD=6×9=54 cm²이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "직각삼각형의 내접원이 빗변 AB와 D에서 접한다.",
+          "points": {
+            "A": [
+              9,
+              0
+            ],
+            "B": [
+              0,
+              12
+            ],
+            "C": [
+              0,
+              0
+            ],
+            "I": [
+              3,
+              3
+            ],
+            "D": [
+              5.4,
+              4.8
+            ],
+            "T": [
+              3,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "I",
+                "D"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "C",
+              "arms": [
+                "A",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            },
+            {
+              "vertex": "D",
+              "arms": [
+                "I",
+                "A"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "I",
+              "through": "T",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "I": "I",
+            "D": "D"
+          },
+          "point_label_offsets": {
+            "D": [
+              20,
+              -26
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-18",
+        "number": 18,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c006",
+          "m3.s2.u07.c009"
+        ],
+        "topic": "평균과 분산으로 두 미지수의 차 구하기",
+        "difficulty": "중급 상",
+        "points": 4,
+        "question": "자료 3, 5, 7, a, b의 평균은 7, 분산은 8이다. |a−b|의 값은?",
+        "latex": "",
+        "choices": [
+          "3",
+          "1",
+          "4",
+          "5",
+          "2"
+        ],
+        "answer": 4,
+        "solution": [
+          {
+            "text": "평균에서 a+b=20이다. 분산 조건으로 각 변량 제곱의 평균은 7²+8=57이므로 a²+b²=5×57−(9+25+49)=202이다.",
+            "latex": "a+b=20,\\quad a^2+b^2=202"
+          },
+          {
+            "text": "차의 제곱은 2(a²+b²)−(a+b)²=4이다. 따라서 차의 절댓값은 2이다.",
+            "latex": "(a-b)^2=2\\cdot202-20^2=4\\ \\Rightarrow\\ |a-b|=2"
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-19",
+        "number": 19,
+        "concept_ids": [
+          "m3.s2.u06.c003"
+        ],
+        "topic": "두 원의 공통접선 길이",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "반지름이 각각 3 cm, 7 cm인 두 원의 중심 사이 거리는 26 cm이다. 두 중심이 접선의 서로 반대쪽에 놓이는 공통접선의 접점을 A, B라 할 때 AB의 길이는?",
+        "latex": "",
+        "choices": [
+          "22 cm",
+          "24 cm",
+          "20 cm",
+          "26 cm",
+          "25 cm"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "각 반지름은 접선 AB에 수직이다. 중심을 지나는 평행선을 그어 직각삼각형으로 옮기면 빗변은 중심 사이 거리 26, 한 직각변은 반지름의 합 10이다.",
+            "latex": "AB^2+10^2=26^2"
+          },
+          {
+            "text": "따라서 AB²=576이고 AB=24 cm이다. 중심이 접선의 같은 쪽인 경우의 반지름 차와 구별한다.",
+            "latex": "AB=24"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "두 중심은 접선 AB의 서로 반대쪽에 있다.",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "J": [
+              26,
+              0
+            ],
+            "A": [
+              1.153846153846154,
+              2.769230769230769
+            ],
+            "B": [
+              23.307692307692307,
+              -6.461538461538462
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "J"
+              ],
+              "label": "26",
+              "label_offset": 15
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ],
+              "label": "3",
+              "label_offset": -26
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "J",
+                "B"
+              ],
+              "label": "7",
+              "label_offset": 20
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "A",
+              "arms": [
+                "O",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            },
+            {
+              "vertex": "B",
+              "arms": [
+                "J",
+                "A"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            },
+            {
+              "center": "J",
+              "through": "B",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "O": "O",
+            "J": "O′",
+            "A": "A",
+            "B": "B"
+          },
+          "point_label_offsets": {
+            "A": [
+              -4,
+              -38
+            ],
+            "O": [
+              -22,
+              30
+            ]
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-20",
+        "number": 20,
+        "concept_ids": [
+          "m3.s2.u07.c004",
+          "m3.s2.u07.c006"
+        ],
+        "topic": "도수표로 분산 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다음 도수표로 나타낸 자료의 분산은?",
+        "latex": "",
+        "choices": [
+          "1/4",
+          "3/4",
+          "1/2",
+          "1",
+          "3/2"
+        ],
+        "answer": 1,
+        "solution": [
+          {
+            "text": "자료 수는 8이고 평균은 (1+6+9+4)/8=5/2이다.",
+            "latex": "\\overline x=\\frac52"
+          },
+          {
+            "text": "각 편차 제곱에 도수를 곱해 더하고 8로 나눈다.",
+            "latex": "V=\\frac{1\\cdot(1-2.5)^2+3\\cdot(2-2.5)^2+3\\cdot(3-2.5)^2+1\\cdot(4-2.5)^2}{8}=\\frac34"
+          }
+        ],
+        "table": {
+          "caption": "변량과 도수",
+          "headers": [
+            "변량",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "rows": [
+            [
+              "도수",
+              "1",
+              "3",
+              "3",
+              "1"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-21",
+        "number": 21,
+        "concept_ids": [
+          "m3.s2.u06.c001",
+          "m3.s2.u06.c002"
+        ],
+        "topic": "접어서 원 위의 점을 중심에 포개기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원 위의 점 P가 중심 O와 포개지도록 현 AB를 접는 선으로 하여 종이를 접었다. AB=6√3 cm일 때 원의 반지름을 구하여라. (단위: cm)",
+        "latex": "",
+        "choices": [],
+        "answer": "6",
+        "solution": [
+          {
+            "text": "접는 선 AB는 OP의 수직이등분선이다. 반지름을 r라 하면 중심에서 AB까지의 거리는 r/2, 반현의 길이는 3√3이다.",
+            "latex": "r^2=\\left(\\frac r2\\right)^2+(3\\sqrt3)^2"
+          },
+          {
+            "text": "3r²/4=27에서 r²=36이고 반지름은 양수이므로 r=6 cm이다.",
+            "latex": "r=6"
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "P를 O로 포개는 접는 선 AB와 OP의 교점 H",
+          "points": {
+            "O": [
+              0,
+              0
+            ],
+            "P": [
+              0,
+              6
+            ],
+            "H": [
+              0,
+              3
+            ],
+            "A": [
+              -5.196152422706632,
+              3
+            ],
+            "B": [
+              5.196152422706632,
+              3
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "P"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "O",
+                "A"
+              ]
+            }
+          ],
+          "angles": [
+            {
+              "vertex": "H",
+              "arms": [
+                "O",
+                "B"
+              ],
+              "mark": "right_angle",
+              "label": "",
+              "label_radius": 31
+            }
+          ],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "P",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-22",
+        "number": 22,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c012",
+          "m3.s2.u07.c014"
+        ],
+        "topic": "산점도에서 조건에 맞는 평균 구하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "학생 10명의 하루 화면 이용 시간과 점수를 나타냈다. 이용 시간이 2시간 미만인 학생들의 점수의 평균을 구하여라. (단위: 점, 중복되는 점은 없다.)",
+        "latex": "",
+        "choices": [],
+        "answer": "85",
+        "solution": [
+          {
+            "text": "x좌표가 2 미만인 네 점의 점수는 각각 90, 80, 100, 70점이다. x=2인 두 점은 포함하지 않는다.",
+            "latex": ""
+          },
+          {
+            "text": "이 네 점수의 합을 학생 수 4로 나누면 평균은 85점이다.",
+            "latex": "\\frac{90+80+100+70}{4}=85"
+          }
+        ],
+        "plot": {
+          "caption": "조건에 맞는 점을 골라 평균을 계산한다.",
+          "x_range": [
+            0,
+            4.5
+          ],
+          "y_range": [
+            0,
+            100
+          ],
+          "x_step": 0.5,
+          "y_step": 10,
+          "x_label": "이용 시간(시간)",
+          "y_label": "점수(점)",
+          "show_ticks": true,
+          "show_grid": true,
+          "series": [],
+          "segments": [],
+          "polygons": [],
+          "points": [
+            {
+              "x": 0.5,
+              "y": 90,
+              "label": ""
+            },
+            {
+              "x": 1,
+              "y": 80,
+              "label": ""
+            },
+            {
+              "x": 1,
+              "y": 100,
+              "label": ""
+            },
+            {
+              "x": 1.5,
+              "y": 70,
+              "label": ""
+            },
+            {
+              "x": 2,
+              "y": 60,
+              "label": ""
+            },
+            {
+              "x": 2,
+              "y": 80,
+              "label": ""
+            },
+            {
+              "x": 2.5,
+              "y": 70,
+              "label": ""
+            },
+            {
+              "x": 3,
+              "y": 60,
+              "label": ""
+            },
+            {
+              "x": 3.5,
+              "y": 50,
+              "label": ""
+            },
+            {
+              "x": 4,
+              "y": 60,
+              "label": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "m3-s2-final-23",
+        "number": 23,
+        "concept_ids": [
+          "m3.s2.u06.c010",
+          "m3.s2.u06.c014"
+        ],
+        "topic": "내접사각형의 각과 삼각형의 내각",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "원에 내접하는 사각형 ABCD에서 ∠DAB=(2x+10)°, ∠BCD=(3x−5)°, ∠ABD=35°이다. ∠ADB의 크기를 구하여라. (단위: °)",
+        "latex": "",
+        "choices": [],
+        "answer": "65",
+        "solution": [
+          {
+            "text": "내접사각형의 대각의 합이 180°이므로 5x+5=180에서 x=35이다. 따라서 ∠DAB=80°이다.",
+            "latex": ""
+          },
+          {
+            "text": "△ABD의 내각의 합을 이용하면 ∠ADB=180°−80°−35°=65°이다.",
+            "latex": ""
+          }
+        ],
+        "geometry": {
+          "type": "geometry_2d",
+          "caption": "∠DAB와 ∠BCD는 서로 마주 보는 내각",
+          "points": {
+            "A": [
+              -9.184850993605148e-16,
+              -5.0
+            ],
+            "B": [
+              3.83022221559489,
+              3.2139380484326963
+            ],
+            "C": [
+              -2.499999999999999,
+              4.330127018922194
+            ],
+            "D": [
+              -4.698463103929543,
+              -1.7101007166283433
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "lines": [
+            {
+              "kind": "segment",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "C"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "D",
+                "A"
+              ]
+            },
+            {
+              "kind": "segment",
+              "through": [
+                "B",
+                "D"
+              ]
+            }
+          ],
+          "angles": [],
+          "arcs": [
+            {
+              "center": "O",
+              "through": "A",
+              "sweep_offsets_degrees": [
+                0,
+                360
+              ]
+            }
+          ],
+          "point_labels": {
+            "A": "A",
+            "B": "B",
+            "C": "C",
+            "D": "D",
+            "O": "O"
+          }
+        }
+      },
+      {
+        "id": "m3-s2-final-24",
+        "number": 24,
+        "concept_ids": [
+          "m3.s2.u07.c010"
+        ],
+        "topic": "사분위수와 일괄 변환한 사분위범위",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "자료 2, 4, 5, 7, 8, 10, 12, 13, 15, 18의 각 변량 x를 3x+2로 바꿨다. 새 자료의 사분위범위를 구하여라. (제1·제3사분위수는 각각 자료를 하위 절반과 상위 절반으로 나누었을 때의 중앙값으로 정한다.)",
+        "latex": "",
+        "choices": [],
+        "answer": "24",
+        "solution": [
+          {
+            "text": "아래 절반 2, 4, 5, 7, 8의 중앙값은 5이고 위 절반 10, 12, 13, 15, 18의 중앙값은 13이다. 기존 사분위범위는 13−5=8이다.",
+            "latex": ""
+          },
+          {
+            "text": "3x+2는 순서를 유지하므로 새 사분위수는 17, 41이다. 새 사분위범위는 41−17=24이다.",
+            "latex": ""
+          }
+        ]
+      },
+      {
+        "id": "m3-s2-final-25",
+        "number": 25,
+        "concept_ids": [
+          "m3.s2.u07.c001",
+          "m3.s2.u07.c005",
+          "m3.s2.u07.c006",
+          "m3.s2.u07.c007"
+        ],
+        "topic": "기준값과의 차를 실제 편차와 구별하기",
+        "difficulty": "중급",
+        "points": 4,
+        "question": "다섯 점수를 70점과 비교한 차가 −5, −1, 1, 3, 7이었다. 다섯 점수의 표준편차를 구하여라.",
+        "latex": "",
+        "choices": [],
+        "answer": "4",
+        "solution": [
+          {
+            "text": "70점과의 차의 평균은 1이므로 실제 점수의 평균은 71점이다. 따라서 실제 평균에 대한 편차는 −6, −2, 0, 2, 6이다.",
+            "latex": "\\overline x=71"
+          },
+          {
+            "text": "분산은 (36+4+0+4+36)/5=16이고 표준편차는 4이다. 기준값 70에서의 차를 그대로 제곱하여 평균 내면 안 된다.",
+            "latex": "V=16,\\quad\\sigma=\\sqrt{16}=4"
+          }
+        ]
+      }
+    ]
+  }
+]

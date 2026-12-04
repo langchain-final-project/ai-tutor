@@ -1,0 +1,525 @@
+"""원문은 보존하고 검증할 수 있는 문제와 선택이 필요한 소문항을 구분한다."""
+
+import re
+from dataclasses import dataclass, replace
+from fractions import Fraction
+
+from .coordinate_problem import CoordinateProblem
+from .linear_system import LinearSystem
+from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
+from .frequency_problem import FrequencyTableTotal, read_frequency_total
+from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage, read_frequency_percentage
+from .frequency_relative import RelativeFrequencyProblem, prepare_relative_frequency_photo, read_relative_frequency
+from .line_reasoning import ExtendedLineProblem
+from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
+from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
+from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
+from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
+from .rational_order import NUMBER_ORDER_HELP, OrderProblem, order_choices, read_order_problem
+from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
+from .step_verifier import (
+    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
+)
+from .substitution_problem import Substitution, read_substitution, substitution_choices
+from .visual_context import VISUAL_CONDITIONS_HEADING
+from .visual_problem import prepare_visual_problem
+from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
+
+
+MAX_SOURCE = 24000
+MAX_CHOICES = 10
+MAX_CHOICE_TEXT = 2000
+_NUMBER = r'[+-]?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})'
+_FRACTION = re.compile(
+    r'\\(?:dfrac|tfrac|frac)\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
+    r'\s*\{\s*(' + _NUMBER + r')\s*\}'
+)
+_MARKER = re.compile(r'(?<![A-Za-z0-9\\])\(([1-9]\d?)\)')
+_HEADER = re.compile(
+    r'\s*(?:\d{1,3}[.)]\s*)?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
+    r'(?:을\s*풀(?:어라|어보세요|어보자|으시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
+)
+EQUALITY_PROPERTY_TYPE = '7103042'
+EQUALITY_PROPERTY_HEADER = re.compile(
+    r'\s*(?:등식의\s*성질을\s*이용하여\s*(?:다음\s*)?(?:일차\s*)?방정식을\s*'
+    r'|(?:다음\s*)?(?:일차\s*)?방정식을\s*등식의\s*성질을\s*이용하여\s*)'
+    r'풀(?:어라|으시오|어보세요)\s*[.。:：]?\s*'
+)
+_EXPRESSION_HEADER = re.compile(
+    r'\s*(?:다음\s*(?:일차)?식(?:을)?|다음을)\s*'
+    r'(?:(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)|계산해\s*보세요)[.:：]?\s*'
+)
+_EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
+_DISPLAYED_EQUATION = re.compile(
+    r'\s*(?:일차\s*)?방정식\s*\$([^$]+)\$\s*'
+    r'(?:(?:을|를)\s*풀(?:어라|으시오|어보세요)|의\s*해를\s*구(?:하여라|하시오|하세요))[.。]?\s*'
+)
+_JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
+INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
+RATIONAL_TYPES = {'+': '7102020', '-': '7102023', 'signed': '7102029', 'unsigned': '7102030'}
+PRODUCT_TYPES = {'*': '7102035', '/': '7102042'}
+ARITHMETIC_CODES = {*INTEGER_TYPES.values(), *RATIONAL_TYPES.values(), *PRODUCT_TYPES.values()}
+ARITHMETIC_STATUSES = {'integer_arithmetic', 'rational_arithmetic'}
+_NUMERAL = r'(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)'
+_AMOUNT = rf'{_NUMERAL}(?:/{_NUMERAL})?'
+_SIGNED_TERM = rf'(?:[+-]?{_AMOUNT}|\([+-]?{_AMOUNT}\)|[+-]\({_AMOUNT}\))'
+_ARITHMETIC = re.compile(rf'(?P<first>{_SIGNED_TERM})(?P<rest>(?:[+-]{_SIGNED_TERM})+)')
+_NEXT_TERM = re.compile(rf'([+-])({_SIGNED_TERM})')
+_SUBQUESTION_NUMBERS = str.maketrans({chr(0x2474 + i): f'({i + 1})' for i in range(20)})
+_ANSWER_BOX = re.compile(r'(?:\s|\$|\\q?quad|\{\\q?quad\})*(?:=\s*)?(?:\\square|□)\s*\$?\s*$')
+
+
+def _open(message='이번에 풀 문제나 식을 확인해 주세요.'):
+    return {'status': 'open_problem', 'normalized_text': None, 'choices': [], 'message': message}
+
+
+def _notation(text, *, expression=False, preserve_division=False):
+    """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
+    if len(text) > MAX_CHOICE_TEXT:
+        return None
+    value = text.strip().translate(str.maketrans({
+        '−': '-', '‒': '-', '﹣': '-', '－': '-', '×': '*', '÷': '÷' if preserve_division else '/',
+        '（': '(', '）': ')', '＝': '=',
+    }))
+    value = value.replace(r'\{', '{').replace(r'\}', '}')
+    value = re.sub(r'\\(?:left|right)\s*(?=[()[\]{}])', '', value)
+    if expression:
+        for token, symbol in ((r'\lbrack', '['), (r'\rbrack', ']'), (r'\lbrace', '{'), (r'\rbrace', '}')):
+            value = value.replace(token, symbol)
+    value = re.sub(r'\\[()[\]]', ' ', value).replace('$', ' ')
+    value = re.sub(r'\\(?:displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', value)
+    value = re.sub(r'\\(?:cdot|times)\b', '*', value)
+    value = re.sub(r'\\div\b', '/', value)
+    # 숫자 바로 뒤 분수는 대분수인지 곱셈인지 확인 없이 정하지 않는다.
+    for match in _FRACTION.finditer(value):
+        before = value[:match.start()].rstrip()
+        if before and (before[-1].isdigit() or before[-1] == '.'):
+            return None
+
+    def fraction(match):
+        numerator, denominator = match.groups()
+        if not re.fullmatch(_NUMBER, numerator):
+            # 분자 전체를 묶어 x+1/2와 (x+1)/2를 구분한다.
+            numerator = '(' + numerator + ')'
+        before, after = value[:match.start()].rstrip(), value[match.end():].lstrip()
+        grouped = '(' + numerator + '/' + denominator + ')'
+        # LaTeX의 분수 계수만 명시 곱셈으로 옮긴다. 평문 4/3x는 그대로 보류한다.
+        if after and (re.match(r'[A-Za-z]', after[0]) or after[0] == '('):
+            return grouped if before.endswith('/') else grouped + '*'
+        if not before or before[-1] in '+-=(':
+            return numerator + '/' + denominator
+        return grouped
+
+    value = _FRACTION.sub(fraction, value)
+    value = expression_notation(value) if expression else value.translate(str.maketrans({'[': '(', ']': ')', '{': '(', '}': ')'}))
+    value = value.strip()
+    if not value or len(value) > MAX_TEXT:
+        return None
+    return value
+
+
+def _normalize(text):
+    value = _notation(text)
+    if value is None:
+        return None
+    letters = set(re.findall(r'[A-Za-z]', value))
+    if len(letters) != 1:
+        return None
+    try:
+        parsed = _equation(value, next(iter(letters)))
+    except ValueError:
+        return None
+    # 파싱 전에 공백을 합치면 '1 2x'가 '12x'로 바뀔 수 있어 검증 뒤에만 정리한다.
+    return re.sub(r'\s+', '', value) if parsed['root'] is not None else None
+
+
+def normalize_expression(text):
+    try:
+        value = _notation(text, expression=True)
+    except ValueError:
+        return None
+    letters = set(re.findall(r'[A-Za-z]', value or ''))
+    if len(letters) != 1:
+        return None
+    try:
+        expression_value(value, next(iter(letters)))
+    except ValueError:
+        return None
+    return re.sub(r'\s+', '', value)
+
+
+def expression_type(text):
+    """확인한 연산의 구조를 기존 문제은행 유형에 연결한다."""
+    variable = re.search(r'[A-Za-z]', text or '')
+    if variable is None or is_simplified_expression(text, variable[0]):
+        return None
+    depth, operations, previous = 0, set(), None
+    for token in _tokens(text, variable[0]):
+        symbol = token.value
+        # 괄호 안의 합과 단항 부호는 식 전체의 덧셈·뺄셈으로 세지 않는다.
+        if depth == 0 and (symbol in {'*', '/'} or
+                          (symbol in {'+', '-'} and previous not in {None, '+', '-', '*', '/'})):
+            operations.add(symbol)
+        depth += (symbol == '(') - (symbol == ')')
+        previous = symbol
+    if operations & {'+', '-'}:
+        if '/' in text:
+            return '7103029'
+    elif operations == {'/'}:
+        return '7103025'
+    elif operations == {'*'}:
+        return '7103024'
+    if re.search(r'\([^()]*\(|\d\*?\(', text):
+        return '7103030'
+    return '7103028'
+
+
+def product_operation(text):
+    """수의 곱과 나눗셈을 읽는다. 괄호 안 분수는 한 피연산자로 보존한다."""
+    try:
+        raw = _notation(_ANSWER_BOX.sub('', text).replace(r'\div', '÷'), expression=True, preserve_division=True)
+        if raw is None:
+            return None
+        expression_value(raw, 'x')
+    except ValueError:
+        return None
+    normalized = ''.join(raw.split())
+    atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL}(?:/{_NUMERAL})?)'
+    match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
+    if match is None:
+        # 6/3은 한 분수 표기인 동시에 나눗셈 문제로도 계산할 수 있다.
+        atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL})'
+        match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
+    if match is None:
+        return None
+    rest = re.findall(rf'([*/÷])({atom})', match[2])
+    operators, tail = zip(*rest)
+    terms = (match[1], *tail)
+    operands = tuple(expression_value(term, 'x')[1] for term in terms)
+    division = any(op in {'/', '÷'} for op in operators)
+    operators = tuple('/' if op == '÷' else op for op in operators)
+    normalized = terms[0] + ''.join(('÷' if op == '/' else op) + term for op, term in zip(operators, terms[1:]))
+    return normalized, operators, terms, operands, division
+
+
+def arithmetic_operation(text):
+    """지원하는 수 계산의 연산 기호와 피연산자를 읽는다."""
+    if product := product_operation(text):
+        return product[:4]
+    if '÷' in text or r'\div' in text:
+        return None
+    try:
+        raw = _notation(_ANSWER_BOX.sub('', text), expression=True)
+        if raw is None:
+            return None
+        # 공백을 정리하기 전에 파싱해 띄어 쓴 두 숫자를 하나로 해석하지 않는다.
+        _, value = expression_value(raw, 'x')
+    except ValueError:
+        return None
+    normalized = ''.join(raw.split())
+    match = _ARITHMETIC.fullmatch(normalized)
+    if not match or max(abs(value.numerator), value.denominator) >= 10 ** MAX_NUMBER_DIGITS:
+        return None
+    operators, terms = zip(*_NEXT_TERM.findall(match['rest']))
+    terms = tuple(term.replace('(', '').replace(')', '') for term in (match['first'], *terms))
+    operands = tuple(expression_value(term, 'x')[1] if '/' in term else Fraction(term) for term in terms)
+    return normalized, operators, terms, operands
+
+
+def _arithmetic_target(text):
+    operation = arithmetic_operation(text)
+    if operation is None:
+        return None
+    normalized, operators, terms, _ = operation
+    product = product_operation(text)
+    operator = operators[0]
+    mixed = len(set(operators)) > 1
+    integer = not mixed and all('.' not in term and '/' not in term for term in terms)
+    if product:
+        integer = False
+        code = PRODUCT_TYPES['/' if product[4] else '*']
+    elif integer:
+        code = INTEGER_TYPES[operator]
+    elif not mixed:
+        code = RATIONAL_TYPES[operator]
+    else:
+        # 맨 앞 음수는 부호를 줄인 식에도 남으므로 그 부호만으로 유형을 바꾸지 않는다.
+        signed = terms[0].startswith('+') or any(term.startswith(('+', '-')) for term in terms[1:])
+        code = RATIONAL_TYPES['signed' if signed else 'unsigned']
+    return {'status': 'integer_arithmetic' if integer else 'rational_arithmetic',
+            'normalized_text': normalized, 'choices': [], 'arithmetic_type_code': code,
+            'message': '확인한 계산식의 풀이와 답을 검증할 수 있어요.'}
+
+
+def analyze_number_problem(text):
+    if not re.search(r'□|\\square|(?:일\s*때)|잘못하여', text):
+        return None
+    try:
+        value = _notation(text, expression=True)
+    except ValueError:
+        return None
+    return read_number_problem(value) if value and not re.search(r'\d\s+\d', value) else None
+
+
+def _number_target(problem):
+    blank = problem.type_code == BLANK_TYPE
+    return {'status': 'blank_equation' if blank else 'corrected_calculation', 'normalized_text': None,
+            'number_type_code': problem.type_code, 'choices': [], '_problem': problem,
+            'message': ('빈칸을 문자 하나로 놓고 풀이를 적어 보세요.' if blank else
+                        '잘못 계산한 식에서 처음 수를 구하고 바른 계산을 해 보세요.')}
+
+
+def _single(text):
+    if inequality := read_linear_inequality(text):
+        return {'status': INEQUALITY_STATUS, 'normalized_text': None, 'choices': [], '_problem': inequality,
+                'message': '문자를 한쪽에 모아 해의 범위를 부등식으로 적어 주세요.'}
+    if problem := analyze_number_problem(text):
+        return _number_target(problem)
+    normalized = _normalize(text)
+    if normalized is None:
+        normalized = normalize_expression(text)
+        if normalized is not None and expression_type(normalized):
+            return {'status': 'linear_expression', 'normalized_text': normalized, 'choices': [],
+                    'message': '확인한 일차식의 계산을 지원 범위에서 검증할 수 있어요.'}
+        return _arithmetic_target(text) or _open()
+    return {'status': 'single_equation', 'normalized_text': normalized, 'choices': [],
+            'message': '확인한 단일 일차방정식을 지원 범위에서 검증할 수 있어요.'}
+
+
+def _equality_property_part(text):
+    answer_box = re.search(r'\s+([A-Za-z])\s*=\s*(?:\\square|□)\s*\$?\s*$', text)
+    if answer_box and text[:answer_box.start()].count('=') == 1:
+        equation = text[:answer_box.start()].rstrip()
+        if set(re.findall(r'[A-Za-z]', _notation(equation) or '')) == {answer_box[1]}:
+            return equation
+    return text
+
+
+@dataclass(frozen=True)
+class PreparedTarget:
+    analysis: dict
+    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem | FrequencyTableTotal | FrequencyTablePercentage | None
+    verification_target: str | None = None
+    clarification: str | None = None
+
+    @property
+    def learning_type_code(self):
+        return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
+
+    def retain_source(self, original):
+        if self.problem is not None:
+            return self.analysis['normalized_text'] or original.strip()
+        return None
+
+
+def prepare_target(text):
+    """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
+    analysis = _analyze_target(text)
+    problem = analysis.pop('_problem', None)
+    verification_target = (problem.target if isinstance(problem, FrequencyTableTotal) else
+                           problem.recommendation_text if isinstance(problem, FrequencyTablePercentage) else None)
+    return PreparedTarget(analysis, problem, verification_target)
+
+
+def prepare_session_target(session):
+    """같은 확인 원문에서 검증 대상과 학습 유형을 얻는다."""
+    if session.get('subject', 'mathematics') != 'mathematics':
+        return PreparedTarget(_open(''), None)
+    target = session['target_text'].strip()
+    prepared = prepare_target(target)
+    original = session.get('source_text', target)
+    if session.get('input_kind') != 'photo':
+        return prepared
+    if isinstance(prepared.problem, RelativeFrequencyProblem) and prepared.problem.given_count is not None:
+        return prepared
+    if isinstance(prepared.problem, FrequencyTablePercentage):
+        # 사진 OCR의 표는 학생이 원본과 대조한 확인란을 통해서만 검증한다.
+        prepared = PreparedTarget(_open(), None)
+    if (prepared.analysis['status'] != 'open_problem'
+            or not session.get('target_confirmed', True)
+            or target.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+            != original.partition(VISUAL_CONDITIONS_HEADING)[0].strip()):
+        return prepared
+
+    notes = (session.get('visual_context') or {}).get('confirmed_conditions', '')
+    for reader in (prepare_reciprocal_photo, prepare_relative_frequency_photo, prepare_visual_problem):
+        visual, question = reader(target, notes)
+        if visual is not None or question:
+            break
+    if isinstance(visual, (LinearSystem, ReciprocalPointProblem)):
+        return PreparedTarget(_graph_analysis(visual), visual, visual.source_text)
+    if isinstance(visual, FrequencyTableTotal):
+        return PreparedTarget(_frequency_analysis(), visual, visual.target)
+    if isinstance(visual, FrequencyTablePercentage):
+        return PreparedTarget(_frequency_analysis(visual), visual, visual.recommendation_text)
+    return replace(prepared, clarification=question) if question else prepared
+
+
+def _graph_analysis(graph):
+    return {'status': GRAPH_STATUS, 'normalized_text': None, 'choices': [],
+            'work_instruction': graph.instruction, 'message': graph.instruction}
+
+
+def _frequency_analysis(problem=None):
+    instruction = problem.instruction if problem else '도수와 상대도수의 관계를 식으로 적고, 전체 도수를 구해 보세요.'
+    return {'status': FREQUENCY_PERCENTAGE_STATUS if problem else 'single_equation', 'normalized_text': None, 'choices': [],
+            'work_instruction': instruction, 'message': instruction}
+
+
+def analyze_target(text):
+    return prepare_target(text).analysis
+
+
+def _analyze_target(text):
+    """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
+        return _open('풀 문제를 24000자 이내로 확인해 주세요.')
+    original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if graph := read_graph_problem(original):
+        return dict(_graph_analysis(graph), _problem=graph)
+    if frequency := read_frequency_total(original):
+        return dict(_frequency_analysis(), _problem=frequency)
+    if relative := read_relative_frequency(original):
+        return dict(_frequency_analysis(relative), _problem=relative)
+    if percentage := read_frequency_percentage(original):
+        return dict(_frequency_analysis(percentage), _problem=percentage)
+    function = read_linear_function(original)
+    transform = function if isinstance(function, LinearTransform) else read_linear_transform(original)
+    if transform:
+        return {'status': TRANSFORM_STATUS, 'normalized_text': None, 'choices': [],
+                'transform_type_code': transform.type_code, '_problem': transform,
+                'message': TRANSFORM_INSTRUCTIONS.get(transform.type_code) or
+                           ('미지수가 하나인 식의 해를 먼저 구하고, 그 해를 다른 식에 대입해 보세요.'
+                            if transform.first_equation else
+                            '주어진 함숫값과 함수식을 등호로 연결한 뒤, 입력값을 구해 보세요.'
+                            if transform.type_code == LINEAR_FUNCTION_TYPE else
+                            '주어진 해를 원래 식에 넣은 등식을 먼저 적고 미지수를 구해 보세요.'
+                            if transform.type_code == PARAMETER_TYPE else
+                            '비례식의 내항과 외항의 곱을 등식으로 적고 미지수를 구해 보세요.')}
+    if recovery := read_expression_recovery(original):
+        blank = recovery.type_code == BLANK_EXPRESSION
+        return {'status': RECOVERY_STATUS, 'normalized_text': None,
+                'recovery_type_code': recovery.type_code, 'choices': [],
+                '_problem': recovery,
+                'message': ('빈칸은 □로 적을 수 있어요. 마지막 줄에 빈칸에 들어갈 식을 정리해 주세요.' if blank else
+                            '잘못한 연산을 되돌려 빠진 식을 적고, 다음 줄에 바르게 계산한 식을 적어 주세요.')}
+    if comparison := read_order_problem(original):
+        return {'status': 'rational_order', 'normalized_text': comparison.target_text,
+                'order_type_code': comparison.type_code, 'choices': [], '_problem': comparison,
+                **({'work_instruction': comparison.instruction} if comparison.type_code in NUMBER_ORDER_HELP else {}),
+                'message': '확인한 유리수의 크기와 순서 또는 범위를 검증할 수 있어요.'}
+    if choices := order_choices(original):
+        return {'status': 'selection_required', 'normalized_text': None,
+                'choices': [{'id': f'subquestion-{number}', 'label': f'({number})',
+                             'display_text': part,
+                             'target_text': problem.target_text if problem else '부등호를 써넣어라. ' + part}
+                            for number, part, problem in choices],
+                'message': '여러 소문항이 있어요. 이번에 비교할 번호를 골라 주세요.'}
+    substitution = function if isinstance(function, Substitution) else read_substitution(original)
+    if substitution:
+        return {'status': 'substitution', 'normalized_text': substitution.target_text,
+                'substitution_type_code': substitution.type_code, 'choices': [], '_problem': substitution,
+                'message': '주어진 값을 식에 넣는 과정과 계산 결과를 확인할 수 있어요.'}
+    if choices := substitution_choices(original):
+        return {'status': 'selection_required', 'normalized_text': None,
+                'choices': [{'id': f'subquestion-{number}', 'label': f'({number})',
+                             'display_text': target,
+                             'target_text': parsed.target_text if parsed else target}
+                            for number, _, target, parsed in choices],
+                'message': '여러 소문항이 있어요. 주어진 값을 확인하고 이번에 풀 번호를 골라 주세요.'}
+    if word_problem := analyze_word_problem(original):
+        return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
+                'word_type_code': word_problem.type_code, '_problem': word_problem,
+                'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
+    if problem := analyze_number_problem(original):
+        return _number_target(problem)
+    if displayed := _DISPLAYED_EQUATION.fullmatch(original):
+        parsed = _single(displayed[1])
+        if parsed['status'] == 'single_equation':
+            return parsed
+    if arithmetic := _arithmetic_target(original):
+        return arithmetic
+    markers = list(_MARKER.finditer(original))
+    if len(markers) > MAX_CHOICES:
+        return _open('소문항이 많아요. 이번에 풀 소문항 하나를 직접 선택해 주세요.')
+    if len(markers) >= 2:
+        numbers = [int(match.group(1)) for match in markers]
+        prefix = original[:markers[0].start()]
+        if numbers == list(range(1, len(markers) + 1)) and graph_choice(prefix, '') is not None:
+            choices = []
+            for index, marker in enumerate(markers):
+                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
+                part = original[marker.end():end].strip()
+                target = graph_choice(prefix, part)
+                if not read_graph_problem(target):
+                    break
+                number = marker[1]
+                choices.append({'id': f'subquestion-{number}', 'label': f'({number})',
+                                'display_text': part, 'target_text': target})
+            if len(choices) == len(markers):
+                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
+                        'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
+        if numbers == list(range(1, len(markers) + 1)) and (stem := linear_function_choice_stem(prefix)):
+            choices = []
+            for index, marker in enumerate(markers):
+                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
+                part = original[marker.end():end].strip()
+                task = part if re.search(r'[가-힣]', part) else part + '의 값을 구하여라.'
+                target = stem + task
+                if not read_linear_function(target):
+                    break
+                number = marker[1]
+                choices.append({'id': 'subquestion-' + number, 'label': '(' + number + ')',
+                                'display_text': part, 'target_text': target})
+            if len(choices) == len(markers):
+                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
+                        'message': '여러 함숫값 문제가 있어요. 이번에 풀 번호를 골라 주세요.'}
+        property_header = EQUALITY_PROPERTY_HEADER.fullmatch(prefix) is not None
+        equation_header = property_header or _HEADER.fullmatch(prefix) is not None
+        inequality_header = INEQUALITY_HEADER.fullmatch(prefix) is not None
+        expression_header = _EXPRESSION_HEADER.fullmatch(prefix) is not None
+        right_to_choose_blank = is_blank_prompt(prefix)
+        clear_header = equation_header or inequality_header or expression_header or right_to_choose_blank
+        separate = not prefix.strip() or clear_header
+        sequential = numbers == list(range(numbers[0], numbers[0] + len(numbers)))
+        if separate and sequential and not _JOINT_OR_CHOICE.search(original):
+            choices, valid = [], True
+            for index, marker in enumerate(markers):
+                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
+                part = original[marker.end():end].strip(' \t\r\n;；')
+                parsed = _single(_equality_property_part(part) if property_header else part)
+                normalized = parsed['normalized_text']
+                # 명확한 풀이 지시가 있으면 표기 미지원도 먼저 소문항을 고르게 한다.
+                # 이때 모호한 4/3x 등에 괄호를 넣어 정답 검증 대상으로 바꾸지 않는다.
+                if (not part or len(part) > MAX_CHOICE_TEXT
+                        or (normalized is None and not parsed.get('number_type_code')
+                            and not (inequality_header and parsed['status'] == INEQUALITY_STATUS)
+                            and not (equation_header and part.count('=') + part.count('＝') == 1))):
+                    valid = False
+                    break
+                number = marker.group(1)
+                choices.append({'id': 'subquestion-' + number, 'label': '(' + number + ')',
+                                'display_text': part, 'target_text': normalized or part})
+            if valid:
+                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
+                        'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
+    # 명확한 풀이 지시 뒤의 단일 식만 분리한다. 일반 서술의 조건은 지우지 않는다.
+    property_header = EQUALITY_PROPERTY_HEADER.match(original)
+    header = property_header or _HEADER.match(original) or _EXPRESSION_HEADER.match(original) or INEQUALITY_HEADER.match(original)
+    if header is not None and not _JOINT_OR_CHOICE.search(original):
+        body = original[header.end():].strip()
+        if arithmetic := _arithmetic_target(body):
+            return arithmetic
+        marker = _MARKER.match(body)
+        if marker is not None:
+            body = body[marker.end():].strip()
+        if property_header:
+            parsed = _single(_equality_property_part(body))
+            return parsed if parsed['status'] == 'single_equation' else _open()
+        return _single(body)
+    if len(markers) == 1 and markers[0].start() == 0:
+        after = original[markers[0].end():].lstrip()
+        # 번호 뒤 수식 구분자가 있을 때만 소문항 번호로 간주한다.
+        if after.startswith(('$', r'\(', r'\[')):
+            return _single(after)
+    return _single(_EXPRESSION_SUFFIX.sub('', original))

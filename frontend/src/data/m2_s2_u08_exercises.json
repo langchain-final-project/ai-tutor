@@ -1,0 +1,320 @@
+{
+  "unit": "m2.s2.u08",
+  "by_concept_id": {
+    "m2.s2.u08.c001": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-1",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 1",
+        "question": "직각을 낀 두 변의 길이가 9, a이고 빗변의 길이가 41인 직각삼각형에서 a의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "피타고라스 정리를 적용한다.",
+            "latex": "9^2+a^2=41^2\\quad\\Rightarrow\\quad a^2=1600"
+          },
+          {
+            "text": "변의 길이는 양수이므로 a=40이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "40"
+      },
+      {
+        "id": "hwp-m2-s2-u08-4-1-3",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 3",
+        "question": "직각삼각형의 세 변의 길이가 1, 2, x이다. x>2일 때 x²의 값을 구하여라.",
+        "solution": [
+          {
+            "text": "가장 긴 변 x가 빗변이므로 피타고라스 정리를 적용한다.",
+            "latex": "x^2=1^2+2^2=5"
+          }
+        ],
+        "answer_text": "5"
+      }
+    ],
+    "m2.s2.u08.c003": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-5",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 5",
+        "question": "그림은 직각삼각형 ABC의 세 변 위에 정사각형을 그린 유클리드의 방법이다. 다음 넓이 관계 중 옳지 않은 것을 골라라. [도형]은 그 도형의 넓이를 뜻한다.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u08/2_BIN0006.png",
+            "alt": "4-1 예제 5의 도형"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "[△ABH]=[△GBC]"
+          },
+          {
+            "label": "②",
+            "text": "[△ABH]=[△CBH]"
+          },
+          {
+            "label": "③",
+            "text": "[△CGB]=[△JGB]"
+          },
+          {
+            "label": "④",
+            "text": "[△JKG]=[△ACH]"
+          },
+          {
+            "label": "⑤",
+            "text": "[사각형 JKGB]=[사각형 CBHI]"
+          }
+        ],
+        "solution": [
+          {
+            "text": "밑변 BH가 공통이고 높이가 같아 [ABH]=[CBH]이다. 합동 관계로 [ABH]=[GBC]이고, 밑변 BG가 공통이고 높이가 같아 [CGB]=[JGB]이다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 [CBH]=[JGB]이고 두 넓이를 각각 2배 하면 [JKGB]=[CBHI]이다. ①, ②, ③, ⑤는 옳고 ④는 옳지 않다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "④"
+      }
+    ],
+    "m2.s2.u08.c005": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-7",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 7",
+        "question": "a≤b<c일 때 다음 중 세 변의 길이가 a, b, c인 직각삼각형이 되는 것을 골라라.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "a=1, b=2, c=3"
+          },
+          {
+            "label": "②",
+            "text": "a=3, b=3, c=20"
+          },
+          {
+            "label": "③",
+            "text": "a=1/6, b=1/3, c=1/2"
+          },
+          {
+            "label": "④",
+            "text": "a²=3, b²=4, c²=5"
+          },
+          {
+            "label": "⑤",
+            "text": "a²=4, b²=4, c²=8"
+          }
+        ],
+        "solution": [
+          {
+            "text": "①, ②, ③은 a+b>c를 만족하지 않아 삼각형이 되지 않는다. ④는 a²+b²=7이고 c²=5여서 직각삼각형이 아니다.",
+            "latex": ""
+          },
+          {
+            "text": "⑤는 피타고라스 정리의 역을 만족한다.",
+            "latex": "a^2+b^2=4+4=8=c^2"
+          }
+        ],
+        "answer_text": "⑤"
+      }
+    ],
+    "m2.s2.u08.c006": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-8",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 8",
+        "question": "세 변의 길이가 각각 다음과 같을 때 예각삼각형, 직각삼각형, 둔각삼각형 중 어느 것인지 판단하여라. (1) 2, 3, 4 (2) 5, 6, 7 (3) 9, 12, 15",
+        "solution": [
+          {
+            "text": "가장 긴 변의 제곱과 나머지 두 변의 제곱의 합을 비교한다.",
+            "latex": "2^2+3^2=13<16=4^2\\quad\\Rightarrow\\quad\\text{둔각삼각형}"
+          },
+          {
+            "text": "두 번째는 합이 더 크다.",
+            "latex": "5^2+6^2=61>49=7^2\\quad\\Rightarrow\\quad\\text{예각삼각형}"
+          },
+          {
+            "text": "세 번째는 서로 같다.",
+            "latex": "9^2+12^2=225=15^2\\quad\\Rightarrow\\quad\\text{직각삼각형}"
+          }
+        ],
+        "answer_text": "(1) 둔각삼각형 (2) 예각삼각형 (3) 직각삼각형"
+      },
+      {
+        "id": "hwp-m2-s2-u08-4-1-9",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 9",
+        "question": "세 변의 길이가 8, x, 10인 삼각형이 둔각삼각형이 되도록 하는 자연수 x의 개수를 구하여라.",
+        "solution": [
+          {
+            "text": "먼저 삼각형의 성립 조건을 적용한다.",
+            "latex": "2<x<18"
+          },
+          {
+            "text": "x≤10이면 가장 긴 변은 10이다.",
+            "latex": "8^2+x^2<10^2\\quad\\Rightarrow\\quad x^2<36\\quad\\Rightarrow\\quad x=3,4,5"
+          },
+          {
+            "text": "x>10이면 가장 긴 변은 x이다.",
+            "latex": "8^2+10^2<x^2\\quad\\Rightarrow\\quad x^2>164\\quad\\Rightarrow\\quad x=13,14,15,16,17"
+          },
+          {
+            "text": "가능한 자연수는 모두 8개이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "8개"
+      }
+    ],
+    "m2.s2.u08.c007": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-10",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 10",
+        "question": "그림과 같이 ∠C=90°인 삼각형 ABC의 세 변을 지름으로 하는 반원을 그렸다. BC=3, CA=4일 때 반원의 넓이비 S₁ : S₂ : S₃을 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u08/2_BIN000B.png",
+            "alt": "4-1 예제 10의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "피타고라스 정리로 AB=5이다. 반원의 넓이는 지름의 제곱에 비례한다.",
+            "latex": "S_1:S_2:S_3=BC^2:CA^2:AB^2=3^2:4^2:5^2=9:16:25"
+          }
+        ],
+        "answer_text": "9 : 16 : 25"
+      }
+    ],
+    "m2.s2.u08.c008": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-11",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 11",
+        "question": "∠C=90°, AB=10, BC=6인 삼각형 ABC의 세 변을 지름으로 하는 반원을 그렸다. 그림의 색칠한 두 초승달 부분의 넓이의 합을 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u08/2_BIN000C.png",
+            "alt": "4-1 예제 11의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "피타고라스 정리로 나머지 변의 길이를 구한다.",
+            "latex": "AC^2=10^2-6^2=64\\quad\\Rightarrow\\quad AC=8"
+          },
+          {
+            "text": "히포크라테스의 초승달의 성질에 따라 두 초승달의 넓이의 합은 직각삼각형 ABC의 넓이와 같다.",
+            "latex": "\\frac12\\times6\\times8=24"
+          }
+        ],
+        "answer_text": "24"
+      }
+    ],
+    "m2.s2.u08.c009": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-12",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 12",
+        "question": "AB=BC이고 ∠B=90°인 직각이등변삼각형 ABC에서 P는 AB 위, Q는 BC 위의 점이다. PQ²=13, CP²=40, AQ²=45일 때 AB의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u08/2_BIN000F.png",
+            "alt": "4-1 예제 12의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "피타고라스 정리를 세 직각삼각형에 적용한다.",
+            "latex": "CP^2=PB^2+BC^2,\\quad AQ^2=AB^2+BQ^2,\\quad PQ^2=PB^2+BQ^2"
+          },
+          {
+            "text": "앞의 두 식을 더하고 세 번째 식을 빼면 AB²+BC²가 남는다.",
+            "latex": "AB^2+BC^2=40+45-13=72"
+          },
+          {
+            "text": "AB=BC이고 길이는 양수이다.",
+            "latex": "2AB^2=72\\quad\\Rightarrow\\quad AB=6"
+          }
+        ],
+        "answer_text": "6"
+      }
+    ],
+    "m2.s2.u08.c010": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-13",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 13",
+        "question": "등변사다리꼴 ABCD에서 AD ∥ BC, AD=a, BC=3a이고 두 대각선이 수직으로 만난다. AB²을 a를 사용하여 나타내어라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u08/2_BIN0011.png",
+            "alt": "4-1 예제 13의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "대각선이 직교하는 사각형에서는 마주 보는 두 변의 제곱의 합이 서로 같다.",
+            "latex": "AB^2+CD^2=AD^2+BC^2"
+          },
+          {
+            "text": "등변사다리꼴이므로 AB=CD이다.",
+            "latex": "2AB^2=a^2+(3a)^2=10a^2\\quad\\Rightarrow\\quad AB^2=5a^2"
+          }
+        ],
+        "answer_text": "5a²"
+      }
+    ],
+    "m2.s2.u08.c011": [
+      {
+        "id": "hwp-m2-s2-u08-4-1-14",
+        "source_id": "2-2",
+        "source_kind": "numbered_example",
+        "source_label": "4-1 · 예제 14",
+        "question": "직사각형 ABCD 내부의 점 P에서 각 변에 수선을 내려 발을 E, F, G, H라 하였다. 직사각형 AEPH와 FCGP는 닮음비 1 : 3으로 닮았고, 직사각형 EBFP와 PGDH도 서로 닮았다. PA²=5, PB²=10일 때 직사각형 EBFP와 PGDH의 닮음비를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u08/2_BIN0013.png",
+            "alt": "4-1 예제 14의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "첫 두 직사각형의 대응하는 대각선도 1 : 3이므로 PA : PC = 1 : 3이다.",
+            "latex": "PC^2=9PA^2=45"
+          },
+          {
+            "text": "직사각형 내부의 점과 네 꼭짓점 사이의 거리 관계를 적용한다.",
+            "latex": "PA^2+PC^2=PB^2+PD^2\\quad\\Rightarrow\\quad PD^2=5+45-10=40"
+          },
+          {
+            "text": "두 번째 직사각형들의 대응하는 대각선은 PB와 PD이다.",
+            "latex": "PB^2:PD^2=10:40=1:4\\quad\\Rightarrow\\quad PB:PD=1:2"
+          }
+        ],
+        "answer_text": "1 : 2"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "2-2",
+      "filename": "[2-2개념서]2-2.피타고라스 정리.hwp",
+      "title": "피타고라스 정리"
+    }
+  ]
+}

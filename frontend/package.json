@@ -6,7 +6,9 @@
     "dev": "vite",
     "test:ocr": "node --test tests/ocrStream.test.cjs",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:concepts": "node --test concepts.test.mjs",
+    "test:exams": "node --test exams.test.mjs exam-grading.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^5.2.0",

@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import re
 import sqlite3
+from app.db.student_store import bank_connection, is_postgres
 from threading import RLock
 import unicodedata
 
@@ -17,7 +18,7 @@ import unicodedata
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BANK = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 SCOPE = {"grade": 1, "semester": 1, "unit_code": "03", "unit_name": "문자와 식"}
-VERSION = "problem-bank-retrieval-v4"
+VERSION = "problem-bank-retrieval-v5"
 SEARCH_SCOPE = {"grade": None, "semester": None, "unit_code": "all", "unit_name": "문제은행 전체"}
 MIN_SIMILARITY = 0.10
 _MATCHER_LOCK = RLock()
@@ -129,8 +130,7 @@ class UnitTypeMatcher:
 
     @classmethod
     def load(cls, path: Path, *, grade=1, semester=1, unit_code="03", unit_name="문자와 식"):
-        with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
-            connection.row_factory = sqlite3.Row
+        with bank_connection(path) as connection:
             rows = [dict(row) for row in connection.execute(
                 """SELECT q.id, q.question_text, q.figure_text, q.source_topic_code, t.source_topic_name
                    FROM questions q JOIN topics t USING(source_topic_code)
@@ -264,10 +264,13 @@ def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
 @lru_cache(maxsize=4)
 def _cached_matcher(path: str, modified: int, size: int):
     from .bank_type_matcher import BankTypeMatcher
-    return BankTypeMatcher.load(Path(path))
+    return BankTypeMatcher.load(path)
 
 
 def get_unit_matcher(path: Path = DEFAULT_BANK):
+    if is_postgres(path):
+        with _MATCHER_LOCK:
+            return _cached_matcher(path, 0, 0)
     path = Path(path).resolve()
     stat = path.stat()
     with _MATCHER_LOCK:

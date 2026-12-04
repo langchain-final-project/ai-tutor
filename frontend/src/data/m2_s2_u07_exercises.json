@@ -1,0 +1,658 @@
+{
+  "unit": "m2.s2.u07",
+  "by_concept_id": {
+    "m2.s2.u07.c001": [
+      {
+        "id": "hwp-m2-s2-u07-3-1-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-1 · 예제 1",
+        "question": "그림은 삼각형 ABC를 일정한 비율로 확대한 삼각형 DEF이다. (1) 닮음 관계를 기호로 나타내고, (2) 대응점, (3) 대응변, (4) 대응각을 모두 찾아라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0001.png",
+            "alt": "3-1 예제 1의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "그림에서 A, B, C는 각각 D, E, F에 대응한다. 대응 순서에 맞춰 나타낸다.",
+            "latex": "\\triangle ABC\\sim\\triangle DEF"
+          },
+          {
+            "text": "대응변은 AB와 DE, BC와 EF, AC와 DF이고 대응각은 ∠A와 ∠D, ∠B와 ∠E, ∠C와 ∠F이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) △ABC ∽ △DEF (2) A↔D, B↔E, C↔F (3) AB↔DE, BC↔EF, AC↔DF (4) ∠A↔∠D, ∠B↔∠E, ∠C↔∠F"
+      },
+      {
+        "id": "hwp-m2-s2-u07-3-1-2",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-1 · 예제 2",
+        "question": "서로 닮은 도형이 아닐 수도 있는 것을 골라라.",
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0040.png",
+            "alt": "3-1 예제 2의 도형"
+          }
+        ],
+        "choices": [
+          {
+            "label": "①",
+            "text": "두 원"
+          },
+          {
+            "label": "②",
+            "text": "두 부채꼴"
+          },
+          {
+            "label": "③",
+            "text": "두 직각이등변삼각형"
+          },
+          {
+            "label": "④",
+            "text": "두 정오각형"
+          },
+          {
+            "label": "⑤",
+            "text": "두 정육각형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "두 부채꼴은 중심각의 크기가 다르면 일정한 비율로 확대하거나 축소해도 서로 겹치지 않는다. 나머지 네 종류는 항상 닮은 도형이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "② 두 부채꼴"
+      }
+    ],
+    "m2.s2.u07.c002": [
+      {
+        "id": "hwp-m2-s2-u07-3-1-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-1 · 예제 3",
+        "question": "그림의 두 삼각형은 닮은 도형이다. (1) 닮음 관계를 기호로 나타내고, (2) AB의 대응변의 길이를 p, q, r 중 골라라. (3) 닮음비 a : □의 빈칸에 들어갈 문자를 골라라. 단, p, q, r는 각각 자연수 a와 서로소인 자연수이다.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN003F.png",
+            "alt": "3-1 예제 3의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN003E.png",
+            "alt": "3-1 예제 3의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "세 내각을 비교하면 A↔P, B↔R, C↔Q이다.",
+            "latex": "\\triangle ABC\\sim\\triangle PRQ"
+          },
+          {
+            "text": "AB의 대응변은 PR이고 그 길이는 q이다. BC의 대응변은 RQ이므로 닮음비는 a : p이다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "(1) △ABC ∽ △PRQ (2) q (3) p"
+      }
+    ],
+    "m2.s2.u07.c003": [
+      {
+        "id": "hwp-m2-s2-u07-3-2-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-2 · 예제 1",
+        "question": "그림의 두 삼각형은 SSS 닮음이다. QR > PR일 때 QR의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0002.png",
+            "alt": "3-2 예제 1의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "길이가 긴 변끼리 대응하므로 △ABC ∽ △QRP이다. QR의 길이를 x cm라 놓는다.",
+            "latex": "4:6=6:9=8:x"
+          },
+          {
+            "text": "비례식을 풀면 x=12이다.",
+            "latex": "\\frac{4}{6}=\\frac{8}{x}\\quad\\Rightarrow\\quad x=12"
+          }
+        ],
+        "answer_text": "12 cm"
+      }
+    ],
+    "m2.s2.u07.c005": [
+      {
+        "id": "hwp-m2-s2-u07-3-2-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-2 · 예제 3",
+        "question": "삼각형 ABC의 변 BC 위에 ∠ABC=∠CAD가 되도록 점 D를 잡았다. 서로 닮은 두 삼각형을 찾아 대응 순서대로 나타내고 닮음 조건을 말하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0003.png",
+            "alt": "3-2 예제 3의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0004.png",
+            "alt": "3-2 예제 3의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "∠ABC=∠CAD이고, D가 BC 위에 있으므로 ∠ACB=∠DCA이다. 두 쌍의 대응각이 같아 AA 닮음이다.",
+            "latex": "\\triangle ABC\\sim\\triangle DAC"
+          }
+        ],
+        "answer_text": "△ABC ∽ △DAC (AA 닮음)"
+      }
+    ],
+    "m2.s2.u07.c006": [
+      {
+        "id": "hwp-m2-s2-u07-3-2-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-2 · 예제 5",
+        "question": "그림에서 ∠PQS=90°이고 QR은 빗변 PS에 내린 수선이다. PQ=2, PR=1일 때 QR²×QS²의 값을 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN000A.png",
+            "alt": "3-2 예제 5의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "직각삼각형의 닮음 관계로 PS와 RS를 구한다.",
+            "latex": "PQ^2=PR\\cdot PS\\quad\\Rightarrow\\quad PS=4,\\ RS=3"
+          },
+          {
+            "text": "같은 관계를 QR과 QS에 적용한다.",
+            "latex": "QR^2=PR\\cdot RS=3,\\quad QS^2=RS\\cdot PS=12"
+          },
+          {
+            "text": "따라서 두 제곱의 곱은 36이다.",
+            "latex": "QR^2\\cdot QS^2=3\\times12=36"
+          }
+        ],
+        "answer_text": "36"
+      }
+    ],
+    "m2.s2.u07.c007": [
+      {
+        "id": "hwp-m2-s2-u07-3-3-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 1",
+        "question": "그림에서 PQ ∥ BC이고 AP=5, PB=2이다. PQ의 길이는 BC의 길이의 몇 배인지 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN000C.png",
+            "alt": "3-3 예제 1의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "평행선의 동위각이 같으므로 △APQ ∽ △ABC이다.",
+            "latex": "\\frac{PQ}{BC}=\\frac{AP}{AB}=\\frac{5}{5+2}=\\frac57"
+          }
+        ],
+        "answer_text": "5/7배"
+      },
+      {
+        "id": "hwp-m2-s2-u07-3-3-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 3",
+        "question": "그림에서 BC ∥ DE, DC ∥ FE이고 AD=12, DF=6이다. AB의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN000E.png",
+            "alt": "3-3 예제 3의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "△AFE에서 DC ∥ FE이므로 AC : CE = AD : DF = 2 : 1이다.",
+            "latex": ""
+          },
+          {
+            "text": "△ADE에서 BC ∥ DE이므로 AB : BD = AC : CE = 2 : 1이다.",
+            "latex": "AB=\\frac23 AD=\\frac23\\times12=8"
+          }
+        ],
+        "answer_text": "8"
+      }
+    ],
+    "m2.s2.u07.c008": [
+      {
+        "id": "hwp-m2-s2-u07-3-3-5",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 5",
+        "question": "삼각형 ABC에서 AD는 ∠A의 이등분선이다. AB=12, AC=8, BC=10일 때 CD의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0012.png",
+            "alt": "3-3 예제 5의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0013.png",
+            "alt": "3-3 예제 5의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "CD=x라 하면 BD=10−x이다. 내각의 이등분선의 성질을 이용한다.",
+            "latex": "(10-x):x=12:8"
+          },
+          {
+            "text": "비례식을 풀어 CD를 구한다.",
+            "latex": "8(10-x)=12x\\quad\\Rightarrow\\quad x=4"
+          }
+        ],
+        "answer_text": "4"
+      },
+      {
+        "id": "hwp-m2-s2-u07-3-3-6",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 6",
+        "question": "그림에서 ∠ABC=90°, AB=6, BC=8이고 BD는 ∠ABC의 이등분선이다. 삼각형 BCD의 넓이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0015.png",
+            "alt": "3-3 예제 6의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "내각의 이등분선의 성질에 따라 AD : DC = AB : BC = 3 : 4이다.",
+            "latex": ""
+          },
+          {
+            "text": "△ABD와 △BCD는 AC를 밑변으로 보았을 때 높이가 같으므로 넓이비도 3 : 4이다.",
+            "latex": "[ABC]=\\frac12\\times6\\times8=24,\\quad [BCD]=\\frac47\\times24=\\frac{96}{7}"
+          }
+        ],
+        "answer_text": "96/7"
+      }
+    ],
+    "m2.s2.u07.c009": [
+      {
+        "id": "hwp-m2-s2-u07-3-3-7",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 7",
+        "question": "그림에서 PT는 PR의 연장선이고 PS는 외각 ∠TPQ의 이등분선이다. PQ=5, QR=6, PR=7일 때 SQ의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0019.png",
+            "alt": "3-3 예제 7의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN001A.png",
+            "alt": "3-3 예제 7의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "SQ=x라 하면 SR=x+6이다. 외각의 이등분선의 성질을 이용한다.",
+            "latex": "SQ:SR=PQ:PR=5:7"
+          },
+          {
+            "text": "비례식을 풀어 x를 구한다.",
+            "latex": "x:(x+6)=5:7\\quad\\Rightarrow\\quad 7x=5(x+6)\\quad\\Rightarrow\\quad x=15"
+          }
+        ],
+        "answer_text": "15"
+      }
+    ],
+    "m2.s2.u07.c010": [
+      {
+        "id": "hwp-m2-s2-u07-3-3-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 8",
+        "question": "그림에서 네 직선 k, l, m, n은 서로 평행하다. x, y의 값을 각각 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN001E.png",
+            "alt": "3-3 예제 8의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "평행선 사이에서 잘린 선분의 길이의 비는 일정하다.",
+            "latex": "9:x=6:12\\quad\\Rightarrow\\quad x=18"
+          },
+          {
+            "text": "오른쪽 그림에도 같은 성질을 적용한다.",
+            "latex": "15:10=y:8\\quad\\Rightarrow\\quad y=12"
+          }
+        ],
+        "answer_text": "x=18, y=12"
+      }
+    ],
+    "m2.s2.u07.c011": [
+      {
+        "id": "hwp-m2-s2-u07-3-3-9",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 9",
+        "question": "사다리꼴 ABCD에서 AD ∥ PQ ∥ BC이다. AD=4, BC=8, AP=3, PB=2일 때 PQ의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0022.png",
+            "alt": "3-3 예제 9의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0023.png",
+            "alt": "3-3 예제 9의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "사다리꼴의 두 밑변에 평행한 선분의 길이 공식을 적용한다.",
+            "latex": "PQ=\\frac{AD\\cdot PB+BC\\cdot AP}{AP+PB}=\\frac{4\\times2+8\\times3}{3+2}=\\frac{32}{5}"
+          }
+        ],
+        "answer_text": "32/5"
+      }
+    ],
+    "m2.s2.u07.c012": [
+      {
+        "id": "hwp-m2-s2-u07-3-3-10",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-3 · 예제 10",
+        "question": "사다리꼴 ABCD에서 AD ∥ BC, AD=3, BC=4이다. 두 대각선의 교점 O를 지나고 두 밑변에 평행한 선분 PQ를 그었다. (1) PO, (2) PQ의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0025.png",
+            "alt": "3-3 예제 10의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0027.png",
+            "alt": "3-3 예제 10의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "교점을 지나는 평행선의 성질에 의해 PO와 OQ의 길이는 같다.",
+            "latex": "PO=OQ=\\frac{AD\\cdot BC}{AD+BC}=\\frac{3\\times4}{3+4}=\\frac{12}{7}"
+          },
+          {
+            "text": "PQ는 두 선분의 길이의 합이다.",
+            "latex": "PQ=PO+OQ=\\frac{24}{7}"
+          }
+        ],
+        "answer_text": "(1) 12/7 (2) 24/7"
+      }
+    ],
+    "m2.s2.u07.c013": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-1",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 1",
+        "question": "∠ABC=90°, AB=6, BC=8인 직각삼각형의 외심 O에서 AB에 내린 수선의 발을 H라 한다. (1) AH, (2) OH의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN002C.png",
+            "alt": "3-4 예제 1의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "직각삼각형의 외심 O는 빗변 AC의 중점이다. OH ∥ BC이므로 중점연결정리의 역에 따라 H는 AB의 중점이다.",
+            "latex": "AH=\\frac12 AB=3"
+          },
+          {
+            "text": "이제 중점연결정리를 적용한다.",
+            "latex": "OH=\\frac12 BC=4"
+          }
+        ],
+        "answer_text": "(1) 3 (2) 4"
+      }
+    ],
+    "m2.s2.u07.c014": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-3",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 3",
+        "question": "등변사다리꼴의 각 변의 중점을 차례로 연결하여 만든 사각형이 항상 갖는 성질에 맞는 이름을 모두 골라라. 정답은 2개이다.",
+        "choices": [
+          {
+            "label": "①",
+            "text": "평행사변형"
+          },
+          {
+            "label": "②",
+            "text": "마름모"
+          },
+          {
+            "label": "③",
+            "text": "직사각형"
+          },
+          {
+            "label": "④",
+            "text": "정사각형"
+          },
+          {
+            "label": "⑤",
+            "text": "등변사다리꼴"
+          }
+        ],
+        "solution": [
+          {
+            "text": "등변사다리꼴의 두 대각선의 길이는 같다. 중점연결정리로 새 사각형의 네 변은 원래 대각선 길이의 절반이므로 모두 같다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 마름모이며, 마름모는 평행사변형이기도 하다. 직사각형이나 정사각형이 항상 되는 것은 아니다.",
+            "latex": ""
+          }
+        ],
+        "answer_text": "① 평행사변형, ② 마름모"
+      }
+    ],
+    "m2.s2.u07.c015": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-4",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 4",
+        "question": "AB=AC인 이등변삼각형 ABC에서 꼭지각의 이등분선 AH를 긋고, AC의 삼등분점 P, Q를 H와 연결하였다. 삼각형 ABC의 넓이가 12 cm²일 때 삼각형 HPQ의 넓이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0031.png",
+            "alt": "3-4 예제 4의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "이등변삼각형의 꼭지각의 이등분선은 중선이다. 따라서 △AHC의 넓이는 △ABC의 절반이다.",
+            "latex": "[AHC]=\\frac12\\times12=6"
+          },
+          {
+            "text": "△HAP, △HPQ, △HQC는 밑변이 같고 높이도 같다.",
+            "latex": "[HPQ]=\\frac13[AHC]=2\\,\\mathrm{cm}^2"
+          }
+        ],
+        "answer_text": "2 cm²"
+      },
+      {
+        "id": "hwp-m2-s2-u07-3-4-6",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 6",
+        "question": "정삼각형 ABC의 무게중심 G에서 BC에 내린 수선의 발을 M이라 한다. GC=6 cm일 때 GM의 길이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0034.png",
+            "alt": "3-4 예제 6의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0035.png",
+            "alt": "3-4 예제 6의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "M은 BC의 중점이다. 정삼각형의 세 중선의 길이는 같고 무게중심은 각 중선을 2 : 1로 나눈다.",
+            "latex": ""
+          },
+          {
+            "text": "따라서 AG=CG=6이고 AG : GM = 2 : 1이다.",
+            "latex": "GM=\\frac12 AG=3\\,\\mathrm{cm}"
+          }
+        ],
+        "answer_text": "3 cm"
+      }
+    ],
+    "m2.s2.u07.c016": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-8",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 8",
+        "question": "∠C=90°인 삼각형 ABC에서 BP=PC=3, AQ=QC=4이다. AP와 BQ의 교점이 R일 때 사각형 RPCQ의 넓이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0037.png",
+            "alt": "3-4 예제 8의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0038.png",
+            "alt": "3-4 예제 8의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "AP와 BQ는 중선이므로 R은 무게중심이다. 나머지 중선을 그으면 삼각형의 넓이가 6등분된다.",
+            "latex": "[ABC]=\\frac12\\times6\\times8=24"
+          },
+          {
+            "text": "사각형 RPCQ는 6등분된 삼각형 두 개를 합한 것이다.",
+            "latex": "[RPCQ]=\\frac26\\times24=8"
+          }
+        ],
+        "answer_text": "8"
+      }
+    ],
+    "m2.s2.u07.c017": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-9",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 9",
+        "question": "닮음비가 2 : 3인 두 정사면체 A, B가 있다. (1) A의 부피가 V일 때 B의 부피를 V로 나타내고, (2) A의 한 면의 넓이가 S일 때 B의 겉넓이를 S로 나타내어라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN0039.png",
+            "alt": "3-4 예제 9의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "부피비는 닮음비의 세제곱이다.",
+            "latex": "V:V_B=2^3:3^3=8:27\\quad\\Rightarrow\\quad V_B=\\frac{27}{8}V"
+          },
+          {
+            "text": "넓이비는 닮음비의 제곱이다. B의 한 면의 넓이에 4를 곱하면 겉넓이가 된다.",
+            "latex": "S_B=\\frac94S,\\quad 4S_B=9S"
+          }
+        ],
+        "answer_text": "(1) 27V/8 (2) 9S"
+      }
+    ],
+    "m2.s2.u07.c018": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-10",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 10",
+        "question": "평행사변형 ABCD에서 E, F는 각각 AD, CD의 중점이고 대각선 AC와 BE, BF의 교점은 각각 G, H이다. (1) CH=4a일 때 EF의 길이, (2) △AGE의 넓이가 S일 때 △GBH의 넓이를 구하여라.",
+        "images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN003B.png",
+            "alt": "3-4 예제 10의 도형"
+          }
+        ],
+        "solution_images": [
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN003C.png",
+            "alt": "3-4 예제 10의 도형"
+          },
+          {
+            "src": "/concepts/m2-s2-u07/1_BIN003D.png",
+            "alt": "3-4 예제 10의 도형"
+          }
+        ],
+        "solution": [
+          {
+            "text": "다른 대각선 BD를 그어 교점을 O라 하면 G와 H는 각각 △ABD와 △CBD의 무게중심이다.",
+            "latex": "AG=GH=HC=4a,\\quad AC=12a"
+          },
+          {
+            "text": "△DAC에서 중점연결정리를 적용한다.",
+            "latex": "EF=\\frac12 AC=6a"
+          },
+          {
+            "text": "△GAE ∽ △GCB의 닮음비는 1 : 2이므로 넓이비는 1 : 4이다. 또 GH=HC이다.",
+            "latex": "[GBC]=4S,\\quad [GBH]=\\frac12[GBC]=2S"
+          }
+        ],
+        "answer_text": "(1) 6a (2) 2S"
+      }
+    ],
+    "m2.s2.u07.c019": [
+      {
+        "id": "hwp-m2-s2-u07-3-4-11",
+        "source_id": "2-1",
+        "source_kind": "numbered_example",
+        "source_label": "3-4 · 예제 11",
+        "question": "지도 앱에서 실제 거리 100 m를 화면의 0.5 cm로 보여 준다. 집에서 2.1 km 떨어진 피자 가게는 화면에서 몇 cm 떨어져 보이는지 구하여라.",
+        "solution": [
+          {
+            "text": "단위를 맞춰 2.1 km를 2100 m로 바꾼다. 화면의 거리를 x cm라 놓고 비례식을 세운다.",
+            "latex": "100:0.5=2100:x"
+          },
+          {
+            "text": "비례식을 풀어 화면의 거리를 구한다.",
+            "latex": "x=\\frac{2100\\times0.5}{100}=10.5"
+          }
+        ],
+        "answer_text": "10.5 cm"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "2-1",
+      "filename": "[2-2개념서]2-1.도형의 닮음.hwp",
+      "title": "도형의 닮음"
+    }
+  ]
+}
