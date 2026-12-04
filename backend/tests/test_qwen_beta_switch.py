@@ -59,9 +59,9 @@ def test_failed_loading_does_not_leave_previous_model_resident():
     assert inference.identity["status"] == "load_failed"
 
 
-def test_omniedu_model_alias_is_a_valid_request_but_not_enabled_implicitly():
+def test_omniedu_alias_is_valid_and_missing_weights_are_reported():
     assert validate_request({"model": OMNI_MODEL})[0] == OMNI_MODEL
     inference = object.__new__(Inference)
     inference.active_name, inference.model, inference.checkpoints = None, None, {}
-    with pytest.raises(ValueError, match="enable-omniedu"):
+    with pytest.raises(ValueError, match="OmniEdu"):
         inference.activate("omniedu")

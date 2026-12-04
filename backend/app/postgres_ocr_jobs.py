@@ -4,7 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
-import os
 from threading import RLock
 
 from sqlalchemy import text
@@ -28,7 +27,7 @@ from app.ocr.selection import validate_photo_region
 from app.ocr_jobs import (
     OCRJobManager,
     build_qwen_pipeline,
-    configured_qwen_model,
+    configured_ocr_models,
 )
 
 
@@ -50,7 +49,7 @@ class PostgresOCRJobManager(OCRJobManager):
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-api-v12-postgresql",
+        pipeline_version="qwen-omniedu-v1-hybrid-postgresql",
     ):
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL 연결이 필요합니다.")
@@ -59,13 +58,8 @@ class PostgresOCRJobManager(OCRJobManager):
         self.pipeline_factory = pipeline_factory
         self.model_name = (
             model_name if model_name is not None
-            else configured_qwen_model() or "Qwen3-VL-4B-Instruct"
+            else configured_ocr_models()
         )
-
-        if model_name is None and os.getenv("DIDGO_QWEN_OCR_MODE") == "hybrid":
-            self.model_name += "+" + os.getenv(
-                "DIDGO_OMNIEDU_MODEL", "omniedu-4b-ocr-lora"
-            )
 
         self.model_version = model_version
         self.pipeline_version = pipeline_version

@@ -98,16 +98,17 @@ def test_truncated_output_is_not_accepted_even_when_headers_are_present():
     assert not result["regions"][0]["usable"]
 
 
-def test_factory_supports_explicit_training_and_legacy(monkeypatch):
+@pytest.mark.parametrize("obsolete_mode", ["training", "legacy", "text_images"])
+def test_obsolete_environment_modes_cannot_switch_away_from_hybrid(monkeypatch, obsolete_mode):
+    from app.ocr.hybrid import HybridOCRPipeline
     monkeypatch.setenv("DIDGO_QWEN_MODEL", "qwen3vl-4b-ocr-lora")
-    monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", "training")
+    monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", obsolete_mode)
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, TrainingAlignedOCRPipeline)
+    assert isinstance(pipeline, HybridOCRPipeline)
     assert pipeline.condition_extractor is None
     assert pipeline.formula is None
     assert pipeline.paddle.model_name == "qwen3vl-4b-ocr-lora"
-    monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", "legacy")
-    assert not isinstance(build_qwen_pipeline(), TrainingAlignedOCRPipeline)
+    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
 
 
 def test_four_sections_survive_web_job_save_and_reload(tmp_path, monkeypatch):

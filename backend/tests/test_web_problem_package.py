@@ -13,7 +13,8 @@ from PIL import Image, ImageDraw
 import pytest
 
 from app.ocr.problem_package import build_problem_package, package_archive
-from app.ocr.text_images import TEXT_IMAGE_PROMPT, TextImageOCRPipeline
+from app.ocr.hybrid import HybridOCRPipeline
+from app.ocr.trained import TRAINING_PROMPT
 from app.ocr_jobs import build_qwen_pipeline
 from app.submission_api import create_submission_app
 
@@ -42,7 +43,10 @@ class Backend:
 
     def stream(self, image, prompt, max_tokens):
         self.calls.append((image, prompt, max_tokens))
-        yield {"type": "complete", "text": self.text, "finish_reason": self.finish}
+        value = self.text if self.text.startswith("[본문과 선택지]") else (
+            "[본문과 선택지]\n" + self.text + "\n[표]\n없음\n[그림에 표시된 정보]\n없음\n[판독 불가]\n없음"
+        )
+        yield {"type": "complete", "text": value, "finish_reason": self.finish}
 
 
 class Layout:
@@ -74,8 +78,8 @@ def app_for(database, monkeypatch, backend, owner="student-A", layout=None, rota
         "policy_version": "test", "status": "no_warning", "warnings": [],
     })
     return create_submission_app(database, dev_token="package-test", owner_id=owner,
-        pipeline_factory=lambda: TextImageOCRPipeline(backend, primary_engine="qwen",
-                                                       layout_detector=layout or Layout(), rotation=rotation))
+        pipeline_factory=lambda: HybridOCRPipeline(backend, Backend(), primary_engine="qwen",
+                                                   layout_detector=layout or Layout(), rotation=rotation))
 
 
 def upload_and_read(client, app, region=None):
@@ -92,10 +96,11 @@ def upload_and_read(client, app, region=None):
     return sid, client.get(f"/submissions/{sid}", headers=HEADERS).json()
 
 
-def test_default_factory_uses_only_qwen_and_layout(monkeypatch):
+def test_default_factory_uses_both_models_and_preserves_layout(monkeypatch):
     monkeypatch.delenv("DIDGO_QWEN_OCR_MODE", raising=False)
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, TextImageOCRPipeline)
+    assert isinstance(pipeline, HybridOCRPipeline)
+    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
     assert pipeline.qwen is None
     assert pipeline.condition_extractor is None
     assert pipeline.formula is None
@@ -115,7 +120,7 @@ def test_upload_ocr_package_download_latest_edits_and_owner_checks(database, mon
         assert saved["review_status"] == "needs_review"
         assert not package["training_eligible"]
         assert len(backend.calls) == 1
-        assert backend.calls[0][1] == TEXT_IMAGE_PROMPT
+        assert backend.calls[0][1] == TRAINING_PROMPT
 
         response = client.get(f"/submissions/{sid}/package", headers=HEADERS)
         assert response.status_code == 200
@@ -171,10 +176,10 @@ def test_selection_and_rotation_share_exact_ocr_coordinate_frame(database, monke
 
 def test_old_adapter_headings_do_not_turn_visual_descriptions_into_body():
     backend = Backend("[본문과 선택지]\n" + TEXT + "\n[표]\n표 설명\n[그림에 표시된 정보]\n추측한 각도\n[판독 불가]\n없음")
-    result = TextImageOCRPipeline(backend, layout_detector=Layout()).recognize(photo())
+    result = HybridOCRPipeline(backend, Backend(), layout_detector=Layout()).recognize(photo())
     assert result["text"] == TEXT
     assert "추측한 각도" in result["raw_text"]
-    assert result["condition_extraction"]["conditions"] == []
+    assert result["hybrid_transcription"]["body_source"] == "qwen"
     assert len(backend.calls) == 1
 
 
@@ -205,7 +210,7 @@ def test_truncated_ocr_never_creates_a_downloadable_package(database, monkeypatc
 
 
 def test_package_rejects_mismatched_source_and_unsafe_asset_paths():
-    result = TextImageOCRPipeline(Backend(), layout_detector=Layout()).recognize(photo())
+    result = HybridOCRPipeline(Backend(), Backend(), layout_detector=Layout()).recognize(photo())
     package = build_problem_package(photo(), result, package_id="test-id")
     with pytest.raises(ValueError):
         package_archive(b"different image", package)

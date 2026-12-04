@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
-from app.ocr.condition_extractor import ConditionExtractor
 
 from app.db.submissions import (
     create_initial_input_version,
@@ -19,15 +18,12 @@ from app.db.submissions import (
     record_ocr_attempt,
     submission_connection,
 )
-from app.ocr import Backend, OCRPipeline
-from app.ocr.trained import TrainingAlignedOCRPipeline
-from app.ocr.text_images import TextImageOCRPipeline
+from app.ocr import Backend
 from app.ocr.problem_package import build_problem_package
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
 from app.ocr.layout_detector import get_layout_detector
-from app.ocr.formula import get_formula_backend
 from app.ocr.selection import crop_photo_region, validate_photo_region
 from app.ocr.retry import (
     MAX_ATTEMPTS, OCR_BUDGET_SECONDS, assess_result, critical_signature, select_result,
@@ -37,13 +33,22 @@ logger = logging.getLogger(__name__)
 
 
 def configured_qwen_model():
-    return os.getenv("DIDGO_QWEN_MODEL", "").strip() or None
+    return os.getenv("DIDGO_QWEN_MODEL", "").strip() or "qwen3vl-4b-ocr-lora"
+
+
+def configured_omniedu_model():
+    return os.getenv("DIDGO_OMNIEDU_MODEL", "").strip() or "omniedu-4b-ocr-lora"
+
+
+def configured_ocr_models():
+    return configured_qwen_model() + "+" + configured_omniedu_model()
 
 
 def build_qwen_pipeline():
+    """Build the sole web/CLI OCR route: Qwen body plus OmniEdu visual candidates."""
     qwen_url = os.getenv(
         "DIDGO_QWEN_URL",
-        "http://127.0.0.1:8081/v1",
+        "http://127.0.0.1:8091/v1",
     )
 
     backend = Backend(
@@ -53,45 +58,15 @@ def build_qwen_pipeline():
         model_name=configured_qwen_model(),
     )
 
-    mode = os.getenv("DIDGO_QWEN_OCR_MODE", "text_images")
-    if mode == "text_images":
-        return TextImageOCRPipeline(
-            backend, primary_engine="qwen", orientation_detector=get_orientation_detector(),
-            layout_detector=get_layout_detector(),
-        )
-    if mode == "hybrid":
-        omni_backend = Backend(
-            url=os.getenv("DIDGO_OMNIEDU_URL", qwen_url),
-            timeout=float(os.getenv("DIDGO_OMNIEDU_TIMEOUT", "180")),
-            model_name=os.getenv("DIDGO_OMNIEDU_MODEL", "omniedu-4b-ocr-lora"),
-        )
-        return HybridOCRPipeline(
-            backend, omni_backend, primary_engine="qwen", orientation_detector=get_orientation_detector(),
-            layout_detector=get_layout_detector(),
-        )
-    if mode == "training":
-        return TrainingAlignedOCRPipeline(
-            backend, primary_engine="qwen", orientation_detector=get_orientation_detector(),
-            layout_detector=get_layout_detector(),
-        )
-    if mode != "legacy":
-        raise ValueError("DIDGO_QWEN_OCR_MODE는 text_images, hybrid, training 또는 legacy여야 합니다.")
-
-    condition_backend = Backend(
-        url=qwen_url,
-        timeout=float(
-            os.getenv("DIDGO_CONDITION_TIMEOUT", "180")
-        ),
-        model_name=backend.model_name,
+    omni_backend = Backend(
+        url=os.getenv("DIDGO_OMNIEDU_URL", qwen_url),
+        timeout=float(os.getenv("DIDGO_OMNIEDU_TIMEOUT", "180")),
+        model_name=configured_omniedu_model(),
     )
-
-    return OCRPipeline(
-        backend,
-        formula=get_formula_backend(),
-        primary_engine="qwen",
+    return HybridOCRPipeline(
+        backend, omni_backend, primary_engine="qwen",
         orientation_detector=get_orientation_detector(),
         layout_detector=get_layout_detector(),
-        condition_extractor=ConditionExtractor(condition_backend),
     )
 
 
@@ -103,13 +78,11 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-api-v11-text-image-package",
+        pipeline_version="qwen-omniedu-v1-hybrid",
     ):
         self.database = Path(database)
         self.pipeline_factory = pipeline_factory
-        self.model_name = model_name if model_name is not None else configured_qwen_model() or "Qwen3-VL-4B-Instruct"
-        if model_name is None and os.getenv("DIDGO_QWEN_OCR_MODE") == "hybrid":
-            self.model_name += "+" + os.getenv("DIDGO_OMNIEDU_MODEL", "omniedu-4b-ocr-lora")
+        self.model_name = model_name if model_name is not None else configured_ocr_models()
         self.model_version = model_version
         self.pipeline_version = pipeline_version
         self.executor = None

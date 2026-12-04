@@ -11,6 +11,7 @@ from PIL import Image
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.trained import TRAINING_PROMPT
 from app.ocr_jobs import build_qwen_pipeline
+from app.ocr_jobs import OCRJobManager
 from app.submission_api import create_submission_app
 
 
@@ -101,6 +102,17 @@ def test_factory_configures_distinct_models(monkeypatch):
     assert isinstance(pipeline, HybridOCRPipeline)
     assert pipeline.paddle.model_name == "qwen3vl-4b-ocr-lora"
     assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
+
+
+def test_default_factory_and_job_metadata_always_identify_both_models(monkeypatch, tmp_path):
+    for name in ("DIDGO_QWEN_OCR_MODE", "DIDGO_QWEN_MODEL", "DIDGO_OMNIEDU_MODEL", "DIDGO_QWEN_URL", "DIDGO_OMNIEDU_URL"):
+        monkeypatch.delenv(name, raising=False)
+    pipeline = build_qwen_pipeline()
+    assert isinstance(pipeline, HybridOCRPipeline)
+    assert pipeline.paddle.url == pipeline.omni_backend.url == "http://127.0.0.1:8091/v1"
+    manager = OCRJobManager(tmp_path / "not-opened.sqlite3")
+    assert manager.model_name == "qwen3vl-4b-ocr-lora+omniedu-4b-ocr-lora"
+    assert manager.pipeline_version == "qwen-omniedu-v1-hybrid"
 
 
 def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, monkeypatch):

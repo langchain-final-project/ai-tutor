@@ -12,7 +12,7 @@ pydantic==2.11.5
 python-multipart==0.0.34
 langgraph==1.2.24
 
-# CPU orientation/layout detection and FormulaNet.
+# CPU orientation/layout detection for the hybrid OCR pipeline.
 # NumPy matches the existing Paddle API environment and beta requirements.
 Pillow==13.0.0
 numpy==2.3.5

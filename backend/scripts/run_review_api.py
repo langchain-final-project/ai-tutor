@@ -82,7 +82,7 @@ def main():
     load_dotenv(ROOT / ".env")
 
     os.environ.setdefault(
-        "DIDGO_QWEN_URL", "http://127.0.0.1:8081/v1" if args.sqlite else "http://127.0.0.1:8091/v1"
+        "DIDGO_QWEN_URL", "http://127.0.0.1:8091/v1"
     )
     os.environ.setdefault("DIDGO_OCR_TIMEOUT", "300")
 
@@ -112,9 +112,6 @@ def main():
         raise RuntimeError("Neon 연결의 sslmode 설정을 확인해 주세요.")
 
     os.environ.setdefault("DIDGO_QWEN_MODEL", "qwen3vl-4b-ocr-lora")
-    os.environ.setdefault("DIDGO_QWEN_OCR_MODE", "text_images")
-    if os.environ["DIDGO_QWEN_OCR_MODE"] not in ("text_images", "hybrid", "training", "legacy"):
-        raise RuntimeError("DIDGO_QWEN_OCR_MODE 설정을 확인해 주세요.")
     type_bank = Path(os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))).expanduser().resolve()
     if not type_bank.is_file():
         raise RuntimeError("유형 검색용 문제은행 파일을 찾지 못했습니다.")

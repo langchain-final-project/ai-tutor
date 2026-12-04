@@ -5,7 +5,7 @@
 ## Python 패키지 설치
 
 설치 목록은 `backend/requirements-api.txt`와 `backend/requirements-finetune.txt` 두 개로 관리합니다.
-`api312`는 API·Paddle·FormulaNet·PDF 준비·기존 유형분류 도구용,
+`api312`는 API·사진 방향/영역 검출·PDF 준비·기존 유형분류 도구용,
 `finetune`은 Qwen·OmniEdu 추론과 QLoRA 학습용입니다. 두 목록은 각각의 가상환경에 설치합니다.
 
 새 환경을 준비할 때 프로젝트 루트의 PowerShell에서 실행합니다. 이미 정상 실행 중인 환경을 다시 설치할 필요는 없습니다.
@@ -37,7 +37,20 @@
 .\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_review_api.py --check-only
 ```
 
-Qwen 서버가 실행 중인 상태에서 기존 8001번 OCR API를 종료한 뒤 실행합니다.
+이 브랜치의 웹·CLI OCR은 Qwen·OmniEdu 하이브리드 하나로 고정합니다.
+두 모델이 같은 전체 문제 사진을 읽고, 본문·선택지·본문 수식은 Qwen,
+표·도형·수직선·그래프 설명은 OmniEdu의 판독을 우선 사용합니다.
+모델 간 차이와 판독 불가는 원문·출처와 함께 보존합니다. 설명을 검증된 수학 조건으로 자동 확정하지 않습니다.
+`DIDGO_QWEN_OCR_MODE` 선택은 제거했으며 예전 터미널에 해당 변수가 남아 있어도 OCR 방식은 바뀌지 않습니다.
+
+첫 번째 터미널에서 모델 서버를 실행합니다. Qwen과 OmniEdu의 공통 학습 체크포인트를 함께 확인하고,
+요청에 따라 GPU 모델을 하나씩 순서대로 로딩합니다. `--check-only`를 추가하면 모델을 로딩하지 않고 체크포인트만 확인합니다.
+
+```powershell
+.\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
+```
+
+두 번째 터미널에서 기존 8001번 OCR API를 종료한 뒤 실행합니다.
 
 ```powershell
 .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_review_api.py
@@ -52,9 +65,11 @@ API는 `127.0.0.1:8001`에만 열리며 미리보기용 고정 계정·토큰을
 현재 클라우드 경로는 학습 승인·자동 학습을 실행하지 않으며, 해당 수집 패널도 표시하지 않습니다.
 관리자 검토 대기·승인은 별도 연결 대상입니다. 이전 SQLite 미리보기는 `--sqlite` 옵션으로 실행합니다.
 
-`diddo-ocr`의 본문·수식 + 원본 그림 이미지 실험은
-[TEXT_IMAGE_OCR.txt](backend/experiments/TEXT_IMAGE_OCR.txt)에 실행 순서가 있습니다.
-현재 beta 웹과 분리된 명령이며, 문제 패키지·유형 후보·이미지 입력 JSON을 저장합니다.
+원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지 다운로드도 유지합니다.
+한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 같은 하이브리드를 사용합니다.
+Qwen 단독, 영역별 FormulaNet 조합, 그림 이미지만 보존하는 OCR, TikZ 도형 재생성 실험은
+로컬 보존 브랜치 `backup/didgo-ocr-all-methods-20261204`에 저장했습니다.
+공통 Qwen·OmniEdu 학습/서빙 코드와 검수 정답은 유지합니다. `.venv`의 모델·학습 결과는 Git 밖에서 그대로 보관합니다.
 
 팀 내부 실험 및 검증 진행할 때 공통된 환경에서 진행하기 위해 Docker Compose 로 진행 
 저장소 루트에서 다음 명령을 실행하면 API와 SQLite를 사용 가능 (로컬 개발 환경에서 검증 후 PostgreSQL로 전환 가능 compose.postgres.yaml)
@@ -96,6 +111,6 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 | `backend/app/tutor/` | 일차방정식 파서, 중간식 판정, 검산, 힌트 로직 |
 | `backend/app/db/`, `backend/migrations/` | DB 연결, 테이블 정의, 스키마 변경 이력 |
 | `backend/tests/` | API 및 알고리즘 테스트와 재현용 입력 |
-| `backend/experiments/` | 모델 비교 스크립트와 실행 방법 |
+| `backend/experiments/` | 하이브리드 모델 서빙·공통 학습·유형분류 검증 |
 | `frontend/` | React/Vite 화면 |
 | `data/examples/` | 공개 문항 예제 |

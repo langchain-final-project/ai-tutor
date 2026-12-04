@@ -100,7 +100,7 @@ def validate_request(payload):
 
 
 class Inference:
-    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=False, omniedu_checkpoint=None):
+    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=True, omniedu_checkpoint=None):
         self.checkpoint = Path(checkpoint).resolve()
         config = data.read_json(self.checkpoint.parent / "run_config.json")
         info, _ = training.checkpoint_info(self.checkpoint, "qwen", config["manifest_sha256"], require_training=True)
@@ -133,7 +133,7 @@ class Inference:
         if self.active_name == name and self.model is not None:
             return
         if name not in self.checkpoints:
-            raise ValueError("OmniEdu 경로를 사용하려면 서버에 --enable-omniedu를 지정하세요.")
+            raise ValueError("OmniEdu 체크포인트가 준비되지 않았습니다.")
         import torch
         self.model = self.processor = None
         self.active_name = None
@@ -159,7 +159,7 @@ class Inference:
     def prepare(self, payload):
         name, limit = validate_request(payload)
         if name not in self.model_names:
-            raise ValueError("OmniEdu 경로를 사용하려면 서버에 --enable-omniedu를 지정하세요.")
+            raise ValueError("OmniEdu 체크포인트가 준비되지 않았습니다.")
         messages, images = decode_messages(payload.get("messages"))
         try:
             if name == TUTOR_MODEL and images:
@@ -329,9 +329,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Qwen 학습 OCR + 기본 튜터 로컬 서버")
+    parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR + 기본 튜터 로컬 서버")
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--enable-omniedu", action="store_true", help="OmniEdu 순차 로딩 경로 활성화")
+    parser.add_argument("--enable-omniedu", action="store_true", default=True, help=argparse.SUPPRESS)
     parser.add_argument("--omniedu-checkpoint", type=Path)
     parser.add_argument("--port", type=int, default=8091)
     parser.add_argument("--deadline", type=float, default=150)
@@ -340,13 +340,9 @@ def main(argv=None):
     checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
-    if args.omniedu_checkpoint and not args.enable_omniedu:
-        parser.error("--omniedu-checkpoint는 --enable-omniedu와 함께 사용하세요.")
-    omni = None
-    if args.enable_omniedu:
-        omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
-        omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
-        omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
+    omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
+    omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
+    omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
     if args.check_only:
         print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
                           "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
