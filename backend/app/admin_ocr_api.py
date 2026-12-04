@@ -1,0 +1,109 @@
+"""Administrator-only OCR comparison; never changes student records."""
+
+import logging
+import sqlite3
+from datetime import UTC, date, datetime, time, timedelta, timezone
+from typing import Literal
+
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.auth import require_admin, positive_setting
+from app.db.admin_ocr_reviews import list_ocr_reviews, get_ocr_review_detail, get_ocr_review_photo
+from app.db.submissions import submission_connection
+from app.student_photo_r2 import PhotoStorageError, read_photo_bytes
+
+
+logger = logging.getLogger(__name__)
+
+
+class AdminOcrReviewDetail(BaseModel):
+    review_id: str
+    created_at: str
+    original_filename: str
+    student_name: str | None
+    recognized_equation: str | None
+    confirmed_equation: str | None
+    version_number: int | None
+    confirmed_at: str | None
+    is_modified: bool | None
+    has_student_edit: bool
+    status: Literal['pending']
+    failure_code: str | None
+
+
+class AdminOcrReviewPage(BaseModel):
+    items: list[AdminOcrReviewDetail]
+    next_cursor: str | None
+
+
+def create_admin_ocr_router(*, database, auth_engine):
+    page_size = positive_setting('ADMIN_PAGE_SIZE', 25)
+
+    def admin_access(request: Request, response: Response):
+        response.headers['Cache-Control'] = 'private, no-store'
+        try:
+            require_admin(auth_engine, request)
+        except SQLAlchemyError as error:
+            raise HTTPException(503, 'Database unavailable') from error
+
+    router = APIRouter(prefix='/admin/ocr-reviews', tags=['관리자 OCR 검토'], dependencies=[Depends(admin_access)])
+
+    def read_record(callback):
+        try:
+            with submission_connection(database) as connection:
+                return callback(connection)
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        except (sqlite3.Error, psycopg.Error, SQLAlchemyError) as error:
+            logger.exception('관리자 OCR 검토 조회 실패')
+            raise HTTPException(503, 'Database unavailable') from error
+
+    @router.get('', response_model=AdminOcrReviewPage)
+    def read_reviews(
+        modified: bool | None = None,
+        cursor: int | None = Query(default=None, gt=0, le=9223372036854775807),
+        status: Literal['pending'] | None = None,
+        q: str = '',
+        date_from: date | None = None,
+        date_to: date | None = None,
+        sort: Literal['newest', 'oldest'] = 'newest',
+    ):
+        if date_from and date_to and date_from > date_to:
+            raise HTTPException(422, '시작 날짜는 종료 날짜보다 늦을 수 없습니다.')
+        def boundary(value, *, following=False):
+            if value is None:
+                return None
+            try:
+                # Dates selected by administrators are Korean calendar dates.
+                local = datetime.combine(value, time.min, tzinfo=timezone(timedelta(hours=9)))
+                local += timedelta(days=int(following))
+                return local.astimezone(UTC).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+            except (ValueError, OverflowError) as error:
+                raise HTTPException(422, '검색 가능한 날짜 범위를 확인해 주세요.') from error
+        start, until = boundary(date_from), boundary(date_to, following=True)
+        return read_record(lambda connection: list_ocr_reviews(
+            connection, modified=modified, cursor=cursor, page_size=page_size,
+            q=q, date_from=start, date_until=until, sort=sort,
+        ))
+
+    @router.get('/{review_id}', response_model=AdminOcrReviewDetail)
+    def read_review(review_id: int = Path(gt=0, le=9223372036854775807)):
+        return read_record(lambda connection: get_ocr_review_detail(connection, review_id))
+
+    @router.get('/{review_id}/photo')
+    def read_photo(review_id: int = Path(gt=0, le=9223372036854775807)):
+        photo = read_record(lambda connection: get_ocr_review_photo(connection, review_id))
+        try:
+            content = read_photo_bytes(photo)
+        except PhotoStorageError as error:
+            raise HTTPException(503, str(error)) from error
+        return Response(content=content, media_type=photo['mime_type'], headers={
+            'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+        })
+
+    return router
