@@ -79,7 +79,7 @@ def test_pipeline_and_metadata_use_same_configured_model(monkeypatch, tmp_path, 
     assert manager.model_name == expected + "+omniedu-4b-ocr-lora"
     assert pipeline.primary_engine == "qwen"
     assert pipeline.orientation_detector is not None
-    assert pipeline.layout_detector is not None
+    assert pipeline.layout_detector is None
 
 
 def test_explicit_metadata_model_overrides_environment(monkeypatch, tmp_path):

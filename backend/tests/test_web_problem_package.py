@@ -96,7 +96,7 @@ def upload_and_read(client, app, region=None):
     return sid, client.get(f"/submissions/{sid}", headers=HEADERS).json()
 
 
-def test_default_factory_uses_both_models_and_preserves_layout(monkeypatch):
+def test_default_factory_uses_both_models_without_layout_detection(monkeypatch):
     monkeypatch.delenv("DIDGO_QWEN_OCR_MODE", raising=False)
     pipeline = build_qwen_pipeline()
     assert isinstance(pipeline, HybridOCRPipeline)
@@ -104,7 +104,7 @@ def test_default_factory_uses_both_models_and_preserves_layout(monkeypatch):
     assert pipeline.qwen is None
     assert pipeline.condition_extractor is None
     assert pipeline.formula is None
-    assert pipeline.layout_detector is not None
+    assert pipeline.layout_detector is None
 
 
 def test_upload_ocr_package_download_latest_edits_and_owner_checks(database, monkeypatch):
