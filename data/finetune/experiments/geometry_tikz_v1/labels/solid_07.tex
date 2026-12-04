@@ -1,0 +1,17 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\fill[gray!12] (-1.5,0)--(-1.5,-4)
+  arc[start angle=180,end angle=360,x radius=1.5,y radius=0.45]
+  --(1.5,0) arc[start angle=0,end angle=180,x radius=1.5,y radius=0.45]--cycle;
+\draw (-1.5,0)--(-1.5,-4) (1.5,0)--(1.5,-4);
+\draw (0,0) ellipse (1.5 and 0.45);
+\draw[dashed] (-1.5,-4) arc[start angle=180,end angle=0,x radius=1.5,y radius=0.45];
+\draw (-1.5,-4) arc[start angle=180,end angle=360,x radius=1.5,y radius=0.45];
+\fill (0,0) circle (1pt);
+\draw (0,0)--(1.5,0);
+\node[above] at (0.95,0.6) {$3\,\mathrm{cm}$};
+\end{tikzpicture}
+\end{document}

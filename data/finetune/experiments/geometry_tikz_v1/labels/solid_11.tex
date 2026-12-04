@@ -1,0 +1,21 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\coordinate (S) at (0,4);
+\coordinate (O) at (0,0);
+\coordinate (L) at (-3,0);
+\coordinate (R) at (3,0);
+\fill[gray!12] (L)--(S)--(R) arc[start angle=0,end angle=-180,x radius=3,y radius=0.65]--cycle;
+\draw (L)--(S)--(R);
+\draw[dashed] (L) arc[start angle=180,end angle=0,x radius=3,y radius=0.65];
+\draw (L) arc[start angle=180,end angle=360,x radius=3,y radius=0.65];
+\draw (S)--(O)--(R);
+\draw (0,0.22)--(0.22,0.22)--(0.22,0);
+\node[left] at (0,2) {$12\,\mathrm{cm}$};
+\node[below] at (1.5,-0.05) {$9\,\mathrm{cm}$};
+\draw[dashed,thin] (0.25,4.1)--(3.25,0.1);
+\node[right] at (1.9,2.25) {$15\,\mathrm{cm}$};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,23 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\coordinate (B) at (0,0);
+\coordinate (C) at (4,0);
+\coordinate (D) at (5.4,2.42487);
+\coordinate (E) at (3.27868,4.54619);
+\coordinate (A) at (0,2.25044);
+\coordinate (H) at (0,-0.9);
+\coordinate (I) at (5,0);
+\coordinate (J) at ($(D)+(60:0.9)$);
+\coordinate (K) at ($(E)+(135:0.9)$);
+\draw (A)--(B)--(C)--(D)--(E)--cycle;
+\draw (B)--(H) (C)--(I) (D)--(J) (E)--(K);
+\pic[draw,angle radius=5mm,angle eccentricity=1.6,"$125^\circ$"] {angle=B--A--E};
+\pic[draw,angle radius=5mm,angle eccentricity=1.5,"$60^\circ$"] {angle=I--C--D};
+\pic[draw,angle radius=5mm,angle eccentricity=1.5,"$75^\circ$"] {angle=J--D--E};
+\pic[draw,angle radius=5mm,angle eccentricity=1.5,"$80^\circ$"] {angle=K--E--A};
+\pic[draw,angle radius=5mm,angle eccentricity=1.5,"$x$"] {angle=H--B--C};
+\end{tikzpicture}
+\end{document}

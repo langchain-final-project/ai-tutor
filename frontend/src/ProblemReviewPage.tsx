@@ -793,7 +793,7 @@ function applyMathEdit(latex: string) {
           </div>
         </section>}
 
-        {submission?.latest_input && <OcrTrainingReview
+        {submission?.latest_input && submission.training_collection_available !== false && <OcrTrainingReview
           key={`${submission.id}:${submission.latest_input.version_number}`}
           submissionId={submission.id} version={submission.latest_input.version_number}
           confirmed={!!confirmed} blocked={locked || hasEdits || !confirmed || needsReload}

@@ -23,6 +23,35 @@
 
 ## 로컬 개발 환경
 
+### 웹 OCR — Neon과 R2
+
+`backend/scripts/run_review_api.py`의 기본 경로는 Neon PostgreSQL과 R2입니다.
+원본 사진은 R2, 사진 경로·OCR 실행 이력·수정 버전·유형분류 결과는 `didgo_app` 스키마에 저장합니다.
+유형 검색에는 기존 로컬 문제은행 `data/problem_bank/problem_bank.seed.sqlite3`를 사용합니다.
+기존 SQLite 자료를 자동으로 이전하거나 삭제하지 않습니다.
+
+기존 `.env`를 유지하면서 `.env.example`의 `DATABASE_URL` 및 네 개의 R2 설정을 채웁니다.
+연결 주소와 키는 프런트엔드에 전달하지 않습니다. 다음 검사는 외부 요청이나 OCR을 실행하지 않습니다.
+
+```powershell
+.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_review_api.py --check-only
+```
+
+Qwen 서버가 실행 중인 상태에서 기존 8001번 OCR API를 종료한 뒤 실행합니다.
+
+```powershell
+.\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_review_api.py
+```
+
+API는 `127.0.0.1:8001`에만 열리며 미리보기용 고정 계정·토큰을 사용합니다.
+기존 Vite `/ocr-api` 프록시와 `/review-preview` 화면을 그대로 사용합니다.
+`/health`의 `database`가 `postgresql`인지 확인한 뒤 새 사진으로 테스트합니다.
+기존 SQLite의 제출 ID는 새 DB와 공유하지 않으므로 이전 화면의 복원된 ID로 저장하지 않습니다.
+실제 로그인 세션은 `create_postgres_submission_app()`을 개발용 토큰 없이 구성할 때 사용합니다.
+
+현재 클라우드 경로는 학습 승인·자동 학습을 실행하지 않으며, 해당 수집 패널도 표시하지 않습니다.
+관리자 검토 대기·승인은 별도 연결 대상입니다. 이전 SQLite 미리보기는 `--sqlite` 옵션으로 실행합니다.
+
 `diddo-ocr`의 본문·수식 + 원본 그림 이미지 실험은
 [TEXT_IMAGE_OCR.txt](backend/experiments/TEXT_IMAGE_OCR.txt)에 실행 순서가 있습니다.
 현재 beta 웹과 분리된 명령이며, 문제 패키지·유형 후보·이미지 입력 JSON을 저장합니다.

@@ -1,0 +1,14 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\coordinate (A) at (0,0);
+\coordinate (B) at (3.8637,-1.0353);
+\coordinate (C) at (5.3677,3.0990);
+\draw (A)--(B)--(C)--cycle;
+\pic[draw,angle radius=7mm,angle eccentricity=1.4,"$45^\circ$"] {angle=B--A--C};
+\pic[draw,angle radius=6mm,angle eccentricity=1.5,"$95^\circ$"] {angle=C--B--A};
+\pic[draw,angle radius=7mm,angle eccentricity=1.4,"$x$"] {angle=A--C--B};
+\end{tikzpicture}
+\end{document}

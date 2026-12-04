@@ -42,6 +42,7 @@ export function isPhotoQuality(value: unknown): value is PhotoQuality {
 
 export type Submission = {
   id: number
+  training_collection_available?: boolean
   problem_package?: {
     schema_version: "web-problem-package-v1"
     status: "ready" | "source_only"

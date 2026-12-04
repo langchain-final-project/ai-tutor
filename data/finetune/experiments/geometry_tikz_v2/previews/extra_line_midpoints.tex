@@ -1,0 +1,20 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\coordinate (A) at (0,0);
+\coordinate (M) at (2.4,0);
+\coordinate (P) at (4.2,0);
+\coordinate (C) at (4.8,0);
+\coordinate (N) at (6,0);
+\coordinate (B) at (7.2,0);
+\draw (A)--(B);
+\foreach \p in {A,M,P,C,N,B} {
+  \fill (\p) circle (1pt);
+  \node[below] at (\p) {$\p$};
+}
+\draw[dashed,thin] (A) to[bend left=12] node[above] {$a$} (C);
+\draw[dashed,thin] (C) to[bend left=18] node[above] {$b$} (B);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,108 @@
+{
+  "중1_자료의정리와해석_01": {
+    "index": 60,
+    "image": "../../../Desktop/수업/랭체인/최종프로젝트/data/InputData/파인튜닝 작업/중1/08자료의정리와해석_1.jpg",
+    "image_sha256": "4125632121795bf236619209362981db61b3a503c991be3d7a11789eb467c2a9",
+    "original_label": "data/finetune/labels/중1/자료의정리와해석_1.txt",
+    "original_label_sha256": "13521a0428eaa7c4eee6610c5bd5280217ce6f51259285710ac6af4cc5c1ec07",
+    "reviewed_label": "data/finetune/experiments/middle_school_non_geometry_v1/first_pass/labels/중1/자료의정리와해석_1.txt",
+    "reviewed_label_sha256": "7a75125c8719086ba538bfa2ecd017fbf34a412e4493cda967a65b41dfe71d81",
+    "status": "assistant_corrected",
+    "notes": [
+      "숫자 나열 상자를 표에서 본문으로 이동"
+    ],
+    "group_id": null,
+    "second_review_status": "pending_user_review",
+    "training_eligible": false,
+    "reviewed_at": "2026-12-03T12:15:36.855387+09:00"
+  },
+  "중1_자료의정리와해석_10": {
+    "index": 61,
+    "image": "../../../Desktop/수업/랭체인/최종프로젝트/data/InputData/파인튜닝 작업/중1/08자료의정리와해석_10.jpg",
+    "image_sha256": "c3b45995d2612e0ef2fb4e8d85eb097e77a4e0f8d03ffd653913138b4f7135ab",
+    "original_label": "data/finetune/labels/중1/자료의정리와해석_10.txt",
+    "original_label_sha256": "207dafdbb451ce22cfde38e8af99f7b2161496abfc0a03c615bd9fc67735b803",
+    "reviewed_label": "data/finetune/experiments/middle_school_non_geometry_v1/first_pass/labels/중1/자료의정리와해석_10.txt",
+    "reviewed_label_sha256": "120d8a4642c421fdaea4aa2d9339c707572c308b00ac3568764d33a93c583139",
+    "status": "assistant_reviewed",
+    "notes": [
+      "본문·선택지·그래프 눈금과 다각형 꼭짓점을 원본 대조",
+      "11번과 동일 공통 그래프"
+    ],
+    "group_id": "m1_statistics_shared_10_11",
+    "second_review_status": "pending_user_review",
+    "training_eligible": false,
+    "reviewed_at": "2026-12-03T12:15:36.862394+09:00"
+  },
+  "중1_자료의정리와해석_11": {
+    "index": 62,
+    "image": "../../../Desktop/수업/랭체인/최종프로젝트/data/InputData/파인튜닝 작업/중1/08자료의정리와해석_11.jpg",
+    "image_sha256": "87e70e38f83dc6db376d947caa4b2af00c31d58cde0e449273619dc163b3c4d7",
+    "original_label": "data/finetune/labels/중1/자료의정리와해석_11.txt",
+    "original_label_sha256": "27ce4148dc3f3021b54c875ee0f679719f0624298cf1b05b8d8e3adafa56c759",
+    "reviewed_label": "data/finetune/experiments/middle_school_non_geometry_v1/first_pass/labels/중1/자료의정리와해석_11.txt",
+    "reviewed_label_sha256": "a8e14713ee4ead21a896287e7ba810a43ce59fd9f7701e88b1b29b81d04311c8",
+    "status": "assistant_reviewed",
+    "notes": [
+      "공통 본문·그래프와 11번 질문 대조",
+      "10번과 동일 공통 그래프"
+    ],
+    "group_id": "m1_statistics_shared_10_11",
+    "second_review_status": "pending_user_review",
+    "training_eligible": false,
+    "reviewed_at": "2026-12-03T12:15:36.868393+09:00"
+  },
+  "중1_자료의정리와해석_12": {
+    "index": 63,
+    "image": "../../../Desktop/수업/랭체인/최종프로젝트/data/InputData/파인튜닝 작업/중1/08자료의정리와해석_12.jpg",
+    "image_sha256": "cb79b9d3b6ce6b911c3f94eb70995d51d7963b3e4f01a0d2bce3476530f37cb7",
+    "original_label": "data/finetune/labels/중1/자료의정리와해석_12.txt",
+    "original_label_sha256": "0d36f4a5dd46aee98e3d3eb8291b04a6a83a011be4ef8807e8d5b3277aa96234",
+    "reviewed_label": "data/finetune/experiments/middle_school_non_geometry_v1/first_pass/labels/중1/자료의정리와해석_12.txt",
+    "reviewed_label_sha256": "e08f75b8f4bc1414797d43c6beb0bd9db897e6be5302527e20aba7d404ae19cd",
+    "status": "needs_clarification",
+    "notes": [
+      "본문·막대 구간과 도수 대조",
+      "선택지 ⑤가 0.1인지 0.4인지 확대 확인 필요"
+    ],
+    "group_id": null,
+    "second_review_status": "pending_user_review",
+    "training_eligible": false,
+    "reviewed_at": "2026-12-03T12:15:36.876260+09:00"
+  },
+  "중1_자료의정리와해석_13": {
+    "index": 64,
+    "image": "../../../Desktop/수업/랭체인/최종프로젝트/data/InputData/파인튜닝 작업/중1/08자료의정리와해석_13.jpg",
+    "image_sha256": "7f1f30c8175025e38af372b48f9d372f7e694976af89809cbcfa705a1097501d",
+    "original_label": "data/finetune/labels/중1/자료의정리와해석_13.txt",
+    "original_label_sha256": "ca6b2f8e3b1c19b1a44f61721dc6cdd7df60adac4b5b3024a04f0f4e9942cdfe",
+    "reviewed_label": "data/finetune/experiments/middle_school_non_geometry_v1/first_pass/labels/중1/자료의정리와해석_13.txt",
+    "reviewed_label_sha256": "f01fad1ee46d76cfe09dce23bc62cda73df74d5677c77a4f4e341f97c56f1d6a",
+    "status": "assistant_reviewed",
+    "notes": [
+      "본문·표 6행 수치 원본 대조"
+    ],
+    "group_id": null,
+    "second_review_status": "pending_user_review",
+    "training_eligible": false,
+    "reviewed_at": "2026-12-03T12:15:36.883260+09:00"
+  },
+  "중1_자료의정리와해석_14": {
+    "index": 65,
+    "image": "../../../Desktop/수업/랭체인/최종프로젝트/data/InputData/파인튜닝 작업/중1/08자료의정리와해석_14.jpg",
+    "image_sha256": "2ba97d0377611f33437cec4d94905641c1c20f50eadd299f58f027cc922f53c5",
+    "original_label": "data/finetune/labels/중1/자료의정리와해석_14.txt",
+    "original_label_sha256": "8c86274707bdc7b6490f3e4cbe089d59c08a91383efe5c737410048635d09b4e",
+    "reviewed_label": "data/finetune/experiments/middle_school_non_geometry_v1/first_pass/labels/중1/자료의정리와해석_14.txt",
+    "reviewed_label_sha256": "33d42281cf01bc05795d5b04e84b4123ea3c497397f5d93f3ac35ed1f560fb3b",
+    "status": "assistant_corrected",
+    "notes": [
+      "남학생 50명을 60명으로 정정",
+      "그래프 축과 점 위치 대조"
+    ],
+    "group_id": null,
+    "second_review_status": "pending_user_review",
+    "training_eligible": false,
+    "reviewed_at": "2026-12-03T12:15:36.890261+09:00"
+  }
+}

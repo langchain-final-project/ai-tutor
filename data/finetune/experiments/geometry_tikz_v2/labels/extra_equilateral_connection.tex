@@ -1,0 +1,20 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\coordinate (A) at (2,3.464102);
+\coordinate (B) at (0,0);
+\coordinate (C) at (4,0);
+\coordinate (D) at (4,2.309401);
+\coordinate (E) at (2,1.154701);
+\draw (A)--(B)--(C)--cycle;
+\draw (A)--(D)--(C)--(E);
+\draw (B)--(D);
+\node[above] at (A) {$A$};
+\node[below left] at (B) {$B$};
+\node[below right] at (C) {$C$};
+\node[right] at (D) {$D$};
+\node[above left] at (E) {$E$};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,27 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\coordinate (A) at (-2,0);
+\coordinate (B) at (2,0);
+\coordinate (M) at (0,0);
+\coordinate (P) at (-0.72,2.4);
+\coordinate (Q) at (-0.389725,1.299083);
+\tikzset{single/.style={postaction={decorate},decoration={markings,
+  mark=at position 0.5 with {\draw (0,-3pt)--(0,3pt);}}}}
+\tikzset{double/.style={postaction={decorate},decoration={markings,
+  mark=at position 0.5 with {\draw (-1.4pt,-3pt)--(-1.4pt,3pt);
+    \draw (1.4pt,-3pt)--(1.4pt,3pt);}}}}
+\draw[single] (A)--(P);
+\draw[single] (Q)--(B);
+\draw[double] (A)--(M);
+\draw[double] (M)--(B);
+\draw (P)--(M);
+\node[below left] at (A) {$A$};
+\node[below right] at (B) {$B$};
+\node[below] at (M) {$M$};
+\node[above] at (P) {$P$};
+\node[right] at (Q) {$Q$};
+\end{tikzpicture}
+\end{document}

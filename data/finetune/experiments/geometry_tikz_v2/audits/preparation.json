@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "versions": {
+    "torch": "2.7.1+cu128",
+    "torchvision": "0.22.1+cu128",
+    "transformers": "4.37.2",
+    "accelerate": "0.27.2",
+    "timm": "1.0.11",
+    "peft": "0.9.0",
+    "bitsandbytes": "0.50.2"
+  },
+  "split_counts": {
+    "test": 4,
+    "train": 16,
+    "validation": 3
+  },
+  "added_samples": 10,
+  "duplicate_source_files": 0,
+  "v1_splits_and_hashes_preserved": true,
+  "assistant_render_reviewed": true,
+  "human_reviewed": false,
+  "training_executed": false,
+  "gpu_weights_loaded": false,
+  "forward_executed": false,
+  "backward_executed": false
+}

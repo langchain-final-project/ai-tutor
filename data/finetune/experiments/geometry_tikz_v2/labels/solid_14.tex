@@ -1,0 +1,19 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\fill[gray!15] (0,3) arc[start angle=90,end angle=180,radius=3]
+  --(-1.5,0) arc[start angle=180,end angle=90,radius=1.5]--cycle;
+\draw (0,3) arc[start angle=90,end angle=180,radius=3];
+\draw (-3,0)--(-1.5,0) arc[start angle=180,end angle=90,radius=1.5];
+\draw (0,1.5)--(0,3);
+\draw[dashed] (0,-0.35)--(0,3.9) node[above] {$l$};
+\draw[dashed,thin] (-1.5,0)--(0,0);
+\draw[->,thin] (0.2,3.6) arc[start angle=0,end angle=310,x radius=0.2,y radius=0.07];
+\node[below] at (-2.25,-0.03) {$3\,\mathrm{cm}$};
+\node[below] at (-0.75,-0.03) {$3\,\mathrm{cm}$};
+\node[right] at (0.12,0.75) {$3\,\mathrm{cm}$};
+\node[right] at (0.12,2.25) {$3\,\mathrm{cm}$};
+\end{tikzpicture}
+\end{document}

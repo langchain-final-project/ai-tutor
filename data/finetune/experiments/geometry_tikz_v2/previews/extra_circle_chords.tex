@@ -1,0 +1,17 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{angles,quotes,calc,intersections,decorations.markings}
+\begin{document}
+\begin{tikzpicture}[line width=0.75pt,line cap=round,line join=round]
+\draw (0,0) circle (1.5);
+\draw (150:1.5)--(80:1.5);
+\draw (220:1.5)--(40:1.5);
+\draw (280:1.5)--(330:1.5);
+\begin{scope}[xshift=4.2cm]
+\draw (0,0) circle (1.5);
+\draw (145:1.5)--(320:1.5);
+\draw (215:1.5)--(45:1.5);
+\draw (90:1.5)--(270:1.5);
+\end{scope}
+\end{tikzpicture}
+\end{document}

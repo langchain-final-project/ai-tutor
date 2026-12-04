@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "training_executed": false,
+  "backward_executed": false,
+  "optimizer_steps": 0,
+  "learned_model_weights_loaded": false,
+  "checks": [
+    "split_group_leakage_rejected",
+    "unit_05_training_rejected",
+    "changed_label_hash_rejected",
+    "prompt_image_labels_masked",
+    "overlength_target_rejected",
+    "angle_target_geometry_checked",
+    "tiny_random_model_forward_both_architectures",
+    "lora_parameters_unchanged",
+    "tokenizer_save_reload_fingerprints_match",
+    "tiny_adapter_save_reload_weights_equal",
+    "bnb_4bit_adapter_dispatch_checked_without_gpu_forward",
+    "language_device_used_with_offloaded_visual_parameters"
+  ],
+  "tiny_random_forward_loss_not_performance": {
+    "detikzify": 10.291361808776855,
+    "geotikzbridge": 4.884716033935547
+  }
+}
