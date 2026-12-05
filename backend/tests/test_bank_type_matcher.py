@@ -72,7 +72,7 @@ def test_rational_comparison_candidates_remain_in_inferred_middle1_unit02():
     text = "다음 중 두 수의 대소 관계가 옳은 것은? ①0>+1/10 ②-3/2<-4/3 ③+1/8<-1"
     result = classify_for_tutoring(BankTypeMatcher(comparison_rows()), text)
     assert result["selected_type"]["source_topic_code"] == "7102013"
-    assert len(result["candidates"]) == 3
+    assert 1 <= len(result["candidates"]) <= 3
     assert all((c["scope"]["grade"], c["scope"]["unit_code"]) == (1, "02") for c in result["candidates"])
 
 

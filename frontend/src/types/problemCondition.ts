@@ -20,3 +20,7 @@ export type ConditionExtraction = {
   status: "not_run" | "completed" | "failed"
   conditions: ProblemCondition[]
 }
+
+export type VisualSection = "table" | "visual"
+export type VisualSource = "qwen" | "omniedu"
+export type VisualSources = Partial<Record<VisualSection, VisualSource>>

@@ -53,6 +53,7 @@ def build_qwen_backend() -> Backend:
         timeout=float(os.getenv("DIDGO_OCR_TIMEOUT", "120")),
         image_tokens=(256, 2048),
         model_name=configured_qwen_model(),
+        api_key=os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip() or None,
     )
 
 
@@ -63,6 +64,7 @@ def build_qwen_pipeline():
         url=os.getenv("DIDGO_OMNIEDU_URL", backend.url),
         timeout=float(os.getenv("DIDGO_OMNIEDU_TIMEOUT", "180")),
         model_name=configured_omniedu_model(),
+        api_key=os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip() or None,
     )
     return HybridOCRPipeline(
         backend, omni_backend, primary_engine="qwen",
@@ -79,7 +81,7 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-omniedu-v1-hybrid",
+        pipeline_version="qwen-omniedu-v2-fallback",
     ):
         self.database = database if is_postgres(database) else Path(database)
         self.pipeline_factory = pipeline_factory
@@ -571,6 +573,9 @@ class OCRJobManager:
                     "type": "attempt_complete", "attempt": number, "ocr_result_id": result_id,
                     "retry_reasons": assessment["retry_reasons"],
                 }])
+                if result.get("retry_exhausted"):
+                    skipped = "hybrid_fallback_finished"
+                    break
                 if not assessment["retry_reasons"]:
                     break
 
