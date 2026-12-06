@@ -7,6 +7,7 @@ import { tutorApi, tutorMessage } from "./api/tutorSession";
 import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
 import { MathFormula } from "./components/MathFormula";
 import { ProblemConditions } from "./components/ProblemConditions";
+import { DiagramPreview } from "./components/DiagramPreview";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
 import { LearningPathList, LearningPathPanel } from "./LearningPathPanel";
 import "./tutor-workspace.css";
@@ -493,6 +494,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               <p className="solution-help">사진에서 추출한 참고 정보예요. 원본과 다르면 문제 확인 화면에서 수정해 주세요.</p>
               <ProblemConditions extraction={snapshot.condition_extraction} /></details>}
             <details className="tutor-details"><summary>확인한 원문 보기</summary><TutorText text={snapshot.source_text} /></details>
+            <DiagramPreview key={snapshot.id} sourceText={snapshot.target_text} />
             {snapshot.input_kind === "photo" && <details className="tutor-details"><summary>원본 사진 보기</summary>
               <img className="tutor-source-photo" src={`/api/submissions/${snapshot.submission_id}/photo?corrected=true&selected=true`} alt="문제로 사용한 사진" />
               <a href={`/review?submission=${snapshot.submission_id}`}>사진 확인 화면 열기</a></details>}

@@ -7,7 +7,7 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import require_admin, require_session_profile, positive_setting
@@ -18,12 +18,13 @@ from app.db.admin_ocr_reviews import (
 from app.db.submissions import submission_connection
 from app.student_photo_r2 import PhotoStorageError, read_photo_bytes
 from app.submission_api import InputBody
+from app.admin_ocr_document import OcrCorrectionDocument
 
 
 logger = logging.getLogger(__name__)
 
 
-class AdminOcrReviewDetail(BaseModel):
+class AdminOcrReviewSummary(BaseModel):
     review_id: str
     created_at: str
     original_filename: str
@@ -43,14 +44,48 @@ class AdminOcrReviewDetail(BaseModel):
     admin_correction_stale: bool
 
 
+class AdminOcrReviewDetail(AdminOcrReviewSummary):
+    ocr_source: dict | None = None
+    ocr_source_is_student_basis: bool = False
+    ocr_attempts: list[dict] = Field(default_factory=list)
+    ocr_document: dict | None = None
+    admin_correction_document: dict | None = None
+    admin_correction_history: list[dict] = Field(default_factory=list)
+    admin_ocr_source_stale: bool = False
+
+
 class AdminOcrCorrectionBody(InputBody):
     # Reuse the existing student input text constraints, including its length limit.
     expected_version_number: int | None = Field(ge=1, strict=True)
     expected_admin_revision: int = Field(ge=0, strict=True)
+    correction_document: OcrCorrectionDocument | None = None
+    expected_ocr_result_id: str | None = Field(default=None, strict=True, pattern=r'^[1-9][0-9]*$')
+
+    @model_validator(mode='after')
+    def coherent_document(self):
+        if self.correction_document is not None:
+            if 'expected_ocr_result_id' not in self.model_fields_set:
+                raise ValueError('기준 OCR 결과 ID를 함께 보내 주세요.')
+            if self.correction_document.body != self.content_text:
+                raise ValueError('문서 본문과 저장 본문이 일치하지 않습니다.')
+            # Reuse the existing text-field budget without imposing a new total
+            # cap that would force administrators to drop whole OCR sections.
+            maximum = next(meta.max_length for meta in InputBody.model_fields['content_text'].metadata if hasattr(meta, 'max_length'))
+            def check_strings(value):
+                if isinstance(value, str) and len(value) > maximum:
+                    raise ValueError(f'각 편집 입력은 기존 입력 한도인 {maximum}자 이하여야 합니다.')
+                if isinstance(value, dict):
+                    for item in value.values():
+                        check_strings(item)
+                if isinstance(value, list):
+                    for item in value:
+                        check_strings(item)
+            check_strings(self.correction_document.model_dump())
+        return self
 
 
 class AdminOcrReviewPage(BaseModel):
-    items: list[AdminOcrReviewDetail]
+    items: list[AdminOcrReviewSummary]
     next_cursor: str | None
 
 
@@ -123,6 +158,8 @@ def create_admin_ocr_router(*, database, auth_engine):
             connection, review_id=review_id, content_text=body.content_text, reviewer_id=reviewer_id,
             expected_version_number=body.expected_version_number,
             expected_admin_revision=body.expected_admin_revision,
+            correction_document=body.correction_document.model_dump(mode='json') if body.correction_document is not None else None,
+            expected_ocr_result_id=body.expected_ocr_result_id,
         ), write=True)
 
     @router.get('/{review_id}/photo')

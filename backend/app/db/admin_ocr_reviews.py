@@ -1,5 +1,9 @@
 """Administrator views and corrections; student input versions stay intact."""
 
+import json
+from copy import deepcopy
+
+from app.admin_ocr_document import editing_document
 from app.db.submissions import get_uploaded_photo
 
 
@@ -107,7 +111,49 @@ def get_ocr_review_detail(connection, review_id):
     rows = _read_rows(connection, _REVIEW_QUERY + ' SELECT * FROM versions WHERE id = ?', (review_id,))
     if not rows:
         raise LookupError('검토할 사진 문제가 없습니다.')
-    return _review(rows[0])
+    result = _review(rows[0])
+    attempts = _read_rows(connection, '''
+        SELECT o.id, o.model_name, o.model_version, o.pipeline_version, o.status,
+               o.ocr_text, o.equation_latex, o.figure_text, o.raw_response_json,
+               o.error_message, o.created_at
+        FROM problem_submissions s
+        JOIN problem_ocr_results o ON o.uploaded_problem_id = s.uploaded_problem_id
+        WHERE s.id = ? ORDER BY o.created_at, o.id
+    ''', (review_id,))
+    original = _read_rows(connection, '''
+        SELECT source_ocr_result_id FROM problem_input_versions
+        WHERE submission_id = ? AND origin = 'ocr' AND version_number = 1
+    ''', (review_id,))
+    selected_id = original[0]['source_ocr_result_id'] if original else None
+    selected = next((row for row in attempts if row['id'] == selected_id), None)
+    if selected is None and not original and attempts:
+        selected = attempts[-1]
+    for row in attempts:
+        row['id'] = str(row['id'])
+    result['ocr_source'] = selected
+    result['ocr_source_is_student_basis'] = bool(original and selected)
+    result['ocr_attempts'] = attempts
+    result['ocr_document'] = editing_document(selected) if selected else {
+        'schema_version': 'ocr-document-v1', 'body': '', 'blocks': [],
+    }
+    history = _read_rows(connection, '''
+        SELECT c.revision, c.content_text, c.corrected_at, reviewer.name AS corrected_by,
+               d.source_ocr_result_id, d.document_json
+        FROM admin_ocr_corrections c
+        LEFT JOIN admin_ocr_documents d ON d.submission_id = c.submission_id AND d.revision = c.revision
+        LEFT JOIN users reviewer ON reviewer.id = c.reviewer_id
+        WHERE c.submission_id = ? ORDER BY c.revision DESC
+    ''', (review_id,))
+    for row in history:
+        row['document'] = json.loads(row.pop('document_json')) if row.get('document_json') else None
+        row.pop('document_json', None)
+        if row['source_ocr_result_id'] is not None:
+            row['source_ocr_result_id'] = str(row['source_ocr_result_id'])
+    result['admin_correction_history'] = history
+    result['admin_correction_document'] = history[0]['document'] if history else None
+    result['admin_ocr_source_stale'] = bool(history and history[0]['document'] is not None
+        and history[0]['source_ocr_result_id'] != (selected['id'] if selected else None))
+    return result
 
 
 def get_ocr_review_photo(connection, review_id):
@@ -124,12 +170,23 @@ class AdminCorrectionConflict(ValueError):
 
 
 def save_ocr_correction(connection, *, review_id, content_text, reviewer_id,
-                        expected_version_number, expected_admin_revision):
+                        expected_version_number, expected_admin_revision,
+                        correction_document=None, expected_ocr_result_id=None):
     """Call inside a write transaction; append a revision without changing student data."""
     current = get_ocr_review_detail(connection, review_id)
     if (current['version_number'] != expected_version_number
             or current['admin_revision'] != expected_admin_revision):
         raise AdminCorrectionConflict('학생 입력 또는 관리자 수정본이 변경되었습니다. 최신 내용을 다시 확인해 주세요.')
+    source_id = current['ocr_source']['id'] if current['ocr_source'] else None
+    if correction_document is not None and source_id != expected_ocr_result_id:
+        raise AdminCorrectionConflict('기준 OCR 결과가 변경되었습니다. 최신 AI 인식 결과를 다시 확인해 주세요.')
+    if correction_document is None and current['admin_correction_document'] is not None:
+        if current['admin_ocr_source_stale']:
+            raise AdminCorrectionConflict('기준 OCR이 변경되었습니다. 전체 교정 문서를 다시 확인해 주세요.')
+        # An older text-only client must not silently discard a newer admin's
+        # table/figure/graph corrections. Preserve those blocks in the revision.
+        correction_document = deepcopy(current['admin_correction_document'])
+        correction_document['body'] = content_text
     if not content_text.strip():
         raise ValueError('수정할 문제 내용을 입력해 주세요.')
     source = _read_rows(connection,
@@ -142,4 +199,11 @@ def save_ocr_correction(connection, *, review_id, content_text, reviewer_id,
     ''', (review_id, expected_admin_revision + 1, source[0]['id'] if source else None,
           content_text, reviewer_id))
     cursor.close()
+    if correction_document is not None:
+        cursor = connection.execute('''
+            INSERT INTO admin_ocr_documents (submission_id, revision, source_ocr_result_id, document_json)
+            VALUES (?, ?, ?, ?)
+        ''', (review_id, expected_admin_revision + 1, source_id,
+              json.dumps(correction_document, ensure_ascii=False, allow_nan=False)))
+        cursor.close()
     return get_ocr_review_detail(connection, review_id)

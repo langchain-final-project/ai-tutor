@@ -1,4 +1,5 @@
 import { ApiError, send } from "./auth";
+import type { OcrCorrectionDocument, OcrSource, OcrCorrectionHistory } from "./types/adminOcrDocument";
 
 export type OcrReview = {
   review_id: string;
@@ -18,6 +19,13 @@ export type OcrReview = {
   admin_corrected_at: string | null;
   admin_corrected_by: string | null;
   admin_correction_stale: boolean;
+  ocr_source?: OcrSource | null;
+  ocr_source_is_student_basis?: boolean;
+  ocr_attempts?: OcrSource[];
+  ocr_document?: OcrCorrectionDocument | null;
+  admin_correction_document?: OcrCorrectionDocument | null;
+  admin_correction_history?: OcrCorrectionHistory[];
+  admin_ocr_source_stale?: boolean;
 };
 export type OcrReviewPage = { items: OcrReview[]; next_cursor: string | null };
 export type ModifiedFilter = "all" | "modified" | "unchanged";
@@ -49,6 +57,8 @@ export async function saveOcrReview(id: string, body: {
   content_text: string;
   expected_version_number: number | null;
   expected_admin_revision: number;
+  correction_document?: OcrCorrectionDocument;
+  expected_ocr_result_id?: string | null;
 }): Promise<OcrReview> {
   const response = await send(`/admin/ocr-reviews/${encodeURIComponent(id)}`, {
     method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),

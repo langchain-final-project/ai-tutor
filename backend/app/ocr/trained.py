@@ -1,4 +1,4 @@
-"""학습한 전체 문제 → 네 항목 TXT 형식을 웹 OCR 결과로 연결한다."""
+"""하이브리드의 각 모델이 공유하는 전체 문제 전사·네 항목 파싱 구현."""
 
 from io import BytesIO
 import json
@@ -103,6 +103,10 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                     json.dumps(detection, allow_nan=False)
                 except Exception:
                     detection = {"status": "unavailable", "layout": None}
+                    warnings.append({"code": "layout_unavailable", "message": "영역 표시는 준비하지 못했지만 문제 전체 사진으로 전사를 진행했어요."})
+                if detection["status"] == "unavailable" and not any(
+                    warning["code"] == "layout_unavailable" for warning in warnings
+                ):
                     warnings.append({"code": "layout_unavailable", "message": "영역 표시는 준비하지 못했지만 문제 전체 사진으로 전사를 진행했어요."})
                 yield {"type": "layout_complete", "status": detection["status"], "image_size": list(source.size)}
             # 학습 때처럼 processor가 해상도를 결정하도록 여백 제거·확대·축소를 하지 않는다.
