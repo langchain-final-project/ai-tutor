@@ -9,14 +9,7 @@ import uuid
 
 from app.db.solution_records import ConflictError
 from app.db.submissions import get_submission
-from app.tutor.geometry_problem import GEOMETRY_TYPES
-from app.tutor.problem_target import (
-    STRUCTURED_REASONING_STATUS,
-    analyze_target,
-    prepare_session_target,
-    prepare_target,
-)
-from app.tutor.statistics_practice import STATISTICS_TYPES
+from app.tutor.problem_target import analyze_target, prepare_session_target, prepare_target
 from app.tutor.unit_type_matcher import (
     DEFAULT_BANK,
     classify_for_tutoring,
@@ -99,9 +92,11 @@ def target_options(connection, *, owner_id, submission_id):
             'input_kind': 'photo', 'target_text': text, 'source_text': text,
             'visual_context': visual_context(source, text),
         })
-        if (prepared.learning_type_code in GEOMETRY_TYPES.keys() | STATISTICS_TYPES.keys()
-                or (target['status'] == STRUCTURED_REASONING_STATUS and prepared.clarification)):
-            target = prepared.analysis
+        if target['status'] != 'selection_required':
+            if prepared.verification_target is not None:
+                target = prepared.analysis
+            if prepared.clarification:
+                target = {**prepared.analysis, 'message': prepared.clarification}
         # 확인한 같은 사진 입력 버전에서 시작한 풀이만 이어갈 수 있게 표시한다.
         saved_sessions = _rows(connection, '''SELECT id,target_text,json_extract(problem_json,'$.target_choice_id') AS target_choice_id
             FROM tutor_sessions

@@ -42,9 +42,9 @@ def photo():
         return output.getvalue()
 
 
-def pair():
+def pair(omni_table="없음"):
     return (Backend(transcription("∠ABC=26° ①62° ②65°", "Qwen의 그림 설명"), "qwen"),
-            Backend(transcription("∠ABC=26° ①62° ②68°", "B–A–D는 같은 직선 위. x는 ∠DCE."), "omniedu"))
+            Backend(transcription("∠ABC=26° ①62° ②68°", "B–A–D는 같은 직선 위. x는 ∠DCE.", table=omni_table), "omniedu"))
 
 
 def test_full_photos_same_prompt_and_roles_are_preserved_with_conflict_candidates():
@@ -129,6 +129,42 @@ def test_missing_visual_information_is_not_silently_deleted():
     assert "선분 AB" in result["condition_extraction"]["conditions"][0]["value"]
 
 
+@pytest.mark.parametrize(("body", "table", "expected"), (
+    ("도수분포표의 평균을 구하여라.", "20이상~4미만 | 4", "20이상~4미만"),
+    ("표를 보고 답하시오.", "| 계급 | 도수(명) |\n| −1.5 ∼ −1.50 | 2 |", "−1.5 ∼ −1.50"),
+    ("표를 보고 답하시오.", "| 계급 | 도수(명) |\n| −4~−2 | 4 |", None),
+    ("표를 보고 답하시오.", "| 기록 범위 | 학생 이름 |\n| 20~4 | 4 |", None),
+))
+def test_frequency_class_warning_preserves_selected_table(body, table, expected):
+    qwen = Backend(transcription(body, table=table), "qwen")
+    omni = Backend(transcription(body, table=table), "omniedu")
+    result = HybridOCRPipeline(qwen, omni).recognize(photo())
+
+    assert result["text"] == body
+    assert result["hybrid_transcription"]["merged_sections"]["[표]"] == table
+    assert result["condition_extraction"]["conditions"][0]["source_text"] == table
+    warnings = [item for item in result["transcription_review_warnings"]
+                if item["code"] == "frequency_class_bounds_invalid"]
+    if expected is None:
+        assert warnings == []
+    else:
+        warning, = warnings
+        assert expected in warning["message"]
+        assert result["condition_extraction"]["conditions"][0]["value"].startswith("미확정")
+
+
+def test_frequency_class_warning_uses_selected_model_only():
+    body = "도수분포표의 평균을 구하여라."
+    invalid = "20이상~4미만 | 4"
+    qwen = Backend(transcription(body, table=invalid), "qwen")
+    omni = Backend(transcription(body, table="2이상~4미만 | 4"), "omniedu")
+    accepted = HybridOCRPipeline(qwen, omni).recognize(photo())
+    assert not any(w["code"] == "frequency_class_bounds_invalid" for w in accepted["transcription_review_warnings"])
+
+    fallback = HybridOCRPipeline(qwen, Backend(transcription(body), "omniedu")).recognize(photo())
+    assert any(w["code"] == "frequency_class_bounds_invalid" for w in fallback["transcription_review_warnings"])
+
+
 def test_secondary_gets_the_same_corrected_orientation_once():
     qwen, omni = pair()
 
@@ -170,7 +206,8 @@ def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, m
                          "005_problem_ocr_jobs.sqlite.sql", "006_problem_ocr_regions.sqlite.sql"):
             connection.executescript((migrations / filename).read_text(encoding="utf-8"))
     monkeypatch.setattr("app.submission_api.check_photo_quality", lambda image: {"policy_version": "test", "status": "no_warning", "warnings": []})
-    qwen, omni = pair()
+    invalid_table = "| 성적(점) | 도수(명) |\n| 20이상~4미만 | 4 |"
+    qwen, omni = pair(omni_table=invalid_table)
     app = create_submission_app(path, dev_token="hybrid-test", owner_id="test-owner",
                                 pipeline_factory=lambda: HybridOCRPipeline(qwen, omni, primary_engine="qwen"))
     headers = {"Authorization": "Bearer hybrid-test"}
@@ -183,6 +220,9 @@ def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, m
         saved = client.get(f"/submissions/{sid}", headers=headers).json()
         assert saved["latest_input"]["content_text"] == "∠ABC=26° ①62° ②65°"
         assert saved["hybrid_transcription"]["omniedu"]["transcription"]["raw_text"] == omni.text
-        assert "OmniEdu" in saved["condition_extraction"]["conditions"][0]["label"]
+        table, figure = saved["condition_extraction"]["conditions"]
+        assert table["source_text"] == invalid_table
+        assert "OmniEdu" in table["label"] and "OmniEdu" in figure["label"]
         assert any(warning["code"] == "hybrid_body_difference" for warning in saved["ocr_review"]["review_warnings"])
+        assert any(warning["code"] == "frequency_class_bounds_invalid" for warning in saved["ocr_review"]["review_warnings"])
         assert len(qwen.calls) == len(omni.calls) == 1

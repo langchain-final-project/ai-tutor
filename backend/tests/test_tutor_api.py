@@ -356,7 +356,7 @@ def test_photo_visual_notes_reach_tutor_from_confirmed_version(tutor):
         (r'오른쪽 그림과 같이 일차함수 $y=\frac{1}{2}x$의 그래프가 선분 AB와 만나는 점을 P라 하자. '
          r'\( \overrightarrow{OA} = \overrightarrow{OB} \)이고, \( \triangle AOB \)의 넓이가 18일 때 점 P의 좌표는?',
          'O는 원점이고 A는 y축의 양의 부분, B는 x축의 양의 부분에 있다. '
-         '선분 OA와 OB의 길이가 같고 삼각형 AOB의 넓이는 18이다.',
+         '선분 OA와 OB의 길이는 같아 OA=OB이다. 삼각형 AOB의 넓이는 18이다.',
          ('t²/2=18', 't^2=36', 't=6', 'A=(0,6)', 'B=(6,0)', 'AB:x+y=6'),
          'P=(6,3)', 'P=(4,2)', '공통 길이', 'x+y=6', 'P=(4, 2)', LINE_INTERSECTION,
          '두 일차방정식 2x+2y=12, x-2y=0의 그래프의 교점의 좌표를 구하여라.'),
@@ -449,6 +449,8 @@ def test_confirmed_photo_problem_reuses_verifier_through_student_api(
         assert missing['message'] == '원본에서 삼각형 AOB의 넓이 확인해 주세요.'
 
     session, _ = start_with_version(target + '\n\n[사진에서 확인한 조건]\n' + notes, version)
+    preview = client.get(f'/submissions/{ident}/tutor-targets').json()
+    assert preview['work_instruction'] and not preview['choices']
     saved_session = client.get(f'/tutor-sessions/{session}').json()
     assert saved_session['target_text'] == target and saved_session['target_selection']['normalized_text'] is None
     assert client.post(f'/tutor-sessions/{initial}/learning-path', json={}).status_code == 409

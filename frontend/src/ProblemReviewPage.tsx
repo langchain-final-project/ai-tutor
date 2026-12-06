@@ -802,8 +802,12 @@ function applyMathEdit(latex: string) {
         {phase === "completed" && <details className="review-section">
           <summary>그림·그래프·표에서 확인한 조건 추가</summary>
           <label htmlFor="visual-notes">원본 사진에서 확인한 조건</label>
-          <p className="review-help">축 눈금, 각도, 단위처럼 풀이에 필요한 내용을 적고 문제 내용을 확인해 주세요.</p>
-          <textarea id="visual-notes" rows={3} maxLength={2000} disabled={locked || needsReload}
+          <p id="visual-notes-help" className="review-help">
+            그림의 각도·길이와 그래프의 축 눈금을 표시 이름과 함께 적어 주세요.
+            직각·평행은 원본에서 보이는 표식과 위치를 확인한 뒤 적어 주세요.
+            도수분포표는 <code>5~10 | 3</code>처럼 계급과 도수를 한 줄씩 적어 주세요.
+          </p>
+          <textarea id="visual-notes" aria-describedby="visual-notes-help" rows={3} maxLength={2000} disabled={locked || needsReload}
             value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
         </details>}
         {phase === "completed" && typeMatch && (

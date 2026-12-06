@@ -5,6 +5,7 @@ import re
 
 from .images import open_image
 from .retry import critical_signature
+from .tables import find_invalid_frequency_class
 from .trained import ABSENT, HEADINGS, TrainingAlignedOCRPipeline, parse_transcription
 
 
@@ -38,6 +39,12 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
             warnings.append({"code": "hybrid_visual_difference", "message": f"두 모델의 {title} 판독이 다릅니다. 서로 다른 설명은 원본과 비교해 주세요.",
                              "first_text": first[heading], "second_text": second[heading],
                              "first_label": "Qwen 판독 후보", "second_label": "OmniEdu 판독 후보"})
+    invalid_class = find_invalid_frequency_class(chosen[HEADINGS[1]], chosen[HEADINGS[0]])
+    if invalid_class is not None:
+        disputed.add(HEADINGS[1])
+        warnings.append({"code": "frequency_class_bounds_invalid",
+                         "message": (f"표에서 읽은 계급 ‘{invalid_class}’의 앞 값이 뒤 값보다 크거나 같아요. "
+                                     "원본에서 두 값을 확인해 주세요.")})
     unreadable = []
     for name, sections in (("Qwen", first), ("OmniEdu", second if omni_ok else None)):
         if sections and sections[HEADINGS[3]] not in ABSENT:

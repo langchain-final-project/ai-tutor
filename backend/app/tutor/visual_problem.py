@@ -21,7 +21,7 @@ _AXIS_COORDINATE = re.compile(r'(?<![A-Za-z])([AB])(?:의좌표(?:는|가))?[=:]
 _LENGTH_NOTATION = re.compile(r'\\(?:overline|overrightarrow|underline|vec|mathrm|text)\{(OA|OB)\}')
 _EQUAL_LENGTH_TEXT = re.compile(
     r'(?:선분)?(?:OA(?:의길이)?와(?:선분)?OB|OB(?:의길이)?와(?:선분)?OA)'
-    r'의길이(?:가|는)같(?:고|으며|다|아요|습니다|음)'
+    r'의길이(?:가|는)같(?:고|으며|다|아요|습니다|음|아(?=(?:OA=OB|OB=OA)))'
 )
 _EQUAL_LENGTH_FORMULA = re.compile(r'(?<![A-Za-z0-9+*/()-])(?:OA=OB|OB=OA)(?![A-Za-z0-9+*/()-]|\.[0-9])')
 _LENGTH_MENTION = re.compile(r'(?<![A-Za-z])O[AB](?![A-Za-z])')
