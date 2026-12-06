@@ -1,0 +1,104 @@
+[
+  {
+    "question_id": "M1_2_05_00041_96714.png",
+    "type_code": "7205016",
+    "target_text": "두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 (2x+20)°, (3x+10)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "1f87ff882d0f45809cff035ff29bfc1270fbac4ff8766de9f94abcd2f384f186",
+    "image_sha256": "0cee971669604bdf0b947b1eb458de8d4d072dd4ddc34fa23a2696b9f2c2065e"
+  },
+  {
+    "question_id": "M1_2_05_00043_10613.png",
+    "type_code": "7205016",
+    "target_text": "(2)번 그림에서 두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 90°, 2x°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "7caed39a65482bb5a943f7decd9928ff011eb4541d11c901c05cd863b6c77e94",
+    "image_sha256": "8278b4fc1208ddf216bf52aa998eff4de084dd65917b838a287f6aac22074738",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_05_00043_10619.png",
+    "type_code": "7205037",
+    "target_text": "(1)번 그림에서 평행한 두 직선 l, m을 한 직선이 가로지른다. 동위각의 크기가 각각 110°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "3a5c27dd8aae5c257b6acfd3308a1fccea4c8eaf7dcd1428fe99b12e264b2a06",
+    "source_answer_sha256": "26b890c11958dbc85525a08e67c08131d1340910d5d444ba66a58440d3d9daa0",
+    "image_sha256": "add2214f0ba21d95ef0507caf65820cf7ab59ceb9dc6571336f21f73f8e1e484",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_05_00043_11576.png",
+    "type_code": "7205037",
+    "target_text": "(1)번에서 ∠b의 크기를 구하여라. 평행한 두 직선 l, m을 직선 p가 가로지른다. 동측내각의 크기가 각각 55°, b°이다.",
+    "source_text_sha256": "24b8d408d61e672f17a3f2e16810b954885676129a1b5d09b95155abfdb198e0",
+    "source_answer_sha256": "69e233bc677c2f90fa056e3795c02741b751136a4faf6663984a7b553888790d",
+    "image_sha256": "3c8480dc91452fc08b430ab07c30a847c487c4224f383ea30505444613a4b111",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_06_00041_86152.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 (2x+30)°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 2x°와 (x-10)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "fa1f6409d13882023d1971574729465eeabf183b7c038b0858afff02f93a3c0d",
+    "image_sha256": "a628df0a212ac0802ef93c3b822b70d62ad2217ef0a30c21d6d6377287d987db"
+  },
+  {
+    "question_id": "M1_2_06_00043_10889.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 135°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 56°와 x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "c24c3e0237a644e2a32ad1905c8ea715ce6d5e593f70a2981cd4f591adcbb8c4",
+    "image_sha256": "582f853da03c6caa02759b4c4e8bb9f1970b3754d9d63d07e1d4bd3e584f6174"
+  },
+  {
+    "question_id": "M1_2_06_00041_89573.png",
+    "type_code": "7206019",
+    "target_text": "(2)번 육각형의 여섯 내각의 크기는 각각 105°, 124°, 115°, 120°, 130°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "b0c8a1b335808e86a9b23eaab6870c54e7e80a3f165648c49650d6e31a409aeb",
+    "source_answer_sha256": "4baa573aca98ee4a0ed362f65a088d2de8cc527096ec0ad23357f3de4b944206",
+    "image_sha256": "258bdafc8677d0635d39701dd7fb9128e996d58e74ef5b49013c80b6ecefd6c7",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00043_10955.png",
+    "type_code": "7206019",
+    "target_text": "육각형의 여섯 내각의 크기는 각각 90°, 110°, 135°, 125°, (x+20)°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "e4a6419e286d66aa682b4bb1e5f7df7021c61c299fa917b36fef4884d9d7dc80",
+    "image_sha256": "4447b829c4382c427b77303c93db5551b157c6991d30d5736bdf81dc5072c7ba"
+  },
+  {
+    "question_id": "M3_2_05_00044_13347.png",
+    "type_code": "9205012",
+    "target_text": "직각삼각형 ABC에서 BC의 길이를 구하여라.\n[사진에서 확인한 조건]\n∠B=90°, ∠A=30°, AB=15 cm.",
+    "source_text_sha256": "a58e3f6a4e92426e94f0ef17e053fdd1fda70ad4db8ba7b830eb0aedf06e7164",
+    "source_answer_sha256": "415183edf64807e31fc040010ec7ed0c81f9d6f0ce824c2599cfaa51492559b2",
+    "image_sha256": "f64b5728e6994b70eda2d2ca68f6c12ad691f0a6131d380f1dac2e74c8b05a21"
+  },
+  {
+    "question_id": "M3_2_05_00044_13971.png",
+    "type_code": "9205012",
+    "target_text": "직각삼각형 ABC에서 x+y의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, ∠B=30°, AC=3, AB=x, BC=y.",
+    "source_text_sha256": "a9220285d3f6f7125958f4497f29eb0a1f11171027dbd51121886585d16c0026",
+    "source_answer_sha256": "3246f9fed7beb66e377a3389bfbeba44595a1e6f81003b18ec61c4ed2b33f0a3",
+    "image_sha256": "83671164287e90b54989970422abfa9c992e41558997de6a71b21a19da3b14d4"
+  },
+  {
+    "question_id": "M3_2_06_00044_43254.png",
+    "type_code": "9206022",
+    "target_text": "(1)번의 ∠PCB와 같은 각인 ∠ACB의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,D,C,B. 점 P는 선분 AC 위에 있다. ∠ADB=40°, ∠DBC=50°.",
+    "source_text_sha256": "f0799241885a842200a8ea0558e3102a78fadac501399b917a2a39cd9320fbf5",
+    "source_answer_sha256": "88aecbf9be20bebe14a9604649f85b4e143432af3d1486d31d919b1bc3e5e42c",
+    "image_sha256": "17134d296e5ffa0fcfdab43ff67aac5e93dea505e409f827ba6acb74c1718114",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43308.png",
+    "type_code": "9206022",
+    "target_text": "(2)번 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,P,Q,B. ∠AQP=36°, ∠APB=63°, ∠PBQ=25°. ∠QAB=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "78b5aa070ae78c9bf13245b0b2fc4236e7e243d9c1b62d555f3ecbd188111fdb",
+    "image_sha256": "76933f4c33a91b8c4baa6066b26910670231730c5205cfae854c4349c30e797e",
+    "subquestion": 2
+  }
+]

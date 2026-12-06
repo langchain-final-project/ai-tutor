@@ -57,6 +57,8 @@ from .geometry_triangle_sides import TRIANGLE_SIDES
 from .geometry_triangle_sides import (
     matches_catalog_answer as matches_triangle_sides_answer,
 )
+from .geometry_triangles import SIMILAR_LENGTH_TYPES
+from .geometry_triangles import matches_catalog_answer as matches_triangle_answer
 from .geometry_trig import TRIG_AXIS_VALUES
 from .geometry_trig import matches_catalog_answer as matches_trig_answer
 from .graph_drawing import DRAWING_TYPES, matches_graph_drawing_answer
@@ -231,6 +233,7 @@ _VERIFIED_SOURCE_ANSWERS = {
     **dict.fromkeys(DRAWING_TYPES, matches_graph_drawing_answer),
     **dict.fromkeys(POLYNOMIAL_CLASSIFICATION_TYPES, matches_polynomial_classification_answer),
     **dict.fromkeys(PLANE_EXPANSION_TYPES, matches_plane_answer),
+    **dict.fromkeys(SIMILAR_LENGTH_TYPES, matches_triangle_answer),
     POLYGON_DIAGONALS: matches_plane_answer,
     RIGHT_TRIANGLE_CHOICES: matches_pythagorean_answer,
     TRIANGLE_SIDES: matches_triangle_sides_answer,
@@ -253,7 +256,8 @@ TEXT_CURATED_DATA = tuple(Path(__file__).with_name(f'learning_curated_{family}.j
                                          'core_222_algebra', 'core_222_number_line', 'core_222_radical',
                                          'core_222_geometry'))
 GEOMETRY_CURATED_DATA = tuple(Path(__file__).with_name(f'geometry_curated_{family}.json')
-                              for family in ('angles', 'triangles', 'pythagorean', 'plane', 'properties', 'trig', 'circle', 'solids'))
+                              for family in ('angles', 'triangles', 'pythagorean', 'plane', 'properties',
+                                             'trig', 'circle', 'solids', 'reinforcement'))
 logger = logging.getLogger(__name__)
 _ELIGIBLE = '''SELECT q.* FROM questions q
     WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id) '''
@@ -289,7 +293,8 @@ _ADDITIONAL_ANSWER_TYPES = NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {
 }
 _SOURCE_ANSWER_HASH_TYPES = STRUCTURED_REASONING_TYPES | NUMBER_THEORY_TYPES | CHECKED_WORD_TYPES | _ADDITIONAL_ANSWER_TYPES
 _AUTHORED_TYPES = {RATIONAL_TYPES['unsigned'], PRODUCT_TYPES['/'], WORD_PROBLEM_TYPE,
-                   LEAST_COMMON_MULTIPLE, QUADRATIC_FORMULA_TYPE, QUADRATIC_KIND, *DRAWING_TYPES}
+                   LEAST_COMMON_MULTIPLE, QUADRATIC_FORMULA_TYPE, QUADRATIC_KIND, *DRAWING_TYPES,
+                   *SIMILAR_LENGTH_TYPES}
 _FIRST_ANSWER_FORMULA = re.compile(r'\s*(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣]', re.S)
 
 
@@ -903,6 +908,8 @@ def _geometry_item(row, entry):
     if part is not None and (type(part) is not int or not 1 <= part <= 20):
         raise ValueError('Invalid geometry subquestion')
     answer = row['answer'] if part is None else _numbered_answer(row['answer'], part)
+    if part is not None and answer:
+        answer = answer.rstrip(' \t\r\n,，')
     if code == '8206041' and 'answer_part' in entry and answer:
         from .geometry_properties import select_criterion_answer
 
@@ -1137,19 +1144,29 @@ class CatalogSelection:
         # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서를 모두 보존한다.
         used_ids = list(used_ids)
         for seen in seen_questions:
-            indices = self._matching_indices(seen['source_text'], seen['target_text'])
+            indices = self._matching_indices(seen['source_text'], seen['target_text'], from_history=True)
             used_ids.extend(self._candidates[index].item['id'] for index in sorted(indices))
         self._last_used = {ident: index for index, ident in enumerate(used_ids)}
         used = [candidate for candidate in self._candidates if candidate.item['id'] in self._last_used]
         self._used_families = {candidate.item['source_id'] for candidate in used}
         self._used_keys = {candidate.signature for candidate in used if candidate.signature is not None}
 
-    def _matching_indices(self, source_text, target_text):
+    def _matching_indices(self, source_text, target_text, *, from_history=False):
         if target_text not in self._keys:
             self._keys[target_text] = problem_key(target_text)
-        return (set(self._by_body.get(canonical(source_text), ()))
-                .union(self._by_target.get(canonical(target_text), ()),
-                       self._by_signature.get(self._keys[target_text], ())))
+        signature = self._keys[target_text]
+        matched = set(self._by_target.get(canonical(target_text), ()))
+        matched.update(self._by_signature.get(signature, ()))
+        body_matches = self._by_body.get(canonical(source_text), ())
+        figures = {index for index in body_matches if self._candidates[index].item.get('geometry_image')
+                   and self._candidates[index].signature is not None}
+        known_figure = signature is not None and any(self._candidates[index].item.get('geometry_image') for index in matched)
+        ambiguous_history = (from_history and signature is None
+                             and len({self._candidates[index].signature for index in figures}) > 1)
+        if known_figure or ambiguous_history:
+            # 조건을 확인한 그림만 연결하고, 어느 그림인지 확정할 수 없는 과거 기록은 다른 그림까지 제외하지 않는다.
+            body_matches = set(body_matches) - figures
+        return matched.union(body_matches)
 
     def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
         """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""

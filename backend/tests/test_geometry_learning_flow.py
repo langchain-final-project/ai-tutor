@@ -7,13 +7,15 @@ from pathlib import Path
 import pytest
 
 from app.ocr.hybrid import HybridOCRPipeline
+from app.tutor.geometry_angles import PARALLEL_TRIANGLE_ANGLE_TYPE, STRAIGHT_RIGHT_ANGLE_TYPE, _ANGLE_TOTALS, _RULE_NAMES
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.geometry_problem import GEOMETRY_TYPES, read_geometry
 from app.tutor.geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
 from app.tutor.geometry_triangle_sides import TRIANGLE_SIDES
+from app.tutor.geometry_triangles import SIMILAR_LENGTH_TYPES
 from app.tutor.geometry_trig import TRIG_AXIS_VALUES
 from app.tutor.geometry_pythagorean import RIGHT_TRIANGLE_CHOICES, _display_length
-from app.tutor.learning_catalog import load_catalog, problem_key
+from app.tutor.learning_catalog import CatalogSelection, load_catalog, problem_key
 from app.tutor.problem_target import prepare_session_target, prepare_target
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from test_hybrid_ocr import Backend, transcription
@@ -21,6 +23,8 @@ from test_learning_paths import learner, login, next_activity, read, start, turn
 
 
 PHOTOS = Path(__file__).with_name('fixtures') / 'geometry_photos'
+NEW_GEOMETRY_TYPES = {STRAIGHT_RIGHT_ANGLE_TYPE, PARALLEL_TRIANGLE_ANGLE_TYPE, *SIMILAR_LENGTH_TYPES}
+REINFORCED_GEOMETRY_TYPES = ('7205016', '7205037', '7206010', '7206019', '9205012', '9206022')
 HOLDOUTS = (
     (
         '7206009', 'triangle-angles.jpg', '다음 그림에서 ∠x의 크기를 구하여라.',
@@ -115,8 +119,9 @@ def _confirm_and_start(client, endpoint, text, version):
     return session.json(), version
 
 
-def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None):
-    content = (PHOTOS / file).read_bytes()
+def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None, content=None):
+    if content is None:
+        content = (PHOTOS / file).read_bytes()
     media_type = 'image/jpeg' if file.endswith('.jpg') else 'image/png'
 
     class Transcription:
@@ -142,11 +147,35 @@ def test_geometry_catalog_has_five_distinct_checked_figures_per_type():
     assert error is None
     figures = [item for item in items if item.get('geometry_image')]
     image_types = GEOMETRY_TYPES.keys() - {POLYGON_DIAGONALS, TRIANGLE_SIDES, TRIG_AXIS_VALUES,
-                                         RIGHT_TRIANGLE_CHOICES, *PLANE_EXPANSION_TYPES}
-    assert Counter(item['type_code'] for item in figures) == dict.fromkeys(image_types, 5)
-    assert len({item['source_id'] for item in figures}) == 210
+                                         RIGHT_TRIANGLE_CHOICES, *PLANE_EXPANSION_TYPES, *NEW_GEOMETRY_TYPES}
+    counts = Counter(item['type_code'] for item in figures)
+    assert counts.keys() - NEW_GEOMETRY_TYPES == image_types
+    assert all(counts[code] >= 5 for code in image_types)
+    assert len({item['source_id'] for item in figures}) == len(figures)
     assert {row[1] for row in HOLDOUTS}.isdisjoint(item['source_question_id'] for item in figures)
     assert all(read_geometry(item['target_text']).type_code == item['type_code'] for item in figures)
+    for code in NEW_GEOMETRY_TYPES:
+        targets = [item['target_text'] for item in items if item['type_code'] == code]
+        assert len(targets) >= 5
+        assert len({problem_key(target) for target in targets}) == len(targets)
+        assert all(read_geometry(target).type_code == code for target in targets)
+
+
+def test_reinforced_geometry_keeps_six_fresh_candidates_after_any_catalog_source():
+    items, error = load_catalog()
+    assert error is None
+    for code in REINFORCED_GEOMETRY_TYPES:
+        candidates = [item for item in items if item['type_code'] == code and item.get('geometry_image')]
+        assert len(candidates) >= 7
+        for source in candidates:
+            used_ids = []
+            for _ in range(6):
+                item, fresh, _ = CatalogSelection(candidates, used_ids=used_ids).choose(
+                    type_code=code, source_text=source['source_question_text'],
+                    source_target=source['target_text'], mode='independent',
+                )
+                assert fresh and item['source_id'] != source['source_id'], source['source_question_id']
+                used_ids.append(item['id'])
 
 
 def test_multiple_geometry_subquestions_require_a_single_target():
@@ -230,6 +259,60 @@ def _work_for(problem, source_question_id):
         answer, = problem.answers
         return f'({longest})^2=({legs[0]})^2+({legs[1]})^2', f'{problem.variable}={_display_length(answer)}'
     return CHECKED_WORK[source_question_id]
+
+
+def _expanded_angle_work(problem):
+    steps = []
+    if transfer := problem.transfer:
+        steps.append(f'{_RULE_NAMES[transfer.rule]}이므로 ∠{transfer.interior}={transfer.form}')
+    sum_of_angles = '+'.join(f'({form})' for form in problem.forms)
+    return (*steps, f'{sum_of_angles}={_ANGLE_TOTALS[problem.rule]}', f'{problem.target}={problem.answer}')
+
+
+@pytest.mark.parametrize('code', (STRAIGHT_RIGHT_ANGLE_TYPE, PARALLEL_TRIANGLE_ANGLE_TYPE))
+def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code):
+    _, app, client, _, clock = learner
+    source_item = next(item for item in load_catalog()[0] if item['type_code'] == code)
+    image = source_item['geometry_image']
+    problem = read_geometry(source_item['target_text'])
+    quantity = '크기를' if problem.target.startswith('∠') else '값을'
+    body = f'다음 그림에서 {problem.target}의 {quantity} 구하여라.'
+    endpoint, version = _upload_with_transcription(
+        app, client, image['question_id'], body, content=geometry_image(image['question_id'], image['sha256']),
+    )
+    incomplete, version = _confirm_and_start(client, endpoint, body, version)
+    response, _ = turn(client, incomplete['id'], lines=(f'{problem.target}={problem.answer}',))
+    assert response['events'][-1]['response']['action'] == 'ask_confirmation'
+    assert not response['state']['independent_verified']
+
+    confirmed = f"{body}\n\n{VISUAL_CONDITIONS_HEADING}\n{source_item['target_text']}"
+    source, _ = _confirm_and_start(client, endpoint, confirmed, version)
+    result, _ = turn(client, source['id'], lines=(f'{problem.target}=0',))
+    assert result['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    result, _ = turn(client, source['id'], lines=_expanded_angle_work(problem))
+    assert result['state']['solved']
+    path = start(client, source)
+    assert path['type']['code'] == code
+
+    used = {source_item['source_question_id']}
+    for phase in ('practice', 'independent', 'review'):
+        if phase == 'review':
+            clock['now'] += timedelta(days=1)
+        path = next_activity(client, read(client, path))
+        item = path['history'][-1]
+        assert item['mode'] == phase and item['is_new_question']
+        assert item['source_question_id'] not in used
+        used.add(item['source_question_id'])
+        active = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+        checked = prepare_session_target(active)
+        assert checked.learning_type_code == code
+        result, _ = turn(client, active['id'], lines=_expanded_angle_work(checked.problem))
+        assert result['state']['solved'], result['events'][-1]['response']
+        if phase != 'practice':
+            assert result['state']['independent_verified'] and not result['state']['assisted']
+    assert [item['outcome']['code'] for item in read(client, path)['history']] == [
+        'practice_complete', 'independent_pass', 'review_pass',
+    ]
 
 
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'valid_work', 'wrong_line'), HOLDOUTS)

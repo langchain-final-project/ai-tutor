@@ -11,13 +11,13 @@ def _assess(problem, *work):
     return [problem.check_step(line, resolved, require_reasoning=True) for line in work]
 
 
-def test_circle_bank_figures_have_five_distinct_originals_per_type():
+def test_circle_bank_figures_have_distinct_originals_per_type():
     items, error = load_catalog()
     assert error is None
-    counts = {code: 5 for code in (CIRCLE_CHORD, CIRCLE_TANGENTS, CIRCLE_CENTRAL_ANGLE, CIRCLE_SAME_ARC, CIRCLE_DIAMETER)}
+    counts = {CIRCLE_CHORD: 5, CIRCLE_TANGENTS: 5, CIRCLE_CENTRAL_ANGLE: 5, CIRCLE_SAME_ARC: 7, CIRCLE_DIAMETER: 5}
     circle = [item for item in items if item['type_code'] in counts]
     assert Counter(item['type_code'] for item in circle) == counts
-    assert len({item['source_id'] for item in circle}) == len({read_geometry(item['target_text']).key for item in circle}) == 25
+    assert len({item['source_id'] for item in circle}) == len({read_geometry(item['target_text']).key for item in circle}) == len(circle)
 
 
 def test_unseen_circle_photo_uses_arc_not_containing_vertex():

@@ -13,6 +13,10 @@ VERTICAL_ANGLE_TYPE = '7205016'
 PARALLEL_ANGLE_TYPE = '7205037'
 TRIANGLE_ANGLE_TYPE = '7206009'
 EXTERIOR_ANGLE_TYPE = '7206010'
+STRAIGHT_RIGHT_ANGLE_TYPE = '7205011'
+PARALLEL_TRIANGLE_ANGLE_TYPE = '7205038'
+STRAIGHT_RIGHT_ANGLE_HINT = '이웃한 각들이 평각이나 직각 전체를 이루는지 보고 크기의 합을 식으로 적어 보세요.'
+PARALLEL_TRIANGLE_ANGLE_HINT = '평행선의 각 관계로 삼각형 안의 각을 하나 정한 뒤, 세 내각의 합을 구해 보세요.'
 
 _RULE_NAMES = {
     'vertical': '맞꼭지각',
@@ -23,6 +27,7 @@ _RULE_NAMES = {
     'triangle': '삼각형의 내각의 합',
     'exterior': '삼각형의 외각',
     'straight': '일직선 위의 이웃한 각',
+    'right': '직각을 이루는 이웃한 각',
 }
 _RULE_TYPES = {
     'vertical': VERTICAL_ANGLE_TYPE,
@@ -32,7 +37,10 @@ _RULE_TYPES = {
     'same_side_outside': PARALLEL_ANGLE_TYPE,
     'triangle': TRIANGLE_ANGLE_TYPE,
     'exterior': EXTERIOR_ANGLE_TYPE,
+    'straight': STRAIGHT_RIGHT_ANGLE_TYPE,
+    'right': STRAIGHT_RIGHT_ANGLE_TYPE,
 }
+_ANGLE_TOTALS = {'same_side_inside': 180, 'same_side_outside': 180, 'triangle': 180, 'straight': 180, 'right': 90}
 _PARALLEL_RULES = frozenset({'corresponding', 'alternate', 'same_side_inside', 'same_side_outside'})
 _RULE_TERMS = {
     'vertical': r'맞꼭지각',
@@ -43,10 +51,19 @@ _RULE_TERMS = {
     'triangle': r'(?:삼각형(?:의)?)?(?:세)?내각(?:의)?합',
     'exterior': r'(?:삼각형(?:의)?)?(?:한)?외각',
     'straight': r'일직선|평각|보각',
+    'right': r'직각(?!삼각형|변)|여각',
 }
 _ANGLE_LABEL = r'(?:[A-Z]{3}|[A-Z]|[a-z])'
 _VALUE = r'[0-9a-z().+*/-]{1,40}'
 _DEGREE = r'°?'
+_ANGLE_PART = rf'(?:∠{_ANGLE_LABEL}|{_VALUE}{_DEGREE})'
+_PARTS = rf'{_ANGLE_PART}(?:[와과,]{_ANGLE_PART}){{1,3}}'
+_ANGLE_PARTITION = re.compile(
+    r'(?P<whole>평각|직각)(?:∠[A-Z]{3})?[을를](?:나눈|이루는)'
+    r'(?:이웃한)?(?P<count>두|세|네|[234]개(?:의)?)?각(?:도)?(?:의크기)?[은는이가]?(?:각각|차례로|순서대로|좌측부터|왼쪽부터)?'
+    rf'(?P<parts>{_PARTS})(?![와과,]{_ANGLE_PART})(?=도|[,;.!?。]|[가-힣]|$)'
+)
+_PARTITION_COUNTS = {'두': 2, '세': 3, '네': 4, '2': 2, '3': 3, '4': 4}
 _ASK = re.compile(
     rf'(?:∠(?P<angle>{_ANGLE_LABEL})(?:의)?크기|(?P<variable>[a-z])(?:의)?값)[을를은는]?'
     r'(?:구(?:하여라|하라|하시오|하세요|해보세요)|[?？])'
@@ -99,6 +116,14 @@ _COLLINEAR_POINTS = re.compile(
 )
 _OTHER_THEOREM = re.compile(r'피타고라스|삼각비|합동|닮음|넓이(?:의)?공식|둘레(?:의)?공식|원주각')
 _BOUNDARY = r'(?=°|도|[,;.!?。]|[가-힣]|$)'
+_TRANSFER_RULES = _PARALLEL_RULES | {'vertical'}
+_TRANSFER_RELATION = '|'.join(_RULE_TERMS[rule] for rule in sorted(_TRANSFER_RULES))
+_TRANSFER_ANGLE = re.compile(
+    rf'삼각형(?:의)?한내각(?:∠(?P<label>{_ANGLE_LABEL}))?[은는이가]?'
+    rf'(?:표시된|주어진)?(?:크기가)?(?P<given>{_VALUE}){_DEGREE}(?:인)?각[와과]'
+    rf'(?:서로)?(?P<rule>{_TRANSFER_RELATION})(?:이다|이고|이며)[.;,]?'
+    rf'(?:나머지|다른)두내각(?:의크기)?[은는이가]?(?:각각|차례로)?(?P<left>{_VALUE}){_DEGREE}[와과,](?P<right>{_VALUE}){_DEGREE}{_BOUNDARY}'
+)
 _VERTICAL_LINES = re.compile(
     r'두직선([A-Z]{2})[와과,]([A-Z]{2})[이가은는]?(?:한)?점([A-Z])에서(?:서로)?(?:만나|만난|교차)'
 )
@@ -106,6 +131,7 @@ _VERTICAL_LINES = re.compile(
 
 def _compact(text):
     text = re.sub(r'\\(?:angle|measuredangle)(?![A-Za-z])', '∠', text)
+    text = re.sub(r'∠\{([A-Za-z]{1,3})\}', r'∠\1', text)
     text = re.sub(r'\^(?:\{(?:\\circ|\\degree)\}|\\circ|\\degree)|\\(?:circ|degree)', '°', text)
     text = re.sub(r'\\(?:parallel)(?![A-Za-z])', '∥', text)
     text = re.sub(r'\\(?:overleftrightarrow|overrightarrow|overline|mathrm)\{([A-Za-z]+)\}', r'\1', text)
@@ -224,6 +250,11 @@ def _value_at(value, variable, solution):
     return coefficient * solution + constant
 
 
+def _numerical_form(value, variable):
+    coefficient, constant = _canonical(value, variable)
+    return value if coefficient else str(constant)
+
+
 def _addition(parts):
     return '+'.join(f'({part})' for part in parts)
 
@@ -238,13 +269,11 @@ def _proof_shapes(rule, forms):
     if rule in {'vertical', 'corresponding', 'alternate'}:
         left, right = forms
         return {(left, right), (f'({left})-({right})', '0'), (f'({right})-({left})', '0')}
-    if rule in {'same_side_inside', 'same_side_outside'}:
-        left, right = forms
-        return {(f'({left})+({right})', '180'), (f'({right})+({left})', '180'),
-                (left, f'180-({right})'), (right, f'180-({left})')}
-    if rule == 'triangle':
-        return ({(_addition(order), '180') for order in permutations(forms)}
-                | {(part, f'180-({other1})-({other2})') for part, other1, other2 in permutations(forms)})
+    if total := _ANGLE_TOTALS.get(rule):
+        return ({(_addition(order), str(total)) for order in permutations(forms)}
+                | {(part, str(total) + ''.join(f'-({other})' for other in others))
+                   for part, *others in permutations(forms)}
+                | {(part, f'{total}-({_addition(others)})') for part, *others in permutations(forms)})
     if rule == 'exterior':
         left, right, exterior = forms
         return {(_addition(pair), exterior) for pair in ((left, right), (right, left))} | {
@@ -256,6 +285,18 @@ def _proof_shapes(rule, forms):
 
 
 @dataclass(frozen=True)
+class TriangleAngleTransfer:
+    rule: str
+    interior: str
+    given: str
+    outside: str = ''
+
+    @property
+    def form(self):
+        return f'180-({self.given})' if self.rule in _ANGLE_TOTALS else self.given
+
+
+@dataclass(frozen=True)
 class AngleProblem:
     source_text: str
     rule: str
@@ -264,17 +305,20 @@ class AngleProblem:
     named: tuple[tuple[str, str], ...]
     target: str
     answer: Fraction
+    transfer: TriangleAngleTransfer | None = None
 
     instruction = '사용한 각의 성질과 한 줄씩 정리한 식을 적어 주세요.'
     unreadable_step = '한 줄씩 각의 관계와 식을 적어 주세요. 예를 들어 x+45+95=180처럼 적을 수 있어요.'
 
     @property
     def type_code(self):
-        return _RULE_TYPES[self.rule]
+        return PARALLEL_TRIANGLE_ANGLE_TYPE if self.transfer else _RULE_TYPES[self.rule]
 
     @property
     def key(self):
         forms = tuple(_canonical(form, self.variable) for form in self.forms)
+        if self.transfer:
+            return self.type_code, self.transfer.rule, _canonical(self.transfer.given, self.variable), tuple(sorted(forms))
         if self.rule == 'exterior':
             return self.type_code, self.rule, tuple(sorted(forms[:2])), forms[2]
         return self.type_code, self.rule, tuple(sorted(forms))
@@ -319,8 +363,9 @@ class AngleProblem:
                 continue
             claimed = _found_rules(phrase)
             numbers = re.findall(r'\d+', phrase)
+            allowed_totals = {str(_ANGLE_TOTALS[rule]) for rule in claimed if rule in _ANGLE_TOTALS}
             if (not claimed or _OTHER_THEOREM.search(phrase)
-                    or numbers and ('triangle' not in claimed or any(number != '180' for number in numbers))):
+                    or set(numbers) - allowed_totals):
                 return text.strip(':,'), ('unverified',)
             given_rules.update(claimed)
         return math, given_rules
@@ -330,8 +375,14 @@ class AngleProblem:
         text = re.sub(rf'^(∠{_ANGLE_LABEL}|[a-z])(?:는|은|이|가)(?=[+\d.-])', r'\1=', text)
         math, claimed = self._math_and_reason(text)
         possible = {self.rule}
+        right_parts = list(self.forms)
+        if self.rule == 'straight' and '90' in right_parts:
+            right_parts.remove('90')
+            possible.add('right')
         if self.rule == 'exterior':
             possible |= {'triangle', 'straight'}
+        if self.transfer:
+            possible.add(self.transfer.rule)
         if claimed and (set(claimed) - possible or '아니' in text or '평행하지않' in text):
             return (False, False, 'geometry_angle_reason_changed',
                     '그림에서 확인한 조건과 이 줄에서 사용한 각의 성질을 다시 대조해 보세요.')
@@ -345,7 +396,12 @@ class AngleProblem:
             return (False, False, 'geometry_angle_calculation_changed',
                     '확인한 각의 관계에 맞게 두 변이나 합을 비교해 보세요.')
         possible_shapes = _proof_shapes(self.rule, self.forms)
+        if self.transfer:
+            possible_shapes |= _proof_shapes(self.rule, tuple(_numerical_form(form, self.variable) for form in self.forms))
+        if 'right' in possible and self.rule == 'straight':
+            possible_shapes |= _proof_shapes('right', right_parts)
         proof_shapes = {(frozenset(map(_work_shape, pair))) for pair in possible_shapes}
+        has_angle_proof = False
         for index, (first, second) in enumerate(zip(expanded, expanded[1:])):
             shape = frozenset((_work_shape(first), _work_shape(second)))
             if shape not in proof_shapes:
@@ -358,15 +414,35 @@ class AngleProblem:
             # Merely writing x=60 does not justify why the angles are equal.
             if direct_value and self.rule in {'vertical', 'corresponding', 'alternate'} and not (claimed or named_relation):
                 continue
+            has_angle_proof = True
+        if self.transfer:
+            transfer_shapes = _proof_shapes(self.transfer.rule, (self.transfer.form, self.transfer.given))
+            transfer_shapes |= _proof_shapes(self.transfer.rule, (_numerical_form(self.transfer.form, self.variable), self.transfer.given))
+            transfer_proof = {frozenset(map(_work_shape, pair)) for pair in transfer_shapes}
+            labels = {_angle_label(item) for item in re.findall(rf'∠({_ANGLE_LABEL})', math)}
+            paired_names = self.transfer.outside and {self.transfer.interior, self.transfer.outside} <= labels
+            uses_transfer = self.transfer.interior in labels and any(
+                frozenset(map(_work_shape, pair)) in transfer_proof for pair in zip(expanded, expanded[1:])
+            )
+            given_reason = self.transfer.rule in claimed
+            if given_reason and not uses_transfer and not (has_angle_proof and self.rule in claimed):
+                return (False, False, 'geometry_angle_reason_changed',
+                        '평행선의 각 관계로 옮긴 내각과 삼각형의 내각합에 사용한 식을 확인해 주세요.')
+            if (has_angle_proof and given_reason or uses_transfer and (paired_names or given_reason)):
+                resolved.add('geometry_angle_transfer_justified')
+        if has_angle_proof:
             resolved.add('geometry_angle_justified')
         target_written = any(unwrap_parentheses(part) == self.variable for part in expanded)
         final = numbers[0] == self.answer and (
             (len(parts) == 1 and values[0][0] == 0)
             or (target_written and any(coefficient == 0 for coefficient, _ in values))
         )
-        if final and require_reasoning and 'geometry_angle_justified' not in resolved:
+        if final and require_reasoning and (
+            'geometry_angle_justified' not in resolved
+            or self.transfer and 'geometry_angle_transfer_justified' not in resolved
+        ):
             return (True, False, 'geometry_angle_reasoning_required',
-                    '맞는 각도예요. 그림에서 확인한 각의 성질을 식으로 적어 주세요.')
+                    PARALLEL_TRIANGLE_ANGLE_HINT if self.transfer else '맞는 각도예요. 그림에서 확인한 각의 성질을 식으로 적어 주세요.')
         if final:
             return True, True, 'geometry_angle_answer', '확인한 도형 조건과 식으로 각의 크기를 검산했어요.'
         return True, False, 'geometry_angle_equivalent_step', '이 관계를 확인했어요. 이어서 미지수의 값을 적어 주세요.'
@@ -378,14 +454,16 @@ class AngleProblem:
         wrong = next((row for row in rows if row['step_id'] == verification['first_error_step_id']), None)
         if wrong:
             return wrong['reason']
+        if self.transfer:
+            return PARALLEL_TRIANGLE_ANGLE_HINT
         return f'그림에서 {_RULE_NAMES[self.rule]}에 해당하는 각들이 어떤 관계인지 식으로 나타내 보세요.'
 
 
-def _problem(source, rule, variable, forms, named, target):
+def _problem(source, rule, variable, forms, named, target, *, transfer=None):
     if rule in {'vertical', 'corresponding', 'alternate'}:
         left, right = forms
-    elif rule in {'same_side_inside', 'same_side_outside', 'triangle'}:
-        left, right = _addition(forms), '180'
+    elif total := _ANGLE_TOTALS.get(rule):
+        left, right = _addition(forms), str(total)
     else:
         left, right = _addition(forms[:2]), forms[2]
     left_coefficient, left_constant = _canonical(left, variable)
@@ -398,7 +476,39 @@ def _problem(source, rule, variable, forms, named, target):
         return None
     if any(not 0 < _value_at(form, variable, answer) < 180 for form in forms):
         return None
-    return AngleProblem(source, rule, variable, tuple(forms), tuple(sorted(named.items())), target, answer)
+    if transfer and not 0 < _value_at(transfer.given, variable, answer) < 180:
+        return None
+    return AngleProblem(source, rule, variable, tuple(forms), tuple(sorted(named.items())), target, answer, transfer)
+
+
+def _triangle_transfers(text, named_target, assignments):
+    for match in _TRANSFER_ANGLE.finditer(text):
+        if named_target.isupper():
+            continue
+        rule, = (rule for rule in _found_rules(match['rule']) if rule in _TRANSFER_RULES)
+        label = match['label'] or next((label for label in 'abxyz' if label not in assignments), None)
+        if not label or (interior := _angle_label(label)) in assignments:
+            continue
+        transfer = TriangleAngleTransfer(rule, interior, _expr(match['given']))
+        yield transfer, (transfer.form, _expr(match['left']), _expr(match['right'])), {**assignments, interior: transfer.form}
+    if not (triangle := _TRIANGLE.search(text)):
+        return
+    vertices = triangle[1]
+    interior_angles = {_angle_label(vertex + middle + other) for vertex, middle, other in permutations(vertices)}
+    if named_target.isupper() and named_target not in interior_angles | set(vertices):
+        return
+    for rule in sorted(_PARALLEL_RULES):
+        for first, second in _named_pairs(text, rule):
+            if not _named_parallel_pair_is_grounded(text, (first, second)):
+                continue
+            for interior, outside in ((first, second), (second, first)):
+                if (interior not in interior_angles or outside in interior_angles or outside not in assignments
+                        or interior in assignments or interior[1] in assignments):
+                    continue
+                transfer = TriangleAngleTransfer(rule, interior, assignments[outside], outside)
+                known = {**assignments, interior: transfer.form}
+                if forms := _triangle_assignments(text, known):
+                    yield transfer, forms, known
 
 
 def prepare_angles(target, notes=''):
@@ -414,13 +524,14 @@ def prepare_angles(target, notes=''):
             return None, '원본에서 각의 크기와 수식 표기를 확인해 주세요.'
         return None, None
     ask = _ASK.search(body)
-    if not ask or re.search(r'합동|닮음|피타고라스|삼각비|원주각', body):
+    if (not ask or (ask.start() and body[ask.start() - 1] in '+-*/')
+            or re.search(r'합동|닮음|피타고라스|삼각비|원주각', body)):
         return None, None
     text = body + ';' + confirmation
     named_target = _angle_label(ask['angle'] or '')
     variable = ask['variable'] or (named_target if named_target.islower() else 'x')
     label = f'∠{ask["angle"]}' if ask['angle'] else variable
-    angle_frame = bool(named_target or re.search(r'삼각형|평행|맞꼭지각|동위각|엇각', text))
+    angle_frame = bool(named_target or re.search(r'삼각형|평행|맞꼭지각|동위각|엇각|평각|직각', text))
     if not angle_frame:
         return None, None
     if _UNCONFIRMED_ANGLE_VALUE.search(text):
@@ -456,6 +567,19 @@ def prepare_angles(target, notes=''):
                         return None, '두 각이 어느 평행선과 절단선이 만나는 곳에 있는지 원본에서 확인해 주세요.'
                     record(rule, _forms_for_labels(labels, assignments))
         record('vertical', _vertical_from_lines(text, named_target, assignments))
+        for partition in _ANGLE_PARTITION.finditer(text):
+            parts_text = re.split(r'[와과,]', partition['parts'])
+            if partition['count'] and _PARTITION_COUNTS[partition['count'][0]] != len(parts_text):
+                continue
+            if named_target.isupper() and named_target not in {_angle_label(part[1:]) for part in parts_text if part.startswith('∠')}:
+                continue
+            parts = tuple(assignments.get(_angle_label(part[1:])) if part.startswith('∠') else _expr(part) for part in parts_text)
+            if all(parts):
+                record('straight' if partition['whole'] == '평각' else 'right', parts)
+        if parallel:
+            for transfer, forms, known in _triangle_transfers(text, named_target, assignments):
+                if problem := _problem(source, 'triangle', variable, forms, known, label, transfer=transfer):
+                    candidates[problem.key] = problem
         if split := _SPLIT_TRIPLET.search(text):
             record('triangle', (split['a'] + '+' + split['b'], split['c'], split['d']))
         for reading in (_TRIPLET, _TWO_KNOWN):
@@ -474,10 +598,13 @@ def prepare_angles(target, notes=''):
         if candidates:
             selected = next(iter(candidates.values()))
             # The equation may be established before some equivalent names were filled in.
-            return replace(selected, named=tuple(sorted(assignments.items()))), None
+            named = {**assignments, **dict(selected.named)} if selected.transfer else assignments
+            return replace(selected, named=tuple(sorted(named.items()))), None
     except (ValueError, ArithmeticError):
         return None, '각의 표기나 크기가 서로 맞지 않아요. 원본과 다시 대조해 주세요.'
     if parallel_context:
+        if '삼각형' in text or '△' in text:
+            return None, '평행선에서 옮길 각과 삼각형의 어느 내각이 연결되는지 원본에서 확인해 주세요.'
         return None, '원본에서 두 각이 동위각인지 엇각인지와 표시된 각의 크기를 확인해 주세요.'
     if 'exterior' in found_rules or '외각' in text:
         return None, '어느 꼭짓점의 변이 연장되는지와 외각, 이웃하지 않는 두 내각의 크기를 확인해 주세요.'
@@ -485,6 +612,8 @@ def prepare_angles(target, notes=''):
         return None, '삼각형의 세 내각 중 두 각의 크기와 구하는 각의 위치를 확인해 주세요.'
     if '맞꼭지각' in text or _VERTICAL_LINES.search(text):
         return None, '원본에서 서로 마주 보는 두 맞꼭지각의 위치와 표시된 크기를 확인해 주세요.'
+    if '평각' in text or '직각' in text:
+        return None, '평각 또는 직각을 나눈 각의 위치와 알려진 크기를 원본에서 확인해 주세요.'
     if re.search(r'그림|도형', body):
         return None, '원본에서 구하는 각의 위치와 그 각과 관련된 각의 크기 또는 평행선 표시를 확인해 주세요.'
     return None, None

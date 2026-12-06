@@ -13,13 +13,13 @@ def _assess(problem, *work):
     return [problem.check_step(line, resolved, require_reasoning=True) for line in work]
 
 
-def test_trig_bank_figures_have_five_distinct_originals_per_type():
+def test_trig_bank_figures_have_distinct_originals_per_type():
     items, error = load_catalog()
     assert error is None
-    counts = {code: 5 for code in (TRIG_RATIO, TRIG_GIVEN_RATIO, TRIG_SPECIAL_VALUES, TRIG_SPECIAL_LENGTH)}
+    counts = {TRIG_RATIO: 5, TRIG_GIVEN_RATIO: 5, TRIG_SPECIAL_VALUES: 5, TRIG_SPECIAL_LENGTH: 7}
     trig = [item for item in items if item['type_code'] in counts]
     assert Counter(item['type_code'] for item in trig) == counts
-    assert len({item['source_id'] for item in trig}) == len({read_geometry(item['target_text']).key for item in trig}) == 20
+    assert len({item['source_id'] for item in trig}) == len({read_geometry(item['target_text']).key for item in trig}) == len(trig)
 
 
 def test_trig_unseen_photo_needs_right_angle_and_checks_opposite_side():

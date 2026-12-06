@@ -148,5 +148,65 @@
     "type_code": "9104001",
     "target_text": "다음 중 이차함수인 것을 모두 골라라. ㄱ. $y=(2x-3)(x+1)$; ㄴ. $y=x(x+4)-x^2$; ㄷ. $y=7$; ㄹ. $y=3-x^2$",
     "expected_answer": "ㄱ, ㄹ"
+  },
+  {
+    "id": "didgo-authored-8207011-01",
+    "type_code": "8207011",
+    "target_text": "△ABC와 △ADE에서 점 D는 변 AB 위에, 점 E는 변 AC 위에 있다. ∠ADE=∠ACB이고 AB=12cm, AC=15cm, AD=5cm이다. AE의 길이를 구하여라.",
+    "expected_answer": "4cm"
+  },
+  {
+    "id": "didgo-authored-8207011-02",
+    "type_code": "8207011",
+    "target_text": "△ABC와 △ADB에서 점 D는 변 AC 위에 있다. ∠ABD=∠ACB이고 AB=9cm, AC=14cm일 때, AD의 길이를 구하여라.",
+    "expected_answer": "81/14cm"
+  },
+  {
+    "id": "didgo-authored-8207011-03",
+    "type_code": "8207011",
+    "target_text": "△ABC와 △CBE에서 점 E는 변 AB 위에 있다. ∠BCE=∠BAC이고 AB=9cm, BC=6cm이다. AE의 길이를 구하여라.",
+    "expected_answer": "5cm"
+  },
+  {
+    "id": "didgo-authored-8207011-04",
+    "type_code": "8207011",
+    "target_text": "삼각형 ABC의 두 변 AB, AC 위에 각각 점 D, E가 있다. A-D-B는 일직선이고 A-E-C는 일직선이다. ∠ADE=∠ACB이고 AD=9cm, AC=12cm, DE=6cm일 때, BC의 길이를 구하여라.",
+    "expected_answer": "8cm"
+  },
+  {
+    "id": "didgo-authored-8207011-05",
+    "type_code": "8207011",
+    "target_text": "△PQR와 △PST에서 점 S는 선분 PQ 위에, 점 T는 선분 PR 위에 있다. ∠PST=∠PRQ, PS=7cm, PT=5cm, PQ=15cm일 때, PR의 길이를 구하여라.",
+    "expected_answer": "21cm"
+  },
+  {
+    "id": "didgo-authored-8207021-01",
+    "type_code": "8207021",
+    "target_text": "△ABC에서 점 D, E는 각각 변 AB, AC 위에 있고 DE∥BC이다. AB=15cm, AD=6cm, AC=20cm일 때, AE의 길이를 구하여라.",
+    "expected_answer": "8cm"
+  },
+  {
+    "id": "didgo-authored-8207021-02",
+    "type_code": "8207021",
+    "target_text": "삼각형 ABC에서 점 D는 변 AB 위에 있고 점 E는 변 AC 위에 있다. DE와 BC는 평행하다. AD=3cm, DB=6cm, AE=5cm일 때, EC의 길이를 구하여라.",
+    "expected_answer": "10cm"
+  },
+  {
+    "id": "didgo-authored-8207021-03",
+    "type_code": "8207021",
+    "target_text": "△ABC에서 A-D-B는 일직선이고 A-E-C는 일직선이다. DE∥BC이고 AD=4cm, DB=6cm, EC=9cm일 때, AC의 길이를 구하여라.",
+    "expected_answer": "15cm"
+  },
+  {
+    "id": "didgo-authored-8207021-04",
+    "type_code": "8207021",
+    "target_text": "△PQR와 △PST에서 점 S는 변 PQ 위에 있고 점 T는 변 PR 위에 있다. ST∥QR, PS=8cm, PQ=14cm, ST=12cm일 때, QR의 길이를 구하여라.",
+    "expected_answer": "21cm"
+  },
+  {
+    "id": "didgo-authored-8207021-05",
+    "type_code": "8207021",
+    "target_text": "△PQR에서 점 S는 선분 PQ 위에 있고 점 T는 선분 QR 위에 있다. ST∥PR이고 PQ=18cm, QS=12cm, PR=15cm일 때, ST의 길이를 구하여라.",
+    "expected_answer": "10cm"
   }
 ]

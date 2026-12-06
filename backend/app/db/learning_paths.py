@@ -11,6 +11,7 @@ from app.db.solution_records import ConflictError
 from app.db.submissions import confirm_input_version, create_text_submission
 from app.tutor import learning_catalog as catalog
 from app.tutor.expression_recovery import RECOVERY_TYPES
+from app.tutor.geometry_problem import read_geometry
 from app.tutor.geometry_trig import TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH
 from app.tutor.guided_feedback import negative_distribution_error
 from app.tutor.linear_function import SLOPE_TYPE
@@ -108,6 +109,30 @@ _REPEATED_REMEDIATION = {
         'practice_type': ROOTS,
         'practice_reason': '서로 다른 이차방정식에서 한쪽 부호의 해를 빠뜨려, 두 제곱근을 모두 찾는 새 문제를 골랐어요.',
     },
+    'parallel_angle_reason': {
+        'prompt': '서로 다른 평행선 문제에서 각의 성질을 고르는 부분이 어려웠어요. 두 각의 위치부터 확인해 볼까요?',
+        'title': '평행선에서 동위각과 엇각 찾기',
+        'text': '두 직선을 가르는 선을 찾아요. 각이 두 교점에서 같은 위치인지, 두 직선 안쪽의 서로 반대편인지 확인해 보세요.',
+        'concept_ids': ('m1.s2.u05.c015',),
+        'practice_type': '7205037',
+        'practice_reason': '평행선에서 동위각과 엇각을 구별하는 새 문제를 골랐어요.',
+    },
+    'congruent_vertex_order': {
+        'prompt': '서로 다른 합동 문제에서 대응하는 꼭짓점 순서가 어려웠어요. 꼭짓점을 한 쌍씩 연결해 볼까요?',
+        'title': '합동인 도형의 대응 관계 확인하기',
+        'text': '길이와 각의 크기가 같은 위치를 찾아요. 합동식의 같은 자리에 대응하는 꼭짓점을 하나씩 적어 보세요.',
+        'concept_ids': ('m1.s2.u05.c032',),
+        'practice_type': '7205071',
+        'practice_reason': '합동인 도형에서 대응하는 꼭짓점과 변을 찾는 새 문제를 골랐어요.',
+    },
+    'similar_vertex_order': {
+        'prompt': '서로 다른 닮음 문제에서 대응하는 꼭짓점 순서가 어려웠어요. 같게 표시된 각부터 확인해 볼까요?',
+        'title': '닮은 도형의 대응 관계 확인하기',
+        'text': '크기가 같은 각을 쌍으로 짝지어요. 닮음식에서 같은 위치에 적은 꼭짓점을 기준으로 대응변을 골라 보세요.',
+        'concept_ids': ('m2.s2.u07.c001',),
+        'practice_type': '8207002',
+        'practice_reason': '닮은 도형에서 대응하는 꼭짓점과 변을 찾는 새 문제를 골랐어요.',
+    },
 }
 _REPEATED_STRUCTURED_TYPES = {
     'probability_total': {BASIC_PROBABILITY, COMPLEMENT, INDEPENDENT_EVENTS},
@@ -120,8 +145,17 @@ _WEIGHTED_ERRORS = {
     'weighted_setup_total': 'weighted_setup',
     'weighted_calculation': 'weighted_calculation',
 }
+_GEOMETRY_ERRORS = {
+    'geometry_angle_reason_changed': dict.fromkeys(('7205037', '7205038'), 'parallel_angle_reason'),
+    'geometry_triangle_order': {
+        **dict.fromkeys(('7205071', '7205074'), 'congruent_vertex_order'),
+        **dict.fromkeys(('8207002', '8207005', '8207009', '8207011', '8207021'), 'similar_vertex_order'),
+    },
+}
+_GEOMETRY_EVIDENCE_CODES = {rule: (code,) for code, types in _GEOMETRY_ERRORS.items() for rule in types.values()}
 _REPEATED_EVIDENCE_CODES = {
     **{code: (code,) for code in _REPEATED_STRUCTURED_TYPES},
+    **_GEOMETRY_EVIDENCE_CODES,
     'negative_distribution': ('one_side_expression_changed', 'linear_expression_changed'),
     'slope_point_order': ('slope_point_order',),
     'weighted_setup': tuple(code for code, reason in _WEIGHTED_ERRORS.items() if reason == 'weighted_setup'),
@@ -280,6 +314,8 @@ def _remediation_error(target, response, *, problem_key=None):
             key = problem_key or catalog.problem_key(target)
             if key is not None and key[0] in _REPEATED_STRUCTURED_TYPES[concept]:
                 return concept
+        if concept in _GEOMETRY_ERRORS and (problem := read_geometry(target)) is not None:
+            return _GEOMETRY_ERRORS[concept].get(problem.type_code)
         if evidence.get('reason_code') == QUADRATIC_FACTOR_ERROR:
             return QUADRATIC_FACTOR_ERROR
     if negative_distribution_error(target, response):
@@ -309,7 +345,7 @@ def _repeated_concept(connection, source, owner_id, *, assessment=False):
         # 학생이 현재 문제를 고친 뒤에도 다른 문제에서 반복된 막힘은 연습에 반영한다.
         corrected = _latest_incorrect_submission(source)
         if corrected and (corrected['response'].get('evidence') or {}).get('concept_error') in (
-                _WEIGHTED_ERRORS.keys() | _REPEATED_STRUCTURED_TYPES.keys()):
+                _WEIGHTED_ERRORS.keys() | _REPEATED_STRUCTURED_TYPES.keys() | _GEOMETRY_ERRORS.keys()):
             latest = corrected
             error = _remediation_error(target, corrected['response'])
     evidence_codes = _REPEATED_EVIDENCE_CODES.get(error)
@@ -363,7 +399,7 @@ def _path_support(connection, path, source, active, active_session, owner_id):
             error = _latest_verified_error(active_session)
             if path['type_code'] == QUADRATIC_SOLVE_TYPE and error == QUADRATIC_FACTOR_ERROR:
                 return _QUADRATIC_SUPPORT
-            if error in _REPEATED_STRUCTURED_TYPES:
+            if error in _REPEATED_STRUCTURED_TYPES or error in _GEOMETRY_EVIDENCE_CODES:
                 return _repeated_concept(connection, active_session, owner_id, assessment=True)
             rule = _REPEATED_REMEDIATION.get(error)
             if rule and 'assessment_reason' in rule:

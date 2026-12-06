@@ -5,9 +5,11 @@ import pytest
 
 from app.tutor.geometry_triangles import (
     CONGRUENT_PARTS, CONGRUENCE_CONDITION, SIMILAR_CORRESPONDENCE,
-    SIMILAR_PARTS, SIMILARITY_CONDITION, TRIANGLE_TYPES, prepare_triangles,
+    SIMILAR_COMMON_ANGLE, SIMILAR_PARALLEL, SIMILAR_PARTS, SIMILARITY_CONDITION, TRIANGLE_TYPES,
+    prepare_triangles,
 )
 from app.tutor.learning_catalog import load_catalog
+from app.tutor.problem_target import prepare_session_target
 
 
 def test_unseen_congruent_triangle_requires_the_included_angle():
@@ -144,3 +146,55 @@ def test_triangles_each_have_five_originals_with_geometry_assets():
     assert counts == {code: 5 for code in TRIANGLE_TYPES}
     assert all(item['geometry_image']['question_id'] == item['source_question_id']
                for item in items if item['type_code'] in TRIANGLE_TYPES)
+
+
+def test_common_angle_photo_needs_the_confirmed_second_equal_angle():
+    body = '다음 그림에서 △ABC와 △ADE가 보인다. AE의 길이를 구하여라.'
+    placement = '점 D는 선분 AB 위에, 점 E는 선분 AC 위에 있다. AB=18cm, AC=20cm, AD=5cm.'
+    problem, clarification = prepare_triangles(body, placement)
+    assert problem is None and '공통각' in clarification
+    problem, clarification = prepare_triangles(body, placement + ' ∠ADE=∠ACB.')
+    assert clarification is None and problem.type_code == SIMILAR_COMMON_ANGLE
+    assert problem.check_step('△ABC∼△ADE', set())[2] == 'geometry_triangle_order'
+    assert problem.check_step('AE=9/2cm', set(), require_reasoning=True)[2].endswith('_reasoning_required')
+    assert problem.check_step('EA=BA*DA/CA=9/2cm', set(), require_reasoning=True)[:2] == (True, True)
+
+
+def test_similarity_relation_and_length_both_need_to_be_answered():
+    body = ('△ABC와 △ADE의 닮음 관계를 기호로 나타내고 x의 값을 구하여라. '
+            'D는 변 AB 위에, E는 변 AC 위에 있다. ∠ADE=∠ACB, AB=18, AC=20, AD=5, AE=x.')
+    problem, clarification = prepare_triangles(body)
+    assert clarification is None and problem.type_code == SIMILAR_COMMON_ANGLE
+    resolved = set()
+    assert problem.check_step('△ABC∼△AED', resolved)[:2] == (True, False)
+    assert problem.check_step('AB/AE=AC/AD, x=9/2', resolved, require_reasoning=True)[:2] == (True, True)
+
+
+def test_parallel_photo_needs_a_confirmed_parallel_mark_and_target_side():
+    body = '다음 그림의 △ABC에서 x의 값을 구하여라.'
+    placement = '점 D는 변 AB 위에, 점 E는 변 AC 위에 있다. AD=6cm, AB=15cm, AC=25cm.'
+    session = {'target_text': body, 'source_text': body, 'input_kind': 'photo', 'target_confirmed': True}
+    session['visual_context'] = {'confirmed_conditions': placement + ' AE=x. ', 'candidate_text': 'DE∥BC'}
+    assert prepare_session_target(session).problem is None
+    session['visual_context']['confirmed_conditions'] = placement + ' DE∥BC.'
+    assert 'x가 표시된 선분' in prepare_session_target(session).clarification
+    session['visual_context']['confirmed_conditions'] = placement + ' DE∥BC. AE=x.'
+    result = prepare_session_target(session)
+    assert result.learning_type_code == SIMILAR_PARALLEL
+    resolved = set()
+    assert result.problem.check_step('AD:AB=x:AC', resolved, require_reasoning=True)[:2] == (True, False)
+    assert result.problem.check_step('x=10cm', resolved, require_reasoning=True)[:2] == (True, True)
+
+
+def test_parallel_similarity_rejects_crossed_ratios_even_when_lengths_match():
+    body = ('△ABC에서 점 D는 변 AB 위에, 점 E는 변 AC 위에 있다. '
+            'AB=12cm, AC=12cm, AD=6cm, DE∥BC이다. AE의 길이를 구하여라.')
+    problem, clarification = prepare_triangles(body)
+    assert clarification is None and problem.type_code == SIMILAR_PARALLEL
+    resolved = set()
+    assert problem.check_step('AD/AC=AE/AB, AE=6cm', resolved)[:3] == (
+        False, False, 'geometry_triangle_evidence')
+    assert resolved == set()
+    assert problem.check_step('AD/AB=AE/AC, AE=6cm', resolved, require_reasoning=True)[:2] == (True, True)
+    invalid, clarification = prepare_triangles(body, 'AE=7cm.')
+    assert invalid is None and '서로 맞는지' in clarification

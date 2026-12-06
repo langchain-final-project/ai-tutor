@@ -20,6 +20,11 @@ from .visual_context import VISUAL_CONDITIONS_HEADING
 GEOMETRY_TYPES = {
     **geometry_solids.SOLID_TYPES,
     **geometry_plane.PLANE_EXPANSION_TYPES,
+    **geometry_triangles.SIMILAR_LENGTH_TYPES,
+    geometry_angles.STRAIGHT_RIGHT_ANGLE_TYPE: ((1, 2, '05'), '평각과 직각으로 각의 크기 구하기',
+                                               geometry_angles.STRAIGHT_RIGHT_ANGLE_HINT),
+    geometry_angles.PARALLEL_TRIANGLE_ANGLE_TYPE: ((1, 2, '05'), '평행선과 삼각형의 각',
+                                                    geometry_angles.PARALLEL_TRIANGLE_ANGLE_HINT),
     '7205016': ((1, 2, '05'), '맞꼭지각', '두 직선이 만나는 점을 확인하고 마주 보는 각을 짝지어요.'),
     '7205037': ((1, 2, '05'), '평행선의 동위각과 엇각', '두 직선의 평행 조건과 한 직선이 두 선을 가르는 위치를 확인해요.'),
     geometry_triangle_sides.TRIANGLE_SIDES: ((1, 2, '05'), '삼각형의 세 변의 길이 사이의 관계',
@@ -65,7 +70,7 @@ GEOMETRY_TYPES = {
 }
 
 _GEOMETRY_WORD = re.compile(
-    r'삼각형|사각형|다각형|대각선|평행사변형|평행선|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
+    r'삼각형|사각형|다각형|대각선|평행사변형|평행선|평각|직각|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
     r'반지름|부채꼴|중심각|원주각|반원|접선|수직이등분선|삼각비|외심|내심|원의\s*(?:둘레|넓이)|'
     r'기둥|각뿔|원뿔|반구|다면체|입체도형|겉넓이|부피|'
     r'∠|△|∼|∽|≡|⊥|\\angle|\\triangle|원\s*[A-Z]|(?:현|호)\s*[A-Z]{2}|\b(?:sin|cos|tan)(?=\s|[A-Z0-9²³^\\])'
@@ -76,9 +81,9 @@ _VERIFIERS = (
     (geometry_trig.prepare_trig, geometry_trig.matches_catalog_answer),
     (geometry_circle.prepare_circle, geometry_circle.matches_catalog_answer),
     (geometry_properties.prepare_properties, geometry_properties.matches_catalog_answer),
+    (geometry_triangles.prepare_triangles, geometry_triangles.matches_catalog_answer),
     (geometry_plane.prepare_plane, geometry_plane.matches_catalog_answer),
     (geometry_triangle_sides.prepare_triangle_sides, geometry_triangle_sides.matches_catalog_answer),
-    (geometry_triangles.prepare_triangles, geometry_triangles.matches_catalog_answer),
     (geometry_pythagorean.prepare_pythagorean, geometry_pythagorean.matches_catalog_answer),
     (geometry_angles.prepare_angles, geometry_angles.matches_catalog_answer),
 )

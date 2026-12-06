@@ -10,6 +10,8 @@ from app.db.student_store import bank_connection
 from app.tutor.geometry_angles import (
     EXTERIOR_ANGLE_TYPE,
     PARALLEL_ANGLE_TYPE,
+    PARALLEL_TRIANGLE_ANGLE_TYPE,
+    STRAIGHT_RIGHT_ANGLE_TYPE,
     TRIANGLE_ANGLE_TYPE,
     VERTICAL_ANGLE_TYPE,
     matches_catalog_answer,
@@ -153,4 +155,5 @@ def test_curated_angles_have_five_distinct_checked_pngs_per_type():
             sources.add(row['source_id'])
     assert Counter(entry['type_code'] for entry in entries) == {
         VERTICAL_ANGLE_TYPE: 5, PARALLEL_ANGLE_TYPE: 5, TRIANGLE_ANGLE_TYPE: 5, EXTERIOR_ANGLE_TYPE: 5,
+        STRAIGHT_RIGHT_ANGLE_TYPE: 5, PARALLEL_TRIANGLE_ANGLE_TYPE: 5,
     }

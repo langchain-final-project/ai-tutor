@@ -1463,7 +1463,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    assert len(items) == 1238
+    assert len(items) == 1270
     assert len({item['unit'] for item in items}) == 24
     for code in new_codes:
         assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
@@ -1569,6 +1569,28 @@ def test_history_excludes_exact_target_even_without_a_symbolic_signature():
     assert fresh and selected['id'] == 'new'
 
 
+def test_confirmed_geometry_keeps_distinct_figures_with_the_same_printed_prompt():
+    prompt = '다음 그림에서 ∠x의 크기를 구하여라.'
+    first = '두 직선이 한 점에서 만난다. 맞꼭지각의 크기는 각각 x°, 53°이다. ∠x의 크기를 구하여라.'
+    second = first.replace('53', '67')
+    third = first.replace('53', '79')
+    assert len({learning_catalog.problem_key(target) for target in (first, second, third)}) == 3
+    items = [
+        dict(id=ident, source_id=family, source_question_text=prompt, target_text=target,
+             type_code='7205016', geometry_image={'question_id': ident})
+        for ident, family, target in [('a', 'one', first), ('b', 'one', second), ('c', 'two', third)]
+    ]
+    args = dict(type_code='7205016', source_text=prompt, used_ids=[], mode='independent')
+    selected, fresh, _ = learning_catalog.choose(items, source_target=first, **args)
+    assert fresh and selected['id'] == 'c'
+    selected, fresh, _ = learning_catalog.choose(
+        items, source_target=first, seen_questions=[{'source_text': prompt, 'target_text': prompt}], **args,
+    )
+    assert fresh and selected['id'] == 'c'
+    selected, fresh, _ = learning_catalog.choose(items, source_target=prompt, **args)
+    assert selected is None and not fresh
+
+
 def test_review_fallback_uses_catalog_order_for_same_session_and_history_order_across_sessions():
     items = [
         dict(id='b', source_id='source-b', type_code='7102030', target_text='9+8-6', source_question_text='B'),
@@ -1668,6 +1690,57 @@ def test_linear_types_follow_curated_paths(learner, code, text, wrong, correct):
             clock['now'] += timedelta(days=1)
     assert [item['outcome']['code'] for item in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
     assert len({item['source_question_id'] for item in path['history']}) == 3
+
+
+@pytest.mark.parametrize(('family', 'reason', 'practice_type', 'concept_id'), (
+    ('parallel', 'geometry_angle_reason_changed', '7205037', 'm1.s2.u05.c015'),
+    ('congruence', 'geometry_triangle_order', '7205071', 'm1.s2.u05.c032'),
+    ('similarity', 'geometry_triangle_order', '8207002', 'm2.s2.u07.c001'),
+))
+def test_repeated_geometry_error_selects_prerequisite_practice(learner, family, reason, practice_type, concept_id):
+    _, _, client, _, _ = learner
+    if family == 'parallel':
+        def question(number):
+            return ('평행한 두 직선 l, m을 한 직선이 가로지른다. '
+                    f'동위각의 크기가 각각 (x+10)°, {number}°이다. ∠x의 크기를 구하여라.')
+
+        first, second = question(69), question(73)
+        wrong = ('맞꼭지각이므로 x+10=73',)
+        proof = ('동위각이므로 x+10=73', 'x=63')
+        source_type = '7205037'
+    else:
+        similar = family == 'similarity'
+        relation, symbol, scale = ('닮음', '∼', 2) if similar else ('합동', '≡', 1)
+
+        def question(a, b, c):
+            return (f'그림에서 AB={a}, BC={b}, AC={c}, DE={a*scale}, EF={b*scale}, DF={c*scale}이다. '
+                    f'△ABC와 △DEF의 {relation} 조건을 구하여라.')
+
+        first, second = question(4, 7, 8), question(5, 7, 9)
+        wrong = (f'△ABC{symbol}△DFE',)
+        evidence = ('AB/DE=BC/EF=AC/DF',) if similar else ('AB=DE', 'BC=EF', 'AC=DF')
+        proof = (*evidence, f'SSS {relation}')
+        source_type = '8207009' if similar else '7205074'
+
+    for body in (first, first, second):
+        source = new_tutor(client, body)
+        assert prepare_target(source['target_text']).learning_type_code == source_type
+        result, _ = turn(client, source['id'], lines=wrong)
+        feedback = result['events'][-1]['response']
+        assert feedback['verification']['first_error_step_id'] == 'line-1', feedback
+        assert feedback['evidence']['reason_code'] == reason
+        available = client.get(f"/tutor-sessions/{source['id']}/learning-availability").json()
+        assert ('remediation_suggestion' in available) is (body == second)
+
+    result, _ = turn(client, source['id'], lines=proof)
+    assert result['state']['solved']
+    path = start(client, source)
+    assert path['type']['code'] == source_type
+    assert path['remediation']['concept_cards'][0]['concept_id'] == concept_id
+    path = next_activity(client, path)
+    practice = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
+    assert prepare_target(practice['target_text']).learning_type_code == practice_type
+    assert path['history'][-1]['is_new_question']
 
 
 @pytest.mark.parametrize(('calculation', 'practice_type', 'concept_id'), (
