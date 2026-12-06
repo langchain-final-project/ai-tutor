@@ -16,6 +16,7 @@ from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
 from .linear_system import LinearSystem
 from .linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
 from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
+from .proportion_type_focus import APPLICATION_TYPES, PROPORTION_UNIT, read_proportion_focus
 from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
 from .unit_type_matcher import (
     MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
@@ -42,6 +43,8 @@ def requested_scope(text):
     ):
         if re.search(pattern, body):
             return key
+    if read_proportion_focus(text):
+        return PROPORTION_UNIT
     # 요구 문장이 같더라도 선택지의 수 자체에 제곱근이 있으면
     # 중1 유리수 비교 규칙으로 범위를 좁히지 않는다.
     if re.search(r"대소관계|대소비교", body) and re.search(r"\\sqrt|√", text):
@@ -67,6 +70,8 @@ def question_focus(text):
         return transform.type_code, '주어진 조건을 등식으로 옮겨 미지수를 구하는 유형이에요.'
     if (order := read_order_problem(text)) and order.type_code in NUMERIC_ORDER_TYPES:
         return order.type_code, '수의 범위와 문제에서 요구하는 답으로 유형을 찾았어요.'
+    if proportion := read_proportion_focus(text):
+        return proportion.type_code, proportion.reason
     explicit = requested_scope(text)
     if explicit in {None, INEQUALITY_UNIT} and (problem := read_linear_inequality(text)):
         return problem.type_code, "확인한 일차부등식에서 계수와 괄호 표기를 비교했어요."
@@ -189,6 +194,11 @@ class BankTypeMatcher:
             result["reasons"] = ["계산할 식이나 문제의 조건이 필요합니다."]
             return result
         exact = [index for index in self.exact.get(canonical(text), []) if template(self.rows[index]["question_text"]) not in excluded_templates]
+        proportion = read_proportion_focus(text)
+        label_conflict = bool(proportion and proportion.type_code and exact and any(
+            self.rows[index]["source_topic_code"] != proportion.type_code for index in exact))
+        if label_conflict:
+            exact = []
         focus, reason = question_focus(text)
         requested = requested_scope(text)
         if exact and requested == COORDINATE_UNIT:
@@ -200,6 +210,9 @@ class BankTypeMatcher:
         indices = exact or self._retrieve(text, focus, requested)
         if requested:
             indices = [index for index in indices if self.scope_key(self.rows[index]) == requested]
+        if proportion:
+            compatible = {proportion.type_code} if proportion.type_code else APPLICATION_TYPES
+            indices = [index for index in indices if self.rows[index]["source_topic_code"] in compatible]
         filtered = [index for index in indices if suspect_rational_label(self.rows[index])]
         if not exact:
             indices = [index for index in indices if index not in set(filtered)]
@@ -215,6 +228,11 @@ class BankTypeMatcher:
         result.update(ranked, classifier_version=VERSION, data_version=self.data_version,
                       searched_bank_question_count=len(self.rows), searched_bank_type_count=len(self.catalog),
                       retrieval_candidate_count=len(indices), auto_select_allowed=True)
+        if not exact:
+            result["candidates"] = [candidate for candidate in result["candidates"]
+                if candidate["source_topic_code"] == focus or candidate["score"] >= max(MIN_SIMILARITY, minimum_similarity)]
+            if not result["candidates"]:
+                result.update(status="needs_review", selected_type=None, matched_question_id=None, auto_select_allowed=False)
         for candidate in result["candidates"]:
             candidate["scope"] = dict(self.scopes[candidate["source_topic_code"]])
         if result["candidates"]:
@@ -248,6 +266,11 @@ class BankTypeMatcher:
         if gaps or (exact and filtered):
             result.update(status="candidates" if result["candidates"] else "needs_review", selected_type=None, matched_question_id=None, auto_select_allowed=False)
             result["reasons"] = gaps or ["본문은 일치하지만 문제은행의 유형명과 연산이 다를 수 있어 유형 라벨 확인이 필요합니다."]
+        if label_conflict or (proportion and proportion.type_code is None):
+            result.update(status="candidates" if result["candidates"] else "needs_review",
+                          selected_type=None, matched_question_id=None, auto_select_allowed=False)
+            result["reasons"] = ["같은 본문의 문제은행 유형과 수학적 관계가 달라 유형 라벨 확인이 필요합니다."
+                                 if label_conflict else proportion.reason]
         result["reference_quality"] = {"suspect_labels_filtered": 0 if exact else len(filtered),
                                        "invalid_scope_metadata_excluded": self.invalid_metadata_count,
                                        "source_labels_semantically_verified": False}

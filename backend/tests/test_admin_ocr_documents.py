@@ -65,7 +65,7 @@ def test_all_raw_model_fields_and_attempts_are_returned_without_truncation(datab
     detail = admin.get(f'/admin/ocr-reviews/{sid}').json()
     assert detail['ocr_source']['id'] == source
     assert detail['ocr_source_is_student_basis'] is True
-    assert len(detail['ocr_attempts']) == 3
+    assert len(detail['ocr_raw_attempts']) == 3
     assert detail['confirmed_equation'] == '학생이 고친 본문만'
     assert detail['ocr_document']['body'] == raw['text']
     assert json.loads(detail['ocr_source']['raw_response_json']) == raw

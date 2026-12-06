@@ -1,3 +1,4 @@
+import { AdminOcrTrainingForm } from "./AdminOcrTrainingForm";
 import { useEffect, useMemo, useState } from "react";
 import { getOcrReview, saveOcrReview } from "./adminOcrApi";
 import type { OcrReview } from "./adminOcrApi";
@@ -70,6 +71,18 @@ export function AdminOcrReviewDetail({ review, imageUrl, photoError, onRetryPhot
       <span>{review.confirmed_at ? "학생 확인 완료" : "학생 확인 전"}</span>
     </div>
     <p className="admin-ocr-meta">{review.student_name ?? "회원 정보 없음"} · 제출 {new Date(review.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</p>
+        {(review.status === "failed" || review.ocr_attempts?.some((attempt) => attempt.status === "failed")) && (
+          <section className="admin-ocr-panel" aria-label="OCR 실패 및 재시도 기록">
+            <h3>모델 실행 기록 · 중간 출력</h3>
+            <p className="admin-ocr-help">실패한 출력은 완성된 OCR 원문이나 학습 정답으로 사용하지 않습니다. 저장된 인식 시도의 기록입니다.</p>
+            {review.ocr_attempts?.map((attempt, index) => <details key={`${attempt.ocr_result_id}-${attempt.provider}-${index}`}>
+              <summary>{attempt.provider === "qwen" ? "Qwen" : attempt.provider === "omniedu" ? "OmniEdu" : attempt.model} · {attempt.status === "failed" ? "실패" : "완료"} · 기록 #{attempt.ocr_result_id}</summary>
+              {!!attempt.finish_reasons.length && <p>종료 사유: {attempt.finish_reasons.map((reason) => ({ repetition: "반복 출력 감지", length: "출력 길이 제한", stop: "출력 종료", error: "호출 오류", limit: "실행 제한", incomplete: "출력 미완료" }[reason] ?? reason)).join(", ")}</p>}
+              {!!attempt.issues.length && <ul>{attempt.issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul>}
+              <pre className="admin-ocr-transcription">{attempt.text || "저장된 중간 출력이 없습니다."}</pre>
+            </details>)}
+          </section>
+        )}
     <div className="admin-ocr-comparison">
       <section className="admin-ocr-panel" aria-labelledby="admin-ocr-photo-title">
         <h3 id="admin-ocr-photo-title">1. 학생이 올린 원본 사진</h3>
@@ -82,7 +95,7 @@ export function AdminOcrReviewDetail({ review, imageUrl, photoError, onRetryPhot
         <section className="admin-ocr-panel" aria-labelledby="admin-ocr-student-title">
           <h3 id="admin-ocr-student-title">2. 학생 {review.confirmed_at ? "확정" : "현재 입력"} 내용 · 비교 전용</h3>
           <p className="admin-ocr-help">학생이 고친 본문·수식입니다. 관리자 교정으로 이 내용이 바뀌지 않습니다.</p>
-          {review.confirmed_equation === null ? <p>아직 학생 입력이 없습니다.</p> : <div className="admin-ocr-transcription">{studentDiff.filter((part) => part.kind !== "removed").map((part, index) =>
+          {review.confirmed_equation === null ? <p>학생 입력이 아직 준비되지 않았습니다.</p> : <div className="admin-ocr-transcription">{studentDiff.filter((part) => part.kind !== "removed").map((part, index) =>
             part.kind === "added" ? <ins key={index} className="admin-ocr-added">{part.text}</ins> : <span key={index}>{part.text}</span>)}</div>}
           {review.has_student_edit && review.is_modified === false && <p>학생 수정 이력은 있지만 현재 본문은 OCR 원문과 같습니다.</p>}
         </section>
@@ -114,8 +127,9 @@ export function AdminOcrReviewDetail({ review, imageUrl, photoError, onRetryPhot
     <section className="admin-ocr-panel admin-ocr-audit" aria-label="누락 없는 OCR 저장 원본과 실행 이력">
       <h3>AI가 반환한 전체 저장 원본 · 재시도 이력</h3>
       <p className="admin-ocr-help">모델별 원문·출처·서로 다른 판독·표 구조·그래프 설명·추가 필드를 포함한 전체 JSON을 실행별로 확인합니다. 위 편집 항목에 나누지 못한 정보도 여기에서 빠짐없이 확인하고 내려받을 수 있습니다.</p>
-      {review.ocr_attempts?.length ? review.ocr_attempts.map((record) => <OcrRawRecord key={record.id} record={record} selected={record.id === review.ocr_source?.id} />) : <p>저장된 OCR 실행 결과가 없습니다.</p>}
+      {review.ocr_raw_attempts?.length ? review.ocr_raw_attempts.map((record) => <OcrRawRecord key={record.id} record={record} selected={record.id === review.ocr_source?.id} />) : <p>저장된 OCR 실행 결과가 없습니다.</p>}
     </section>
+    <AdminOcrTrainingForm key={`${review.review_id}-${review.version_number}`} review={review} photoReady={Boolean(imageUrl) && !photoError && !imageFailed} />
     <section className="admin-ocr-panel admin-ocr-audit" aria-label="관리자 교정 이력"><h3>관리자 교정 이력</h3>
       {review.admin_correction_history?.length ? review.admin_correction_history.map((item) => <details key={item.revision}>
         <summary>교정 {item.revision} · {item.corrected_by ?? "관리자"} · {item.corrected_at} · 기준 OCR #{item.source_ocr_result_id ?? "이전 방식"}</summary>

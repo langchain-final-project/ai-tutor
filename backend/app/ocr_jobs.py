@@ -20,10 +20,13 @@ from app.db.submissions import (
     record_ocr_attempt,
     submission_connection,
 )
-from app.ocr import Backend, OCRPipeline
+from app.ocr import Backend
+from app.ocr.pipeline import OCRPipeline
+from app.ocr.problem_package import build_problem_package
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
+# from app.ocr.layout_detector import get_layout_detector
 from app.ocr.selection import crop_photo_region, validate_photo_region
 from app.ocr.retry import (
     MAX_ATTEMPTS, OCR_BUDGET_SECONDS, assess_result, critical_signature, select_result,
@@ -50,20 +53,23 @@ def build_qwen_backend() -> Backend:
         timeout=float(os.getenv("DIDGO_OCR_TIMEOUT", "120")),
         image_tokens=(256, 2048),
         model_name=configured_qwen_model(),
+        api_key=os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip() or None,
     )
 
 
 def build_qwen_pipeline():
-    """Use the hybrid branch's Qwen body + OmniEdu visual transcription path."""
+    """Use Qwen body and OmniEdu visual candidates for every web/CLI request."""
     backend = build_qwen_backend()
     omni_backend = Backend(
         url=os.getenv("DIDGO_OMNIEDU_URL", backend.url),
         timeout=float(os.getenv("DIDGO_OMNIEDU_TIMEOUT", "180")),
         model_name=configured_omniedu_model(),
+        api_key=os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip() or None,
     )
     return HybridOCRPipeline(
         backend, omni_backend, primary_engine="qwen",
         orientation_detector=get_orientation_detector(),
+        #layout_detector=get_layout_detector(),
     )
 
 
@@ -75,7 +81,7 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-omniedu-v1-hybrid",
+        pipeline_version="qwen-omniedu-v2-fallback",
     ):
         self.database = database if is_postgres(database) else Path(database)
         self.pipeline_factory = pipeline_factory
@@ -380,6 +386,13 @@ class OCRJobManager:
                 return
 
             result = {**result, "selected_region": job["selected_region"]}
+            if result["status"] == "needs_review":
+                photo = get_uploaded_photo(
+                    connection, submission_id=job["submission_id"], owner_id=job["owner_id"],
+                )
+                result["problem_package"] = build_problem_package(
+                    read_photo_bytes(photo), result, package_id=job_id,
+                )
             if ocr_id is None:
                 ocr_id = record_ocr_attempt(
                     connection, submission_id=job["submission_id"], owner_id=job["owner_id"],
@@ -560,6 +573,9 @@ class OCRJobManager:
                     "type": "attempt_complete", "attempt": number, "ocr_result_id": result_id,
                     "retry_reasons": assessment["retry_reasons"],
                 }])
+                if result.get("retry_exhausted"):
+                    skipped = "hybrid_fallback_finished"
+                    break
                 if not assessment["retry_reasons"]:
                     break
 

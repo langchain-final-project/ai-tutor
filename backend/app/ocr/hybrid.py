@@ -1,11 +1,57 @@
 """전체 사진을 두 모델이 읽고 본문과 시각 정보를 출처별로 연결한다."""
 
 from io import BytesIO
+from dataclasses import replace
 import re
+from time import monotonic
 
 from .images import open_image
+from .llama import Backend
 from .retry import critical_signature
 from .trained import ABSENT, HEADINGS, TrainingAlignedOCRPipeline, parse_transcription
+
+
+def model_record(result, model):
+    transcript = result.get("trained_transcription")
+    return {"model": model, "status": result.get("status", "failed"),
+            "transcription": transcript, "issues": result.get("issues", []),
+            "regions": result.get("regions", [])}
+
+
+def fallback_result(primary, alternate, *, qwen_model, omniedu_model):
+    """Only a complete OmniEdu transcription can replace the failed Qwen body."""
+    succeeded = alternate.get("status") == "needs_review" and (
+        (alternate.get("trained_transcription") or {}).get("format_valid") is True
+    )
+    result = dict(primary)
+    for key in ("status", "text", "raw_text", "regions", "trained_transcription", "condition_extraction"):
+        if key in alternate:
+            result[key] = alternate[key]
+    result["status"] = "needs_review" if succeeded else "failed"
+    result["retry_exhausted"] = True
+    sections = (alternate.get("trained_transcription") or {}).get("sections") if succeeded else None
+    result["hybrid_transcription"] = {
+        "schema_version": "hybrid-transcription-v1", "status": "completed" if succeeded else "failed",
+        "body_source": "omniedu" if succeeded else None, "fallback_reason": "qwen_failed",
+        "visual_sources": {HEADINGS[1]: "omniedu", HEADINGS[2]: "omniedu"} if succeeded else {},
+        "qwen": model_record(primary, qwen_model), "omniedu": model_record(alternate, omniedu_model),
+        "merged_sections": sections, "content_accuracy_verified": False,
+    }
+    warnings = list(primary.get("transcription_review_warnings", []))
+    warnings.extend(alternate.get("transcription_review_warnings", []))
+    if succeeded:
+        notice = {"code": "qwen_failed_omniedu_used", "message": "Qwen 인식 실패로 OmniEdu 결과를 사용했어요. 원본과 비교해 확인해 주세요."}
+        warnings.append(notice)
+        result["issues"] = list(alternate.get("issues", [])) + [notice["message"]]
+        for condition in result["condition_extraction"]["conditions"]:
+            if condition["label"].startswith(("표", "그림")):
+                condition["label"] = condition["label"].split(" · ")[0] + " · OmniEdu 판독 후보"
+    else:
+        result["text"] = ""
+        result["issues"] = [f"{name}: {issue}" for name, record in (("Qwen", primary), ("OmniEdu", alternate))
+                            for issue in record.get("issues", [])]
+    result["transcription_review_warnings"] = warnings
+    return result
 
 
 def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omniedu"):
@@ -31,6 +77,7 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
                 disputed.add(heading)
             if omni_ok:
                 warnings.append({"code": "hybrid_visual_difference", "message": f"두 모델의 {title} 판독이 다릅니다. 서로 다른 설명은 원본과 비교해 주세요.",
+                                 "section": "table" if heading == HEADINGS[1] else "visual",
                                  "first_text": first[heading], "second_text": second[heading],
                                  "first_label": "Qwen 판독 후보", "second_label": "OmniEdu 판독 후보"})
     unreadable = []
@@ -46,8 +93,8 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
         if heading:
             provider = "OmniEdu" if sources[heading] == "omniedu" else "Qwen 대체"
             condition["label"] = condition["label"].split(" · ")[0] + f" · {provider} 판독 후보"
-            if heading in disputed:
-                condition["value"] = "미확정(모델 간 판독 차이 또는 보조 판독 실패): " + condition["value"]
+            if heading in disputed and sources[heading] != "omniedu":
+                condition["value"] = "미확정(OmniEdu 판독 실패 또는 결과 없음): " + condition["value"]
     layout = (qwen.get("layout_detection") or {}).get("layout") or {}
     if chosen[HEADINGS[2]] in ABSENT and any(node["kind"] in {"figure", "graph"} for node in layout.get("regions", [])):
         warnings.append({"code": "hybrid_figure_missing", "message": "그림 영역이 검출됐지만 두 모델의 설명이 비어 있어요. 그림 조건이 없다는 뜻은 아닙니다."})
@@ -56,9 +103,8 @@ def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omn
     result["hybrid_transcription"] = {
         "schema_version": "hybrid-transcription-v1", "status": "completed" if omni_ok else "partial",
         "body_source": "qwen", "visual_sources": sources,
-        "qwen": {"model": qwen_model, "transcription": qwen["trained_transcription"]},
-        "omniedu": {"model": omniedu_model, "status": omniedu.get("status"),
-                    "transcription": omniedu.get("trained_transcription"), "issues": omniedu.get("issues", [])},
+        "qwen": model_record(qwen, qwen_model),
+        "omniedu": model_record(omniedu, omniedu_model),
         "merged_sections": chosen, "content_accuracy_verified": False,
     }
     result["transcription_review_warnings"] = list(qwen.get("transcription_review_warnings", []))
@@ -85,11 +131,13 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
                 yield event
         if primary is None:
             raise ValueError("Qwen의 전체 문제 판독 결과가 없습니다.")
-        if primary["status"] != "needs_review":
-            yield {"type": "result", "result": primary}
-            return
-        yield {"type": "stage", "stage": "omniedu"}
+        recovering = primary["status"] != "needs_review"
+        stage = "omniedu_fallback" if recovering else "omniedu"
+        yield {"type": "stage", "stage": stage}
         try:
+            remaining = self.deadline - monotonic() if self.deadline is not None else float("inf")
+            if remaining <= 1:
+                raise TimeoutError("전체 OCR 제한 시간이 끝나 OmniEdu 판독을 시작하지 못했습니다.")
             # Qwen이 확정한 회전만 적용한다. 같은 문제 전체를 사용하며 도형만 자르지 않는다.
             with open_image(image) as original:
                 source = original.rotate(primary["rotation_ccw"], expand=True)
@@ -99,18 +147,25 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
                         content = output.getvalue()
                 finally:
                     source.close()
-            secondary = TrainingAlignedOCRPipeline(self.omni_backend, primary_engine="qwen")
+            backend = self.omni_backend
+            if isinstance(backend, Backend):
+                backend = replace(backend, timeout=max(1, min(backend.timeout, remaining)))
+            secondary = TrainingAlignedOCRPipeline(backend, primary_engine="qwen")
             secondary.max_tokens = self.max_tokens
             alternate = None
             for event in secondary.stream(content):
                 if event["type"] == "result":
                     alternate = event["result"]
-                # OmniEdu의 본문 delta를 현재 Qwen 본문에 섞어 표시하지 않는다.
+                elif recovering and event["type"] != "conditions_complete":
+                    # region_start clears the failed live preview before OmniEdu deltas.
+                    yield {**event, **({"stage": stage} if event["type"] == "stage" else {}), "model": "omniedu"}
+                # Successful Qwen body is never replaced by secondary live deltas.
             if alternate is None:
                 raise ValueError("OmniEdu의 전체 문제 판독 결과가 없습니다.")
         except Exception as error:
             alternate = {"status": "failed", "issues": [str(error)]}
-        result = merge_transcriptions(primary, alternate,
+        combine = fallback_result if recovering else merge_transcriptions
+        result = combine(primary, alternate,
                                       qwen_model=getattr(self.paddle, "model_name", None) or "qwen",
                                       omniedu_model=getattr(self.omni_backend, "model_name", None) or "omniedu")
         yield {"type": "conditions_complete", "status": result["condition_extraction"]["status"],

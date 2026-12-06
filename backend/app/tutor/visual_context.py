@@ -13,6 +13,15 @@ def visual_context(submission, text):
         return None
     _, _, notes = text.partition(VISUAL_CONDITIONS_HEADING)
     notes = notes.strip()
+    selection = submission.get('visual_selection') or {}
+    sections = selection.get('sections') or {}
+    chosen = []
+    for key, heading in (('table', '[표]'), ('visual', '[그림에 표시된 정보]')):
+        value = sections.get(heading, '').strip()
+        if key in selection.get('choices', {}) and value and value not in {'없음', '없음.', '해당 없음', '해당 없음.'}:
+            chosen.append(heading + '\n' + value)
+    if chosen:
+        notes = '\n\n'.join(([notes] if notes else []) + chosen)
     detection = submission.get('layout_detection') or {}
     layout = detection.get('layout') or {}
     kinds = {region.get('kind') for region in layout.get('regions', []) if isinstance(region, dict)}
@@ -24,7 +33,7 @@ def visual_context(submission, text):
     if notes or match or visual_kinds:
         detected_kind = {'table': '표', 'graph': '그래프'}.get(next(iter(visual_kinds))) if len(visual_kinds) == 1 else None
         kind = (next(part for part in match.groups() if part) if match else detected_kind) or '그림·표'
-        return {'kind': kind, 'confirmed_conditions': notes[:2000]}
+        return {'kind': kind, 'confirmed_conditions': notes[:24000] if chosen else notes[:2000]}
     return None
 
 

@@ -1,3 +1,0 @@
--r requirements-orientation.txt
-tokenizers==0.23.3
-ftfy==6.3.1

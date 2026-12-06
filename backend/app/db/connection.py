@@ -11,7 +11,20 @@ from sqlalchemy.engine import Engine, URL, make_url
 def build_engine(database_url: str | URL) -> Engine:
     url = make_url(database_url)
     if url.get_backend_name() != "sqlite":
-        return create_engine(url, connect_args={"connect_timeout": 3})
+        engine = create_engine(
+            url,
+            connect_args={"connect_timeout": 15},
+            pool_pre_ping=True,
+        )
+
+        if url.get_backend_name() == "postgresql":
+            @event.listens_for(engine, "begin")
+            def configure_postgresql_schema(connection):
+                connection.exec_driver_sql(
+                    "SET LOCAL search_path TO didgo_app, public"
+                )
+
+        return engine
 
     engine = create_engine(url, connect_args={"autocommit": False})
 
