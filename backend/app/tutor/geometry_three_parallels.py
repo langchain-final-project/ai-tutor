@@ -60,6 +60,39 @@ class ThreeParallelsProblem:
     def is_work(self, text):
         return bool(re.search(r'=|\d|비례|평행선', text))
 
+    def _remaining_span_proportion(self, written, shape):
+        first, second, totals = self.corresponding
+        own = totals.index(self.goal)
+        other = 1 - own
+        shown, remaining = (first, second) if first[own] in self.given else (second, first)
+        if shown[own] not in self.given or remaining[own] in self.given:
+            return False
+
+        def forms(segment):
+            return (segment, f'({self.facts.values[segment]})') if segment in self.given else (segment,)
+
+        def opposite_forms(segment, rest):
+            options = forms(segment)
+            if {totals[other], rest} <= self.given:
+                options += tuple(f'({whole}-{part})' for whole, part in product(forms(totals[other]), forms(rest)))
+            return options
+
+        # The unknown whole can appear as “whole − given part” in the adjacent-span ratio.
+        own_shown = forms(shown[own])
+        own_remaining = tuple(f'({self.goal}-{part})' for part in own_shown)
+        other_shown = opposite_forms(shown[other], remaining[other])
+        other_remaining = opposite_forms(remaining[other], shown[other])
+        return any(
+            any(shape(f'{a}/{b}') in written for a, b in product(*first_ratio))
+            and any(shape(f'{a}/{b}') in written for a, b in product(*second_ratio))
+            for first_ratio, second_ratio in (
+                ((own_shown, own_remaining), (other_shown, other_remaining)),
+                ((own_remaining, own_shown), (other_remaining, other_shown)),
+                ((own_shown, other_shown), (own_remaining, other_remaining)),
+                ((other_shown, own_shown), (other_remaining, own_remaining)),
+            )
+        )
+
     def _relations(self, pieces):
         names = {label for pair in self.corresponding for label in pair}
 
@@ -72,6 +105,13 @@ class ThreeParallelsProblem:
             valid = {_ratio_products(a, b) for a, b in combinations(self.corresponding, 2)}
             paired = [tuple(match.groups()) for match in ratios]
             if any(_ratio_products(a, b) not in valid for a, b in zip(paired, paired[1:])):
+                return False, False
+        if (self.goal in self.corresponding[-1] and len(pieces) == 2
+                and all(':' in piece or '/' in piece for piece in pieces)
+                and sum(f'{self.goal}-' in piece for piece in pieces) == 1):
+            if self._remaining_span_proportion(written, shape):
+                return True, True
+            if (names - {self.goal}) & set(re.findall(r'[A-Z]{2}', '='.join(pieces))):
                 return False, False
         for (a, c), (b, d) in combinations(self.corresponding, 2):
             if self.goal not in (a, b, c, d) or not all(label in self.facts.values for label in (a, b, c, d)):

@@ -1,3 +1,4 @@
+from fractions import Fraction
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ _TUTOR = Path(__file__).resolve().parents[1] / 'app/tutor'
 _ENTRIES = json.loads((_TUTOR / 'geometry_curated_three_parallels.json').read_text(encoding='utf-8'))
 _PROOFS = {
     '38311': ('AB:BC=DE:EF', 'EF=6*12/10=7.2'),
-    '38313': ('AB=AC-BC=3', 'AB:BC=DE:EF', 'EF=7*4/3=28/3'),
+    '38313': ('4:(x-4)=(7-4):4', '3(x-4)=16', '3x=28', 'x=28/3'),
     '44868': ('AB:BC=DE:EF', 'EF=10*18/15=12'),
     '44869': ('AB:BC=AE:EF', 'EF=8*9/12=6'),
     '44870': ('AB:BC=DB:BF', 'BF=6*3/4=4.5'),
@@ -52,6 +53,29 @@ def test_parallel_line_assets_preserve_numbered_originals_and_their_answers():
             resolved = set()
             for index, step in enumerate(work):
                 assert problem.check_step(step, resolved, require_reasoning=True)[:2] == (True, index == len(work) - 1)
+
+
+def test_original_38313_uses_the_total_segment_and_requires_correspondence():
+    entry = next(item for item in _ENTRIES if item['question_id'] == 'M2_2_07_00041_38313.png')
+    body, _, notes = entry['target_text'].partition(VISUAL_CONDITIONS_HEADING)
+    problem, clarification = prepare_three_parallels(body, notes)
+    assert clarification is None and problem.goal == 'DF'
+    assert problem.facts.values['DE'] == 4
+    assert problem.facts.values['EF'] == Fraction(16, 3)
+    assert problem.facts.values['DF'] == Fraction(28, 3)
+
+    assert problem.check_step('EF=28/3', set())[:2] == (False, False)
+    assert problem.check_step('AB:BC=BC:EF', set())[:2] == (False, False)
+    assert problem.check_step('BC:(DF-BC)=(AC-BC):DE', set())[:2] == (False, False)
+    assert problem.check_step('DE/AB=(DF-DE)/DE', set())[:2] == (False, False)
+    assert problem.check_step('28/3+0', set(), require_reasoning=True)[2] == 'parallel_reasoning_required'
+    for proportion in (
+        'AB:AC=DE:DF', 'DE:(DF-DE)=(AC-BC):BC', '(DF-4):4=4:(7-4)',
+        'DE/AB=(DF-DE)/BC', 'AB/DE=BC/(DF-DE)',
+    ):
+        resolved = set()
+        assert problem.check_step(proportion, resolved, require_reasoning=True)[:2] == (True, False)
+        assert problem.check_step('DF=28/3', resolved, require_reasoning=True)[:2] == (True, True)
 
 
 @pytest.mark.parametrize(('body', 'notes'), (
