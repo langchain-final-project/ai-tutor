@@ -1,4 +1,5 @@
 import { ApiError, send } from "./auth";
+import type { OcrCorrectionDocument, OcrSource, OcrCorrectionHistory } from "./types/adminOcrDocument";
 
 export type OcrReview = {
   review_id: string;
@@ -14,10 +15,11 @@ export type OcrReview = {
   status: "pending" | "failed";
   failure_code: string | null;
   recognized_sections?: OcrSections | null;
+  ocr_training_available?: boolean;
   reviewed_sections?: ReviewedSections | null;
   reviewed_sample?: Pick<OcrTrainingSampleResult, "sample_id" | "status" | "target_scope"> | null;
   reviewed_body?: string | null;
-  ocr_attempts?: {
+  ocr_model_attempts?: {
     ocr_result_id: number;
     provider: string;
     model: string;
@@ -26,6 +28,18 @@ export type OcrReview = {
     issues: string[];
     text: string;
   }[];
+  admin_corrected_text: string | null;
+  admin_revision: number;
+  admin_corrected_at: string | null;
+  admin_corrected_by: string | null;
+  admin_correction_stale: boolean;
+  ocr_source?: OcrSource | null;
+  ocr_source_is_student_basis?: boolean;
+  ocr_attempts?: OcrSource[];
+  ocr_document?: OcrCorrectionDocument | null;
+  admin_correction_document?: OcrCorrectionDocument | null;
+  admin_correction_history?: OcrCorrectionHistory[];
+  admin_ocr_source_stale?: boolean;
 };
 export type OcrSections = { body: string | null; table: string | null; visual: string | null; unreadable: string | null };
 export type ReviewedSections = { [K in keyof OcrSections]: string };
@@ -53,6 +67,21 @@ export function listOcrReviews(filter: ModifiedFilter, cursor: string | null, si
 
 export function getOcrReview(id: string, signal: AbortSignal) {
   return read<OcrReview>(`/admin/ocr-reviews/${encodeURIComponent(id)}`, signal);
+}
+
+export async function saveOcrReview(id: string, body: {
+  content_text: string;
+  expected_version_number: number | null;
+  expected_admin_revision: number;
+  correction_document?: OcrCorrectionDocument;
+  expected_ocr_result_id?: string | null;
+}): Promise<OcrReview> {
+  const response = await send(`/admin/ocr-reviews/${encodeURIComponent(id)}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, result?.detail);
+  return result as OcrReview;
 }
 
 export async function readOcrReviewPhoto(id: string, signal: AbortSignal) {

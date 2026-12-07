@@ -94,6 +94,7 @@ def test_pipeline_and_metadata_use_same_configured_model(monkeypatch, tmp_path, 
     assert pipeline.paddle.model_name == expected
     assert pipeline.paddle.url == "http://127.0.0.1:11434/v1"
     assert pipeline.paddle.api_key == pipeline.omni_backend.api_key == "shared-test-key"
+    assert pipeline.condition_extractor is None
     assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
     assert pipeline.omni_backend.url == pipeline.paddle.url
     assert manager.model_name == expected + "+omniedu-4b-ocr-lora"

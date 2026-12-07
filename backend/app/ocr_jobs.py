@@ -33,6 +33,7 @@ from app.ocr.retry import (
 )
 
 logger = logging.getLogger(__name__)
+HYBRID_PIPELINE_VERSION = "qwen-omniedu-v2-fallback"
 
 
 def configured_qwen_model():
@@ -81,7 +82,7 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version="qwen-omniedu-v2-fallback",
+        pipeline_version=HYBRID_PIPELINE_VERSION,
     ):
         self.database = database if is_postgres(database) else Path(database)
         self.pipeline_factory = pipeline_factory

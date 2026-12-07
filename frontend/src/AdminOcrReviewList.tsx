@@ -62,6 +62,7 @@ export function AdminOcrReviewList({ page, filter, search, loading, previous, on
               {item.status === "failed" && <span className="admin-ocr-badge failed">인식 실패</span>}
               <span className={`admin-ocr-badge ${item.is_modified ? "modified" : ""}`}>{modificationLabel(item.is_modified)}</span>
               {!item.confirmed_at && <span className="admin-ocr-badge">학생 확인 전</span>}
+              {item.admin_revision > 0 && <span className="admin-ocr-badge">{item.admin_correction_stale ? "관리자 수정본 재확인 필요" : "관리자 수정본 있음"}</span>}
             </div>
             <p className="admin-ocr-preview">{item.confirmed_equation ?? item.recognized_equation ?? (item.status === "failed" ? "인식에 실패했습니다. 원본 사진과 중간 출력을 확인해 주세요." : "OCR 결과가 아직 없습니다.")}</p>
             <span className="admin-ocr-meta">{item.student_name ?? "회원 정보 없음"} · {item.original_filename} · {new Date(item.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</span>

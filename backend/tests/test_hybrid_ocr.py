@@ -217,14 +217,17 @@ def test_web_job_preserves_both_models_and_does_not_repeat_the_failed_pair(tmp_p
         assert len(qwen.calls) == len(omni.calls) == 1
     from app.db.submissions import submission_connection
     from app.db.admin_ocr_reviews import get_ocr_review_detail
-    with submission_connection(path) as connection:
+    from migrations.admin_ocr_corrections import prepare
+    with submission_connection(path, write=True) as connection:
         # Standalone OCR API fixtures do not have the student auth table.
         connection.execute("CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT)")
+    prepare(path)
+    with submission_connection(path) as connection:
         detail = get_ocr_review_detail(connection, sid)
         assert detail["status"] == ("pending" if recover else "failed")
         assert detail["failure_code"] == (None if recover else "both_models_failed")
-        assert [a["provider"] for a in detail["ocr_attempts"]] == ["qwen", "omniedu"]
-        assert [a["text"] for a in detail["ocr_attempts"]] == [qwen.text, omni.text]
+        assert [a["provider"] for a in detail["ocr_model_attempts"]] == ["qwen", "omniedu"]
+        assert [a["text"] for a in detail["ocr_model_attempts"]] == [qwen.text, omni.text]
 
 
 @pytest.mark.parametrize(("body", "table", "expected"), (

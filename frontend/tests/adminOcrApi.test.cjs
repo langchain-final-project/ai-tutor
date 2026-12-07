@@ -12,7 +12,8 @@ function load(file) {
     load(path.resolve(path.dirname(file), name + '.ts')));
   return module.exports;
 }
-const { listOcrReviews, initialOcrSearch, addOcrTrainingSample, saveOcrReviewedSections } = load(path.join(__dirname, '../src/adminOcrApi.ts'));
+const { listOcrReviews, initialOcrSearch, addOcrTrainingSample, saveOcrReviewedSections, saveOcrReview } =
+  load(path.join(__dirname, '../src/adminOcrApi.ts'));
 
 test('sends combined name, date, modification, sort and cursor with session credentials', async () => {
   const previous = global.fetch;
@@ -70,5 +71,40 @@ test('reports stale saved review and never treats a failure as successful approv
   try {
     await assert.rejects(saveOcrReviewedSections('9', 2, { body: '본문', table: '없음', visual: '없음', unreadable: '없음' }),
       (error) => error.status === 409 && error.message === '최신 검수본을 확인해 주세요.');
+  } finally { global.fetch = previous; }
+});
+
+test('correction save sends text and both expected versions; exposes conflict status', async () => {
+  const previous = global.fetch;
+  const body = { content_text: '수정 \\frac{1}{2}\n<script>', expected_version_number: 3, expected_admin_revision: 2 };
+  global.fetch = async (url, options) => {
+    assert.equal(url, '/api/admin/ocr-reviews/42');
+    assert.equal(options.method, 'PATCH');
+    assert.equal(options.credentials, 'same-origin');
+    assert.deepEqual(JSON.parse(options.body), body);
+    return new Response(JSON.stringify({ detail: 'latest revision changed' }), { status: 409 });
+  };
+  try {
+    await assert.rejects(saveOcrReview('42', body), error => error.status === 409 && error.detail === 'latest revision changed');
+    global.fetch = async () => new Response(JSON.stringify({ review_id: '42', admin_revision: 3 }));
+    assert.equal((await saveOcrReview('42', body)).admin_revision, 3);
+  } finally { global.fetch = previous; }
+});
+
+test('full OCR document saves carry the source OCR id and never replace the student payload', async () => {
+  const previous = global.fetch;
+  const document = {schema_version:'ocr-document-v1',body:'관리자 AI 교정',blocks:[{id:'g',kind:'graph',label:'그래프',text:'축 눈금',rows:[],conditions:['A(1,3)'],formulas:['y=2x+1']}]};
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(url, '/api/admin/ocr-reviews/42');
+    assert.equal(body.expected_ocr_result_id, '9223372036854775807');
+    assert.deepEqual(body.correction_document, document);
+    assert.equal(body.content_text, document.body);
+    assert.equal(body.confirmed_equation, undefined);
+    return Response.json({admin_correction_document:document,confirmed_equation:'학생 수정본 유지'});
+  };
+  try {
+    const saved = await saveOcrReview('42', {content_text:document.body,expected_version_number:2,expected_admin_revision:0,expected_ocr_result_id:'9223372036854775807',correction_document:document});
+    assert.equal(saved.confirmed_equation, '학생 수정본 유지');
   } finally { global.fetch = previous; }
 });

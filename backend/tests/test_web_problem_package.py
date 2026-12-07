@@ -73,12 +73,12 @@ def database(tmp_path):
     return path
 
 
-def app_for(database, monkeypatch, backend, owner="student-A", layout=None, rotation=0):
+def app_for(database, monkeypatch, backend, owner="student-A", layout=None, rotation=0, *, alternate=None):
     monkeypatch.setattr("app.submission_api.check_photo_quality", lambda _: {
         "policy_version": "test", "status": "no_warning", "warnings": [],
     })
     return create_submission_app(database, dev_token="package-test", owner_id=owner,
-        pipeline_factory=lambda: HybridOCRPipeline(backend, Backend(), primary_engine="qwen",
+        pipeline_factory=lambda: HybridOCRPipeline(backend, alternate or Backend(), primary_engine="qwen",
                                                    layout_detector=layout or Layout(), rotation=rotation))
 
 
@@ -199,14 +199,20 @@ def test_failed_detection_keeps_source_and_explicit_warning(database, monkeypatc
             assert "images/source.png" in archive.namelist()
 
 
-def test_truncated_ocr_never_creates_a_downloadable_package(database, monkeypatch):
+@pytest.mark.parametrize("omni_finish", ["length", "stop"])
+def test_truncated_qwen_needs_complete_omniedu_for_a_package(database, monkeypatch, omni_finish):
     backend = Backend(finish="length")
-    app = app_for(database, monkeypatch, backend)
+    app = app_for(database, monkeypatch, backend, alternate=Backend(finish=omni_finish))
     with TestClient(app) as client:
         sid, saved = upload_and_read(client, app)
-        assert saved["latest_input"] is None
-        assert saved["problem_package"] is None
-        assert client.get(f"/submissions/{sid}/package", headers=HEADERS).status_code == 409
+        package = client.get(f"/submissions/{sid}/package", headers=HEADERS)
+        if omni_finish == "length":
+            assert saved["latest_input"] is None and saved["problem_package"] is None
+            assert package.status_code == 409
+        else:
+            assert saved["latest_input"]["content_text"] == TEXT
+            assert saved["hybrid_transcription"]["body_source"] == "omniedu"
+            assert package.status_code == 200
 
 
 def test_package_rejects_mismatched_source_and_unsafe_asset_paths():
