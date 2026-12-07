@@ -4,6 +4,8 @@ from contextlib import contextmanager, closing
 from io import BytesIO
 from pathlib import Path
 import sqlite3
+from time import monotonic
+import pytest
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -59,7 +61,7 @@ def test_full_photos_same_prompt_and_roles_are_preserved_with_conflict_candidate
     condition = result["condition_extraction"]["conditions"][0]
     assert "OmniEdu" in condition["label"]
     assert "∠DCE" in condition["value"]
-    assert condition["value"].startswith("미확정")
+    assert condition["value"] == condition["source_text"]
     assert condition["source_text"] == "B–A–D는 같은 직선 위. x는 ∠DCE."
     assert {warning["code"] for warning in result["transcription_review_warnings"]} >= {"hybrid_body_difference", "hybrid_visual_difference"}
     assert not any(event.get("text") == omni.text for event in events if event["type"] == "delta")
@@ -72,6 +74,7 @@ def test_failed_omniedu_retains_qwen_candidates_and_marks_partial():
     assert result["text"] == "본문"
     assert result["hybrid_transcription"]["status"] == "partial"
     assert "Qwen 대체" in result["condition_extraction"]["conditions"][0]["label"]
+    assert result["condition_extraction"]["conditions"][0]["value"].startswith("미확정(OmniEdu 판독 실패 또는 결과 없음): ")
     assert result["hybrid_transcription"]["omniedu"]["transcription"]["raw_text"] == "중간에 잘린 응답"
 
 
@@ -111,14 +114,18 @@ def test_missing_omniedu_body_requires_complete_structured_visual_content(raw, f
     assert result["hybrid_transcription"]["visual_sources"]["[그림에 표시된 정보]"] == "qwen_fallback"
 
 
-def test_missing_qwen_body_still_requires_retry_even_if_it_read_a_figure():
+@pytest.mark.parametrize("alternate_body", ["없음", "참고 본문"])
+def test_missing_qwen_body_needs_a_complete_omniedu_to_recover(alternate_body):
     qwen = Backend(transcription("없음", figure="각 C는 직각"), "qwen")
-    omni = Backend(transcription("참고 본문", figure="선분 AB"), "omniedu")
+    omni = Backend(transcription(alternate_body, figure="선분 AB"), "omniedu")
     result = HybridOCRPipeline(qwen, omni).recognize(photo())
 
-    assert result["status"] == "failed"
-    assert result["text"] == ""
-    assert not omni.calls
+    assert len(omni.calls) == 1
+    if alternate_body == "없음":
+        assert result["status"] == "failed" and result["text"] == ""
+    else:
+        assert result["status"] == "needs_review" and result["text"] == alternate_body
+        assert result["hybrid_transcription"]["body_source"] == "omniedu"
 
 
 def test_missing_visual_information_is_not_silently_deleted():
@@ -127,6 +134,97 @@ def test_missing_visual_information_is_not_silently_deleted():
     result = HybridOCRPipeline(qwen, omni).recognize(photo())
     assert result["hybrid_transcription"]["visual_sources"]["[그림에 표시된 정보]"] == "qwen_fallback"
     assert "선분 AB" in result["condition_extraction"]["conditions"][0]["value"]
+    assert result["condition_extraction"]["conditions"][0]["value"].startswith("미확정(OmniEdu 판독 실패 또는 결과 없음): ")
+
+
+def test_repeating_qwen_is_replaced_only_by_a_complete_omniedu_transcript():
+    qwen = Backend("직선으로 " * 60, "qwen", "repetition")
+    omni = Backend(transcription("OmniEdu 전체 본문 ① 컴퍼스 ② 자", "점 P는 직선 밖에 있다."), "omniedu")
+    events = list(HybridOCRPipeline(qwen, omni).stream(photo()))
+    result = events[-1]["result"]
+    assert result["status"] == "needs_review"
+    assert result["text"] == "OmniEdu 전체 본문 ① 컴퍼스 ② 자"
+    assert result["hybrid_transcription"]["body_source"] == "omniedu"
+    assert result["hybrid_transcription"]["qwen"]["status"] == "failed"
+    assert result["hybrid_transcription"]["qwen"]["regions"][0]["text"] == qwen.text
+    assert result["retry_exhausted"] is True
+    assert result["regions"][0]["finish_reason"] == "stop"
+    assert any(w["code"] == "qwen_failed_omniedu_used" for w in result["transcription_review_warnings"])
+    assert any(e.get("stage") == "omniedu_fallback" for e in events)
+    assert any(e.get("model") == "omniedu" and e["type"] == "region_start" for e in events)
+    assert len(qwen.calls) == len(omni.calls) == 1
+    assert qwen.calls == omni.calls
+
+
+def test_both_failed_models_keep_partial_outputs_without_creating_a_successful_body():
+    qwen = Backend("Qwen 반복 " * 20, "qwen", "repetition")
+    omni = Backend("OmniEdu 중간 출력", "omniedu", "length")
+    result = HybridOCRPipeline(qwen, omni).recognize(photo())
+    assert result["status"] == "failed" and result["text"] == ""
+    assert result["retry_exhausted"] is True
+    assert result["hybrid_transcription"]["body_source"] is None
+    assert result["hybrid_transcription"]["qwen"]["regions"][0]["text"] == qwen.text
+    assert result["hybrid_transcription"]["omniedu"]["regions"][0]["text"] == omni.text
+    assert len(qwen.calls) == len(omni.calls) == 1
+
+
+def test_incomplete_omniedu_format_is_not_accepted_as_a_recovered_problem():
+    qwen = Backend("중단", "qwen", "repetition")
+    omni = Backend("본문만 있고 네 항목은 없는 응답", "omniedu")
+    result = HybridOCRPipeline(qwen, omni).recognize(photo())
+    assert result["status"] == "failed"
+    assert result["hybrid_transcription"]["omniedu"]["transcription"]["format_valid"] is False
+
+
+def test_expired_total_budget_does_not_start_another_model_request():
+    qwen = Backend("중단", "qwen", "repetition")
+    omni = Backend(transcription("본문"), "omniedu")
+    pipeline = HybridOCRPipeline(qwen, omni)
+    pipeline.deadline = monotonic() - 1
+    result = pipeline.recognize(photo())
+    assert result["status"] == "failed" and result["retry_exhausted"] is True
+    assert len(qwen.calls) == 1 and not omni.calls
+    assert result["hybrid_transcription"]["omniedu"]["issues"]
+
+
+@pytest.mark.parametrize("recover", [False, True])
+def test_web_job_preserves_both_models_and_does_not_repeat_the_failed_pair(tmp_path, monkeypatch, recover):
+    path = tmp_path / "failed-hybrid.sqlite3"
+    migrations = Path(__file__).resolve().parents[1] / "migrations"
+    with closing(sqlite3.connect(path)) as connection:
+        for filename in ("001_problem_bank.sqlite.sql", "002_problem_classification.sqlite.sql", "004_problem_submissions.sqlite.sql",
+                         "005_problem_ocr_jobs.sqlite.sql", "006_problem_ocr_regions.sqlite.sql"):
+            connection.executescript((migrations / filename).read_text(encoding="utf-8"))
+    monkeypatch.setattr("app.submission_api.check_photo_quality", lambda image: {"policy_version": "test", "status": "no_warning", "warnings": []})
+    qwen = Backend("직선으로 " * 60, "qwen", "repetition")
+    omni = Backend(transcription("OmniEdu 대체 본문", "점 P") if recover else "OmniEdu 중단", "omniedu", "stop" if recover else "length")
+    app = create_submission_app(path, dev_token="hybrid-test", owner_id="test-owner",
+                                pipeline_factory=lambda: HybridOCRPipeline(qwen, omni))
+    headers = {"Authorization": "Bearer hybrid-test"}
+    with TestClient(app) as client:
+        uploaded = client.post("/submissions/photo", headers=headers, files={"files": ("math.png", photo(), "image/png")})
+        sid = uploaded.json()["id"]
+        region = {"coordinate_space": "exif_transposed", "image_size": [120, 80], "bbox": [0, 0, 120, 80]}
+        assert client.post(f"/submissions/{sid}/ocr", headers=headers, json={"region": region}).status_code == 202
+        app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+        saved = client.get(f"/submissions/{sid}", headers=headers).json()
+        if recover:
+            assert saved["latest_input"]["content_text"] == "OmniEdu 대체 본문"
+            assert saved["hybrid_transcription"]["body_source"] == "omniedu"
+            assert any(w["code"] == "qwen_failed_omniedu_used" for w in saved["ocr_review"]["review_warnings"])
+        else:
+            assert saved["latest_input"] is None
+        assert len(qwen.calls) == len(omni.calls) == 1
+    from app.db.submissions import submission_connection
+    from app.db.admin_ocr_reviews import get_ocr_review_detail
+    with submission_connection(path) as connection:
+        # Standalone OCR API fixtures do not have the student auth table.
+        connection.execute("CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT)")
+        detail = get_ocr_review_detail(connection, sid)
+        assert detail["status"] == ("pending" if recover else "failed")
+        assert detail["failure_code"] == (None if recover else "both_models_failed")
+        assert [a["provider"] for a in detail["ocr_attempts"]] == ["qwen", "omniedu"]
+        assert [a["text"] for a in detail["ocr_attempts"]] == [qwen.text, omni.text]
 
 
 @pytest.mark.parametrize(("body", "table", "expected"), (
@@ -195,7 +293,7 @@ def test_default_factory_and_job_metadata_always_identify_both_models(monkeypatc
     assert pipeline.paddle.url == pipeline.omni_backend.url == "http://127.0.0.1:8091/v1"
     manager = OCRJobManager(tmp_path / "not-opened.sqlite3")
     assert manager.model_name == "qwen3vl-4b-ocr-lora+omniedu-4b-ocr-lora"
-    assert manager.pipeline_version == "qwen-omniedu-v1-hybrid"
+    assert manager.pipeline_version == "qwen-omniedu-v2-fallback"
 
 
 def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, monkeypatch):

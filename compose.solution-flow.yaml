@@ -36,8 +36,9 @@ services:
       DIDGO_DATABASE: /var/lib/didgo-solution/solution-flow.sqlite3
       DIDGO_TYPE_BANK_DATABASE: /opt/didgo/problem_bank.seed.sqlite3
       DIDGO_CONCEPT_BANK_DIR: /opt/didgo/concept_bank
-      DIDGO_QWEN_URL: ${DIDGO_QWEN_URL:-http://host.docker.internal:8081/v1}
+      DIDGO_QWEN_URL: ${DIDGO_QWEN_URL:-http://host.docker.internal:8091/v1}
       DIDGO_QWEN_MODEL: ${DIDGO_QWEN_MODEL:-}
+      DIDGO_MODEL_SERVER_API_KEY: ${DIDGO_MODEL_SERVER_API_KEY:-}
       DIDGO_QWEN_OCR_MODE:
       DIDGO_TUTOR_URL: ${DIDGO_TUTOR_URL:-http://host.docker.internal:11434}
       DIDGO_TUTOR_MODEL: ${DIDGO_TUTOR_MODEL:-qwen3:4b-instruct-2507-q4_K_M}

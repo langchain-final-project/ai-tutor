@@ -9,6 +9,7 @@ import {
   loadReview,
   readReviewPhoto,
   saveReview,
+  refreshTypeMatch,
   serializeReviewContent,
   ReviewApiError,
   isPhotoQuality,
@@ -27,6 +28,10 @@ import type { OcrProgress } from "./utils/ocrProgress"
 import { OcrTrainingReview } from "./components/OcrTrainingReview"
 //import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
+import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
+import { VisualSourceComparison } from "./components/VisualSourceComparison"
+import { candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
+import type { VisualSection, VisualSource, VisualSources } from "./types/problemCondition"
 
 function PartContent({ part }: { part: ContentPart }) {
   if (part.kind === "math") {
@@ -117,12 +122,13 @@ const [pendingPhoto, setPendingPhoto] = useState<{
   imageUrl: string
 } | null>(null)
 const [photoQuality, setPhotoQuality] = useState<PhotoQuality | null>(null)
-const [saving, setSaving] = useState<"save" | "confirm" | null>(null)
+const [saving, setSaving] = useState<"save" | "confirm" | "classify" | null>(null)
 const [photoRegion, setPhotoRegion] = useState<PhotoRegion | null>(null)
 const [saveNotice, setSaveNotice] = useState("")
 const [saveError, setSaveError] = useState("")
 const [needsReload, setNeedsReload] = useState(false)
 const [visualNotes, setVisualNotes] = useState("")
+const [visualSources, setVisualSources] = useState<VisualSources>({})
 const saveControllerRef = useRef<AbortController | null>(null)
 const originalTextRef = useRef("")
 
@@ -152,11 +158,60 @@ try {
   draftError = error instanceof Error ? error.message : "문제 내용을 확인해 주세요."
 }
 
+const savedVisualSources = submission?.visual_selection?.choices ?? {}
 const hasEdits = !!submission &&
-  (!!draftError || draftText !== submission.latest_input?.content_text)
+  (!!draftError || draftText !== submission.latest_input?.content_text ||
+    !sameVisualSources(visualSources, savedVisualSources))
 const confirmed = submission?.review_status === "confirmed" && !hasEdits
 const typeMatch = submission?.type_match
 const currentTypeMatch = !hasEdits && typeMatch?.input_version_number === submission?.latest_input?.version_number
+const visualPreview = previewVisualSources(submission, visualSources)
+const clearedTable = savedVisualSources.table !== undefined && visualSources.table === undefined
+const clearedFigure = savedVisualSources.visual !== undefined && visualSources.visual === undefined
+const visibleExtraction = visualPreview.extraction && (clearedTable || clearedFigure)
+  ? { ...visualPreview.extraction, conditions: visualPreview.extraction.conditions.filter(({ label }) =>
+      !(clearedTable && label.startsWith("표")) && !(clearedFigure && label.startsWith("그림"))) }
+  : visualPreview.extraction
+
+function chooseVisualSource(section: VisualSection, source: VisualSource | null) {
+  if (locked || needsReload || !submission || (source && candidateText(submission, section, source) === null)) return
+  setVisualSources((current) => {
+    const next = { ...current }
+    if (source) next[section] = source
+    else delete next[section]
+    return next
+  })
+  setSaveError("")
+  const label = section === "table" ? "표" : "그림"
+  setSaveNotice(source ? `${source === "qwen" ? "Qwen" : "OmniEdu"}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
+    : `${label} 설명 선택을 해제했어요. 원본에서 직접 확인한 조건을 적고 변경 사항을 저장해 주세요.`)
+}
+
+async function refreshClassification() {
+  const latest = submission?.latest_input
+  if (!submission || !latest?.confirmed_at || hasEdits || locked || saveControllerRef.current || needsReload) return
+  const controller = new AbortController()
+  saveControllerRef.current = controller
+  const timeout = window.setTimeout(() => controller.abort(), 30_000)
+  setSaving("classify")
+  setSaveError("")
+  setSaveNotice("")
+  try {
+    const result = await refreshTypeMatch(submission.id, latest.version_number, controller.signal)
+    if (saveControllerRef.current !== controller) return
+    setSubmission((current) => current?.id === submission.id && current.latest_input?.version_number === latest.version_number
+      ? { ...current, type_match: result } : current)
+    setSaveNotice("저장된 문제 내용으로 유형 후보를 다시 확인했습니다.")
+  } catch (error) {
+    if (saveControllerRef.current !== controller) return
+    if (error instanceof ReviewApiError && error.status === 409) setNeedsReload(true)
+    setSaveError(controller.signal.aborted ? "유형 확인 시간이 초과됐습니다. 다시 시도해 주세요."
+      : error instanceof Error ? error.message : "유형 후보를 확인하지 못했습니다.")
+  } finally {
+    window.clearTimeout(timeout)
+    if (saveControllerRef.current === controller) { saveControllerRef.current = null; setSaving(null) }
+  }
+}
 
 useEffect(() => {
   const imageUrl = problem.imageUrl
@@ -225,6 +280,7 @@ async function restoreSubmission(id: number) {
     const restored = restoreReviewDraft(result.submission, result.originalText, imageUrl)
     setProblem(restored.problem)
     setVisualNotes(restored.visualNotes)
+    setVisualSources(result.submission.visual_selection?.choices ?? {})
     setSubmission(result.submission)
     setPhotoRegion(result.submission.selected_region ?? null)
     setSelectedId(null)
@@ -259,6 +315,7 @@ function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number)
   setSelectedId(null)
   setProblem(createEmptyProblem(imageUrl))
   setVisualNotes("")
+  setVisualSources({})
   setSubmission(null)
   setSaveNotice("")
   setSaveError("")
@@ -321,6 +378,7 @@ async function recognizeUploadedPhoto(
     originalTextRef.current = result.latest_input!.content_text
     setProblem(createReviewProblem(result, originalTextRef.current, displayedUrl))
     setSubmission(result)
+    setVisualSources(result.visual_selection?.choices ?? {})
     setPhotoRegion(result.selected_region ?? null)
     rememberSubmission(result.id)
     timing.mark("completed")
@@ -441,6 +499,7 @@ async function persistReview(confirm: boolean) {
   try {
     const updated = await saveReview(
       submission.id, draftText, latest.version_number, confirm, controller.signal,
+      visualSources,
     )
     if (saveControllerRef.current !== controller) return
     if (!updated.latest_input || (confirm && updated.review_status !== "confirmed")) {
@@ -451,6 +510,7 @@ async function persistReview(confirm: boolean) {
     const restored = restoreReviewDraft(updated, originalTextRef.current, problem.imageUrl)
     setProblem(restored.problem)
     setVisualNotes(restored.visualNotes)
+    setVisualSources(updated.visual_selection?.choices ?? {})
     setSelectedId(null)
     setSaveNotice(confirm ? "문제 내용 확인을 완료하고 저장했습니다." : "수정본을 저장했습니다.")
   } catch (error) {
@@ -728,7 +788,11 @@ function applyMathEdit(latex: string) {
                 {submission.ocr_review.review_warnings.map((warning, index) => (
                   <li key={`${warning.code}-${index}`}>
                     {warning.message}
-                    {warning.first_text && warning.second_text && (
+                    {comparisonSection(warning) !== null ? (
+                      <VisualSourceComparison warning={warning} section={comparisonSection(warning)!}
+                        submission={submission} choices={visualSources} disabled={locked || needsReload}
+                        onChoose={chooseVisualSource} />
+                    ) : warning.first_text && warning.second_text && (
                       <details>
                         <summary>두 인식 결과 비교</summary>
                         <p>{warning.first_label ?? "첫 번째 인식"}</p>
@@ -793,10 +857,11 @@ function applyMathEdit(latex: string) {
             )}
           </div>
         </section>
-        
+
         {phase === "completed" && (
           <ProblemConditions
-            extraction={submission?.condition_extraction}
+            extraction={visibleExtraction}
+            tableText={clearedTable ? undefined : visualPreview.tableText}
           />
         )}
         {phase === "completed" && <details className="review-section">
@@ -819,6 +884,10 @@ function applyMathEdit(latex: string) {
           <section className="review-section" aria-labelledby="review-type-title">
             <div className="review-section-heading">
               <h2 id="review-type-title">유형 후보 · 확인 필요</h2>
+              <button type="button" disabled={locked || hasEdits || needsReload || !submission?.latest_input?.confirmed_at}
+                onClick={() => void refreshClassification()}>
+                {saving === "classify" ? "유형 확인 중…" : "유형 다시 확인"}
+              </button>
             </div>
             {!currentTypeMatch ? (
               <p className="review-help">수정한 내용을 저장한 뒤 해당 내용의 유형 결과를 확인해 주세요.</p>
@@ -831,17 +900,11 @@ function applyMathEdit(latex: string) {
                       : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
                 </p>
                 {typeMatch.selected_type && (
-                  <p className="review-help">학습 참고 유형: {typeMatch.selected_type.source_topic_name}</p>
+                  <p className="review-help">학습 참고 유형: {typeCandidateLabel(typeMatch.selected_type)}</p>
                 )}
                 {!typeMatch.selected_type && <p className="review-help">유형 자동 선택을 보류했어요. 문제 내용을 확인하고 AI 튜터를 시작하면 ‘단원과 유형 직접 선택’에서 고를 수 있어요. 유형 선택 없이도 시작할 수 있어요.</p>}
                 {!!typeMatch.candidates?.length && (
-                  <ul className="review-condition-list">
-                    {typeMatch.candidates.slice(0, 3).map((candidate) => (
-                      <li className="review-condition-card" key={candidate.source_topic_code}>
-                        <p className="review-condition-label">{candidate.source_topic_name}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  <TypeCandidateList candidates={typeMatch.candidates} />
                 )}
                 {typeMatch.reasons?.slice(0, 2).map((reason, index) => (
                   <p className="review-help" key={index}>{reason}</p>

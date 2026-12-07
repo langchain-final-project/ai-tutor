@@ -1,7 +1,7 @@
 import type {ContentPart, ProblemReview, ReviewBlock, } from "../types/problemReview"
 import type { PhotoRegion } from "../types/photoRegion"
 import type { LayoutDetection } from "../types/problemLayout"
-import type { ConditionExtraction } from "../types/problemCondition"
+import type { ConditionExtraction, VisualSection, VisualSources } from "../types/problemCondition"
 import { splitLooseLatex } from "../utils/reviewLatex"
 import { connectOcrStream, OcrStreamHttpError } from "./ocrStream"
 import { initialOcrProgress, updateOcrProgress } from "../utils/ocrProgress"
@@ -42,6 +42,18 @@ export function isPhotoQuality(value: unknown): value is PhotoQuality {
 
 export type Submission = {
   id: number
+  hybrid_transcription?: {
+    merged_sections?: Record<string, string>
+    visual_sources?: Record<string, string>
+    qwen?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
+    omniedu?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
+  } | null
+  visual_selection?: {
+    choices: VisualSources
+    source_ocr_result_id: number
+    sections: Record<string, string>
+  } | null
+  trained_transcription?: { sections?: Record<string, string> | null } | null
   training_collection_available?: boolean
   problem_package?: {
     schema_version: "web-problem-package-v1"
@@ -62,6 +74,7 @@ export type Submission = {
       second_text?: string
       first_label?: string
       second_label?: string
+      section?: VisualSection
     }[]
   } | null
   region_assembly?: {
@@ -174,6 +187,7 @@ export function saveReview(
   expectedVersionNumber: number,
   confirm: boolean,
   signal: AbortSignal,
+  visualSources?: VisualSources,
 ): Promise<Submission> {
   return request<Submission>(
     `/submissions/${submissionId}/${confirm ? "confirm" : "input"}`,
@@ -183,6 +197,7 @@ export function saveReview(
       body: JSON.stringify({
         content_text: contentText,
         expected_version_number: expectedVersionNumber,
+        ...(visualSources !== undefined ? { visual_sources: visualSources } : {}),
       }),
       signal,
     },
@@ -224,6 +239,15 @@ export async function loadReview(submissionId: number, signal: AbortSignal) {
     originalText: original.content_text,
     photo,
   }
+}
+
+export function refreshTypeMatch(submissionId: number, expectedVersionNumber: number, signal: AbortSignal): Promise<UnitTypeMatch> {
+  return request<UnitTypeMatch>(`/submissions/${submissionId}/type-match`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expected_version_number: expectedVersionNumber }),
+    signal,
+  });
 }
 
 export async function readReviewPhoto(submissionId: number, signal: AbortSignal): Promise<Blob> {

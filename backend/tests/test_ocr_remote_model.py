@@ -54,6 +54,24 @@ def test_remote_model_selection_keeps_image_text_and_stream_contract(monkeypatch
     assert events[-1]["usage"]["completion_tokens"] == 9
 
 
+def test_remote_model_client_sends_bearer_key(monkeypatch):
+    requests = []
+
+    def respond(request, *, timeout):
+        requests.append(request)
+        return BytesIO(b'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n'
+                        b'data: [DONE]\n\n')
+
+    monkeypatch.setattr(llama, "urlopen", respond)
+    with Backend(
+        url="http://127.0.0.1:11434/v1",
+        model_name=MODEL,
+        api_key="shared-test-key",
+    ).connect() as client:
+        list(client.stream(b"synthetic image", "OCR", 16))
+    assert requests[0].get_header("Authorization") == "Bearer shared-test-key"
+
+
 @pytest.mark.parametrize("model_name", ["", "   ", 42])
 def test_invalid_remote_model_names_are_rejected_without_connecting(model_name):
     with pytest.raises(ValueError, match="모델 이름"):
@@ -67,6 +85,7 @@ def test_pipeline_and_metadata_use_same_configured_model(monkeypatch, tmp_path, 
     else:
         monkeypatch.setenv("DIDGO_QWEN_MODEL", configured)
     monkeypatch.setenv("DIDGO_QWEN_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("DIDGO_MODEL_SERVER_API_KEY", "shared-test-key")
     monkeypatch.delenv("DIDGO_OMNIEDU_URL", raising=False)
     monkeypatch.setenv("DIDGO_OMNIEDU_MODEL", "omniedu-4b-ocr-lora")
     pipeline = build_qwen_pipeline()
@@ -74,6 +93,7 @@ def test_pipeline_and_metadata_use_same_configured_model(monkeypatch, tmp_path, 
     expected = MODEL if configured == MODEL else "qwen3vl-4b-ocr-lora"
     assert pipeline.paddle.model_name == expected
     assert pipeline.paddle.url == "http://127.0.0.1:11434/v1"
+    assert pipeline.paddle.api_key == pipeline.omni_backend.api_key == "shared-test-key"
     assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
     assert pipeline.omni_backend.url == pipeline.paddle.url
     assert manager.model_name == expected + "+omniedu-4b-ocr-lora"
@@ -90,6 +110,7 @@ def test_explicit_metadata_model_overrides_environment(monkeypatch, tmp_path):
 
 def test_photo_quality_uses_configured_remote_model(monkeypatch):
     requested = []
+    monkeypatch.setenv("DIDGO_MODEL_SERVER_API_KEY", "shared-test-key")
 
     class Client:
         def __init__(self, url, **options):
@@ -112,7 +133,9 @@ def test_photo_quality_uses_configured_remote_model(monkeypatch):
         picture.save(output, format="PNG")
     result = quality.check_photo_quality(output.getvalue())
     assert result["content_check"]["status"] == "checked"
-    assert requested == [("http://127.0.0.1:11434/v1", {"timeout": 15, "model_name": MODEL})]
+    assert requested == [("http://127.0.0.1:11434/v1", {
+        "timeout": 15, "model_name": MODEL, "api_key": "shared-test-key",
+    })]
 
 
 def test_live_check_cli_selects_hybrid_endpoints_without_running_models(monkeypatch):

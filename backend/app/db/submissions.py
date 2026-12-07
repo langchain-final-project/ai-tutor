@@ -462,7 +462,8 @@ def get_submission(
                         "conditions": [],
                     }
 
-    return result
+    from .visual_choices import apply_context
+    return apply_context(connection, result)
 
 
 def get_latest_input_version(
@@ -613,6 +614,7 @@ def save_student_input_version(
     owner_id: str,
     content_text: str,
     expected_version_number: int,
+    visual_sources: dict | None = None,
 ) -> int:
     """현재 버전을 기준으로 학생 수정본을 새 버전으로 저장한다."""
     if not isinstance(content_text, str) or not content_text.strip():
@@ -627,7 +629,12 @@ def save_student_input_version(
 
         _check_expected_version(latest, expected_version_number)
 
-        if content_text == latest["content_text"]:
+        from .visual_choices import build_context, load_context, save_context
+        previous_context = load_context(connection, latest["id"])
+        previous_choices = previous_context["choices"] if previous_context else {}
+        context = previous_context if visual_sources is None else build_context(connection, latest, visual_sources)
+        choices = context["choices"] if context else {}
+        if content_text == latest["content_text"] and choices == previous_choices:
             return latest["id"]
 
         cursor = connection.execute(
@@ -657,7 +664,9 @@ def save_student_input_version(
             ),
         )
 
-        return _inserted_id(cursor)
+        input_version_id = _inserted_id(cursor)
+        save_context(connection, input_version_id, context)
+        return input_version_id
 
 
 def confirm_input_version(
@@ -721,6 +730,7 @@ def save_and_confirm_input(
     owner_id: str,
     content_text: str,
     expected_version_number: int,
+    visual_sources: dict | None = None,
 ) -> dict:
     """수정 내용 저장과 확인 완료를 하나의 작업으로 처리한다."""
     with _submission_write(connection):
@@ -730,6 +740,7 @@ def save_and_confirm_input(
             owner_id=owner_id,
             content_text=content_text,
             expected_version_number=expected_version_number,
+            visual_sources=visual_sources,
         )
 
         latest = get_latest_input_version(
