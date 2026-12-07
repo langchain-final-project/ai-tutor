@@ -64,6 +64,7 @@ export function AdminOcrReview() {
     {selectedId ? <>
       {loading && <p role="status">문제를 불러오고 있어요.</p>}
       {review?.review_id === selectedId ? <AdminOcrReviewDetail key={selectedId} review={review} imageUrl={imageUrl}
+        onSaved={setReview}
         photoError={photoError} onRetryPhoto={() => setPhotoRetry((value) => value + 1)} onBack={() => setSelectedId(null)} />
         : <button type="button" onClick={() => setSelectedId(null)}>문제 목록으로</button>}
     </> : <AdminOcrReviewList page={page} filter={filter} search={search} loading={loading} previous={cursors.length > 1}

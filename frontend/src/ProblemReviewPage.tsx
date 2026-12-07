@@ -22,6 +22,7 @@ import type { PhotoRegion } from "./types/photoRegion"
 import { isFullPhotoRegion, createPhotoRegionPreviewUrl } from "./utils/photoRegion"
 import "./problem-review.css"
 import { ProblemConditions } from "./components/ProblemConditions"
+import { DiagramPreview } from "./components/DiagramPreview"
 import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
@@ -880,6 +881,11 @@ function applyMathEdit(latex: string) {
           <textarea id="visual-notes" aria-describedby="visual-notes-help visual-notes-statistics-help" rows={3} maxLength={2000} disabled={locked || needsReload}
             value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
         </details>}
+        {phase === "completed" && !draftError && <DiagramPreview
+          key={submission?.id}
+          sourceText={draftText}
+          extraction={submission?.condition_extraction}
+        />}
         {phase === "completed" && typeMatch && (
           <section className="review-section" aria-labelledby="review-type-title">
             <div className="review-section-heading">

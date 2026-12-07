@@ -1,4 +1,4 @@
-"""Administrator-only OCR comparison; never changes student records."""
+"""Administrator-only OCR comparison and corrections; preserves student records."""
 
 import logging
 import sqlite3
@@ -10,12 +10,17 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Res
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.auth import require_admin, positive_setting, require_session_profile
-from app.db.admin_ocr_reviews import list_ocr_reviews, get_ocr_review_detail, get_ocr_review_photo
+from app.admin_ocr_document import OcrCorrectionDocument
 from app.admin_ocr_sections import ReviewedSections
+from app.auth import require_admin, positive_setting, require_session_profile
+from app.db.admin_ocr_reviews import (
+    list_ocr_reviews, get_ocr_review_detail, get_ocr_review_photo,
+    save_ocr_correction, AdminCorrectionConflict,
+)
 from app.db.admin_ocr_training import add_training_sample, save_reviewed_sections, ReviewConflict, ReviewStorageUnavailable
 from app.db.submissions import submission_connection
 from app.student_photo_r2 import PhotoStorageError, read_photo_bytes
+from app.submission_api import InputBody
 
 
 logger = logging.getLogger(__name__)
@@ -44,7 +49,7 @@ class AdminOcrAttempt(BaseModel):
     text: str
 
 
-class AdminOcrReviewDetail(BaseModel):
+class AdminOcrReviewSummary(BaseModel):
     review_id: str
     created_at: str
     original_filename: str
@@ -57,15 +62,61 @@ class AdminOcrReviewDetail(BaseModel):
     has_student_edit: bool
     status: Literal['pending', 'failed']
     failure_code: str | None
+    admin_corrected_text: str | None
+    admin_revision: int
+    admin_corrected_at: str | None
+    admin_corrected_by: str | None
+    admin_correction_stale: bool
+
+
+class AdminOcrReviewDetail(AdminOcrReviewSummary):
     recognized_sections: AdminOcrSections | None = None
     reviewed_sections: ReviewedSections | None = None
     reviewed_sample: ReviewedSample | None = None
     reviewed_body: str | None = None
-    ocr_attempts: list[AdminOcrAttempt] = Field(default_factory=list)
+    ocr_training_available: bool = False
+    ocr_model_attempts: list[AdminOcrAttempt] = Field(default_factory=list)
+    ocr_source: dict | None = None
+    ocr_source_is_student_basis: bool = False
+    ocr_attempts: list[dict] = Field(default_factory=list)
+    ocr_document: dict | None = None
+    admin_correction_document: dict | None = None
+    admin_correction_history: list[dict] = Field(default_factory=list)
+    admin_ocr_source_stale: bool = False
+
+
+class AdminOcrCorrectionBody(InputBody):
+    # Reuse the existing student input text constraints, including its length limit.
+    expected_version_number: int | None = Field(ge=1, strict=True)
+    expected_admin_revision: int = Field(ge=0, strict=True)
+    correction_document: OcrCorrectionDocument | None = None
+    expected_ocr_result_id: str | None = Field(default=None, strict=True, pattern=r'^[1-9][0-9]*$')
+
+    @model_validator(mode='after')
+    def coherent_document(self):
+        if self.correction_document is not None:
+            if 'expected_ocr_result_id' not in self.model_fields_set:
+                raise ValueError('기준 OCR 결과 ID를 함께 보내 주세요.')
+            if self.correction_document.body != self.content_text:
+                raise ValueError('문서 본문과 저장 본문이 일치하지 않습니다.')
+            # Reuse the existing text-field budget without imposing a new total
+            # cap that would force administrators to drop whole OCR sections.
+            maximum = next(meta.max_length for meta in InputBody.model_fields['content_text'].metadata if hasattr(meta, 'max_length'))
+            def check_strings(value):
+                if isinstance(value, str) and len(value) > maximum:
+                    raise ValueError(f'각 편집 입력은 기존 입력 한도인 {maximum}자 이하여야 합니다.')
+                if isinstance(value, dict):
+                    for item in value.values():
+                        check_strings(item)
+                if isinstance(value, list):
+                    for item in value:
+                        check_strings(item)
+            check_strings(self.correction_document.model_dump())
+        return self
 
 
 class AdminOcrReviewPage(BaseModel):
-    items: list[AdminOcrReviewDetail]
+    items: list[AdminOcrReviewSummary]
     next_cursor: str | None
 
 
@@ -138,16 +189,18 @@ def create_admin_ocr_router(*, database, auth_engine):
             response.status_code = 200
         return result
 
-    def read_record(callback):
+    def read_record(callback, *, write=False):
         try:
-            with submission_connection(database) as connection:
+            with submission_connection(database, write=write) as connection:
                 return callback(connection)
         except LookupError as error:
             raise HTTPException(404, str(error)) from error
+        except AdminCorrectionConflict as error:
+            raise HTTPException(409, str(error)) from error
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except (sqlite3.Error, psycopg.Error, SQLAlchemyError) as error:
-            logger.exception('관리자 OCR 검토 조회 실패')
+            logger.exception('관리자 OCR 검토 처리 실패')
             raise HTTPException(503, 'Database unavailable') from error
 
     @router.get('', response_model=AdminOcrReviewPage)
@@ -182,6 +235,21 @@ def create_admin_ocr_router(*, database, auth_engine):
     @router.get('/{review_id}', response_model=AdminOcrReviewDetail)
     def read_review(review_id: int = Path(gt=0, le=9223372036854775807)):
         return read_record(lambda connection: get_ocr_review_detail(connection, review_id))
+
+    @router.patch('/{review_id}', response_model=AdminOcrReviewDetail)
+    def edit_review(request: Request, body: AdminOcrCorrectionBody,
+                    review_id: int = Path(gt=0, le=9223372036854775807)):
+        try:
+            reviewer_id = require_session_profile(auth_engine, request).user_id
+        except SQLAlchemyError as error:
+            raise HTTPException(503, 'Database unavailable') from error
+        return read_record(lambda connection: save_ocr_correction(
+            connection, review_id=review_id, content_text=body.content_text, reviewer_id=reviewer_id,
+            expected_version_number=body.expected_version_number,
+            expected_admin_revision=body.expected_admin_revision,
+            correction_document=body.correction_document.model_dump(mode='json') if body.correction_document is not None else None,
+            expected_ocr_result_id=body.expected_ocr_result_id,
+        ), write=True)
 
     @router.get('/{review_id}/photo')
     def read_photo(review_id: int = Path(gt=0, le=9223372036854775807)):
