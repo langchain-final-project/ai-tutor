@@ -192,6 +192,7 @@ def check_photo_quality(content: bytes) -> dict:
             os.getenv("DIDGO_QWEN_URL", "http://127.0.0.1:8081/v1"),
             timeout=15,
             model_name=os.getenv("DIDGO_QWEN_MODEL", "").strip() or None,
+            api_key=os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip() or None,
         )
         completed = None
         for event in client.stream(

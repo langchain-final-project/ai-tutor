@@ -8,7 +8,7 @@ from pathlib import Path
 import secrets
 import sqlite3
 from time import monotonic
-from typing import Annotated, Callable
+from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 import warnings
 
@@ -48,6 +48,7 @@ from app.ocr.llama import OCRError
 from app.ocr.selection import crop_photo_region
 from app.ocr.quality import check_photo_quality, requires_photo_retake
 from app.db.type_matches import ensure_type_match_schema, load_type_match, save_type_match
+from app.db.visual_choices import ensure_schema as ensure_visual_choice_schema
 from app.tutor.unit_type_matcher import (
     AUTOMATIC_POLICY_VERSION,
     DEFAULT_BANK,
@@ -64,6 +65,13 @@ bearer = HTTPBearer(auto_error=False)
 logger = logging.getLogger(__name__)
 
 
+class VisualSources(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    table: Literal["qwen", "omniedu"] | None = None
+    visual: Literal["qwen", "omniedu"] | None = None
+
+
 class InputBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -71,6 +79,7 @@ class InputBody(BaseModel):
         min_length=1, max_length=24000, strict=True
     )
     expected_version_number: int = Field(ge=1, strict=True)
+    visual_sources: VisualSources | None = None
 
 
 class TextSubmissionBody(BaseModel):
@@ -195,6 +204,7 @@ def create_submission_app(
     async def lifespan(_app):
         with submission_connection(database) as connection:
             ensure_type_match_schema(connection)
+            ensure_visual_choice_schema(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)
                 ensure_auto_training_schema(connection, training_options['threshold'])
@@ -554,6 +564,7 @@ def create_submission_app(
                 owner_id=student_id,
                 content_text=body.content_text,
                 expected_version_number=body.expected_version_number,
+                visual_sources=body.visual_sources.model_dump(exclude_none=True) if body.visual_sources is not None else None,
             )
 
             return get_submission(
@@ -581,6 +592,7 @@ def create_submission_app(
                 owner_id=student_id,
                 content_text=body.content_text,
                 expected_version_number=body.expected_version_number,
+                visual_sources=body.visual_sources.model_dump(exclude_none=True) if body.visual_sources is not None else None,
             )
             saved = get_submission(
                 connection,

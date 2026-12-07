@@ -35,5 +35,12 @@
 .admin-ocr .review-photo-controls output { min-width: 45px; text-align: center; }
 .admin-ocr .review-photo-touch-help { display: none; }
 .admin-ocr .review-help { font-size: 13px; line-height: 1.6; }
+.admin-ocr-review-editor, .admin-ocr-review-field { display: grid; min-width: 0; gap: 8px; }
+.admin-ocr-review-editor { gap: 16px; }
+.admin-ocr-review-field textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--light-blue); border-radius: 8px; padding: 12px; font: inherit; line-height: 1.8; color: var(--navy); background: var(--paper); resize: vertical; }
+.admin-ocr-review-check { display: flex; align-items: start; gap: 8px; line-height: 1.8; }
+.admin-ocr .admin-ocr-review-check input { min-height: 0; margin-top: 7px; padding: 0; }
+.admin-ocr-review-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (pointer: coarse) { .admin-ocr .review-photo-touch-help { display: block; } .admin-ocr .review-photo-mouse-help { display: none; } }
 @media (max-width: 900px) { .admin-ocr-comparison { grid-template-columns: minmax(0, 1fr); } }
+.admin-ocr-badge.failed { background: #fff1f0; color: #a01515; border-color: #edb4b0; }

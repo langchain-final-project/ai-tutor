@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from io import BytesIO
+import json
 import sqlite3
 
 from fastapi.testclient import TestClient
@@ -78,6 +79,23 @@ def test_admin_can_compare_other_students_without_mutating_records(database, rev
         assert list(connection.iterdump()) == before
 
 
+def test_detail_preserves_selected_hybrid_sections_and_unknown_legacy_fields(database, review_clients):
+    admin, _, owner = review_clients
+    sid, _ = seed_photo(database, owner, modified=True)
+    before = admin.get(f'/admin/ocr-reviews/{sid}').json()
+    assert before['recognized_sections']['visual'] is None
+    sections = {'[본문과 선택지]': '2x - 3 = 11', '[표]': '| 1 | 2 |',
+                '[그림에 표시된 정보]': 'B, A, D 순서로 한 직선 위에 있음', '[판독 불가]': '없음'}
+    with submission_connection(database) as connection:
+        connection.execute('UPDATE problem_ocr_results SET raw_response_json = ? WHERE id = ('
+            "SELECT source_ocr_result_id FROM problem_input_versions WHERE submission_id = ? AND version_number = 1)",
+            (json.dumps({'hybrid_transcription': {'merged_sections': sections}}), sid))
+    after = admin.get(f'/admin/ocr-reviews/{sid}').json()
+    assert after['recognized_sections'] == {'body': '2x - 3 = 11', 'table': '| 1 | 2 |',
+        'visual': sections['[그림에 표시된 정보]'], 'unreadable': '없음'}
+    assert after['confirmed_equation'] == before['confirmed_equation'] == '2x + 3 = 11'
+
+
 def test_authentication_is_required_for_every_admin_resource(database, review_clients):
     admin, student, owner = review_clients
     sid, _ = seed_photo(database, owner)
@@ -123,6 +141,30 @@ def test_missing_photo_and_storage_failure(database, review_clients, monkeypatch
     monkeypatch.setattr('app.admin_ocr_api.read_photo_bytes', fail)
     assert admin.get(f'/admin/ocr-reviews/{sid}/photo').status_code == 503
     assert admin.get(f'/admin/ocr-reviews/{sid}').status_code == 200
+
+
+def test_failed_ocr_is_listed_with_diagnostics_without_a_student_input_version(database, review_clients):
+    admin, _, owner = review_clients
+    sid, content = seed_photo(database, owner, pending=True)
+    partial = "직선으로 " * 60
+    with submission_connection(database) as connection:
+        record_ocr_attempt(connection, submission_id=sid, owner_id=owner, model_name='qwen', pipeline_version='test',
+            result={'status': 'failed', 'text': '', 'raw_text': '', 'issues': ['반복 출력 감지'],
+                    'regions': [{'text': partial, 'finish_reason': 'repetition', 'issues': ['반복 출력 감지']}]})
+        before = list(connection.iterdump())
+    response = admin.get(f'/admin/ocr-reviews/{sid}')
+    assert response.status_code == 200, response.text
+    detail = response.json()
+    assert detail['status'] == 'failed' and detail['failure_code'] == 'repetition'
+    assert detail['recognized_equation'] is None and detail['version_number'] is None
+    assert detail['ocr_attempts'][0]['text'] == partial
+    assert detail['ocr_attempts'][0]['finish_reasons'] == ['repetition']
+    assert admin.get(f'/admin/ocr-reviews/{sid}/photo').content == content
+    failed = admin.get('/admin/ocr-reviews?status=failed').json()['items']
+    assert [item['review_id'] for item in failed] == [str(sid)]
+    assert admin.get('/admin/ocr-reviews?status=pending').json()['items'] == []
+    with submission_connection(database) as connection:
+        assert list(connection.iterdump()) == before
 
 
 def test_name_and_korean_calendar_date_filters_combine(database, review_clients):

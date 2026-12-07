@@ -271,6 +271,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'attempt_mode': problem.get('attempt_mode', 'practice'),
         'learning_context': learning_context,
         'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
+        'visual_selection': problem.get('visual_selection'),
         'revision': row['revision'], 'state': read_state(row['state_json']),
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': pending,
@@ -319,6 +320,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'subject': subject, 'input_kind': source['input_kind'],
         'target_confirmed': True, 'type_match': _type_reference(source.get('type_match')),
         'condition_extraction': source.get('condition_extraction'),
+        'visual_selection': source.get('visual_selection'),
         'visual_context': visual_context(source, latest['content_text']),
     }
     if target_choice_id:

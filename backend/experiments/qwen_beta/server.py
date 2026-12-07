@@ -1,11 +1,13 @@
-"""Loopback-only inference server; training and external image URLs forbidden."""
+"""Local inference server; training and external image URLs forbidden."""
 
 import argparse
 import base64
 import contextlib
 import gc
+import hmac
 import io
 import json
+import os
 import queue
 import threading
 import time
@@ -97,6 +99,11 @@ def validate_request(payload):
     if type(payload.get("stream", False)) is not bool:
         raise ValueError("stream은 boolean이어야 합니다.")
     return name, limit
+
+
+def validate_listen_host(host, api_key):
+    if host not in {"127.0.0.1", "localhost", "::1"} and not api_key:
+        raise ValueError("원격 바인딩에는 DIDGO_MODEL_SERVER_API_KEY가 필요합니다.")
 
 
 class Inference:
@@ -192,7 +199,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers(); self.wfile.write(raw)
 
+    def authorized(self):
+        api_key = self.server.api_key
+        if not api_key:
+            return True
+        authorization = self.headers.get("Authorization", "")
+        supplied = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if hmac.compare_digest(supplied.encode("utf-8"), api_key.encode("utf-8")):
+            return True
+        self.json_response(401, {"error": {"message": "Authentication required"}})
+        return False
+
     def do_GET(self):
+        if not self.authorized():
+            return
         if self.path == "/health":
             self.json_response(200, self.server.inference.identity)
         elif self.path == "/v1/models":
@@ -202,6 +222,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json_response(404, {"error": {"message": "Unknown endpoint"}})
 
     def do_POST(self):
+        if not self.authorized():
+            return
         if self.path != "/v1/chat/completions":
             self.json_response(404, {"error": {"message": "Unknown endpoint"}})
             return
@@ -333,10 +355,18 @@ def main(argv=None):
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--enable-omniedu", action="store_true", default=True, help=argparse.SUPPRESS)
     parser.add_argument("--omniedu-checkpoint", type=Path)
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8091)
     parser.add_argument("--deadline", type=float, default=150)
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args(argv)
+    if not 1 <= args.port <= 65535 or args.deadline <= 0:
+        parser.error("포트와 제한 시간을 확인하세요.")
+    api_key = os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip()
+    try:
+        validate_listen_host(args.host, api_key)
+    except ValueError as error:
+        parser.error(str(error))
     checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
@@ -348,14 +378,13 @@ def main(argv=None):
                           "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
                           "model_loaded": False}, ensure_ascii=False, indent=2))
         return
-    if not 1 <= args.port <= 65535 or args.deadline <= 0:
-        parser.error("포트와 제한 시간을 확인하세요.")
     inference = Inference(checkpoint, deadline=args.deadline, enable_omniedu=args.enable_omniedu,
                           omniedu_checkpoint=args.omniedu_checkpoint)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.inference = inference
-    print(json.dumps({**inference.identity, "url": f"http://127.0.0.1:{args.port}/v1"}, ensure_ascii=False), flush=True)
+    server.api_key = api_key
+    print(json.dumps({**inference.identity, "url": f"http://{args.host}:{args.port}/v1"}, ensure_ascii=False), flush=True)
     try:
         server.serve_forever(poll_interval=.25)
     except KeyboardInterrupt:
