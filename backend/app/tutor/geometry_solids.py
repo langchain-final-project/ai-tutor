@@ -4,24 +4,32 @@ from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .geometry_exact import compact, formula_key, length_unit, rational_square_root, spelling, value
+from .geometry_exact import compact, formula_key, length_unit, rational_square_root, spelling, value, written_unit
 from .step_verifier import MAX_TEXT
 
 
 POLYHEDRON = '7207007'
 PLATONIC = '7207011'
+PRISM_AREA = '7207028'
+CYLINDER_AREA = '7207030'
 PRISM_VOLUME = '7207034'
 CYLINDER_VOLUME = '7207038'
+PYRAMID_AREA = '7207045'
 CONE_AREA = '7207047'
+PYRAMID_VOLUME = '7207050'
 CONE_VOLUME = '7207053'
 SPHERE_MEASURES = '7207068'
 _UNIT = (1, 2, '07')
 SOLID_TYPES = {
     POLYHEDRON: (_UNIT, '조건을 만족시키는 다면체', '밑면 수와 옆면의 모양으로 각기둥·각뿔·각뿔대를 구분하고, 밑면의 변 수를 찾아요.'),
     PLATONIC: (_UNIT, '정다면체의 면과 꼭짓점', '한 면의 모양과 한 꼭짓점에 모이는 면의 수를 함께 확인해요.'),
+    PRISM_AREA: (_UNIT, '각기둥의 겉넓이', '두 밑면의 넓이와 밑면 둘레에 높이를 곱한 옆넓이를 더해요.'),
+    CYLINDER_AREA: (_UNIT, '원기둥의 겉넓이', '밑면인 원 두 개와 옆면인 직사각형의 넓이를 따로 구해 보세요.'),
     PRISM_VOLUME: (_UNIT, '각기둥의 부피', '밑면의 모양에서 넓이를 계산하고 기둥의 높이를 곱해 보세요.'),
     CYLINDER_VOLUME: (_UNIT, '원기둥의 부피', '지름과 반지름을 구분하고, 원의 넓이에 원기둥의 높이를 곱해요.'),
+    PYRAMID_AREA: (_UNIT, '각뿔의 겉넓이', '밑면 하나의 넓이와 옆면 삼각형들의 넓이를 더해요. 옆면 삼각형의 높이를 확인해 보세요.'),
     CONE_AREA: (_UNIT, '원뿔의 겉넓이', '밑면의 원과 옆면의 부채꼴 넓이를 따로 구해 더해요.'),
+    PYRAMID_VOLUME: (_UNIT, '각뿔의 부피', '밑넓이에 밑면과 수직인 높이를 곱한 뒤 3으로 나누어요.'),
     CONE_VOLUME: (_UNIT, '원뿔의 부피', '밑넓이와 밑면에 수직인 높이를 곱한 뒤 3으로 나누어요.'),
     SPHERE_MEASURES: (_UNIT, '구의 겉넓이와 부피', '반지름을 확인하고, 반구의 겉넓이에는 밑면의 원도 포함해요.'),
 }
@@ -33,9 +41,10 @@ _SIZE = r'(?:\d{1,5}(?:\.\d{1,5})?|\(\d{1,5}\)/\(\d{1,5}\))'
 _LENGTH = r'(?:mm|cm|m|㎜|㎝|㎞|km)'
 _MEASURE = r'(?:mm|cm|m|㎜|㎝|㎞|km)(?:\^[23])?'
 _SUFFIX = r'(?:에서|으로|으로서|인|이고|이며|이다|와|과|이|을|를|일|의|라는|만큼|짜리|[.,;)]|$)'
-_VALUE_END = rf'(?:{_MEASURE})?(?={_SUFFIX})'
+_VALUE_END = rf'({_MEASURE})?(?={_SUFFIX})'
 _GIVEN_MARK = r'(?:의?길이)?(?:는|은|가|이|=|:)?'
 _ASK = r'(?:를|을|은|는)?(?:구하(?:여라|라|시오|세요)|구해(?:보세요|줘)|얼마(?:인가|인지|예요))'
+_FACE_HEIGHT = r'(?:옆면(?:인)?삼각형|옆면|측면)(?:의)?높이'
 _COUNT_LABELS = {'밑면의변의개수': 'n', '모서리의개수': 'E', '꼭짓점의개수': 'P', '면의개수': 'F'}
 _SHAPE_QUERY = re.compile(r'(?:다면체|입체도형|도형)(?:의이름)?(?:은\?|인가|인지|(?:을|를)?(?:구하|말하|써))')
 _MEASURES = {
@@ -44,7 +53,8 @@ _MEASURES = {
     '원기둥의부피': 'V', '원뿔의부피': 'V', '반구의부피': 'V', '구의부피': 'V', '부피': 'V',
     '반지름의길이': 'r', '반지름': 'r', '지름의길이': 'd', '지름': 'd',
     '높이의길이': 'h', '높이': 'h', '모선의길이': 'l', '모선': 'l',
-    '중심각의크기': 't', '중심각': 't', '밑면의둘레': 'C', '밑면인원의둘레': 'C',
+    '중심각의크기': 't', '중심각': 't', '밑면의둘레의길이': 'C', '밑면의둘레': 'C', '밑면인원의둘레': 'C',
+    '옆면삼각형의높이': 'l', '옆면인삼각형의높이': 'l', '옆면의높이': 'l',
 }
 _FILL = dict(zip('BCELFPSVdhlrtnx', ('AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH',
                                        'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO')))
@@ -64,6 +74,12 @@ _WORD = re.compile(r'각기둥|(?:삼각|사각|오각|육각|칠각|팔각|구�
 _UNCERTAIN = r'같아요|모르|안보|미확정|모호|추정|(?:인지|일지)모'
 _UNSUPPORTED = (r'잘라(?:내|낸)|겹쳐|쌓여|원뿔대|구멍|몇배|용량|원주율은\d|반원인|'
                 r'원기둥모양의(?:그릇|컵)[AB]|두(?:원기둥|원뿔)|(?:원기둥|원뿔)두개')
+_PRISM = r'각기둥|직육면체|정육면체'
+_NEW_SOLID_UNSUPPORTED = (r'반원기둥|빗(?:기둥|각기둥)|빗각뿔|서로붙|옮겨(?:붓|부)|'
+                          r'(?:뚜껑|윗면|밑면)(?:이|을)?없|윗면이?열|열린원기둥|'
+                          r'(?:\d+개|두개|두)(?:의)?(?:[삼사]?각뿔|[삼사]?각기둥|원기둥)|'
+                          r'아니(?:다|며|고|라)|인지(?:다시)?확인|(?:있을|일)수도|'
+                          r'(?:것|듯)같(?:다|은|음|습)|(?:인|일)듯(?:하다|함)|보(?:인다|임)')
 _DIMENSION = {'B': 2, 'S': 2, 'L': 2, 'V': 3, 'C': 1, 'd': 1, 'h': 1, 'l': 1, 'r': 1, 't': 0}
 
 
@@ -120,13 +136,19 @@ def _single(values):
     return values[0]
 
 
-def _measure(text, label, *, pi=False):
+def _measured_value(amount, unit, dimension):
+    if dimension is not None and unit and written_unit(f'({amount}){unit}') != ('length', dimension):
+        raise ValueError('The given unit does not match the measurement')
+    return value(amount)
+
+
+def _measure(text, label, *, pi=False, dimension=None):
     if pi:
         amount = r'(?:(?:\([0-9+*/.()π-]+\)|[0-9.π]+)(?:[*/][0-9.π]+)*)'
     else:
         amount = _SIZE
     matches = re.findall(rf'(?:{label}){_GIVEN_MARK}({amount}){_VALUE_END}', text)
-    return _single([value(item) for item in matches])
+    return _single([_measured_value(amount, unit, dimension) for amount, unit in matches])
 
 
 def _length_unit(text):
@@ -226,7 +248,8 @@ def _setup_keys(formula, facts):
     occurrences = sorted(set(re.findall(r'[BCELFPSVdhlrtn]', formula)) & facts.keys())
     for mask in range(1 << len(occurrences)):
         substitute = {name: f'({spelling(facts[name])})' for bit, name in enumerate(occurrences) if mask & (1 << bit)}
-        keys.add(formula_key(re.sub(r'[BCELFPSVdhlrtn]', lambda m: substitute.get(m[0], m[0]), formula)))
+        written = re.sub(r'[BCELFPSVdhlrtn]', lambda m: substitute.get(m[0], m[0]), formula)
+        keys.update(formula_key(written, reduce_fractions=reduce) for reduce in (False, True))
     keys.discard(None)
     return keys
 
@@ -249,6 +272,9 @@ def _unrelated_formula(terms, rules):
 def _work(text, labels):
     text = _clean(text).strip('.;')
     text = re.sub(r'^(?:답|따라서|그러므로|∴)(?:은)?[:=]?', '', text)
+    if labels is _MEASURES:
+        text = re.sub(r'(?:직육면체|정육면체|원기둥|[삼사]?각기둥|정?[삼사]?각뿔)의'
+                      r'(?=밑넓이|옆넓이|겉넓이|부피|높이)', '', text)
     for label in sorted(labels, key=len, reverse=True):
         text = text.replace(label, labels[label])
     return re.sub(r'(?<=[\dπ)])(?:mm|cm|m|km)(?:\^[23])?(?=[+*/=),.-]|$)', '', text)
@@ -311,7 +337,12 @@ class SolidMeasurement:
                for unit, power in units):
             return False, 'solid_wrong_unit', '길이, 넓이, 부피에 맞는 단위를 확인해 보세요.'
         rules = self.formulas.get(main, ())
-        keys = {formula_key(part) for part in pieces}
+        if self.type_code == PYRAMID_AREA and main in {'S', 'L'} and any('h' in part for part in pieces):
+            return False, 'solid_wrong_formula', SOLID_TYPES[PYRAMID_AREA][2]
+        if self.type_code == PYRAMID_AREA and main == 'S' and ('solid_formula', 'L') not in resolved:
+            rules = tuple(rule for rule in rules if rule != 'B+L')
+        keys = {key for part in pieces for reduce in (False, True)
+                if (key := formula_key(part, reduce_fractions=reduce)) is not None and key[0] not in {'num', 'name'}}
         if all(formula_key(part, identities=True) == ('name', main) for part in pieces):
             return True, 'solid_measure_step', '확인한 길이와 넓이를 넣은 계산식도 적어 주세요.'
         established = any(keys & _setup_keys(formula, quantities) for formula in rules)
@@ -393,7 +424,7 @@ class SolidClassification:
                     expected = '*'.join((str(factor), 'n')) if factor != 1 else 'n'
                     expected = f'{expected}+{offset}' if offset else expected
                     inverse = (f'{name}-{offset}' if offset else f'{name}/{factor}' if factor != 1 else name)
-                    keys = {formula_key(part) for part in parts}
+                    keys = {formula_key(part, reduce_fractions=False) for part in parts}
                     if (name in parts or str(known) in parts) and formula_key(expected) in keys:
                         return True, 'sides'
                     if 'n' in parts and keys & _setup_keys(inverse, bindings) and name != 'n':
@@ -436,28 +467,59 @@ class SolidClassification:
         return f'문제에서 구한 답은 {self.answer}예요.' if action == 'answer' else SOLID_TYPES[self.type_code][2]
 
 
-def _base_geometry(text):
-    square = _measure(text, '정사각형인밑면의한변|정사각형의한변|한변')
-    if square and '정사각형' in text:
-        return f'{spelling(square)}^2'
-    triangle = re.search(rf'(?:직각을낀|직각을이루는)두변(?:의길이)?(?:는|가|=)(?:각각)?({_SIZE}){_LENGTH}?,({_SIZE})', text)
-    if triangle and '직각삼각형' in text:
-        return f'{triangle[1]}*{triangle[2]}/2'
-    rhombus = re.search(rf'대각선(?:의?길이)?(?:는|가|=)(?:각각)?({_SIZE}){_LENGTH}?,({_SIZE})', text)
+def _base_geometry(text, *, check_units=False):
+    """Return formulas for the base measures and any rectangular side lengths."""
+    dimension = 1 if check_units else None
+    square = bool(re.search(r'정사각형|정육면체', text))
+    side = _measure(text, '정사각형인밑면의한변|정사각형의한변|한변|한모서리', dimension=dimension) if square else None
+    if (side is None or check_units) and (square or re.search(r'직사각형|직육면체', text)):
+        width, depth = (_measure(text, label, dimension=dimension) for label in ('가로(?:변)?', '세로(?:변)?'))
+    else:
+        width, depth = None, None
+    if check_units and square:
+        _single([edge for edge in (side, width, depth) if edge is not None])
+    if side:
+        edge = spelling(side)
+        return f'({edge})^2', f'4*({edge})', (edge, edge)
+    if width and depth:
+        if square and width != depth:
+            raise ValueError('The sides of a square must be equal')
+        first, second = spelling(width), spelling(depth)
+        return f'({first})*({second})', f'2*(({first})+({second}))', (first, second)
+    measurement = rf'({_SIZE})({_MEASURE if check_units else _LENGTH})?'
+    if '직각삼각형' in text:
+        legs = _single([tuple(sorted((_scalar(_measured_value(first, first_unit, dimension)),
+                                     _scalar(_measured_value(second, second_unit, dimension)))))
+                        for first, first_unit, second, second_unit in re.findall(
+            rf'(?:직각을낀|직각을이루는)두변(?:의길이)?(?:는|가|=)(?:각각)?'
+            rf'{measurement}[,과와]({_SIZE}){_VALUE_END}', text)])
+        if legs:
+            first, second = legs
+            hypotenuse = rational_square_root(first ** 2 + second ** 2)
+            measured = _measure(text, '빗변', dimension=dimension)
+            if measured and _scalar(measured) != hypotenuse:
+                raise ValueError('Contradictory right triangular base lengths')
+            perimeter = f'{first}+{second}+{hypotenuse}' if hypotenuse else None
+            return f'({first})*({second})/2', perimeter, None
+    rhombus = re.search(rf'대각선(?:의?길이)?(?:는|가|=)(?:각각)?{measurement},({_SIZE}){_VALUE_END}', text)
     if rhombus and '마름모' in text:
-        return f'{rhombus[1]}*{rhombus[2]}/2'
-    portion = re.search(rf'대각선(?:의?길이)?(?:는|가|=)({_SIZE}){_LENGTH}?'
+        first = spelling(_measured_value(rhombus[1], rhombus[2], dimension))
+        second = spelling(_measured_value(rhombus[3], rhombus[4], dimension))
+        return f'{first}*{second}/2', None, None
+    portion = re.search(rf'대각선(?:의?길이)?(?:는|가|=){measurement}'
                         rf'(?:(?:이고|이며),?|,)(?:이|그)?대각선에내린(?:두)?수선(?:의?길이)?(?:는|가|=)(?:각각)?'
-                        rf'({_SIZE}){_LENGTH}?,({_SIZE})', text)
+                        rf'{measurement},({_SIZE}){_VALUE_END}', text)
     if portion and '사각형' in text:
-        first, second, third = portion.groups()
-        return f'{first}*{second}/2+{first}*{third}/2'
-    return None
+        first, second, third = (spelling(_measured_value(portion[index], portion[index + 1], dimension))
+                                for index in (1, 3, 5))
+        return f'{first}*{second}/2+{first}*{third}/2', None, None
+    return None, None, None
 
 
 def _goals(text):
-    asks = r'(?:겉넓이(?:와|과)부피|부피(?:와|과)겉넓이|겉넓이|부피|옆넓이|높이(?:의길이)?|(?:모선|반지름)(?:의길이)?)'
-    matched = re.findall(rf'({asks})(?:(?:를|을)?(?:각각|차례로|순서대로))?{_ASK}', text)
+    asks = (r'(?:겉넓이(?:와|과)(?:부피|옆넓이)|(?:부피|옆넓이)(?:와|과)겉넓이|'
+            r'겉넓이|부피|옆넓이|높이(?:의길이)?|(?:모선|반지름)(?:의길이)?)')
+    matched = re.findall(rf'({asks})(?:(?:를|을)?(?:각각|차례로|순서대로))?(?:{_ASK}|(?:은|는|이|가)?\?)', text)
     if len(matched) != 1:
         return ()
     return tuple(_MEASURES[item] for item in re.split(r'와|과', matched[0]))
@@ -472,12 +534,16 @@ def _measurement(text, goals):
         # 반구의 literally contains 구의. A separate sphere name is a different solid.
         if not re.search(r'(?:구(?:의|가|에대하여)|야구공)', text.replace('반구', '')):
             round_shapes.remove('sphere')
-    if len(round_shapes) > 1 or re.search(_UNSUPPORTED, text):
+    poly_shapes = [shape for pattern, shape in ((_PRISM, 'prism'), ('각뿔', 'pyramid')) if re.search(pattern, text)]
+    shapes = round_shapes + poly_shapes
+    if len(shapes) > 1 or re.search(_UNSUPPORTED, text):
         raise ValueError('More than one solid or unsupported composition')
-    shape = round_shapes[0] if round_shapes else 'prism'
-    if shape == 'prism' and not re.search(r'(?:각기둥|직육면체)', text):
+    if not shapes:
         return None
-    if shape in {'prism', 'cylinder'} and goals not in {('V',), ('h',), ('r',)}:
+    shape, = shapes
+    if shape in {'prism', 'cylinder'} and goals not in {('V',), ('h',), ('r',), ('S',), ('L',), ('L', 'S'), ('S', 'L')}:
+        return None
+    if shape == 'pyramid' and goals not in {('V',), ('h',), ('S',)}:
         return None
     if shape == 'cone' and len(goals) != 1:
         return None
@@ -487,6 +553,16 @@ def _measurement(text, goals):
         'r': '반지름', 'd': '(?<!반)지름', 'h': '높이', 'l': '모선', 'C': '밑면(?:인원)?의둘레',
         'B': '밑넓이|밑면의넓이', 'L': '옆넓이|옆면의넓이', 'S': '겉넓이', 'V': '부피',
     }
+    uses_surface = shape in {'prism', 'cylinder'} and (bool(set(goals) & {'S', 'L'}) or (
+        goals == ('h',) and any(_measure(text, labels[name], pi=True) is not None for name in ('S', 'L'))))
+    check_units = uses_surface or shape == 'pyramid'
+    if check_units:
+        if re.search(rf'{_UNCERTAIN}|{_NEW_SOLID_UNSUPPORTED}', text):
+            raise ValueError('The solid or its measurements are unconfirmed or unsupported')
+        labels['h'] = r'(?<!밑면의)(?<!옆면의)(?<!삼각형의)(?<!모서리의)(?<!모선의)(?<!빗면의)높이'
+    pyramid_area = shape == 'pyramid' and goals == ('S',)
+    if pyramid_area:
+        labels['l'] = _FACE_HEIGHT
     if shape == 'cone' and '부채꼴' in text and re.search(r'중심각', text):
         labels['r'] = '밑면(?:인원)?의반지름'
         labels['l'] = '모선|(?:옆면|부채꼴)의반지름|반지름'
@@ -495,7 +571,9 @@ def _measurement(text, goals):
         if shape == 'cone' and '부채꼴' in text:
             labels['l'] += '|부채꼴의반지름'
     facts = {name: measurement for name, label in labels.items()
-             if (measurement := _measure(text, label, pi=name in 'CBLSV')) is not None}
+             if (measurement := _measure(re.sub(_FACE_HEIGHT, '', text) if pyramid_area and name == 'h' else text,
+                                          label, pi=name in 'CBLSV',
+                                          dimension=_DIMENSION[name] if check_units else None)) is not None}
     if m := re.search(r'중심각(?:의크기)?(?:는|가|=)([1-9]\d{0,2})°', text):
         angle = int(m[1])
         if not 0 < angle < 360:
@@ -519,15 +597,68 @@ def _measurement(text, goals):
         elif authoritative and quantities[label] != result:
             raise ValueError('Contradictory solid measures')
 
-    if shape == 'prism':
-        if base := _base_geometry(text):
+    def surface(base, perimeter, *, lateral_alternates=(), total_alternates=()):
+        if 'S' in facts:
+            compute('h', '(S-2*B)/C')
+        elif 'L' in facts:
+            compute('h', 'L/C')
+        lateral = (f'({perimeter})*h',) if perimeter else ()
+        total = (f'2*({base})+({perimeter})*h',) if base and perimeter else ()
+        compute('L', 'C*h', *lateral, *lateral_alternates)
+        compute('S', '2*B+L', '2*B+C*h', *total, *total_alternates)
+
+    if shape in {'prism', 'pyramid'}:
+        base_text = '밑면은정사각형.' + text if pyramid_area and '정사각뿔' in text else text
+        base, perimeter, rectangular = _base_geometry(base_text, check_units=check_units)
+        if shape == 'prism' and '정육면체' in text:
+            edge = _measure(text, '한모서리|한변', dimension=1 if check_units else None)
+            if edge is not None:
+                compute('h', spelling(edge))
+        if base:
             compute('B', base)
             facts['B'] = quantities['B']
         elif 'B' not in facts:
             raise ValueError('Need base area or the dimensions of a supported base')
-        compute('V', 'B*h')
-        compute('h', 'V/B')
-        type_code = PRISM_VOLUME
+        if pyramid_area:
+            equal_faces = re.search(r'(?:모든)?옆면(?:의삼각형)?(?:은|는|이|가)(?:모두|서로)*합동', text)
+            face_counts = re.findall(r'(밑면|옆면)(?:의개수)?(?:은|는|이|가|=)(\d+)개', _numbers(text))
+            if ('정사각형' not in base_text or not rectangular or 'l' not in facts
+                    or ('정사각뿔' not in text and not equal_faces)
+                    or any(int(count) != (1 if kind == '밑면' else 4) for kind, count in face_counts)
+                    or re.search(r'직사각형|삼각뿔|오각뿔|각뿔대|잘라|겹친|붙인|제외', text)):
+                raise ValueError('Need a square base and four congruent faces with a confirmed height')
+            edge = rectangular[0]
+            face_height = _scalar(facts['l'])
+            if face_height <= _scalar(value(edge)) / 2 or ('h' in facts and (
+                    _scalar(facts['h']) <= 0 or face_height ** 2 != _scalar(facts['h']) ** 2 + _scalar(value(edge)) ** 2 / 4)):
+                raise ValueError('Contradictory square pyramid dimensions')
+            compute('C', perimeter)
+            lateral = f'4*(({edge})*l/2)'
+            compute('L', 'C*l/2', lateral, f'2*({edge})*l')
+            compute('S', 'B+L', 'B+C*l/2', f'B+{lateral}', f'({base})+{lateral}',
+                    f'({edge})*({edge})+({edge})*l*2', f'B+2*({edge})*l')
+            type_code = PYRAMID_AREA
+        elif shape == 'pyramid':
+            direct = (f'({base})*h/3',) if base else ()
+            compute('V', 'B*h/3', '(1/3)*B*h', *direct)
+            compute('h', '3*V/B', 'V/(B/3)')
+            type_code = PYRAMID_VOLUME
+        elif uses_surface:
+            if perimeter:
+                compute('C', perimeter)
+                facts['C'] = quantities['C']
+            alternate = ()
+            if rectangular:
+                width, depth = (f'({side})' for side in rectangular)
+                alternate = (f'2*({width}*{depth}+{width}*h+{depth}*h)',)
+                if '정육면체' in text:
+                    alternate += ('6*B', f'6*{width}^2')
+            surface(base, perimeter, total_alternates=alternate)
+            type_code = PRISM_AREA
+        else:
+            compute('V', 'B*h')
+            compute('h', 'V/B')
+            type_code = PRISM_VOLUME
     else:
         compute('r', 'd/2', 'C/(2*π)', 'l*t/360')
         if 'd' not in quantities and 'C' in quantities:
@@ -557,9 +688,17 @@ def _measurement(text, goals):
             raise ValueError('Need the confirmed base radius or other known measures')
         compute('B', 'π*r^2')
         if shape == 'cylinder':
-            compute('V', 'B*h', 'π*r^2*h')
-            compute('h', 'V/B', 'V/(π*r^2)')
-            type_code = CYLINDER_VOLUME
+            if uses_surface:
+                compute('C', '2*π*r', 'π*d')
+                compute('d', '2*r')
+                surface('π*r^2', '2*π*r', lateral_alternates=('π*d*h',), total_alternates=(
+                    '2*π*r*(r+h)', '2*π*r^2+2*π*r*h', '2*π*r^2+π*d*h', '2*π*(d/2)^2+π*d*h',
+                ))
+                type_code = CYLINDER_AREA
+            else:
+                compute('V', 'B*h', 'π*r^2*h')
+                compute('h', 'V/B', 'V/(π*r^2)')
+                type_code = CYLINDER_VOLUME
         elif shape == 'cone' and not uses_area:
             if {'r', 'h', 'l'} <= quantities.keys() and (
                     _scalar(quantities['r'])**2 + _scalar(quantities['h'])**2 != _scalar(quantities['l'])**2):
@@ -630,6 +769,7 @@ def matches_catalog_answer(problem, answer):
         return bool(match and match[1].removesuffix('개') == problem.answer)
     try:
         # A single-answer label can be followed by a separate displayed derivation.
+        answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
         if len(problem.goals) == 1 and (first := re.match(r'^\s*\$([^$]+)\$', answer)):
             answer = first[1]
         answer = _clean(answer).strip('.;\\')

@@ -1,0 +1,109 @@
+[
+  {
+    "question_id": "M1_1_03_00041_42158.png",
+    "type_code": "7103079",
+    "target_text": "인숙이가 산을 올라갈 때는 시속 $2km$, 내려올 때는 같은 코스를 시속 $4km$의 속력으로 내려왔더니 $1$시간 $30$분이 걸렸다. 인숙이가 왕복한 거리를 구하여라.",
+    "source_text_sha256": "40fc3931610c7cfa2304fc5af211c04cd8e5f4f1742bb0ebd2ced485ac1eabf2",
+    "source_answer_sha256": "531c503f93553ed8cccfa58a60c612847064103536599d84a85a3b4f81c5bcfe"
+  },
+  {
+    "question_id": "M1_1_03_00041_61353.png",
+    "type_code": "7103079",
+    "target_text": "규리는 산책로를 왕복하는데 갈 때는 시속 $ 3 \\mathrm{~km} $ 로 걷고, 올 때는 시속 $ 4 \\mathrm{~km} $ 로 걸었더니 $1$ 시간 $10$ 분이 걸렸다. 이때, 산책로의 거리를 구하여라.",
+    "source_text_sha256": "23599b921a27c437239d965df98578f6ab88b90c9f99b5b16d828d0b307f4ec9",
+    "source_answer_sha256": "03e348740307e352bad06a6882e21aa9e0b98354ee5219c384da47d35d98c789"
+  },
+  {
+    "question_id": "M1_1_03_00041_61581.png",
+    "type_code": "7103079",
+    "target_text": "현지는 산책로를 왕복하는데 갈 때에는 시속 $5 km$로 걷고, 올 때에는 시속 $3 km$로 걸었더니 $1$시간 $20$분이 걸렸다. 현지가 걸은 산책로의 길이를 구하여라.",
+    "source_text_sha256": "7ddfea0d321016d2c8cb22e2f896bd872ea5c63f8f5b7099764dff08b9121980",
+    "source_answer_sha256": "b80b53c3be8635731eb6fa254177c5a276e9b4552ed3a515185db6b5fed4d982"
+  },
+  {
+    "question_id": "M1_1_03_00042_04261.png",
+    "type_code": "7103079",
+    "target_text": "두 지점 $A, B$를 왕복하는데, 갈 때에는 시속 $5km$로 걷고 올 때에는 시속 $4km$로 걸어서 $4$시간 $30$분이 걸렸다고 한다. 이때, 두 지점 $A, B$ 사이의 거리를 구하여라.",
+    "source_text_sha256": "a2ad461734f8e5177409ab1e29b687f0a5a92fdc30f1cb9daaed5b143cddab32",
+    "source_answer_sha256": "c576b7aaa15140c5d468682909c5a9a108fceadd053b30664809b4603ed87831"
+  },
+  {
+    "question_id": "M1_1_03_00043_01530.png",
+    "type_code": "7103079",
+    "target_text": "두 지점 $ A, B $ 사이를 왕복하는데 갈 때는 시속 $4km$, 올 때는 시속 $3km$로 걸어서 모두 $2$시간이 걸렸다고 한다. 두 지점 $ A, B $ 사이의 거리를 구하여라.",
+    "source_text_sha256": "4d811b1935c131a6aa942fe1a4d8df0b5e49b4a831e010488f15405655418040",
+    "source_answer_sha256": "36a385a7691bbc0c025354ab47eb1af1b53b15991343885587f8c8485c80b7e3"
+  },
+  {
+    "question_id": "M2_1_03_00041_40369.png",
+    "type_code": "8103034",
+    "target_text": "놀이공원의 입장 요금은 $1000$원이고, $45$명 이상 단체에 대하여는 입장요금의 $3$할을 할인해 준다고 한다. 몇 명 이상일 때, $45$명의 단체 요금으로 입장하는 것이 유리한지 구하여라.",
+    "source_text_sha256": "f2d5ccccda4c87a45f84a5a3e29833b06d0ae7ea80ee9a690bbe58921ae990c7",
+    "source_answer_sha256": "78546bcfe6cd1a9e3164d5de7b0f0568891ec4944fbd26f8f3ac1f7f1990fece"
+  },
+  {
+    "question_id": "M2_1_03_00041_40370.png",
+    "type_code": "8103034",
+    "target_text": "어떤 관광지의 입장료가 $500원$인데 $50명$ 이상이면 단체로 하여 $2$할 할인하여 준다고 한다. 몇 명 이상일 때, $50$명의 단체 요금으로 입장하는 것이 유리한지 구하여라.",
+    "source_text_sha256": "78f35c0238823095f218843a460cee158a73a645e0e505805a60dd2ffc496fd5",
+    "source_answer_sha256": "7008cdbdd8f7b0b1f9e3b94ae2d4ef93d4c960399d06a4c51f6dcebbce89a170"
+  },
+  {
+    "question_id": "M2_1_03_00041_40371.png",
+    "type_code": "8103034",
+    "target_text": "어떤 관광지의 입장료가 $400$원인데 $30$명 이상이면 단체로 하여 $2$할 할인하여 준다고 한다. 몇 명 이상일 때, $30$명의 단체 요금으로 입장하는 것이 유리한지 구하여라.",
+    "source_text_sha256": "73d1911b79de3655ebb316a2fc974c14efe086510cfbc4fa06b00884fa3ab087",
+    "source_answer_sha256": "1726f67b9f3ffa441b2c0b77b4805a0655193ae998ed76b07960bfc69408c3b0"
+  },
+  {
+    "question_id": "M2_1_03_00042_33384.png",
+    "type_code": "8103034",
+    "target_text": "빛나중학교 $1$학년 $3$반 학생들이 공원으로 소풍을 가려고 한다. 공원의 입장료는 $1$인당 $1000$원이고, $40$명 이상의 단체는 입장료의 $30\\%$가 할인된다고 한다. 학생이 몇 명 이상일 때, $40$명의 단체권을 사는 것이 유리한지 구하여라.",
+    "source_text_sha256": "cce19adbec89d947713a4d560a638615a9976ea2daab2be90a4367b0454e3607",
+    "source_answer_sha256": "2e159ecd27d46e0d838401cde6313da6336cc4034881bcb5421301d8205473ff"
+  },
+  {
+    "question_id": "M2_1_03_00043_29219.png",
+    "type_code": "8103034",
+    "target_text": "어느 미술관의 입장료는 한 사람 당 $600$원인데 $30$명 이상의 단체에 대하여 $1.5$할을 할인하여 준다고 한다. 몇 명부터 $30$명의 단체 입장권을 구입하여 입장하는 것이 이익이겠는지 구하여라.",
+    "source_text_sha256": "0316eaf8b06334aa490d0649ad2efb03a610cabb07dfc5a6478562583701ea99",
+    "source_answer_sha256": "e46cc94401a7a4d445ce7b11a3a8eb900645ae9d68366a8bef8f914c0576666e"
+  },
+  {
+    "question_id": "M2_1_05_00041_35789.png",
+    "type_code": "8105053",
+    "target_text": "물의 온도가 $ 20^{\\circ} C $ 에서 매분 $ 1^{\\circ} C $ 씩 오르면 $ x $ 분 후에는 $ y^{\\circ} C $ 가 된다고 한다. $ x $ 와 $ y $ 사이의 관계식을 구하여라.",
+    "source_text_sha256": "158bf301f619ab994e745ee96b13366976a515b3cb66409725bcc23f5a407dd8",
+    "source_answer_sha256": "87f4453bc9a6ce299da81ba6c15a9b4765a8ea132752c09023b50dc16be4d104"
+  },
+  {
+    "question_id": "M2_1_05_00042_34914.png",
+    "type_code": "8105053",
+    "target_text": "현재 지면의 기온은 $25$℃ 이고, 지면에서 $100 m$씩 높아질 때마다 기온은 $0.6$℃씩 내려간다. 지면으로부터의 높이가 $x$m인 지점에서의 기온을 $y$℃라고 할 때, $x$와 $y$ 사이의 관계식을 구하여라.",
+    "source_text_sha256": "af47c6ad859b3af5c58edeacd50bad447acaa4aaa4969afa23b668416680070e",
+    "source_answer_sha256": "c3b5e5c950ca108b0fcc4dc8bcdf2ef367982a1887f2a3810f2bd140422cbecc"
+  },
+  {
+    "question_id": "M2_1_05_00042_34921.png",
+    "type_code": "8105053",
+    "target_text": "주전자에 온도가 $ 20^{\\circ} C $ 인 물이 들어 있는데 이 물을 가열하면 1 분에 $ 8^{\\circ} C $ 씩 온도가 올라간다고 한다. 물을 가열하기 시작한 지 $ x $ 분 후의 물의 온도 를 $y^{\\circ}C$ 라고 할 때, $ x $ 와 $ y $ 사이의 관계식을 구하여라.",
+    "source_text_sha256": "1f5ace483fb42f25f5a17bdee8bd865e13126bc84ff0186f9254009fb76506a1",
+    "source_answer_sha256": "c77626e52febae1cd5be5268a73637eb9a24e0a34fc31a8e358791d15fcc6f1d"
+  },
+  {
+    "question_id": "M2_1_05_00042_34915.png",
+    "type_code": "8105053",
+    "target_text": "현재 온도가 80℃인 물이 있다. 물의 온도가 10분에 15℃씩 일정하게 낮아진다. x분 후의 물의 온도가 y℃일 때, x와 y 사이의 관계식을 구하여라.",
+    "source_text_sha256": "19414fe815bcc36d149f5ff819623f3dff3b7608404d55be4ab09227361ba506",
+    "source_answer_sha256": "c3da8dc90ec46cf555360e3ea125dd5263a12336794bf493f2fce4af2b7ba5cd",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_05_00043_31460.png",
+    "type_code": "8105053",
+    "target_text": "온도가 25℃인 물을 데울 때, 4분에 6℃의 비율로 물의 온도가 높아진다. 열을 가한 뒤 x분 후의 물의 온도를 y℃라고 할 때, y를 x에 관한 식으로 나타내어라.",
+    "source_text_sha256": "3b5b347c418ea353d9b5e1ba38fabc820df77af8a8803dea897faa6ae9b0f7e7",
+    "source_answer_sha256": "f758f8dcef3824eccd7bdf9b9f5462af0c61d9a00bdeebf35b1f27c5698576de",
+    "subquestion": 1
+  }
+]

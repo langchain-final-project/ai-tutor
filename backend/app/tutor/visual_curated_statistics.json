@@ -1,0 +1,169 @@
+[
+  {
+    "question_id": "M1_2_08_00042_97464.png",
+    "type_code": "7208002",
+    "target_text": "다음 줄기와 잎 그림에서 줄기가 2인 잎을 모두 써라.\n\n[사진에서 확인한 조건]\n줄기와 잎\n줄기 | 잎\n1 | 0 1 3\n2 | 2 5 6 9 9\n3 | 2 3 7\n4 | 5 8 9",
+    "source_text_sha256": "3a35fe822716014b24e81a1d41e1c6f3b1ca56086c24071b2ac04e460da05a8f",
+    "source_answer_sha256": "36f944b7e9b0bd46146878e7e7176a5d5ce2f3e9fcfa93cc654f3989a8fed098",
+    "image_sha256": "c15a26b7684cb310afa0c9a547638a19965e0e532fc8c789f9968645941eebce"
+  },
+  {
+    "question_id": "M1_2_08_00042_97341.png",
+    "type_code": "7208002",
+    "target_text": "다음 줄기와 잎 그림에서 잎이 가장 많은 줄기를 써라.\n\n[사진에서 확인한 조건]\n줄기와 잎\n줄기 | 잎\n6 | 0 0 4 4 4 8\n7 | 2 2 2 2 2 6 6 6\n8 | 0 0 4 4 8\n9 | 2 2 6",
+    "source_text_sha256": "295dc76d3f56af3ade43cc01110d7813d8368d05344fb056afd1f7a13996e03f",
+    "source_answer_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+    "image_sha256": "eae6aab074e7ff837af671ffcc61216a6acfe7241469981d5addbbab5c909b2a"
+  },
+  {
+    "question_id": "M1_2_08_00042_97356.png",
+    "type_code": "7208002",
+    "target_text": "다음 줄기와 잎 그림에서 줄기를 모두 찾아 써라.\n\n[사진에서 확인한 조건]\n줄기와 잎\n줄기 | 잎\n3 | 0 2 4\n4 | 2 3 5 8\n5 | 1",
+    "source_text_sha256": "3695bc2530a90840926428cdda819d34370e51b80c0d36732bd1f6587a4e478a",
+    "source_answer_sha256": "a752d8ffaabe4c4d8a7a10cbdb2ee1525130a56a8290eef5d8a695434c49928f",
+    "image_sha256": "803545a7a05ddaf3b25b4ffdabbdf90fef5cdb815821d81c199b38b85b900fef"
+  },
+  {
+    "question_id": "M1_2_08_00042_97382.png",
+    "type_code": "7208002",
+    "target_text": "다음 줄기와 잎 그림에 조사한 학생은 모두 몇 명인가?\n\n[사진에서 확인한 조건]\n줄기와 잎\n줄기 | 잎\n0 | 4 7 9\n1 | 0 3 5 6 8\n2 | 0 1 2 4 4 7 7\n3 | 2 4 4 7 8\n4 | 1 6",
+    "source_text_sha256": "9fe4e5e90ef4a9ed6bca0ac53559f53f7623d5b88f8b8b5cfe668f2f3820e890",
+    "source_answer_sha256": "628163a6b56f5b48208f4ca484fe3f5e8c64745ec67c48f76333d652edb9e73d",
+    "image_sha256": "fc0b32eb5a85ac8f26ab0f347f05f976c5e51579ef008ab090ba0ccc8d486721"
+  },
+  {
+    "question_id": "M1_2_08_00042_97387.png",
+    "type_code": "7208002",
+    "target_text": "다음 줄기와 잎 그림에서 80점보다 높은 점수를 받은 학생은 모두 몇 명인가?\n\n[사진에서 확인한 조건]\n줄기와 잎\n줄기 | 잎\n줄기 단위: 10\n7 | 2 6\n8 | 0 4 8\n9 | 2 6",
+    "source_text_sha256": "17008ab435c5d35d0dfdcc76c4c5edd9d63f6e29379d0b7e0bc05ff4c2a33227",
+    "source_answer_sha256": "bc56a5461b320305d561895e7d65070b5f2e8c41414902f51568fbd53beccbec",
+    "image_sha256": "7222fc474533e11c857469ce432fcda8efce97b85dc6a965b8e66bcd378df0fe"
+  },
+  {
+    "question_id": "M1_2_08_00043_09744.png",
+    "type_code": "7208017",
+    "target_text": "다음 히스토그램에서 전체 학생 수를 구하여라.\n\n[사진에서 확인한 조건]\n히스토그램\n계급 | 도수\n50~100 | 3\n100~150 | 5\n150~200 | 7\n200~250 | 6\n250~300 | 4\n300~350 | 3",
+    "source_text_sha256": "7b359fc9ca836ca4fd79ee7cf1acf2534ec3fd7086459497b000d7e0354b5da0",
+    "source_answer_sha256": "537abac77a0d31b468849ecaaa40e038ecb5ad502883bdbbada7f4672c7b3465",
+    "image_sha256": "64a940d23b2990e3833d2cf04bbeb49fab740eb85affcb95015035dca414126a"
+  },
+  {
+    "question_id": "M1_2_08_00042_94512.png",
+    "type_code": "7208017",
+    "target_text": "다음 히스토그램에서 공부한 시간이 6시간 이상인 학생은 전체의 몇 %인가?\n\n[사진에서 확인한 조건]\n히스토그램\n계급 | 도수\n1~2 | 3\n2~3 | 6\n3~4 | 7\n4~5 | 9\n5~6 | 8\n6~7 | 4\n7~8 | 2\n8~9 | 1",
+    "source_text_sha256": "5f5e8c6849fb2f8cd4a7888f1227ce6b0cce9a6b5998b8e96a142526da6c9944",
+    "source_answer_sha256": "56aef468ea57b30910c9bc939ac9f98b54b60ad6b363799fb1c702b829667a43",
+    "image_sha256": "05df4f5c6d67f633d8ca99a40b8095676a125c12d4716f578bc9d4d0840a0ae0"
+  },
+  {
+    "question_id": "M1_2_08_00043_09769.png",
+    "type_code": "7208017",
+    "target_text": "다음 히스토그램에서 35m 이상을 던진 학생은 전체의 몇 %인지 구하여라.\n\n[사진에서 확인한 조건]\n히스토그램\n계급 | 도수\n15~20 | 1\n20~25 | 3\n25~30 | 7\n30~35 | 10\n35~40 | 11\n40~45 | 6\n45~50 | 2",
+    "source_text_sha256": "45de60857937f5aae61baea856766ef90125ad7ffb74fa2037901efe66c71a44",
+    "source_answer_sha256": "bbdd65c3280c74fa2c8c1c34c712d2bf2e3d1317a90157dacee128437da0dfca",
+    "image_sha256": "cfe4f1b5386c1fe432a8f01637cd77b2d16b65ff1b9a31bc9e79ba0788c30d96",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_08_00043_09735.png",
+    "type_code": "7208017",
+    "target_text": "다음 히스토그램에서 계급을 125cm부터 시작하여 계급의 크기를 10cm로 했을 때, 도수가 가장 큰 계급과 그 계급의 도수를 차례로 구하여라.\n\n[사진에서 확인한 조건]\n히스토그램\n계급 | 도수\n125~130 | 0\n130~135 | 2\n135~140 | 4\n140~145 | 9\n145~150 | 10\n150~155 | 14\n155~160 | 12\n160~165 | 5\n165~170 | 3\n170~175 | 1",
+    "source_text_sha256": "15742e56358eb11a29484c2fa0207c4ba6aafc10626de687646d570bb5044c07",
+    "source_answer_sha256": "21a5bc41f6afe5f9ccaad195b953acd34321cf492447c3f07b693ba6f6ff1b6c",
+    "image_sha256": "e8a80638fb388598208fbf39f14732bfb7be1972cbf5c5399738edba27e9c525"
+  },
+  {
+    "question_id": "M1_2_08_00043_10679.png",
+    "type_code": "7208017",
+    "target_text": "다음 히스토그램에서 조사 대상의 전체 학생 수를 구하여라.\n\n[사진에서 확인한 조건]\n히스토그램\n계급 | 도수\n0~3 | 5\n3~6 | 10\n6~9 | 6\n9~12 | 4",
+    "source_text_sha256": "dc0f953cb8932b7c82fb3559a0ad6927cae5d703b2fb13f7b6995ad0914a5f35",
+    "source_answer_sha256": "37337736174d98fc125935d1dcb6319d8033aab4516a35abe7554f8efd57b74f",
+    "image_sha256": "3e0096a7deea9f5aa99482608438c89ba442bd5999ce07e78a0537b4937d6936",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_08_00041_87144.png",
+    "type_code": "7208024",
+    "target_text": "다음 도수분포다각형에서 상영 시간이 120분 이상인 영화는 전체의 몇 %인지 구하여라.\n\n[사진에서 확인한 조건]\n도수분포다각형\n계급의 크기: 20\n계급값 | 도수\n90 | 4\n110 | 6\n130 | 10\n150 | 3\n170 | 2",
+    "source_text_sha256": "b8b27606632e4aa351af2715ed3e6b2d7de8918b281c9795bbeab7eb93ff5709",
+    "source_answer_sha256": "f3586438923090c61a133d885dc5ae63c33bdbeeeab5c7efe1a63b7ff6db1156",
+    "image_sha256": "25400c7573587dbc538a36d35f2a20530fb07b49996b11b375004b9a2cc4d356"
+  },
+  {
+    "question_id": "M1_2_08_00043_09843.png",
+    "type_code": "7208024",
+    "target_text": "다음 도수분포다각형에서 과학 성적이 70점 이상인 학생은 전체의 몇 %인가? (단, 반올림하여 일의 자리까지 구한다.)\n\n[사진에서 확인한 조건]\n도수분포다각형\n계급의 크기: 10\n계급값 | 도수\n45 | 4\n55 | 6\n65 | 10\n75 | 7\n85 | 3",
+    "source_text_sha256": "38bd4d5d00814ef737f139b1c6fda8c18e103796f2a40b75d51a2f4fff001061",
+    "source_answer_sha256": "a881c898486d9c938a86fa0b9f259227d7de0e70bfc8791198436e703300d4fa",
+    "image_sha256": "3a9299b2fd7bdb34d764c7e9f255c668e5e5b34bc40136633b7f7eb34472ad47"
+  },
+  {
+    "question_id": "M1_2_08_00041_87162.png",
+    "type_code": "7208024",
+    "target_text": "다음 도수분포다각형에서 달리기 기록이 13초 이상 14초 미만인 학생은 전체 출전 선수의 몇 %인가?\n\n[사진에서 확인한 조건]\n도수분포다각형\n계급의 크기: 1\n계급값 | 도수\n11.5 | 3\n12.5 | 9\n13.5 | 8\n14.5 | 4\n15.5 | 1",
+    "source_text_sha256": "4f21c61dd7653effe5147db7d2fae794ef4af3d402ff40a535f9b6b7f9c3cab0",
+    "source_answer_sha256": "aa8d465eee2fece3bb73f4268653893562268d6fe6419fc44918e77e78a5435c",
+    "image_sha256": "c1652b7e844fb2293812f325f6974729599e6c4cbef65a8cd8586c5cd784b6f5"
+  },
+  {
+    "question_id": "M1_2_08_00041_97178.png",
+    "type_code": "7208024",
+    "target_text": "다음 도수분포다각형에서 영화를 많이 본 순서로 전체의 40% 이내인 학생들은 영화를 몇 편 이상 보았는지 구하여라.\n\n[사진에서 확인한 조건]\n도수분포다각형\n계급의 크기: 2\n계급값 | 도수\n3 | 6\n5 | 9\n7 | 15\n9 | 12\n11 | 7\n13 | 1",
+    "source_text_sha256": "c2f8aa0b32dd00a45508be410bddc1f444748b79509124d82d5ccefe6bfc552b",
+    "source_answer_sha256": "7409ef2961d4399c603d7e8cc42205362f8b9262f7cab99b3227308684da4ca7",
+    "image_sha256": "cdd78003f6903eed6d5ffb4efe4b91222649686d82166fd60e179037789a06e4"
+  },
+  {
+    "question_id": "M1_2_08_00042_04380.png",
+    "type_code": "7208024",
+    "target_text": "다음 도수분포다각형에서 계급의 크기는 얼마인가?\n\n[사진에서 확인한 조건]\n도수분포다각형\n계급의 크기: 10\n계급값 | 도수\n645 | 4\n655 | 7\n665 | 10\n675 | 15\n685 | 10\n695 | 4",
+    "source_text_sha256": "9758aa1cdf65bed5c1d2809fe25fcc1e02cc993d03f8efe032e74d381516b5f9",
+    "source_answer_sha256": "a191ba61c71fb131c93058bb3e97ef0a42f6e83744afce888c5bdff743b776b7",
+    "image_sha256": "0fb73812120b8a38a3634f3172db5a7cc4f00d714609b7dab181ffe6811d4471",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_08_00041_87213.png",
+    "type_code": "7208045",
+    "target_text": "다음 상대도수 그래프에서 1학년 전체보다 3반 학생의 상대도수가 높은 계급을 모두 구하여라.\n\n[사진에서 확인한 조건]\n상대도수 그래프\n계급 | 1학년 전체 | 3반\n50~60 | 0.10 | 0.05\n60~70 | 0.15 | 0.15\n70~80 | 0.30 | 0.40\n80~90 | 0.40 | 0.30\n90~100 | 0.05 | 0.10",
+    "source_text_sha256": "cf108584ce1c2148297d225d001e0ba0e045cd7f0a4ee7ab1184478296861523",
+    "source_answer_sha256": "7b519c4ed57c876873b98caaf01ec5875046a02e43cbf74c6a2f77696aab42bb",
+    "image_sha256": "5d980033231713c46711e82e8a4529fcba7442a80c57f322863950b9758e396a"
+  },
+  {
+    "question_id": "M1_2_08_00041_96895.png",
+    "type_code": "7208045",
+    "target_text": "다음 상대도수 그래프에서 성적이 70점 미만인 학생의 비율은 어느 쪽이 더 높은지 구하여라.\n\n[사진에서 확인한 조건]\n상대도수 그래프\n계급 | 1학년 2반 | 1학년 전체\n50~60 | 0.02 | 0.12\n60~70 | 0.16 | 0.18\n70~80 | 0.18 | 0.22\n80~90 | 0.36 | 0.30\n90~100 | 0.28 | 0.18",
+    "source_text_sha256": "b66d190110acb5bd840616fe3afe7a99f6d163aebb97794ff0641c73d1764456",
+    "source_answer_sha256": "3036c0f5205609bfcdc21e79a9002f168a950267ad42a29977dd28faf59c5d14",
+    "image_sha256": "c8ec1893ea9185bacec25c0cfe562cf079ff86e727ad7bd19d8cc34a105fb8ae",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_08_00043_09942.png",
+    "type_code": "7208045",
+    "target_text": "다음 상대도수 그래프에서 A, B 두 반 중 어느 반의 영어 성적이 더 좋은지 말하여라.\n\n[사진에서 확인한 조건]\n상대도수 그래프\n계급 | A반 | B반\n70~75 | 0.06 | 0.02\n75~80 | 0.14 | 0.06\n80~85 | 0.20 | 0.10\n85~90 | 0.34 | 0.22\n90~95 | 0.20 | 0.40\n95~100 | 0.06 | 0.20",
+    "source_text_sha256": "71f99edeb84878e250e535656cb9555f385be046d07d1a798d5918d8a16df0a7",
+    "source_answer_sha256": "e398d7bb56d00a80250f195e830ac91ba32d9fbe514cb32b75b52c48db076e27",
+    "image_sha256": "f78d3a293d84115812631ec1474d812bc1e60ba3a0876b5c613e89caf7adbf61",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_08_00041_81235.png",
+    "type_code": "7208045",
+    "target_text": "다음 상대도수 그래프에서 A, B 두 반 중 어느 반의 수학 성적이 더 좋은가?\n\n[사진에서 확인한 조건]\n상대도수 그래프\n계급 | A반 | B반\n50~60 | 0.10 | 0.08\n60~70 | 0.20 | 0.18\n70~80 | 0.30 | 0.24\n80~90 | 0.20 | 0.30\n90~100 | 0.20 | 0.20",
+    "source_text_sha256": "f8caf0039af683f7f7711526374e3c878211859634cd6d6ca11fdb2a3090da24",
+    "source_answer_sha256": "04009b2fa6c1a7e2e9222f2b82a3effe6c1d34ec0c2f0be72660a1d1dbbb064b",
+    "image_sha256": "6b76087f05797f375bd7cc1f06d55e7245f5a39ecbe4908d0775f73540245d62",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_2_08_00041_87214.png",
+    "type_code": "7208045",
+    "target_text": "A중학교에서 상대도수가 가장 큰 계급의 학생 수가 57명일 때, 전체 학생 수를 구하여라.\n\n[사진에서 확인한 조건]\n상대도수 그래프\n계급 | A중학교 | B중학교\n4~8 | 0.08 | 0.04\n8~12 | 0.32 | 0.32\n12~16 | 0.38 | 0.36\n16~20 | 0.22 | 0.28",
+    "source_text_sha256": "f04a526ddcde279e82265c11aaf9c711a9f971aace9840d93423984ccb14b640",
+    "source_answer_sha256": "70752ed557034bfb2b638c95f60c1a16d5c2c5dc38db60076ee0e39fa2513506",
+    "image_sha256": "ec2c3ab6a09c9ea12dc828ff80e4dbef0d61e48381ec4aedf45bc337d2c623dc",
+    "subquestion": 1
+  }
+]

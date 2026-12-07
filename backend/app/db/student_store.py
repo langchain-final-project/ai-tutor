@@ -4,7 +4,7 @@ The existing record layer uses a small DB-API surface. PostgreSQL adapts that
 surface here so ownership checks, versions and tutor policies stay in one place.
 """
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 import os
 import re
@@ -30,6 +30,18 @@ _IDENTITY_TABLES = {
 
 def is_postgres(database):
     return isinstance(database, str) and database.startswith(("postgres://", "postgresql://", "postgresql+psycopg://"))
+
+
+def query_one(connection, sql, values=()):
+    with closing(connection.execute(sql, values)) as cursor:
+        row = cursor.fetchone()
+        return dict(zip((column[0] for column in cursor.description), row)) if row is not None else None
+
+
+def query_all(connection, sql, values=()):
+    with closing(connection.execute(sql, values)) as cursor:
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor]
 
 
 def configured_student_database(default):

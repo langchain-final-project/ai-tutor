@@ -1,0 +1,114 @@
+[
+  {
+    "question_id": "M1_1_03_00041_61471.png",
+    "type_code": "7103040",
+    "target_text": "x가 -2 이상 2 미만인 정수일 때, 방정식 4(x-3)=2(x-2)의 해를 구하여라.",
+    "source_text_sha256": "aad7552ce5870669486c7fda3a1172dcde40e3f7706bbeb074a0827d8fd627c7",
+    "source_answer_sha256": "52ab96a34fe2697b05b3f9fb79721b6a791d375426f1b8622e10443ebc9f7c38",
+    "subquestion": 6
+  },
+  {
+    "question_id": "M1_1_03_00041_61472.png",
+    "type_code": "7103040",
+    "target_text": "x가 -2보다 크고 3보다 작은 정수일 때, 방정식 3x=6의 해를 구하여라.",
+    "source_text_sha256": "b828d7c466f04b7ddac3f09ae0aeb251ac1ab83a0cb8b8d7bfbd5daf2feb372e",
+    "source_answer_sha256": "cfa898fb5e6b2cf44de92d17f158fb581cf3f900e8ad8561f86990ec768dbdca",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_63113.png",
+    "type_code": "7103040",
+    "target_text": "|x|≤5/2인 정수일 때, 방정식 -2x-5=x-2의 해를 구하여라.",
+    "source_text_sha256": "0573e3df9a86779a2822bbf31411e31501c8da9ab25f76a2f8f1b05a6994c43b",
+    "source_answer_sha256": "67c1952e1c55f5df916e70daaf296dce3ac956734c3914f8c4b81fb412eb787a"
+  },
+  {
+    "question_id": "M1_1_03_00041_64398.png",
+    "type_code": "7103040",
+    "target_text": "x가 -1 이상 2 미만의 정수일 때, 방정식 x+1=-x+1의 해를 구하여라.",
+    "source_text_sha256": "bf779d923075fee2841dff07b4c27791143987384d5d01cfb80e92fcb16cbf91",
+    "source_answer_sha256": "7b23b1acec20f1fdd3a71a8b26c6d7273e4ff3199e1acc8febb803b6b2374767",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00042_97019.png",
+    "type_code": "7103040",
+    "target_text": "x의 값이 1, 2, 3일 때, 방정식 7x+1=8의 해를 구하여라.",
+    "source_text_sha256": "1d32b2bdd3065545a77a7c8e560bb9a577dfabf58a685422354d690e066b88fd",
+    "source_answer_sha256": "6809b39a733de1fc6283cca8357cbbf011fcc3b776f9954f43d62114f41c13a3",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M2_1_03_00041_35975.png",
+    "type_code": "8103004",
+    "target_text": "x의 값이 4, 5, 6일 때, 부등식 2x-1>8의 해를 구하여라.",
+    "source_text_sha256": "9e49a336e11a62e53c5206b94a421b3c0547c7f2339b95951f0189b034d0220f",
+    "source_answer_sha256": "e96f71a6079688ae6f7063cb93d59d5d80d15287032b2b777d77c0f6e15452e2"
+  },
+  {
+    "question_id": "M2_1_03_00041_35976.png",
+    "type_code": "8103004",
+    "target_text": "x의 값이 -2, -1, 0, 1일 때, 부등식 x+1≤0의 해를 구하여라.",
+    "source_text_sha256": "ecfef3f8ba3c13c2697e535ea1318f7e918369dfa3ef6f98a6adfdc3b02ea52f",
+    "source_answer_sha256": "63610a1af79dd8463f0f72cd6c724f630fc94cfdecc253084b2e5169d906c789"
+  },
+  {
+    "question_id": "M2_1_03_00041_40274.png",
+    "type_code": "8103004",
+    "target_text": "x의 값이 -1, 0, 1, 2일 때, 부등식 3+5x<4의 해를 구하여라.",
+    "source_text_sha256": "b929d6b5cb53112d7b79068023273d7af018da5ef64bd31bfc4c1dd15f017fdb",
+    "source_answer_sha256": "7c1c7922a1c30cb201ee24458295864d25aadde97dabce11d23daf03fded55fd"
+  },
+  {
+    "question_id": "M2_1_03_00041_40276.png",
+    "type_code": "8103004",
+    "target_text": "x가 4 이하인 음이 아닌 정수일 때, 부등식 2x+1>5의 해를 구하여라.",
+    "source_text_sha256": "44c8a918be0cf943c6a81c8ffadb50ac7e9428c453315a0fccdad09f0d1d137c",
+    "source_answer_sha256": "5cc3ec012284b76c9ebb137c692826dcba12e4cc6792de419b51667b02df4b58"
+  },
+  {
+    "question_id": "M2_1_03_00043_28875.png",
+    "type_code": "8103004",
+    "target_text": "|x|<2인 정수일 때, 부등식 2(x+1)+1>4의 해를 구하여라.",
+    "source_text_sha256": "f6b1ad502b7914c5e5aeebc7886df4318f8032b82730e6d0219a84ac08206dfe",
+    "source_answer_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+  },
+  {
+    "question_id": "M2_1_01_00042_22655.png",
+    "type_code": "8101012",
+    "target_text": "분수 3/37을 소수로 나타낼 때, 소수점 아래 15번째 자리의 숫자를 구하여라.",
+    "source_text_sha256": "7388a9c1a174806390a420feaa20fd37efb1bcfc20486faab3598be5aa61a69a",
+    "source_answer_sha256": "8e8c04aba57de0d29707978972fb7109e04d0d0d3858a56390d889da85712bc3",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_01_00042_22656.png",
+    "type_code": "8101012",
+    "target_text": "분수 7/41을 소수로 나타낼 때, 소수점 아래 100번째 자리의 숫자를 구하여라.",
+    "source_text_sha256": "006e969e01782a7353613b7c73f6e6e1ffa942f38d7cae9a3fefb835b4ef6e1a",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "source_choice": 3
+  },
+  {
+    "question_id": "M2_1_01_00042_22664.png",
+    "type_code": "8101012",
+    "target_text": "분수 1/7을 소수로 나타낼 때, 소수점 아래 2500번째 자리의 숫자를 구하여라.",
+    "source_text_sha256": "c931414af6c1532fc6ea07267d3c7726fa01e5a4a0ffae7a5a486dacab1fdc43",
+    "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "source_choice": 5
+  },
+  {
+    "question_id": "M2_1_01_00043_26710.png",
+    "type_code": "8101012",
+    "target_text": "분수 31/111을 소수로 나타낼 때, 소수점 아래 43번째 자리의 숫자를 구하여라.",
+    "source_text_sha256": "7eca8e1527adfb9d01ceb1e077efc22265e9a41a0b200f2da3017cc5bedeb2bf",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M2_1_01_00043_26787.png",
+    "type_code": "8101012",
+    "target_text": "분수 32/55을 소수로 나타낼 때, 소수점 아래 30번째 자리의 숫자를 구하여라.",
+    "source_text_sha256": "e6d6cb4e5c345407526b3fa04a7997a7dbc408957293cbabb84a561f171eab23",
+    "source_answer_sha256": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3"
+  }
+]

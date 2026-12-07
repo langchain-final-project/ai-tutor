@@ -9,7 +9,8 @@ import pytest
 from app.tutor.bank_type_matcher import question_focus
 from app.tutor.learning_catalog import load_catalog, problem_key
 from app.tutor.probability import (
-    BASIC_PROBABILITY, COMPLEMENT, FAVORABLE_COUNT, INDEPENDENT_EVENTS, ORDERED_COUNT, PROBABILITY_TYPES,
+    BASIC_PROBABILITY, COMPLEMENT, DICE_OUTCOMES, DIGIT_CARD_COUNT, FAVORABLE_COUNT,
+    INDEPENDENT_EVENTS, ORDERED_COUNT, PROBABILITY_TYPES,
 )
 from app.tutor.problem_target import prepare_target
 from test_learning_paths import learner, new_tutor, next_activity, read, start, turn
@@ -24,8 +25,8 @@ def test_five_distinct_bank_problems_for_each_probability_type():
     assert error is None
     items = [item for item in items if item['type_code'] in PROBABILITY_TYPES]
     assert Counter(item['type_code'] for item in items) == dict.fromkeys(PROBABILITY_TYPES, 5)
-    assert len({item['source_id'] for item in items}) == 25
-    assert len({problem_key(item['target_text']) for item in items}) == 25
+    assert len({item['source_id'] for item in items}) == len(items)
+    assert len({problem_key(item['target_text']) for item in items}) == len(items)
     for item in items:
         target = prepare_target(item['target_text'])
         assert target.learning_type_code == item['type_code']
@@ -33,7 +34,7 @@ def test_five_distinct_bank_problems_for_each_probability_type():
         resolved = set()
         for line in (f'전체 경우의 수 = {problem.total}', f'조건에 맞는 경우의 수 = {problem.count}'):
             assert problem.check_step(line, resolved, require_reasoning=True)[:2] == (True, False)
-        if problem.type_code in {FAVORABLE_COUNT, ORDERED_COUNT}:
+        if problem.type_code in {FAVORABLE_COUNT, DICE_OUTCOMES, ORDERED_COUNT, DIGIT_CARD_COUNT}:
             outcomes = ','.join(f"({','.join(map(str, outcome))})" for outcome in problem.favorable)
             assert problem.check_step(outcomes, resolved, require_reasoning=True)[:2] == (True, False)
         assert problem.check_step(str(problem.answer), resolved, require_reasoning=True)[:2] == (True, True)
@@ -115,6 +116,55 @@ def test_single_die_faces_may_be_listed_and_parentheses_are_not_a_false_enumerat
     state = set()
     assert problem.check_step('조건에 맞는 경우=1,2,3,6', state, require_reasoning=True)[:2] == (True, False)
     assert problem.check_step('4가지', state, require_reasoning=True)[:2] == (True, True)
+
+
+def test_dice_union_counts_the_intersection_once_and_verifies_each_count():
+    target = prepare_target('주사위 한 개를 던질 때, 2의 배수 또는 3의 배수인 눈이 나올 경우의 수를 구하여라.')
+    assert target.learning_type_code == DICE_OUTCOMES
+    problem = target.problem
+    assert problem.favorable == ((2,), (3,), (4,), (6,))
+    seen = set()
+    assert problem.check_step('4가지', seen, require_reasoning=True)[:3] == (True, False, 'probability_reasoning_required')
+    assert problem.check_step('4+1-1=4', seen)[:3] == (False, False, 'probability_union_count')
+    assert problem.check_step('3+2=5', seen)[:2] == (False, False)
+    assert problem.check_step('3+2-1=4', seen, require_reasoning=True)[:2] == (True, True)
+    assert problem.check_step('3+1=4', seen, require_reasoning=True)[:2] == (True, True)
+
+
+def test_parentheses_do_not_hide_the_counts_in_dice_union_work():
+    target = prepare_target('주사위 한 개를 던질 때, 2의 배수 또는 3의 배수인 눈이 나올 경우의 수를 구하여라.')
+    problem = target.problem
+    for line in ('(3+2-1)=4', '(3+1)=4', '(3+2)-1=4', '3+(2-1)=4', '(3-1)+2=4'):
+        assert problem.check_step(line, set(), require_reasoning=True)[:2] == (True, True), line
+    seen = set()
+    assert problem.check_step('2,3,4,6', seen, require_reasoning=True)[:2] == (True, False)
+    for line in ('(4+1-1)=4', '4+(1-1)=4', '조건에 맞는 경우의 수=(4+1)-1=4'):
+        assert problem.check_step(line, seen, require_reasoning=True)[:3] == (False, False, 'probability_union_count'), line
+
+
+def test_dice_outcomes_keep_order_for_both_sum_and_absolute_difference():
+    target = prepare_target('서로 다른 주사위 두 개를 던질 때, 두 눈의 합이 3 또는 11인 경우의 수를 구하여라.')
+    assert target.learning_type_code == DICE_OUTCOMES
+    problem = target.problem
+    assert problem.favorable == ((1, 2), (2, 1), (5, 6), (6, 5))
+    seen = set()
+    assert problem.check_step('(1,2),(5,6)', seen)[:2] == (False, False)
+    assert problem.check_step('(1,2),(2,1),(5,6),(6,5)', seen)[:2] == (True, False)
+    assert problem.check_step('4', seen, require_reasoning=True)[:2] == (True, True)
+
+    target = prepare_target('두 개의 주사위 A, B를 동시에 던질 때, 나오는 두 눈의 차가 4 이상인 경우의 수를 구하여라.')
+    assert target.learning_type_code == DICE_OUTCOMES
+    assert target.problem.favorable == ((1, 5), (1, 6), (2, 6), (5, 1), (6, 1), (6, 2))
+
+
+@pytest.mark.parametrize('prompt', [
+    '서로 다른 주사위 두 개를 던질 때, 두 눈의 합이 3 또는 몇인지에 맞는 경우의 수를 구하여라.',
+    '한 개의 주사위 A, B를 동시에 던질 때, 두 눈의 합이 7일 경우의 수를 구하여라.',
+    '각 면에 1부터 4까지의 숫자가 적힌 정육면체 주사위를 던질 때, 홀수 또는 4가 나올 경우의 수를 구하여라.',
+])
+def test_dice_counting_does_not_infer_missing_or_conflicting_setup(prompt):
+    target = prepare_target(prompt)
+    assert target.problem is None and target.clarification
 
 
 def test_independent_event_products_check_projected_group_conditions():

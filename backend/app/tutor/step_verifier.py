@@ -14,8 +14,10 @@ import hashlib
 import json
 import re
 
+from .formula_text import top_level_separators, unwrap_parentheses
 
-VERIFIER_VERSION = "linear-equation-v1.0.1"
+
+VERIFIER_VERSION = "linear-equation-v1.0.2"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
@@ -31,6 +33,7 @@ STRUCTURED_REASONING_PROFILE = "structured-reasoning-v1"
 ASSESSMENT_REASONING_REQUIRED = "assessment_reasoning_required"
 _INTEGER_ANSWER = r"[+-]?[0-9]+"
 _RATIONAL_ANSWER = r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+_WORK_ARROW = re.compile(r"→|⇒|->|\\(?:Rightarrow|rightarrow|implies)\b")
 MAX_TEXT = 512
 MAX_TOKENS = 256
 MAX_DEPTH = 32
@@ -316,6 +319,77 @@ def _numeric_parts(text, variable):
     return expression_parts(text.translate(str.maketrans("−‒﹣－", "----")), variable)
 
 
+def _relation_shape(sides):
+    return sorted((side.coefficient, side.constant) for side in sides)
+
+
+def _relation_terms(text, variable):
+    sides = re.split(r'<=|>=|[=<>]', text, maxsplit=1)
+    return frozenset(tuple(token.value for token in _tokens(side, variable) if token.value not in '()')
+                     for side in sides)
+
+
+def _work_relations(text):
+    if len(text) > MAX_TEXT:
+        raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
+    return _WORK_ARROW.split(text)
+
+
+def _worked_relation(source, text, original_sides, sides, variable, complete):
+    if not complete:
+        if _relation_shape(sides) != _relation_shape(original_sides):
+            return True
+        # Expansion can change written terms without changing either side's coefficients.
+        before, after = (_relation_terms(value, variable) for value in (source, text))
+        return before != after and sum(map(len, after)) <= sum(map(len, before))
+    scalar = text.split('=')[1 if sides[0].bare_variable else 0].strip()
+    scalar = unwrap_parentheses(''.join(scalar.split()).translate(str.maketrans('−×÷', '-*/')))
+    left, right = original_sides
+    coefficient = left.coefficient - right.coefficient
+    numerator = right.constant - left.constant
+    for index in top_level_separators(scalar, '+-*/'):
+        before, operator, after = scalar[:index], scalar[index], scalar[index + 1:]
+        if not before or before[-1] in '+-*/':
+            continue
+        first, second = (expression_value(term, '')[1] for term in (before, after))
+        if operator == '/' and coefficient not in (0, 1) and (first, second) in {
+                (numerator, coefficient), (-numerator, -coefficient)}:
+            return True
+        if (coefficient == 1 and left.constant and (
+                (operator == '-' and (first, second) == (right.constant, left.constant))
+                or (operator == '+' and sorted((first, second)) == sorted((right.constant, -left.constant))))):
+            return True
+    return False
+
+
+def _equation_calculation(text, variable, root, source, original_sides):
+    """Check a line of equations or an isolated answer with a scalar calculation chain."""
+    grounded = False
+    for line in _work_relations(text):
+        parts = line.replace('＝', '=').split('=')
+        # x=6/2=3 retains the equation and checks each subsequent scalar, including a wrong claim.
+        if (len(parts) > 2 and not re.search(r'[A-Za-z]', '='.join(parts[:-1]))
+                and re.search(r'[A-Za-z]', parts[-1])):
+            parts.reverse()
+        relation = '='.join(parts[:2])
+        sides = _equation_sides(relation, variable)
+        parsed = _equation_result(*sides)
+        if parsed['root'] != root or any(
+                expression_value(value, '')[1] != sides[1].constant for value in parts[2:]):
+            return False, parsed['complete'], False
+        if len(parts) > 2 and sides[1].contains_variable:
+            raise _ExpressionIssue('invalid_syntax', '수만 계산하는 등호는 한 줄에 이어 쓸 수 있어요.')
+        grounded |= _worked_relation(source, relation, original_sides, sides, variable, parsed['complete'])
+    return True, parsed['complete'], grounded
+
+
+def _worked_expression(parts, source, simplified, variable):
+    for part, _ in parts:
+        if not simplified(part) and (len(parts) > 1 or _tokens(part, variable) != _tokens(source, variable)):
+            return True
+    return False
+
+
 def _mapping(value, fields, label):
     if type(value) is not dict or set(value) != fields:
         raise ValueError(label + " 필드가 계약과 다릅니다.")
@@ -412,6 +486,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
     substitution, order, recovery, transform, inequality, graph, percentage = None, None, None, None, None, None, None
     frequency_total = number_theory = structured = None
+    reasoning_required, reasoning_seen = False, False
     if profile == 'linear-equation-v1' and prepared_problem is not None:
         from .frequency_problem import FrequencyTableTotal
 
@@ -469,13 +544,17 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                 return _blocked(result, work, 'unsupported_frequency_table', '표의 계급과 도수를 확인해 주세요.', 'unsupported')
             original = percentage.answer
         elif profile == INEQUALITY_PROFILE:
-            from .linear_inequality import LinearInequality, check_inequality_step, read_linear_inequality
+            from .linear_inequality import (
+                LinearInequality, _notation, check_inequality_relation, check_inequality_step, read_inequality_step,
+                read_linear_inequality,
+            )
 
             inequality = (prepared_problem if isinstance(prepared_problem, LinearInequality)
                           and prepared_problem.source_text == problem['equation'] else read_linear_inequality(problem['equation']))
             if inequality is None or inequality.variable != variable:
                 return _blocked(result, work, "unsupported_inequality", "해의 경계가 하나인 일차부등식을 확인해 주세요.", "unsupported")
             original = inequality.original.solution
+            reasoning_required = not inequality.original.complete
         elif profile == TRANSFORM_PROFILE:
             from .linear_function import read_linear_function
             from .linear_transform import LinearTransform, check_transform_step, read_linear_transform
@@ -503,6 +582,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             if not isinstance(substitution, Substitution):
                 return _blocked(result, work, "unsupported_substitution", "식과 문자에 주어진 값을 확인해 주세요.", "unsupported")
             original = substitution.answer
+            reasoning_required = len(substitution.tokens) > 1
         elif profile == ORDER_PROFILE:
             from .rational_order import OrderProblem, check_order_step, read_order_problem
 
@@ -516,10 +596,24 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             if len(parts) != 1:
                 raise _ExpressionIssue("invalid_syntax", "계산할 원래 식 하나를 확인해 주세요.")
             original = parts[0][1]
+            answer = _INTEGER_ANSWER if profile == INTEGER_PROFILE else _RATIONAL_ANSWER
+
+            def simplified(text):
+                return re.fullmatch(rf"{answer}|\({answer}\)", ''.join(text.split())) is not None
+
+            reasoning_required = not simplified(problem["equation"])
         elif expression:
             original = expression_value(problem["equation"], variable)
+
+            def simplified(text):
+                return is_simplified_expression(text, variable)
+
+            reasoning_required = not simplified(problem["equation"])
         else:
-            original = _equation(problem["equation"], variable)["root"]
+            original_sides = _equation_sides(problem["equation"], variable)
+            original_relation = _equation_result(*original_sides)
+            original = original_relation["root"]
+            reasoning_required = frequency_total is None and not original_relation["complete"]
     except _ExpressionIssue as error:
         return _blocked(result, work, error.code, str(error), "unsupported")
     if original is None:
@@ -595,25 +689,41 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                 elif frequency_total is not None:
                     matches, complete, code, reason = frequency_total.check_step(step['text'], resolved)
                 elif inequality is not None:
-                    matches, complete, code, reason = check_inequality_step(inequality, step["text"])
+                    if (require_reasoning and reasoning_required) or _WORK_ARROW.search(step["text"]):
+                        for relation in _work_relations(step["text"]):
+                            parsed_step = read_inequality_step(relation, variable)
+                            matches, complete, code, reason = check_inequality_relation(inequality, parsed_step)
+                            if not matches:
+                                break
+                            spelling = re.sub(r'<=|>=|<|>', '=', _notation(
+                                re.sub(r'^\s*답\s*[:：]\s*', '', relation)), count=1)
+                            reasoning_seen |= _worked_relation(
+                                inequality.expression, spelling, (inequality.original.left, inequality.original.right),
+                                (parsed_step.left, parsed_step.right), variable, complete,
+                            )
+                    else:
+                        matches, complete, code, reason = check_inequality_step(inequality, step["text"])
                 elif transform is not None:
                     matches, complete, code, setup_checked = check_transform_step(transform, step["text"], setup_checked)
                 elif recovery is not None:
                     matches, complete, code, applying = check_recovery_step(recovery, step["text"], applying)
                 elif substitution is not None:
-                    matches, complete, code = check_step(substitution, step["text"])
+                    matches, complete, code = check_step(substitution, step["text"], resolved=resolved)
+                    reasoning_seen |= 'substituted_values' in resolved
                 elif order is not None:
                     matches, complete, code, reason = check_order_step(order, step["text"])
-                elif numeric:
-                    parts = _numeric_parts(step["text"], variable)
+                elif numeric or expression:
+                    read_parts = _numeric_parts if numeric else expression_parts
+                    parts = read_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
-                    final = ''.join(parts[-1][0].split())
-                    answer = _INTEGER_ANSWER if profile == INTEGER_PROFILE else _RATIONAL_ANSWER
-                    complete = re.fullmatch(rf"{answer}|\({answer}\)", final) is not None
-                elif expression:
-                    parts = expression_parts(step["text"], variable)
-                    matches = all(value == original for _, value in parts)
-                    complete = is_simplified_expression(parts[-1][0], variable)
+                    complete = simplified(parts[-1][0])
+                    if require_reasoning and matches:
+                        reasoning_seen |= _worked_expression(parts, problem["equation"], simplified, variable)
+                elif frequency_total is None and ((require_reasoning and reasoning_required)
+                        or _WORK_ARROW.search(step["text"]) or step["text"].replace('＝', '=').count('=') > 1):
+                    matches, complete, grounded = _equation_calculation(
+                        step["text"], variable, original, problem["equation"], original_sides)
+                    reasoning_seen |= grounded
                 else:
                     parsed = _equation(step["text"], variable)
                     matches, complete = parsed["root"] == original, parsed["complete"]
@@ -630,39 +740,31 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                         reason = '미지수가 하나인 식의 해가 이 줄에서 달라졌어요.'
                     else:
                         reason = '이 줄에서 확인한 등식의 해가 달라졌어요.'
-                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
                 elif recovery is not None:
                     reason = ("확인한 식과 값이 같아요." if matches else
                               "바르게 적용해야 할 연산과 이 줄의 식을 비교해 주세요." if code == "recovery_apply" else
                               "이 줄에서 주어진 연산을 되돌린 결과와 값이 달라졌어요.")
-                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason,
-                               recovery_stage="apply" if applying else "inverse")
                 elif substitution is not None:
-                    details = {
+                    reason = {
                         "equivalent_substitution": "문제에서 주어진 값과 대입한 계산을 확인했어요.",
                         "substitution_value_changed": "이 줄에서 문자에 넣은 값이나 그 부호를 확인해 주세요.",
                         "numeric_value_changed": "이 줄에서 원래 식에 값을 넣어 계산한 결과와 값이 달라졌어요.",
-                    }
-                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=details[code])
-                elif (order is not None or inequality is not None or graph is not None
-                      or percentage is not None or frequency_total is not None or number_theory is not None or structured is not None):
-                    row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
+                    }[code]
                 elif numeric:
-                    row.update(judgement="correct" if matches else "incorrect",
-                               reason_code="equivalent_numeric_expression" if matches else "numeric_value_changed",
-                               reason="원래 식과 값이 같아요." if matches else "이 줄에서 원래 식과 값이 달라졌어요.")
-                elif expression and matches:
-                    row.update(judgement="correct", reason_code="equivalent_expression",
-                               reason="원래 식과 문자항의 계수와 상수항이 같아요.")
+                    code, reason = (("equivalent_numeric_expression", "원래 식과 값이 같아요.") if matches else
+                                    ("numeric_value_changed", "이 줄에서 원래 식과 값이 달라졌어요."))
                 elif expression:
-                    row.update(judgement="incorrect", reason_code="linear_expression_changed",
-                               reason="이 줄에서 원래 식과 값이 다른 식이 나왔어요.")
-                elif matches:
-                    row.update(judgement="correct", reason_code="equivalent_solution_set",
-                               reason="지원 범위에서 확인된 원래 식과 같은 해집합을 유지합니다. 생략한 연산은 추측하지 않습니다.")
-                else:
-                    row.update(judgement="incorrect", reason_code="solution_set_changed",
-                               reason="이 줄의 식은 확인된 원래 식과 해집합이 다릅니다.")
+                    code, reason = (("equivalent_expression", "원래 식과 문자항의 계수와 상수항이 같아요.") if matches else
+                                    ("linear_expression_changed", "이 줄에서 원래 식과 값이 다른 식이 나왔어요."))
+                elif profile == "linear-equation-v1" and frequency_total is None:
+                    if matches:
+                        code = "equivalent_solution_set"
+                        reason = "지원 범위에서 확인된 원래 식과 같은 해집합을 유지합니다. 생략한 연산은 추측하지 않습니다."
+                    else:
+                        code, reason = "solution_set_changed", "이 줄의 식은 확인된 원래 식과 해집합이 다릅니다."
+                row.update(judgement="correct" if matches else "incorrect", reason_code=code, reason=reason)
+                if recovery is not None:
+                    row["recovery_stage"] = "apply" if applying else "inverse"
             except _ExpressionIssue as error:
                 row.update(reason_code=error.code, reason=str(error))
                 if error.code in {"division_by_zero", "inequality_variable_cancelled"}:
@@ -690,15 +792,20 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             result["first_error_step_id"] = result["first_observed_error_step_id"]
     elif unresolved_index is None:
         result["judgement"] = "correct"
-    result["action"] = "ask_confirmation" if unresolved_index is not None else "continue"
+    result["action"] = ("ask_confirmation" if unresolved_index is not None
+                        and result["first_error_step_id"] is None else "continue")
     result["completion"] = ("complete" if final_correct else "unknown"
                             if last_active["judgement"] == "undetermined" else "incomplete")
     result["reason_code"] = ("observed_error" if first_error_index is not None else
                              "needs_confirmation" if unresolved_index is not None else "verified_observed_steps")
     result["reason"] = "관찰된 식의 타당성과 최종 답의 완료 여부를 구분한 결과입니다."
+    if (require_reasoning and reasoning_required and not reasoning_seen
+            and result['judgement'] == 'correct' and result['completion'] == 'complete'):
+        result.update(completion='incomplete', reason_code=ASSESSMENT_REASONING_REQUIRED)
     if require_reasoning and number_theory is not None and result['judgement'] == 'correct' and last_active['reason_code'] == 'gcd_reasoning_required':
         result.update(completion='incomplete', reason_code=ASSESSMENT_REASONING_REQUIRED)
-    if require_reasoning and structured is not None and result['judgement'] == 'correct' and last_active['reason_code'].endswith('_reasoning_required'):
+    if (require_reasoning and structured is not None and result['judgement'] == 'correct'
+            and last_active['reason_code'].endswith(('_reasoning_required', '_reason_needed', '_proof_needed'))):
         result.update(completion='incomplete', reason_code=ASSESSMENT_REASONING_REQUIRED)
     if require_reasoning and graph is not None and result['judgement'] == 'correct':
         needs_work = isinstance(graph, ExtendedLineProblem) and last_active['reason_code'] == LINE_FINAL_NEEDS_WORK

@@ -9,9 +9,14 @@ from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 
 RECURRING_DECIMAL_TYPE = '8101014'
 RECURRING_NOTATION_TYPE = '8101011'
+RECURRING_DIGIT_TYPE = '8101012'
 RECURRING_NOTATION_GUIDE = '반복되는 가장 짧은 순환마디를 찾아 처음과 끝을 표시해 보세요.'
 RECURRING_NOTATION_TYPES = {
     RECURRING_NOTATION_TYPE: ((2, 1, '01'), '순환소수의 표현', RECURRING_NOTATION_GUIDE),
+}
+RECURRING_DIGIT_GUIDE = '먼저 분수를 소수로 나타내어 순환마디와 반복이 시작되는 자리를 확인해 보세요.'
+RECURRING_DIGIT_TYPES = {
+    RECURRING_DIGIT_TYPE: ((2, 1, '01'), '순환소수의 소수점 아래 n번째 자리', RECURRING_DIGIT_GUIDE),
 }
 RECURRING_DECIMAL_GUIDE = '소수에 10의 거듭제곱을 곱해 반복되는 소수 부분이 같은 두 식을 만든 뒤, 두 식을 빼 보세요.'
 RECURRING_DECIMAL_CLARIFICATION = '어느 숫자부터 어느 숫자까지 반복되나요? 점이나 윗줄을 확인하고, 예를 들어 0.1(6)처럼 반복되는 숫자를 괄호에 넣어 주세요.'
@@ -339,8 +344,170 @@ def read_recurring_notation(text):
         return None
 
 
-def matches_recurring_notation_answer(problem, answer):
+_DIGIT_PROMPT = re.compile(
+    r'(?:다음)?(?:분수)?(?P<source>.+?)(?:을|를)(?:순환)?소수로'
+    r'(?:나타낼|나타내었을|나타냈을|고쳤을|나타내어|고쳐)(?:때[,，]?)?'
+    r'소수점(?:아래|밑)(?:제)?(?P<position>[0-9]{1,9})번째'
+    r'(?:자리의숫자|자리숫자|자리에오는숫자)(?:를(?:구하여라|구하시오|구하세요|구해보세요|구해요)|는)?[.。?!]?'
+)
+_DIGIT_SOURCE = re.compile(r'(?P<numerator>[+-]?[0-9]{1,7})/(?P<denominator>[0-9]{1,7})')
+_DIGIT_ANSWER = re.compile(r'(?:(?:답|정답|숫자)(?:은|는|이)?[:：=]?)?([0-9])(?:이다|예요)?')
+_CYCLE_DIVISION = re.compile(r'(?P<dividend>[^=]+?)/(?P<period>[0-9]{1,2})=(?P<quotient>[0-9]{1,9})'
+                             r'[,，]?(?:나머지|r)[:：=]?(?P<remainder>[0-9]{1,2})')
+_CYCLE_IDENTITY = re.compile(r'(?P<dividend>[^=]+)=(?P<first>[0-9]{1,9})\*(?P<second>[0-9]{1,9})\+(?P<remainder>[0-9]{1,2})')
+_EXPONENT = r'10\^(?P<exponent>\{[0-9]{1,9}\}|\([0-9]{1,9}\)|[0-9]{1,9})'
+_POSITION_REMAINDER = re.compile(rf'{_EXPONENT}\*(?P<numerator>[0-9]{{1,7}})'
+                                 r'(?:을|를)(?P<denominator>[0-9]{1,7})로(?:나눈)?나머지[:：=](?P<remainder>[0-9]{1,7})')
+_POSITION_CONGRUENCE = re.compile(rf'{_EXPONENT}\*(?P<numerator>[0-9]{{1,7}})(?:≡|\\equiv)'
+                                  r'(?P<remainder>[0-9]{1,7})\(mod(?P<denominator>[0-9]{1,7})\)')
+
+
+def _digit_prompt(text):
+    if '소수점' in text and '번째' in text:
+        return _DIGIT_PROMPT.fullmatch(_compact(text).rstrip('\\'))
+    return None
+
+
+def _digit_fraction(source):
+    text = unwrap_parentheses(normalize_math_text(source).replace(' ', ''))
+    if text.startswith(('-(', '+(')) and text.endswith(')'):
+        text = text[0] + text[2:-1]
+    match = _DIGIT_SOURCE.fullmatch(text)
+    if not match:
+        raise ValueError('Expected one fraction with a known denominator')
+    numerator, denominator = int(match['numerator']), int(match['denominator'])
+    if max(abs(numerator), denominator) > 1_000_000 or denominator < 1:
+        raise ValueError('Fraction size exceeds the supported range')
+    return numerator, denominator
+
+
+def _repeating_denominator(denominator):
+    for base in (2, 5):
+        while denominator % base == 0:
+            denominator //= base
+    return denominator > 1
+
+
+@dataclass(frozen=True)
+class RecurringDigitProblem:
+    source_text: str
+    numerator: int
+    denominator: int
+    position: int
+
+    type_code = RECURRING_DIGIT_TYPE
+    instruction = RECURRING_DIGIT_GUIDE
+    unreadable_step = '분수를 순환소수로 적고, 몫과 나머지를 적어 주세요. 예를 들어 25÷3=8 나머지 1처럼 쓸 수 있어요.'
+
+    @property
+    def value(self):
+        return Fraction(self.numerator, self.denominator)
+
+    @property
+    def key(self):
+        return self.type_code, abs(self.value), self.position
+
+    @property
+    def preceding_remainder(self):
+        return (abs(self.numerator) * pow(10, self.position - 1, self.denominator)) % self.denominator
+
+    @property
+    def answer(self):
+        return 10 * self.preceding_remainder // self.denominator
+
+    def is_work(self, text):
+        return bool(re.search(r'[0-9]', text) and not re.search(r'[?？]|어떻게|왜|모르|알려', text))
+
+    def _check_decimal(self, text, resolved):
+        parts = text.split('=')
+        if len(parts) == 2 and _fraction_source(parts[0]) != self.value:
+            return False, False, 'recurring_digit_fraction_changed', '문제에서 주어진 분자와 분모를 다시 확인해 보세요.'
+        if len(parts) > 2 or _decimal_value(parts[-1]) != self.value:
+            return False, False, 'recurring_digit_period_changed', '나눗셈에서 어떤 숫자 묶음이 반복되고 어디에서 시작하는지 확인해 보세요.'
+        _, prefix, period = _decimal_parts(parts[-1].lstrip('+-'))
+        # The expansion is checked as an exact fraction. Any equivalent repeat length is valid for indexing.
+        resolved.add(('recurring_digit_period', len(prefix), len(period)))
+        return True, False, 'recurring_digit_period', '순환소수를 확인했어요. 반복하지 않는 자리를 빼고 남은 자리 수를 순환마디 길이로 나눠 보세요.'
+
+    def _check_cycle(self, division, identity, resolved):
+        match = division or identity
+        dividend = expression_value(match['dividend'], '')[1]
+        pairs = ((int(division['period']), int(division['quotient'])),) if division else (
+            (int(identity['first']), int(identity['second'])), (int(identity['second']), int(identity['first'])))
+        remainder = int(match['remainder'])
+        periods = {period for period, quotient in pairs if period > remainder and dividend == quotient * period + remainder}
+        if not periods:
+            return False, False, 'recurring_digit_division', '나누는 수에 몫을 곱하고 나머지를 더하면 처음 수가 되는지 확인해 보세요.'
+        verified_periods = {(part[1], part[2]) for part in resolved
+                            if isinstance(part, tuple) and part[0] == 'recurring_digit_period'}
+        if not verified_periods:
+            return True, False, 'recurring_digit_period_needed', self.instruction
+        if any(expected_period in periods and dividend == self.position - prefix > 0 for prefix, expected_period in verified_periods):
+            resolved.add('recurring_digit_index')
+            message = '나머지가 0이면 순환마디의 마지막 자리예요.' if not remainder else '나머지가 순환마디 속 자리 번호예요.'
+            return True, False, 'recurring_digit_index', f'{message} 해당 숫자를 적어 보세요.'
+        return False, False, 'recurring_digit_index_changed', '반복이 시작되기 전의 자리 수를 먼저 빼고, 나누는 수와 나머지를 확인해 보세요.'
+
+    def _check_remainder(self, match, resolved):
+        exponent = int(match['exponent'].strip('{}()'))
+        numerator, denominator = int(match['numerator']), int(match['denominator'])
+        if exponent != self.position - 1 or (numerator, denominator) != (abs(self.numerator), self.denominator):
+            return False, False, 'recurring_digit_index_changed', '찾는 자리 직전까지의 자리 수와 문제의 분자, 분모를 확인해 보세요.'
+        if int(match['remainder']) != self.preceding_remainder:
+            return False, False, 'recurring_digit_index_changed', '이 자리 직전까지 나눗셈을 했을 때의 나머지를 다시 확인해 보세요.'
+        resolved.add('recurring_digit_index')
+        return True, False, 'recurring_digit_index', '이 나머지의 10배를 분모로 나눈 몫이 다음 자리의 숫자예요.'
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        text = normalize_math_text(_compact(text)).rstrip('.。\\')
+        if match := _DIGIT_ANSWER.fullmatch(text):
+            if int(match[1]) != self.answer:
+                return False, False, 'recurring_digit_changed', '순환마디 안에서 해당 자리가 어디인지 다시 확인해 보세요.'
+            in_prefix = any(isinstance(part, tuple) and part[0] == 'recurring_digit_period' and self.position <= part[1]
+                            for part in resolved)
+            if require_reasoning and 'recurring_digit_index' not in resolved and not in_prefix:
+                return True, False, 'recurring_digit_reasoning_needed', '순환마디와 찾는 자리의 몫과 나머지를 함께 적어 주세요.'
+            return True, True, 'recurring_digit', '소수점 아래에서 해당 자리의 숫자를 확인했어요.'
+        if match := _POSITION_REMAINDER.fullmatch(text) or _POSITION_CONGRUENCE.fullmatch(text):
+            return self._check_remainder(match, resolved)
+        division, identity = _CYCLE_DIVISION.fullmatch(text), _CYCLE_IDENTITY.fullmatch(text)
+        if division or identity:
+            return self._check_cycle(division, identity, resolved)
+        if re.search(r'\.[0-9(]', text):
+            return self._check_decimal(text, resolved)
+        raise ValueError('Unsupported recurring digit step')
+
+    def help(self, verification, action):
+        if action == 'answer':
+            return (f'소수점을 {self.position - 1}자리까지 옮기며 나눴을 때의 나머지는 {self.preceding_remainder}예요. '
+                    f'그 수의 10배를 {self.denominator}(으)로 나눈 몫이 {self.answer}이므로 답은 {self.answer}예요.')
+        rows = [row for row in verification['steps'] if not row['skipped']]
+        error = next((row for row in rows if row['step_id'] == verification['first_error_step_id']), None)
+        return (error or rows[-1])['reason'] if rows else self.instruction
+
+
+def read_recurring_digit(text):
     try:
-        return problem.check_step(answer, set())[:2] == (True, True)
+        if prompt := _digit_prompt(text):
+            numerator, denominator = _digit_fraction(prompt['source'])
+            position = int(prompt['position'])
+            if position >= 1 and _repeating_denominator(Fraction(numerator, denominator).denominator):
+                return RecurringDigitProblem(text, numerator, denominator, position)
     except (ArithmeticError, ValueError):
-        return False
+        return None
+
+
+def recurring_digit_clarification(text):
+    if not all(cue in text for cue in ('소수점', '번째')):
+        return None
+    try:
+        if prompt := _digit_prompt(text):
+            _digit_fraction(prompt['source'])
+            if int(prompt['position']) >= 1:
+                return None
+    except (ArithmeticError, ValueError):
+        pass
+    else:
+        if not prompt and not re.search(r'분수.*소수.*소수점\s*(?:아래|밑)\s*(?:몇|□)\s*번째\s*자리', text):
+            return None
+    return '분자의 수와 분모의 수, 그리고 소수점 아래 몇 번째 자리를 찾는지 확인해 주세요.'

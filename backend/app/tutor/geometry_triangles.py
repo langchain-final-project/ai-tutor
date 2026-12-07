@@ -6,7 +6,7 @@ from itertools import combinations, permutations
 import re
 
 from .geometry_exact import formula_key
-from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
+from .step_verifier import MAX_TEXT, _ExpressionIssue, expression_value, normalize_math_text
 
 
 CONGRUENT_PARTS = '7205071'
@@ -16,12 +16,19 @@ SIMILAR_PARTS = '8207005'
 SIMILARITY_CONDITION = '8207009'
 SIMILAR_COMMON_ANGLE = '8207011'
 SIMILAR_PARALLEL = '8207021'
+TRIANGLE_MIDSEGMENT = '8207036'
+MIDPOINT_PARALLEL = '8207037'
 SIMILAR_LENGTH_TYPES = {
     SIMILAR_COMMON_ANGLE: ((2, 2, '07'), '공통각을 이용한 AA 닮음과 변의 길이',
                            '두 삼각형의 공통각과 크기가 같은 다른 각을 찾아 대응변을 짝지어요.'),
     SIMILAR_PARALLEL: ((2, 2, '07'), '삼각형에서 평행선과 선분의 길이의 비',
                        '평행한 선분이 만드는 두 삼각형에서 대응하는 변을 찾아 같은 순서로 비례식을 세워요.'),
+    TRIANGLE_MIDSEGMENT: ((2, 2, '07'), '삼각형의 두 변의 중점을 연결한 선분',
+                          '두 점이 각각 어느 변의 중점인지 찾고, 두 중점을 이은 선분과 나머지 변을 비교해요.'),
+    MIDPOINT_PARALLEL: ((2, 2, '07'), '삼각형의 중점을 지나 다른 변에 평행한 선분',
+                        '주어진 중점과 평행한 두 선분을 확인하고, 다른 변도 어떻게 나뉘는지 알아보세요.'),
 }
+_HALF_SCALE_TYPES = {TRIANGLE_MIDSEGMENT, MIDPOINT_PARALLEL}
 TRIANGLE_TYPES = {
     CONGRUENT_PARTS: '합동인 도형의 성질',
     CONGRUENCE_CONDITION: '삼각형의 합동조건',
@@ -65,13 +72,23 @@ def _compact(text):
     text = re.sub(r'(?<=[A-Z])\s+(?=[A-Z])', '', text)
     text = re.sub(r'(?<![가-힣])각\s*(?=[A-Z])', '∠', text)
     text = re.sub(r'(?<=\d)\s*도(?!형)', '°', text)
-    text = re.sub(r'(\b[A-Z]{2})\s*의\s*길이(?:가|는|이|은)\s*', r'\1=', text)
+    text = re.sub(r'(\b[A-Z]{2})\s*의\s*길이(?:가|는|이|은)\s*(?=[$\s]*(?:\d|\(|\\(?:dfrac|tfrac|frac)))', r'\1=', text)
     text = re.sub(r'(∠[A-Z]{1,3})(?:의\s*크기)?\s*(?:가|는|이|은)\s*(?=\d)', r'\1=', text)
-    return ''.join(normalize_math_text(text).split()).rstrip('.。\\')
+    return ''.join(normalize_math_text(text).split()).replace('–', '-').replace('—', '-').rstrip('.。\\')
 
 
 def _number(text):
-    return Fraction(text.strip('()'))
+    try:
+        return Fraction(text.strip('()'))
+    except ZeroDivisionError as error:
+        raise _ExpressionIssue('division_by_zero', '분모에는 0을 쓸 수 없어요.') from error
+
+
+def _ratio_value(match):
+    numerator, denominator = map(_number, match.groups())
+    if denominator == 0:
+        raise _ExpressionIssue('division_by_zero', '비의 뒤 항에는 0을 쓸 수 없어요.')
+    return numerator / denominator
 
 
 def _side(first, second):
@@ -130,19 +147,45 @@ def _on_line(edge, ray, lines):
     return set(ray) <= set(edge) or any(set(ray + edge) <= set(line) for line in lines)
 
 
-def _lines(text):
-    ordered = r'[A-Z](?:[-,·][A-Z]){2,4}'
-    tail = r'(?:는|가)?(?:각각)?(?:순서대로)?(?:일직선|한직선)'
+def _midpoints(text):
+    side = rf'(?:선분|변)?({_SIDE})'
+    end = r'의?중점(?!(?:이|은|는)?아니|인지)'
+    pairs = re.findall(rf'(?:점)?([A-Z])(?:는|가|은|이){side}{end}', text)
+    pairs.extend((point, edge) for edge, point in re.findall(
+        rf'{side}{end}(?:은|이|인)?(?:점)?([A-Z])(?![A-Z]|(?:이|가|은|는)?아니)', text))
+    sep = r'[,，·와과]'
+    names = rf'([A-Z](?:{sep}[A-Z]){{1,2}})'
+    edges = rf'((?:(?:선분|변)?{_SIDE})(?:{sep}(?:선분|변)?{_SIDE}){{1,2}})'
+    prefix = r'(?:(?:△|삼각형)[A-Z]{3}의)?(?:두|세)?(?:선분|변)?'
+    groups = re.findall(rf'{names}(?:는|가|은|이)(?:각각)?{prefix}{edges}{end}', text)
+    groups.extend((points, sides) for sides, points in re.findall(rf'{edges}{end}을?각각(?:점)?{names}', text))
+    for points, sides in groups:
+        points = re.findall(r'[A-Z]', points)
+        sides = re.findall(_SIDE, sides)
+        if len(points) == len(sides):
+            pairs.extend(zip(points, sides))
+    return {(point, _side(*edge)) for point, edge in pairs if len(set(point + edge)) == 3}
+
+
+def _lines(text, midpoints):
+    dashed = r'[A-Z](?:-[A-Z]){2,4}'
+    ordered = rf'(?:{dashed}|[A-Z](?:[,·][A-Z]){{2,4}})'
+    tail = (r'(?:는|가|은|이)?(?:각각)?(?:순서대로|순서로)?(?:일직선|한직선)'
+            r'(?!(?:이|은|는)?아니|인지|여부|인것같|일수도|으로보|[?？]|(?:위)?에(?:있지않|없|놓이지않))')
+    on_segment = r'(?:의)?위(?!가?아니|인지|에(?:있지않|없|있는지))'
     lines = [tuple(re.split(r'[-,·]', match[1])) for match in re.finditer(rf'({ordered}){tail}', text)]
     lines.extend(tuple(re.split(r'[-,·]', match[1]))
                  for match in re.finditer(rf'({ordered})(?:와|과){ordered}{tail}', text))
+    lines.extend(tuple(line.split('-')) for pair in re.findall(rf'({dashed})[,，;]({dashed}){tail}', text) for line in pair)
     lines.extend((a, point, b) for point, a, b in re.findall(
-        r'(?:점)?([A-Z])(?:는|가|을|를)(?:선분|변)([A-Z])([A-Z])(?:의)?(?:위|중점)', text))
+        rf'(?:점)?([A-Z])(?:는|가|은|이|을|를)(?:선분|변)?([A-Z])([A-Z]){on_segment}', text))
     lines.extend((a, point, b) for a, b, point in re.findall(
         r'(?:선분|변)([A-Z])([A-Z])(?:의)?위(?:에있는|의|에)점([A-Z])', text))
     for p, q, ab, ac in re.findall(
-            r'(?:점)?([A-Z])[,，·]([A-Z])(?:는|가)(?:각각)?(?:선분|변)?([A-Z]{2})[,，·](?:선분|변)?([A-Z]{2})(?:의)?위', text):
+            rf'(?:점)?([A-Z])[,，·]([A-Z])(?:는|가)(?:각각)?(?:선분|변)?([A-Z]{{2}})[,，·](?:선분|변)?([A-Z]{{2}}){on_segment}', text):
         lines.extend(((ab[0], p, ab[1]), (ac[0], q, ac[1])))
+    lines.extend((edge[0], point, edge[1]) for point, edge in sorted(midpoints))
+    lines.extend((edge[0], point, edge[1]) for point, _, _, edge in _parallel_intersections(text))
     return list(dict.fromkeys(line for line in lines if len(set(line)) == len(line)))
 
 
@@ -163,22 +206,47 @@ def _nested_mappings(shape, lines):
 
 def _parallel_sides(text):
     pairs = re.findall(rf'({_SIDE})//({_SIDE})(?![A-Z0-9])', text)
-    pairs.extend(re.findall(rf'({_SIDE})(?:와|과)({_SIDE})(?:는|은)?평행', text))
-    pairs.extend(re.findall(rf'({_SIDE})(?:는|가)({_SIDE})(?:와|과|에)평행', text))
+    parallel = r'평행(?!하지않|(?:이|은|는)?아니|인지|여부|인것같|일수도|으로보|[?？])'
+    pairs.extend(re.findall(rf'({_SIDE})(?:와|과)({_SIDE})(?:는|은)?{parallel}', text))
+    pairs.extend(re.findall(rf'({_SIDE})(?:는|가)({_SIDE})(?:와|과|에){parallel}', text))
+    pairs.extend((point + through, base) for point, through, base, _ in _parallel_intersections(text))
     return {frozenset((_side(*a), _side(*b))) for a, b in pairs}
 
 
-def _base_parallel(pair, parallel):
-    return frozenset(_side(*shape[1:]) for shape in pair) in parallel
+def _parallel_intersections(text):
+    return re.findall(rf'(?:점)?([A-Z])[은는이가](?:점)?([A-Z])[을를]지나(?:고|면서|는)?(?:변|선분)?({_SIDE})'
+                      rf'(?:와|과|에)평행한(?:직선|선분)(?:와|과)(?:변|선분)?({_SIDE})(?:의|와의|과의)?교점'
+                      r'(?!(?:이|은|는)?아니|인지|여부|인것같|일수도|으로보|[?？])', text)
+
+
+def _bases(pair):
+    return tuple(_side(*shape[1:]) for shape in pair)
+
+
+def _parallel_bases(mapping, parallel, lines):
+    outer, inner = _bases(mapping)
+    for edges in parallel:
+        if len(edges) == 2:
+            a, b = edges
+            if (_on_line(a, outer, lines) and _on_line(b, inner, lines)
+                    or _on_line(b, outer, lines) and _on_line(a, inner, lines)):
+                return True
+    return False
+
+
+def _midpoint_pair(pair):
+    first, second = pair
+    return ((p, _side(first[0], a)) for a, p in zip(first[1:], second[1:]))
 
 
 class _Facts:
-    def __init__(self, text, shapes):
+    def __init__(self, text, shapes, lines, parallel, midpoints):
         self.shapes = shapes
         self.values = {}
         self.groups = {}
-        self.lines = _lines(text)
-        self.parallel = _parallel_sides(text)
+        self.lines = lines
+        self.parallel = parallel
+        self.midpoints = midpoints
         if any(len(shape) == 3 and set(shape) <= set(line) for shape in shapes for line in self.lines):
             raise ValueError('A triangle cannot have three collinear vertices')
         for shape in shapes:
@@ -199,10 +267,12 @@ class _Facts:
         if len(units) > 1:
             raise ValueError('Mixed triangle length units')
         self.length_unit = next(iter(units), None)
-        midpoints = re.findall(r'(?:점)?([A-Z])(?:는|가)(?:선분|변)([A-Z])([A-Z])의중점', text)
-        midpoints.extend((p, first, second) for first, second, p in re.findall(
-            r'(?:선분|변)([A-Z])([A-Z])의중점(?:은|이)(?:점)?([A-Z])', text))
-        for p, first, second in midpoints:
+        if len({edge for _, edge in midpoints}) != len(midpoints):
+            raise ValueError('A segment cannot have two distinct midpoints')
+        for p, (first, second) in midpoints:
+            if any({p, first, second} <= set(line) and
+                   (line.index(first) < line.index(p)) == (line.index(second) < line.index(p)) for line in lines):
+                raise ValueError('Midpoint outside its segment')
             self.link(_side(first, p), _side(second, p))
         angles = tuple(part for part in self.groups if part.startswith('∠'))
         for first, second in combinations(angles, 2):
@@ -326,11 +396,14 @@ def _same_angles(facts, first, second):
     return sum(facts.equal(a, b) for a, b in zip(_angles_of(first), _angles_of(second))) >= 2
 
 
-def _given_relation(facts, first, second, similar):
+def _given_relation(facts, first, second, similar, *, known_scale=None):
     for a, b in zip(_angles_of(first), _angles_of(second)):
         facts.link(a, b)
     if similar:
-        if scale := _shape_scale(facts, first, second):
+        measured_scale = _shape_scale(facts, first, second)
+        if known_scale and measured_scale not in (None, known_scale):
+            raise ValueError('Measured scale conflicts with the given geometry')
+        if scale := known_scale or measured_scale:
             for a, b in zip(_sides_of(first), _sides_of(second)):
                 if a in facts.values:
                     facts.assign(b, facts.values[a] / scale)
@@ -359,8 +432,8 @@ def _length_side_pairs(mapping, parallel=False):
         yield tuple((inner, remainder) for _, inner, remainder in segments)
 
 
-def _complete_parallel_segments(facts, mapping):
-    scale = _shape_scale(facts, *mapping)
+def _complete_parallel_segments(facts, mapping, *, known_scale=None):
+    scale = known_scale or _shape_scale(facts, *mapping)
     if scale is None:
         return
     if scale <= 1:
@@ -370,11 +443,15 @@ def _complete_parallel_segments(facts, mapping):
         if remainder in facts.values:
             facts.assign(inner, facts.values[remainder] / (scale - 1))
             facts.assign(whole, facts.values[inner] * scale)
-    _given_relation(facts, *mapping, True)
+    _given_relation(facts, *mapping, True, known_scale=known_scale)
 
 
 def _ratio_products(first, second):
     return frozenset((tuple(sorted((first[0], second[1]))), tuple(sorted((first[1], second[0])))))
+
+
+def _midpoint_halves(mapping):
+    return tuple((_side(edge[0], point), _side(edge[1], point)) for point, edge in _midpoint_pair(mapping))
 
 
 @dataclass(frozen=True)
@@ -405,6 +482,8 @@ class TriangleProblem:
 
     @property
     def instruction(self):
+        if self.type_code in _HALF_SCALE_TYPES:
+            return SIMILAR_LENGTH_TYPES[self.type_code][2] + ' 두 길이의 관계와 구한 값을 적어 보세요.'
         if self.type_code in SIMILAR_LENGTH_TYPES:
             return SIMILAR_LENGTH_TYPES[self.type_code][2] + ' 비례식과 구한 길이를 적어 보세요.'
         if any(kind == 'criterion' for kind, _ in self.goals):
@@ -481,9 +560,10 @@ class TriangleProblem:
             return re.fullmatch(rf'{_CRITERION}(?:삼각형의)?(?:합동|닮음)?(?:조건)?', text) is not None and self._criterion(text, mapping)
         if kind == 'ratio':
             match = _RATIO.fullmatch(text)
-            if mapping is None or not match:
+            if not match:
                 return False
-            return _number(match[1]) / _number(match[2]) == _shape_scale(self.facts, *mapping)
+            value = _ratio_value(match)
+            return mapping is not None and value == _shape_scale(self.facts, *mapping)
         if kind == 'value':
             if self.type_code in SIMILAR_LENGTH_TYPES and '°' in text:
                 return False
@@ -493,7 +573,10 @@ class TriangleProblem:
 
     def _length_evidence(self, parts, resolved):
         parts = [re.sub(_LABELS, lambda m: _part(m[0], self.pair) or m[0], part) for part in parts]
-        groups = _length_side_pairs(self.correspondence, self.type_code == SIMILAR_PARALLEL)
+        if self.type_code in _HALF_SCALE_TYPES:
+            if not self._midsegment_evidence(parts, resolved):
+                return False
+        groups = _length_side_pairs(self.correspondence, self.type_code in _HALF_SCALE_TYPES | {SIMILAR_PARALLEL})
         side_pairs = tuple(pair for group in groups for pair in combinations(group, 2))
         ratios = [m.groups() for part in parts if (m := _SIDE_RATIO.fullmatch(part))]
         products = [tuple(sorted(m.groups())) for part in parts if (m := _SIDE_PRODUCT.fullmatch(part))]
@@ -521,10 +604,73 @@ class TriangleProblem:
                         resolved.add('triangle_length_reason')
         return True
 
+    def _half_segments(self):
+        corresponding, remainder, _ = _length_side_pairs(self.correspondence, parallel=True)
+        return (*corresponding, *remainder)
+
+    def _midsegment_evidence(self, parts, resolved):
+        doubled = ('2*{}', '{}/(1/2)')
+        halved = ('{}/2', '0.5*{}', '(1/2)*{}')
+        names = set(re.findall(_SIDE, '='.join(parts))) | {side for pair in self._half_segments() for side in pair}
+
+        def shape(text):
+            return formula_key(text, names, identities=True, reduce_fractions=False)
+
+        written = {shape(part) for part in parts}
+        scaled_sides = {shape(template.format(side)) for template in (*doubled, *halved) for side in names}
+        for kind, target in self.goals:
+            if kind != 'value' or target not in parts:
+                continue
+            expected = set()
+            for outer, half in self._half_segments():
+                if target not in (outer, half):
+                    continue
+                other, formulas = (half, doubled) if target == outer else (outer, halved)
+                operands = [other]
+                if other in self.facts.values:
+                    operands.append(f'({self.facts.values[other]})')
+                expected.update(shape(template.format(operand)) for template in formulas for operand in operands)
+            if (written & scaled_sides) - expected:
+                return False
+            if written & expected:
+                resolved.add('triangle_length_reason')
+        return True
+
+    def _midsegment_ratios(self, parts, resolved):
+        scales = dict.fromkeys(self._half_segments(), Fraction(2))
+        scales.update({(b, a): Fraction(1, 2) for a, b in scales})
+        stated, values = set(), set()
+        for part in parts:
+            if match := _SIDE_RATIO.fullmatch(part):
+                pair = tuple(_side(*side) for side in match.groups())
+                if pair not in scales:
+                    return None
+                stated.add(pair)
+                values.add(scales[pair])
+            elif match := _RATIO.fullmatch(part):
+                values.add(_ratio_value(match))
+            elif re.fullmatch(_NUMBER, part):
+                values.add(_number(part))
+            else:
+                return None
+        if not stated:
+            return None
+        if len(values) != 1:
+            return False
+        resolved.add(('triangle_ratios', frozenset(stated)))
+        requested = {part for kind, part in self.goals if kind == 'value'}
+        if any(requested.intersection(pair) for pair in stated):
+            resolved.add('triangle_length_reason')
+        return True
+
     def _claim(self, text, resolved):
         parts = text.split('=')
         if len(parts) < 2 or len(parts) > 5:
             return None
+        if self.type_code in _HALF_SCALE_TYPES:
+            ratio = self._midsegment_ratios(parts, resolved)
+            if ratio is not None:
+                return ratio
         facts = self.facts
         if all(re.fullmatch(_PART, part) for part in parts):
             first, *rest = [_part(part, self.pair) for part in parts]
@@ -598,9 +744,15 @@ class TriangleProblem:
         text = re.sub(r'(?:이다|입니다)$', '', text)
         if self.unknown_side:
             text = re.sub(_UNKNOWN, self.unknown_side, text)
-        if self.type_code == SIMILAR_PARALLEL and re.fullmatch(rf'{_SIDE}//{_SIDE}', text):
+        if self.type_code in _HALF_SCALE_TYPES:
+            text = re.sub(r'^(?:중점연결정리(?:에따라|이므로|로)|두중점을(?:이은선분이므로|연결했으므로))[,，:]?', '', text)
+            if '=' not in text and (points := _midpoints(text)):
+                if not points <= self.facts.midpoints | set(_midpoint_pair(self.correspondence)):
+                    return False, False, 'geometry_triangle_evidence', '각 점이 어느 변을 반으로 나누는지 확인해 보세요.'
+                return self._completed(resolved, require_reasoning)
+        if self.type_code in _HALF_SCALE_TYPES | {SIMILAR_PARALLEL} and re.fullmatch(rf'{_SIDE}//{_SIDE}', text):
             if not _parallel_sides(text) <= self.facts.parallel:
-                return False, False, 'geometry_triangle_evidence', '그림에서 평행하다고 표시된 두 선분을 확인해 보세요.'
+                return False, False, 'geometry_triangle_evidence', '평행한 두 선분의 끝점을 확인해 보세요.'
             return self._completed(resolved, require_reasoning)
         relations = tuple(_PAIR.finditer(text))
         if relations:
@@ -768,26 +920,33 @@ def prepare_triangles(target, notes=''):
         mentions_relation = any(token in question for token in ('합동', '닮', '≡', '∼'))
         explicit = _PAIR.search(text)
         parallel = _parallel_sides(text)
-        lines = _lines(text)
+        midpoints = _midpoints(text)
+        lines = _lines(text, midpoints)
+        asks_unknown = re.search(rf'{_UNKNOWN}(?:의)?값(?:을|은|이)', question)
+        boundary = r'(?![A-Za-z0-9+*/^−-])'
+        aliases = {_side(*(a or b)) for a, b in re.findall(
+            rf'({_SIDE})=x(?:cm|mm|m)?{boundary}|{_UNKNOWN}=({_SIDE}){boundary}', text)} if asks_unknown else set()
+        midpoint_question = '두 점이 각각 어느 변의 중점인지 원본에서 확인해 주세요.' if '중점' in text else None
         pair = _described_pair(question) or _described_pair(confirmed)
         if pair is None:
             names = tuple(dict.fromkeys(_TRIANGLE.findall(text)))
             if len(names) == 1:
                 candidates = tuple(_nested_mappings(names[0], lines))
-                candidates = tuple(p for p in candidates if _base_parallel(p, parallel)) or candidates
+                requested = {part for kind, part in _goals(question, ()) if kind == 'value' and part} or aliases
+                requested_candidates = tuple(p for p in candidates if requested and requested <= set(_bases(p)))
+                midpoint_candidates = tuple(p for p in requested_candidates if set(_midpoint_pair(p)) <= midpoints)
+                candidates = (midpoint_candidates or tuple(p for p in candidates if _parallel_bases(p, parallel, lines))
+                              or requested_candidates or candidates)
                 if len(candidates) == 1:
                     pair = candidates[0]
             elif len(names) == 2 and set(names[0]) & set(names[1]):
                 pair = names
         if pair is None or len(pair[0]) != len(pair[1]) or any(len(set(shape)) != len(shape) for shape in pair):
-            return None, ('그림에서 비교할 두 도형의 꼭짓점 이름을 확인해 주세요.' if mentions_relation else None)
+            return None, midpoint_question or ('그림에서 비교할 두 도형의 꼭짓점 이름을 확인해 주세요.' if mentions_relation else None)
         goals = _goals(question, pair)
         unknown_side = None
-        if not any(kind == 'value' for kind, _ in goals) and re.search(rf'{_UNKNOWN}(?:의)?값(?:을|은|이)', question):
-            boundary = r'(?![A-Za-z0-9+*/^−-])'
-            labels = re.findall(rf'({_SIDE})=x(?:cm|mm|m)?{boundary}|{_UNKNOWN}=({_SIDE}){boundary}', text)
-            sides = {_part(a or b, pair) for a, b in labels}
-            if len(sides) != 1 or not (unknown_side := sides.pop()):
+        if not any(kind == 'value' for kind, _ in goals) and asks_unknown:
+            if len(aliases) != 1 or (unknown_side := aliases.pop())[0] == unknown_side[1]:
                 return None, 'x가 표시된 선분의 양 끝점을 확인해 주세요.'
             goals = (*goals, ('value', unknown_side))
         if not goals or any(part is None for _, part in goals):
@@ -802,14 +961,21 @@ def prepare_triangles(target, notes=''):
         if not (mentions_relation or length_task):
             return None, None
         similar = length_task or any(token in question for token in ('닮', '∼')) and '합동조건' not in question
-        facts = _Facts(text, pair)
-        parallel_mappings = {mapping for shape in pair for mapping in _nested_mappings(shape, lines)
-                             if length_task and _base_parallel(mapping, parallel)
-                             and {frozenset(shape) for shape in mapping} == shape_sets}
-        if len(parallel_mappings) > 1:
+        facts = _Facts(text, pair, lines, parallel, midpoints)
+        nested = {mapping for shape in pair for mapping in _nested_mappings(shape, lines)
+                  if {frozenset(shape) for shape in mapping} == shape_sets} if length_task else set()
+        midpoint_counts = {mapping: sum(facts.equal(*parts) for parts in _midpoint_halves(mapping)) for mapping in nested}
+        midsegment_mappings = {mapping for mapping in nested if set(length_goals) <= set(_bases(mapping))
+                               and midpoint_counts[mapping] == 2}
+        marked_parallel = {mapping for mapping in nested if _parallel_bases(mapping, parallel, lines)}
+        midpoint_parallel = {mapping for mapping in marked_parallel if midpoint_counts[mapping] == 1
+                             and any(b in facts.groups.get(a, ()) for a, b in _midpoint_halves(mapping))}
+        supported_nested = midsegment_mappings or midpoint_parallel or marked_parallel
+        if len(supported_nested) > 1:
             return None, '어느 두 선분이 평행한지와 각 점이 어느 변 위에 있는지 확인해 주세요.'
-        parallel_mapping = next(iter(parallel_mappings), None)
+        parallel_mapping = next(iter(supported_nested), None)
         if parallel_mapping:
+            facts.parallel.add(frozenset(_bases(parallel_mapping)))
             for a, b in zip(*map(_angles_of, parallel_mapping)):
                 facts.link(a, b)
             facts.complete()
@@ -825,7 +991,8 @@ def prepare_triangles(target, notes=''):
         length_code = None
         if parallel_mapping:
             correspondence = parallel_mapping
-            length_code = SIMILAR_PARALLEL
+            length_code = (TRIANGLE_MIDSEGMENT if midsegment_mappings else
+                           MIDPOINT_PARALLEL if midpoint_parallel else SIMILAR_PARALLEL)
         elif length_task:
             common = {mapping for mapping, criteria in valid.items() if 'AA' in criteria and any(
                 _angle_rule(a, b, lines, common=True) for a, b in zip(*map(_angles_of, mapping)))}
@@ -833,13 +1000,23 @@ def prepare_triangles(target, notes=''):
                 correspondence = common.pop()
                 length_code = SIMILAR_COMMON_ANGLE
         if length_code:
-            valid = {correspondence: _criteria(facts, *correspondence, True)}
-            if parallel_mapping:
+            criteria = _criteria(facts, *correspondence, True)
+            if midsegment_mappings:
+                criteria |= {'SAS'}
+                _given_relation(facts, *correspondence, True, known_scale=Fraction(2))
+            elif midpoint_parallel:
+                for halves in _midpoint_halves(correspondence):
+                    facts.link(*halves)
+                _complete_parallel_segments(facts, correspondence, known_scale=Fraction(2))
+            elif parallel_mapping:
                 _complete_parallel_segments(facts, parallel_mapping)
             else:
                 _given_relation(facts, *correspondence, True)
+            valid = {correspondence: criteria}
         elif not mentions_relation:
-            return None, '평행 표시가 있는 두 선분이나 공통각 외에 크기가 같은 각을 확인해 주세요.'
+            if 1 in midpoint_counts.values():
+                return None, '두 점이 각각 어느 변의 중점인지, 또는 중점을 지나는 선분과 평행한 다른 변을 원본에서 확인해 주세요.'
+            return None, midpoint_question or '평행 표시가 있는 두 선분이나 공통각 외에 크기가 같은 각을 확인해 주세요.'
         elif not condition_task:
             ordered = re.search(rf'({_SHAPE})(?:와|과)(?:△|□|삼각형|사각형)?({_SHAPE})(?:의꼭짓점은)?(?:가|은|는)?(?:순서대로|각각)대응', question + confirmed)
             inferred = set(valid)

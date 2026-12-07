@@ -24,7 +24,7 @@ def test_new_types_use_five_independent_bank_originals_each():
     assert error is None
     with bank_connection(catalog.DEFAULT_BANK) as bank:
         for code in NEW_TYPES:
-            selected = [item for item in items if item['type_code'] == code]
+            selected = [item for item in items if item['type_code'] == code and item.get('source_kind') != 'authored']
             assert len(selected) == len({item['source_id'] for item in selected}) == 5
             assert len({catalog.problem_key(item['target_text']) for item in selected}) == 5
             for item in selected:

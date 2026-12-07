@@ -1,7 +1,7 @@
 """분수의 소수 분류와 부등식의 의미를 확인한다."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 
 from .linear_inequality import _LATEX_RELATION, _RELATION, _REVERSED, _notation
@@ -79,6 +79,10 @@ _PROPERTY_TAIL = re.compile(
     r'([A-Za-z])(<|>|<=|>=)([A-Za-z])일때[,]?(.+?)(?:의|에서)?(?:빈칸에)?'
     r'(?:알맞은)?부등호를(?:써넣어라|쓰시오|써라|넣어라)'
 )
+_PROPERTY_EXAMPLE = re.compile(
+    r'([A-Za-z])(<|>|<=|>=)([A-Za-z])일때[,]?(.+?)(<=|>=|<|>)(.+?)'
+    r'(?:가되는|가성립하는|인)(?:이유를|까닭을)(?:수의예로|수를예로들어|수의예를들어)설명(?:하여라|하시오|하세요)'
+)
 _AFFINE_GIVEN = re.compile(r'(?:부등식)?(.+?)(?:[이가]성립할때|일때|이면)[,，]?(.*)')
 _AFFINE_TARGET = re.compile(
     r'(?:다음(?:식의)?|식의)?(?:빈칸|□|ㅁ)(?:안)?에(?:알맞은)?부등호를(?:써넣어라|쓰시오|써라|넣어라)[.:：]?(.+)'
@@ -96,6 +100,7 @@ _NEGATIVE_RULE = re.compile(
     r'(?:양변(?:에|을))?음수(?:를|로)(?:곱하면|나누면)(?:부등호(?:의)?)?방향(?:이|은)'
     r'(?:바뀐다|바뀌어요|반대가된다|반대로된다)'
 )
+_NUMERIC_EXAMPLE = re.compile(r'(?:예(?:시)?[:=]|예를들어[,]?)?(.+?)(?:->|→|이면[,]?)(.+)')
 _FINAL_MARK = re.compile(r'^\s*(?:답|정답)(?:은)?\s*[:：]\s*')
 
 
@@ -327,6 +332,7 @@ class InequalityProperty(_Reasoning):
     right: str
     multiplier: Fraction
     offset: Fraction
+    needs_example: bool = field(default=False, kw_only=True)
 
     type_code = INEQUALITY_PROPERTY
     unreadable_step = '부등호를 넣은 식을 적고, 양변에 곱하거나 나누거나 더한 수를 별도 줄에 적어 주세요.'
@@ -350,8 +356,23 @@ class InequalityProperty(_Reasoning):
     def check_intermediate(self, left, relation, right, resolved):
         return False, False, 'inequality_property_expression', '문제에서 비교하는 두 식이 같은지 확인해 보세요.'
 
+    def _check_numeric_example(self, example, resolved):
+        left, given, right = _inequality_parts(example[1])
+        new_left, conclusion, new_right = _inequality_parts(example[2])
+        a, b, changed_a, changed_b = (expression_value(side, '')[1] for side in (left, right, new_left, new_right))
+        if (self.type_code != INEQUALITY_PROPERTY or self.multiplier >= 0 or a == b
+                or given[0] != self.given_relation[0] or (a < b) != given.startswith('<')
+                or conclusion[0] != self.relation[0]
+                or (changed_a, changed_b) != (self.multiplier * a + self.offset, self.multiplier * b + self.offset)):
+            return False, False, 'inequality_property_example', (
+                '처음 조건을 만족하는 서로 다른 두 수를 골라 같은 연산을 하고, 바뀐 두 수의 순서를 비교해 보세요.')
+        resolved.update(('operation', 'numeric_example'))
+        return True, self.needs_example, 'inequality_property_operation_checked', '두 수에 같은 연산을 했을 때 순서가 바뀌는 예를 확인했어요.'
+
     def check_step(self, text, resolved, *, require_reasoning=False):
         raw = _clean_rule(_FINAL_MARK.sub('', text))
+        if example := _NUMERIC_EXAMPLE.fullmatch(raw):
+            return self._check_numeric_example(example, resolved)
         if _NEGATIVE_RULE.fullmatch(raw):
             if self.multiplier >= 0:
                 return False, False, 'inequality_property_operation', '이 문제에서 실제로 양변에 어떤 수를 적용했는지 확인해 보세요.'
@@ -387,11 +408,17 @@ class InequalityProperty(_Reasoning):
                     return self.check_intermediate(left, relation, right, resolved)
         if relation != self.relation:
             return False, False, 'inequality_property_direction', self.instruction
+        if self.needs_example and 'numeric_example' not in resolved:
+            return True, False, 'inequality_property_example_needed', '서로 다른 두 수를 고르고 연산 전후의 부등식을 적어 주세요.'
         if require_reasoning and 'operation' not in resolved:
             return True, False, 'inequality_property_reason_needed', '양변에 같은 수로 한 연산과 그 수의 부호를 적어 주세요.'
         return True, True, 'inequality_property', '양변에 한 연산과 부등호 방향이 맞아요.'
 
     def answer_help(self):
+        if self.needs_example:
+            a, b = (1, 3) if self.given_relation.startswith('<') else (3, 1)
+            left, right = (self.multiplier * value + self.offset for value in (a, b))
+            return f'예를 들어 {a}{self.given_relation[0]}{b}에서 같은 연산을 하면 {left}{self.relation[0]}{right}가 돼요.'
         return f'{self.left} {self.relation} {self.right}예요. {self.instruction}'
 
 
@@ -477,6 +504,12 @@ def _read_inequality(source, raw):
                 variable, = variables
                 operator = next(symbol for symbol, names in _DIRECTIONS.items() if (relation[3] or relation[4]) in names)
                 return InequalityModel(source, variable, left, operator, right)
+    if example := _PROPERTY_EXAMPLE.fullmatch(raw):
+        first, relation, second, left, claimed, right = example.groups()
+        if first != second and claimed == _REVERSED[relation]:
+            variables = first + second
+            if (pair := _affine_pair(left, right, variables)) and pair[0] < 0:
+                return InequalityProperty(source, variables, relation, left, right, *pair, needs_example=True)
     if match := _PROPERTY_STEM.fullmatch(raw) or _PROPERTY_TAIL.fullmatch(raw):
         first, relation, second, comparison = match.groups()
         if first != second and comparison.count('□') == 1:
@@ -506,7 +539,7 @@ def read_core_m2(text):
                 return DecimalClassification(text, (value,), show_expansion=show_expansion)
             if match := _DECIMAL_PICK.fullmatch(raw):
                 return DecimalClassification(text, _fraction_list(match[2]), _classification(match[1]))
-        if re.search(r'부등식|부등호|대소\s*관계', text):
+        if re.search(r'부등식|부등호|대소\s*관계|(?:이유|까닭).+예', text):
             return _read_inequality(text, _clean_rule(text))
     except (ArithmeticError, ValueError):
         pass

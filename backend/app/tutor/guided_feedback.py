@@ -218,7 +218,7 @@ def route(result: dict) -> dict:
         required, reason = False, "completed_correct"
     elif result["action"] == "unsupported":
         required, reason = False, "unsupported_scope"
-    elif result["action"] == "ask_confirmation" or result["earliest_unresolved_step_id"] is not None:
+    elif result["action"] == "ask_confirmation":
         required, reason = False, "needs_input_confirmation"
     elif result["action"] == "first_hint":
         required, reason = True, "first_hint_requested"
@@ -256,8 +256,7 @@ def student_feedback(problem: dict, work: dict, result: dict) -> dict:
     output = previous_policy.student_feedback(result)
     output.update(policy_version=GUIDED_POLICY_VERSION, source="guided_verifier_template",
                   error_target_side=evidence["target_side"])
-    if (result["judgement"] == "incorrect" and result["action"] == "continue"
-            and result["earliest_unresolved_step_id"] is None):
+    if result["action"] == "continue" and result["first_error_step_id"] is not None:
         side = evidence["target_side"]
         if side in SIDE_HINTS:
             output.update(hint_template_id=evidence["hint_key"], hint=SIDE_HINTS[side])

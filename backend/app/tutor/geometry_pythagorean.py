@@ -12,6 +12,8 @@ from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 PYTHAGOREAN_SIDE = '8208001'
 PYTHAGOREAN_CLASSIFY = '8208019'
 PYTHAGOREAN_UNKNOWN = '8208015'
+RECTANGLE_DISTANCE = '8208025'
+RECTANGLE_DISTANCE_HINT = '직사각형에서 마주 보는 꼭짓점까지의 거리 제곱을 각각 더해 두 합을 비교해 보세요.'
 RIGHT_TRIANGLE_CHOICES = '8208014'
 RIGHT_TRIANGLE_CHOICES_HINT = '각 보기에서 가장 긴 변의 제곱을 나머지 두 변의 제곱의 합과 비교해 보세요.'
 
@@ -33,6 +35,7 @@ _RIGHT_MARK = re.compile(
 )
 _ANGLE_VALUE = re.compile(rf'(?:∠|각)([A-Z]{{1,3}})(?:의크기)?(?:=|이|가|는|은)([0-9]{{1,3}}(?:\.[0-9]+)?)(?:°|도)?{_TERM_END}')
 _TRIANGLE_LABEL = re.compile(r'(?:삼각형|△)([A-Z]{3})(?![A-Z])')
+_RECTANGLE_LABEL = re.compile(r'직사각형([A-Z]{4})(?![A-Z])')
 _NAMED_SIDE = re.compile(
     rf'(?:선분|변)?([A-Z]{{2}})(?:의길이)?(?:=|는|은|이|가)\(?({_TERM})\)?({_UNIT})?{_TERM_END}'
 )
@@ -72,7 +75,7 @@ def _compact(text):
     text = re.sub(r'루트\s*(?=[0-9(])', '√', text)
     text = re.sub(rf'\\(?:mathrm|text)\s*\{{\s*~?\s*({_UNIT})\s*\}}', r'\1', text)
     symbols = {'\\angle': '∠', '\\triangle': '△', '\\circ': '°', '\\degree': '°'}
-    text = re.sub(r'\\(?:angle|triangle|circ|degree|overline|overleftrightarrow|mathrm|text)(?![a-z])',
+    text = re.sub(r'\\(?:angle|triangle|circ|degree|overline|overrightarrow|overleftrightarrow|mathrm|text)(?![a-z])',
                   lambda m: symbols.get(m[0], ''), text)
     text = re.sub(r'\^\s*\{\s*(2|°)\s*\}', r'^\1', text)
     text = text.replace('²', '^2').replace('^°', '°').replace('，', ',')
@@ -116,10 +119,10 @@ def _polynomial_values(text, variable):
     return _polynomial(text, variable).coefficients
 
 
-def _additive_terms(text, variable):
+def _sum_terms(text):
     text = unwrap_parentheses(text)
-    depth = 0
-    operators = []
+    depth = start = 0
+    operator = '+'
     for index, character in enumerate(text):
         if character == '(':
             depth += 1
@@ -127,12 +130,17 @@ def _additive_terms(text, variable):
             depth -= 1
         elif (depth == 0 and character in '+-' and index
                 and text[index - 1] not in '+-*/^'):
-            operators.append(index)
-    if len(operators) != 1:
+            yield operator, text[start:index]
+            operator, start = character, index + 1
+    yield operator, text[start:]
+
+
+def _additive_terms(text, variable):
+    terms = tuple(_sum_terms(text))
+    if len(terms) != 2:
         return None
-    split, = operators
-    return (_polynomial_values(text[:split], variable), text[split],
-            _polynomial_values(text[split + 1:], variable))
+    (_, left), (operator, right) = terms
+    return _polynomial_values(left, variable), operator, _polynomial_values(right, variable)
 
 
 def _plus(left, right, sign=1):
@@ -215,6 +223,10 @@ class PythagoreanProblem:
     unit: str = ''
 
     unreadable_step = '각 변과 제곱식, 마지막 답을 확인해 주세요. 근호는 √ 또는 sqrt로 적을 수 있어요.'
+    relation_hint = '빗변의 제곱과 직각변 두 제곱의 합을 나타낸 식도 적어 주세요.'
+    incorrect_relation_hint = '빗변이 직각을 마주 보는지와 양변의 제곱 관계를 다시 확인해 보세요.'
+    incorrect_terms_hint = '제곱식의 각 항이 그림에서 확인한 변에 대응하는지 확인해 보세요.'
+    incorrect_length_hint = '빗변을 다시 확인하고, 제곱에서 구한 양의 값을 확인해 보세요.'
 
     @property
     def key(self):
@@ -296,20 +308,27 @@ class PythagoreanProblem:
         replacements = {label: side.text for label, side in zip(self.side_labels, self.sides)}
         return re.sub(r'[A-Z]{2}', lambda m: f'({replacements.get("".join(sorted(m[0])), m[0])})', text)
 
+    def _checked_relation(self, _written, substituted, polynomials):
+        grounded, unsupported, _ = self._grounded_comparison(substituted, polynomials)
+        return grounded, unsupported
+
     def _equation_step(self, text, resolved):
-        parts = self._substitute_sides(text).split('=')
-        if not 2 <= len(parts) <= 5:
+        written = text.split('=')
+        if not 2 <= len(written) <= 5:
             raise ValueError('Expected a single equation or an equality chain')
+        parts = [self._substitute_sides(part) for part in written]
         polynomials = [_polynomial_values(part, self.variable) for part in parts]
+        checked_relation = False
         for offset, (left, right) in enumerate(zip(polynomials, polynomials[1:])):
             difference = _plus(left, right, -1)
             if any(difference) and not all(_at_root(difference, value) for value in self.answers):
-                return False, False, 'pythagorean_relation_changed', '빗변이 직각을 마주 보는지와 양변의 제곱 관계를 다시 확인해 보세요.'
-            grounded, unsupported, _ = self._grounded_comparison(parts[offset:offset + 2], (left, right))
+                return False, False, 'pythagorean_relation_changed', self.incorrect_relation_hint
+            grounded, unsupported = self._checked_relation(written[offset:offset + 2], parts[offset:offset + 2], (left, right))
             if unsupported:
-                return False, False, 'pythagorean_square_terms', '제곱식의 각 항이 그림에서 확인한 변에 대응하는지 확인해 보세요.'
-            if grounded:
-                resolved.add('relation')
+                return False, False, 'pythagorean_square_terms', self.incorrect_terms_hint
+            checked_relation |= grounded
+        if checked_relation:
+            resolved.add('relation')
         return True, False, 'pythagorean_equivalent_step', '입력한 식을 확인했어요. 양의 길이를 구해 마지막 답을 적어 주세요.'
 
     def _answer_values(self, text):
@@ -355,9 +374,9 @@ class PythagoreanProblem:
             if any(power for _, power in measures):
                 return False, False, 'pythagorean_wrong_unit', '제곱한 값에서 구한 길이는 제곱 단위로 적지 않아요.'
             if answers != self.answers:
-                return False, False, 'pythagorean_wrong_length', '빗변을 다시 확인하고, 제곱에서 구한 양의 값을 확인해 보세요.'
+                return False, False, 'pythagorean_wrong_length', self.incorrect_length_hint
             if (require_reasoning or self.type_code == PYTHAGOREAN_UNKNOWN) and 'relation' not in resolved:
-                return True, False, 'pythagorean_reasoning_required', '빗변의 제곱과 직각변 두 제곱의 합을 나타낸 식도 적어 주세요.'
+                return True, False, 'pythagorean_reasoning_required', self.relation_hint
             return True, True, 'pythagorean_length', '제곱 관계와 답의 길이를 확인했어요.'
         if '=' in text:
             return self._equation_step(text, resolved)
@@ -375,6 +394,54 @@ class PythagoreanProblem:
         rows = [row for row in verification['steps'] if not row['skipped']]
         first = next((row for row in rows if row['step_id'] == verification['first_error_step_id']), None)
         return (first or rows[-1])['reason'] if rows else self.instruction
+
+
+class RectangleDistanceProblem(PythagoreanProblem):
+    instruction = relation_hint = RECTANGLE_DISTANCE_HINT
+    incorrect_relation_hint = incorrect_terms_hint = RECTANGLE_DISTANCE_HINT
+    incorrect_length_hint = '마주 보는 꼭짓점의 거리 제곱끼리 더한 뒤, 구한 제곱의 양의 제곱근을 확인해 보세요.'
+    unreadable_step = '마주 보는 꼭짓점까지의 거리를 짝지어 제곱식과 마지막 답을 적어 주세요.'
+
+    @property
+    def key(self):
+        pairs = [tuple(sorted(side.polynomial for side in self.sides[offset::2])) for offset in (0, 1)]
+        return self.type_code, tuple(sorted(pairs)), self.answers
+
+    def _checked_relation(self, written, _substituted, _polynomials):
+        groups = {1: [], -1: []}
+        for direction, text in zip((1, -1), written):
+            for sign, term in _sum_terms(text):
+                if named := re.fullmatch(r'\(?([A-Z]{2})\)?\^2', unwrap_parentheses(term)):
+                    value = ''.join(sorted(named[1]))
+                else:
+                    if re.search(r'[A-Z]', term):
+                        return False, False
+                    value = _polynomial_values(term, self.variable)
+                    if not any(value):
+                        continue
+                groups[direction * (-1 if sign == '-' else 1)].append(value)
+        if any(len(group) != 2 for group in groups.values()):
+            return False, False
+        target = next(label for label, side in zip(self.side_labels, self.sides) if side.text == self.variable)
+        unknowns = sum(term == target if isinstance(term, str) else any(term[1:])
+                       for group in groups.values() for term in group)
+        if unknowns != 1:
+            return False, False
+
+        def matches(group, offset):
+            slots = [(self.side_labels[index], self.sides[index].polynomial) for index in range(offset, 4, 2)]
+            return any(all(term in allowed for term, allowed in zip(group, order))
+                       for order in (slots, slots[::-1]))
+
+        grounded = any(matches(groups[1], i) and matches(groups[-1], 1 - i) for i in (0, 1))
+        return grounded, not grounded
+
+    def help(self, verification, action):
+        if action == 'answer':
+            a, b, c, d = self.side_labels
+            target = next(label for label, side in zip(self.side_labels, self.sides) if side.text == self.variable)
+            return f'{a}²+{c}²={b}²+{d}²에서 양의 길이를 구하면 {target}={_display_length(self.answers[0])}예요.'
+        return super().help(verification, action)
 
 
 @dataclass(frozen=True)
@@ -472,20 +539,26 @@ def _right_triangle_choices(text):
     return RightTriangleChoices(tuple(choices), '직각삼각형이아닌' not in text)
 
 
-def _named_facts(raw, target_side):
-    names = tuple(dict.fromkeys(tuple(sorted(m[1])) for m in _TRIANGLE_LABEL.finditer(raw)))
-    if len(names) > 1:
-        return _NO_PICTURE, None
+def _named_lengths(raw, labels=None):
     lengths = {}
     for match in _NAMED_SIDE.finditer(raw):
         label = ''.join(sorted(match[1]))
+        if labels is not None and label not in labels:
+            continue
         term, unit = unwrap_parentheses(match[2]), match[3]
         if label in lengths:
             previous, previous_unit = lengths[label]
             if previous != term or unit and previous_unit and unit != previous_unit:
-                return _NO_PICTURE, None
+                return None
             unit = unit or previous_unit
         lengths[label] = (term, unit)
+    return lengths
+
+
+def _named_facts(raw, target_side):
+    names = tuple(dict.fromkeys(tuple(sorted(m[1])) for m in _TRIANGLE_LABEL.finditer(raw)))
+    if len(names) > 1 or (lengths := _named_lengths(raw)) is None:
+        return _NO_PICTURE, None
     vertices = set()
     for match in _RIGHT_MARK.finditer(raw):
         label = match[1] or match[2]
@@ -517,6 +590,53 @@ def _named_facts(raw, target_side):
     if len(claims) > 1 or claims - lengths.keys():
         return _NO_PICTURE, None
     return lengths, next(iter(claims), None)
+
+
+def _rectangle_distance(target, raw):
+    rectangle = _RECTANGLE_LABEL.search(raw)
+    goal = _TARGET_SIDE.search(target)
+    if not rectangle or not goal:
+        return None, None
+    vertices = rectangle[1]
+    vertex_set = set(vertices)
+    inside = set(goal[1]) - vertex_set
+    if len(vertex_set) != 4 or len(inside) != 1 or not (set(goal[1]) & vertex_set):
+        return None, None
+    point, = inside
+    unconfirmed = r'아니|아닌|아님|인지|일수|일지도|인것같|(?:으)?로보|(?:이)?라고가정'
+    if re.search(rf'(?:직사각형{vertices}|{vertices}(?:은|는|이|가)직사각형)(?:은|는|이|가)?(?:{unconfirmed})', raw):
+        return None, '원본에 직사각형으로 주어졌는지 확인해 주세요.'
+    present = r'있(?:다(?=[.,;]|[A-Z]{2}|이때|$)|고|으며|을때)'
+    if not re.search(rf'{vertices}(?:의|에서)?(?:내부|안쪽|안)(?:에|의)(?:한)?(?:점)?{point}(?![A-Z])'
+                     rf'(?:[.,;]|$|에대하(?:여|면)|(?:는|가|이|은){present}|(?:를|을)잡(?:았다|아|고|을때))'
+                     rf'|(?:점)?{point}(?:는|가|이|은)직사각형{vertices}(?:의)?(?:내부|안쪽|안)'
+                     rf'(?:에{present}|이다(?=[.,;]|$)|[.,;]|$)', raw):
+        return None, '점이 직사각형의 내부에 있는지, 어느 꼭짓점까지의 거리가 주어졌는지 확인해 주세요.'
+    groups = {frozenset((frozenset(name[::2]), frozenset(name[1::2]))) for name in _RECTANGLE_LABEL.findall(raw)}
+    if len(groups) != 1:
+        return None, '직사각형의 꼭짓점 이름과 순서를 원본에서 확인해 주세요.'
+    labels = tuple(''.join(sorted(vertex + point)) for vertex in vertices)
+    target_label = ''.join(sorted(goal[1]))
+    facts = _named_lengths(raw, labels)
+    if facts is None:
+        return None, '본문과 확인한 조건에서 거리가 서로 달라요. 원본에 적힌 길이를 확인해 주세요.'
+    target_term, _ = facts.get(target_label, ('x', None))
+    if target_term != 'x' or set(facts) - {target_label} != set(labels) - {target_label}:
+        return None, _CONFIRM_LENGTHS
+    units = {length_unit(unit) for _, unit in facts.values() if unit}
+    if len(units) > 1:
+        return None, _CONFIRM_LENGTHS
+
+    sides = tuple(_side('x' if label == target_label else facts[label][0], 'x') for label in labels)
+    unknown = labels.index(target_label)
+    if any(side.linear for i, side in enumerate(sides) if i != unknown):
+        return None, _CONFIRM_LENGTHS
+    left, opposite, right = (sides[(unknown + offset) % 4].polynomial[0] for offset in (1, 2, 3))
+    answer = left + right - opposite
+    if answer <= 0:
+        return None, _CONFIRM_LENGTHS
+    return RectangleDistanceProblem(target, RECTANGLE_DISTANCE, sides, (), 'x', labels, (answer,),
+                                    unit=next(iter(units), '')), None
 
 
 def _read_problem(target, raw):
@@ -623,7 +743,7 @@ def prepare_pythagorean(target, notes=''):
     target = target.strip()
     if len(target) > MAX_TEXT * 3 or len(notes) > MAX_TEXT * 4:
         return None, None
-    if not any(word in target or word in notes for word in ('삼각형', '△', r'\triangle', '피타고라스', '빗변')):
+    if not any(word in target or word in notes for word in ('삼각형', '△', r'\triangle', '피타고라스', '빗변', '직사각형')):
         return None, None
     try:
         compact_target = _compact(target)
@@ -634,6 +754,9 @@ def prepare_pythagorean(target, notes=''):
         if not _ASK.search(compact_target):
             return None, None
         raw = compact_target + ';' + _compact(notes)
+        problem, rectangle_clarification = _rectangle_distance(compact_target, raw)
+        if problem is not None:
+            return replace(problem, source_text=target), None
         if not (
             '피타고라스' in compact_target or '직각삼각형' in compact_target
             or _THREE_SIDES.search(compact_target) and _REQUEST_CLASSIFY.search(compact_target)
@@ -642,6 +765,8 @@ def prepare_pythagorean(target, notes=''):
             or notes and ('그림' in compact_target or '삼각형' in compact_target)
             and ('직각' in notes or '빗변' in notes or '90' in notes)
         ):
+            if rectangle_clarification:
+                return None, rectangle_clarification
             if notes and '그림' in compact_target and (side := _TARGET_SIDE.search(compact_target)):
                 given, _ = _named_facts(raw, '')
                 label = ''.join(sorted(side[1]))
@@ -653,14 +778,14 @@ def prepare_pythagorean(target, notes=''):
         return None, _CONFIRM_LENGTHS
     if problem:
         return replace(problem, source_text=target), None
-    return None, clarification
+    return None, rectangle_clarification or clarification
 
 
 def matches_catalog_answer(problem, answer):
     try:
         if isinstance(problem, RightTriangleChoices):
             return problem.matches_answer(answer)
-        text = re.sub(r'^(?:답|해)(?:은)?[:：]?', '', _compact(answer)).rstrip('.。')
+        text = re.sub(r'^(?:\(해답\)|(?:답|해)(?:은)?)[:：]?', '', _compact(answer)).rstrip('.。')
         if problem.triangle_kind:
             match = _CLASSIFICATION.fullmatch(text)
             return bool(match and match[1] == problem.triangle_kind)

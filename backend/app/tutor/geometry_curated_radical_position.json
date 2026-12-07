@@ -1,0 +1,10 @@
+[
+  {
+    "question_id": "M3_1_01_00043_64021.png",
+    "type_code": "9101028",
+    "target_text": "다음 그림은 한 변의 길이가 $1$ 인 정사각형을 수직선 위에 그린 것이다. $ \\overline{AB}=\\overline{AP} $ 이고 점 $ P $ 의 좌표가 $3$ 일 때, 점 $ A $ 의 좌표를 구하여라.\n\n[사진에서 확인한 조건]\n점 A는 점 P의 왼쪽에 있다. 선분 AB는 정사각형의 대각선이다.",
+    "source_text_sha256": "222ca9b03662cfd149d26922db51c5523c45898d9349298acfb7a2e22fa223f4",
+    "source_answer_sha256": "405d94af0d4c817399132fcc21c34b419352ec934f7e1f185407e2993a1d6ab3",
+    "image_sha256": "ef8ab8dc486f5befc43654bcf5819223bfff5a8d14c28d4801021b7c9ffbe0a1"
+  }
+]

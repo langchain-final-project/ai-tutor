@@ -1,0 +1,11 @@
+[
+  {
+    "question_id": "M3_2_06_00044_44542.png",
+    "type_code": "9206035",
+    "subquestion": 1,
+    "target_text": "다음 그림에서 (1) ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n사각형 ABCD가 원에 내접한다. B-C-E는 순서대로 일직선 위에 있다. ∠BAD=130°, ∠ADC=82°, ∠DCE=x.",
+    "source_text_sha256": "8e42a9742a36d43aa3a0b2c1eaf9c7532ed47c16ad51ab315704f61e04161ea9",
+    "source_answer_sha256": "63e2f75b979b6587c2a5bf4a3b2f8cb1e217a929087ae94d26372f2e67ca13d4",
+    "image_sha256": "2b2b1b60a067004d5b42266621812b6f2a81a77961f81f3b34960af150edbe56"
+  }
+]

@@ -100,6 +100,15 @@ class ServiceFeedbackTests(unittest.TestCase):
         self.assertEqual(guided.route(result)["reason"], "needs_input_confirmation")
         self.assertFalse(guided.route(result)["model_required"])
 
+    def test_confirmed_error_gets_feedback_before_a_later_unknown_line(self):
+        problem, work, result = pair("2*(x+2)=3*(x-1)", ["2*x+2=3*x-3", "?"],
+                                     states=["active", "uncertain"], confirmed=[True, False])
+        feedback = guided.student_feedback(problem, work, result)
+        self.assertEqual(feedback["first_error_step_id"], "s1")
+        self.assertEqual(feedback["earliest_unresolved_step_id"], "s2")
+        self.assertNotEqual(feedback["hint_template_id"], "clarify")
+        self.assertEqual(guided.route(result)["reason"], "observed_error")
+
     def test_only_confirmed_deleted_lines_are_ignored(self):
         for confirmed, reason in [([True, True], "completed_correct"),
                                   ([False, True], "needs_input_confirmation")]:

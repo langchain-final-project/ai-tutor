@@ -5,10 +5,22 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from .algebra_practice import AlgebraPractice, algebra_choices, read_algebra_practice
+from .basic_text_extensions import RealOrder, read_basic_text
+from .candidate_substitution import (
+    CandidateSubstitution,
+    candidate_substitution_clarification,
+    read_candidate_substitution,
+)
+from .concept_decisions import ConceptDecisionProblem, read_concept_decision
 from .coordinate_problem import CoordinateProblem
 from .core_207_text import Core207TextProblem, read_core_207_text
 from .core_m1 import CoreM1Problem, read_core_m1
 from .core_m2 import CoreM2Problem, read_core_m2
+from .data_investigations import (
+    ExperimentalProbability,
+    prepare_data_investigation_photo,
+    read_data_investigation,
+)
 from .expression_recovery import (
     BLANK_EXPRESSION,
     RECOVERY_STATUS,
@@ -32,8 +44,15 @@ from .geometry_problem import (
     prepare_geometry,
     read_geometry,
 )
+from .graph_curves import read_curve_drawing
 from .graph_drawing import DrawingProblem, read_graph_drawing
+from .grouped_factorization import GroupedFactorization, read_grouped_factorization
 from .line_reasoning import ExtendedLineProblem
+from .linear_context import (
+    LinearContext,
+    linear_context_clarification,
+    read_linear_context,
+)
 from .linear_function import (
     GRAPH_STATUS,
     LINEAR_FUNCTION_TYPE,
@@ -67,7 +86,9 @@ from .number_properties import (
     CommonMultiplesProblem,
     NumberPropertyProblem,
     read_number_property,
+    square_completion_clarification,
 )
+from .number_relations import CoprimePractice, GcdLcmProduct, read_number_relation
 from .number_theory import (
     NUMBER_THEORY_STATUS,
     NumberTheoryProblem,
@@ -79,8 +100,11 @@ from .polynomial_classification import (
     LikeTermsProblem,
     read_polynomial_classification,
 )
+from .polynomial_expansion import PolynomialExpansion, read_polynomial_expansion
 from .probability import ProbabilityProblem, probability_clarification, read_probability
+from .proportion_context import ProportionContext, prepare_proportion_context_photo, read_proportion_context
 from .quadratic import QuadraticProblem, quadratic_choices, read_quadratic
+from .quadratic_double_root import QuadraticDoubleRoot, read_quadratic_double_root
 from .quadratic_function_practice import (
     ParabolaPractice,
     read_quadratic_function_practice,
@@ -91,6 +115,7 @@ from .quadratic_methods import (
     QuadraticRootCheck,
     read_quadratic_method,
 )
+from .radical_position import prepare_radical_position_photo, read_radical_position
 from .radical_practice import (
     RadicalPractice,
     SignedSquareRootPractice,
@@ -103,17 +128,35 @@ from .rational_order import (
     read_order_problem,
 )
 from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
+from .rectangle_area import RectangleProblem
 from .recurring_decimal import (
     RecurringDecimalProblem,
+    RecurringDigitProblem,
     RecurringNotationProblem,
     read_recurring_decimal,
+    read_recurring_digit,
     read_recurring_notation,
     recurring_decimal_clarification,
+    recurring_digit_clarification,
+)
+from .statistical_inquiry import read_statistical_inquiry
+from .statistics_drawing import (
+    prepare_statistics_drawing_photo,
+    read_statistics_drawing,
 )
 from .statistics_practice import (
+    RepresentativeValueProblem,
+    SpreadComparison,
     StatisticsProblem,
     prepare_statistics_photo,
     read_statistics,
+    representative_value_clarification,
+    spread_comparison_clarification,
+)
+from .statistics_visual import (
+    VisualStatisticsProblem,
+    prepare_statistics_visual,
+    read_statistics_visual,
 )
 from .step_verifier import (
     MAX_NUMBER_DIGITS,
@@ -125,6 +168,7 @@ from .step_verifier import (
     is_simplified_expression,
 )
 from .substitution_problem import Substitution, read_substitution, substitution_choices
+from .triangle_construction import prepare_triangle_construction_photo, read_triangle_construction
 from .visual_context import VISUAL_CONDITIONS_HEADING
 from .visual_problem import prepare_visual_problem
 from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
@@ -418,7 +462,10 @@ class PreparedTarget:
         | NumberPropertyProblem | CommonMultiplesProblem | RecurringNotationProblem | CoreM1Problem
         | CoreM2Problem | QuadraticRootCheck
         | SignedSquareRootPractice | Core207TextProblem | DrawingProblem | QuadraticKindProblem
-        | DegreeProblem | LikeTermsProblem | None
+        | DegreeProblem | LikeTermsProblem | PolynomialExpansion | RepresentativeValueProblem | VisualStatisticsProblem
+        | CoprimePractice | GcdLcmProduct | CandidateSubstitution | RecurringDigitProblem
+        | GroupedFactorization | QuadraticDoubleRoot | LinearContext | SpreadComparison
+        | RectangleProblem | RealOrder | ExperimentalProbability | ConceptDecisionProblem | ProportionContext | None
     )
     verification_target: str | None = None
     clarification: str | None = None
@@ -426,11 +473,6 @@ class PreparedTarget:
     @property
     def learning_type_code(self):
         return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
-
-    def retain_source(self, original):
-        if self.problem is not None or self.clarification:
-            return self.analysis['normalized_text'] or original.strip()
-        return None
 
 
 def prepare_target(text):
@@ -441,8 +483,9 @@ def prepare_target(text):
     verification_target = None
     if analysis['status'] == STRUCTURED_REASONING_STATUS:
         # 일반 입력의 그림은 본문으로 읽는다. 검수 원본이나 확인된 사진 메모는 세션에서 결합한다.
-        verification_target = (text.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
-                               if problem.type_code in GEOMETRY_TYPES else text.strip())
+        if problem.type_code in GEOMETRY_TYPES or isinstance(problem, VisualStatisticsProblem):
+            text = text.partition(VISUAL_CONDITIONS_HEADING)[0]
+        verification_target = text.strip()
     elif isinstance(problem, FrequencyTableTotal):
         verification_target = problem.target
     elif isinstance(problem, FrequencyTablePercentage):
@@ -460,20 +503,57 @@ def prepare_session_target(session):
         # 추천 문항의 그림과 조건은 원본과 대조한 같은 문항에서 서버가 함께 저장한다.
         if (session.get('learning_context') and session.get('geometry_image')
                 and session.get('target_confirmed', True) and target == original.strip()
-                and VISUAL_CONDITIONS_HEADING in target and (geometry := read_geometry(target))):
-            return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, geometry.instruction), geometry, target)
+                and VISUAL_CONDITIONS_HEADING in target
+                and (figure := read_geometry(target) or read_statistics_visual(target))):
+            return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, figure.instruction), figure, target)
         return prepare_target(target)
     body = target.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
     prepared = prepare_target(body)
     notes = (session.get('visual_context') or {}).get('confirmed_conditions', '')
     same_confirmed_body = (session.get('target_confirmed', True)
                            and body == original.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
-    statistics, statistics_question = prepare_statistics_photo(body, notes if same_confirmed_body else '')
+    confirmed_notes = notes if same_confirmed_body else ''
+    if same_confirmed_body:
+        construction, construction_question = prepare_triangle_construction_photo(body, confirmed_notes)
+        if construction is not None:
+            return prepare_target(construction.source_text)
+        if construction_question:
+            return PreparedTarget(_open(construction_question), None, clarification=construction_question)
+        radical_position, position_question = prepare_radical_position_photo(body, confirmed_notes)
+        if radical_position is not None:
+            return prepare_target(radical_position.source_text)
+        if position_question:
+            return PreparedTarget(_open(position_question), None, clarification=position_question)
+        proportion, proportion_question = prepare_proportion_context_photo(body, confirmed_notes)
+        if proportion is not None:
+            return prepare_target(proportion)
+        if proportion_question:
+            return PreparedTarget(_open(proportion_question), None, clarification=proportion_question)
+        data_target, data_question = prepare_data_investigation_photo(body, confirmed_notes)
+        if data_target is not None:
+            return prepare_target(data_target)
+        if data_question:
+            return PreparedTarget(_open(data_question), None, clarification=data_question)
+        statistics_drawing, drawing_question = prepare_statistics_drawing_photo(body, confirmed_notes)
+        if statistics_drawing is not None:
+            return prepare_target(statistics_drawing.source_text)
+        if drawing_question:
+            return PreparedTarget(_open(drawing_question), None, clarification=drawing_question)
+    chart_question = None
+    if not isinstance(prepared.problem, DrawingProblem):
+        chart, chart_question = prepare_statistics_visual(body, confirmed_notes)
+        if chart is not None:
+            verification_target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{confirmed_notes}'
+            return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, chart.instruction),
+                                  chart, verification_target)
+    statistics, statistics_question = prepare_statistics_photo(body, confirmed_notes)
     if statistics is not None:
         return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, statistics.instruction),
                               statistics, statistics.source_text)
-    if statistics_question or isinstance(prepared.problem, StatisticsProblem):
-        question = statistics_question or '원본 사진의 자료를 확인해 주세요.'
+    if statistics_question or isinstance(prepared.problem, (
+        StatisticsProblem, RepresentativeValueProblem, SpreadComparison, VisualStatisticsProblem,
+    )):
+        question = statistics_question or chart_question or '원본 사진의 자료를 확인해 주세요.'
         return PreparedTarget(_open(question), None, clarification=question)
     if not same_confirmed_body and prepared.analysis['status'] == STRUCTURED_REASONING_STATUS:
         question = '원본 사진에서 문제의 조건을 확인한 뒤 그 문제를 다시 열어 주세요.'
@@ -500,15 +580,15 @@ def prepare_session_target(session):
     if isinstance(visual, FrequencyTablePercentage):
         return PreparedTarget(_frequency_analysis(visual), visual, visual.recommendation_text)
     if question:
-        return replace(prepared, clarification=question)
+        return replace(prepared, clarification=chart_question or question)
     geometry, question = prepare_geometry(body, notes)
     if geometry is not None:
         # 검증기는 학생이 확인한 메모만 다시 읽는다. OCR 후보나 요청 본문의 추가 메모는 사용하지 않는다.
         verification_target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}' if notes else body
         return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, geometry.instruction),
                               geometry, verification_target)
-    if geometry_target or question:
-        question = question or '원본에서 문제를 푸는 데 필요한 도형의 조건을 확인해 주세요.'
+    if geometry_target or question or chart_question:
+        question = chart_question or question or '원본에서 문제를 푸는 데 필요한 도형의 조건을 확인해 주세요.'
         return PreparedTarget(_open(question), None, clarification=question)
     return prepared
 
@@ -529,13 +609,19 @@ def analyze_target(text):
 
 
 def read_structured_reasoning(text):
-    return _read_text_reasoning(text) or read_geometry(text)
+    return _read_text_reasoning(text) or read_statistics_visual(text) or read_geometry(text)
 
 
 def _read_text_reasoning(text):
-    return (read_graph_drawing(text) or read_core_207_text(text) or read_quadratic_kind(text)
+    return (read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
+            or read_data_investigation(text) or read_proportion_context(text)
+            or read_curve_drawing(text) or read_graph_drawing(text) or read_statistics_drawing(text)
+            or read_concept_decision(text) or read_basic_text(text) or read_core_207_text(text) or read_quadratic_kind(text)
             or read_core_m1(text) or read_core_m2(text) or read_polynomial_classification(text)
-            or read_recurring_decimal(text) or read_recurring_notation(text) or read_number_property(text)
+            or read_polynomial_expansion(text) or read_grouped_factorization(text)
+            or read_candidate_substitution(text) or read_quadratic_double_root(text) or read_linear_context(text)
+            or read_recurring_decimal(text) or read_recurring_digit(text) or read_recurring_notation(text)
+            or read_number_relation(text) or read_number_property(text)
             or read_quadratic_method(text) or read_probability(text) or read_quadratic_function_practice(text)
             or read_radical_practice(text) or read_statistics(text) or read_algebra_practice(text) or read_quadratic(text))
 
@@ -554,7 +640,15 @@ def _analyze_target(text):
         return dict(analysis, _problem=structured)
     if clarification := recurring_decimal_clarification(original):
         return dict(_open(clarification), _clarification=clarification)
+    if clarification := recurring_digit_clarification(original) or candidate_substitution_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := linear_context_clarification(original) or spread_comparison_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
     if clarification := probability_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := square_completion_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := representative_value_clarification(original):
         return dict(_open(clarification), _clarification=clarification)
     if number_theory := read_number_theory(original):
         return dict(_instruction_analysis(NUMBER_THEORY_STATUS, number_theory.instruction), _problem=number_theory)
@@ -568,7 +662,13 @@ def _analyze_target(text):
         return dict(_frequency_analysis(relative), _problem=relative)
     if percentage := read_frequency_percentage(original):
         return dict(_frequency_analysis(percentage), _problem=percentage)
-    geometry, question = prepare_geometry(original.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
+    body = original.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+    if chart := read_statistics_visual(body):
+        return dict(_instruction_analysis(STRUCTURED_REASONING_STATUS, chart.instruction), _problem=chart)
+    _, question = prepare_statistics_visual(body)
+    if question:
+        return dict(_open(question), _clarification=question)
+    geometry, question = prepare_geometry(body)
     if geometry is not None:
         return dict(_instruction_analysis(STRUCTURED_REASONING_STATUS, geometry.instruction), _problem=geometry)
     if question:

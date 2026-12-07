@@ -12,6 +12,7 @@ from .linear_inequality import (
     read_inequality_step,
     read_linear_inequality,
 )
+from .linear_system import _row
 from .step_verifier import (
     MAX_TEXT,
     expression_notation,
@@ -24,6 +25,7 @@ COORDINATE_PLANE = '7104003'
 PROPORTION_LINE = '7104015'
 INEQUALITY_RAY = '8103013'
 SLOPE_LINE = '8105032'
+AXIS_PARALLEL_LINE = '8105070'
 
 DRAWING_TYPES = {
     NUMBER_LINE: ((1, 1, '02'), '수직선 위에 유리수 표시하기', '0과 눈금을 기준으로 각 수의 위치를 표시해 보세요.'),
@@ -31,6 +33,8 @@ DRAWING_TYPES = {
     PROPORTION_LINE: ((1, 1, '04'), '정비례 그래프 그리기', 'x에 값을 넣어 y를 구한 뒤, 원점과 다른 한 점을 지나게 직선을 그려 보세요.'),
     INEQUALITY_RAY: ((2, 1, '03'), '일차부등식의 해를 수직선에 나타내기', '부등식을 푼 뒤 경계점, 포함 여부, 방향을 표시해 보세요.'),
     SLOPE_LINE: ((2, 1, '05'), '기울기와 y절편으로 직선 그리기', 'y절편을 표시하고 기울기를 이용해 직선 위의 다른 점을 찾아 보세요.'),
+    AXIS_PARALLEL_LINE: ((2, 1, '05'), '축에 평행한 직선 그리기',
+                         '방정식을 x 또는 y의 값이 일정한 식으로 정리하고 직선 위의 서로 다른 두 점을 표시해 보세요.'),
 }
 
 _MARK_ASK = r'(?:표시|나타내|찍어)(?:하여라|하시오|하세요|해보세요|어라|시오|세요|라)'
@@ -52,6 +56,10 @@ _LINE_FORMULA = re.compile(
 _LINE_GIVENS = re.compile(
     rf'(?:다음)?기울기(?:가|는)({_VALUE})(?:이고|,|이며)y절편(?:이|은)({_VALUE})인'
     rf'(?:(?:일차)?함수의그래프를|직선을){_LINE_ASK}'
+)
+_AXIS_FORMULA = re.compile(
+    rf'(?:다음)?(?:(?:일차)?방정식|직선의방정식|식)?([xy0-9.()+*/=\-]+)'
+    rf'(?:의|을|를)?그래프(?:를|로)(?:좌표평면(?:위)?에)?{_LINE_ASK}'
 )
 _WORK_FINISH = re.compile(r'^(?:풀이|답|정답)[:：]')
 _DRAWING_PREFIX = re.compile(r'^(?:@drawing\s+|그래프\s*[:：]\s*)')
@@ -136,6 +144,7 @@ class DrawingProblem:
     type_code: str
 
     unreadable_step = '풀이 줄을 수정하거나 문제 아래의 그림 입력에서 답을 표시해 주세요.'
+    max_step_length = MAX_TEXT
 
     @property
     def instruction(self):
@@ -146,7 +155,7 @@ class DrawingProblem:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         text = text.strip()
-        if len(text) > MAX_TEXT:
+        if len(text) > self.max_step_length:
             raise ValueError('Use a short drawing step')
         if (payload := _drawing_payload(text)) is not None:
             checked = self.check_drawing(payload)
@@ -256,6 +265,20 @@ def _line_values(expression):
     return slope, intercept
 
 
+def _check_line_points(payload, on_line, wrong_message):
+    points = payload.get('points', [])
+    if payload.keys() - {'points'} or not isinstance(points, list) or len(points) > 2:
+        raise ValueError('Expected at most two line points')
+    points = list(map(_coordinate, points))
+    if any(not on_line(*point) for point in points):
+        return False, False, 'drawing_line_point', wrong_message
+    if len(points) != 2:
+        return _PARTIAL
+    if points[0] == points[1]:
+        return False, False, 'drawing_distinct_points', '직선이 정해지도록 서로 다른 두 점을 표시해 주세요.'
+    return _DRAWN
+
+
 @dataclass(frozen=True)
 class StraightLineDrawing(DrawingProblem):
     slope: Fraction
@@ -276,17 +299,7 @@ class StraightLineDrawing(DrawingProblem):
         return y == self.slope * x + self.intercept
 
     def check_drawing(self, payload):
-        points = payload.get('points', [])
-        if payload.keys() - {'points'} or not isinstance(points, list) or len(points) > 2:
-            raise ValueError('Expected at most two line points')
-        points = list(map(_coordinate, points))
-        if any(not self._on_line(*point) for point in points):
-            return False, False, 'drawing_line_point', '직선을 그을 점이 문제의 기울기와 y절편에 맞는지 확인해 보세요.'
-        if len(points) != 2:
-            return _PARTIAL
-        if points[0] == points[1]:
-            return False, False, 'drawing_distinct_points', '직선이 정해지도록 서로 다른 두 점을 표시해 주세요.'
-        return _DRAWN
+        return _check_line_points(payload, self._on_line, '직선을 그을 점이 문제의 기울기와 y절편에 맞는지 확인해 보세요.')
 
     def check_work(self, text, resolved):
         if parameters := _line_parameter_answer(text):
@@ -344,6 +357,63 @@ def _line_parameter_answer(answer, *, decorated=False):
     if len(parameters) == len(dict(parameters)):
         return parameters
     raise ValueError('Repeated line parameter')
+
+
+def _axis_parameters(equation):
+    x, y, constant = _row(equation)
+    if bool(x) == bool(y):
+        return None
+    return ('x', constant / x) if x else ('y', constant / y)
+
+
+@dataclass(frozen=True)
+class AxisParallelDrawing(DrawingProblem):
+    variable: str
+    constant: Fraction
+
+    @property
+    def key(self):
+        return 'draw_axis_line', self.variable, self.constant
+
+    @property
+    def drawing(self):
+        fixed, free = (self.constant,), (Fraction(0), Fraction(1))
+        return _grid('straight_line', fixed, free) if self.variable == 'x' else _grid('straight_line', free, fixed)
+
+    def _on_line(self, x, y):
+        return (x if self.variable == 'x' else y) == self.constant
+
+    def check_drawing(self, payload):
+        return _check_line_points(payload, self._on_line, f'정리한 식과 각 점의 {self.variable}좌표가 같은지 확인해 보세요.')
+
+    def check_work(self, text, resolved):
+        if '=' not in text:
+            return super().check_work(text, resolved)
+        if not self.matches_stored(text):
+            return False, False, 'drawing_axis_equation', '식을 정리했을 때 x와 y 중 어느 좌표의 값이 일정한지 다시 확인해 보세요.'
+        first, second = text.split('=')
+        if any(side.strip('()') == self.variable and not re.search(r'[xy]', other)
+               for side, other in ((first, second), (second, first))):
+            resolved.add('axis_line_value_checked')
+        return True, False, 'drawing_axis_equation_checked', '주어진 직선의 식을 확인했어요. 같은 좌표값을 가진 두 점을 표시해 보세요.'
+
+    def missing_evidence(self, resolved, require_reasoning):
+        if require_reasoning and 'axis_line_value_checked' not in resolved:
+            return '그래프와 함께 x 또는 y의 값이 일정하다는 식을 풀이 줄에 적어 주세요.'
+        return None
+
+    def matches_stored(self, answer):
+        if '=' in answer:
+            return _axis_parameters(answer) == (self.variable, self.constant)
+        points = [list(map(str, value)) for _, value in _point_labels(answer)]
+        return self.check_drawing({'points': points})[1]
+
+    def answer_help(self):
+        if self.variable == 'x':
+            points = f'({self.constant}, 0), ({self.constant}, 1)'
+        else:
+            points = f'(0, {self.constant}), (1, {self.constant})'
+        return f'{self.variable}={self.constant}로 정리돼요. 두 점 {points}을 지나는 직선을 그려요.'
 
 
 @dataclass(frozen=True)
@@ -421,7 +491,9 @@ def read_graph_drawing(text):
     try:
         body = _compact(text)
         problem = None
-        if match := _RAY_ASK.fullmatch(body):
+        if (match := _AXIS_FORMULA.fullmatch(body)) and (parameters := _axis_parameters(match[1])):
+            problem = AxisParallelDrawing(text, AXIS_PARALLEL_LINE, *parameters)
+        elif match := _RAY_ASK.fullmatch(body):
             if inequality := read_linear_inequality(match[1]):
                 problem = RayDrawing(text, INEQUALITY_RAY, inequality)
         elif match := _LOCATE_NUMBER.fullmatch(body):

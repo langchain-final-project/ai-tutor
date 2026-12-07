@@ -3,12 +3,28 @@ from fractions import Fraction
 import pytest
 
 from app.tutor.frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal, read_frequency_total
+from app.tutor.problem_target import prepare_session_target
+from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from app.tutor.visual_problem import prepare_visual_problem
 
 
 _PHOTO_STEM = ('다음 도수분포표에서 16초 이상 18초 미만인 계급에 속하는 학생이 전체의 40%일 때 '
                '전체 학생은 몇 명인지 구하시오.')
 _CONFIRMED_ROW = '16초 이상 18초 미만인 계급의 도수는 12명'
+
+
+def test_confirmed_frequency_table_route_survives_incidental_histogram_mention():
+    body = '히스토그램을 바탕으로 정리한 자료이다. ' + _PHOTO_STEM
+    prepared = prepare_session_target({
+        'input_kind': 'photo',
+        'target_confirmed': True,
+        'target_text': body,
+        'source_text': f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{_CONFIRMED_ROW}',
+        'visual_context': {'kind': '표', 'confirmed_conditions': _CONFIRMED_ROW},
+    })
+    assert prepared.clarification is None
+    assert prepared.learning_type_code == FREQUENCY_TOTAL_TYPE
+    assert prepared.problem.answer == 30
 
 
 @pytest.mark.parametrize('notation', ['$0.25$', r'$\frac{1}{4}$', r'$25\%$'])

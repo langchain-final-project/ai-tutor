@@ -10,11 +10,14 @@ from threading import RLock
 from app.db.student_store import bank_connection
 
 from .algebra_practice import read_algebra_practice
+from .basic_text_extensions import read_basic_text
+from .concept_decisions import read_concept_decision
 from .coordinate_problem import COORDINATE_TYPES, COORDINATE_UNIT
 from .core_207_text import read_core_207_text
 from .core_m1 import read_core_m1
 from .core_m2 import read_core_m2
 from .geometry_problem import read_geometry
+from .graph_curves import read_curve_drawing
 from .graph_drawing import read_graph_drawing
 from .linear_function import FORMULA_SLOPE_TYPE, PARALLEL_TYPES, read_graph_problem
 from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
@@ -27,6 +30,7 @@ from .quadratic import QUADRATIC_FACTOR_TYPE, read_quadratic
 from .quadratic_function_practice import read_quadratic_function_practice
 from .quadratic_kind import read_quadratic_kind
 from .quadratic_methods import read_quadratic_method
+from .radical_position import read_radical_position
 from .radical_practice import read_radical_practice
 from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
 from .rational_type_focus import (
@@ -35,7 +39,9 @@ from .rational_type_focus import (
     suspect_rational_label,
 )
 from .recurring_decimal import read_recurring_decimal, read_recurring_notation
+from .statistics_drawing import read_statistics_drawing
 from .statistics_practice import read_statistics
+from .triangle_construction import read_triangle_construction
 from .unit_type_matcher import (
     MIN_SIMILARITY,
     SEARCH_SCOPE,
@@ -86,8 +92,13 @@ def requested_scope(text):
 
 
 def question_focus(text):
-    if drawing := read_graph_drawing(text):
-        return drawing.type_code, '문제에서 수직선이나 좌표평면에 표시할 대상을 확인했어요.'
+    if drawing := (read_triangle_construction(text) or read_radical_position(text) or read_curve_drawing(text)
+                   or read_graph_drawing(text) or read_statistics_drawing(text)):
+        return drawing.type_code, '문제에서 그래프나 표에 나타낼 대상을 확인했어요.'
+    if extension := read_basic_text(text):
+        return extension.type_code, '문제에서 주어진 수나 길이 조건과 풀이 목표를 확인했어요.'
+    if decision := read_concept_decision(text):
+        return decision.type_code, '판단에 필요한 식과 조건을 확인했어요.'
     if core := (read_core_207_text(text) or read_quadratic_kind(text) or read_core_m1(text) or read_core_m2(text)
                 or read_polynomial_classification(text)):
         return core.type_code, '문제에서 요구하는 표현이나 판단을 확인했어요.'

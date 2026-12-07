@@ -9,12 +9,17 @@ import pytest
 from app.ocr.hybrid import HybridOCRPipeline
 from app.tutor.geometry_angles import PARALLEL_TRIANGLE_ANGLE_TYPE, STRAIGHT_RIGHT_ANGLE_TYPE, _ANGLE_TOTALS, _RULE_NAMES
 from app.tutor.geometry_assets import geometry_image
+from app.tutor.geometry_circle import CIRCLE_CYCLIC_EXTERIOR
+from app.tutor.geometry_curriculum import BASIC_GEOMETRY_REASONING_TYPES
+from app.tutor.geometry_diagonals import QUADRILATERAL_DIAGONALS
 from app.tutor.geometry_problem import GEOMETRY_TYPES, read_geometry
 from app.tutor.geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
 from app.tutor.geometry_triangle_sides import TRIANGLE_SIDES
 from app.tutor.geometry_triangles import SIMILAR_LENGTH_TYPES
-from app.tutor.geometry_trig import TRIG_AXIS_VALUES
-from app.tutor.geometry_pythagorean import RIGHT_TRIANGLE_CHOICES, _display_length
+from app.tutor.geometry_trig import TRIG_AXIS_VALUES, TRIG_FROM_RATIO
+from app.tutor.geometry_pythagorean import RECTANGLE_DISTANCE, RIGHT_TRIANGLE_CHOICES, _display_length
+from app.tutor.geometry_spatial_relations import SPATIAL_RELATIONS
+from app.tutor.geometry_triangle_reasons import RIGHT_TRIANGLE_CONGRUENCE
 from app.tutor.learning_catalog import CatalogSelection, load_catalog, problem_key
 from app.tutor.problem_target import prepare_session_target, prepare_target
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
@@ -23,7 +28,8 @@ from test_learning_paths import learner, login, next_activity, read, start, turn
 
 
 PHOTOS = Path(__file__).with_name('fixtures') / 'geometry_photos'
-NEW_GEOMETRY_TYPES = {STRAIGHT_RIGHT_ANGLE_TYPE, PARALLEL_TRIANGLE_ANGLE_TYPE, *SIMILAR_LENGTH_TYPES}
+NEW_GEOMETRY_TYPES = {STRAIGHT_RIGHT_ANGLE_TYPE, PARALLEL_TRIANGLE_ANGLE_TYPE, TRIG_FROM_RATIO,
+                      CIRCLE_CYCLIC_EXTERIOR, *SIMILAR_LENGTH_TYPES}
 REINFORCED_GEOMETRY_TYPES = ('7205016', '7205037', '7206010', '7206019', '9205012', '9206022')
 HOLDOUTS = (
     (
@@ -48,6 +54,12 @@ HOLDOUTS = (
         '다음 그림의 △ABC에서 ∠C=90°가 되도록 하는 x의 값을 구하여라.',
         'AB=x+3, AC=x, BC=4.',
         ('(x+3)^2=x^2+4^2', '6x=7', 'x=7/6'), '(x+3)^2=x^2+3^2',
+    ),
+    (
+        RECTANGLE_DISTANCE, 'M2_2_08_00044_46818.png',
+        '다음 그림의 직사각형 ABCD에서 CP의 길이를 구하여라.',
+        '직사각형 ABCD의 내부에 점 P가 있다. AP=4, BP=5, DP=6.',
+        ('CP²=BP²+DP²-AP²', 'CP=3√5'), 'AP²+BP²=CP²+DP²',
     ),
     (
         '7206019', 'pentagon-interior.png', '다음 그림에서 ∠x의 크기를 구하여라.',
@@ -145,16 +157,18 @@ def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None
 def test_geometry_catalog_has_five_distinct_checked_figures_per_type():
     items, error = load_catalog()
     assert error is None
-    figures = [item for item in items if item.get('geometry_image')]
+    figures = [item for item in items if item.get('geometry_image') and item['type_code'] in GEOMETRY_TYPES]
+    mixed_sources = NEW_GEOMETRY_TYPES | {SPATIAL_RELATIONS, RIGHT_TRIANGLE_CONGRUENCE} | BASIC_GEOMETRY_REASONING_TYPES.keys()
     image_types = GEOMETRY_TYPES.keys() - {POLYGON_DIAGONALS, TRIANGLE_SIDES, TRIG_AXIS_VALUES,
-                                         RIGHT_TRIANGLE_CHOICES, *PLANE_EXPANSION_TYPES, *NEW_GEOMETRY_TYPES}
+                                         RIGHT_TRIANGLE_CHOICES, QUADRILATERAL_DIAGONALS,
+                                         *PLANE_EXPANSION_TYPES, *mixed_sources}
     counts = Counter(item['type_code'] for item in figures)
-    assert counts.keys() - NEW_GEOMETRY_TYPES == image_types
+    assert counts.keys() - mixed_sources == image_types
     assert all(counts[code] >= 5 for code in image_types)
     assert len({item['source_id'] for item in figures}) == len(figures)
     assert {row[1] for row in HOLDOUTS}.isdisjoint(item['source_question_id'] for item in figures)
     assert all(read_geometry(item['target_text']).type_code == item['type_code'] for item in figures)
-    for code in NEW_GEOMETRY_TYPES:
+    for code in mixed_sources:
         targets = [item['target_text'] for item in items if item['type_code'] == code]
         assert len(targets) >= 5
         assert len({problem_key(target) for target in targets}) == len(targets)
@@ -258,6 +272,9 @@ def _work_for(problem, source_question_id):
         legs = [side.text for index, side in enumerate(problem.sides) if index != hypotenuse]
         answer, = problem.answers
         return f'({longest})^2=({legs[0]})^2+({legs[1]})^2', f'{problem.variable}={_display_length(answer)}'
+    if problem.type_code == RECTANGLE_DISTANCE:
+        a, b, c, d = problem.side_labels
+        return f'{a}²+{c}²={b}²+{d}²', f'{problem.variable}={_display_length(problem.answers[0])}'
     return CHECKED_WORK[source_question_id]
 
 

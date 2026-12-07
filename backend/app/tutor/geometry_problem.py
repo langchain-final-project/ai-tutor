@@ -5,11 +5,19 @@ from typing import Protocol
 
 from . import (
     geometry_angles,
+    geometry_centroid,
     geometry_circle,
+    geometry_curriculum,
+    geometry_diagonals,
+    geometry_intersections,
     geometry_plane,
     geometry_properties,
     geometry_pythagorean,
+    geometry_rotation,
+    geometry_similarity_measures,
     geometry_solids,
+    geometry_tangent_lengths,
+    geometry_three_parallels,
     geometry_triangle_sides,
     geometry_triangles,
     geometry_trig,
@@ -18,9 +26,26 @@ from .step_verifier import _ExpressionIssue
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
 GEOMETRY_TYPES = {
+    **geometry_curriculum.CURRICULUM_GEOMETRY_TYPES,
+    **geometry_curriculum.BASIC_GEOMETRY_REASONING_TYPES,
     **geometry_solids.SOLID_TYPES,
+    geometry_intersections.INTERSECTIONS: ((1, 2, '05'), '입체도형에서 교점과 교선 찾기',
+                                           geometry_intersections.INTERSECTIONS_HINT),
+    geometry_diagonals.QUADRILATERAL_DIAGONALS: ((2, 2, '06'), '여러 사각형의 대각선 성질',
+                                                  geometry_diagonals.DIAGONALS_HINT),
+    geometry_similarity_measures.SIMILAR_AREA: ((2, 2, '07'), '닮은 삼각형의 넓이의 비',
+                                                geometry_similarity_measures.SIMILAR_AREA_HINT),
+    geometry_similarity_measures.SIMILAR_CONE_VOLUME: ((2, 2, '07'), '닮은 원뿔과 원뿔대의 부피',
+                                                       geometry_similarity_measures.SIMILAR_CONE_HINT),
+    geometry_tangent_lengths.TANGENT_LENGTHS: ((3, 2, '06'), '한 점에서 그은 두 접선의 길이',
+                                               geometry_tangent_lengths.TANGENT_LENGTHS_HINT),
     **geometry_plane.PLANE_EXPANSION_TYPES,
     **geometry_triangles.SIMILAR_LENGTH_TYPES,
+    geometry_centroid.TRIANGLE_CENTROID: ((2, 2, '07'), '삼각형의 무게중심과 중선의 길이',
+                                         geometry_centroid.TRIANGLE_CENTROID_HINT),
+    geometry_rotation.ROTATION_SOLID: ((1, 2, '07'), '회전체와 회전축 찾기', geometry_rotation.ROTATION_SOLID_HINT),
+    geometry_three_parallels.THREE_PARALLELS: ((2, 2, '07'), '세 평행선이 자른 선분의 비',
+                                               geometry_three_parallels.THREE_PARALLELS_HINT),
     geometry_angles.STRAIGHT_RIGHT_ANGLE_TYPE: ((1, 2, '05'), '평각과 직각으로 각의 크기 구하기',
                                                geometry_angles.STRAIGHT_RIGHT_ANGLE_HINT),
     geometry_angles.PARALLEL_TRIANGLE_ANGLE_TYPE: ((1, 2, '05'), '평행선과 삼각형의 각',
@@ -41,6 +66,8 @@ GEOMETRY_TYPES = {
                                                  geometry_pythagorean.RIGHT_TRIANGLE_CHOICES_HINT),
     '8208015': ((2, 2, '08'), '직각삼각형이 되게 하는 미지수', '정해진 직각의 맞은편이나 가장 긴 변을 빗변으로 두어요.'),
     '8208019': ((2, 2, '08'), '세 변의 길이로 삼각형 종류 판별', '가장 긴 변의 제곱과 나머지 두 변의 제곱의 합을 비교해요.'),
+    geometry_pythagorean.RECTANGLE_DISTANCE: ((2, 2, '08'), '직사각형의 내부 점과 네 꼭짓점 사이의 거리',
+                                             geometry_pythagorean.RECTANGLE_DISTANCE_HINT),
     geometry_plane.POLYGON_DIAGONALS: ((1, 2, '06'), '다각형의 대각선 수',
                                       '한 꼭짓점에서 그을 수 있는 대각선을 센 뒤 중복을 없애요.'),
     '7206017': ((1, 2, '06'), '다각형의 내각의 합', '꼭짓점에서 삼각형으로 나누어 삼각형이 몇 개 생기는지 확인해요.'),
@@ -59,28 +86,51 @@ GEOMETRY_TYPES = {
     '8206041': ((2, 2, '06'), '평행사변형이 되는 조건', '주어진 대변·대각·대각선과 평행 조건 중 무엇을 확인했는지 적어 보세요.'),
     '9205001': ((3, 2, '05'), '직각삼각형의 삼각비', '기준각을 정하고 대변·밑변·빗변을 구분해요.'),
     '9205003': ((3, 2, '05'), '삼각비로 변의 길이 구하기', '기준각에 대한 삼각비와 주어진 변을 비례식으로 연결해요.'),
+    geometry_trig.TRIG_FROM_RATIO: ((3, 2, '05'), '한 삼각비로 다른 삼각비 구하기', geometry_trig.TRIG_FROM_RATIO_HINT),
     '9205010': ((3, 2, '05'), '특수각의 삼각비', '30도·45도·60도 직각삼각형에서 대응하는 두 변의 비를 찾아요.'),
     geometry_trig.TRIG_AXIS_VALUES: ((3, 2, '05'), '0°와 90°의 삼각비', geometry_trig.AXIS_TRIG_HINT),
+    geometry_trig.TRIG_APPLICATION: ((3, 2, '05'), '삼각비로 실제 길이 구하기', geometry_trig.TRIG_APPLICATION_HINT),
     '9205012': ((3, 2, '05'), '특수각의 삼각비로 길이 구하기', '주어진 변과 구할 변이 기준각에서 어떤 변인지 확인해요.'),
     '9206001': ((3, 2, '06'), '원의 중심과 현의 수직이등분선', '중심에서 현에 내린 수선이 현을 어떻게 나누는지 확인해요.'),
     '9206007': ((3, 2, '06'), '원에 접하는 직선과 반지름이 이루는 각', '접점을 확인하고 접점까지의 반지름과 접선의 관계를 살펴봐요.'),
+    geometry_circle.CIRCLE_EQUAL_CHORDS: ((3, 2, '06'), '중심에서 두 현까지의 거리와 현의 길이',
+                                        '중심에서 두 현에 내린 수선과 현의 길이를 비교해요.'),
     '9206020': ((3, 2, '06'), '원주각과 중심각', '중심각과 원주각이 바라보는 호가 같은지 비교해요.'),
     '9206022': ((3, 2, '06'), '한 호에 대한 원주각', '두 각의 꼭짓점과 양 끝점이 같은 호를 가리키는지 확인해요.'),
     '9206023': ((3, 2, '06'), '반원에 대한 원주각', '원의 중심을 지나는 지름과 그 양 끝점을 바라보는 원주각을 찾아요.'),
+    geometry_circle.CIRCLE_CYCLIC_QUADRILATERAL: ((3, 2, '06'), '원에 내접하는 사각형에서 대각의 합',
+                                                  geometry_circle.CYCLIC_QUADRILATERAL_HINT),
+    geometry_circle.CIRCLE_CYCLIC_EXTERIOR: ((3, 2, '06'), '내접사각형의 외각과 맞은편 내각',
+                                             geometry_circle.CYCLIC_EXTERIOR_HINT),
+    geometry_circle.CIRCLE_TANGENT_CHORD: ((3, 2, '06'), '접선과 현이 이루는 각', geometry_circle.TANGENT_CHORD_HINT),
 }
 
 _GEOMETRY_WORD = re.compile(
-    r'삼각형|사각형|다각형|대각선|평행사변형|평행선|평각|직각|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
+    r'공간|평면\s*[A-Z]|가필드|삼각형|사각형|다각형|대각선|평행사변형|평행선|평각|직각|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
     r'반지름|부채꼴|중심각|원주각|반원|접선|수직이등분선|삼각비|외심|내심|원의\s*(?:둘레|넓이)|'
-    r'기둥|각뿔|원뿔|반구|다면체|입체도형|겉넓이|부피|'
-    r'∠|△|∼|∽|≡|⊥|\\angle|\\triangle|원\s*[A-Z]|(?:현|호)\s*[A-Z]{2}|\b(?:sin|cos|tan)(?=\s|[A-Z0-9²³^\\])'
+    r'기둥|각뿔|원뿔|반구|다면체|입체도형|직육면체|정육면체|사면체|교선|선분\s*[A-Z]{2}|'
+    r'겉넓이|부피|사다리|올려다본|그림자의\s*길이|회전|무게중심|'
+    r'∠|△|∼|∽|≡|⊥|∥|\\angle|\\triangle|원\s*[A-Z]|(?:현|호)\s*[A-Z]{2}|\b(?:sin|cos|tan)(?=\s|[A-Zxθ0-9(²³^\\])'
 )
 _NUMBERED_PART = re.compile(r'(?<![\w\^])(?:\(([1-9][0-9]?)\)|([⑴-⒇]))(?=\s|[$∠△□가-힣])')
 _VERIFIERS = (
+    *((reader, geometry_curriculum.matches_catalog_answer)
+      for reader in geometry_curriculum.BASIC_GEOMETRY_REASONING_READERS),
+    *((reader, geometry_curriculum.matches_catalog_answer)
+      for reader in geometry_curriculum.CURRICULUM_GEOMETRY_READERS.values()),
+    (geometry_intersections.prepare_intersections, geometry_intersections.matches_catalog_answer),
+    (geometry_diagonals.prepare_diagonals, geometry_diagonals.matches_catalog_answer),
+    (geometry_similarity_measures.prepare_similar_areas, geometry_similarity_measures.matches_catalog_answer),
+    (geometry_similarity_measures.prepare_similar_cones, geometry_similarity_measures.matches_catalog_answer),
+    (geometry_tangent_lengths.prepare_tangent_lengths, geometry_tangent_lengths.matches_catalog_answer),
+    (geometry_rotation.prepare_rotation, geometry_rotation.matches_catalog_answer),
     (geometry_solids.prepare_solids, geometry_solids.matches_catalog_answer),
+    (geometry_trig.prepare_trig_application, geometry_trig.matches_catalog_answer),
     (geometry_trig.prepare_trig, geometry_trig.matches_catalog_answer),
     (geometry_circle.prepare_circle, geometry_circle.matches_catalog_answer),
     (geometry_properties.prepare_properties, geometry_properties.matches_catalog_answer),
+    (geometry_three_parallels.prepare_three_parallels, geometry_three_parallels.matches_catalog_answer),
+    (geometry_centroid.prepare_centroid, geometry_centroid.matches_catalog_answer),
     (geometry_triangles.prepare_triangles, geometry_triangles.matches_catalog_answer),
     (geometry_plane.prepare_plane, geometry_plane.matches_catalog_answer),
     (geometry_triangle_sides.prepare_triangle_sides, geometry_triangle_sides.matches_catalog_answer),

@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M2_2_07_00043_48030.png",
+    "type_code": "8207043",
+    "target_text": "다음 그림에서 점 G는 삼각형 ABC의 무게중심이고, AG=10 cm일 때, GD의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 변 BC의 중점이고, A-G-D는 순서대로 일직선 위에 있다.",
+    "source_text_sha256": "2719fd59ff0ab632472c5eb4a2799527a2a0c6ce0da4df0261b9a84376ce9c18",
+    "source_answer_sha256": "f8da0670a560298e90dcd2cf883ace1567a3b95c11e4f79609274f8860f7a0fd",
+    "image_sha256": "d7072d062321e2cc226184ce417b96faba83b1824afd31c3c277895d83a2ca11"
+  },
+  {
+    "question_id": "M2_2_07_00043_48051.png",
+    "type_code": "8207043",
+    "target_text": "다음 그림에서 점 G는 직각삼각형 ABC의 무게중심이다. 빗변 AC=24 cm일 때, BG의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n∠B=90°이다. 점 M은 변 AC의 중점이고, B-G-M은 순서대로 일직선 위에 있다.",
+    "source_text_sha256": "4791f75a283baac1a29c39190861327651c63d49bf6b776b693305eed0bef3bd",
+    "source_answer_sha256": "c4692623d179d5204a1fb2d29698048177bb162f777522d2e66041f4d8335d12",
+    "image_sha256": "145c39c434637342d0a51a5a05bc9968e632124c9bcae739aa97a8f4adf8e635"
+  },
+  {
+    "question_id": "M2_2_07_00043_48032.png",
+    "type_code": "8207043",
+    "target_text": "다음 그림에서 점 G는 직각삼각형 ABC의 무게중심이다. 빗변 AB=18 cm일 때, CG의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n∠C=90°이다. 점 M은 변 AB의 중점이고, C-G-M은 순서대로 일직선 위에 있다.",
+    "source_text_sha256": "5eed1fc8cb269def65c192870e29838a2af79721012a1df1b58f9d88c98eb2c5",
+    "source_answer_sha256": "8647afdc3bd6c675187a93c9eb6a1d3c8ac8dae68cfc59afb259a7cad2788ffd",
+    "image_sha256": "968761effdcf6fe3c41cae9c283b2a30a9d92e1ee8b2345d4f65705c876dcb7d"
+  },
+  {
+    "question_id": "M2_2_07_00041_44911.png",
+    "type_code": "8207043",
+    "target_text": "다음 그림에서 점 G는 직각삼각형 ABC의 무게중심이다. 빗변 AB=12 cm일 때, CG의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n∠C=90°이다. 점 D는 변 AB의 중점이고, C-G-D는 순서대로 일직선 위에 있다.",
+    "source_text_sha256": "b1b3bfad751cb8e100d2f6b6db65682021b2dd7712d2908668d3b794effdae67",
+    "source_answer_sha256": "f611c55ab7bf61dbb87e6a511e89fbbebf9d1162ef20a7257ebe518f1a3dd67c",
+    "image_sha256": "53fd275b1dca72bf44ccb83516b16e71eadcda3d11b47183235065d66d75f99c"
+  },
+  {
+    "question_id": "M2_2_07_00043_48328.png",
+    "type_code": "8207043",
+    "target_text": "다음 그림에서 점 G가 삼각형 ABC의 무게중심일 때, x, y의 값을 각각 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 변 BC의 중점이다. 점 E는 변 AC의 중점이다. A-G-D와 B-G-E는 각각 순서대로 일직선 위에 있다. GD=4. GE=5. AD=x. BG=y.",
+    "source_text_sha256": "19cdc7cedcb24f83b87aa4361f5c55020333cf30f357e0d6341d3a9330000434",
+    "source_answer_sha256": "e7988bafc055f710ff206d80456429ebca31624f4f3ad11c7475baace53a7b8f",
+    "image_sha256": "dbf93b2c705cef3e796364bc61df509ed9f21bb4f214c598d941f14d70efceb2"
+  }
+]

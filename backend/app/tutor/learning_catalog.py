@@ -7,17 +7,26 @@ import os
 import re
 import sqlite3
 from collections import defaultdict
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS, load_index
 
-from app.db.student_store import bank_connection
+from app.db.student_store import bank_connection, is_postgres
 
 from .algebra_practice import ALGEBRA_TYPES, POWER_PRODUCT, matches_algebra_answer
+from .basic_text_extensions import BASIC_TEXT_TYPES, matches_basic_text_answer
+from .candidate_substitution import CANDIDATE_SUBSTITUTION_TYPES
+from .concept_decisions import (
+    CONCEPT_DECISION_TYPES,
+    curated_concept_decision_target,
+    matches_concept_decision_answer,
+)
 from .coordinate_problem import COORDINATE_HELP, COORDINATE_TYPES, COORDINATE_UNIT
 from .core_207_text import (
     CORE_207_TEXT_TYPES,
@@ -25,7 +34,17 @@ from .core_207_text import (
     matches_core_207_text_answer,
 )
 from .core_m1 import CORE_M1_TYPES, matches_core_m1_answer
-from .core_m2 import CORE_M2_TYPES, matches_core_m2_answer
+from .core_m2 import CORE_M2_TYPES, INEQUALITY_PROPERTY, matches_core_m2_answer
+from .data_investigations import (
+    BOX_COMPARISON,
+    BOX_PLOT,
+    DATA_INVESTIGATION_TYPES,
+    EXPERIMENTAL_PROBABILITY,
+    SCATTER_NO_ASSOCIATION,
+    SCATTER_PLOT,
+    SITUATION_GRAPH,
+    matches_data_investigation_answer,
+)
 from .expression_recovery import (
     BLANK_EXPRESSION,
     CORRECTED_EXPRESSION,
@@ -47,7 +66,19 @@ from .frequency_relative import (
     RELATIVE_FREQUENCY_TYPE,
     read_relative_frequency,
 )
+from . import geometry_assets
 from .geometry_assets import geometry_image
+from .geometry_basic_reasoning import CIRCUMCENTER_LOCATION, INCENTER_DISTANCE, REVOLUTION_SECTION
+from .geometry_circle import CIRCLE_CYCLIC_EXTERIOR
+from .geometry_circle import matches_catalog_answer as matches_circle_answer
+from .geometry_curriculum import (
+    BASIC_GEOMETRY_REASONING_TYPES,
+    CURRICULUM_GEOMETRY_TYPES,
+    curated_curriculum_geometry_target,
+)
+from .geometry_curriculum import matches_catalog_answer as matches_curriculum_geometry_answer
+from .geometry_diagonals import QUADRILATERAL_DIAGONALS
+from .geometry_diagonals import matches_catalog_answer as matches_diagonal_answer
 from .geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
 from .geometry_plane import matches_catalog_answer as matches_plane_answer
 from .geometry_problem import GEOMETRY_TYPES, read_geometry
@@ -59,11 +90,21 @@ from .geometry_triangle_sides import (
 )
 from .geometry_triangles import SIMILAR_LENGTH_TYPES
 from .geometry_triangles import matches_catalog_answer as matches_triangle_answer
-from .geometry_trig import TRIG_AXIS_VALUES
+from .geometry_trig import TRIG_AXIS_VALUES, TRIG_FROM_RATIO
 from .geometry_trig import matches_catalog_answer as matches_trig_answer
-from .graph_drawing import DRAWING_TYPES, matches_graph_drawing_answer
+from .graph_curves import CURVE_TYPES, PARABOLA_TRANSLATED_DRAWING, curated_curve_target
+from .graph_drawing import (
+    AXIS_PARALLEL_LINE,
+    DRAWING_TYPES,
+    matches_graph_drawing_answer,
+)
+from .grouped_factorization import (
+    GROUPED_FACTORIZATION_TYPES,
+    matches_grouped_factorization_answer,
+)
 from .guided_feedback import _sides
 from .line_reasoning import ExtendedLineProblem, is_extended_line_bank_answer
+from .linear_context import LINEAR_CONTEXT_TYPES
 from .linear_function import (
     GRAPH_REMEDIATION,
     GRAPH_TYPES,
@@ -110,15 +151,20 @@ from .number_properties import (
     NUMBER_PROPERTY_TYPES,
     matches_number_property_answer,
 )
+from .number_relations import NUMBER_RELATION_TYPES, matches_number_relation_answer
 from .number_theory import (
     GREATEST_COMMON_DIVISOR,
     NUMBER_THEORY_TYPES,
     PRIME_FACTORIZATION,
     read_number_theory,
 )
-from .polynomial_classification import (
-    POLYNOMIAL_CLASSIFICATION_TYPES,
-    matches_polynomial_classification_answer,
+from .polynomial_classification import POLYNOMIAL_CLASSIFICATION_TYPES
+from .polynomial_expansion import (
+    BINOMIAL_SQUARE,
+    CONJUGATE_PRODUCT,
+    LINEAR_PRODUCT,
+    POLYNOMIAL_EXPANSION_TYPES,
+    matches_polynomial_expansion_answer,
 )
 from .probability import PROBABILITY_TYPES, matches_probability_answer
 from .problem_target import (
@@ -135,7 +181,17 @@ from .problem_target import (
     prepare_target,
     read_structured_reasoning,
 )
+from .proportion_context import (
+    DIRECT_PROPORTION,
+    INVERSE_PROPORTION,
+    PROPORTION_CONTEXT_TYPES,
+    matches_proportion_context_answer,
+)
 from .quadratic import QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE, QUADRATIC_TYPES
+from .quadratic_double_root import (
+    QUADRATIC_DOUBLE_ROOT_TYPES,
+    matches_quadratic_double_root_answer,
+)
 from .quadratic_function_practice import (
     QUADRATIC_FUNCTION_TYPES,
     matches_quadratic_function_answer,
@@ -149,6 +205,11 @@ from .quadratic_methods import (
     QUADRATIC_FORMULA_TYPE,
     QUADRATIC_METHOD_TYPES,
     matches_quadratic_method_answer,
+)
+from .radical_position import (
+    RADICAL_POSITION_TYPES,
+    matches_radical_position_answer,
+    read_radical_position,
 )
 from .radical_practice import RADICAL_TYPES, matches_radical_answer
 from .rational_order import (
@@ -171,11 +232,25 @@ from .reciprocal_problem import (
 from .recurring_decimal import (
     RECURRING_DECIMAL_GUIDE,
     RECURRING_DECIMAL_TYPE,
+    RECURRING_DIGIT_TYPES,
     RECURRING_NOTATION_TYPES,
-    matches_recurring_notation_answer,
 )
-from .statistics_practice import STATISTICS_TYPES
+from .statistical_inquiry import INQUIRY_TYPES, STATISTICAL_INQUIRY, matches_statistical_inquiry_answer
+from .statistics_drawing import (
+    POLYGON_CREATE,
+    RELATIVE_GRAPH_CREATE,
+    RELATIVE_TABLE_CREATE,
+    STATISTICS_DRAWING_TYPES,
+    checked_statistics_drawing_target,
+    matches_statistics_drawing_answer,
+)
+from .statistics_practice import REPRESENTATIVE_VALUE, STATISTICS_TYPES
 from .statistics_practice import matches_catalog_answer as matches_statistics_answer
+from .statistics_visual import (
+    STATISTICS_VISUAL_TYPES,
+    matches_statistics_visual_answer,
+    read_statistics_visual,
+)
 from .step_verifier import (
     _equation,
     _tokens,
@@ -195,6 +270,13 @@ from .system_setup_problem import (
     SystemSetupProblem,
     check_stored_setup_answer,
 )
+from .triangle_construction import (
+    ASA_CONSTRUCTION,
+    CONSTRUCTION_TYPES,
+    SAS_CONSTRUCTION,
+    TRIANGLE_CONSTRUCTION,
+    matches_triangle_construction_answer,
+)
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .weighted_count_problem import (
     WEIGHTED_COUNT_REMEDIATION,
@@ -212,11 +294,64 @@ from .word_problem import (
     integer_answer,
 )
 
-POLICY_VERSION = 'didgo-learning-cycle-v22'
+POLICY_VERSION = 'didgo-learning-cycle-v23'
+
+
+def _matches_completed_step(problem, answer):
+    try:
+        return problem.check_step(answer, set())[:2] == (True, True)
+    except (ArithmeticError, ValueError):
+        return False
+
+
+@dataclass(frozen=True)
+class _AuthoredFamily:
+    types: dict
+    check_answer: Callable[[object, object], bool]
+    manifest: str
+    authored_codes: frozenset[str] | None = None
+    concept_ids: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+
+_AUTHORED_FAMILIES = (
+    _AuthoredFamily(CURVE_TYPES, matches_graph_drawing_answer, 'curves', concept_ids=(
+        (PARABOLA_TRANSLATED_DRAWING, ('m3.s1.u04.c008', 'm3.s1.u04.c009')),
+    )),
+    _AuthoredFamily(STATISTICS_DRAWING_TYPES, matches_statistics_drawing_answer, 'statistics_drawing',
+                    authored_codes=frozenset({POLYGON_CREATE, RELATIVE_GRAPH_CREATE, RELATIVE_TABLE_CREATE}), concept_ids=(
+        (RELATIVE_TABLE_CREATE, ('m1.s2.u08.c007',)),
+        (RELATIVE_GRAPH_CREATE, ('m1.s2.u08.c007',)),
+    )),
+    _AuthoredFamily(DATA_INVESTIGATION_TYPES, matches_data_investigation_answer, 'data_investigations', concept_ids=(
+        (BOX_COMPARISON, ('m3.s2.u07.c011',)),
+        (SCATTER_NO_ASSOCIATION, ('m3.s2.u07.c016',)),
+    )),
+    _AuthoredFamily(CONSTRUCTION_TYPES, matches_triangle_construction_answer, 'triangle_construction', concept_ids=(
+        (TRIANGLE_CONSTRUCTION, ('m1.s2.u05.c025',)),
+        (SAS_CONSTRUCTION, ('m1.s2.u05.c026',)),
+        (ASA_CONSTRUCTION, ('m1.s2.u05.c027',)),
+    )),
+    _AuthoredFamily(RADICAL_POSITION_TYPES, matches_radical_position_answer, 'radical_position'),
+    _AuthoredFamily(INQUIRY_TYPES, matches_statistical_inquiry_answer, 'statistical_inquiry', concept_ids=(
+        (STATISTICAL_INQUIRY, ('m1.s2.u08.c001',)),
+    )),
+    _AuthoredFamily(PROPORTION_CONTEXT_TYPES, matches_proportion_context_answer, 'proportion_context', concept_ids=(
+        (DIRECT_PROPORTION, ('m1.s1.u04.c007', 'm1.s1.u04.c008')),
+        (INVERSE_PROPORTION, ('m1.s1.u04.c011', 'm1.s1.u04.c012')),
+    )),
+    _AuthoredFamily(BASIC_GEOMETRY_REASONING_TYPES, matches_curriculum_geometry_answer, 'geometry_basics', concept_ids=(
+        (REVOLUTION_SECTION, ('m1.s2.u07.c007',)),
+        (CIRCUMCENTER_LOCATION, ('m2.s2.u06.c007',)),
+        (INCENTER_DISTANCE, ('m2.s2.u06.c010',)),
+    )),
+)
 _NEW_TEXT_TYPES = {
     **ALGEBRA_TYPES, **NUMBER_PROPERTY_TYPES, **RECURRING_NOTATION_TYPES, **QUADRATIC_METHOD_TYPES,
     **CORE_M1_TYPES, **CORE_M2_TYPES, **CORE_207_TEXT_TYPES, **DRAWING_TYPES, **QUADRATIC_KIND_TYPES,
-    **POLYNOMIAL_CLASSIFICATION_TYPES,
+    **POLYNOMIAL_CLASSIFICATION_TYPES, **POLYNOMIAL_EXPANSION_TYPES, **NUMBER_RELATION_TYPES,
+    **CANDIDATE_SUBSTITUTION_TYPES, **RECURRING_DIGIT_TYPES, **GROUPED_FACTORIZATION_TYPES, **QUADRATIC_DOUBLE_ROOT_TYPES,
+    **LINEAR_CONTEXT_TYPES, **BASIC_TEXT_TYPES, **CONCEPT_DECISION_TYPES,
+    **{code: description for family in _AUTHORED_FAMILIES for code, description in family.types.items()},
 }
 _VERIFIED_SOURCE_ANSWERS = {
     **dict.fromkeys(PROBABILITY_TYPES, matches_probability_answer),
@@ -225,28 +360,41 @@ _VERIFIED_SOURCE_ANSWERS = {
     **dict.fromkeys(STATISTICS_TYPES, matches_statistics_answer),
     **dict.fromkeys(ALGEBRA_TYPES, matches_algebra_answer),
     **dict.fromkeys(NUMBER_PROPERTY_TYPES, matches_number_property_answer),
-    **dict.fromkeys(RECURRING_NOTATION_TYPES, matches_recurring_notation_answer),
     **dict.fromkeys(QUADRATIC_METHOD_TYPES, matches_quadratic_method_answer),
     **dict.fromkeys(CORE_M1_TYPES, matches_core_m1_answer),
     **dict.fromkeys(CORE_M2_TYPES, matches_core_m2_answer),
     **dict.fromkeys(CORE_207_TEXT_TYPES, matches_core_207_text_answer),
     **dict.fromkeys(DRAWING_TYPES, matches_graph_drawing_answer),
-    **dict.fromkeys(POLYNOMIAL_CLASSIFICATION_TYPES, matches_polynomial_classification_answer),
+    **dict.fromkeys(BASIC_TEXT_TYPES, matches_basic_text_answer),
+    **{code: family.check_answer for family in _AUTHORED_FAMILIES for code in family.types},
+    **dict.fromkeys(CONCEPT_DECISION_TYPES, matches_concept_decision_answer),
+    **dict.fromkeys((*CANDIDATE_SUBSTITUTION_TYPES, *LINEAR_CONTEXT_TYPES, *POLYNOMIAL_CLASSIFICATION_TYPES,
+                     *RECURRING_DIGIT_TYPES, *RECURRING_NOTATION_TYPES), _matches_completed_step),
+    **dict.fromkeys(POLYNOMIAL_EXPANSION_TYPES, matches_polynomial_expansion_answer),
+    **dict.fromkeys(NUMBER_RELATION_TYPES, matches_number_relation_answer),
+    **dict.fromkeys(GROUPED_FACTORIZATION_TYPES, matches_grouped_factorization_answer),
+    **dict.fromkeys(QUADRATIC_DOUBLE_ROOT_TYPES, matches_quadratic_double_root_answer),
     **dict.fromkeys(PLANE_EXPANSION_TYPES, matches_plane_answer),
     **dict.fromkeys(SIMILAR_LENGTH_TYPES, matches_triangle_answer),
     POLYGON_DIAGONALS: matches_plane_answer,
     RIGHT_TRIANGLE_CHOICES: matches_pythagorean_answer,
+    QUADRILATERAL_DIAGONALS: matches_diagonal_answer,
     TRIANGLE_SIDES: matches_triangle_sides_answer,
     TRIG_AXIS_VALUES: matches_trig_answer,
+    TRIG_FROM_RATIO: matches_trig_answer,
+    CIRCLE_CYCLIC_EXTERIOR: matches_circle_answer,
     QUADRATIC_KIND: matches_quadratic_kind_answer,
 }
-_TEXT_CHOICE_TYPES = {POWER_PRODUCT, POLYGON_DIAGONALS, EQUATION_KIND, *PLANE_EXPANSION_TYPES}
-STRUCTURED_REASONING_TYPES = QUADRATIC_TYPES | {RECURRING_DECIMAL_TYPE} | GEOMETRY_TYPES.keys() | _VERIFIED_SOURCE_ANSWERS.keys()
+_TEXT_CHOICE_TYPES = {POWER_PRODUCT, POLYGON_DIAGONALS, EQUATION_KIND, *PLANE_EXPANSION_TYPES, *RECURRING_DIGIT_TYPES}
+STRUCTURED_REASONING_TYPES = (QUADRATIC_TYPES | {RECURRING_DECIMAL_TYPE} | GEOMETRY_TYPES.keys()
+                              | STATISTICS_VISUAL_TYPES.keys() | _VERIFIED_SOURCE_ANSWERS.keys())
 EXPRESSION_TYPES = {'7103024', '7103025', '7103028', '7103029', '7103030'}
 _NUMBER_UNIT = (1, 1, '02')
 _LINEAR_UNIT = (1, 1, '03')
 CURATED_DATA = Path(__file__).with_name('learning_curated.json')
 AUTHORED_DATA = Path(__file__).with_name('learning_authored.json')
+AUTHORED_EXPANSIONS = tuple(Path(__file__).with_name(f'learning_authored_{family.manifest}.json')
+                            for family in _AUTHORED_FAMILIES)
 TEXT_CURATED_DATA = tuple(Path(__file__).with_name(f'learning_curated_{family}.json')
                           for family in ('probability', 'radical', 'quadratic_function', 'statistics',
                                          'algebra', 'number_properties', 'recurring_notation',
@@ -254,10 +402,19 @@ TEXT_CURATED_DATA = tuple(Path(__file__).with_name(f'learning_curated_{family}.j
                                          'core_m1', 'core_geometry', 'core_m2', 'core_m3',
                                          'graph_drawing', 'core_207_text', 'core_207_m3',
                                          'core_222_algebra', 'core_222_number_line', 'core_222_radical',
-                                         'core_222_geometry'))
-GEOMETRY_CURATED_DATA = tuple(Path(__file__).with_name(f'geometry_curated_{family}.json')
-                              for family in ('angles', 'triangles', 'pythagorean', 'plane', 'properties',
-                                             'trig', 'circle', 'solids', 'reinforcement'))
+                                         'core_222_geometry', 'trig_from_ratio', 'factors_dice', 'representative_value',
+                                         'number_relations_cards', 'solution_digit', 'grouping_double_root',
+                                         'linear_context', 'axis_parallel', 'extrema_spread',
+                                         'curves', 'statistics_drawing', 'basic_text_extensions', 'quadrilateral_diagonals',
+                                         'concept_decisions', 'geometry_curriculum_reasoning'))
+FIGURE_CURATED_DATA = (
+    *(Path(__file__).with_name(f'geometry_curated_{family}.json')
+      for family in ('angles', 'triangles', 'midpoint_parallel', 'three_parallels', 'centroid', 'pythagorean', 'rectangle', 'plane', 'properties',
+                     'trig', 'trig_application', 'circle', 'circle_expansion', 'cyclic_exterior', 'equal_chords',
+                     'solids', 'solids_expansion', 'pyramid_area', 'rotation', 'reinforcement', 'intersections',
+                     'proportions_diagonals', 'radical_position', 'curriculum_reasoning')),
+    Path(__file__).with_name('visual_curated_statistics.json'),
+)
 logger = logging.getLogger(__name__)
 _ELIGIBLE = '''SELECT q.* FROM questions q
     WHERE NOT EXISTS (SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id) '''
@@ -294,7 +451,10 @@ _ADDITIONAL_ANSWER_TYPES = NEW_TRANSFORM_TYPES | NUMERIC_ORDER_TYPES | {
 _SOURCE_ANSWER_HASH_TYPES = STRUCTURED_REASONING_TYPES | NUMBER_THEORY_TYPES | CHECKED_WORD_TYPES | _ADDITIONAL_ANSWER_TYPES
 _AUTHORED_TYPES = {RATIONAL_TYPES['unsigned'], PRODUCT_TYPES['/'], WORD_PROBLEM_TYPE,
                    LEAST_COMMON_MULTIPLE, QUADRATIC_FORMULA_TYPE, QUADRATIC_KIND, *DRAWING_TYPES,
-                   *SIMILAR_LENGTH_TYPES}
+                   CIRCLE_CYCLIC_EXTERIOR, *SIMILAR_LENGTH_TYPES, *POLYNOMIAL_EXPANSION_TYPES,
+                   INEQUALITY_PROPERTY,
+                   *(code for family in _AUTHORED_FAMILIES for code in
+                     (family.authored_codes if family.authored_codes is not None else family.types))}
 _FIRST_ANSWER_FORMULA = re.compile(r'\s*(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣]', re.S)
 
 
@@ -303,6 +463,7 @@ TYPES = {
     **{code: LearningType(*definition) for code, definition in RADICAL_TYPES.items()},
     **{code: LearningType(*definition) for code, definition in QUADRATIC_FUNCTION_TYPES.items()},
     **{code: LearningType(*definition) for code, definition in STATISTICS_TYPES.items()},
+    **{code: LearningType(*definition) for code, definition in STATISTICS_VISUAL_TYPES.items()},
     **{code: LearningType(*definition) for code, definition in _NEW_TEXT_TYPES.items()},
     **{code: LearningType((2, 2, '09'), *definition) for code, definition in PROBABILITY_TYPES.items()},
     PRIME_FACTORIZATION: LearningType((1, 1, '01'), '소인수분해하기', '작은 소수로 나누어떨어지는지 확인하고, 곱에 소수만 남을 때까지 나누어요.'),
@@ -413,14 +574,15 @@ def _item(row, target, subquestion=None, source_choice=None):
         kind = 'linear-function' if row['source_topic_code'] == LINEAR_FUNCTION_TYPE else 'linear-graph'
         if subquestion is not None:
             kind = f'{kind}-{subquestion}'
-    structured = row['source_topic_code'] in STRUCTURED_REASONING_TYPES
+    code = row['source_topic_code']
+    structured = code in STRUCTURED_REASONING_TYPES
     if structured:
         kind = f'structured-{subquestion}' if subquestion is not None else 'structured'
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
-        'source_question_text': row['question_text'], 'type_code': row['source_topic_code'],
-        'type_name': row['source_topic_name'], 'target_text': target,
+        'source_question_text': row['question_text'], 'type_code': code,
+        'type_name': TYPES[code].name if code in CONCEPT_DECISION_TYPES else row['source_topic_name'], 'target_text': target,
         'question_text': target if (word_problem or substitution or order or inequality or function or structured
                                     or row['source_topic_code'] in NUMBER_THEORY_TYPES) else instruction + '\n' + target,
         'unit': TYPES[row['source_topic_code']].unit,
@@ -665,13 +827,34 @@ def _curated_arithmetic(row, entry):
 
 def _curated_target(row, entry):
     code = entry['type_code']
+    if code in CURRICULUM_GEOMETRY_TYPES:
+        return curated_curriculum_geometry_target(row, entry)
+    if code in CONCEPT_DECISION_TYPES:
+        return curated_concept_decision_target(row, entry)
+    if code in CURVE_TYPES:
+        return curated_curve_target(row, entry)
+    if code in STATISTICS_DRAWING_TYPES:
+        return checked_statistics_drawing_target(row, entry)
     if entry.get('verified_transcription') is True:
         return _curated_transcription(row, entry)
     if code in _SOURCE_ANSWER_HASH_TYPES and not _matches_source_answer(row, entry):
         return None
+    if 'verified_model_answer' in entry:
+        # 직선 그림 자리표시자는 원본 모범답안과 대조해 읽은 좌표식으로 검증한다.
+        target = entry['target_text']
+        if (code != AXIS_PARALLEL_LINE or row['question_type'] != '단답형' or row['subquestion_number'] is not None
+                or entry.get('source_choice') is not None or entry.get('subquestion') is not None
+                or target != row['question_text']
+                or entry.get('source_model_answer_filename') != f'{Path(row["id"]).stem}_A.json'
+                or not re.fullmatch(r'[a-f0-9]{64}', entry.get('source_model_answer_sha256', ''))):
+            return None
+        problem = read_structured_reasoning(target)
+        if problem and problem.type_code == code and matches_graph_drawing_answer(problem, entry['verified_model_answer']):
+            return target
+        return None
     if matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
         choice = entry.get('source_choice')
-        if row['question_type'] == '선택형' and code == RIGHT_TRIANGLE_CHOICES:
+        if row['question_type'] == '선택형' and code in {RIGHT_TRIANGLE_CHOICES, QUADRILATERAL_DIAGONALS}:
             if choice is not None or row['subquestion_number'] is not None:
                 return None
             answer = row['answer']
@@ -900,13 +1083,15 @@ def _matched_bank_row(rows, entry):
     return None
 
 
-def _geometry_item(row, entry):
+def _figure_item(row, entry):
     code = entry['type_code']
-    if code not in GEOMETRY_TYPES or row['question_type'] != '단답형' or not _matches_source_answer(row, entry):
+    scoped_proof = code in CURRICULUM_GEOMETRY_TYPES
+    if (code not in GEOMETRY_TYPES and code not in STATISTICS_VISUAL_TYPES and code not in RADICAL_POSITION_TYPES
+            or (not scoped_proof and row['question_type'] != '단답형') or not _matches_source_answer(row, entry)):
         return None
     part = entry.get('subquestion')
     if part is not None and (type(part) is not int or not 1 <= part <= 20):
-        raise ValueError('Invalid geometry subquestion')
+        raise ValueError('Invalid figure subquestion')
     answer = row['answer'] if part is None else _numbered_answer(row['answer'], part)
     if part is not None and answer:
         answer = answer.rstrip(' \t\r\n,，')
@@ -915,25 +1100,39 @@ def _geometry_item(row, entry):
 
         answer = select_criterion_answer(answer, entry['answer_part'])
     target = entry['target_text']
-    problem = read_geometry(target, catalog_answer=answer) if answer else None
+    problem = None
+    if scoped_proof:
+        if curated_curriculum_geometry_target(row, entry) == target:
+            problem = read_geometry(target)
+    elif answer:
+        if code in STATISTICS_VISUAL_TYPES:
+            chart = read_statistics_visual(target)
+            if chart is not None and matches_statistics_visual_answer(chart, answer):
+                problem = chart
+        elif code in RADICAL_POSITION_TYPES:
+            drawing = read_radical_position(target)
+            if drawing is not None and matches_radical_position_answer(drawing, answer):
+                problem = drawing
+        else:
+            problem = read_geometry(target, catalog_answer=answer)
     if problem is None or problem.type_code != code:
-        logger.warning('도형 조건 또는 정답이 맞지 않는 문항을 제외했습니다. %s', row['id'])
+        logger.warning('그림 조건 또는 정답이 맞지 않는 문항을 제외했습니다. %s', row['id'])
         return None
     image = {'question_id': row['id'], 'sha256': entry['image_sha256'], 'subquestion': part}
     geometry_image(image['question_id'], image['sha256'])
     return dict(_item(row, target, subquestion=part), geometry_image=image)
 
 
-def _curated_items(entries, rows, *, geometry=False):
+def _curated_items(entries, rows, *, figure=False):
     used = set()
     for filename, index, entry in entries:
         try:
             row = _matched_bank_row(rows, entry)
             if row is None:
                 continue
-            if geometry:
+            if figure:
                 identity = row['source_topic_code'], row['source_id']
-                if identity in used or (item := _geometry_item(row, entry)) is None:
+                if identity in used or (item := _figure_item(row, entry)) is None:
                     continue
             else:
                 if (row['figure_text'] or '').strip(' ') or not (target := _curated_target(row, entry)):
@@ -991,11 +1190,11 @@ def load_catalog(bank_database=DEFAULT_BANK):
     try:
         curated = _read_manifest(CURATED_DATA)
         curated.extend(_optional_manifests(TEXT_CURATED_DATA))
-        geometry = list(_optional_manifests(GEOMETRY_CURATED_DATA))
+        figures = list(_optional_manifests(FIGURE_CURATED_DATA))
         with bank_connection(bank_database) as connection:
-            rows = _bank_rows(connection, (*curated, *geometry))
+            rows = _bank_rows(connection, (*curated, *figures))
             items.extend(_curated_items(curated, rows))
-            items.extend(_curated_items(geometry, rows, geometry=True))
+            items.extend(_curated_items(figures, rows, figure=True))
             used_ids = {item['source_question_id'] for item in items}
             signatures = {_equation_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES - STRUCTURED_REASONING_TYPES
@@ -1016,7 +1215,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     if signature is not None and signature not in signatures:
                         items.append(_item(row, equation))
                         signatures.add(signature)
-        authored = list(_authored_items(_optional_manifests((AUTHORED_DATA,)), items))
+        authored = list(_authored_items(_optional_manifests((AUTHORED_DATA, *AUTHORED_EXPANSIONS)), items))
         items.extend(authored)
     except (sqlite3.Error, OSError, KeyError, ValueError):
         return [], '문제은행을 읽지 못했어요. 학습 기록은 보존했으니 문제은행 설정을 확인한 뒤 다시 시도해 주세요.'
@@ -1027,12 +1226,28 @@ def _concept_index(root):
     return load_index(root)
 
 
+_ADDITIONAL_CONCEPT_IDS = {
+    BINOMIAL_SQUARE: 'm3.s1.u02.c002',
+    CONJUGATE_PRODUCT: 'm3.s1.u02.c003',
+    LINEAR_PRODUCT: 'm3.s1.u02.c004',
+    REPRESENTATIVE_VALUE: 'm1.s2.u08.c001',
+    SITUATION_GRAPH: 'm1.s1.u04.c005',
+    EXPERIMENTAL_PROBABILITY: 'm2.s2.u09.c012',
+    BOX_PLOT: 'm3.s2.u07.c011',
+    SCATTER_PLOT: 'm3.s2.u07.c012',
+}
+_CONCEPT_IDS_OVERRIDE = dict(pair for family in _AUTHORED_FAMILIES for pair in family.concept_ids)
+
+
 def concept_cards(type_code, *, prerequisite_ids=()):
     root = Path(os.getenv('DIDGO_CONCEPT_BANK_DIR', str(DEFAULT_CONCEPTS))).resolve()
     try:
         _, by_id, mapping, _ = _concept_index(root)
         match = mapping.get((*TYPES[type_code].unit, type_code), {})
-        identifiers = dict.fromkeys((*prerequisite_ids, *match.get('concept_ids', [])))
+        linked = _CONCEPT_IDS_OVERRIDE.get(type_code, match.get('concept_ids', ()))
+        identifiers = dict.fromkeys((*prerequisite_ids, *linked))
+        if (ident := _ADDITIONAL_CONCEPT_IDS.get(type_code)) in by_id:
+            identifiers[ident] = None
         cards = [by_id[ident][1] for ident in identifiers]
     except (OSError, KeyError, TypeError, ValueError):
         return []
@@ -1118,63 +1333,136 @@ def _catalog_problem_key(text):
 @dataclass(frozen=True)
 class _Candidate:
     item: dict
-    body: str
-    target: str
     signature: tuple | None
 
 
-class CatalogSelection:
-    """한 요청에서 검수 문항의 키와 한 계정의 학습 이력을 재사용한다."""
+class CatalogIndex:
+    """학생 이력 없이 검수 문항으로 만드는 읽기 전용 인덱스."""
 
-    def __init__(self, items, *, used_ids, seen_questions=()):
-        self._keys = {}
-        self._candidates = []
-        self._by_body, self._by_target = defaultdict(set), defaultdict(set)
-        self._by_signature, self._by_type = defaultdict(set), defaultdict(list)
+    def __init__(self, items):
+        self.keys = {}
+        candidates = []
+        self.by_body, self.by_target = defaultdict(set), defaultdict(set)
+        self.by_signature, self.by_type = defaultdict(set), defaultdict(list)
+        self.by_id = {}
         for index, item in enumerate(items):
             target = item['target_text']
-            signature = self._keys.setdefault(target, _catalog_problem_key(target))
-            candidate = _Candidate(item, canonical(item['source_question_text']), canonical(target), signature)
-            self._candidates.append(candidate)
-            self._by_body[candidate.body].add(index)
-            self._by_target[candidate.target].add(index)
-            self._by_type[item['type_code']].append(index)
-            if candidate.signature is not None:
-                self._by_signature[candidate.signature].add(index)
+            signature = self.keys.setdefault(target, _catalog_problem_key(target))
+            candidate = _Candidate(item, signature)
+            candidates.append(candidate)
+            self.by_id[item['id']] = candidate
+            self.by_body[canonical(item['source_question_text'])].add(index)
+            self.by_target[canonical(target)].add(index)
+            self.by_type[item['type_code']].append(index)
+            if signature is not None:
+                self.by_signature[signature].add(index)
+        self.candidates = tuple(candidates)
+
+
+_catalog_index_lock = Lock()
+
+
+def _file_generation(path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return path, None
+    return path, (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _catalog_generation(database):
+    assets = geometry_assets.GEOMETRY_ASSETS
+    paths = (database, database.with_name(database.name + '-wal'), CURATED_DATA, AUTHORED_DATA,
+             *AUTHORED_EXPANSIONS, *TEXT_CURATED_DATA, *FIGURE_CURATED_DATA, assets, *sorted(assets.glob('*.png')))
+    return tuple(map(_file_generation, paths))
+
+
+@lru_cache(maxsize=4)
+def _cached_catalog_index(database, generation, loader):
+    items, error = loader(database)
+    if error:
+        raise OSError(error)
+    return CatalogIndex(items)
+
+
+def recommendation_index(bank_database=DEFAULT_BANK):
+    """로컬 은행과 검수 파일이 바뀌면 다음 요청에서 검증을 다시 한다."""
+    if not is_postgres(bank_database):
+        database = Path(bank_database).resolve()
+        try:
+            generation = _catalog_generation(database)
+        except OSError:
+            pass
+        else:
+            try:
+                with _catalog_index_lock:
+                    return _cached_catalog_index(database, generation, load_catalog), None
+            except OSError as error:
+                return None, str(error)
+    items, error = load_catalog(bank_database)
+    return (None, error) if error else (CatalogIndex(items), None)
+
+
+def warm_recommendation_index(bank_database):
+    if not is_postgres(bank_database):
+        recommendation_index(bank_database)
+
+
+def _public_item(item):
+    # 학생 활동에 필요한 필드는 복사해 캐시된 문항을 변경할 수 없게 한다.
+    copy = dict(item)
+    if image := copy.get('geometry_image'):
+        copy['geometry_image'] = dict(image)
+    return copy
+
+
+class CatalogSelection:
+    """공용 검수 인덱스에서 한 계정에 아직 제시하지 않은 문항을 찾는다."""
+
+    def __init__(self, items, *, used_ids, seen_questions=()):
+        self._index = items if isinstance(items, CatalogIndex) else CatalogIndex(items)
+        self._history_keys = {}
         # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서를 모두 보존한다.
         used_ids = list(used_ids)
         for seen in seen_questions:
             indices = self._matching_indices(seen['source_text'], seen['target_text'], from_history=True)
-            used_ids.extend(self._candidates[index].item['id'] for index in sorted(indices))
+            used_ids.extend(self._index.candidates[index].item['id'] for index in sorted(indices))
         self._last_used = {ident: index for index, ident in enumerate(used_ids)}
-        used = [candidate for candidate in self._candidates if candidate.item['id'] in self._last_used]
+        used = [self._index.by_id[ident] for ident in self._last_used if ident in self._index.by_id]
         self._used_families = {candidate.item['source_id'] for candidate in used}
         self._used_keys = {candidate.signature for candidate in used if candidate.signature is not None}
 
     def _matching_indices(self, source_text, target_text, *, from_history=False):
-        if target_text not in self._keys:
-            self._keys[target_text] = problem_key(target_text)
-        signature = self._keys[target_text]
-        matched = set(self._by_target.get(canonical(target_text), ()))
-        matched.update(self._by_signature.get(signature, ()))
-        body_matches = self._by_body.get(canonical(source_text), ())
-        figures = {index for index in body_matches if self._candidates[index].item.get('geometry_image')
-                   and self._candidates[index].signature is not None}
-        known_figure = signature is not None and any(self._candidates[index].item.get('geometry_image') for index in matched)
+        index = self._index
+        if target_text in index.keys:
+            signature = index.keys[target_text]
+        else:
+            if target_text not in self._history_keys:
+                self._history_keys[target_text] = problem_key(target_text)
+            signature = self._history_keys[target_text]
+        matched = set(index.by_target.get(canonical(target_text), ()))
+        matched.update(index.by_signature.get(signature, ()))
+        body_matches = index.by_body.get(canonical(source_text), ())
+        figures = {i for i in body_matches if index.candidates[i].item.get('geometry_image')
+                   and index.candidates[i].signature is not None}
+        confirmed_figure = signature is not None and (
+            any(index.candidates[i].item.get('geometry_image') for i in matched)
+            or bool(figures and (read_geometry(target_text) or read_statistics_visual(target_text)))
+        )
         ambiguous_history = (from_history and signature is None
-                             and len({self._candidates[index].signature for index in figures}) > 1)
-        if known_figure or ambiguous_history:
+                             and len({index.candidates[i].signature for i in figures}) > 1)
+        if confirmed_figure or ambiguous_history:
             # 조건을 확인한 그림만 연결하고, 어느 그림인지 확정할 수 없는 과거 기록은 다른 그림까지 제외하지 않는다.
             body_matches = set(body_matches) - figures
         return matched.union(body_matches)
 
     def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
         """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
-        source_families = {self._candidates[index].item['source_id']
+        source_families = {self._index.candidates[index].item['source_id']
                            for index in self._matching_indices(source_text, source_target)}
-        indices = sorted(index for code in {type_code, *related_types} for index in self._by_type.get(code, ()))
-        candidates = [self._candidates[index] for index in indices
-                      if self._candidates[index].item['source_id'] not in source_families]
+        indices = sorted(index for code in {type_code, *related_types} for index in self._index.by_type.get(code, ()))
+        candidates = [self._index.candidates[index] for index in indices
+                      if self._index.candidates[index].item['source_id'] not in source_families]
         if type_code == LINEAR_FUNCTION_TYPE:
             direction = type(read_linear_function(source_target))
             candidates = [candidate for candidate in candidates
@@ -1187,14 +1475,14 @@ class CatalogSelection:
                 if item['type_code'] in related_types:
                     step = read_linear_inequality(item['target_text']).original
                     if concept_error != 'inequality_direction' or step.coefficient < 0:
-                        return item, True, '같은 개념을 다른 형태의 새 일차부등식에서도 적용할 수 있는지 확인해요.'
+                        return _public_item(item), True, '같은 개념을 다른 형태의 새 일차부등식에서도 적용할 수 있는지 확인해요.'
         elif related := next((item for item in fresh if item['type_code'] in related_types), None):
-            return related, True, '같은 역산을 다른 형태의 새 문제에서도 적용할 수 있는지 확인해요.'
+            return _public_item(related), True, '같은 역산을 다른 형태의 새 문제에서도 적용할 수 있는지 확인해요.'
         if same_type := next((item for item in fresh if item['type_code'] == type_code), None):
-            return same_type, True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
+            return _public_item(same_type), True, '확인한 원문과 이 계정의 이전 튜터·학습 기록에서 사용하지 않은 같은 유형의 문항이에요.'
         if mode == 'review' and candidates:
             item = min(candidates, key=lambda candidate: self._last_used.get(candidate.item['id'], -1)).item
-            return item, False, '새 문항 후보가 없어 이전 문항을 지연 복습해요. 새로운 문항의 독립 수행 평가와 구분해 기록해요.'
+            return _public_item(item), False, '새 문항 후보가 없어 이전 문항을 지연 복습해요. 새로운 문항의 독립 수행 평가와 구분해 기록해요.'
         return None, False, '확인한 원문과 이전 시도를 제외하면 검수된 새 문항이 부족해요. 기록은 보존하고 문항 추가 검수 전까지 다음 학습을 보류해요.'
 
 

@@ -1,0 +1,38 @@
+[
+  {
+    "question_id": "M3_2_05_00044_13389.png",
+    "type_code": "9205004",
+    "target_text": "tan A=4/3이고 0°<A<90°일 때, cos² A/(sin² A-cos² A)의 값을 구하여라.",
+    "source_text_sha256": "cb6f2027c727ae4674532f43c4bc0057f9c8acc941b543defe58f8837cf9d11d",
+    "source_answer_sha256": "3201fa7c2a4b627d45bf715688684b4768a360692e73c50f157e9c4f1d84ae0a"
+  },
+  {
+    "question_id": "M3_2_05_00044_41761.png",
+    "type_code": "9205004",
+    "target_text": "sin A=12/13이고 0°<A<90°일 때, cos A × tan A의 값을 구하여라.",
+    "source_text_sha256": "353a35daab9de5ee310203c7ef5fa540909d6db483c1a891873c0e4d6f9187b9",
+    "source_answer_sha256": "f899fd736f8469423f48edd260fbf1e6af63bc057f682f39cbfcf02f042c5862"
+  },
+  {
+    "question_id": "M3_2_05_00044_41762.png",
+    "type_code": "9205004",
+    "target_text": "tan A=√5/2이고 0°<A<90°일 때, sin A+cos A의 값을 구하여라.",
+    "source_text_sha256": "3e9405787be1b1fe5a6cf7954cf62c984002d4e3cec1e61cb4e45e1de1d40450",
+    "source_answer_sha256": "97718a61eada88ddfb0c290f6a9fcbe7f16041b145513e1c2d427f0b9a63cd3f",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_05_00044_41922.png",
+    "type_code": "9205004",
+    "target_text": "sin(90°-A)=15/17이고 0°<A<90°일 때, tan A의 값을 구하여라.",
+    "source_text_sha256": "59f49113108c6be4c0ce79ca4dc9d8d9fe91c2e642be4658c469cc7bd7091570",
+    "source_answer_sha256": "5b9d4c362b4abe61e04f7a67f364568645b17d711bd86c3efc76087de9c07e7c"
+  },
+  {
+    "question_id": "M3_2_05_00044_41954.png",
+    "type_code": "9205004",
+    "target_text": "∠B=90°인 직각삼각형 ABC에서 7cos A-5=0일 때, tan A의 값을 구하여라.",
+    "source_text_sha256": "d75774441bd663ad446a3a51e9f2e711de562ca0e7b198ada63e8ce6965cb809",
+    "source_answer_sha256": "2c1b070c7a8478d651d59fa819259f69827ce642b3b9a38c42ef24c54d267abb"
+  }
+]

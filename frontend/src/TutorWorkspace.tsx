@@ -7,7 +7,7 @@ import { tutorApi, tutorMessage } from "./api/tutorSession";
 import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
 import { MathFormula } from "./components/MathFormula";
 import { ProblemConditions } from "./components/ProblemConditions";
-import { TutorGraphAnswer } from "./components/TutorGraphAnswer";
+import { TutorVisualAnswer } from "./components/TutorVisualAnswer";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
 import { drawingSummary, isDrawingStep } from "./tutor-drawing";
 import { LearningPathList, LearningPathPanel } from "./LearningPathPanel";
@@ -386,6 +386,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     (snapshot?.state.assisted || snapshot?.state.answer_revealed);
   const requiresTarget = snapshot?.target_selection?.status === "selection_required";
   const canSubmit = snapshot?.is_current === true && snapshot.can_submit !== false && !requiresTarget;
+  const showLearningSupport = !independentAttempt || !canSubmit;
   const editingDisabled = disabled || !canSubmit || !!retry || readingPhoto;
   const submittingDisabled = editingDisabled || photoSteps !== null;
   const startTarget = wholeTarget ?? (source ? target.trim() : target.trim() || question.trim());
@@ -421,6 +422,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const drawingFeedback = drawingWrong
     ? currentCheck?.steps?.find((step) => step.step_id === drawingStep?.id)?.reason
     : drawingUnresolved ? lastSubmission?.response.message : undefined;
+  const drawingProps = { text: drawingStep?.text ?? "", onChange: changeDrawing,
+    disabled: submittingDisabled, feedback: drawingFeedback, wrong: drawingWrong };
 
   return <div className="solution-workspace tutor-workspace" aria-busy={disabled}>
     <div className="solution-section-header tutor-top-links">
@@ -480,7 +483,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 <textarea id="tutor-target" className="solution-input" rows={3} value={target} maxLength={24000} disabled={disabled || sourceLoading || !!selectedSource && !source}
                   placeholder={source?.input_kind === "photo" ? "위에서 소문항을 선택하거나, 이번에 풀 한 문제·식을 직접 적어 주세요." : "한 문제 전체 또는 선택한 소문항·식을 적어 주세요."}
                   onChange={(event) => { setTarget(event.target.value); setChoiceId(null); setManualType(null); setConfirmed(false); }} /></label>
-              <p className="solution-help">문장제는 문제 전체를 입력해 주세요. 사진에 여러 문제가 있으면 이번에 풀 소문항을 골라 주세요.</p></>}
+              <p className="solution-help">문장제는 문제 전체를 입력해 주세요. 사진에 여러 문제가 있으면 이번에 풀 소문항을 골라 주세요.</p>
+              {!selectedSource && !question.trim() && !target.trim() && <button type="button" className="solution-button is-secondary"
+                disabled={disabled || sourceLoading} onClick={() => {
+                  setQuestion("통계 탐구: 주변 물건 두 종류의 측정값 비교");
+                  setChoiceId(null); setManualType(null); setConfirmed(false);
+                }}>직접 모은 자료로 통계 탐구</button>}</>}
               {startTarget && <TutorTypePicker key={`${source?.id ?? "text"}:${choiceId ?? "whole"}`} value={manualType}
                 onChange={setManualType} disabled={disabled || sourceLoading || sourceUnconfirmed} />}
               <label className="tutor-confirm"><input type="checkbox" checked={confirmed} disabled={disabled || sourceLoading || !!selectedSource && !source || sourceUnconfirmed || !startTarget}
@@ -520,7 +528,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               <img className="tutor-source-photo" src={`/api/tutor-sessions/${snapshot.id}/geometry-image`} alt="이번에 풀 문제의 원본 그림" />
             </>}
             {independentAttempt && <p className="tutor-attempt-mode">{snapshot.attempt_mode === "review" ? "복습 풀이 · 시간을 두고 다시 확인해요" : "독립 풀이 · 새로운 문제에서 확인해요"}</p>}
-            <TypeReference match={snapshot.type_match} />
+            {!independentAttempt && <TypeReference match={snapshot.type_match} />}
             {snapshot.input_kind === "photo" && snapshot.condition_extraction && <details className="tutor-details"><summary>사진에서 읽은 조건 보기</summary>
               <p className="solution-help">사진에서 추출한 참고 정보예요. 원본과 다르면 문제 확인 화면에서 수정해 주세요.</p>
               <ProblemConditions extraction={snapshot.condition_extraction} /></details>}
@@ -531,17 +539,18 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           </section>
           <section className="solution-card"><p className="solution-eyebrow">02 · 내 시도</p><h2>풀이와 생각을 적어 주세요</h2>
             <p className="solution-help">{independentAttempt ? "먼저 도움 없이 풀어보세요. 막히면 도움을 요청할 수 있어요." : "풀이를 아직 시작하지 않았다면 바로 첫 힌트를 요청해도 돼요."} 수정한 줄은 다시 제출하면 새 기록으로 남아요.</p>
-            {snapshot.target_selection?.work_instruction && <p className="solution-help">{snapshot.target_selection.work_instruction}</p>}
-            {wordProblem && <p className="solution-help">{consecutiveProblem
+            {!independentAttempt && snapshot.target_selection?.work_instruction &&
+              <p className="solution-help">{snapshot.target_selection.work_instruction}</p>}
+            {!independentAttempt && wordProblem && <p className="solution-help">{consecutiveProblem
               ? "수 하나를 문자로 두고, 첫 줄에 각 수를 더한 등식을 적어 주세요. 마지막 줄에는 문제에서 묻는 수를 적고, 여러 수는 쉼표로 구분해 주세요."
               : "구할 수를 문자 하나로 두고, 첫 풀이 줄에 문장의 관계를 나타내는 등식을 적어 주세요. 다음 줄부터 식을 풀면 돼요."}</p>}
-            {blankProblem && <p className="solution-help">빈칸을 문자로 놓고, 마지막 줄에 구한 수를 적어 주세요.</p>}
-            {correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
+            {!independentAttempt && blankProblem && <p className="solution-help">빈칸을 문자로 놓고, 마지막 줄에 구한 수를 적어 주세요.</p>}
+            {!independentAttempt && correctedCalculation && <p className="solution-help">잘못 계산한 식 → 처음 수 → 바르게 계산한 최종 답 순서로 적어 주세요.</p>}
             {["expression_recovery", "linear_equation_transform", "linear_inequality"].includes(snapshot.target_selection?.status ?? "") &&
               <p className="solution-help">{snapshot.target_selection?.message}</p>}
-            {snapshot.target_selection?.status === "substitution" &&
+            {!independentAttempt && snapshot.target_selection?.status === "substitution" &&
               <p className="solution-help">문자마다 주어진 값을 넣은 전체 식을 적고 계산해 보세요. 음수와 분수는 괄호로 묶어 넣을 수 있어요.</p>}
-            {snapshot.target_selection?.status === "rational_order" && !snapshot.target_selection.work_instruction &&
+            {!independentAttempt && snapshot.target_selection?.status === "rational_order" && !snapshot.target_selection.work_instruction &&
               <p className="solution-help">{snapshot.target_selection.order_type_code === "7102013"
                 ? "빈칸에 넣을 부등호를 적거나, 두 수를 부등호로 연결해 주세요."
                 : snapshot.target_selection.order_type_code === "7102014"
@@ -605,9 +614,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 }}>{workSteps.some((step) => step.text.trim()) ? "사진 속 줄로 풀이 바꾸기" : "확인한 줄 사용하기"}</button>
                 <button className="solution-button is-secondary" type="button" onClick={() => setPhotoSteps(null)}>사진 풀이 취소</button>
               </div>}
-              {drawing && <TutorGraphAnswer key={`${snapshot.id}-${drawing.kind}`} drawing={drawing}
-                text={drawingStep?.text ?? ""} onChange={changeDrawing} disabled={submittingDisabled}
-                feedback={drawingFeedback} wrong={drawingWrong} />}
+              {drawing && <TutorVisualAnswer key={`${snapshot.id}-${drawing.kind}-${drawing.statistics?.mode ?? ""}`}
+                drawing={drawing} {...drawingProps} />}
               <label className="solution-label" htmlFor="tutor-student-text">궁금한 점·내 생각<textarea id="tutor-student-text" className="solution-input" rows={3} maxLength={10000}
                 value={studentText} disabled={editingDisabled} onChange={(event) => setStudentText(event.target.value)} placeholder="어디에서 막혔는지 자유롭게 적어 주세요." /></label>
               <div className="tutor-actions">
@@ -633,7 +641,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {snapshot.state.answer_revealed && <p className="solution-notice is-warning">답·해설을 본 이력이 있어요.</p>}
             {arrival !== null && <p className="tutor-timing">이번 화면 응답 도착: {arrival.toFixed(1)}초</p>}
           </section>
-          <LearningPathPanel snapshot={snapshot} disabled={disabled || requiresTarget || !!retry && canSubmit} loginUrl={loginUrl} />
+          {showLearningSupport && <LearningPathPanel snapshot={snapshot} disabled={disabled || requiresTarget || !!retry && canSubmit} loginUrl={loginUrl} />}
           {retry && !pending && <section className="solution-card"><h2>{running ? "튜터가 처리 중이에요" : "이전 요청을 확인해 주세요"}</h2>
             <p className="solution-help">{canSubmit ? "작성한 내용과 같은 요청을 보관했어요. 저장된 결과를 먼저 확인할 수 있어요." : "종료된 시도의 입력과 요청을 보관했어요. 저장 상태를 확인하거나 다음 학습으로 이동할 수 있어요."}</p>
             <div className="tutor-actions"><button className="solution-button is-secondary" type="button" onClick={() => void load(true)}>저장 상태 확인</button>

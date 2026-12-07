@@ -9,7 +9,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.tutor.step_verifier import verify
+from app.tutor.step_verifier import ASSESSMENT_REASONING_REQUIRED, verify
 
 
 def problem(equation="2(x+3)=10", **changes):
@@ -37,6 +37,26 @@ class StepVerifierTests(unittest.TestCase):
                 result = verify(problem(), work(*path))
                 self.assertEqual(result["judgement"], "correct")
                 self.assertEqual(result["completion"], "complete")
+
+    def test_independent_linear_equation_requires_grounded_work(self):
+        original = problem("2x+3=9")
+        for lines in (("x=3",), ("9=2x+3", "x=3"), ("x=3+0",)):
+            with self.subTest(lines=lines):
+                result = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual(result["judgement"], "correct")
+                self.assertEqual(result["reason_code"], ASSESSMENT_REASONING_REQUIRED)
+                self.assertEqual(result["completion"], "incomplete")
+        for lines in (("2x=6", "x=3"), ("2x+3=9 → 2x=6 → x=3",), ("x=(9-3)/2=3",),
+                      ("3=6/2=x",)):
+            with self.subTest(lines=lines):
+                result = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual((result["judgement"], result["completion"]), ("correct", "complete"))
+        wrong = verify(original, work("2x=7 → x=3"), require_reasoning=True)
+        self.assertEqual(wrong["first_error_step_id"], "s1")
+        wrong_value = verify(original, work("x=(9-3)/2=4"), require_reasoning=True)
+        self.assertEqual(wrong_value["first_error_step_id"], "s1")
+        simple = verify(problem("x=3"), work("3=x"), require_reasoning=True)
+        self.assertEqual(simple["completion"], "complete")
 
     def test_correct_prefix_incomplete(self):
         result = verify(problem(), work("x+3=5"))
@@ -70,6 +90,8 @@ class StepVerifierTests(unittest.TestCase):
         value["steps"][1]["state"] = "uncertain"
         result = verify(problem(), value)
         self.assertEqual(result["first_error_step_id"], "s1")
+        self.assertEqual(result["earliest_unresolved_step_id"], "s2")
+        self.assertEqual(result["action"], "continue")
         self.assertEqual(result["completion"], "unknown")
 
     def test_unknown_input_is_not_student_error(self):

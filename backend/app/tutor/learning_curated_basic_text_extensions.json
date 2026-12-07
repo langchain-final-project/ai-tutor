@@ -1,0 +1,93 @@
+[
+  {
+    "question_id": "M3_1_01_00041_45421.png",
+    "type_code": "9101034",
+    "target_text": "세 수 $A=5$, $B=3+\\sqrt{3}$, $C=7-\\sqrt{3}$의 대소 관계를 나타내어라.",
+    "source_text_sha256": "c469a7144a93b3487221a83ed0c230ea95b8d3a0e0630f9a0afb5731a982c1ef",
+    "source_answer_sha256": "e25dd0be652d23f66e9138729c2c9c8bad434d5e84a8461772605219febc4226"
+  },
+  {
+    "question_id": "M3_1_01_00041_45422.png",
+    "type_code": "9101034",
+    "target_text": "$ A=4, B=6-\\sqrt{2}, C=2+\\sqrt{2} $ 일 때, 세 수 $ A, B, C $ 의 대소를 비교하여라.",
+    "source_text_sha256": "457c6cd41263f04b116c4af3a92e1a69c9ff5d5a6244eae34422e682381b4bb0",
+    "source_answer_sha256": "764c533b2c5e39c1da0d928fe356d7bd0d5bd8030ab9f0b141f3dfc4bf471e32"
+  },
+  {
+    "question_id": "M3_1_01_00043_64109.png",
+    "type_code": "9101034",
+    "target_text": "다음 세 수 $ A, B, C $의 대소 관계를 부등호를 사용하여 나타내어라. $ A=\\sqrt{12}-3, B=\\sqrt{7}+4, C=\\sqrt{7}+\\sqrt{12} $",
+    "source_text_sha256": "3e316391876ae4e021408ea2e941a671de5ec6f5b473a061da508258d311220e",
+    "source_answer_sha256": "7fa0f3df476404fcdfe744a0a96e5391fe255a2150f09d265ea1ab7e399a574c"
+  },
+  {
+    "question_id": "M3_1_01_00043_64117.png",
+    "type_code": "9101034",
+    "target_text": "다음 세 수 $ a, b, c $ 의 대소 관계를 나타내어라. $ a=3+\\sqrt{5}, b=\\sqrt{7}+\\sqrt{5}, c=\\sqrt{7}+\\sqrt{3} $",
+    "source_text_sha256": "e8b4bbc367eb32d6b8d7d7e8cf800d38c0c21ecd5058cfc47af020ef86e828dc",
+    "source_answer_sha256": "34bcda8398a8e4329edc3584c74c85a06136e1da1ed07a5967d2bb8a9870225e"
+  },
+  {
+    "question_id": "M3_1_01_00043_64124.png",
+    "type_code": "9101034",
+    "target_text": "세 수 $a=\\sqrt{7}+3$, $b=-\\sqrt{10}+5$, $c=2$의 대소 관계를 나타내어라.",
+    "source_text_sha256": "d04ebee16da8a108263f5b55efcfc9c536bc8f7bd942c7df6252f1550dbb5f5b",
+    "source_answer_sha256": "f0b3ea0faa667e3249a01702fcca38349c62d1e69b8ceb689a9e47972abba974"
+  },
+  {
+    "question_id": "M3_1_01_00043_64161.png",
+    "type_code": "9101034",
+    "target_text": "세 수 $A=2+\\sqrt{6}$, $B=\\sqrt{3}+\\sqrt{6}$, $C=\\sqrt{5}+\\sqrt{6}$의 대소 관계를 부등호를 써서 나타내어라.",
+    "source_text_sha256": "bdf112408a0ba641932e1bc55080a4457c50dd9e803c03796cc0429dbe6a8fe3",
+    "source_answer_sha256": "0d880aa1f54182734ef2bff741474d51708d593229637e02cddda1dce8155c35"
+  },
+  {
+    "question_id": "M3_1_01_00043_64173.png",
+    "type_code": "9101034",
+    "target_text": "$ a=\\sqrt{5}+\\sqrt{7}, b=2+\\sqrt{7}, c=\\sqrt{5}+2 $ 일 때, 세 수 $ a, b, c $ 의 대소 관계를 부등호를 써서 나타내어라.",
+    "source_text_sha256": "915e9074f94ad7c07a4c72c5b12997103087f0b4621ebc900132692381f98cac",
+    "source_answer_sha256": "3b65cc6c2f6926136fda9efb608d985146fd9e44453e9679a12725070a7d8e6d"
+  },
+  {
+    "question_id": "M3_1_03_00043_63005.png",
+    "type_code": "9103050",
+    "target_text": "둘레의 길이가 $ 40 \\mathrm{~cm} $ 이고 넓이가 $ 96 \\mathrm{~cm}^{2} $ 인 직사각형이 있다. 가로의 길이가 세로의 길이보다 더 길 때, 가로의 길이를 구하여라.",
+    "source_text_sha256": "37cfd87e96d6d2b32e15e807ce3ac103d75511c0716962a2fd77c8803d3a4534",
+    "source_answer_sha256": "f7479b667416e4c0f1df498ab32decd948dae3bd46d6892cafd46607f1a86b3f"
+  },
+  {
+    "question_id": "M3_1_03_00043_63028.png",
+    "type_code": "9103050",
+    "target_text": "두 변의 길이가 $10 : 3$이고, 넓이가 $120$인 직사각형에서 긴 변의 길이를 구하여라.",
+    "source_text_sha256": "3758ad2d5abeb8c56c44dab106cd095ce6ea7f6a6043f794ee017c453a2401e0",
+    "source_answer_sha256": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b"
+  },
+  {
+    "question_id": "M3_1_03_00043_63030.png",
+    "type_code": "9103050",
+    "target_text": "넓이가 $ 24 \\mathrm{~m}^{2} $ 인 직사각형 모양의 정원의 가로의 길이가 세로의 길이보다 $ 5 \\mathrm{~m} $ 더 길다고 한다. 이 정원의 둘레의 길이를 구하여라.",
+    "source_text_sha256": "5058e12eb830c2badfcbc62981e3f8ad1ea520fdb63ebe901fae60c4a99e0710",
+    "source_answer_sha256": "58ae5bbc1abcf2411c00c18724a8d2d740f471b2f57a77badcfeae2f4f4b4af9"
+  },
+  {
+    "question_id": "M3_1_03_00043_63048.png",
+    "type_code": "9103050",
+    "target_text": "길이가 $36 \\mathrm{cm}$인 끈으로 넓이가 $80 \\mathrm{cm^2}$인 직사각형을 만들려고 한다. 이 직사각형의 가로, 세로의 길이를 각각 구하여라. (단, 가로의 길이는 세로의 길이보다 길다.)",
+    "source_text_sha256": "99e973121c44ed42a3b813a65a89378d7789d5396a4516f54d7386efb9a0a7e6",
+    "source_answer_sha256": "15ec93c3f5630b33657bad34d25384cc774685d3210753b1c43e6ff7384a02be"
+  },
+  {
+    "question_id": "M3_1_03_00043_63049.png",
+    "type_code": "9103050",
+    "target_text": "둘레의 길이가 $ 30 \\mathrm{~cm} $ 이고, 넓이가 $ 54 \\mathrm{~cm}^{2} $ 인 직사각형의 가로의 길이와 세로의 길이의 차를 구하여라.",
+    "source_text_sha256": "da07b89231de1b400c9736418be9606507d81fdc8c063cfd21f4a945ceff5b60",
+    "source_answer_sha256": "1eeab46f6a91df5e678cdf8ab9ce2c48132f6c07686dd6f435a80053d4926972"
+  },
+  {
+    "question_id": "M3_1_03_00043_63078.png",
+    "type_code": "9103050",
+    "target_text": "가로의 길이가 세로의 길이보다 더 긴 직사각형의 둘레의 길이가 $ 24 \\mathrm{~cm} $ 이고 넓이가 $ 35 \\mathrm{~cm}^{2} $ 일 때, 이 직사각형의 가로의 길이를 구하여라.",
+    "source_text_sha256": "8dd0054162dba29180f6a9d8b4fd59abb9797fe5ff1e4a6c3ce09f4119f932f1",
+    "source_answer_sha256": "04b1dc7df6534c693a6dff824d902bd2860dfb290969f67a437298790d344379"
+  }
+]

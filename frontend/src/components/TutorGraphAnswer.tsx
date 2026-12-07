@@ -1,19 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import {
-  coordinateNumber, drawingLabels, drawingSubdivisions, drawingSummary, isNumberLine,
-  readDrawing, serializeDrawing, snapCoordinate,
+  coordinateNumber, curvePreview, drawingLabels, drawingSubdivisions, drawingSummary, isNumberLine,
+  pointInSvg, readDrawing, serializeDrawing, snapCoordinate,
 } from "../tutor-drawing";
-import type { DrawingDraft, TutorDrawing } from "../tutor-drawing";
+import type { DrawingDraft, TutorAnswerProps, TutorDrawing } from "../tutor-drawing";
 
-type Props = {
-  drawing: TutorDrawing;
-  text: string;
-  disabled: boolean;
-  feedback?: string;
-  wrong?: boolean;
-  onChange: (text: string) => void;
-};
+type Props = TutorAnswerProps & { drawing: TutorDrawing };
 
 type PlotProps = {
   drawing: TutorDrawing;
@@ -65,6 +58,11 @@ function DrawingPlot({ drawing, draft, selected, disabled, onPick }: PlotProps) 
   const points = draft.positions.map(([rawX, rawY]) => ({
     x: coordinateNumber(rawX), y: numberLine ? 0 : coordinateNumber(rawY),
   }));
+  const curve = drawing.kind === "curve" ? curvePreview(points.flatMap(point => {
+    if (point.x === null || point.y === null || point.x < xMin || point.x > xMax || point.y < yMin || point.y > yMax) return [];
+    return [{ x: point.x, y: point.y }];
+  }), draft, [xMin, xMax]) : [];
+  const curveBreak = drawing.kind === "curve" && draft.connection === "separated" ? coordinateNumber(draft.breakX) : null;
   const [first, second] = points;
   let line: { x1: number; y1: number; x2: number; y2: number } | null = null;
   if (drawing.kind === "straight_line" && first.x !== null && first.y !== null && second.x !== null && second.y !== null) {
@@ -80,14 +78,8 @@ function DrawingPlot({ drawing, draft, selected, disabled, onPick }: PlotProps) 
 
   function plotClick(event: MouseEvent<SVGSVGElement>) {
     if (disabled) return;
-    const svg = event.currentTarget;
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return;
-    const point = svg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    const position = point.matrixTransform(matrix.inverse());
-    if (position.x < left || position.x > right) return;
+    const position = pointInSvg(event);
+    if (!position || position.x < left || position.x > right) return;
     if (numberLine ? Math.abs(position.y - top) > 22 : position.y < top || position.y > bottom) return;
     const xValue = snapCoordinate(xMin + (position.x - left) / scale, subdivisions);
     const yValue = numberLine ? "" : snapCoordinate(yMax - (position.y - top) / scale, subdivisions);
@@ -129,6 +121,10 @@ function DrawingPlot({ drawing, draft, selected, disabled, onPick }: PlotProps) 
       {!numberLine && <><text x={right + 14} y={y(0) + 4}>x</text><text x={x(0) + 5} y={top - 12}>y</text></>}
     </g>
     {line && <line {...line} className="tutor-drawing-result" clipPath={`url(#${id}-bounds)`} />}
+    {curveBreak !== null && curveBreak >= xMin && curveBreak <= xMax && <line x1={x(curveBreak)} x2={x(curveBreak)}
+      y1={top} y2={bottom} className="tutor-drawing-result" strokeDasharray="4 6" opacity=".6" />}
+    {curve.map((path) => <polyline key={path[0].x} className="tutor-drawing-result" clipPath={`url(#${id}-bounds)`}
+      points={path.map(point => `${x(point.x)},${y(point.y)}`).join(" ")} />)}
     {drawing.kind === "inequality_ray" && first.x !== null && first.x >= xMin && first.x <= xMax && draft.direction && <g className="tutor-drawing-result">
       <line x1={x(first.x)} x2={draft.direction === "right" ? right : left} y1={top} y2={top} />
       {draft.direction === "right" ? <path d={`M${right - 7} ${top - 4} L${right} ${top} L${right - 7} ${top + 4}`} />
@@ -139,7 +135,7 @@ function DrawingPlot({ drawing, draft, selected, disabled, onPick }: PlotProps) 
         <circle cx={x(point.x)} cy={y(point.y)} r={index === selected ? 6 : 5}
           className={drawing.kind === "inequality_ray" ? draft.closed === null ? "is-pending" : draft.closed ? undefined : "is-open" : undefined} />
         {drawing.kind !== "inequality_ray" && <text x={x(point.x) + 8} y={y(point.y) - 8}>
-          {drawing.kind === "straight_line" ? index + 1 : labels[index]}
+          {drawing.kind === "straight_line" || drawing.kind === "curve" ? index + 1 : labels[index]}
         </text>}
       </g>)}
   </svg>;
@@ -151,7 +147,8 @@ export function TutorGraphAnswer({ drawing, text, disabled, feedback, wrong, onC
   const emitted = useRef(text);
   const labels = drawingLabels(drawing);
   const numberLine = isNumberLine(drawing);
-  const title = drawing.kind === "straight_line" ? "직선 그리기" : numberLine ? "수직선 답안" : "좌표평면에 점 표시";
+  const title = drawing.kind === "curve" ? "곡선 그리기"
+    : drawing.kind === "straight_line" ? "직선 그리기" : numberLine ? "수직선 답안" : "좌표평면에 점 표시";
   useEffect(() => {
     if (text !== emitted.current) {
       emitted.current = text;
@@ -186,6 +183,7 @@ export function TutorGraphAnswer({ drawing, text, disabled, feedback, wrong, onC
     <p className="solution-help">
       {drawing.kind === "inequality_ray" ? "경계점을 표시하고 포함 여부와 방향을 선택해 주세요."
         : drawing.kind === "straight_line" ? "직선이 지나는 서로 다른 두 점을 표시해 주세요."
+        : drawing.kind === "curve" ? "곡선 위의 점을 표시하고 점들을 어떻게 연결할지 선택해 주세요."
         : "점 이름을 선택한 뒤 그래프에서 위치를 표시해 주세요."}
     </p>
     {labels.length > 1 && <div className="tutor-drawing-controls" role="group" aria-label="표시할 점">
@@ -204,6 +202,23 @@ export function TutorGraphAnswer({ drawing, text, disabled, feedback, wrong, onC
           aria-invalid={invalidY || undefined} aria-describedby={invalidY ? inputErrorId : undefined}
           onChange={(event) => position(selected, [x, event.target.value])} />
       </label>}
+      {drawing.kind === "curve" && <>
+        <label className="solution-label">곡선 연결
+          <select className="solution-input" value={draft.connection ?? ""} onChange={(event) => {
+            const value = event.target.value;
+            apply({ ...draft, connection: value === "continuous" || value === "separated" ? value : null });
+          }}>
+            <option value="">선택</option>
+            <option value="continuous">하나로 연결</option>
+            <option value="separated">두 가지로 분리</option>
+          </select>
+        </label>
+        {draft.connection === "separated" && <label className="solution-label">분리되는 x좌표
+          <input className="solution-input" type="text" maxLength={32} value={draft.breakX}
+            aria-invalid={!!draft.breakX && coordinateNumber(draft.breakX) === null || undefined}
+            onChange={(event) => apply({ ...draft, breakX: event.target.value })} />
+        </label>}
+      </>}
       {drawing.kind === "inequality_ray" && <>
         <label className="solution-label">경계점 포함
           <select className="solution-input" value={draft.closed === null ? "" : String(draft.closed)}

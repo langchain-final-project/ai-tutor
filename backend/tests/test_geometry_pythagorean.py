@@ -6,6 +6,7 @@ from app.tutor.geometry_pythagorean import (
     PYTHAGOREAN_CLASSIFY,
     PYTHAGOREAN_SIDE,
     PYTHAGOREAN_UNKNOWN,
+    RECTANGLE_DISTANCE,
     matches_catalog_answer,
     prepare_pythagorean,
 )
@@ -162,3 +163,77 @@ def test_named_result_accepts_the_other_order_of_the_same_segment():
     seen = set()
     assert problem.check_step('BC²+AB²=AC²', seen)[:2] == (True, False)
     assert problem.check_step('CB=8', seen, require_reasoning=True)[:2] == (True, True)
+
+
+def test_rectangle_opposite_vertex_distances_require_a_grounded_relation():
+    target = '직사각형 ABCD 내부에 점 P가 있다. AP=2 cm, BP=2 cm, CP=4 cm일 때 DP의 길이를 구하여라.'
+    problem, question = prepare_pythagorean(target)
+    assert question is None and problem.type_code == RECTANGLE_DISTANCE
+    assert problem.answers == (Fraction(16),)
+    seen = set()
+    assert problem.check_step('DP=4', seen, require_reasoning=True)[2] == 'pythagorean_reasoning_required'
+    assert problem.check_step('AP²+BP²=CP²+DP²', seen)[0] is False
+    # 숫자로는 맞지만 마주 보는 꼭짓점의 짝을 잘못 적었다.
+    assert problem.check_step('AP²+DP²=BP²+CP²', seen)[2] == 'pythagorean_square_terms'
+    assert not seen
+    assert problem.check_step('PD²=2²+4²-2²', seen)[:2] == (True, False)
+    assert problem.check_step('PD=4 cm', seen, require_reasoning=True)[:2] == (True, True)
+
+
+def test_rectangle_rearranged_relation_allows_a_numeric_equality_chain():
+    target = '직사각형 ABCD 안에 점 P가 있다. AP=2 cm, BP=3 cm, CP=4 cm일 때 DP의 길이를 구하여라.'
+    problem, question = prepare_pythagorean(target)
+    assert question is None and problem.type_code == RECTANGLE_DISTANCE
+    seen = set()
+    assert problem.check_step('2²+4²-3²=11', seen, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('AP²+CP²=4+16=20', seen, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('DP²+BP²=DP²+9', seen, require_reasoning=True)[:2] == (True, False)
+    assert not seen
+    assert not problem.check_step('DP²=2²+4²-3²=12', seen, require_reasoning=True)[0]
+    assert not seen
+    assert problem.check_step('DP²=2²+4²-3²=11', seen, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('DP=√11 cm', seen, require_reasoning=True)[:2] == (True, True)
+
+
+def test_rectangle_distance_asks_for_missing_or_conflicting_picture_conditions():
+    target = '다음 그림의 직사각형 ABCD에서 DP의 길이를 구하여라.'
+    lengths = 'AP=2 cm, BP=3 cm, CP=4 cm.'
+    inside = '점 P는 직사각형 ABCD의 내부에 있다.'
+    problem, question = prepare_pythagorean(target, lengths)
+    assert problem is None and '내부' in question
+    problem, question = prepare_pythagorean(target, inside + 'AP=2 cm, CP=4 cm.')
+    assert problem is None and '길이' in question
+    problem, question = prepare_pythagorean(target, inside + lengths + 'PA=5 cm.')
+    assert problem is None and '서로 달라요' in question
+    problem, question = prepare_pythagorean(target, inside + lengths)
+    assert question is None and matches_catalog_answer(problem, '√11 cm')
+
+
+@pytest.mark.parametrize(('setup', 'notes'), (
+    ('직사각형 ABCD가 아니다. 사각형 ABCD의 내부에 점 P가 있다.', ''),
+    ('사각형 ABCD의 내부에 점 P가 있다.', '직사각형 ABCD인지 확인이 필요하다.'),
+    ('사각형 ABCD의 내부에 점 P가 있다.', '직사각형 ABCD로 보이지만 확실하지 않다.'),
+    ('직사각형 ABCD 안에 점 P가 없다.', ''),
+    ('점 P는 직사각형 ABCD 내부에 있지 않다.', ''),
+))
+def test_rectangle_distance_asks_to_confirm_negated_or_uncertain_conditions(setup, notes):
+    target = f'{setup} AP=2 cm, BP=3 cm, CP=4 cm일 때 DP의 길이를 구하여라.'
+    problem, question = prepare_pythagorean(target, notes)
+    assert problem is None and question
+
+
+def test_rectangle_mention_does_not_block_an_explicit_right_triangle():
+    target = ('직사각형 ABCD의 옆에 직각삼각형 ABP를 붙였다. ∠B=90°, AB=3 cm, BP=4 cm일 때, '
+              'AP의 길이를 구하여라.')
+    problem, question = prepare_pythagorean(target)
+    assert question is None and problem.type_code == PYTHAGOREAN_SIDE
+    assert matches_catalog_answer(problem, '5 cm')
+
+
+def test_rectangle_read_from_a_confirmed_ocr_transcription_with_segment_arrows():
+    target = (r'다음 그림과 같이 직사각형 ABCD의 내부의 한 점 P에 대하여 $\overrightarrow{AP} = 4$, '
+              r'$\overrightarrow{BP} = 5$, $\overrightarrow{DP} = 6$일 때, '
+              r'$\overrightarrow{CP}$의 길이를 구하여라.')
+    problem, question = prepare_pythagorean(target)
+    assert question is None and problem.type_code == RECTANGLE_DISTANCE
+    assert matches_catalog_answer(problem, '3√5')

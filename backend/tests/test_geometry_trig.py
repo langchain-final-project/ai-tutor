@@ -3,14 +3,79 @@ from pathlib import Path
 
 import pytest
 
+from app.tutor.geometry_exact import spelling
 from app.tutor.geometry_problem import prepare_geometry, read_geometry
-from app.tutor.geometry_trig import TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH, TRIG_SPECIAL_VALUES
+from app.tutor.geometry_trig import TRIG_FROM_RATIO, TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH, TRIG_SPECIAL_VALUES
 from app.tutor.learning_catalog import load_catalog
 
 
 def _assess(problem, *work):
     resolved = set()
     return [problem.check_step(line, resolved, require_reasoning=True) for line in work]
+
+
+def test_trig_from_a_given_ratio_requires_grounded_steps():
+    problem, clarification = prepare_geometry('tan A=4/3이고 0°<A<90°일 때, sin A의 값을 구하여라.')
+    assert clarification is None and problem.type_code == TRIG_FROM_RATIO
+    assert _assess(problem, '4/5')[0][:3] == (True, False, 'trig_reasoning_required')
+    assert _assess(problem, 'sin A=cos A=4/5')[0][0] is False
+    assert not _assess(problem, '대변:밑변:빗변=3:4:5')[0][0]
+    assert _assess(problem, '대변:밑변:빗변=8:6:10', 'sin A=4/5')[-1][:2] == (True, True)
+    assert _assess(problem, 'cos A^2=1/(1+(4/3)^2)', 'sin A=cos A*tan A=4/5')[-1][:2] == (True, True)
+
+
+def test_trig_from_a_given_ratio_accepts_valid_alternative_and_exact_complement():
+    problem, _ = prepare_geometry('sin A=12/13이고 A는 예각일 때, cos A × tan A의 값을 구하여라.')
+    assert _assess(problem, 'cos A×tan A=sin A=12/13')[-1][:2] == (True, True)
+    body = r'$\angle C=90^\circ$인 직각삼각형 ABC에서 $\sin B=\frac{5}{13}$일 때, $\tan(90^\circ-B)$의 값을 구하여라.'
+    problem, clarification = prepare_geometry(body)
+    assert clarification is None and problem.type_code == TRIG_FROM_RATIO
+    assert _assess(problem, 'cos B²=1-sin B²', 'tan B=sin B/cos B', 'tan(90°-B)=12/5')[-1][:2] == (True, True)
+    complement, _ = prepare_geometry('직각삼각형 ABC에서 ∠C=90°이고 sin A=3/5이다. cos B의 값을 구하여라.')
+    assert not _assess(complement, 'cos B=3/5')[-1][1]
+    assert _assess(complement, 'cos B=sin A=3/5')[-1][:2] == (True, True)
+    from_cosine, _ = prepare_geometry('A는 예각이고 cos A=4/5일 때, tan A의 값을 구하여라.')
+    assert _assess(from_cosine, 'tan A=√(1/(cos A)^2-1)=3/4')[-1][:2] == (True, True)
+
+
+@pytest.mark.parametrize('notes', ('', '∠B=90°인지 확인해 주세요.', '∠B=90°, ∠B=85°.', '∠B=90°, ∠A=30°.'))
+def test_trig_from_a_given_ratio_does_not_fill_missing_or_conflicting_conditions(notes):
+    problem, clarification = prepare_geometry('다음 그림의 직각삼각형 ABC에서 sin A=3/5일 때, tan A의 값을 구하여라.', notes)
+    assert problem is None and clarification
+
+
+def test_trig_from_a_given_ratio_checks_acute_and_rejects_impossible_values():
+    for given in ('sin A=3/2', 'sin A=-3/5', 'tan A=0', 'cos A=3/5은 아니다'):
+        problem, clarification = prepare_geometry(f'{given}이고 A는 예각일 때, tan A의 값을 구하여라.')
+        assert problem is None and clarification
+
+
+def test_trig_from_a_given_ratio_reads_the_entire_affine_equation():
+    for equation, answer in (('1+5sin A-3=0', '√21/5'), ('-5sin A+3=0', '4/5')):
+        problem, clarification = prepare_geometry(f'A는 예각이고 {equation}이다. cos A의 값을 구하여라.')
+        assert clarification is None and spelling(problem.expected[0]) == answer
+    for equation in ('-5sin A-3=0', '0.5sin A-1=0'):
+        problem, clarification = prepare_geometry(f'A는 예각이고 {equation}이다. cos A의 값을 구하여라.')
+        assert problem is None and clarification
+
+
+def test_trig_from_a_given_ratio_does_not_assume_acute_values_from_inexact_conditions():
+    for condition in ('-80°<A<90°', 'A는 예각 또는 둔각', 'A는 예각이 아닌 각'):
+        problem, clarification = prepare_geometry(f'{condition}이고 cos A=4/5일 때, sin A의 값을 구하여라.')
+        assert problem is None and clarification
+    for body, notes in (
+        ('A는 예각이다. sin A=3/5로 추정된다. cos A의 값을 구하여라.', ''),
+        ('직각삼각형 ABC에서 sin A=3/5일 때, tan A의 값을 구하여라.', '∠C=90°, AB=BC.'),
+    ):
+        problem, clarification = prepare_geometry(body, notes)
+        assert problem is None and clarification
+
+
+def test_trig_side_ratio_needs_compatible_length_units():
+    problem, _ = prepare_geometry('A는 예각이고 sin A=3/5일 때, cos A의 값을 구하여라.')
+    for wrong in ('대변:밑변:빗변=3cm:4mm:5m', '대변:밑변:빗변=3°:4°:5°'):
+        assert _assess(problem, wrong)[0][:3] == (False, False, 'trig_wrong_unit')
+    assert _assess(problem, '대변:밑변:빗변=3cm:4cm:5cm', 'cos A=4/5')[-1][:2] == (True, True)
 
 
 def test_trig_bank_figures_have_distinct_originals_per_type():

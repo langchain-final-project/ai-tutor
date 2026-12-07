@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M3_2_05_00044_13276.png",
+    "type_code": "9205025",
+    "target_text": "다음 그림과 같이 국기게양대 아래에서 $ 50 \\mathrm{~m} $ 걸어가서 게양대 꼭대기를 올려다본 각이 $ 30^{\\circ} $일 때, 국기게양대의 높이를 구하여라.\n\n[사진에서 확인한 조건]\n국기게양대와 지면은 수직이다.",
+    "source_text_sha256": "92981323cdbcdfbd1323b618450d0f6db44ce4ff2fd48996d8c67256c52cc19d",
+    "source_answer_sha256": "4202f70e46720c95a85808165d2e0d3905748d353a8e505bae12b1f074d5d218",
+    "image_sha256": "5a6fe38e3e4ac9859781b0b717b883e13d5cf4bd4a4c75326326280bdd3b3ddd"
+  },
+  {
+    "question_id": "M3_2_05_00044_44038.png",
+    "type_code": "9205025",
+    "target_text": "다음 그림과 같이 길이가 $ 3 \\sqrt{2} \\mathrm{~m} $ 인 사다리를 벽에 걸쳐 놓았다. 사다리와 지면이 이루는 각의 크기가 $ 45^{\\circ} $ 일 때, 지면에서 사다리가 벽에 걸쳐진 곳까 지의 높이를 구하여라.\n\n[사진에서 확인한 조건]\n벽와 지면은 수직이다.",
+    "source_text_sha256": "35f96f40b26a376f2df74a5c58a7334f382fc03947d181a8dd7dc7807b28cf12",
+    "source_answer_sha256": "09115af35086b9464a27327c155c0f48cbd67b373fad451b95ac447e920d9ae2",
+    "image_sha256": "0b4abec7d10ee380a9586f34921972f7bad7299b6a46bd1b3e6660341e9f61f1"
+  },
+  {
+    "question_id": "M3_2_05_00044_13986.png",
+    "type_code": "9205025",
+    "target_text": "다음 그림과 같이 높이가 $5 m$인 전신주에 햇빛이 비치고 있다. 지면과 햇빛이 이루는 각의 크기가 $60˚$일 때, 이 전신주의 그림자의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n전신주와 지면은 수직이다.",
+    "source_text_sha256": "b33d1f6474a4538dd69e45392ca916278bf75464749e93c7aa9d7234d3d26366",
+    "source_answer_sha256": "ad55a6f808ecc00475198818e654cfe581a7ff5746dcdb156f1f2627abff78ac",
+    "image_sha256": "6f9012f79dccb9d94b02f36d5ff158dd4a27188c6216fa1fbcd8752ffb3b0942"
+  },
+  {
+    "question_id": "M3_2_05_00044_13350.png",
+    "type_code": "9205025",
+    "target_text": "다음 그림과 같이 길이가 $10  m$인 사다리가 벽에 걸쳐 있다. 사다리와 지면이 이루는 각의 크기가 $ 45^{\\circ} $일 때, 지면에서 사다리의 한 끝과 벽 사이의 거리를 구하여라.\n\n[사진에서 확인한 조건]\n벽와 지면은 수직이다.",
+    "source_text_sha256": "174a50b3799e4750b5ccd826c97f4ae13e0e1719112cf796cf95befb02efccb0",
+    "source_answer_sha256": "27eb8e74d96dcad7eff11324f05757a82eb39a91f9c8abd9ecc79c73c70b535c",
+    "image_sha256": "59e45a9cb4e0d0abd71a3b7c2d6b3d3db11db0c25d11d21fe0c0823df5adb001"
+  },
+  {
+    "question_id": "M3_2_05_00044_44100.png",
+    "type_code": "9205025",
+    "target_text": "다음 그림과 같이 길이가 $ 8 \\mathrm{~m} $ 인 사다리를 지면과 이루는 각의 크기가 $60^{\\circ}$가 되도록 세워 놓았을 때, 사다리가 걸쳐진 곳까지의 벽의 높이를 구하여라.\n\n[사진에서 확인한 조건]\n벽와 지면은 수직이다.",
+    "source_text_sha256": "01e22aba6aac5ba54d5d79a6e15ab4f3ea495de9ec66fa07963f4d6abb46ca65",
+    "source_answer_sha256": "1e66acf85f4e5764ec68d254c24d91693a7282c2966f0c73408933f1d195b275",
+    "image_sha256": "525b496b3868cec145dd7c852c690c5155ee12a3fdc12451936a9695f60928d9"
+  }
+]

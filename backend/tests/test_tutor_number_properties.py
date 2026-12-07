@@ -12,6 +12,7 @@ from app.tutor.number_properties import (
     POWER_NOTATION,
     PRIME_FACTORS,
     PRIME_SELECTION,
+    SQUARE_COMPLETION,
     matches_number_property_answer,
     read_number_property,
 )
@@ -123,6 +124,63 @@ def test_lcm_with_one_and_primes():
     for line in ('1=1', '5=5', '7=7'):
         assert problem.check_step(line, seen, require_reasoning=True)[:2] == (True, False)
     assert problem.check_step('35', seen, require_reasoning=True)[:2] == (True, True)
+
+
+@pytest.mark.parametrize('text,basis,answer,factors,odd,nonminimal,checked', [
+    ('108에 가장 작은 자연수를 곱하여 어떤 자연수의 제곱이 되게 하려고 한다. 곱해야 할 수를 구하여라.',
+     108, 3, '2²×3³', '3', '12', '108×3=324=18²'),
+    ('448을 자연수로 나누어 어떤 자연수의 제곱이 되도록 할 때, 나눌 수 있는 가장 작은 자연수를 구하여라.',
+     448, 7, '2^6×7', '7', '28', '448÷7=64=8²'),
+    ('36에 가장 작은 자연수를 곱하여 어떤 자연수의 제곱이 되게 하려고 한다. 곱해야 할 수를 구하여라.',
+     36, 1, '2²×3²', '없음', '4', '36×1=36=6²'),
+])
+def test_square_completion_checks_parity_operation_and_minimality(text, basis, answer, factors, odd, nonminimal, checked):
+    problem = prepare_target(text).problem
+    assert problem.type_code == SQUARE_COMPLETION
+    assert question_focus(text)[0] == SQUARE_COMPLETION
+    assert problem.answer == answer
+    wrong_operation = '나누어야 할 수' if problem.goal == 'multiply' else '곱해야 할 수'
+    state = set()
+    assert problem.check_step(f'{wrong_operation}={answer}', state)[:3] == (False, False, 'square_operation')
+    assert problem.check_step(nonminimal, state)[:3] == (False, False, 'square_not_least')
+    assert problem.check_step('0', state)[:3] == (False, False, 'square_not_natural')
+    assert problem.check_step(str(answer), state, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step(f'{basis}={factors}', state)[:2] == (True, False)
+    assert problem.check_step('홀수 지수의 소인수=2', state)[:3] == (False, False, 'square_odd_powers')
+    assert problem.check_step(checked, state)[:2] == (True, False)
+    assert problem.check_step(str(answer), state, require_reasoning=True)[:2] == (True, False)
+    assert problem.is_work(f'홀수 지수의 소인수={odd}')
+    assert problem.check_step(f'홀수 지수의 소인수={odd}', state)[:2] == (True, False)
+    assert problem.check_step(str(answer), state, require_reasoning=True)[:2] == (True, True)
+
+
+def test_square_completion_accepts_the_product_of_proven_odd_exponents():
+    problem = read_number_property('60에 가장 작은 자연수를 곱하여 어떤 자연수의 제곱이 되게 하려고 한다. 곱해야 할 수를 구하여라.')
+    state = set()
+    assert problem.check_step('60=2^2×3×5', state)[:2] == (True, False)
+    assert problem.check_step('3×5=15', state, require_reasoning=True)[:2] == (True, True)
+
+
+def test_square_completion_checks_the_explicit_answer_variable():
+    prompt = '18에 자연수 a를 곱하여 완전제곱수가 되도록 할 때, a의 값 중 가장 작은 수를 구하여라.'
+    problem = read_number_property(prompt)
+    assert problem is not None and problem.answer_variable == 'a'
+    assert problem.check_step('b=2', set())[:3] == (False, False, 'square_wrong_variable')
+    seen = set()
+    assert problem.check_step('18=2*3^2', seen)[:2] == (True, False)
+    assert problem.check_step('지수가 홀수인 소인수=2', seen)[:2] == (True, False)
+    assert problem.check_step('z=2', seen, require_reasoning=True)[:3] == (False, False, 'square_wrong_variable')
+    assert problem.check_step('a=2', seen, require_reasoning=True)[:2] == (True, True)
+    assert problem.check_step('2', seen, require_reasoning=True)[:2] == (True, True)
+
+
+@pytest.mark.parametrize('text', [
+    '어떤 수에 가장 작은 자연수를 곱하여 완전제곱수가 되도록 하려고 한다. 곱해야 할 수를 구하여라.',
+    '72에 곱할 수 있는 자연수 중 두 번째로 작은 자연수를 구하여라. 곱해서 제곱수가 되어야 한다.',
+    '60에 가장 작은 자연수를 곱하거나 나누어 어떤 자연수의 제곱이 되게 하려고 한다. 곱해야 할 수를 구하여라.',
+])
+def test_square_completion_requires_one_explicit_operation_and_minimum(text):
+    assert read_number_property(text) is None
 
 
 def test_recurring_notation_shows_shortest_period_and_preserves_leading_zero():

@@ -1,0 +1,72 @@
+[
+  {
+    "question_id": "M3_1_04_00041_46905.png",
+    "type_code": "9104053",
+    "target_text": "이차함수 $ y=\\frac{1}{2} x^{2}-2 x+3 $ 의 최솟값을 구하고, 그때의 $ x $ 의 값을 구하여라.",
+    "source_text_sha256": "55ee00c189b0fcddfc975d77ff72b01a1b0a88043223759725e0b7503dd0ad87",
+    "source_answer_sha256": "09a496c1a45e9050dc256e73d496a3d4610303668278280bc2b022dca9413117"
+  },
+  {
+    "question_id": "M3_1_04_00043_65700.png",
+    "type_code": "9104053",
+    "target_text": "이차함수 $ y=3 x^{2}+6 x-5 $의 최솟값을 구하여라.",
+    "source_text_sha256": "56f8f85f65095bf12c56a9ec35ffe4ecd53097de4067171585768bcec64d95ce",
+    "source_answer_sha256": "e91592205d3881e3ea35d66973bb4898d7282126ab5afcb355c95d2fc17f3822"
+  },
+  {
+    "question_id": "M3_1_04_00043_65785.png",
+    "type_code": "9104053",
+    "target_text": "이차함수 $ y=2 x^{2}-8 x+4 $ 의 그래프의 최댓값 또는 최솟값을 구하여라.",
+    "source_text_sha256": "396d779348179ba5e1720a0f139c12a478af1cc0443b255347eb6a5317abf7fa",
+    "source_answer_sha256": "2a8cd7e9bd302e2ef0cf9599ff7eb59e87938a5a39228ccef1b8545bfd7c788e"
+  },
+  {
+    "question_id": "M3_1_04_00043_65786.png",
+    "type_code": "9104053",
+    "target_text": "이차함수 $ y=-x^{2}+2 x+3 $ 의 그래프의 최댓값 또는 최솟값을 구하여라.",
+    "source_text_sha256": "4528bbd5524e56a612029e7b17bd5062ffccc992ada546ee5d58c044e2bf333b",
+    "source_answer_sha256": "3edcb3ac18b65ec4f8e3b79718eacf481ea690c8ea66b13d8a34fa7e19b2fa7e"
+  },
+  {
+    "question_id": "M3_1_04_00043_65967.png",
+    "type_code": "9104053",
+    "target_text": "이차함수 $ y=-2 x^{2}+20 x-10 $ 의 최댓값 또는 최솟값과 그때의 $ x $의 값을 구하여라.",
+    "source_text_sha256": "913dfea174c1232f782c8ca90f8af391c573986940585f12d462188a4ba87035",
+    "source_answer_sha256": "74bf369c5668e223a381617e261a87650d1bb7a57a52ffc6b22e600075ed8a6f"
+  },
+  {
+    "question_id": "M3_2_07_00044_37294.png",
+    "type_code": "9207021",
+    "target_text": "다음 자료에서 분산이 가장 작은 집단을 구하여라.\n1반: 4, 5, 6, 4, 5\n2반: 0, 8, 5, 10, 2",
+    "source_text_sha256": "bc06d4e8b114da4f13bc97b5c99c9abb04cfadb67346fbb3f3f9fc1e31ed9a9b",
+    "source_answer_sha256": "aac49970fa8c81e50baa23f085aa164501001ff8f968812164588feb0444de05"
+  },
+  {
+    "question_id": "M3_2_07_00044_37389.png",
+    "type_code": "9207021",
+    "target_text": "다음 자료에서 분산이 가장 작은 집단을 구하여라.\n분산:\n1반: 134\n2반: 132\n3반: 135\n4반: 140\n5반: 139",
+    "source_text_sha256": "caf4e9318729707e7c8046f7366a5ddf8e881b534a8ebe95f751a65b25cf5848",
+    "source_answer_sha256": "4407ee07adf79b741e7d9b6df35b204469851d50e6b5cbdd21f6f22b96826e83"
+  },
+  {
+    "question_id": "M3_2_07_00044_37510.png",
+    "type_code": "9207021",
+    "target_text": "다음 자료에서 표준편차가 가장 작은 집단을 구하여라.\n표준편차:\nA반: √(10)\nB반: 2√(2)\nC반: √(6)\nD반: 3",
+    "source_text_sha256": "fdc67b78bc656c52c0943a8489a7cf23cc58aa0a590def997413c49a609e16d3",
+    "source_answer_sha256": "40f4cb4f9820e813215ccceea7e2761cbce2614cde61b921896b84ad62f72afb"
+  },
+  {
+    "question_id": "M3_2_07_00044_37598.png",
+    "type_code": "9207021",
+    "target_text": "다음 자료를 분포가 고른 순서대로 나열하여라.\nA: 1,5,1,5,1,5,3,3,3,3\nB: 2, 4, 2, 4, 2, 4, 2, 4, 1, 5\nC: 2, 4, 2, 4, 2, 4, 3, 3, 1, 5",
+    "source_text_sha256": "d17988e33aca2c8ac14ddeada263f5883a8738519b9b789a1133563c8ff886e6",
+    "source_answer_sha256": "00c72e8a475d19fb1c4b9ff3dddbcac0a0cd8feff6cfe49f9dc8fdcd4b84073d"
+  },
+  {
+    "question_id": "M3_2_07_00044_37636.png",
+    "type_code": "9207021",
+    "target_text": "다음 자료를 분포가 고른 순서대로 나열하여라.\nA: 1, 2, 3, 4, 5, 5, 4, 3, 2, 1\nB: 2, 2, 4, 2, 2, 4, 2, 2, 4, 6\nC: 1, 3, 5, 1, 3, 5, 1, 3, 5, 3",
+    "source_text_sha256": "d60e306eeebd78d25c36bb5dfa0a317d5629059611272ac32053768729fa7858",
+    "source_answer_sha256": "7c9e7e345365afd0fd543de1cc763e996f35b5c58d03f909d2f138d46876d717"
+  }
+]

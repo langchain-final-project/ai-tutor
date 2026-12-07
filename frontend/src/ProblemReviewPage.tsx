@@ -805,9 +805,14 @@ function applyMathEdit(latex: string) {
           <p id="visual-notes-help" className="review-help">
             그림의 각도·길이와 그래프의 축 눈금을 표시 이름과 함께 적어 주세요.
             직각·평행은 원본에서 보이는 표식과 위치를 확인한 뒤 적어 주세요.
-            도수분포표는 <code>5~10 | 3</code>처럼 계급과 도수를 한 줄씩 적어 주세요.
           </p>
-          <textarea id="visual-notes" aria-describedby="visual-notes-help" rows={3} maxLength={2000} disabled={locked || needsReload}
+          <p id="visual-notes-statistics-help" className="review-help">
+            통계 그림은 맨 위에 그림 이름을 쓰고 한 행씩 적어 주세요.
+            줄기와 잎은 <code>2 | 3 5 5</code>처럼 적고, 실제 값을 구하는 문제는 줄기의 단위도 써 주세요.
+            도수분포표·히스토그램·도수분포다각형은 <code>5~10 | 3</code>처럼 계급과 도수를 적어요.
+            상대도수 그래프는 <code>계급 | A반 | B반</code>처럼 범례의 이름을 쓰고 <code>5~10 | 0.2 | 0.3</code>처럼 두 값을 나란히 적어요.
+          </p>
+          <textarea id="visual-notes" aria-describedby="visual-notes-help visual-notes-statistics-help" rows={3} maxLength={2000} disabled={locked || needsReload}
             value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
         </details>}
         {phase === "completed" && typeMatch && (

@@ -1,0 +1,78 @@
+[
+  {
+    "question_id": "M3_1_02_00041_45683.png",
+    "type_code": "9102047",
+    "target_text": "다음 식을 인수분해하여라. $ab+a+b+1$",
+    "source_text_sha256": "bff4bb005bfeec25c83f7253ce1582b6699151e72d8092df95fb2d2480266cf5",
+    "source_answer_sha256": "b3e09d214c2948a7b54227660c09981790a3b9934b4cee0031f54387780f638b"
+  },
+  {
+    "question_id": "M3_1_02_00043_61070.png",
+    "type_code": "9102047",
+    "target_text": "다음 식을 인수분해하여라. $ab-a-b+1$",
+    "source_text_sha256": "f5d57eda8642235ec59f8a6ca257c133e6ee25ecc0cc67d2d0b56d031261a6b8",
+    "source_answer_sha256": "7fdaefca85a63f763a883458cf92dc31afa5404dc4991759ff8e4110997a074d",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_61072.png",
+    "type_code": "9102047",
+    "target_text": "다음 식을 인수분해하여라. $xy-y-3x+3$",
+    "source_text_sha256": "20b0791866640fdae981f2bcb07c2ed1af1d9eaa19bdb77f2a8092ec1962a0fd",
+    "source_answer_sha256": "f7ae50db47ef7638d4ffcd8b47e3cb460c01cb087163339718f3ac1782ca0317",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_61088.png",
+    "type_code": "9102047",
+    "target_text": "다음 식을 인수분해하여라. $xy-3x+4y-12$",
+    "source_text_sha256": "afcda2a1680b570f39ad1478846ae28acdb2997dcaf05a07d0d51e1f1af28a05",
+    "source_answer_sha256": "fddfaf3590b90c081107ed53e0ceb385d7c525b8bac9ceb1f9daf4b6b6d5ced9",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_61162.png",
+    "type_code": "9102047",
+    "target_text": "다음 식을 인수분해하여라. $ab+5a-3b-15$",
+    "source_text_sha256": "86a5dffb52d89a10b50d9d26684bb6175abf5fa84ebfa05dc43169a80e73d8d7",
+    "source_answer_sha256": "0f2be49926f240777191744cb33f6c8a38750b14b225142476b9f9aec1d5e8cf",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_03_00041_41306.png",
+    "type_code": "9103012",
+    "target_text": "이차방정식 $x^2+4x+a=2x(x-1)$이 중근을 가질 때, 상수 $a$의 값을 구하여라.",
+    "source_text_sha256": "cefebea28c9b7c527be4720082c7cb3476903b376bed3c662baa8de76489c0dd",
+    "source_answer_sha256": "d5c534fde62beb89c745a59952c8efed8b7523cbd047e682782e4367de9ea3bf"
+  },
+  {
+    "question_id": "M3_1_03_00041_46611.png",
+    "type_code": "9103012",
+    "target_text": "이차방정식 $x^2+6x+11-m=0$이 중근을 가질 때, 상수 $m$의 값을 구하여라.",
+    "source_text_sha256": "d2e932fb16fd3f1d369b9243033c826eeda31c0e611061e17f0abcd1f25087da",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M3_1_03_00041_46648.png",
+    "type_code": "9103012",
+    "target_text": "이차방정식 $x^2-12x+25-k=0$이 중근을 가질 때, 상수 $k$의 값을 구하여라.",
+    "source_text_sha256": "03df7ab780e032656ba266ca412346eb09b51177127b91a89b24e481f6e3e435",
+    "source_answer_sha256": "860550d4af9f030a89d6f4abc2c01586df290036c8b650347beb7b696ce8b508"
+  },
+  {
+    "question_id": "M3_1_03_00043_62032.png",
+    "type_code": "9103012",
+    "target_text": "이차방정식 $x^2-3x+2k=0$이 중근을 가질 때, 상수 $k$의 값을 구하여라.",
+    "source_text_sha256": "9bd02b40c3c12934618612b91095939b2d8f806559173bfc2bd033c73876fb8b",
+    "source_answer_sha256": "76c2ddbd975ed69781c270c49a652fe916dd67e03badf91bfacaef05a0001b2c",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M3_1_03_00043_62034.png",
+    "type_code": "9103012",
+    "target_text": "이차방정식 $4x^2-12x+2k+5=0$이 중근을 가질 때, 상수 $k$의 값을 구하여라.",
+    "source_text_sha256": "cc9328a584cca6f6b4abbe9da579d3eb6799572483084ed5ff08163f0e13f5e3",
+    "source_answer_sha256": "b8be3c5c6e873eaec5e73a99e6b6d629bacf27888f37819ed7b16fec286d3d77",
+    "subquestion": 1
+  }
+]

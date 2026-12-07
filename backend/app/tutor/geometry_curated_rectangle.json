@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M2_2_08_00044_13652.png",
+    "type_code": "8208025",
+    "target_text": "직사각형 ABCD의 내부에 점 P가 있다. BP=3, CP=6, DP=8일 때, AP의 길이를 구하여라.",
+    "source_text_sha256": "dc21aab5fed08c67e88402c204d16c518adde611d6ba1a993962f89874a42e5e",
+    "source_answer_sha256": "de20485a6a3ffd510653d7492b442860a1ea75b835f1ce249f6c5b19db7c0400",
+    "image_sha256": "4555be3c17ba7ac5d6f19381df229451926b408343c97438aeb8b6a368181757"
+  },
+  {
+    "question_id": "M2_2_08_00044_13692.png",
+    "type_code": "8208025",
+    "target_text": "직사각형 ABCD의 내부에 점 P가 있다. AP=14 cm, CP=5 cm, DP=9 cm일 때, BP의 길이를 구하여라.",
+    "source_text_sha256": "d98c4d4129f21f7e3b04732f637d9053f37158787bb1cc5f275b14193e99df20",
+    "source_answer_sha256": "3c123515ebd8ce0bb8f71036606cb0e8f3941baa51c2856126aa750f896cf1eb",
+    "image_sha256": "c03f9a22dcf4a0f5bbea926f980ae8cd7d1bb2ce61aa779ce440abb29645394e"
+  },
+  {
+    "question_id": "M2_2_08_00044_46662.png",
+    "type_code": "8208025",
+    "target_text": "직사각형 ABCD의 내부에 점 P가 있다. AP=4 cm, BP=3 cm, DP=5 cm일 때, CP의 길이를 구하여라.",
+    "source_text_sha256": "8f15ad09b1be49d9cebd80c7c2eda7544286889d37b34490b8a5b2d666ffd456",
+    "source_answer_sha256": "3f11e37da62736790c97ade1501353e452ec425c2e0f7872608af75abbe32ceb",
+    "image_sha256": "27ea520f6a085e11ce2a5030d133a55fe89cbb3dad53f1018cceb7082104fcd9"
+  },
+  {
+    "question_id": "M2_2_08_00044_46798.png",
+    "type_code": "8208025",
+    "target_text": "직사각형 ABCD의 내부에 점 P가 있다. AP=2 cm, BP=3 cm, CP=4 cm일 때, DP의 길이를 구하여라.",
+    "source_text_sha256": "b3e28fd78c340ce8f20dc3c92192029f5a52972a7404845963b3738c2eab636d",
+    "source_answer_sha256": "cd6f44ae18a47dc7ae707751dff3e2fa94887f975e6bec32c655390f6531147f",
+    "image_sha256": "024d65d993baefea94fb43840e108d35a196a0ac08fdc5d08f526d6cd8c8aa2e"
+  },
+  {
+    "question_id": "M2_2_08_00044_47097.png",
+    "type_code": "8208025",
+    "target_text": "직사각형 ABCD의 내부에 점 P가 있다. AP=√3 cm, BP=2 cm, CP=√2 cm일 때, DP의 길이를 구하여라.",
+    "source_text_sha256": "568fde482bf34b077bf9ba6c4e773fb59e16ad2e397bf606f2a89ef65ce0973f",
+    "source_answer_sha256": "84dedf46ded22c6c00182461234795d88e29f3ec0cf43aa075d3347c9bb97850",
+    "image_sha256": "2b343fdc3eee2020983fa8299f009209b89a7548c2938c17ea5b715beffcf094"
+  }
+]

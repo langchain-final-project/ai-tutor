@@ -8,36 +8,37 @@ import time
 import uuid
 
 from app.db.solution_records import ConflictError
+from app.db.student_store import query_all, query_one
 from app.db.submissions import get_submission
-from app.tutor.problem_target import analyze_target, prepare_session_target, prepare_target
+from app.tutor.concept_decisions import CONCEPT_DECISION_TYPES
+from app.tutor.data_investigations import DATA_INVESTIGATION_TYPES
+from app.tutor.geometry_curriculum import BASIC_GEOMETRY_REASONING_TYPES
+from app.tutor.graph_curves import CURVE_TYPES
+from app.tutor.graph_drawing import AXIS_PARALLEL_LINE, DRAWING_TYPES
+from app.tutor.problem_target import (
+    analyze_target,
+    prepare_session_target,
+)
+from app.tutor.proportion_context import PROPORTION_CONTEXT_TYPES
+from app.tutor.radical_position import RADICAL_POSITION_TYPES
+from app.tutor.statistical_inquiry import INQUIRY_TYPES
+from app.tutor.statistics_drawing import STATISTICS_DRAWING_TYPES
+from app.tutor.statistics_visual import STATISTICS_VISUAL_TYPES, VisualStatisticsProblem
+from app.tutor.triangle_construction import CONSTRUCTION_TYPES
 from app.tutor.unit_type_matcher import (
     DEFAULT_BANK,
     classify_for_tutoring,
     get_unit_matcher,
 )
-from app.tutor.visual_context import visual_context
+from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING, visual_context
+
+_VERIFIED_DRAWING_TYPES = CONSTRUCTION_TYPES | RADICAL_POSITION_TYPES | CURVE_TYPES
+_VERIFIED_DATA_TYPES = DATA_INVESTIGATION_TYPES | STATISTICS_DRAWING_TYPES | INQUIRY_TYPES
+_VERIFIED_CONCEPT_TYPES = CONCEPT_DECISION_TYPES | BASIC_GEOMETRY_REASONING_TYPES | PROPORTION_CONTEXT_TYPES
 
 
 def _json(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(',', ':'))
-
-
-def _row(connection, sql, values=()):
-    cursor = connection.execute(sql, values)
-    try:
-        row = cursor.fetchone()
-        return dict(zip([column[0] for column in cursor.description], row)) if row is not None else None
-    finally:
-        cursor.close()
-
-
-def _rows(connection, sql, values=()):
-    cursor = connection.execute(sql, values)
-    try:
-        names = [column[0] for column in cursor.description]
-        return [dict(zip(names, row)) for row in cursor.fetchall()]
-    finally:
-        cursor.close()
 
 
 def _type_reference(value):
@@ -54,8 +55,34 @@ def _type_reference(value):
     return output
 
 
+def _verified_type_reference(code, name, method, reason):
+    return {'status': 'classified', 'method': method, 'is_provisional': True,
+            'selected_type': {'source_topic_code': code, 'source_topic_name': name}, 'reasons': [reason]}
+
+
+def _prepared_type_reference(prepared, problem):
+    reference = problem.get('type_match')
+    if problem.get('learning_context') or (reference or {}).get('method') == 'manual':
+        return reference
+    code = prepared.learning_type_code
+    if code == AXIS_PARALLEL_LINE:
+        return _verified_type_reference(code, DRAWING_TYPES[code][1], 'verified_axis_line',
+                                        '확인한 방정식과 그리기 요청으로 유형을 찾았어요.')
+    for types, method, reason in (
+        (_VERIFIED_DATA_TYPES, 'verified_data', '확인한 자료와 풀이 목표로 학습 유형을 찾았어요.'),
+        (_VERIFIED_CONCEPT_TYPES, 'verified_concept', '확인한 조건과 판단할 내용으로 학습 유형을 찾았어요.'),
+        (_VERIFIED_DRAWING_TYPES, 'verified_drawing', '확인한 조건과 그림 답안 요청으로 학습 유형을 찾았어요.'),
+    ):
+        if code in types:
+            return _verified_type_reference(code, types[code][1], method, reason)
+    if (problem.get('visual_context') or {}).get('confirmed_conditions') and isinstance(prepared.problem, VisualStatisticsProblem):
+        return _verified_type_reference(code, STATISTICS_VISUAL_TYPES[code][1], 'verified_chart',
+                                        '원본에서 확인한 그림과 물음에 맞는 학습 유형이에요.')
+    return reference
+
+
 def _session(connection, session_id, owner_id):
-    row = _row(connection, '''SELECT t.* FROM tutor_sessions t
+    row = query_one(connection, '''SELECT t.* FROM tutor_sessions t
         JOIN problem_submissions s ON s.id=t.submission_id WHERE t.id=? AND s.owner_id=?''',
         (session_id, owner_id))
     if row is None:
@@ -79,6 +106,38 @@ def _target_info(text, subject='mathematics'):
     return {'status': 'open_problem', 'normalized_text': None, 'choices': [], 'message': ''}
 
 
+def _resolve_confirmed_target(source, subject, requested, choice_id):
+    source_target = _target_info(source, subject)
+    choices = source_target['choices']
+    if source_target['status'] == 'selection_required' or choice_id:
+        matched = [choice for choice in choices if (not choice_id or choice['id'] == choice_id)
+                   and requested in (choice['target_text'], choice['display_text'])]
+        if len(matched) != 1:
+            raise ValueError('확인한 원문에서 이번에 풀 소문항을 다시 선택해 주세요.')
+        choice, = matched
+        target = choice['target_text']
+        return target, _target_info(target, subject), source_target, choice['id']
+    return source.strip(), source_target, source_target, None
+
+
+def _bound_saved_target(problem):
+    source = problem.get('source_text', '').strip()
+    target = problem['target_text'].strip()
+    if target == source:
+        return True
+    if problem.get('input_kind') == 'photo':
+        source = source.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+        if target == source:
+            return True
+    try:
+        expected, analysis, _, _ = _resolve_confirmed_target(
+            source, problem.get('subject', 'mathematics'), problem.get('target_input_text') or target,
+            problem.get('target_choice_id'))
+    except ValueError:
+        return False
+    return target in (expected, analysis['normalized_text'])
+
+
 def target_options(connection, *, owner_id, submission_id):
     source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
     latest = source['latest_input']
@@ -98,13 +157,16 @@ def target_options(connection, *, owner_id, submission_id):
             if prepared.clarification:
                 target = {**prepared.analysis, 'message': prepared.clarification}
         # 확인한 같은 사진 입력 버전에서 시작한 풀이만 이어갈 수 있게 표시한다.
-        saved_sessions = _rows(connection, '''SELECT id,target_text,json_extract(problem_json,'$.target_choice_id') AS target_choice_id
+        sessions = query_all(connection, '''SELECT id,target_text,problem_json
             FROM tutor_sessions
             WHERE submission_id=? AND input_version_id=? AND subject='mathematics'
             ORDER BY updated_at DESC,id DESC''', (submission_id, latest['id']))
-        for session in saved_sessions:
-            if session['target_choice_id'] is None:
-                session.pop('target_choice_id')
+        for session in sessions:
+            problem = json.loads(session.pop('problem_json'))
+            if _bound_saved_target(problem):
+                if problem.get('target_choice_id'):
+                    session['target_choice_id'] = problem['target_choice_id']
+                saved_sessions.append(session)
     return {'submission_id': submission_id, 'input_version_number': latest['version_number'],
             'input_confirmed': bool(latest['confirmed_at']),
             'saved_sessions': saved_sessions,
@@ -117,6 +179,8 @@ def _hide_assessment_diagnostics(response):
     verification = response.get('verification') or {}
     verification.pop('reason', None)
     confirmation = response.get('action') == 'ask_confirmation'
+    if confirmation and response.get('reason') == 'unconfirmed_input':
+        response['message'] = '풀이를 읽기 어려운 줄이 있어요. 원본과 비교해서 기호와 내용을 확인한 뒤 다시 제출해 주세요.'
     if not confirmation:
         verification.pop('reason_code', None)
     for step in verification.get('steps', []):
@@ -126,24 +190,33 @@ def _hide_assessment_diagnostics(response):
             step.pop('reason_code', None)
 
 
+def _assessment_state(state_json):
+    state = json.loads(state_json)
+    for key in ('goal_concept', 'goal_concept_source', 'goal_concept_is_provisional'):
+        state.pop(key, None)
+    return state
+
+
 def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     row = _session(connection, session_id, owner_id)
     problem = json.loads(row['problem_json'])
     assessment = problem.get('attempt_mode') in {'independent', 'review'}
-    turns = _rows(connection, 'SELECT * FROM tutor_turns WHERE session_id=? ORDER BY id', (session_id,))
+    hide_diagnostics = assessment and not include_diagnostics
+    read_state = _assessment_state if hide_diagnostics else json.loads
+    turns = query_all(connection, 'SELECT * FROM tutor_turns WHERE session_id=? ORDER BY id', (session_id,))
     events, pending = [], None
     running, failed = [], []
     for turn in turns:
         request = json.loads(turn['request_json'])
         if turn['status'] == 'completed':
             response = json.loads(turn['response_json'])
-            if assessment and request['intent'] == 'submit' and not include_diagnostics:
+            if hide_diagnostics and request['intent'] == 'submit':
                 _hide_assessment_diagnostics(response)
             events.append({
                 'id': turn['id'], 'request_id': turn['request_id'], 'intent': request['intent'],
                 'student_text': request['student_text'], 'steps': request['steps'],
                 'response': response,
-                'state_after': json.loads(turn['state_after_json']), 'created_at': turn['completed_at'],
+                'state_after': read_state(turn['state_after_json']), 'created_at': turn['completed_at'],
             })
         else:
             item = {'request_id': turn['request_id'], 'status': turn['status'],
@@ -157,21 +230,37 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     # 오래된 요청의 재시도는 ID 순서와 다를 수 있으므로 실행 중 요청을 우선한다.
     pending = running[-1] if running else failed[-1] if failed else None
     is_current = _current(connection, row, owner_id)
-    target_selection = prepare_session_target(problem).analysis
-    can_submit = is_current
+    target = prepare_session_target(problem)
+    target_selection = target.analysis
+    type_match = None if hide_diagnostics else _prepared_type_reference(target, problem)
+    can_submit = is_current and _bound_saved_target(problem)
     if problem.get('learning_context'):
-        activity = _row(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
+        activity = query_one(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
             original.submission_id,original.input_version_id
             FROM learning_activities a JOIN learning_paths p ON p.id=a.path_id
             JOIN tutor_sessions original ON original.id=p.source_session_id
             WHERE a.session_id=?''', (session_id,))
         # 문제 버전의 현재 여부와 학습 시도의 종료 여부를 화면에서도 구분한다.
-        can_submit = bool(is_current and activity and activity['status'] == 'active'
+        can_submit = bool(can_submit and activity and activity['status'] == 'active'
                           and activity['current_activity_id'] == activity['id']
                           and activity['phase'] == activity['mode']
                           and _current(connection, activity, owner_id))
     # 예전에 여러 소문항으로 시작한 세션도 기록은 남기고 대상 선택부터 다시 연결한다.
     can_submit = can_submit and target_selection['status'] != 'selection_required'
+    drawing = target_selection.get('drawing') or {}
+    if assessment and drawing.get('kind') == 'statistical_inquiry' and not drawing.get('inquiry_groups'):
+        # 학생이 자료를 자유롭게 정하던 이전 독립 과제는 새 문항으로 교체한다.
+        can_submit = False
+    learning_context = problem.get('learning_context')
+    if hide_diagnostics:
+        target_selection = {key: value for key, value in target_selection.items() if key in (
+            'status', 'choices', 'normalized_text', 'drawing', 'supports_final_answer',
+        )}
+        target_selection['message'] = ('문제의 조건을 확인한 뒤 다시 제출해 주세요.' if target.clarification
+                                       else '풀이와 답을 적어 주세요.')
+        if learning_context:
+            learning_context = {key: learning_context[key] for key in ('path_id', 'activity_id', 'mode')
+                                if key in learning_context}
     return {
         'id': row['id'], 'submission_id': row['submission_id'],
         'input_version_number': problem['input_version_number'],
@@ -180,9 +269,9 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'target_selection': target_selection,
         'target_input_text': problem.get('target_input_text', row['target_text']),
         'attempt_mode': problem.get('attempt_mode', 'practice'),
-        'learning_context': problem.get('learning_context'),
-        'type_match': problem.get('type_match'), 'condition_extraction': problem.get('condition_extraction'),
-        'revision': row['revision'], 'state': json.loads(row['state_json']),
+        'learning_context': learning_context,
+        'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
+        'revision': row['revision'], 'state': read_state(row['state_json']),
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': pending,
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
@@ -204,17 +293,13 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     target_text = target_text.strip()
     if not target_text:
         raise ValueError('이번에 풀 문제 또는 소문항을 확인해 주세요.')
-    prepared = prepare_target(latest['content_text']) if subject == 'mathematics' else None
-    source_target = prepared.analysis if prepared else _target_info(latest['content_text'], subject)
-    if target_choice_id:
-        choice = next((item for item in source_target['choices'] if item['id'] == target_choice_id), None)
-        if choice is None or choice['target_text'] != target_text:
-            raise ValueError('확인한 원문에서 이번에 풀 소문항을 다시 선택해 주세요.')
-    if prepared:
-        # 확인한 문제의 조건은 시작할 때 입력한 식으로 대체하지 않는다.
-        target_text = prepared.retain_source(latest['content_text']) or target_text
+    source_body = latest['content_text']
+    if source['input_kind'] == 'photo':
+        # 확인 메모는 원문 버전에 묶어 두고, 풀이 대상은 본문과 그 소문항에서만 고른다.
+        source_body = source_body.partition(VISUAL_CONDITIONS_HEADING)[0]
+    target_text, target_selection, source_target, target_choice_id = _resolve_confirmed_target(
+        source_body, subject, target_text, target_choice_id)
     target_input_text = target_text
-    target_selection = source_target if target_text == latest['content_text'].strip() else _target_info(target_text, subject)
     if target_selection['status'] == 'selection_required':
         raise ValueError(target_selection['message'])
     target_text = target_selection['normalized_text'] or target_text
@@ -223,7 +308,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     if target_choice_id and sum(item['target_text'] == target_text for item in source_target['choices']) > 1:
         digest_text = target_choice_id + '\n' + target_text
     digest = hashlib.sha256(digest_text.encode()).hexdigest()
-    previous = _row(connection, '''SELECT id FROM tutor_sessions
+    previous = query_one(connection, '''SELECT id FROM tutor_sessions
         WHERE input_version_id=? AND subject=? AND target_sha256=?''', (latest['id'], subject, digest))
     if previous:
         return snapshot(connection, session_id=previous['id'], owner_id=owner_id)
@@ -238,7 +323,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     }
     if target_choice_id:
         problem['target_choice_id'] = target_choice_id
-    original_target = source_target['normalized_text'] or latest['content_text'].strip()
+    original_target = source_target['normalized_text'] or source_body.strip()
     if subject == 'mathematics' and target_text != original_target and manual_type is None:
         # 학생이 선택한 소문항도 같은 팀 분류기에 전달한다. 판정 프로필은 별도로 계산한다.
         try:
@@ -252,6 +337,8 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
             'selected_type': {key: manual_type[key] for key in ('source_topic_code', 'source_topic_name')},
             'reasons': ['이번 풀이에서 학생이 선택한 참고 유형이에요.'],
         }
+    elif learning_context is None:
+        problem['type_match'] = _prepared_type_reference(prepare_session_target(problem), problem)
     if learning_context is not None:
         # 학습 시도 종류는 학습 경로가 서버에서 정한다. 학생 요청으로 독립 평가를 위조하지 않는다.
         if learning_context.get('mode') not in {'practice', 'independent', 'review'}:
@@ -282,7 +369,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
 
 
 def list_sessions(connection, *, owner_id, limit=50):
-    rows = _rows(connection, '''SELECT t.id FROM tutor_sessions t JOIN problem_submissions s
+    rows = query_all(connection, '''SELECT t.id FROM tutor_sessions t JOIN problem_submissions s
         ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY t.updated_at DESC,t.id DESC LIMIT ?''',
         (owner_id, limit))
     return [snapshot(connection, session_id=row['id'], owner_id=owner_id) for row in rows]
@@ -294,7 +381,7 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ConflictError('원본 문제가 바뀌었습니다. 확인한 최신 문제에서 새 튜터를 시작해 주세요.')
     payload = _json(request)
     digest = hashlib.sha256(payload.encode()).hexdigest()
-    prior = _row(connection, 'SELECT * FROM tutor_turns WHERE session_id=? AND request_id=?',
+    prior = query_one(connection, 'SELECT * FROM tutor_turns WHERE session_id=? AND request_id=?',
                  (session_id, request['request_id']))
     if prior and prior['request_sha256'] != digest:
         raise ConflictError('같은 요청 번호로 다른 내용을 전송할 수 없습니다.')
@@ -302,7 +389,10 @@ def reserve(connection, *, owner_id, session_id, request):
         return None, snapshot(connection, session_id=session_id, owner_id=owner_id)
     if _target_info(row['target_text'], row['subject'])['status'] == 'selection_required':
         raise ConflictError('여러 소문항이 함께 있어요. 이번에 풀 소문항을 선택한 뒤 새 튜터로 이어가 주세요.')
-    if json.loads(row['problem_json']).get('learning_context'):
+    problem = json.loads(row['problem_json'])
+    if not _bound_saved_target(problem):
+        raise ConflictError('확인한 원문과 이 풀이 대상이 달라요. 원래 문제에서 튜터를 다시 시작해 주세요.')
+    if problem.get('learning_context'):
         from app.db.learning_paths import require_active_attempt
         require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
     if row['revision'] != request['expected_revision']:
@@ -312,7 +402,7 @@ def reserve(connection, *, owner_id, session_id, request):
     connection.execute('''UPDATE tutor_turns SET status='failed',error=?
         WHERE session_id=? AND status='running' AND lease_expires_at < ?''',
         ('이전 응답이 완료되지 않았습니다. 같은 요청으로 다시 시도할 수 있어요.', session_id, now))
-    running = _row(connection, "SELECT id FROM tutor_turns WHERE session_id=? AND status='running'", (session_id,))
+    running = query_one(connection, "SELECT id FROM tutor_turns WHERE session_id=? AND status='running'", (session_id,))
     if running:
         if prior and prior['id'] == running['id']:
             return None, snapshot(connection, session_id=session_id, owner_id=owner_id)
@@ -334,12 +424,12 @@ def reserve(connection, *, owner_id, session_id, request):
         cursor.close()
     context = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     return {'turn_id': turn_id, 'lease': lease, 'revision': row['revision'],
-            'problem': json.loads(row['problem_json']), 'state': context['state'], 'events': context['events']}, None
+            'problem': problem, 'state': context['state'], 'events': context['events']}, None
 
 
 def finish(connection, *, owner_id, session_id, reservation, result):
     row = _session(connection, session_id, owner_id)
-    turn = _row(connection, 'SELECT * FROM tutor_turns WHERE id=? AND session_id=?',
+    turn = query_one(connection, 'SELECT * FROM tutor_turns WHERE id=? AND session_id=?',
                 (reservation['turn_id'], session_id))
     if not turn or turn['lease_token'] != reservation['lease'] or turn['status'] != 'running':
         return False
@@ -347,11 +437,12 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         connection.execute("UPDATE tutor_turns SET status='stale',error=? WHERE id=?",
                            ('응답을 기다리는 동안 문제가 바뀌어 이 도움은 공개하지 않았어요.', turn['id']))
         return False
-    linked = json.loads(row['problem_json']).get('learning_context')
-    if linked:
-        from app.db.learning_paths import require_active_attempt
+    if json.loads(row['problem_json']).get('learning_context'):
+        from app.db.learning_paths import record_tutor_result
         try:
-            require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
+            # 같은 트랜잭션에서 시도가 유효한지 확인하고 다음 학습 상태를 저장한다.
+            record_tutor_result(connection, owner_id=owner_id, session_id=session_id,
+                                intent=json.loads(turn['request_json'])['intent'], result=result)
         except ConflictError:
             # 원본 경로가 바뀐 동안 도착한 응답도 완료 처리하거나 다시 공개하지 않는다.
             connection.execute("UPDATE tutor_turns SET status='stale',error=? WHERE id=?",
@@ -362,11 +453,6 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         (_json(result['response']), _json(result['state']), turn['id']))
     connection.execute('''UPDATE tutor_sessions SET state_json=?,revision=revision+1,
         updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?''', (_json(result['state']), session_id))
-    if linked:
-        # 도움 공개와 다음 학습 상태는 같은 트랜잭션에서 함께 저장한다.
-        from app.db.learning_paths import record_tutor_result
-        record_tutor_result(connection, owner_id=owner_id, session_id=session_id,
-                            intent=json.loads(turn['request_json'])['intent'], result=result)
     return True
 
 

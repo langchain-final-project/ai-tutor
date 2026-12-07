@@ -5,24 +5,30 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import cached_property
 from fractions import Fraction
-from itertools import product
+from itertools import permutations, product
 from math import isqrt, prod
-from operator import eq, ge, gt, le, lt
+from operator import eq, ge, gt, itemgetter, le, lt
 
-from .formula_text import split_top_level, unwrap_parentheses
+from .formula_text import split_top_level, top_level_separators, unwrap_parentheses
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 from .unit_type_matcher import canonical
 
 
 FAVORABLE_COUNT = '8209002'
+DICE_OUTCOMES = '8209009'
 ORDERED_COUNT = '8209012'
+DIGIT_CARD_COUNT = '8209019'
 BASIC_PROBABILITY = '8209032'
 COMPLEMENT = '8209044'
 INDEPENDENT_EVENTS = '8209055'
 
 PROBABILITY_TYPES = {
     FAVORABLE_COUNT: ('조건을 만족하는 경우의 수', '조건에 맞는 결과를 하나씩 나열하거나, 서로 겹치지 않는 경우로 나누어 세어 보세요.'),
+    DICE_OUTCOMES: ('주사위 눈의 조건을 만족하는 경우의 수',
+                    '주사위가 두 개면 어느 주사위의 눈인지 구분하고, 두 조건을 모두 만족한 결과는 한 번만 세어 보세요.'),
     ORDERED_COUNT: ('여러 시행의 경우의 수', '각 시행을 순서대로 구분하고, 가능한 결과를 빠짐없이 짝지어 보세요.'),
+    DIGIT_CARD_COUNT: ('0이 포함된 카드로 여러 자리 수 만들기',
+                       '맨 앞자리에 0을 두지 않고, 한 번 뽑은 카드는 다시 쓸 수 있는지 확인해 보세요.'),
     BASIC_PROBABILITY: ('경우의 수로 확률 구하기', '가능한 전체 결과 수와 조건에 맞는 결과 수를 각각 구해 보세요.'),
     COMPLEMENT: ('여사건으로 확률 구하기', '반대 사건이 일어나는 결과를 세고, 그 확률을 1에서 빼 보세요.'),
     INDEPENDENT_EVENTS: ('독립인 두 사건이 모두 일어날 확률', '각 시행의 확률을 따로 구하고, 두 조건이 동시에 성립하는 확률을 생각해 보세요.'),
@@ -32,12 +38,34 @@ _SIZES = dict(zip('한 두 세 네 다섯 여섯'.split(), range(1, 7)))
 _COUNT = r'[1-9][0-9]{0,2}'
 _NATURAL = rf'(?:0|{_COUNT})'
 _UNEVEN = re.compile(r'불공정|치우|가중|조작|서로독립이아닌|편향|다른확률로|각면의확률이서로다른')
-_COUNTING_TYPES = {FAVORABLE_COUNT, ORDERED_COUNT}
+_COUNTING_TYPES = {FAVORABLE_COUNT, DICE_OUTCOMES, ORDERED_COUNT, DIGIT_CARD_COUNT}
+_CARD_AMOUNT = r'(?:[2-9]|10|두|세|네|다섯|여섯|일곱|여덟|아홉|열)'
+_CARD_DIGITS = r'(?:(?P<digits>\d(?:,\d){1,9})|0(?:부터|에서)(?P<last>[1-9])까지)'
+_CARD_SETUP = (
+    rf'(?:숫자)?{_CARD_DIGITS}(?:의숫자|의번호)?(?:이|가|의)?(?:각각)?(?:적힌|써넣은)?'
+    rf'(?:(?P<size>{_CARD_AMOUNT})장의?)?카드(?:중에서|에서|중)'
+)
+_CARD_DRAW = re.compile(
+    rf'{_CARD_SETUP}(?:서로다른)?(?P<draw>{_CARD_AMOUNT})장(?:을)?뽑아(?:만들수있는)?'
+    r'(?P<restriction>\d{1,3}(?:이상|이하|초과|미만)인)?'
+    rf'(?P<places>{_CARD_AMOUNT})자리(?:의)?(?:양의)?(?:정수|자연수)'
+    r'(?:(?:를)?만들때[,.:]?|중(?:에서)?)?(?P<condition>.*?)(?:의)?(?:경우의수|개수)$'
+)
+_CARD_AMOUNTS = {**_SIZES, '일곱': 7, '여덟': 8, '아홉': 9, '열': 10}
 _DEVICE = re.compile(
     rf'(?:(?:눈이|면에)?1부터(?P<faces>{_COUNT})까지(?:의수|의숫자)?(?:가)?적힌)?'
     rf'(?:공정한|서로다른|정육면체|정십이면체)*(?P<kind>동전|주사위)'
     rf'(?:(?P<copies>{_COUNT})개)?'
 )
+_DIE_FACES = {'정사면체': 4, '정육면체': 6, '정팔면체': 8, '정십이면체': 12}
+_COUNTING_DICE = re.compile(
+    rf'(?:(?:각)?면에1(?:부터|에서)(?P<faces>{_COUNT})까지의(?:수|숫자|자연수)가(?:각각)?적(?:힌|혀있는))?'
+    rf'(?:서로다른|공정한)*(?:(?P<before>[12])개의|(?P<word>한|두))?'
+    rf'(?:(?P<shape>{"|".join(_DIE_FACES)})(?:모양의)?)?(?:서로다른|공정한)*'
+    rf'주사위(?:(?P<after>[12])개)?(?P<labels>[A-Z](?:,[A-Z])?)?'
+)
+_DICE_AGGREGATE = re.compile(r'(?:나온|나오는)?(?:두)?(?:주사위의)?(?:눈(?:의수)?|수)의?(합|곱|차)(?:이|가|은)(.+)')
+_DICE_ENDING = re.compile(r'(?:이되는|가되는|인|일|나오는|나올)$')
 _TASK = re.compile(r'(?:(?:을|를)?(?:구하(?:여라|라|시오|세요)|구해보세요)|(?:은|는)얼마인가)[.?!]?$')
 _EXPERIMENT = re.compile(r'(?:를|을)?(?:차례로|동시에|함께)?(?:(?P<repeats>[1-6])번)?'
                          r'(?:씩)?(?:던졌을때|던질때|던져서|던지는경우)[,.:]?')
@@ -86,6 +114,21 @@ def _devices(text):
     return tuple(devices)
 
 
+def _counting_dice_devices(text):
+    if not (match := _COUNTING_DICE.fullmatch(text)):
+        return None
+    labels = match['labels'].split(',') if match['labels'] else []
+    sizes = {int(count) for count in (match['before'], match['after'], _SIZES.get(match['word']), len(labels)) if count}
+    if len(sizes) > 1 or len(labels) != len(set(labels)):
+        return None
+    copies = sizes.pop() if sizes else 1
+    shape = _DIE_FACES.get(match['shape'])
+    faces = int(match['faces']) if match['faces'] else shape or 6
+    if not 2 <= faces <= 20 or shape and shape != faces:
+        return None
+    return _devices(f'1부터{faces}까지의수가적힌주사위{copies}개')
+
+
 def _number_rule(text):
     text = re.sub(r'(?:인눈|인수|인숫자|인|의눈|의수|의숫자)$', '', text)
     if text in {'홀수', '짝수'}:
@@ -110,6 +153,61 @@ def _number_rule(text):
 def _die_clause(text):
     return re.fullmatch(r'(?:주사위(?:에서는|에서|는|의)?)?(?:나온눈(?:이|의)?|눈(?:이|의)?)?'
                         r'(.+?)(?:인눈|의눈|인수|의수)?(?:가|이)?(?:나오(?:는|고)|나올|나온|이(?:고|다|는)|인|일)?', text)
+
+
+def _absolute_difference(outcome):
+    return abs(outcome[0] - outcome[1])
+
+
+def _dice_count_clauses(devices, condition):
+    if len(devices) > 2 or any(kind != '주사위' for kind, _ in devices):
+        return ()
+    if len(devices) == 2 and (aggregate := _DICE_AGGREGATE.fullmatch(condition)):
+        operation, formula = aggregate.groups()
+        expression = {'합': sum, '곱': prod, '차': _absolute_difference}[operation]
+        formula = _DICE_ENDING.sub('', formula)
+    elif len(devices) == 1:
+        condition = re.sub(r'^(?:(?:윗면|바닥면)에)?(?:나온)?(?:눈(?:의수)?|수)(?:가|이|는)', '', condition)
+        if not (face := _die_clause(condition)) or not re.search(r'또는|이거나', face[1]):
+            return ()
+        expression, formula = itemgetter(0), face[1]
+    else:
+        return ()
+    parts = re.split(r'또는|이거나', formula)
+    clauses = tuple(_number_rule(part) for part in parts)
+    if len(clauses) > 2 or any(rule is None for rule in clauses):
+        return ()
+    return tuple(lambda outcome, rule=rule: rule(expression(outcome)) for rule in clauses)
+
+
+def _signed_count_terms(text, sign=1):
+    text = unwrap_parentheses(text)
+    start, direction = 0, sign
+    for index in top_level_separators(text, '+-'):
+        yield from _signed_count_terms(text[start:index], direction)
+        direction = sign if text[index] == '+' else -sign
+        start = index + 1
+    tail = text[start:]
+    if start:
+        yield from _signed_count_terms(tail, direction)
+    elif re.fullmatch(_NATURAL, tail):
+        yield sign, int(tail)
+    else:
+        raise ValueError('Expected an explicit count')
+
+
+def _union_addends(text):
+    if '+' not in text:
+        return None
+    try:
+        terms = tuple(_signed_count_terms(text))
+    except ValueError:
+        return None
+    positive = sorted(count for sign, count in terms if sign > 0)
+    negative = [count for sign, count in terms if sign < 0]
+    if len(positive) == 2 and len(negative) <= 1:
+        return positive, negative[0] if negative else None
+    return None
 
 
 def _event_clause(devices, text):
@@ -209,6 +307,7 @@ class ProbabilityProblem:
     favorable: tuple
     total: int
     factorizations: tuple = ()
+    union_counts: tuple = ()
 
     instruction = '조건을 만족하는 경우를 어떻게 셌는지와 답을 적어 주세요.'
     unreadable_step = '전체 경우의 수, 조건에 맞는 경우의 수, 계산식을 한 줄씩 적어 주세요.'
@@ -235,6 +334,13 @@ class ProbabilityProblem:
     def _enumerated(self, text):
         """Ordered tuples are evidence only when exactly the favorable outcomes were listed."""
         flat = text.strip('{}')
+        if self.type_code == DIGIT_CARD_COUNT:
+            values = unwrap_parentheses(flat)
+            if re.fullmatch(r'\d+(?:[,;]\d+)+', values):
+                entries = re.split(r'[,;]', values)
+                if any(len(entry) > 1 for entry in entries):
+                    listed = [tuple(map(int, entry)) for entry in entries]
+                    return len(listed) == self.count and set(listed) == set(self.favorable)
         if len(self.devices) == 1 and (re.fullmatch(rf'{_OUTCOME}(?:[,;]{_OUTCOME})+', flat)
                                        or re.fullmatch(rf'\{{{_OUTCOME}\}}', text)):
             entries = re.split(r'[,;]', flat)
@@ -262,13 +368,19 @@ class ProbabilityProblem:
         return len(listed) == self.count and set(listed) == set(self.favorable)
 
     def _counting_formula(self, text):
+        if self.union_counts and (union := _union_addends(text)):
+            left, right, both = self.union_counts
+            counts, overlap = union
+            if overlap is not None:
+                return counts == sorted((left, right)) and overlap == both
+            return counts in (sorted((left, right - both)), sorted((left - both, right)))
         factors = _integer_terms(_expand_powers(text), '*')
         if factors is not None and any(
             1 < len(factors) <= len(grouping) and _without_ones(factors) == _without_ones(n for n, _ in grouping)
             for grouping in self.factorizations
         ):
             return True
-        addends = _integer_terms(text, '+')
+        addends = _integer_terms(text, '+') if self.type_code != DICE_OUTCOMES or len(self.devices) > 1 else None
         return addends is not None and any(
             sorted(addends) == sorted(Counter(outcome[index] for outcome in self.favorable).values())
             for index in range(len(self.devices))
@@ -312,6 +424,8 @@ class ProbabilityProblem:
             expected = {'total': self.total, 'favorable': self.count, 'complement': self.total - self.count}[key]
             if any(value != expected for value in values):
                 return False, False, 'probability_' + key, _COUNT_HINTS[key]
+            if key == 'favorable' and self._wrong_union_counts(sides):
+                return False, False, 'probability_union_count', PROBABILITY_TYPES[DICE_OUTCOMES][1]
             resolved.add(key)
             if (self.type_code in _COUNTING_TYPES and (key == 'favorable' or key == 'total' and self.count == self.total)
                     and any(self._counting_formula(side) for side in sides)):
@@ -320,6 +434,8 @@ class ProbabilityProblem:
             return True, False, 'probability_' + key + '_checked', '조건에 맞게 경우의 수를 셌어요.'
         if any(value != self.answer for value in values):
             return False, False, 'probability_result', '전체 결과와 조건에 맞는 결과를 구분해 계산식을 확인해 보세요.'
+        if self._wrong_union_counts(sides):
+            return False, False, 'probability_union_count', PROBABILITY_TYPES[DICE_OUTCOMES][1]
         if self.type_code in _COUNTING_TYPES:
             grounded = 'counting_evidence' in resolved or any(self._counting_formula(side) for side in sides)
         else:
@@ -329,8 +445,13 @@ class ProbabilityProblem:
             grounded = (True in products or any(self._grounded_fraction(side) for side in sides)
                         or ('total' in resolved and bool({'favorable', 'complement'} & resolved)))
         if require_reasoning and not grounded:
-            return True, False, 'probability_reasoning_required', _EXPLANATION
+            message = self.unreadable_step if self.type_code == DIGIT_CARD_COUNT else _EXPLANATION
+            return True, False, 'probability_reasoning_required', message
         return True, True, 'probability_result_checked', '조건에 맞는 경우의 수와 계산 결과가 맞아요.'
+
+    def _wrong_union_counts(self, sides):
+        return bool(self.union_counts) and any(
+            _union_addends(side) and not self._counting_formula(side) for side in sides)
 
     def help(self, verification, action):
         if action == 'answer':
@@ -377,8 +498,43 @@ def _without_ones(numbers):
     return sorted(number for number in numbers if number != 1)
 
 
+def _card_amount(text):
+    return int(text) if text.isdecimal() else _CARD_AMOUNTS[text]
+
+
+def _digit_cards(source, stem):
+    match = _CARD_DRAW.fullmatch(stem)
+    if match is None:
+        return None
+    digits = tuple(map(int, match['digits'].split(','))) if match['digits'] else tuple(range(int(match['last']) + 1))
+    places = _card_amount(match['places'])
+    if (0 not in digits or len(set(digits)) != len(digits) or not 2 <= places <= min(3, len(digits))
+            or places != _card_amount(match['draw']) or match['size'] and _card_amount(match['size']) != len(digits)):
+        return None
+    condition = re.sub(r'^(?:인수|인정수|인자연수)?중(?:에서)?', '', match['condition'])
+    if match['restriction']:
+        if condition:
+            return None
+        condition = match['restriction']
+    rule = _number_rule(condition) if condition else lambda number: True
+    if rule is None:
+        return None
+    outcomes = tuple(outcome for outcome in permutations(sorted(digits), places) if outcome[0])
+    favorable = tuple(outcome for outcome in outcomes if rule(int(''.join(map(str, outcome)))))
+    devices = (('숫자카드', tuple(sorted(digits))),) * places
+    uniform_choices = []
+    for position in range(places):
+        prefixes = {outcome[:position + 1] for outcome in favorable}
+        counts = set(Counter(prefix[:-1] for prefix in prefixes).values())
+        if len(counts) != 1:
+            break
+        uniform_choices.append((counts.pop(), len(digits) - position))
+    factorizations = (tuple(uniform_choices),) if len(uniform_choices) == places else ()
+    return ProbabilityProblem(source, DIGIT_CARD_COUNT, devices, favorable, len(outcomes), factorizations)
+
+
 def read_probability(text):
-    if not isinstance(text, str) or len(text) > 1500 or not re.search(r'확률|경우\s*의\s*수', text):
+    if not isinstance(text, str) or len(text) > 1500 or not re.search(r'확률|경우\s*의\s*수|카드', text):
         return None
     prompt = _normalize(text)
     if _UNEVEN.search(prompt):
@@ -387,6 +543,8 @@ def read_probability(text):
     if ask is None:
         return None
     stem = prompt[:ask.start()].rstrip('.')
+    if '카드' in stem and '자리' in stem:
+        return _digit_cards(text, stem)
     ending = re.search(r'(?:의)?(경우의수|확률)$', stem)
     if ending is None:
         return None
@@ -404,7 +562,11 @@ def read_probability(text):
                                       tuple((value,) for value in range(1, wins + 1)), total)
         return None
     experiment = _EXPERIMENT.search(body)
-    if experiment is None or not (devices := _devices(body[:experiment.start()])):
+    if experiment is None:
+        return None
+    setup = body[:experiment.start()]
+    devices = _devices(setup) or (_counting_dice_devices(setup) if counting else None)
+    if not devices:
         return None
     if experiment['repeats']:
         devices *= int(experiment['repeats'])
@@ -419,7 +581,8 @@ def read_probability(text):
             condition += '인'
     if not condition and not counting:
         return None
-    rule = _event(devices, condition)
+    dice_clauses = _dice_count_clauses(devices, condition) if counting and not complement else ()
+    rule = (lambda outcome: any(clause(outcome) for clause in dice_clauses)) if dice_clauses else _event(devices, condition)
     if rule is None:
         return None
     favorable = tuple(outcome for outcome in product(*(values for _, values in devices))
@@ -427,7 +590,9 @@ def read_probability(text):
     factorizations = _factorizations(devices, favorable)
     mixed = len({kind for kind, _ in devices}) > 1
     separated = bool(re.search(r'첫번째.*두번째|^모두', condition)) or mixed
-    if counting:
+    if dice_clauses:
+        code = DICE_OUTCOMES
+    elif counting:
         code = ORDERED_COUNT if mixed or condition in {'', '전체', '모든'} or '눈보다' in condition else FAVORABLE_COUNT
     elif complement or re.search(r'서로다[를른]', condition):
         code = COMPLEMENT
@@ -435,10 +600,16 @@ def read_probability(text):
         code = INDEPENDENT_EVENTS
     else:
         code = BASIC_PROBABILITY
-    return ProbabilityProblem(text, code, devices, favorable, total, factorizations)
+    union_counts = ()
+    if len(dice_clauses) == 2:
+        left, right = (sum(clause(outcome) for outcome in favorable) for clause in dice_clauses)
+        union_counts = (left, right, left + right - len(favorable))
+    return ProbabilityProblem(text, code, devices, favorable, total, factorizations, union_counts)
 
 
 def probability_clarification(text):
+    if isinstance(text, str) and len(text) <= 1500 and re.search(r'카드.*자리.*(?:개수|경우\s*의\s*수)', text, re.S):
+        return '카드에 적힌 숫자, 몇 자리를 만드는지, 같은 카드를 다시 쓸 수 있는지 확인해 주세요.'
     if (isinstance(text, str) and len(text) <= 1500 and re.search(r'확률|경우\s*의\s*수', text)
             and re.search(r'동전|주사위|당첨\s*제비', text)):
         if _UNEVEN.search(canonical(text)):
@@ -448,8 +619,8 @@ def probability_clarification(text):
 
 
 def matches_probability_answer(problem, answer):
-    normalized = normalize_math_text(canonical(answer)).strip(' .\\').removesuffix('가지').removesuffix('개')
     try:
+        normalized = normalize_math_text(canonical(answer)).strip(' .\\,，').removesuffix('가지').removesuffix('개')
         return _value(normalized) == problem.answer
     except (ValueError, ArithmeticError):
         return False

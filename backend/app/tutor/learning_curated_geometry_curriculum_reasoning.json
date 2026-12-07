@@ -1,0 +1,40 @@
+[
+  {
+    "question_id": "M1_2_05_00043_11781.png",
+    "type_code": "7205032",
+    "target_text": "공간에 있는 서로 다른 두 직선에 대하여 <보기> 중 평행한 것을 모두 골라라.\n<보기>\nㄱ. 한 직선에 수직인 두 직선\nㄴ. 한 직선에 평행한 두 직선\nㄷ. 한 평면에 평행한 두 직선\nㄹ. 한 평면에 수직인 두 직선",
+    "source_text_sha256": "eddbcb4180f09582bdcb3724196c0f0982d3a8122931f029cff36f15e5697592",
+    "source_answer_sha256": "b3fe368e98f4e5caa600598a00f2250ebddd11724ac54ddac670e213f52a8bcd",
+    "source_explanation_sha256": "ba78d5ac86098f96b312d2c54224925249dc50cc5b048acef7e175bc153b0a6e",
+    "verified_work": [
+      "ㄴ: 같은 직선에 평행",
+      "ㄹ: 같은 평면에 수직",
+      "ㄴ,ㄹ"
+    ]
+  },
+  {
+    "question_id": "M1_2_05_00041_96181.png",
+    "type_code": "7205032",
+    "target_text": "공간에서 평면 P, Q와 직선 l, m에 대한 다음 설명으로 옳은 것을 모두 골라라.\n<보기>\nㄱ. l⊥m이고 l∥P이면 m⊥P이다.\nㄴ. l∥P이고 m∥P이면 l⊥m이다.\nㄷ. l∥m이고 l⊥P이면 m⊥P이다.\nㄹ. l⊥P이고 P∥Q이면 l⊥Q이다.",
+    "source_text_sha256": "aad76a48896e924343080a24ec82caaf2e7f121aee23adc0449d9694d53cb94e",
+    "source_answer_sha256": "0e08084a3dbb2abd7c0bf5af33593a503d2c97a46d7abc9e977a2ecdd1d84daa",
+    "source_explanation_sha256": "7f21798128534332e7f8327fc0dea85cf2ee3df82c166efd17ff0c371032b69b",
+    "verified_work": [
+      "ㄷ: 평행한 직선에도 수직",
+      "ㄹ: 평행한 평면에도 수직",
+      "ㄷ,ㄹ"
+    ]
+  },
+  {
+    "question_id": "M2_2_06_00041_44469.png",
+    "type_code": "8206009",
+    "target_text": "두 예각의 크기가 각각 같은 두 직각삼각형이 서로 합동인지 판단하고 이유를 설명하여라.",
+    "source_text_sha256": "80387a88054c1cc0ed609b4ace05698103ab480106e2513fec34a3de2f520cd7",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "source_explanation_sha256": "e8af2bd772878be87a86c28312acf4c68c3642b6363cf64c08089148fb6baa58",
+    "verified_work": [
+      "대응하는 변의 길이는 다를 수 있다",
+      "합동이라고 할 수 없다"
+    ]
+  }
+]

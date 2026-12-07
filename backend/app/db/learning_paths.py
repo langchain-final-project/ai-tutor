@@ -8,11 +8,12 @@ from functools import lru_cache
 
 from app.db import tutor_sessions
 from app.db.solution_records import ConflictError
+from app.db.student_store import query_all, query_one
 from app.db.submissions import confirm_input_version, create_text_submission
 from app.tutor import learning_catalog as catalog
 from app.tutor.expression_recovery import RECOVERY_TYPES
 from app.tutor.geometry_problem import read_geometry
-from app.tutor.geometry_trig import TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH
+from app.tutor.geometry_trig import TRIG_APPLICATION, TRIG_FROM_RATIO, TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH
 from app.tutor.guided_feedback import negative_distribution_error
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
@@ -136,8 +137,8 @@ _REPEATED_REMEDIATION = {
 }
 _REPEATED_STRUCTURED_TYPES = {
     'probability_total': {BASIC_PROBABILITY, COMPLEMENT, INDEPENDENT_EVENTS},
-    'trig_wrong_ratio': {TRIG_GIVEN_RATIO, TRIG_SPECIAL_LENGTH},
-    'algebra_distribution_error': {'algebra'},
+    'trig_wrong_ratio': {TRIG_APPLICATION, TRIG_FROM_RATIO, TRIG_GIVEN_RATIO, TRIG_SPECIAL_LENGTH},
+    'algebra_distribution_error': {'algebra', 'polynomial_expansion'},
     'quadratic_method_missing_root': {'quadratic'},
 }
 _WEIGHTED_ERRORS = {
@@ -193,17 +194,8 @@ def _json(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True)
 
 
-def _row(connection, sql, parameters=()):
-    cursor = connection.execute(sql, parameters)
-    try:
-        value = cursor.fetchone()
-        return dict(zip([column[0] for column in cursor.description], value)) if value is not None else None
-    finally:
-        cursor.close()
-
-
 def _owned(connection, path_id, owner_id):
-    row = _row(connection, '''SELECT p.* FROM learning_paths p
+    row = query_one(connection, '''SELECT p.* FROM learning_paths p
         JOIN tutor_sessions t ON t.id=p.source_session_id
         JOIN problem_submissions s ON s.id=t.submission_id WHERE p.id=? AND s.owner_id=?''',
         (path_id, owner_id))
@@ -213,8 +205,7 @@ def _owned(connection, path_id, owner_id):
 
 
 def _activities(connection, path_id):
-    ids = connection.execute('SELECT id FROM learning_activities WHERE path_id=? ORDER BY id', (path_id,)).fetchall()
-    return [_row(connection, 'SELECT * FROM learning_activities WHERE id=?', (row[0],)) for row in ids]
+    return query_all(connection, 'SELECT * FROM learning_activities WHERE path_id=? ORDER BY id', (path_id,))
 
 
 def _source(connection, path, owner_id):
@@ -257,7 +248,7 @@ def _verified_learning_target(text, problem):
 
 
 def _selection_context(connection, bank_database, owner_id):
-    items, error = catalog.load_catalog(bank_database)
+    index, error = catalog.recommendation_index(bank_database)
     if error:
         return None, {}, error
     used = connection.execute('''SELECT a.catalog_item_id FROM learning_activities a
@@ -272,22 +263,23 @@ def _selection_context(connection, bank_database, owner_id):
         target_text = _verified_learning_target(target_text, problem)
         targets[session_id] = target_text
         seen_questions.append({'target_text': target_text, 'source_text': problem.get('source_text', '')})
-    selection = catalog.CatalogSelection(items, used_ids=[row[0] for row in used], seen_questions=seen_questions)
+    selection = catalog.CatalogSelection(index, used_ids=[row[0] for row in used], seen_questions=seen_questions)
     return selection, targets, None
 
 
-def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None, support=None, selection_context=None):
+def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None, support=None,
+               prefer_prerequisite=False, require_fresh=False, selection_context=None):
     selection, targets, error = (selection_context() if selection_context else
                                  _selection_context(connection, bank_database, owner_id))
     if error:
-        return None, False, error
+        return None, False, error, mode, None
     code = path['type_code']
     target = targets.get(source['id'], source['target_text'])
-    if mode == 'practice' and support and (practice_type := support.get('practice_type')):
+    if (mode == 'practice' or prefer_prerequisite) and support and (practice_type := support.get('practice_type')):
         item, fresh, _ = selection.choose(type_code=practice_type, source_text=source['source_text'],
-                                          source_target=target, mode=mode)
+                                          source_target=target, mode='practice')
         if item is not None:
-            return item, fresh, support['practice_reason']
+            return item, fresh, support['practice_reason'], 'practice', practice_type
     focus = _concept_error(_concept_cards_by_error(code), practice, source)
     related_types = ()
     if mode == 'independent':
@@ -295,9 +287,11 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
             related_types = RECOVERY_TYPES - {code}
         elif code in INEQUALITY_TYPES and focus:
             related_types = INEQUALITY_TYPES.keys() - {code}
-    return selection.choose(type_code=code, source_text=source['source_text'], related_types=related_types,
-                            source_target=target,
-                            concept_error=focus, mode=mode)
+    # 교체용 복습 문항도 이미 사용한 문항을 다시 고르지 않는다.
+    selection_mode = 'practice' if require_fresh and mode == 'review' else mode
+    item, fresh, reason = selection.choose(type_code=code, source_text=source['source_text'], related_types=related_types,
+                                           source_target=target, concept_error=focus, mode=selection_mode)
+    return item, fresh, reason, mode, None
 
 
 def _remediation_error(target, response, *, problem_key=None):
@@ -323,46 +317,48 @@ def _remediation_error(target, response, *, problem_key=None):
     return None
 
 
-def _latest_incorrect_submission(session):
-    return next((event for event in reversed(session['events'])
-                 if event['intent'] == 'submit'
-                 and (event['response'].get('verification') or {}).get('judgement') == 'incorrect'), None)
-
-
-def _repeated_concept(connection, source, owner_id, *, assessment=False):
-    if source['attempt_mode'] != 'practice' and not assessment:
-        return None
-    latest = next((event for event in reversed(source['events']) if event['intent'] == 'submit'), None)
-    if latest is None:
+def _observed_error(connection, source, owner_id):
+    submits = [event for event in source['events'] if event['intent'] == 'submit'
+               and (event['response'].get('verification') or {}).get('judgement') == 'incorrect']
+    if not submits:
         return None
     target = source['target_text']
     if source.get('input_kind') == 'photo' or VISUAL_CONDITIONS_HEADING in target:
         problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
         target = _verified_learning_target(target, problem)
-    response = latest['response']
-    error = _remediation_error(target, response)
-    if not error and (response.get('verification') or {}).get('judgement') == 'correct':
-        # 학생이 현재 문제를 고친 뒤에도 다른 문제에서 반복된 막힘은 연습에 반영한다.
-        corrected = _latest_incorrect_submission(source)
-        if corrected and (corrected['response'].get('evidence') or {}).get('concept_error') in (
-                _WEIGHTED_ERRORS.keys() | _REPEATED_STRUCTURED_TYPES.keys() | _GEOMETRY_ERRORS.keys()):
-            latest = corrected
-            error = _remediation_error(target, corrected['response'])
+    # 확인되지 않은 재시도나 오답 수정 뒤에도 이 문제에서 가장 최근에 확인한 막힘을 보존한다.
+    for event in reversed(submits):
+        if error := _remediation_error(target, event['response']):
+            return error, event, target
+    return None
+
+
+def _repeated_concept(connection, source, owner_id, observed):
+    if observed is None:
+        return None
+    error, event, target = observed
     evidence_codes = _REPEATED_EVIDENCE_CODES.get(error)
     if evidence_codes is None or (current_key := _error_problem_key(target)) is None:
         return None
     # 해당 오개념의 현재 입력 버전만 보고, 같은 식의 재업로드는 한 문제로 센다.
+    if completed_at := event.get('created_at'):
+        timestamp = 'coalesce(r.completed_at,r.created_at)'
+        chronology = f'({timestamp}<? OR ({timestamp}=? AND r.id<?))'
+        earlier = (completed_at, completed_at, event['id'])
+    else:
+        chronology = 'r.id<?'
+        earlier = (event['id'],)
     placeholders = ','.join('?' for _ in evidence_codes)
     with closing(connection.execute(f'''SELECT t.target_text, t.problem_json, r.response_json
         FROM problem_submissions s JOIN tutor_sessions t ON t.submission_id=s.id
         JOIN tutor_turns r ON r.session_id=t.id
-        WHERE s.owner_id=? AND t.id<>? AND r.id<? AND t.subject='mathematics' AND r.status='completed'
+        WHERE s.owner_id=? AND t.id<>? AND {chronology} AND t.subject='mathematics' AND r.status='completed'
           AND json_extract(r.request_json,'$.intent')='submit'
           AND json_extract(r.response_json,'$.verification.judgement')='incorrect'
           AND json_extract(r.response_json,'$.evidence.reason_code') IN ({placeholders})
           AND t.input_version_id=(SELECT i.id FROM problem_input_versions i
               WHERE i.submission_id=s.id ORDER BY i.version_number DESC LIMIT 1)
-        ''', (owner_id, source['id'], latest['id'], *evidence_codes))) as rows:
+        ''', (owner_id, source['id'], *earlier, *evidence_codes))) as rows:
         for target, problem, response in rows:
             target = _verified_learning_target(target, json.loads(problem))
             key = _error_problem_key(target)
@@ -378,16 +374,13 @@ def _error_problem_key(text):
     return key
 
 
-def _latest_verified_error(session):
-    incorrect = _latest_incorrect_submission(session)
-    return _remediation_error(session['target_text'], incorrect['response']) if incorrect else None
-
-
 def _source_support(connection, source, owner_id, code):
-    if (code == QUADRATIC_SOLVE_TYPE and source['attempt_mode'] == 'practice'
-            and _latest_verified_error(source) == QUADRATIC_FACTOR_ERROR):
+    if source['attempt_mode'] != 'practice':
+        return None
+    observed = _observed_error(connection, source, owner_id)
+    if code == QUADRATIC_SOLVE_TYPE and observed and observed[0] == QUADRATIC_FACTOR_ERROR:
         return _QUADRATIC_SUPPORT
-    return _repeated_concept(connection, source, owner_id)
+    return _repeated_concept(connection, source, owner_id, observed)
 
 
 def _path_support(connection, path, source, active, active_session, owner_id):
@@ -396,44 +389,59 @@ def _path_support(connection, path, source, active, active_session, owner_id):
     if path['phase'] == 'remediation':
         if active and active['mode'] in {'independent', 'review'}:
             # 도움을 받아 마친 평가에서는 그 문제의 막힌 단계부터 다시 연습한다.
-            error = _latest_verified_error(active_session)
+            observed = _observed_error(connection, active_session, owner_id)
+            error = observed[0] if observed else None
             if path['type_code'] == QUADRATIC_SOLVE_TYPE and error == QUADRATIC_FACTOR_ERROR:
                 return _QUADRATIC_SUPPORT
             if error in _REPEATED_STRUCTURED_TYPES or error in _GEOMETRY_EVIDENCE_CODES:
-                return _repeated_concept(connection, active_session, owner_id, assessment=True)
+                return _repeated_concept(connection, active_session, owner_id, observed)
             rule = _REPEATED_REMEDIATION.get(error)
             if rule and 'assessment_reason' in rule:
                 return dict(rule, practice_reason=rule['assessment_reason'])
             return rule
         return _source_support(connection, source, owner_id, path['type_code'])
     if path['phase'] == 'practice' and active_session:
-        return _repeated_concept(connection, active_session, owner_id)
+        return _source_support(connection, active_session, owner_id, path['type_code'])
     return None
+
+
+def _prerequisite_type(session):
+    return ((session or {}).get('learning_context') or {}).get('prerequisite_type')
 
 
 def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None):
     mode = _next_mode(path, active)
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
-    item, fresh = None, False
+    choice = None
+    replacing = active_session and not active_session['can_submit'] and active['status'] == 'active'
     if not source['is_current']:
         status = 'source_changed'
         next_action['reason'] = '원본 문제가 수정되었어요. 최신 문제에서 새 튜터와 학습 경로를 시작해 주세요.'
-    elif active_session and not active_session['is_current']:
-        status = 'activity_changed'
-        next_action['reason'] = '학습 문항이 수정되어 이전 시도의 결과를 이어 쓸 수 없어요. 원래 문제에서 새 학습을 확인해 주세요.'
     elif path['phase'] == 'review_due' and _now(now) < _time(path['review_due_at']):
         status = 'review_scheduled'
         next_action.update(label='복습 예약됨', reason='간격을 두고 도움 없이 다시 풀어볼 시간이에요. 예약 시각부터 복습을 시작할 수 있어요.',
                            available_at=path['review_due_at'])
-    elif mode:
-        item, fresh, reason = _candidate(connection, path, source, mode, bank_database, owner_id, practice=active_session,
-                                         support=support, selection_context=selection_context)
+    elif mode or replacing:
+        if replacing:
+            mode = active['mode']
+            if prerequisite := _prerequisite_type(active_session):
+                support = {'practice_type': prerequisite, 'practice_reason': active['selection_reason']}
+        prefer_prerequisite = mode == 'independent' and not _prerequisite_type(active_session)
+        item, fresh, reason, mode, prerequisite = _candidate(
+            connection, path, source, mode, bank_database, owner_id, practice=None if replacing else active_session,
+            support=support, prefer_prerequisite=prefer_prerequisite, require_fresh=replacing,
+            selection_context=selection_context)
         labels = {'practice': '보충 확인 후 유사 문제 풀기', 'independent': '새 문제 도움 없이 풀기', 'review': '예약한 복습 시작'}
-        next_action.update(label=labels[mode], reason=reason, available=item is not None)
-        if item is None:
+        label = '새 문항으로 같은 단계 다시 풀기' if replacing else labels[mode]
+        next_action.update(label=label, reason=reason, available=item is not None)
+        if item is not None:
+            choice = (mode, item, fresh, prerequisite)
+        if replacing:
+            status = 'activity_changed'
+        elif item is None:
             status = 'unavailable'
-    return status, next_action, mode, item, fresh
+    return status, next_action, choice
 
 
 def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None, selection_context=None):
@@ -445,7 +453,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
                                               include_diagnostics=True)
                       if active and source['is_current'] else None)
     support = _path_support(connection, path, source, active, active_session, owner_id)
-    status, next_action, _, _, _ = _next_activity(
+    status, next_action, _ = _next_activity(
         connection, path, source, active, active_session, bank_database, owner_id, now, support=support,
         selection_context=selection_context)
     history = [{
@@ -469,7 +477,8 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
         'type': {'code': path['type_code'], 'name': path['type_name']},
         'phase': path['phase'], 'status': status, 'next_action': next_action,
-        'active_session_id': active['session_id'] if active and path['phase'] in {'practice', 'independent', 'review'} else None,
+        'active_session_id': (active['session_id'] if active_session and active_session['can_submit']
+                              and path['phase'] in {'practice', 'independent', 'review'} else None),
         'history': history, 'remediation': remediation,
         'review_due_at': path['review_due_at'], 'review_count': path['review_count'],
         'policy_version': path['policy_version'], 'mastery_claim': False,
@@ -479,7 +488,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
 
 def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, now=None):
     # 활동 세션에서 다시 열어도 같은 원본 학습 경로를 반환한다.
-    row = _row(connection, '''SELECT p.id FROM learning_paths p
+    row = query_one(connection, '''SELECT p.id FROM learning_paths p
         JOIN tutor_sessions t ON t.id=p.source_session_id JOIN problem_submissions s ON s.id=t.submission_id
         WHERE s.owner_id=? AND (p.source_session_id=? OR EXISTS (
             SELECT 1 FROM learning_activities a WHERE a.path_id=p.id AND a.session_id=?))''',
@@ -543,7 +552,8 @@ def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK
     except (ValueError, ConflictError) as error:
         return {'available': False, 'reason': str(error)}
     support = _source_support(connection, source, owner_id, code)
-    item, _, reason = _candidate(connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support)
+    item, _, reason, _, _ = _candidate(
+        connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support)
     result = {'available': item is not None, 'reason': reason}
     if support:
         result['remediation_suggestion'] = support['prompt']
@@ -582,17 +592,23 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     if path['revision'] != expected_revision:
         raise ConflictError('학습 경로가 바뀌었어요. 최신 기록을 확인한 뒤 다시 진행해 주세요.')
     source = _source(connection, path, owner_id)
-    active = _row(connection, 'SELECT * FROM learning_activities WHERE id=? AND path_id=?',
+    active = query_one(connection, 'SELECT * FROM learning_activities WHERE id=? AND path_id=?',
                   (path['current_activity_id'], path_id))
     active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id,
                                               include_diagnostics=True)
                       if active and source['is_current'] else None)
     support = _path_support(connection, path, source, active, active_session, owner_id)
-    _, next_action, mode, item, fresh = _next_activity(
+    status, next_action, choice = _next_activity(
         connection, path, source, active, active_session, bank_database, owner_id, now, support=support)
-    if item is None:
+    if choice is None:
         raise ConflictError(next_action['reason'])
+    mode, item, fresh, prerequisite = choice
     reason = next_action['reason']
+    if status == 'activity_changed':
+        outcome = json.loads(active['outcome_json'])
+        outcome['code'] = 'activity_changed'
+        connection.execute('''UPDATE learning_activities SET status='needs_support',outcome_json=?,completed_at=?
+            WHERE id=?''', (_json(outcome), _stamp(_now(now)), active['id']))
     cursor = connection.execute('''INSERT INTO learning_activities
         (path_id,catalog_item_id,source_question_id,question_text,target_text,mode,is_new_question,selection_reason,outcome_json)
         VALUES(?,?,?,?,?,?,?,?,?)''', (path_id, item['id'], item['source_question_id'], item['question_text'],
@@ -601,11 +617,13 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     # 각 시도는 새 제출·세션으로 만들고 원본의 답 공개·힌트 이력을 복사하지 않는다.
     submitted = create_text_submission(connection, owner_id=owner_id, content_text=item['target_text'])
     confirm_input_version(connection, submission_id=submitted['submission_id'], owner_id=owner_id, expected_version_number=1)
+    learning_context = {'path_id': path_id, 'activity_id': activity_id, 'mode': mode, 'catalog_item_id': item['id'],
+                        'type_code': item['type_code'], 'type_name': item['type_name']}
+    if prerequisite:
+        learning_context['prerequisite_type'] = prerequisite
     session = tutor_sessions.create(connection, owner_id=owner_id, submission_id=submitted['submission_id'],
         expected_input_version_number=1, target_text=item['target_text'], geometry_image=item.get('geometry_image'),
-        learning_context={
-            'path_id': path_id, 'activity_id': activity_id, 'mode': mode, 'catalog_item_id': item['id'],
-            'type_code': item['type_code'], 'type_name': item['type_name']})
+        learning_context=learning_context)
     connection.execute('UPDATE learning_activities SET session_id=? WHERE id=?', (session['id'], activity_id))
     connection.execute('''UPDATE learning_paths SET phase=?,current_activity_id=?,revision=revision+1,
         updated_at=? WHERE id=?''', (mode, activity_id, _stamp(_now(now)), path_id))
@@ -613,7 +631,7 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
 
 
 def require_active_attempt(connection, *, owner_id, session_id):
-    activity = _row(connection, 'SELECT * FROM learning_activities WHERE session_id=?', (session_id,))
+    activity = query_one(connection, 'SELECT * FROM learning_activities WHERE session_id=?', (session_id,))
     if activity is None:
         return
     path = _owned(connection, activity['path_id'], owner_id)
@@ -622,17 +640,17 @@ def require_active_attempt(connection, *, owner_id, session_id):
         raise ConflictError('이미 종료되었거나 이전 단계의 학습 시도예요. 현재 학습 경로에서 이어가 주세요.')
     if not _source(connection, path, owner_id)['is_current']:
         raise ConflictError('원본 문제가 변경되어 이전 학습 시도를 계속할 수 없어요.')
-    if not tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id)['is_current']:
-        raise ConflictError('학습 문항이 변경되어 이전 시도를 계속할 수 없어요.')
+    if not tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id)['can_submit']:
+        raise ConflictError('학습 문항을 다시 배정해야 해요. 현재 학습 경로에서 새 문항을 시작해 주세요.')
+    return activity, path
 
 
 def record_tutor_result(connection, *, owner_id, session_id, intent, result, now=None):
     """튜터 응답 저장과 같은 트랜잭션에서 실제 검산·도움 이력으로만 전이한다."""
-    activity = _row(connection, 'SELECT * FROM learning_activities WHERE session_id=?', (session_id,))
-    if activity is None:
+    attempt = require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
+    if attempt is None:
         return
-    require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
-    path = _owned(connection, activity['path_id'], owner_id)
+    activity, path = attempt
     state, response = result['state'], result['response']
     verification = response.get('verification') or {}
     complete = (intent == 'submit' and state.get('solved') is True and response.get('tool_supported') is True

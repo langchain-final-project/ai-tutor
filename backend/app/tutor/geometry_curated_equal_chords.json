@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M3_2_06_00044_13705.png",
+    "type_code": "9206004",
+    "target_text": "원 O에서 현 CD의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n현 AB와 현 CD가 있다. M은 현 AB 위에 있다. N은 현 CD 위에 있다. OM⊥AB. ON⊥CD. OM=ON. AB=6 cm.",
+    "source_text_sha256": "63f8737da9daec75a3be469d922129a259f860855b1c5ab5bf76d2212a55e714",
+    "source_answer_sha256": "8647afdc3bd6c675187a93c9eb6a1d3c8ac8dae68cfc59afb259a7cad2788ffd",
+    "image_sha256": "86ec5218d4df42d14284c72038b91f268b887ad0b535d4fa3fe2e7ba1580ec18"
+  },
+  {
+    "question_id": "M3_2_06_00044_12784.png",
+    "type_code": "9206004",
+    "target_text": "원 O에서 현 AC의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n현 AB와 현 AC가 있다. D는 현 AB 위에 있다. E는 현 AC 위에 있다. OD⊥AB. OE⊥AC. OD=OE. AB=7 cm.",
+    "source_text_sha256": "4bec0319e38159d9d17debb9a0549fbbd8fe3b6c2104c17a1616818ef12cbe1d",
+    "source_answer_sha256": "04b1dc7df6534c693a6dff824d902bd2860dfb290969f67a437298790d344379",
+    "image_sha256": "efe8fcc7bef7131ea55b38089c0fd9e741ddf7f64cb6586846a4dc6f09d32614"
+  },
+  {
+    "question_id": "M3_2_06_00044_13706.png",
+    "type_code": "9206004",
+    "target_text": "원 O에서 CN의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n현 AB와 현 CD가 있다. M은 현 AB 위에 있다. N은 현 CD 위에 있다. OM⊥AB. ON⊥CD. AB=12. OM=ON=5.",
+    "source_text_sha256": "df5dd364849b514bf1cee4d865ad98ad3f6367bd5b710d9a7f666671b653527a",
+    "source_answer_sha256": "900bebae91b6084283e37d1ad9638448a3aadd81f13ecda50bf89672e64d52d4",
+    "image_sha256": "b2148aaf0bc12d6856535399b495b644ce1508e631a22226e5f01b1a2910fa97"
+  },
+  {
+    "question_id": "M3_2_06_00044_42740.png",
+    "type_code": "9206004",
+    "target_text": "원 O에서 현 CD의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n현 AB와 현 CD가 있다. M은 현 AB 위에 있다. N은 현 CD 위에 있다. OM⊥AB. ON⊥CD. OB=8 cm. OM=ON=6 cm.",
+    "source_text_sha256": "8b576d03bdda282b5d67307ac597578629ed65d1338bd897a05ace1524c993d1",
+    "source_answer_sha256": "3191c210ad424a013d981057a251b64c9d9df3e9e7ad7174f3bfe4c28502abb3",
+    "image_sha256": "67064e6d1e7a7838c8a6f755ff9782c11ad26adc207e29456279a36c71f8c9f2"
+  },
+  {
+    "question_id": "M3_2_06_00044_42750.png",
+    "type_code": "9206004",
+    "target_text": "원 O에서 현 AB의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n현 AB와 현 CD가 있다. M은 현 AB 위에 있다. N은 현 CD 위에 있다. OM⊥AB. ON⊥CD. OC=5√2. OM=ON=5.",
+    "source_text_sha256": "9732aa21c31489ea946d4ce612317a5c878562acbf43748e02f221948009fe8a",
+    "source_answer_sha256": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+    "image_sha256": "3adb244cd80f54b920b3534eb4dc3adb9a3d995c7e3f7e28dfd936a9916885b5"
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "question_id": "M2_1_05_00041_46531.png",
+    "type_code": "8105070",
+    "target_text": "일차방정식 $3x‒4=0$의 그래프를 그려라.",
+    "source_text_sha256": "00de07306f623cb2ce28a02f346ccb598c24645aa51c2902819d34b22acebacd",
+    "source_answer_sha256": "15efa77ad9f0435d76c40299b299d91c6c18c44205f4ba8812a52d0ded9d6b72",
+    "verified_model_answer": "x=4/3",
+    "source_model_answer_filename": "M2_1_05_00041_46531_A.json",
+    "source_model_answer_sha256": "91e0136c447b1da0d39cd22c68ee48d16b9f285d3a2fb895284f2ebba4bf3ed1"
+  },
+  {
+    "question_id": "M2_1_05_00041_46532.png",
+    "type_code": "8105070",
+    "target_text": "일차방정식 $x+2=0$의 그래프를 그려라.",
+    "source_text_sha256": "17a22e29aff3a830cb4f160b334f8ca58e5fb7c954479feb1979e1a22ce0fd3a",
+    "source_answer_sha256": "1f2987d5d2826b5ff3684c529c1f8d105490f5a62e135d6dc0469e7eaf0761c9",
+    "verified_model_answer": "x=-2",
+    "source_model_answer_filename": "M2_1_05_00041_46532_A.json",
+    "source_model_answer_sha256": "48db9aaa8463f4b94b9401c85bf1a7a7c4e7ccf582659e9bc49a29bc7fe36ee0"
+  },
+  {
+    "question_id": "M2_1_05_00041_46534.png",
+    "type_code": "8105070",
+    "target_text": "일차방정식 $y+3=0$의 그래프를 그려라.",
+    "source_text_sha256": "68c57b23fddc49fee83f19bac72ae478da8719cb6816ffef69af5c5a6191450e",
+    "source_answer_sha256": "e432f0b94fe99c6cdc15f21b79ecc433fc070af9751fdb36f255595b2726877a",
+    "verified_model_answer": "y=-3",
+    "source_model_answer_filename": "M2_1_05_00041_46534_A.json",
+    "source_model_answer_sha256": "95085e361d33dbcb3a3d6a95c78968ba34265f40df125b150075d5d6a1c38c11"
+  },
+  {
+    "question_id": "M2_1_05_00041_46579.png",
+    "type_code": "8105070",
+    "target_text": "일차방정식 $x+y+5=1+x‒y$의 그래프를 좌표평면 위에 그려라.",
+    "source_text_sha256": "c3a8c940f9abe1007da47d5d83d3bc75241fdf24ec07c2cb66e3190c9d899c6d",
+    "source_answer_sha256": "30bb966d113df8f141129dcd5c0c200b72600caf3543c41144b61bdd20892037",
+    "verified_model_answer": "y=-2",
+    "source_model_answer_filename": "M2_1_05_00041_46579_A.json",
+    "source_model_answer_sha256": "666522e0a970c7c760f4e7611fb2fb9d4eb0d02ebb231ab18843312d82317c90"
+  },
+  {
+    "question_id": "M2_1_05_00041_46580.png",
+    "type_code": "8105070",
+    "target_text": "직선의 방정식 $ 2 x-3=0 $의 그래프를 좌표평면 위에 그려라.",
+    "source_text_sha256": "b10f1b83497fe1827744417915d9b9580452fd1123725a19600c91545072b855",
+    "source_answer_sha256": "3bd59bacb955f638f5b2eb20b1edb3f48967edf468f2c01ee4b7a73dfc612030",
+    "verified_model_answer": "x=3/2",
+    "source_model_answer_filename": "M2_1_05_00041_46580_A.json",
+    "source_model_answer_sha256": "ecaab2b780cccf0d5dd57b9047bd9088de716b124aa71e7a20c58f1f08a88e15"
+  }
+]

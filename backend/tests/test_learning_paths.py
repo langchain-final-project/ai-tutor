@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
+from math import ceil
 from pathlib import Path
 import sqlite3
 
@@ -15,6 +16,7 @@ import pytest
 from app.db.auth import metadata
 from app.db.connection import build_engine
 from app.db import learning_paths, tutor_sessions
+from app.db.solution_records import solution_connection
 from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.coordinate_problem import COORDINATE_TYPES, QUADRANT_TYPE
@@ -41,6 +43,7 @@ from app.tutor.rational_order import NUMERIC_ORDER_TYPES, check_order_step, read
 from app.tutor.recurring_decimal import RECURRING_DECIMAL_TYPE
 from app.tutor.reciprocal_problem import RECIPROCAL_POINT_TYPE, ReciprocalPointProblem
 from app.tutor.session_service import _linear_text, run_turn
+from app.tutor.step_verifier import _equation_sides
 from app.tutor.substitution_problem import Substitution, read_substitution
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get_unit_matcher
@@ -133,6 +136,15 @@ def independent(client, source):
     assert path['phase'] == 'practice'
     turn(client, path['active_session_id'], 'x=-1')
     return next_activity(client, read(client, path))
+
+
+def equation_work(target, answer):
+    left, right = _equation_sides(target, 'x')
+    coefficient = left.coefficient - right.coefficient
+    numerator = right.constant - left.constant
+    if coefficient == 1 and left.constant:
+        return f'x=({right.constant})-({left.constant})', f'x={answer}'
+    return f'({coefficient})*x={numerator}', f'x=({numerator})/({coefficient})', f'x={answer}'
 
 
 def test_selected_subquestion_stays_verifiable_when_type_lookup_fails(learner, monkeypatch):
@@ -319,6 +331,8 @@ def test_repeated_sign_error_across_distinct_problems_offers_existing_remediatio
     assert path['phase'] == 'remediation'
     assert '음수끼리 곱하면 양수' in path['remediation']['text']
     assert any(card['concept_id'] == 'm1.s1.u03.c007' for card in path['remediation']['concept_cards'])
+    assert turn(client, second['id'], 'x=-2')[0]['state']['solved']
+    assert '음수 곱셈과 분배법칙' in availability(client, second)['remediation_suggestion']
     assert next_activity(client, path)['phase'] == 'practice'
 
 
@@ -333,7 +347,7 @@ def test_cycle_uses_new_attempts_waits_for_review_and_restores(learner):
     assert path['phase'] == 'independent'
     incorrect, _ = turn(client, independent_id, 'x=0')
     assert incorrect['state']['assisted'] is False
-    completed, replay = turn(client, independent_id, 'x=2')
+    completed, replay = turn(client, independent_id, lines=equation_work(path['history'][-1]['target_text'], 2))
     assert completed['state']['independent_verified'] is True
     path = read(client, path)
     assert path['phase'] == 'review_due' and path['status'] == 'review_scheduled'
@@ -348,7 +362,7 @@ def test_cycle_uses_new_attempts_waits_for_review_and_restores(learner):
     clock['now'] += timedelta(days=1)
     path = next_activity(client, read(client, path))
     assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
-    turn(client, path['active_session_id'], 'x=4')
+    turn(client, path['active_session_id'], lines=equation_work(path['history'][-1]['target_text'], 4))
     path = read(client, path)
     assert path['phase'] == 'review_due' and path['review_count'] == 1
     assert path['history'][-1]['outcome']['code'] == 'review_pass'
@@ -385,14 +399,14 @@ def test_expression_uses_equation_error_for_remediation_and_completes_learning_c
     assert path['phase'] == 'independent'
     wrong, _ = turn(client, path['active_session_id'], '3x+1')
     assert wrong['events'][-1]['response']['action'] == 'retry' and not wrong['state']['assisted']
-    solved, _ = turn(client, path['active_session_id'], '3x-1')
+    solved, _ = turn(client, path['active_session_id'], lines=(path['history'][-1]['target_text'] + '=3x-1',))
     assert solved['state']['independent_verified'] is True
     path = read(client, path)
     assert path['status'] == 'review_scheduled'
     clock['now'] += timedelta(days=1)
     path = next_activity(client, read(client, path))
     assert path['phase'] == 'review'
-    turn(client, path['active_session_id'], '5x-3')
+    turn(client, path['active_session_id'], lines=(path['history'][-1]['target_text'] + '=5x-3',))
     path = read(client, path)
     assert [activity['outcome']['code'] for activity in path['history']] == ['practice_complete', 'independent_pass', 'review_pass']
     assert len({activity['source_question_id'] for activity in path['history']}) == 3
@@ -439,7 +453,7 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
     turn(client, path['active_session_id'], answers[0])
     path = next_activity(client, read(client, path))
     assert path['phase'] == 'independent' and path['history'][-1]['is_new_question'] is True
-    result, _ = turn(client, path['active_session_id'], answers[1])
+    result, _ = turn(client, path['active_session_id'], lines=(path['history'][-1]['target_text'] + '=' + answers[1],))
     assert result['state']['independent_verified'] is True and not result['state']['assisted']
     path = read(client, path)
     assert path['status'] == 'review_scheduled'
@@ -447,7 +461,7 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
     clock['now'] += timedelta(days=1)
     path = next_activity(client, read(client, path))
     assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is True
-    turn(client, path['active_session_id'], answers[2])
+    turn(client, path['active_session_id'], lines=(path['history'][-1]['target_text'] + '=' + answers[2],))
     path = read(client, path)
     assert path['history'][-1]['outcome']['code'] == 'review_pass'
     with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
@@ -622,7 +636,7 @@ def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner, li
     turn(client, path['active_session_id'], 'x=0')
     still_active = read(client, path)
     assert still_active['phase'] == 'independent' and still_active['history'][-1]['outcome']['code'] == 'incorrect'
-    turn(client, path['active_session_id'], 'x=2')
+    turn(client, path['active_session_id'], lines=equation_work(path['history'][-1]['target_text'], 2))
     path = read(client, path)
     assert path['phase'] == 'remediation' and path['review_due_at'] is None
     assert path['history'][-1]['outcome']['code'] == 'assisted_complete'
@@ -630,7 +644,7 @@ def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner, li
     turn(client, path['active_session_id'], 'x=4')
     path = next_activity(client, read(client, path))
     assert path['phase'] == 'independent' and path['history'][-1]['is_new_question'] is True
-    turn(client, path['active_session_id'], 'x=2')
+    turn(client, path['active_session_id'], lines=equation_work(path['history'][-1]['target_text'], 2))
     path = read(client, path)
     clock['now'] += timedelta(days=1)
     path = next_activity(client, read(client, path))
@@ -663,7 +677,7 @@ def test_fraction_uses_bank_questions_and_concept_cards(learner):
         assert signature not in seen
         seen.add(signature)
         answer = learning_catalog._equation(target, 'x')['root']
-        correct, _ = turn(client, path['active_session_id'], f'x={answer}')
+        correct, _ = turn(client, path['active_session_id'], lines=equation_work(target, answer))
         assert correct['state']['solved']
         if phase == 'independent':
             assert correct['state']['independent_verified'] is True
@@ -723,7 +737,7 @@ def test_new_questions_exclude_the_students_other_paths_and_answer_history(learn
 
 
 @pytest.mark.parametrize('edit_original', [True, False])
-def test_changed_source_or_activity_blocks_next_and_tutor_turn(learner, edit_original):
+def test_changed_source_blocks_path_and_changed_activity_can_be_replaced(learner, edit_original):
     _, _, client, source, _ = learner
     path = next_activity(client, start(client, source))
     active = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
@@ -733,11 +747,24 @@ def test_changed_source_or_activity_blocks_next_and_tutor_turn(learner, edit_ori
     assert response.status_code == 200, response.text
     stale = read(client, path)
     assert stale['status'] == ('source_changed' if edit_original else 'activity_changed')
-    assert not stale['next_action']['available']
-    assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': stale['revision']}).status_code == 409
+    assert stale['active_session_id'] is None
     assert client.post(f"/tutor-sessions/{active['id']}/turns", json={
         'request_id': 'stale-study-001', 'expected_revision': 0,
         'intent': 'submit', 'student_text': 'x=-1', 'steps': []}).status_code == 409
+    if edit_original:
+        assert not stale['next_action']['available']
+        assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': stale['revision']}).status_code == 409
+        return
+    reopened = start(client, source)
+    assert reopened['id'] == path['id'] and reopened['next_action']['available']
+    replacement = next_activity(client, reopened)
+    stopped, fresh = replacement['history']
+    assert stopped['session_id'] == active['id'] and stopped['outcome']['code'] == 'activity_changed'
+    assert fresh['session_id'] != stopped['session_id'] and fresh['catalog_item_id'] != stopped['catalog_item_id']
+    assert fresh['is_new_question'] and fresh['mode'] == replacement['phase'] == path['phase']
+    answer = learning_catalog._equation(fresh['target_text'], 'x')['root']
+    assert turn(client, fresh['session_id'], f'x={answer}')[0]['state']['solved']
+    assert next_activity(client, read(client, replacement))['phase'] == 'independent'
 
 
 @pytest.mark.parametrize(('text', 'code', 'wrong', 'correct', 'stage', 'independent_type'), (
@@ -779,7 +806,10 @@ def test_expression_recovery_uses_observed_stage_in_next_learning(learner, text,
         session = client.get(f'/tutor-sessions/{attempt_id}').json()
         problem = read_expression_recovery(session['target_text'])
         assert problem.type_code == expected_type
-        assert session['type_match']['selected_type']['source_topic_code'] == expected_type
+        if mode == 'practice':
+            assert session['type_match']['selected_type']['source_topic_code'] == expected_type
+        else:
+            assert session['type_match'] is None
         recovered = _linear_text(*problem.recovered, problem.variable)
         answer = _linear_text(*problem.answer, problem.variable)
         if mode == 'independent' and problem.corrected_template:
@@ -889,7 +919,12 @@ def test_inequality_feedback_transfers_to_new_type_and_review(learner):
             assert problem.type_code != '8103011' and step.coefficient < 0
             wrong, _ = turn(client, attempt_id, lines=(f'{problem.variable}={step.boundary}',))
             assert not wrong['state']['independent_verified'] and not wrong['state']['assisted']
-        solved, _ = turn(client, attempt_id, lines=(problem.expression, f'{problem.variable} {step.relation} {step.boundary}'))
+        isolated = f'{step.coefficient}{problem.variable} {step.original_relation} {-step.constant}'
+        boundary = f'({-step.constant})/({step.coefficient})'
+        if step.coefficient == 1 and step.left.constant:
+            boundary = f'({step.right.constant})-({step.left.constant})'
+        solved, _ = turn(client, attempt_id,
+                         lines=(isolated, f'{problem.variable} {step.relation} {boundary}'))
         assert solved['state']['solved'] and not solved['state']['assisted']
         assert solved['state']['independent_verified'] is (mode != 'practice')
         path = read(client, path)
@@ -1129,10 +1164,13 @@ def test_catalog_loads_source_rows_in_batches(monkeypatch):
     items, error = learning_catalog.load_catalog()
     assert error is None and len(items) > 900
     source_queries = [statement for statement in queries if statement.startswith('SELECT q.*')]
-    assert 1 <= len(source_queries) <= 5
+    manifests = (learning_catalog.CURATED_DATA, *learning_catalog.TEXT_CURATED_DATA, *learning_catalog.FIGURE_CURATED_DATA)
+    source_ids = {entry['question_id'] for path in manifests for _, _, entry in learning_catalog._read_manifest(path)}
+    batch_count = ceil(len(source_ids) / learning_catalog._BANK_BATCH)
+    assert len(source_queries) == batch_count + 1  # 검수 원본 묶음과 일차식 후보 조회
 
 
-def test_path_listing_prepares_catalog_and_owner_history_once_per_request(learner, monkeypatch):
+def test_path_listing_reuses_the_catalog_and_reads_owner_history_once_per_request(learner, monkeypatch):
     _, _, client, source, _ = learner
     paths = [start(client, source)]
     paths.extend(start(client, new_tutor(client, text)) for text in ('5x-2=38', '7x-4=10'))
@@ -1152,6 +1190,7 @@ def test_path_listing_prepares_catalog_and_owner_history_once_per_request(learne
     monkeypatch.setattr(learning_paths, '_selection_context', record_context)
     monkeypatch.setattr(learning_catalog, 'problem_key', record_key)
     learning_catalog._catalog_problem_key.cache_clear()
+    learning_catalog._cached_catalog_index.cache_clear()
     for request_number in (1, 2):
         parsed.clear()
         response = client.get('/learning-paths')
@@ -1463,7 +1502,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    assert len(items) == 1270
+    assert len(items) == 1684
     assert len({item['unit'] for item in items}) == 24
     for code in new_codes:
         assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
@@ -1492,7 +1531,17 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         *learning_catalog.RECURRING_NOTATION_TYPES, *learning_catalog.QUADRATIC_METHOD_TYPES,
         *learning_catalog.CORE_M1_TYPES, *learning_catalog.CORE_M2_TYPES,
         *learning_catalog.CORE_207_TEXT_TYPES, *learning_catalog.DRAWING_TYPES, *learning_catalog.QUADRATIC_KIND_TYPES,
-        *learning_catalog.POLYNOMIAL_CLASSIFICATION_TYPES,
+        *learning_catalog.POLYNOMIAL_CLASSIFICATION_TYPES, *learning_catalog.POLYNOMIAL_EXPANSION_TYPES,
+        *learning_catalog.STATISTICS_VISUAL_TYPES,
+        *learning_catalog.NUMBER_RELATION_TYPES, *learning_catalog.CANDIDATE_SUBSTITUTION_TYPES,
+        *learning_catalog.RECURRING_DIGIT_TYPES, *learning_catalog.GROUPED_FACTORIZATION_TYPES,
+        *learning_catalog.QUADRATIC_DOUBLE_ROOT_TYPES,
+        *learning_catalog.LINEAR_CONTEXT_TYPES, *learning_catalog.CURVE_TYPES,
+        *learning_catalog.STATISTICS_DRAWING_TYPES, *learning_catalog.BASIC_TEXT_TYPES,
+        *learning_catalog.CONCEPT_DECISION_TYPES, *learning_catalog.DATA_INVESTIGATION_TYPES,
+        *learning_catalog.CONSTRUCTION_TYPES, *learning_catalog.RADICAL_POSITION_TYPES,
+        *learning_catalog.PROPORTION_CONTEXT_TYPES, *learning_catalog.BASIC_GEOMETRY_REASONING_TYPES,
+        *learning_catalog.INQUIRY_TYPES,
     }
     assert {(code, sum(item['type_code'] == code for item in items)) for code in ('7102018', '7102022')} == {
         ('7102018', 5), ('7102022', 5),
@@ -1589,6 +1638,13 @@ def test_confirmed_geometry_keeps_distinct_figures_with_the_same_printed_prompt(
     assert fresh and selected['id'] == 'c'
     selected, fresh, _ = learning_catalog.choose(items, source_target=prompt, **args)
     assert selected is None and not fresh
+    new_figure = first.replace('53', '88')
+    selected, fresh, _ = learning_catalog.choose(items, source_target=new_figure, **args)
+    assert fresh and selected['id'] == 'a'
+    selected, fresh, _ = learning_catalog.choose(
+        items, source_target=first, seen_questions=[{'source_text': prompt, 'target_text': new_figure}], **args,
+    )
+    assert fresh and selected['id'] == 'c'
 
 
 def test_review_fallback_uses_catalog_order_for_same_session_and_history_order_across_sessions():
@@ -1678,10 +1734,16 @@ def test_linear_types_follow_curated_paths(learner, code, text, wrong, correct):
         session_id = path['active_session_id']
         session = client.get(f'/tutor-sessions/{session_id}').json()
         answer = answers[path['history'][-1]['source_question_id']]
-        if code not in learning_catalog.EXPRESSION_TYPES:
-            answer = 'x=' + answer
-        assert session['type_match']['selected_type']['source_topic_code'] == code
-        result, _ = turn(client, session_id, answer)
+        target = session['target_text']
+        if code in learning_catalog.EXPRESSION_TYPES:
+            lines = (f'{target}={answer}',)
+        else:
+            lines = equation_work(target, answer)
+        if mode == 'practice':
+            assert session['type_match']['selected_type']['source_topic_code'] == code
+        else:
+            assert session['type_match'] is None
+        result, _ = turn(client, session_id, lines=lines)
         assert result['state']['solved']
         path = read(client, path)
         if mode == 'independent':
@@ -1773,6 +1835,9 @@ def test_repeated_word_problem_errors_select_focused_practice(learner, calculati
     source = new_tutor(client, question(9500, 17))
     wrong_answer(source)
     assert 'remediation_suggestion' in availability(source)
+    missed_without_diagnosis, _ = turn(client, source['id'], lines=('x=999',))
+    assert missed_without_diagnosis['events'][-1]['response']['evidence']['reason_code'] == 'weighted_setup_required'
+    assert 'remediation_suggestion' in availability(source)
 
     def complete(active, *lines):
         result, _ = turn(client, active['id'], lines=lines)
@@ -1805,6 +1870,72 @@ def test_repeated_word_problem_errors_select_focused_practice(learner, calculati
     path = read(client, path)
     assert path['status'] == 'review_scheduled'
     assert path['review_due_at'].startswith((clock['now'] + timedelta(days=1)).date().isoformat())
+
+
+def test_repeat_discovered_in_practice_assigns_one_prerequisite_before_independent(learner):
+    _, _, client, _, _ = learner
+    first = new_tutor(client, '600원짜리 공책과 400원짜리 연필을 모두 11개 사고 5600원을 냈다. 공책은 모두 몇 개인가?')
+    original = new_tutor(client, '과학관의 입장료가 어른은 1500원, 어린이는 800원이다. '
+                                 '14200원을 내고 16명이 들어갔을 때, 어린이는 모두 몇 명인가?')
+    problem = prepare_target(first['target_text']).problem
+    turn(client, first['id'], lines=(problem.equations[0], '5x+4y=80'))
+
+    path = next_activity(client, start(client, original))
+    practice = path['history'][-1]
+    problem = prepare_target(practice['target_text']).problem
+    assert path['phase'] == 'practice' and problem.type_code == '8104032'
+    turn(client, practice['session_id'], lines=(problem.equations[0], '5x+4y=80'))
+    answer = (f'({problem.answers[0]},{problem.answers[1]})' if problem.asked is None
+              else f"{'xy'[problem.asked]}={problem.answers[problem.asked]}")
+    result, _ = turn(client, practice['session_id'], lines=(*problem.equations, answer))
+    assert result['state']['solved']
+
+    path = next_activity(client, read(client, path))
+    support = path['history'][-1]
+    problem = prepare_target(support['target_text']).problem
+    assert path['phase'] == 'practice' and problem.type_code == SYSTEM_SETUP_TYPE
+    result, _ = turn(client, support['session_id'], lines=problem.equations)
+    assert result['state']['solved']
+
+    path = next_activity(client, read(client, path))
+    assert path['phase'] == 'independent'
+    assert prepare_target(path['history'][-1]['target_text']).learning_type_code == '8104032'
+    assert [item['mode'] for item in path['history']] == ['practice', 'practice', 'independent']
+
+
+def test_repeated_error_follows_turn_completion_order(learner):
+    database, _, client, _, _ = learner
+    sources = (
+        new_tutor(client, '600원짜리 공책과 400원짜리 연필을 모두 11개 사고 5600원을 냈다. 공책은 모두 몇 개인가?'),
+        new_tutor(client, '과학관의 입장료가 어른은 1500원, 어린이는 800원이다. '
+                          '14200원을 내고 16명이 들어갔을 때, 어린이는 모두 몇 명인가?'),
+    )
+    with solution_connection(database) as connection:
+        owner_id = connection.execute('SELECT owner_id FROM problem_submissions WHERE id=?',
+                                      (sources[0]['submission_id'],)).fetchone()[0]
+    pending = []
+    for source in sources:
+        problem = prepare_target(source['target_text']).problem
+        request = {'request_id': 'concurrent-setup-error', 'expected_revision': 0, 'intent': 'submit',
+                   'student_text': '', 'steps': [
+                       {'id': 'line-1', 'text': problem.equations[0], 'state': 'active'},
+                       {'id': 'line-2', 'text': '5x+4y=80', 'state': 'active'},
+                   ]}
+        with solution_connection(database, write=True) as connection:
+            reservation, _ = tutor_sessions.reserve(connection, owner_id=owner_id, session_id=source['id'], request=request)
+        result = runner(reservation['problem'], reservation['state'], reservation['events'], request)
+        assert result['response']['evidence']['reason_code'] == 'weighted_setup_total'
+        pending.append((source['id'], reservation, result))
+
+    for count, (session_id, reservation, result) in enumerate(reversed(pending)):
+        with solution_connection(database, write=True) as connection:
+            assert tutor_sessions.finish(connection, owner_id=owner_id, session_id=session_id,
+                                         reservation=reservation, result=result)
+            connection.execute('UPDATE tutor_turns SET completed_at=? WHERE id=?',
+                               (f'2026-11-23T00:00:0{count}.000Z', reservation['turn_id']))
+    for index, source in enumerate(sources):
+        availability = client.get(f"/tutor-sessions/{source['id']}/learning-availability").json()
+        assert ('remediation_suggestion' in availability) is (index == 0)
 
 
 @pytest.mark.parametrize('recovery', ('retry', 'assisted_calculation', 'assisted_without_diagnosis'))

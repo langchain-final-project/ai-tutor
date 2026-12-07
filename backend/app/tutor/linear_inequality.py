@@ -123,7 +123,10 @@ def check_stored_inequality_answer(problem, answer):
 
 
 def check_inequality_step(problem, text):
-    step = read_inequality_step(text, problem.variable)
+    return check_inequality_relation(problem, read_inequality_step(text, problem.variable))
+
+
+def check_inequality_relation(problem, step):
     boundary, relation = problem.original.solution
     if step.relation[0] != relation[0]:
         return False, False, 'inequality_direction', '이 줄에서 해의 범위 방향이 달라졌어요.'

@@ -59,7 +59,7 @@ def _value(factors):
     return value
 
 
-def _prime_product(number):
+def _prime_powers(number):
     terms = []
     divisor = 2
     while divisor * divisor <= number:
@@ -68,11 +68,15 @@ def _prime_product(number):
             number //= divisor
             exponent += 1
         if exponent:
-            terms.append(str(divisor) + (f'^{exponent}' if exponent > 1 else ''))
+            terms.append((divisor, exponent))
         divisor += 1
     if number > 1:
-        terms.append(str(number))
-    return ' × '.join(terms)
+        terms.append((number, 1))
+    return tuple(terms)
+
+
+def _prime_product(number):
+    return ' × '.join(str(prime) + (f'^{power}' if power > 1 else '') for prime, power in _prime_powers(number))
 
 
 @dataclass(frozen=True)

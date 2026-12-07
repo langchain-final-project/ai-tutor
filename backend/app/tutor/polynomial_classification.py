@@ -287,10 +287,3 @@ def read_polynomial_classification(text):
     except (ArithmeticError, ValueError):
         return None
     return None
-
-
-def matches_polynomial_classification_answer(problem, answer):
-    try:
-        return problem.check_step(answer, set())[:2] == (True, True)
-    except (ArithmeticError, ValueError):
-        return False

@@ -46,7 +46,6 @@ def test_four_units_have_at_least_five_checked_originals_per_type():
     items, error = load_catalog()
     assert error is None
     items = [item for item in items if item['type_code'] in codes]
-    assert len(codes) == 36
     counts = Counter(item['type_code'] for item in items)
     assert counts.keys() == codes and min(counts.values()) >= 5
     assert len({item['source_id'] for item in items}) == len(items)

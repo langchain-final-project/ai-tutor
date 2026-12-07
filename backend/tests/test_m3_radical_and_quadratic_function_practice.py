@@ -34,6 +34,9 @@ def test_bank_originals_have_exact_answers_and_distinct_problem_keys(name, types
         for family in ('core_m3', 'core_222_radical'):
             extra = json.loads((DATA / f'learning_curated_{family}.json').read_text(encoding='utf-8'))
             entries.extend(entry for entry in extra if entry['type_code'] in types)
+    if name == 'quadratic_function':
+        extra = json.loads((DATA / 'learning_curated_extrema_spread.json').read_text(encoding='utf-8'))
+        entries.extend(entry for entry in extra if entry['type_code'] in types)
     counts = Counter(entry['type_code'] for entry in entries)
     assert counts.keys() == types.keys() and min(counts.values()) >= 5
     sources, signatures = set(), set()

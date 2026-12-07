@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from fractions import Fraction
-from math import gcd, isqrt, lcm
+from math import gcd, isqrt, lcm, prod
 
 from .formula_text import split_top_level, unwrap_parentheses
 from .number_theory import (
@@ -12,6 +12,7 @@ from .number_theory import (
     _compact,
     _factors,
     _is_prime,
+    _prime_powers,
     _prime_product,
     _value,
 )
@@ -20,6 +21,7 @@ from .step_verifier import MAX_TEXT
 PRIME_SELECTION = '7101001'
 POWER_NOTATION = '7101002'
 PRIME_FACTORS = '7101005'
+SQUARE_COMPLETION = '7101008'
 DIVISOR_COUNT = '7101010'
 COMMON_DIVISORS = '7101016'
 LEAST_COMMON_MULTIPLE = '7101020'
@@ -28,6 +30,8 @@ NUMBER_PROPERTY_TYPES = {
     PRIME_SELECTION: ((1, 1, '01'), '소수와 합성수', '1과 자기 자신 외에 나누어떨어지는 수가 있는지 확인해요.'),
     POWER_NOTATION: ((1, 1, '01'), '거듭제곱으로 나타내기', '같은 밑끼리 모아서 몇 번 곱했는지 세어 보세요.'),
     PRIME_FACTORS: ((1, 1, '01'), '소인수 구하기', '소인수분해한 뒤 곱에 나오는 서로 다른 소수만 골라 보세요.'),
+    SQUARE_COMPLETION: ((1, 1, '01'), '완전제곱수가 되게 하는 가장 작은 자연수',
+                        '주어진 수를 소인수분해하고, 지수가 홀수인 소인수를 하나씩 찾아 보세요.'),
     DIVISOR_COUNT: ((1, 1, '01'), '약수의 개수 구하기', '각 소인수에 지수 0부터 몇 가지를 쓸 수 있는지 확인해요.'),
     COMMON_DIVISORS: ((1, 1, '01'), '최대공약수로 공약수 구하기', '모든 공약수는 최대공약수의 약수라는 관계를 이용해요.'),
     LEAST_COMMON_MULTIPLE: ((1, 1, '01'), '최소공배수 구하기', '각 수의 배수를 작은 수부터 쓰거나 소인수분해해 보세요.'),
@@ -56,6 +60,23 @@ _COMMON_BOUND = re.compile(
 )
 _COMMON_TWO_DIGITS = re.compile(rf'두자리(?:의)?자연수({_COMMON_COUNT}|{_COMMON_LIST})')
 _COMMON_NEAREST = re.compile(rf'({_INT})에가장가까운수(?:를)?구(?:하여라|하시오|하세요)')
+_LEAST_NATURAL = r'(?:(?:가능한(?:한)?|될수있는대로)(?:가장)?|가장)작은자연수'
+_BECOME_SQUARE = r'(?:(?:어떤)?(?:자연수|수)의제곱이|완전제곱수가)되(?:게|도록)'
+_SQUARE_TASK = r'(?:하려고한다[.。](?:이때[,，]?)?|할때[,，]?)'
+_SQUARE_PROMPTS = (
+    ('multiply', re.compile(rf'({_INT})에{_LEAST_NATURAL}를곱하여{_BECOME_SQUARE}{_SQUARE_TASK}곱해야할수(?:를)?{_ASK}')),
+    ('multiply', re.compile(rf'({_INT})에자연수(?P<variable>[A-Za-z])를곱하여{_BECOME_SQUARE}{_SQUARE_TASK}'
+                            rf'(?P=variable)의값중가장작은수(?:를)?{_ASK}')),
+    ('multiply', re.compile(rf'({_INT})\*(?P<variable>[A-Za-z])는(?:어떤)?(?:자연수|수)의제곱이다[.。]'
+                            rf'(?P=variable)가될수있는자연수중(?:에서)?가장작은수(?:를)?{_ASK}')),
+    ('divide', re.compile(rf'({_INT})(?:을|를){_LEAST_NATURAL}(?:으)?로나누어{_BECOME_SQUARE}{_SQUARE_TASK}(?:이때[,，]?)?(?:나눠야|나누어야|나눌)할?수(?:를)?{_ASK}')),
+    ('divide', re.compile(rf'({_INT})(?:을|를)자연수로나누어{_BECOME_SQUARE}{_SQUARE_TASK}나눌수있는{_LEAST_NATURAL}(?:를)?{_ASK}')),
+)
+_SQUARE_ODD_FACTORS = re.compile(r'(?:지수가홀수인소인수|홀수지수의소인수)(?:는|[:=：])(.+)')
+_SQUARE_STEP = re.compile(rf'({_INT})([*/÷])({_INT})=(.+)')
+_SQUARE_VALUE = re.compile(r'([1-9][0-9]{0,12})(\^2)?')
+_SQUARE_ANSWER_OPERATIONS = {'곱해야할수': 'multiply', '나누어야할수': 'divide', '나눠야할수': 'divide'}
+_SQUARE_ANSWER_LABEL = re.compile(rf'^({"|".join(_SQUARE_ANSWER_OPERATIONS)}|가장작은수|[A-Za-z])(?:는|[:=：])')
 
 
 def _divisors(number):
@@ -111,6 +132,7 @@ class NumberPropertyProblem:
     type_code: str
     values: tuple
     goal: str = 'count'
+    answer_variable: str = ''
 
     unreadable_step = '숫자와 연산을 한 줄에 적고, 여러 수는 쉼표로 구분해 주세요.'
 
@@ -130,6 +152,8 @@ class NumberPropertyProblem:
     def answer(self):
         if self.type_code == LEAST_COMMON_MULTIPLE:
             return lcm(*self.values)
+        if self.type_code == SQUARE_COMPLETION:
+            return prod(self.odd_prime_factors)
         if self.type_code == POWER_NOTATION:
             return tuple(sorted(Counter(self.values).items()))
         if self.type_code == PRIME_SELECTION:
@@ -145,7 +169,8 @@ class NumberPropertyProblem:
         return len(numbers) if self.goal.endswith('count') else tuple(sorted(numbers))
 
     def is_work(self, text):
-        return bool(re.search(r'[0-9]', text) and not re.search(r'[?？]|어떻게|왜|모르|알려', text))
+        has_evidence = self.type_code == SQUARE_COMPLETION and _SQUARE_ODD_FACTORS.fullmatch(_compact(text))
+        return bool((re.search(r'[0-9]', text) or has_evidence) and not re.search(r'[?？]|어떻게|왜|모르|알려', text))
 
     def _check_power(self, text, resolved, require_reasoning):
         parts = split_top_level(text, '=')
@@ -176,7 +201,8 @@ class NumberPropertyProblem:
         if correct:
             if is_lcm and (prime_product or factors == [(1, 1)]):
                 resolved.add(('lcm_factorized', number))
-            elif prime_product and sum(power for _, power in factors) >= 2:
+            elif (prime_product and (sum(power for _, power in factors) >= 2 or self.type_code == SQUARE_COMPLETION)
+                  or self.type_code == SQUARE_COMPLETION and number == 1):
                 resolved.add('number_basis')
         return correct, False, 'number_decomposition', (
             '곱이 맞아요. 각 수의 소인수분해를 확인한 뒤 최소공배수를 구해 보세요.' if correct and is_lcm else
@@ -210,6 +236,63 @@ class NumberPropertyProblem:
         ):
             return True, False, 'lcm_reasoning_needed', '각 수의 소인수분해나 가장 작은 공배수까지 적은 배수 목록을 보여 주세요.'
         return True, True, 'lcm_answer', '주어진 수의 배수 중 가장 작은 공배수를 구했어요.'
+
+    @property
+    def odd_prime_factors(self):
+        return tuple(prime for prime, exponent in _prime_powers(self.basis) if exponent % 2)
+
+    def _check_square_completion(self, text, resolved, require_reasoning):
+        if match := _SQUARE_ODD_FACTORS.fullmatch(text):
+            listed = () if match[1] in {'없음', '없다'} else _integers(match[1])
+            correct = tuple(sorted(listed)) == self.odd_prime_factors
+            if correct:
+                resolved.add('square_odd_powers')
+            return correct, False, 'square_odd_powers', (
+                '홀수 지수의 소인수를 모두 찾았어요.' if correct else '홀수 지수의 소인수를 빠짐없이 한 번씩 적어 보세요.')
+
+        if (match := _SQUARE_STEP.fullmatch(text)) and (match[2] != '*' or str(self.basis) in (match[1], match[3])):
+            left, operator, right, result = match.groups()
+            left, right = int(left), int(right)
+            dividing = operator != '*'
+            same_operation = dividing == (self.goal == 'divide')
+            uses_basis = left == self.basis or not dividing and right == self.basis
+            total = Fraction(left, right) if dividing else left * right
+            values = [_SQUARE_VALUE.fullmatch(side) for side in split_top_level(result, '=')]
+            correct = same_operation and uses_basis and all(
+                value and int(value[1]) ** (2 if value[2] else 1) == total for value in values)
+            return correct, False, 'square_operation', (
+                '계산을 확인했어요. 가장 작은 수라는 근거도 적어 보세요.' if correct else
+                '주어진 수와 곱하기 또는 나누기 조건을 확인하고 다시 계산해 보세요.')
+
+        if label := _SQUARE_ANSWER_LABEL.match(text):
+            if self.answer_variable and len(label[1]) == 1 and label[1] != self.answer_variable:
+                return False, False, 'square_wrong_variable', f'문제에서 구하려는 값은 {self.answer_variable}예요.'
+            if (operation := _SQUARE_ANSWER_OPERATIONS.get(label[1])) and operation != self.goal:
+                wanted = '곱해야 할 수' if self.goal == 'multiply' else '나누어야 할 수'
+                return False, False, 'square_operation', f'문제에서 묻는 것은 {wanted}예요.'
+            text = text[label.end():]
+        if re.fullmatch(r'-?[0-9]{1,7}', text) and int(text) <= 0:
+            return False, False, 'square_not_natural', '곱하거나 나눌 수는 양의 자연수여야 해요.'
+        if text.startswith(f'{self.basis}=') and (proof := self._check_factorization(text, resolved)):
+            return proof
+        factors = [_factors(side) for side in split_top_level(text, '=')]
+        answers = [_value(side) for side in factors]
+        if any(value != answers[0] for value in answers):
+            return False, False, 'square_operation', '등호 양쪽 수가 같은지 확인해 보세요.'
+        if answers[0] != self.answer:
+            result = (Fraction(self.basis, answers[0]) if self.goal == 'divide' else self.basis * answers[0])
+            whole = result.denominator == 1
+            if whole and isqrt(int(result)) ** 2 == result:
+                return False, False, 'square_not_least', '제곱수는 되지만 더 작은 자연수가 있는지 확인해 보세요.'
+            return False, False, 'square_not_perfect', '결과의 소인수 지수가 모두 짝수인지 확인해 보세요.'
+        stated_odd_product = bool(self.odd_prime_factors) and any(
+            len(side) > 1 and all(power == 1 for _, power in side)
+            and tuple(sorted(prime for prime, _ in side)) == self.odd_prime_factors for side in factors
+        )
+        if require_reasoning and not (
+                'number_basis' in resolved and ('square_odd_powers' in resolved or stated_odd_product)):
+            return True, False, 'square_reasoning_needed', '원래 수를 소인수분해하고 지수가 홀수인 소인수를 적어 보세요.'
+        return True, True, 'square_answer', '홀수인 지수를 짝수로 바꾸는 가장 작은 자연수를 구했어요.'
 
     def _evidence(self, text, resolved):
         if self.type_code == COMMON_DIVISORS and (m := re.fullmatch(rf'최대공약수[:=]?({_INT})', text)):
@@ -252,6 +335,8 @@ class NumberPropertyProblem:
             return self._check_power(text, resolved, require_reasoning)
         if self.type_code == LEAST_COMMON_MULTIPLE:
             return self._check_lcm(text, resolved, require_reasoning)
+        if self.type_code == SQUARE_COMPLETION:
+            return self._check_square_completion(text, resolved, require_reasoning)
         if evidence := self._evidence(text, resolved):
             return evidence
         text = self._check_count_product(text, resolved)
@@ -283,6 +368,11 @@ class NumberPropertyProblem:
     def help(self, verification, action):
         if action == 'answer':
             answer = self.answer
+            if self.type_code == SQUARE_COMPLETION:
+                factorization = _prime_product(self.basis) or '1'
+                operation = '원래 수를 이 값으로 나누' if self.goal == 'divide' else '원래 수에 이 값을 곱하'
+                return (f'{self.basis} = {factorization}이에요. 지수가 홀수인 소인수의 곱을 구하면 {answer}예요. '
+                        f'{operation}면 지수가 모두 짝수가 돼요.')
             if self.type_code == LEAST_COMMON_MULTIPLE:
                 return ('각 수의 소인수분해에서 소인수별로 가장 큰 지수를 골라 곱해 보세요. '
                         f'최소공배수는 {answer}예요.')
@@ -424,6 +514,12 @@ def _read_common_multiples(source, text):
 
 
 def _read_property(source, text):
+    if '제곱' in text:
+        task = text.removeprefix('소인수분해를이용하여').removesuffix('□').removesuffix(r'\square').rstrip(' .')
+        for goal, pattern in _SQUARE_PROMPTS:
+            if (match := pattern.fullmatch(task)) and int(match[1]) <= MAX_VALUE:
+                return NumberPropertyProblem(source, SQUARE_COMPLETION, (int(match[1]),), goal,
+                                             match.groupdict().get('variable', ''))
     if '최소공배수' in text:
         return _read_common_multiples(source, text) or _read_lcm(source, text)
     if match := re.fullmatch(rf'(?:다음(?:<보기>의)?수?중(?:에서)?)?{_PRIME_TASK}[.:：]?(.+)', text):
@@ -458,12 +554,21 @@ def _read_property(source, text):
 
 
 def read_number_property(text):
-    if len(text) > MAX_TEXT or not any(word in text for word in ('소수', '합성수', '약수', '소인수', '거듭제곱', '최소공배수')):
+    if len(text) > MAX_TEXT or not any(word in text for word in ('소수', '합성수', '약수', '소인수', '제곱', '최소공배수')):
         return None
     try:
         return _read_property(text, _compact(text))
     except (ValueError, ArithmeticError):
         return None
+
+
+def square_completion_clarification(text):
+    if (isinstance(text, str) and len(text) <= MAX_TEXT and '제곱' in text and '자연수' in text
+            and re.search(r'가장\s*작|가능한\s*(?:한\s*)?작|될\s*수\s*있는\s*대로', text)
+            and re.search(r'(?:자연)?수의\s*제곱이\s*되|완전제곱수가\s*되', text)
+            and re.search(r'곱하|나누|나눌', text)):
+        return '원래 수, 곱할지 나눌지, 가장 작은 양의 자연수를 묻는지 확인해 주세요.'
+    return None
 
 
 def matches_number_property_answer(problem, answer):

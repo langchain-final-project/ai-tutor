@@ -2,7 +2,7 @@ from fractions import Fraction
 
 import pytest
 from app.tutor import learning_catalog
-from app.tutor.core_m2 import CORE_M2_TYPES, read_core_m2
+from app.tutor.core_m2 import CORE_M2_TYPES, INEQUALITY_PROPERTY, read_core_m2
 
 
 def test_finite_decimal_classification_checks_the_reduced_denominator():
@@ -71,6 +71,18 @@ def test_inequality_model_checks_each_side_with_a_variable():
     assert problem.check_step(r'2(x+7)\geq3x', resolved, require_reasoning=True)[:2] == (True, True)
 
 
+def test_negative_inequality_explanation_checks_real_numbers_and_the_given_operation():
+    problem = read_core_m2('a<b일 때, -4a>-4b가 되는 이유를 수를 예로 들어 설명하여라.')
+    assert problem.type_code == '8103005'
+    resolved = set()
+    assert problem.check_step('-4a>-4b', resolved, require_reasoning=True)[2] == 'inequality_property_example_needed'
+    assert problem.check_step('양변에 음수를 곱하면 부등호 방향이 바뀐다', resolved)[:2] == (True, False)
+    for wrong in ('예: 1<3 → -4<-12', '예: 1<3 → -2>-6', '예: 3<1 → -12>-4'):
+        assert problem.check_step(wrong, resolved)[2] == 'inequality_property_example'
+    assert problem.check_step('예: 1<3 → -4×1>-4×3', resolved, require_reasoning=True)[:2] == (True, True)
+    assert read_core_m2('a<b일 때, -4a<-4b가 되는 이유를 수를 예로 들어 설명하여라.') is None
+
+
 @pytest.mark.parametrize(('source', 'proof', 'correct', 'wrong'), [
     ('a<b일 때 부등호를 써라. 4-3(a+1) □ 4-3(b+1)', '양변에 -3을 곱하면 부등호 방향이 바뀐다', '>', '<'),
     ('a≤b일 때 부등호를 써라. a/(-2) □ b/(-2)', '양변을 -2로 나누면 방향이 바뀐다', '≥', '>'),
@@ -102,6 +114,8 @@ def test_three_core_m2_types_have_distinct_verified_catalog_sources():
     assert not error
     for code in CORE_M2_TYPES:
         chosen = [item for item in items if item['type_code'] == code]
-        assert len(chosen) == 5
-        assert len({item['source_question_id'] for item in chosen}) == 5
-        assert len({learning_catalog.problem_key(item['target_text']) for item in chosen}) == 5
+        authored = [item for item in chosen if item.get('source_kind') == 'authored']
+        assert len(authored) == (2 if code == INEQUALITY_PROPERTY else 0)
+        assert len(chosen) == len({item['source_question_id'] for item in chosen}) == 5 + len(authored)
+        assert len({learning_catalog.problem_key(item['target_text']) for item in chosen}) == len(chosen)
+        assert all(read_core_m2(item['target_text']).needs_example for item in authored)

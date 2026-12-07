@@ -2,11 +2,13 @@
 
 import re
 from dataclasses import dataclass
+from fractions import Fraction
 
 from .geometry_exact import (
     compact,
     expression,
     formula_key,
+    length_unit,
     rational,
     spelling,
     square_root,
@@ -15,13 +17,15 @@ from .geometry_exact import (
     work_text,
     written_unit,
 )
-from .step_verifier import MAX_TEXT
+from .step_verifier import MAX_TEXT, expression_value
 
 TRIG_RATIO = '9205001'
 TRIG_GIVEN_RATIO = '9205003'
+TRIG_FROM_RATIO = '9205004'
 TRIG_SPECIAL_VALUES = '9205010'
 TRIG_AXIS_VALUES = '9205016'
 TRIG_SPECIAL_LENGTH = '9205012'
+TRIG_APPLICATION = '9205025'
 
 _RATIO = re.compile(r'(sin|cos|tan)([A-Z])')
 _SPECIAL = re.compile(r'(sin|cos|tan)(?:\^[23])?(30|45|60)°')
@@ -33,6 +37,20 @@ _EQUALITY = re.compile(
     r'(?P<label>[A-Z]{2}|(?:sin|cos|tan)[A-Z])(?:=|의길이(?:는|가|이|은))'
     r'(?P<entry>[xy]|[\d√()+*/^.-]+)(?:cm|km|mm|m)?(?=[가-힣,.]|$)'
 )
+_RATIO_FACT = re.compile(r'((?:sin|cos|tan)[A-Z])=([\d√()+*/^.-]+)(?=[가-힣,.;]|$)')
+_RATIO_EQUATION = re.compile(
+    r'(?<![\dA-Za-z=+*/^()-])(?<!\d\.)'
+    r'([+-]?(?:[\d(][\d()+*/^.-]*)?((?:sin|cos|tan)[A-Z])[\d()+*/^.-]*)=0(?=[가-힣,.;]|$)'
+)
+_ACUTE_RANGE = re.compile(r'(?<![\d.+-])0°?<([A-Z])<90°?(?=[가-힣,.)]|$)'
+                          r'|([A-Z])(?:는|은|가|이)예각(?=이다|이고|이며|일때|이므로|[.,;]|$)')
+_UNCERTAIN_FACT = re.compile(r'(?:(?:은|는|이|가|을|를)?(?:아니|있는지|없는지)|인지|일수도|인가\?|'
+                             r'라고가정|(?:로|라고)?추정|(?:인)?것같)')
+_UNCERTAIN_NOTE = re.compile(r'추정|아마|미확정|확인필요|보인다|보여요|것같|인지확인')
+_SIDE_RELATION = re.compile(r'[A-Z]{2}(?:=|≤|≥|<|>)[A-Z]{2}')
+_SIDE_RATIO = re.compile(r'대변:(?:밑변|인접변):빗변=([^:]+):([^:]+):([^:]+)')
+_SIDE_RATIO_UNIT = re.compile(r'(mm|cm|km|m|㎜|㎝|㎞|°|도)(?:\^([23]))?$')
+_RATIO_MARKS = str.maketrans('θ˚‒–—−', 'T°----')
 _ANGLE = re.compile(r'(?:∠|각)([A-Z](?:[A-Z]{2})?)(?:의크기)?(?:=|이|가|는|은)(90|30|45|60|직각)(?:°|도)?(?=[가-힣,.]|$)')
 _ANGLE_ANY = re.compile(r'(?:∠|각)([A-Z](?:[A-Z]{2})?)(?:의크기)?(?:=|이|가|는|은)(\d+)')
 _RIGHT_MARK = re.compile(r'(?:점|꼭짓점)?([A-Z])(?:에직각표시|에서직각)')
@@ -41,8 +59,26 @@ _TARGET = re.compile(r'([A-Z]{2})의길이(?:를|을)|([\d°A-Za-z√+,()/^*-]+)
 _MISSING = '직각인 꼭짓점, 그림에 표시된 변의 길이와 미지수 위치를 확인해 주세요.'
 _CONFLICT = '직각, 각의 크기 또는 변의 길이가 서로 맞지 않아요. 원본에 표시된 조건을 확인해 주세요.'
 _TRIG_HINT = '기준각을 먼저 정하고 맞은편 변, 이웃 변과 빗변을 찾아 삼각비의 식을 적어 주세요.'
+TRIG_FROM_RATIO_HINT = '주어진 삼각비에서 두 변의 비를 확인하고, 피타고라스 정리나 삼각비 사이의 관계로 필요한 값을 구해 보세요.'
 _SPECIAL_HINT = '각각의 특수각 삼각비를 정확한 분수나 근호로 바꾼 뒤 계산해 보세요.'
 AXIS_TRIG_HINT = '0°와 90°에서 단위원 위 점의 가로·세로 좌표로 삼각비를 확인해 보세요.'
+TRIG_APPLICATION_HINT = '구하는 길이를 x로 두고, 기준각에서 그 길이와 주어진 길이가 어떤 변인지 확인해 보세요.'
+_APPLICATION_LENGTH = r'(?P<length>[0-9√()+*/^.-]+)~?m'
+_APPLICATION_ANGLE = r'(?P<angle>30|45|60)[°˚]'
+_APPLICATION_CASES = (
+    ('건물', 'tan', '*', re.compile(
+        rf'건물에서{_APPLICATION_LENGTH}떨어진지점에서(?:건물)?꼭대기를올려다본각이{_APPLICATION_ANGLE}일때[,]?건물의높이를{_ASK.pattern}')),
+    ('국기게양대', 'tan', '*', re.compile(
+        rf'국기게양대아래에서{_APPLICATION_LENGTH}걸어가서게양대꼭대기를올려다본각이{_APPLICATION_ANGLE}일때[,]?국기게양대의높이를{_ASK.pattern}')),
+    ('전신주', 'tan', '/', re.compile(
+        rf'높이가{_APPLICATION_LENGTH}인전신주에햇빛이비치고있다\.지면과햇빛이이루는각의크기가{_APPLICATION_ANGLE}일때[,]?(?:이)?전신주의그림자의길이를{_ASK.pattern}')),
+    ('벽', 'sin', '*', re.compile(
+        rf'길이가{_APPLICATION_LENGTH}인사다리(?:를벽에걸쳐놓았다|가벽에걸쳐있다)\.사다리와지면이이루는각의크기가{_APPLICATION_ANGLE}일때[,]?지면에서사다리가벽에걸쳐진곳까지의높이를{_ASK.pattern}')),
+    ('벽', 'cos', '*', re.compile(
+        rf'길이가{_APPLICATION_LENGTH}인사다리가벽에걸쳐있다\.사다리와지면이이루는각의크기가{_APPLICATION_ANGLE}일때[,]?지면에서사다리의한끝과벽사이의거리를{_ASK.pattern}')),
+    ('벽', 'sin', '*', re.compile(
+        rf'길이가{_APPLICATION_LENGTH}인사다리를지면과이루는각의크기가{_APPLICATION_ANGLE}가되도록세워놓았을때[,]?사다리가걸쳐진곳까지의벽의높이를{_ASK.pattern}')),
+)
 _VALUE_TOKENS = re.compile(r'(?:sin|cos|tan)[A-Z0-9]|∠|[=√π0-9]')
 
 
@@ -138,6 +174,12 @@ def _squared_exact(number):
     return rational(f'({spelling(number)})^2')
 
 
+def _sine_square(kind, square):
+    if square <= 0 or kind in ('sin', 'cos') and square >= 1:
+        raise ValueError('Invalid ratio for an acute angle')
+    return {'sin': square, 'cos': 1 - square, 'tan': square / (1 + square)}[kind]
+
+
 def _triangle_squares(sides, ratio_squares, hypotenuse, labels):
     if any(square <= 0 for square in sides.values()):
         raise ValueError('Nonpositive side')
@@ -173,6 +215,45 @@ def _check_names(names, label, result):
         names[key] = result
 
 
+def _ratio_expression(text):
+    text = text.translate(_RATIO_MARKS)
+    text = re.sub(r'(sin|cos|tan)(\^[23])?x', lambda m: m[1] + (m[2] or '') + 'X', text)
+    text = re.sub(r'(sin|cos|tan)(?:\^([23]))?\(([A-Zx])\)',
+                  lambda m: m[1] + m[3].upper() + (f'^{m[2]}' if m[2] else ''), text)
+    text = re.sub(r'(sin|cos|tan)\^([23])([A-Z])', r'\1\3^\2', text)
+    return re.sub(r'(sin|cos|tan)\(90°?-([A-Zx])\)', lambda m: {
+        'sin': f'cos{m[2].upper()}', 'cos': f'sin{m[2].upper()}', 'tan': f'(1/tan{m[2].upper()})',
+    }[m[1]], text)
+
+
+def _ratio_relations(vertices):
+    for vertex in vertices:
+        sine, cosine, tangent = (name + vertex for name in ('sin', 'cos', 'tan'))
+        yield from (
+            (f'{sine}^2+{cosine}^2', '1', (sine, cosine)),
+            (f'{sine}^2', f'1-{cosine}^2', (sine, cosine)),
+            (sine, f'√(1-{cosine}^2)', (sine, cosine)),
+            (f'{cosine}^2', f'1-{sine}^2', (sine, cosine)),
+            (cosine, f'√(1-{sine}^2)', (sine, cosine)),
+            (tangent, f'{sine}/{cosine}', (sine, cosine, tangent)),
+            (sine, f'{tangent}*{cosine}', (sine, cosine, tangent)),
+            (cosine, f'{sine}/{tangent}', (sine, cosine, tangent)),
+            (f'{cosine}^2', f'1/(1+{tangent}^2)', (cosine, tangent)),
+            (cosine, f'1/√(1+{tangent}^2)', (cosine, tangent)),
+            (f'{sine}^2', f'{tangent}^2/(1+{tangent}^2)', (sine, tangent)),
+            (sine, f'{tangent}/√(1+{tangent}^2)', (sine, tangent)),
+            (f'{tangent}^2', f'1/{cosine}^2-1', (cosine, tangent)),
+            (tangent, f'√(1/{cosine}^2-1)', (cosine, tangent)),
+        )
+    if len(vertices) == 2:
+        first, second = vertices
+        for left, right in ((f'sin{first}', f'cos{second}'), (f'cos{first}', f'sin{second}')):
+            yield left, right, (left, right)
+        tangent1, tangent2 = (f'tan{vertex}' for vertex in vertices)
+        yield tangent1, f'1/{tangent2}', (tangent1, tangent2)
+        yield tangent2, f'1/{tangent1}', (tangent1, tangent2)
+
+
 @dataclass(frozen=True)
 class TrigProblem:
     type_code: str
@@ -195,6 +276,8 @@ class TrigProblem:
     def instruction(self):
         if self.type_code == TRIG_AXIS_VALUES:
             return AXIS_TRIG_HINT
+        if self.type_code == TRIG_FROM_RATIO:
+            return TRIG_FROM_RATIO_HINT
         return _SPECIAL_HINT if self.type_code == TRIG_SPECIAL_VALUES else _TRIG_HINT
 
     def is_work(self, text):
@@ -209,11 +292,65 @@ class TrigProblem:
         normalized = aliases.sub(lambda match: self._name(match[0]), part)
         return formula_key(normalized, self.names, identities=True, reduce_fractions=False)
 
+    def _derive_ratios(self, pieces, equations, resolved):
+        known = self.given_names | {name for name in self.names if f'trig_derived_{name}' in resolved}
+        keys = [self._formula_key(part) for part in pieces]
+        for left, right, related in equations:
+            if len(set(related) - known) != 1:
+                continue
+            symbolic = {self._formula_key(left), self._formula_key(right)}
+            numerical = set()
+            if not (_RATIO.fullmatch(left) and _RATIO.fullmatch(right)):
+                numerical = {self._formula_key(_RATIO.sub(
+                    lambda m: f'({spelling(self.names[m[0]])})' if m[0] in known else m[0], term)) for term in (left, right)}
+            if any({a, b} in (symbolic, numerical) for a, b in zip(keys, keys[1:])):
+                known |= set(related)
+        resolved.update(f'trig_derived_{name}' for name in known)
+        return known
+
+    def _ratio_goal_evidence(self, pieces, evaluated, dependencies, resolved):
+        vertices = sorted({name[-1] for name in self.names if _RATIO.fullmatch(name)})
+        equations = tuple(_ratio_relations(vertices))
+        known = self._derive_ratios(pieces, equations, resolved)
+        if len(pieces) > 1 and any(refs for _, refs in evaluated):
+            for index, target in enumerate(self.targets):
+                if target not in pieces:
+                    continue
+                # A definition can replace a product by its known ratio without finding the other two ratios.
+                target_key = self._formula_key(target)
+                for left, right, _ in equations:
+                    pair = {self._formula_key(left), self._formula_key(right)}
+                    if target_key in pair and any({target_key, self._formula_key(part)} == pair and refs and refs <= known
+                                                  for part, (_, refs) in zip(pieces, evaluated)):
+                        resolved.add(f'trig_evidence_{index}')
+        resolved.update(f'trig_evidence_{index}' for index, names in enumerate(dependencies) if names and names <= known)
+
+    def _check_side_ratio(self, triplet, resolved):
+        parts = triplet.groups()
+        units = {_SIDE_RATIO_UNIT.search(part) for part in parts}
+        names = {length_unit(unit[1]) if unit else None for unit in units}
+        if len(names) > 1 or any(unit and (unit[1] in ('°', '도') or unit[2]) for unit in units):
+            return False, False, 'trig_wrong_unit', '세 변의 길이를 같은 단위로 맞추고 그 비를 적어 주세요.'
+        numbers = tuple(value(part) for part in parts)
+        opposite, adjacent, longest = map(_squared_exact, numbers)
+        reference = next(iter(self.given_names))[-1]
+        if (any(not number or spelling(number).startswith('-') for number in numbers)
+                or opposite + adjacent != longest or opposite / longest != self.dimensions[0]):
+            return False, False, 'trig_wrong_ratio', self.instruction
+        resolved.update(f'trig_derived_{mode}{reference}' for mode in ('sin', 'cos', 'tan'))
+        return True, False, 'trig_step', self.instruction
+
     def check_step(self, text, resolved, *, require_reasoning=False):
         if len(text) > MAX_TEXT:
             raise ValueError('The step is too long')
         text = work_text(text)
         text = re.sub(r'^(?:피타고라스정리(?:로|에따라)|삼각비의정의(?:로|에따라|에의해)|특수각의삼각비를대입하면)[,:]?', '', text)
+        ratio_only = self.type_code == TRIG_FROM_RATIO
+        ratio_state = set(resolved) if ratio_only else None
+        if ratio_only:
+            text = _ratio_expression(text)
+            if triplet := _SIDE_RATIO.fullmatch(text):
+                return self._check_side_ratio(triplet, resolved)
         partial = set()
         evidence = set()
         axis_evidence = set()
@@ -243,7 +380,8 @@ class TrigProblem:
             matched_targets = {
                 index for index, target in enumerate(self.targets)
                 if len(pieces) > 1 and results[0] == self.expected[index]
-                and (target in pieces or re.fullmatch(r'[A-Z]{2}', target) and target[::-1] in pieces)
+                and (target in pieces or re.fullmatch(r'[A-Z]{2}', target) and target[::-1] in pieces
+                     or ratio_only and self._formula_key(target) in keys)
                 and keys != {self._formula_key(target)}
             }
             if len(pieces) == 1 and len(self.targets) == 1 and not evaluated[0][1]:
@@ -256,6 +394,9 @@ class TrigProblem:
             if units and any(units - allowed for allowed in result_units):
                 return False, False, 'trig_wrong_unit', '삼각비는 단위 없이, 변의 길이는 길이 단위로 적어 주세요.'
             partial.update(matched_targets)
+            if ratio_only:
+                self._ratio_goal_evidence(pieces, evaluated, dependencies, ratio_state)
+                continue
             if len(pieces) > 1:
                 used = set().union(*(names for _, names in evaluated))
                 normalized_used = set(map(self._name, used))
@@ -281,6 +422,8 @@ class TrigProblem:
                         continue
                     if names_in_formula or substitution or (ratio_assignment and dependencies[index] & normalized_used):
                         evidence.add(index)
+        if ratio_state is not None:
+            resolved.update(ratio_state)
         resolved.update(f'trig_target_{index}' for index in partial)
         resolved.update(f'trig_evidence_{index}' for index in evidence)
         resolved.update(f'trig_axis_{name}' for name in axis_evidence)
@@ -315,14 +458,195 @@ def _request(body):
     return expression_text if _SPECIAL.search(expression_text) or _AXIS.search(expression_text) else ''
 
 
+def _from_ratio(body, notes, ask):
+    if not _RATIO.search(ask) or re.search(r'(?<![a-z])\b[A-Z]{2}\b', ask):
+        return None, None
+    raw = f'{body},{notes}'
+    if any(len(label) == 2 for label, _ in _EQUALITY.findall(raw)):
+        return None, None
+    direct = [(item[1], item[2], item.end()) for item in _RATIO_FACT.finditer(raw)]
+    affine = []
+    for item in _RATIO_EQUATION.finditer(raw):
+        factor, constant = expression_value(item[1].replace(item[2], 'x'), 'x')
+        if not factor:
+            return None, _CONFLICT
+        affine.append((item[2], str(-Fraction(constant) / factor), item.end()))
+    if not direct and not affine:
+        return None, None
+    if _UNCERTAIN_NOTE.search(notes) or any(_UNCERTAIN_FACT.match(raw, end) for _, _, end in (*direct, *affine)):
+        return None, '주어진 삼각비의 식과 값을 원본에서 확인해 주세요.'
+    if _SIDE_RELATION.search(raw):
+        return None, '삼각비와 함께 주어진 변의 길이 관계를 확인해 주세요.'
+    ratios = {}
+    for label, term, _ in (*direct, *affine):
+        number = value(term.rstrip('.'))
+        if spelling(number).startswith('-') or ratios.get(label, number) != number:
+            return None, _CONFLICT
+        ratios[label] = number
+    given_vertices = {label[-1] for label in ratios}
+    if len(given_vertices) != 1:
+        return None, _CONFLICT
+    vertex, = given_vertices
+    triangles = {frozenset(m[1]) for m in re.finditer(r'(?:삼각형|△)([A-Z]{3})(?![A-Z])', raw)}
+    if len(triangles) > 1:
+        return None, _CONFLICT
+    points = next(iter(triangles), frozenset())
+    right = {m[1][len(m[1]) // 2] for m in _ANGLE.finditer(raw) if m[2] in ('90', '직각')
+             and not _UNCERTAIN_FACT.match(raw, m.end())}
+    right.update(m[1] for m in _RIGHT_MARK.finditer(raw) if not _UNCERTAIN_FACT.match(raw, m.end()))
+    if (points and (len(points) != 3 or vertex not in points)
+            or len(right) > 1 or vertex in right or right and points and not right <= points):
+        return None, _CONFLICT
+    raw = re.sub(r'(?<![a-z])x(?=[<은는이가])', 'X', raw)
+    acute = {m[1] or m[2] for m in _ACUTE_RANGE.finditer(raw) if not _UNCERTAIN_FACT.match(raw, m.end())}
+    angles = {}
+    for m in _ANGLE_ANY.finditer(raw):
+        label, number = m.groups()
+        point, angle = label[len(label) // 2], int(number)
+        tail = raw[m.end():].lstrip('°도')
+        if _UNCERTAIN_FACT.match(tail):
+            continue
+        if re.match(r'\.\d', tail) or angles.get(point, angle) != angle:
+            return None, _CONFLICT
+        angles[point] = angle
+    if right and any(angles.get(point, 90) != 90 for point in right) or angles.get(vertex, 0) >= 90:
+        return None, _CONFLICT
+    if vertex not in acute and not (right and vertex in points and len(points) == 3):
+        return None, '기준각이 예각인지, 또는 직각삼각형의 어느 꼭짓점이 직각인지 원본에서 확인해 주세요.'
+    squares = {_sine_square(label[:3], _squared_exact(number)) for label, number in ratios.items()}
+    if len(squares) != 1:
+        return None, _CONFLICT
+    sine_square, = squares
+    angle_squares = {vertex: sine_square}
+    if right and len(points) == 3:
+        angle_squares.update((point, 1 - sine_square) for point in points - right - {vertex})
+    for point, expected_square in angle_squares.items():
+        if point in angles and (angles[point] not in (30, 45, 60)
+                                or _squared_exact(_SPECIAL_VALUES[f'sin{angles[point]}']) != expected_square):
+            return None, _CONFLICT
+    names = {kind + point: square_root(square) for point, sin_sq in angle_squares.items()
+             for kind, square in (('sin', sin_sq), ('cos', 1 - sin_sq), ('tan', sin_sq / (1 - sin_sq)))}
+    targets = tuple(ask.split(','))
+    expected = tuple(value(form, names) for form in targets)
+    roles = tuple(re.sub(r'(?<=sin|cos|tan)[A-Z]', lambda m: str(int(m[0] != vertex)), form) for form in targets)
+    problem = TrigProblem(TRIG_FROM_RATIO, targets, expected, names, frozenset(ratios), (sine_square,), roles)
+    return problem, None
+
+
+@dataclass(frozen=True)
+class TrigApplication:
+    given: str
+    ratio: str
+    operator: str
+
+    type_code = TRIG_APPLICATION
+    instruction = TRIG_APPLICATION_HINT
+    unreadable_step = '구하는 길이를 x로 적고, 사용한 삼각비와 길이를 식으로 연결해 주세요.'
+
+    @property
+    def calculation(self):
+        return f'({self.given}){self.operator}{self.ratio}'
+
+    @property
+    def answer(self):
+        return value(self.calculation, _SPECIAL_VALUES)
+
+    @property
+    def expected(self):
+        return (self.answer,)
+
+    @property
+    def targets(self):
+        return ('x',)
+
+    @property
+    def key(self):
+        return self.type_code, self.given, self.ratio, self.operator
+
+    def is_work(self, text):
+        return bool(_VALUE_TOKENS.search(text))
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        text = work_text(text).translate(_RATIO_MARKS)
+        if re.search(r'(?:\d|\))(?:cm|km|mm|㎝|㎜|㎞|m\^[23])', text):
+            return False, False, 'trig_wrong_unit', '주어진 길이의 단위인 m에 맞춰 써 보세요.'
+        text = re.sub(r'^(?:높이|수평거리|거리|그림자(?:의)?길이)=', 'x=', text)
+        text = re.sub(r'^(?:답|정답)[:=]', '', text)
+        parts = text.replace('°', '').split('=')
+        if not 1 <= len(parts) <= 5:
+            raise ValueError('Expected a short equality chain')
+        names = dict(_SPECIAL_VALUES, x=self.answer)
+
+        def key(part):
+            part = re.sub(r'(?<=[0-9)])m$', '', part)
+            return formula_key(part, names, reduce_fractions=False)
+
+        values = [value(part, names) for part in parts]
+        keys = set(map(key, parts))
+        definition = f'x/({self.given})' if self.operator == '*' else f'({self.given})/x'
+        ratio_key = key(self.ratio)
+        correct_ratio_setup = {ratio_key, key(definition)} <= keys
+        used_calculation = key(self.calculation) in keys
+        uses_trig = bool(re.search(r'(?:sin|cos|tan)', text))
+        if any(result != values[0] for result in values[1:]):
+            evaluates_ratio = ratio_key in keys and 'x' not in text
+            if uses_trig and not (correct_ratio_setup or used_calculation or evaluates_ratio):
+                return False, False, 'trig_wrong_ratio', self.instruction
+            return False, False, 'trig_wrong_calculation', self.instruction
+        if correct_ratio_setup:
+            resolved.add('application_ratio')
+            return True, False, 'trig_application_ratio_checked', '기준각에 맞는 변의 비를 확인했어요.'
+        if values[0] == self.answer:
+            if uses_trig and not used_calculation:
+                return False, False, 'trig_wrong_ratio', self.instruction
+            if not used_calculation and all('x' in part for part in parts):
+                return True, False, 'trig_application_value_needed', '구한 길이를 수로 적어 주세요.'
+            if require_reasoning and not used_calculation and 'application_ratio' not in resolved:
+                return True, False, 'trig_application_reasoning_required', self.unreadable_step
+            return True, True, 'trig_application_checked', '삼각비로 구한 길이를 확인했어요.'
+        if ratio_key in keys and len(parts) > 1 and 'x' not in text:
+            return True, False, 'trig_application_ratio_value', '삼각비의 값을 확인했어요. 구하는 길이와 연결해 보세요.'
+        return False, False, 'trig_wrong_calculation', self.instruction
+
+    def help(self, verification, action):
+        if action == 'answer':
+            return f'{self.instruction} x={self.calculation}={spelling(self.answer)}m예요.'
+        return self.instruction
+
+
+def prepare_trig_application(target, notes=''):
+    if not re.search(r'사다리|올려다본|그림자의\s*길이', target):
+        return None, None
+    try:
+        body = re.sub(r'^다음그림과같이', '', compact(target)).strip('.。')
+        confirmed = compact(notes).strip('.。')
+        for object_name, ratio, operator, pattern in _APPLICATION_CASES:
+            if match := pattern.fullmatch(body):
+                right_angle = rf'(?:{object_name}(?:과|와)지면|지면과{object_name})(?:은|는|이|가)(?:서로)?수직이다'
+                if not re.fullmatch(rf'{right_angle}|{object_name}⊥지면|지면⊥{object_name}', confirmed):
+                    return None, '높이를 재는 대상과 지면이 수직인지 원본에서 확인해 주세요.'
+                given = value(match['length'])
+                if not given or spelling(given).startswith('-'):
+                    return None, _CONFLICT
+                return TrigApplication(spelling(given), ratio + match['angle'], operator), None
+    except (ArithmeticError, ValueError, SyntaxError):
+        return None, _CONFLICT
+    return None, None
+
+
 def prepare_trig(target, notes=''):
     if not re.search(r'(?:sin|cos|tan)|삼각비|직각삼각형|^다음\s*그림', target + ' ' + notes):
         return None, None
     try:
         body, confirmed = compact(target), compact(notes)
-        ask = _request(body)
+        ratio_body, ratio_notes = _ratio_expression(body), _ratio_expression(confirmed)
+        ask = _request(ratio_body)
         if not ask:
             return None, None
+        problem, question = _from_ratio(ratio_body, ratio_notes, ask)
+        if problem is not None or question:
+            return problem, question
+        ask = _request(body)
         if _AXIS.search(ask):
             if atom := _AXIS_ATOM.fullmatch(ask):
                 return AxisTrig(ask, atom[1], int(atom[2])), None
@@ -405,9 +729,7 @@ def prepare_trig(target, notes=''):
         for label, square in ratios.items():
             match = _RATIO.fullmatch(label)
             roles = _roles(match[2], right, points)
-            if match[1] in ('sin', 'cos') and not 0 < square < 1:
-                return None, _CONFLICT
-            sine_square = {'sin': square, 'cos': 1 - square, 'tan': square / (1 + square)}[match[1]]
+            sine_square = _sine_square(match[1], square)
             ratio_squares.extend(((*roles['sin'], sine_square), (*roles['cos'], 1 - sine_square)))
         squares = _triangle_squares(sides, ratio_squares, hypotenuse, labels)
         if squares is None:

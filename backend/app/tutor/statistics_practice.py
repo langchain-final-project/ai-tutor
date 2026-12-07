@@ -16,20 +16,25 @@ from .visual_context import VISUAL_CONDITIONS_HEADING
 MEAN = '9207001'
 MEDIAN = '9207008'
 MODE = '9207009'
+REPRESENTATIVE_VALUE = '9207011'
 DEVIATION = '9207014'
 VARIANCE = '9207015'
 STANDARD_DEVIATION = '9207016'
 WEIGHTED_MEAN = '9207003'
+SPREAD_COMPARISON = '9207021'
 
 _UNIT = (3, 2, '07')
 STATISTICS_TYPES = {
     MEAN: (_UNIT, '평균 구하기', '변량을 빠짐없이 더하고 변량의 개수로 나누어 보세요.'),
     MEDIAN: (_UNIT, '중앙값 구하기', '자료를 크기순으로 나열한 뒤, 가운데 값이 하나인지 두 개인지 확인해 보세요.'),
     MODE: (_UNIT, '최빈값 구하기', '각 값이 나온 횟수를 세어 보세요. 가장 많이 나온 값이 여러 개일 수 있어요.'),
+    REPRESENTATIVE_VALUE: (_UNIT, '자료에 맞는 대푯값 고르기', '자료에서 어떤 특징을 보여 주려는지 먼저 확인해 보세요.'),
     DEVIATION: (_UNIT, '편차 구하기', '변량마다 평균을 빼고, 자료가 주어진 순서대로 적어 보세요.'),
     VARIANCE: (_UNIT, '분산 구하기', '각 편차를 제곱하여 더한 뒤 변량의 개수로 나누어 보세요.'),
     STANDARD_DEVIATION: (_UNIT, '표준편차 구하기', '편차의 제곱의 평균을 구한 뒤 음이 아닌 제곱근을 구해 보세요.'),
     WEIGHTED_MEAN: (_UNIT, '도수분포표에서 평균 구하기', '각 계급의 가운데 값에 도수를 곱해 더한 뒤 전체 도수로 나누어 보세요.'),
+    SPREAD_COMPARISON: (_UNIT, '분산과 표준편차로 자료 비교하기',
+                        '집단별 분산이나 표준편차를 같은 기준에서 비교해 보세요.'),
 }
 
 _GOALS = {'평균': MEAN, '중앙값': MEDIAN, '최빈값': MODE, '편차': DEVIATION,
@@ -37,13 +42,14 @@ _GOALS = {'평균': MEAN, '중앙값': MEDIAN, '최빈값': MODE, '편차': DEVI
 _NUMBER = r'[+-]?\d{1,6}(?:\.\d{1,4})?(?:/[1-9]\d{0,5})?'
 _LIST_ITEM = rf'(?:{_NUMBER}|[?□x])'
 _LIST = re.compile(rf'{_LIST_ITEM}(?:[ \t,;]+{_LIST_ITEM}){{1,59}}')
-_UNITS = '시간|km|kg|mm|cm|점|명|초|분|회|개|권|살|편|쪽|세|원|m|g'
+_UNITS = '시간|만원|km|kg|mm|cm|점|명|초|분|회|개|권|살|편|쪽|세|원|m|g'
 _GOAL = re.compile(
     r'(표준\s*편차|중앙\s*값|최빈\s*값|평균(?:값)?|분산|각(?:\s*변량)?(?:의)?\s*편차|편차)'
     r'\s*(?:(?:의)?\s*값)?\s*(?:을|를|은|는)?\s*'
     r'(?:각각\s*)?(?:구(?:하여라|하시오|하라|하세요|해\s*보세요)|얼마(?:인가|입니까))'
 )
-_TOPIC = re.compile(r'평균|중앙\s*값|최빈\s*값|편차|분산')
+_REPRESENTATIVE_TOPIC = re.compile(r'대\s*[푯표]\s*값')
+_TOPIC = re.compile(r'평균|중앙\s*값|최빈\s*값|편차|분산|대\s*[푯표]\s*값')
 _DATA_LABEL = re.compile(r'^(?P<kind>(?:편차\s*)?자료|변량|편차(?:값)?)\s*[:：=]\s*(?P<items>.+)$', re.M)
 _TABLE = re.compile(r'<table\b[^>]*>.*?</table\s*>', re.I | re.S)
 _INTERVAL = re.compile(rf'({_NUMBER})(?:이상)?[~∼～–-]({_NUMBER})(?:미만)?')
@@ -77,6 +83,29 @@ _EXPLICIT_COUNT = re.compile(
     r'(?:전체\s*도수|도수의\s*합(?:계)?)(?:는|가|이|은|[:=])\s*\$?\s*(\d{1,5})(?![\d.])'
 )
 _DEVIATIONS_GIVEN = re.compile(r'편차(?:를\s*나타낸|의\s*값은|의\s*자료|가\s*다음과\s*같|는\s*다음과\s*같|이다)')
+_REPRESENTATIVE_TASK = re.compile(r'적합|적절|알맞|골라|고르|선택|어느|무엇|종류|중에서|영향|가장자주|가장많이')
+_REPRESENTATIVE_VALUES = re.compile(r'^(?:제외할\s*값|비교할\s*값|극단\s*값|특이한\s*값)\s*[:：=]\s*(.+)$', re.M)
+_REPRESENTATIVE_PREFER = re.compile(
+    r'(?:극단(?:적인)?값|특이(?:한)?값|이상치)의?영향(?:을|이)?(덜|적게|가장적게|더|많이|크게|가장많이|가장크게)'
+)
+_REPRESENTATIVE_ALL = re.compile(r'(?:모든|전체)(?:자료의)?(?:값|관측값|변량)을(?:빠짐없이|고르게|같은비중으로)?반영')
+_REPRESENTATIVE_MODE = re.compile(r'가장(?:많이|자주)(?:나온|나오는|선택된|선호하는|고른|팔린|대여한|대여된)')
+_REPRESENTATIVE_VALUE_CUE = re.compile(r'종류와값|(?:그|선택한)대[푯표]값(?:도|을|를)?구하|대[푯표]값(?:을|를)?구하')
+_REPRESENTATIVE_NAME = r'평균|중앙값|최빈값'
+_REPRESENTATIVE_CONCLUSION = re.compile(rf'({_REPRESENTATIVE_NAME})(?:(?:[,;:]|=)(.+))?')
+_REPRESENTATIVE_UNCERTAIN = re.compile(r'미확정|확인\s*필요|아마|추정|잘\s*안\s*보|인\s*것\s*같')
+_REPRESENTATIVE_NEGATION = re.compile(r'(?:받|반영하|적합하|적절하|선택되)지(?:않|못)|(?:것|값|항목|장르)(?:이|가)?아닌')
+_CATEGORY = re.compile(r'[가-힣A-Za-z0-9]{1,16}')
+_REPRESENTATIVE_HINT = ('원본의 자료와 어떤 특징을 대푯값으로 보여 주려는지 확인해 주세요. '
+                        '특이한 값의 영향을 비교할 때는 제외할 값도 적어 주세요.')
+_SPREAD_CUES = {
+    'ordered': re.compile(r'(?:분포가|자료가|점수가|성적이|시간이)고른(?:것|자료|학생|사람)?(?:부터)?(?:차례|순서)대로'),
+    'smallest': re.compile(r'(?:표준편차|분산|격차)(?:가|이)(?:가장)?작은|(?:가장|더)고르게분포|(?:가장|더)고른|가장밀집'),
+    'largest': re.compile(r'(?:표준편차|분산)(?:가|이)(?:가장)?큰|(?:가장|더)불규칙하게|가장흩어져'),
+}
+_SPREAD_ROW = re.compile(r'([가-힣A-Za-z0-9]{1,16})\s*[:：|=]\s*(.+)')
+_SPREAD_PROOF = re.compile(r'([가-힣A-Za-z0-9]{1,16}?)의?(분산|표준편차)[:：=](.+)')
+_SPREAD_HINT = '원본에서 집단 이름과 자료 또는 분산·표준편차를 한 집단씩 확인해 주세요.'
 
 
 def _arithmetic_text(text):
@@ -534,8 +563,322 @@ class StatisticsProblem:
         return _STEP_GUIDANCE.get(code, STATISTICS_TYPES[self.type_code][2])
 
 
+@dataclass(frozen=True)
+class RepresentativeValueProblem:
+    source_text: str
+    data: tuple
+    purpose: str
+    requires_value: bool
+    excluded: tuple = ()
+
+    type_code = REPRESENTATIVE_VALUE
+    unreadable_step = ('평균의 변화, 중앙값의 변화 또는 도수를 한 줄씩 적고, '
+                       '“대푯값=중앙값, 5”처럼 선택과 값을 적어 주세요.')
+
+    @cached_property
+    def key(self):
+        return self.type_code, self.purpose, tuple(sorted(self.data)), tuple(sorted(self.excluded))
+
+    @cached_property
+    def summary(self):
+        return StatisticsProblem(self.source_text, MEAN, self.data)
+
+    @cached_property
+    def reduced_summary(self):
+        remaining = tuple((Counter(self.data) - Counter(self.excluded)).elements())
+        return StatisticsProblem(self.source_text, MEAN, remaining)
+
+    @cached_property
+    def changes(self):
+        return (abs(self.summary.mean - self.reduced_summary.mean),
+                abs(self.summary.median - self.reduced_summary.median))
+
+    @cached_property
+    def choice(self):
+        if self.purpose == 'frequency':
+            return '최빈값'
+        if self.purpose == 'all_values':
+            return '평균'
+        mean, median = self.changes
+        return '평균' if (mean < median) == (self.purpose == 'resistant') else '중앙값'
+
+    @cached_property
+    def answer(self):
+        if self.choice == '최빈값':
+            return self.summary.modes
+        return self.summary.mean if self.choice == '평균' else self.summary.median
+
+    @property
+    def instruction(self):
+        if self.purpose == 'frequency':
+            return '자료에서 각 값이 나온 횟수를 확인하고, 목적에 맞는 대푯값을 골라 보세요.'
+        if self.purpose == 'all_values':
+            return '모든 값이 같은 비중으로 들어가는 계산을 적고, 그 대푯값을 골라 보세요.'
+        return '특이한 값을 빼기 전후의 평균과 중앙값이 각각 얼마나 바뀌는지 비교해 보세요.'
+
+    def is_work(self, text):
+        return bool(re.search(rf'{_REPRESENTATIVE_NAME}|[\d=:]|도수|빈도', text))
+
+    def matches_value(self, text):
+        if self.purpose == 'frequency':
+            fields = split_top_level(text, ',;')
+            stated = tuple(fields) if isinstance(self.data[0], str) else tuple(map(rational, fields))
+            return len(stated) == len(self.answer) and set(stated) == set(self.answer)
+        return rational(text) == self.answer
+
+    def _frequency(self, text, resolved):
+        fields = [split_top_level(field, ':') for field in split_top_level(text, ',;')]
+        if any(len(field) != 2 for field in fields):
+            raise ValueError('Expected a category and a count')
+        written = [(name if isinstance(self.data[0], str) else rational(name), _count(frequency))
+                   for name, frequency in fields]
+        expected = Counter(self.data)
+        correct = len(dict(written)) == len(written) and all(expected[name] == count > 0 for name, count in written)
+        if not correct:
+            return False, False, 'representative_frequency_incorrect', '자료에서 적은 값이 실제로 몇 번 나왔는지 다시 세어 보세요.'
+        resolved.update(('representative_frequency', name) for name, _ in written)
+        if all(('representative_frequency', name) in resolved for name in expected):
+            resolved.add('representative_evidence')
+        return True, False, 'representative_frequency_checked', '자료와 도수를 확인했어요.'
+
+    def _change(self, name, shown, resolved):
+        summary_name = 'mean' if name == '평균' else 'median'
+        compared = sorted((getattr(self.summary, summary_name), getattr(self.reduced_summary, summary_name)))
+        correct = True
+        for stage in split_top_level(shown, '='):
+            subtraction = split_top_level(unwrap_parentheses(stage), '-')
+            if len(subtraction) == 2 and all(subtraction) and sorted(map(rational, subtraction)) != compared:
+                correct = False
+                break
+            if rational(stage) != compared[1] - compared[0]:
+                correct = False
+                break
+        if not correct:
+            return (False, False, 'representative_change_incorrect',
+                    '특이한 값을 빼기 전후의 값을 구하고 차의 절댓값을 확인해 보세요.')
+        resolved.add(('representative_change', name))
+        if {('representative_change', '평균'), ('representative_change', '중앙값')} <= resolved:
+            resolved.add('representative_evidence')
+        return True, False, 'representative_change_checked', '변화한 크기가 자료와 일치해요.'
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        if not isinstance(text, str) or len(text) > MAX_TEXT:
+            raise ValueError('Representative value step too long')
+        text = _arithmetic_text(text).strip('.。')
+        if self.purpose == 'frequency' and (frequency := re.fullmatch(r'(?:도수|빈도)[:=](.+)', text)):
+            return self._frequency(frequency[1], resolved)
+        if self.purpose == 'all_values' and text.startswith('평균='):
+            correct, proved, reason, feedback = self.summary.check_step(text, set(), require_reasoning=True)
+            if proved:
+                resolved.add('representative_evidence')
+            return correct, False, reason, feedback
+        if self.excluded and (change := re.fullmatch(r'(평균|중앙값)(?:의)?변화(?:량)?[:=](.+)', text)):
+            return self._change(*change.groups(), resolved)
+
+        answer = re.sub(r'^(?:(?:정답|답|대[푯표]값)(?:은|는)?[:=])', '', text)
+        if not (conclusion := _REPRESENTATIVE_CONCLUSION.fullmatch(answer)):
+            raise ValueError('Expected a representative value name')
+        name, shown = conclusion.groups()
+        if name != self.choice:
+            return False, False, 'representative_choice_incorrect', self.instruction
+        if shown and not self.matches_value(shown):
+            return False, False, 'representative_value_incorrect', '선택한 대푯값을 원본의 자료로 다시 계산해 보세요.'
+        if self.requires_value and shown is None:
+            return True, False, 'representative_value_needed', '정한 종류와 함께 자료에서 구한 값도 적어 주세요.'
+        if require_reasoning and 'representative_evidence' not in resolved:
+            return True, False, 'representative_reasoning_required', self.instruction
+        return True, True, 'representative_answer_checked', '자료의 특징에 맞는 대푯값을 골랐어요.'
+
+    def help(self, verification, action):
+        if action == 'answer':
+            answer = ', '.join(map(str, self.answer)) if isinstance(self.answer, tuple) else str(self.answer)
+            return f'{self.instruction} 선택한 대푯값은 {self.choice}이고, 값은 {answer}예요.'
+        return self.instruction
+
+
+def _representative_task(text):
+    return bool(_REPRESENTATIVE_TOPIC.search(text) and _REPRESENTATIVE_TASK.search(compact(text)))
+
+
+def _read_representative(source, body, notes):
+    if len(_MARK.findall(body)) > 1 or _REPRESENTATIVE_UNCERTAIN.search(notes or body):
+        return None
+    context = compact(body)
+    comparisons = _REPRESENTATIVE_PREFER.findall(context)
+    if len(comparisons) > 1 or _REPRESENTATIVE_NEGATION.search(context):
+        return None
+    comparison = comparisons[0] if comparisons else None
+    all_values = _REPRESENTATIVE_ALL.search(context)
+    frequency = _REPRESENTATIVE_MODE.search(context)
+    if sum(bool(goal) for goal in (comparison, all_values, frequency)) != 1:
+        return None
+    records = list(_DATA_LABEL.finditer(notes or body))
+    if len(records) != 1 or records[0]['kind'].replace(' ', '').startswith('편차'):
+        return None
+    items = records[0]['items']
+    purpose = 'frequency' if frequency else 'all_values'
+    if frequency and not _LIST.fullmatch(items.strip()):
+        data = tuple(compact(field) for field in re.split(r'[,;，]', items))
+        if not 2 <= len(data) <= 60 or not all(_CATEGORY.fullmatch(field) for field in data):
+            return None
+    else:
+        data, _ = _parse_values(items, False)
+    _stated_count(body, len(data))
+    excluded = ()
+    if comparison:
+        proposed = {
+            tuple(sorted((rational(compact(item)) for item in re.split(r'[,;，]', values))))
+            for values in _REPRESENTATIVE_VALUES.findall(f'{body}\n{notes}')
+        }
+        if len(proposed) != 1 or not (excluded := next(iter(proposed))):
+            return None
+        counts = Counter(data)
+        removed = Counter(excluded)
+        remaining = tuple((counts - removed).elements())
+        if (removed - counts or len(remaining) < 3 or len(excluded) >= len(remaining)
+                or any(min(remaining) <= value <= max(remaining) for value in excluded)):
+            return None
+        purpose = 'resistant' if comparison in {'덜', '적게', '가장적게'} else 'sensitive'
+    problem = RepresentativeValueProblem(source, data, purpose, bool(_REPRESENTATIVE_VALUE_CUE.search(context)), excluded)
+    if ((problem.excluded and problem.changes[0] == problem.changes[1])
+            or (problem.purpose == 'frequency' and not problem.answer)):
+        return None
+    return problem
+
+
+def representative_value_clarification(text):
+    if isinstance(text, str) and len(text) <= 12000 and _representative_task(text):
+        return _REPRESENTATIVE_HINT
+    return None
+
+
+@dataclass(frozen=True)
+class SpreadComparison:
+    source_text: str
+    mode: str
+    measure: str
+    groups: tuple
+
+    type_code = SPREAD_COMPARISON
+    instruction = STATISTICS_TYPES[type_code][2]
+    unreadable_step = '“A의 분산=2”처럼 집단마다 값을 적고, 마지막 줄에 고른 집단을 적어 주세요.'
+
+    @cached_property
+    def variances(self):
+        if self.measure == '자료':
+            return {name: StatisticsProblem('', VARIANCE, data).variance for name, data in self.groups}
+        return dict(self.groups)
+
+    @property
+    def key(self):
+        evidence = (tuple(sorted(tuple(sorted(data)) for _, data in self.groups)) if self.measure == '자료'
+                    else tuple(sorted(self.variances.values())))
+        return self.type_code, self.mode, self.measure == '자료', evidence
+
+    @property
+    def answer(self):
+        ranks = sorted(self.variances, key=self.variances.__getitem__)
+        if self.mode == 'ordered':
+            return tuple(ranks)
+        expected = self.variances[ranks[0 if self.mode == 'smallest' else -1]]
+        return tuple(name for name in ranks if self.variances[name] == expected)
+
+    def is_work(self, text):
+        return bool(re.search(r'[A-Za-z가-힣0-9]', text))
+
+    def _matches_answer(self, answer):
+        names = tuple(re.split(r'[,;>→]', answer))
+        return names == self.answer if self.mode == 'ordered' else len(names) == len(self.answer) and set(names) == set(self.answer)
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        if not isinstance(text, str) or len(text) > MAX_TEXT:
+            raise ValueError('Spread comparison step too long')
+        shown = _arithmetic_text(text).strip('.。')
+        if match := _SPREAD_PROOF.fullmatch(shown):
+            name, measure, evidence = match.groups()
+            parts = split_top_level(evidence, '=')
+            if name not in self.variances or not 1 <= len(parts) <= 5 or any(
+                _spread_variance(measure, part) != self.variances[name] for part in parts
+            ):
+                return False, False, 'spread_wrong_variance', '집단 이름과 원본 자료를 확인해 분산이나 표준편차를 다시 비교해 주세요.'
+            resolved.add(('spread_measure', name))
+            return True, False, 'spread_measure_checked', '그 집단의 흩어진 정도를 확인했어요. 다른 집단과도 비교해 보세요.'
+        answer = re.sub(r'^(?:(?:정답|답)|(?:가장)?고른(?:집단|반|사람)|순서)(?:은|는)?[:：=]', '', shown)
+        if not self._matches_answer(answer):
+            if not all(_CATEGORY.fullmatch(name) for name in re.split(r'[,;>→]', answer)):
+                raise ValueError('Expected a group name or ordering')
+            return False, False, 'spread_wrong_comparison', self.instruction
+        if require_reasoning and not all(('spread_measure', name) in resolved for name in self.variances):
+            return True, False, 'spread_reasoning_required', self.unreadable_step
+        return True, True, 'spread_comparison_checked', '집단별 흩어진 정도와 비교 결과를 확인했어요.'
+
+    def help(self, verification, action):
+        return f'{self.instruction} 답은 {", ".join(self.answer)}이에요.' if action == 'answer' else self.instruction
+
+
+def _spread_variance(measure, expression):
+    if measure == '분산':
+        result = rational(expression)
+        if result < 0:
+            raise ValueError('Variance cannot be negative')
+        return result
+    exact = value(expression)
+    if len(exact) > 1 or any(coefficient < 0 for coefficient in exact.values()):
+        raise ValueError('Expected a nonnegative rational or square root')
+    return rational(f'({expression})^2')
+
+
+def _spread_mode(text):
+    # The task is in the first line. Numbers and group labels below are data.
+    title = ''.join(text.partition('\n')[0].split())
+    if _MARK.search(title) or not re.search(r'구하여라|구하시오|구하세요|말하여라|말하시오|나열하여라|나열하시오|쓰시오|써라|어느', title):
+        return None
+    modes = [mode for mode, pattern in _SPREAD_CUES.items() if pattern.search(title)]
+    return modes[0] if len(modes) == 1 else None
+
+
+def _read_spread(source, body, notes, mode):
+    raw = notes if notes else body.partition('\n')[2]
+    lines = [line.strip() for line in raw.splitlines() if line.strip()]
+    measure = '자료'
+    if lines and (kind := re.fullmatch(r'(자료|분산|표준\s*편차)\s*[:：]?', lines[0])):
+        measure = kind[1].replace(' ', '')
+        lines = lines[1:]
+    if not 2 <= len(lines) <= 8:
+        raise ValueError('Expected at least two named groups')
+    groups = []
+    for line in lines:
+        match = _SPREAD_ROW.fullmatch(line)
+        if match is None:
+            raise ValueError('Expected a group name and its data')
+        name, raw_value = match.groups()
+        if measure == '자료':
+            evidence, missing = _parse_values(raw_value, False)
+            if len(evidence) < 2 or missing is not None:
+                raise ValueError('Expected at least two data values')
+        else:
+            evidence = _spread_variance(measure, _arithmetic_text(raw_value))
+        groups.append((name, evidence))
+    if len({name for name, _ in groups}) != len(groups):
+        raise ValueError('Repeated group name')
+    problem = SpreadComparison(source, mode, measure, tuple(groups))
+    if mode == 'ordered' and len(set(problem.variances.values())) != len(groups):
+        raise ValueError('Groups with equal spread cannot be strictly ordered')
+    return problem
+
+
+def spread_comparison_clarification(text):
+    return _SPREAD_HINT if isinstance(text, str) and len(text) <= 12000 and _spread_mode(text) else None
+
+
 def _read(source, body, notes=''):
-    if len(source) > 12000 or not (code := _goal(body)) or len(_MARK.findall(body)) > 1:
+    if len(source) > 12000:
+        return None
+    if _representative_task(body):
+        return _read_representative(source, body, notes)
+    if mode := _spread_mode(body):
+        return _read_spread(source, body, notes, mode)
+    if not (code := _goal(body)) or len(_MARK.findall(body)) > 1:
         return None
     if code == MEAN and (re.search(r'도수\s*분포표', body) or
                          re.search(r'(?:<table\b|\|).*도수', body, re.I | re.S) or
@@ -557,7 +900,7 @@ def _read(source, body, notes=''):
 
 
 def read_statistics(text):
-    if not isinstance(text, str) or len(text) > 12000 or not _TOPIC.search(text):
+    if not isinstance(text, str) or len(text) > 12000 or not (_TOPIC.search(text) or _spread_mode(text)):
         return None
     body, heading, notes = text.partition(VISUAL_CONDITIONS_HEADING)
     if heading:
@@ -570,11 +913,18 @@ def read_statistics(text):
 
 def prepare_statistics_photo(body, notes=''):
     """Use checked table rows or an explicit data series from the same original photo."""
-    if not isinstance(body, str) or not isinstance(notes, str) or not _TOPIC.search(body) or not _goal(body):
+    if not isinstance(body, str) or not isinstance(notes, str):
+        return None, None
+    spread = _spread_mode(body)
+    if not spread and not _TOPIC.search(body):
+        return None, None
+    representative = _representative_task(body)
+    if not (representative or spread or _goal(body)):
         return None, None
     table = bool(re.search(r'도수\s*분포표|<table\b.*도수', body, re.I | re.S))
+    hint = _SPREAD_HINT if spread else _REPRESENTATIVE_HINT if representative else _TABLE_HINT if table else _HINT
     if not notes.strip():
-        return None, _TABLE_HINT if table else _HINT
+        return None, hint
     # OCR table cells may be misaligned. The confirmed notes define the data.
     source = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
     header = _TABLE.sub('', body)
@@ -586,7 +936,22 @@ def prepare_statistics_photo(body, notes=''):
         problem = None
     if problem is not None:
         return problem, None
-    return None, _TABLE_HINT if table else _HINT
+    return None, hint
+
+
+def _representative_source_answer(problem, answer):
+    answer = _arithmetic_text(answer).strip('.。')
+    if conclusion := re.search(rf'(?:^|[,;])({_REPRESENTATIVE_NAME})(?:이|가)(?:가장)?(?:적합|적절)하다$', answer):
+        name = conclusion[1]
+        if name != problem.choice:
+            return False
+        displayed = re.search(rf'(?:^|[,;]){name}[:=]([^,;]+)', answer[:conclusion.start()])
+        return displayed is None or problem.matches_value(displayed[1])
+    if conclusion := _REPRESENTATIVE_CONCLUSION.fullmatch(answer):
+        name, shown = conclusion.groups()
+        return name == problem.choice and (shown is None or problem.matches_value(shown))
+    # A category code is a complete source answer when the problem asks for the most frequent category.
+    return problem.purpose == 'frequency' and problem.matches_value(answer)
 
 
 def matches_catalog_answer(problem, answer):
@@ -596,6 +961,10 @@ def matches_catalog_answer(problem, answer):
     answer = re.split(r'<table\b|\\quad\s*[가-힣]', answer, maxsplit=1, flags=re.I)[0]
     answer = re.sub(r'\\\\(?=\s*(?:\$|\\[\])])?\s*$)', '', answer)
     try:
+        if isinstance(problem, RepresentativeValueProblem):
+            return _representative_source_answer(problem, answer)
+        if isinstance(problem, SpreadComparison):
+            return problem._matches_answer(_arithmetic_text(answer).strip('.。'))
         return problem.check_step(answer, set())[:2] == (True, True)
     except (ArithmeticError, ValueError):
         return False

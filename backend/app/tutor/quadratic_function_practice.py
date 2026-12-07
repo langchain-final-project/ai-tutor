@@ -12,6 +12,7 @@ from .step_verifier import MAX_TEXT
 
 FUNCTION_VALUE, POINT, TRANSLATE, COMPLETE_SQUARE = '9104004', '9104007', '9104024', '9104035'
 AXIS, VERTEX, MONOTONIC, FIT_VERTEX = '9104036', '9104037', '9104039', '9104041'
+GLOBAL_EXTREMA = '9104053'
 _GUIDES = {
     FUNCTION_VALUE: ('이차함수의 함숫값과 미지수', '함수식에 알려진 입력값을 대입해서 조건과 맞는 등식을 만드세요.'),
     POINT: ('이차함수의 그래프 위의 점', '점의 x좌표와 y좌표를 함수식에 각각 대입해 보세요.'),
@@ -21,6 +22,7 @@ _GUIDES = {
     VERTEX: ('이차함수의 꼭짓점', '완전제곱식이 0이 되는 x좌표를 먼저 찾고, 그때의 y좌표를 확인해 보세요.'),
     MONOTONIC: ('이차함수의 증가와 감소', '대칭축을 구하고 이차항 계수의 부호에 따라 어느 쪽이 증가하는지 살펴보세요.'),
     FIT_VERTEX: ('꼭짓점과 한 점으로 이차함수의 식 구하기', '꼭짓점을 이용해 식의 형태를 정한 뒤 나머지 한 점을 대입해 이차항의 계수를 구해 보세요.'),
+    GLOBAL_EXTREMA: ('이차함수의 최댓값과 최솟값', '식을 완전제곱으로 정리하고 그래프가 어느 방향으로 열리는지 확인해 보세요.'),
 }
 QUADRATIC_FUNCTION_TYPES = {code: ((3, 1, '04'), *guide) for code, guide in _GUIDES.items()}
 
@@ -35,6 +37,14 @@ _COORDINATE_PAIR = re.compile(rf'\(({_EXPRESSION}),({_EXPRESSION})\)')
 _VERTEX_COORDINATE = re.compile(rf'꼭짓점(?:의좌표)?(?:가|이|는)?\(({_NUM}),({_NUM})\)')
 _VERTEX_ANSWER = re.compile(rf'\(?({_NUM}),({_NUM})\)?(?:,x=({_NUM}))?')
 _TASK = r'구(?:하여라|하라|하시오|하세요|해줘|해보세요|해라|해)'
+_EXTREMUM_LABEL = r'최댓값|최솟값'
+_EXTREMUM_TASK = re.compile(
+    rf'(?:의(?:그래프의)?|일때[,，]?)(?:(?:정의역이실수전체|실수전체)에서)?'
+    rf'(?P<label>{_EXTREMUM_LABEL})(?:(?P<link>또는|과|,)(?P<other>{_EXTREMUM_LABEL}))?'
+    rf'(?:(?:을|를)(?:각각)?{_TASK}|(?:과그때의x의?값을|을구하고[,，]?그때의x의?값을){_TASK})'
+)
+_EXTREMUM_CLAIM = re.compile(rf'({_EXTREMUM_LABEL})(?:은|는|이|가)?(?:[=:：])?({_NUM}|없(?:다|음|어요))')
+_PARABOLA_OPENING = re.compile(r'(?:그래프는|포물선은)?(위|아래)로(?:볼록(?:이다|하다)?|열린다|열림)')
 _VALUE_CONDITION = re.compile(rf'f\(({_EXPRESSION})\)=({_NUM})(?=일때|이며|이고|,)')
 _MONOTONIC_TASK = re.compile(r'x(?:의)?값이증가(?:할때|하면)[,，]?y(?:의)?값(?:은|이|도)?(증가|감소)하는x(?:의)?값의범위')
 _UNSUPPORTED_GRAPH = re.compile(
@@ -209,10 +219,12 @@ class ParabolaPractice:
         return self.type_code, self.formula, self.coefficients, self.goal, self.answer, self.setup, self.inputs, self.shape
 
     def is_work(self, text):
-        return bool(re.search(r'\d|[xyfapqhk]=|꼭짓점|대칭축|축|증가|감소', text))
+        return bool(re.search(r'\d|[xyfapqhk]=|꼭짓점|대칭축|축|증가|감소|최[댓솟]값|열린다|볼록', text))
 
     def _assessment(self, work, resolved, require_reasoning):
         goal = self.goal
+        if goal == 'extremum':
+            return self._check_extremum(work, resolved, require_reasoning)
         if goal == 'formula' and work.startswith('y='):
             lines = work[2:].split('=')
             parsed = tuple(map(_formula, lines))
@@ -247,12 +259,60 @@ class ParabolaPractice:
         return self._finish(resolved, require_reasoning)
 
     def _finish(self, resolved, require_reasoning):
+        if self.goal == 'extremum':
+            labels, needs_axis = self.shape
+            if not all(('parabola_extremum', label) in resolved for label in labels) or (
+                needs_axis and 'parabola_axis' not in resolved
+            ):
+                return True, False, 'parabola_extremum_incomplete', '묻는 최댓값·최솟값과 필요한 x값을 모두 적어 주세요.'
+            shown = ('parabola_extremum_form' in resolved or
+                     {'parabola_opening', 'parabola_axis'} <= resolved and
+                     (re.fullmatch(_VERTEX_FORM, self.formula) or 'parabola_setup' in resolved))
+            if require_reasoning and not shown:
+                return True, False, 'parabola_reasoning_required', self.instruction
+            return True, True, 'parabola_verified', '꼭짓점과 그래프가 열리는 방향을 확인했어요.'
         if (require_reasoning and self.goal in ('axis', 'vertex', 'vertex_axis')
                 and self.setup and 'parabola_parameter' not in resolved):
             return True, False, 'parabola_reasoning_required', '주어진 점을 대입해 이차함수의 미지수를 어떻게 구했는지 적어 주세요.'
         if require_reasoning and 'parabola_setup' not in resolved:
             return True, False, 'parabola_reasoning_required', '답을 확인했어요. 주어진 조건을 사용한 대입이나 변형 식을 적어 주세요.'
         return True, True, 'parabola_verified', '함수식과 조건이 답과 일치해요.'
+
+    def _check_extremum(self, work, resolved, require_reasoning):
+        labels, _ = self.shape
+        a = self.coefficients[2]
+        if opening := _PARABOLA_OPENING.fullmatch(work):
+            direction = opening[1]
+            # 위로 볼록한 포물선은 아래 방향으로 열린다.
+            opens_up = (direction == '위') != ('볼록' in work)
+            if opens_up != (a > 0):
+                return False, False, 'parabola_wrong_opening', '이차항의 계수 부호와 그래프가 열리는 방향을 확인해 보세요.'
+            resolved.add('parabola_opening')
+            return self._finish(resolved, require_reasoning)
+        h, k = self.answer
+        expected = {'최댓값': k if a < 0 else None, '최솟값': k if a > 0 else None}
+        work = work.replace('일때', ',')
+        fields = tuple(field for field in re.split(r'[,;]', work) if field)
+        if len(labels) == 1 and len(fields) == 1 and re.fullmatch(rf'{_NUM}|없(?:다|음|어요)', work):
+            fields = (labels[0] + work,)
+        if not fields or not any(_EXTREMUM_CLAIM.fullmatch(field) for field in fields):
+            return None
+        confirmed = set()
+        for field in fields:
+            if claim := _EXTREMUM_CLAIM.fullmatch(field):
+                label, stated = claim.groups()
+                proposed = None if stated.startswith('없') else _number(stated)
+                if proposed != expected[label]:
+                    return False, False, 'parabola_wrong_extremum', '꼭짓점의 높이와 그래프가 어느 방향으로 열리는지 다시 확인해 보세요.'
+                confirmed.add(('parabola_extremum', label))
+            elif axis := re.fullmatch(rf'x=({_NUM})', field):
+                if _number(axis[1]) != h:
+                    return False, False, 'parabola_wrong_axis', '극값을 갖는 x값은 꼭짓점의 x좌표예요.'
+                confirmed.add('parabola_axis')
+            else:
+                raise ValueError('Expected an extremum label or x value')
+        resolved.update(confirmed)
+        return self._finish(resolved, require_reasoning)
 
     def _check_function(self, work, resolved):
         if not work.startswith('y='):
@@ -272,9 +332,14 @@ class ParabolaPractice:
             return True, False, 'parabola_vertex_template', '주어진 꼭짓점을 식으로 연결했어요.'
         if not self.coefficients or any(_formula(raw) != self.coefficients for raw in formulas):
             return False, False, 'parabola_changed_function', '이 줄에서 함수식의 값이 달라졌어요. 부호와 상수항을 확인해 보세요.'
-        if (self.goal in ('vertex', 'vertex_axis', 'axis', 'interval') and _VERTEX_FORM.fullmatch(formulas[-1])
+        if (self.goal in ('vertex', 'vertex_axis', 'axis', 'interval', 'extremum') and _VERTEX_FORM.fullmatch(formulas[-1])
                 and formulas[-1] != self.formula):
             resolved.add('parabola_setup')
+            if self.goal == 'extremum':
+                resolved.add('parabola_extremum_form')
+                labels, _ = self.shape
+                if any(('parabola_extremum', label) in resolved for label in labels):
+                    return self._finish(resolved, True)
         return True, False, 'parabola_equivalent_function', '함수의 값이 유지되는 식을 확인했어요.'
 
     def _check_axis_step(self, work, resolved, require_reasoning):
@@ -298,6 +363,8 @@ class ParabolaPractice:
             resolved.add('parabola_setup')
         resolved.add('parabola_axis')
         if self.goal == 'axis':
+            return self._finish(resolved, require_reasoning)
+        if self.goal == 'extremum':
             return self._finish(resolved, require_reasoning)
         return True, False, 'parabola_axis', '대칭축을 확인했어요. 이어서 필요한 값을 구해 보세요.'
 
@@ -419,6 +486,12 @@ class ParabolaPractice:
                 return f'대칭축은 x={self.answer[0]}예요.'
             if self.goal == 'interval':
                 return f'x{self.answer[0]}{self.answer[1]} 범위예요.'
+            if self.goal == 'extremum':
+                h, k = self.answer
+                finite = '최솟값' if self.coefficients[2] > 0 else '최댓값'
+                values = ', '.join(f'x={h}에서 {label} {k}' if label == finite else f'{label} 없음'
+                                   for label in self.shape[0])
+                return f'y={_vertex_text(self.coefficients[2], h, k)}이에요. 답은 {values}이에요.'
             return ', '.join(map(str, self.answer)) + '예요.'
         return self.instruction
 
@@ -449,6 +522,16 @@ def _build(source, body, formula):
     fixed = _formula(formula) if formula and _looks_fixed(formula) else None
     if fixed is not None and not fixed[2]:
         return None
+    if fixed and (function := _FUNCTION.search(body)):
+        if (re.fullmatch(r'(?:다음)?(?:이차함수|함수)?', body[:function.start()])
+                and (extrema := _EXTREMUM_TASK.fullmatch(body[function.end():]))):
+            label, link, other = extrema.groups()
+            if other == label:
+                return None
+            if link == '또는':
+                label, other = ('최솟값' if fixed[2] > 0 else '최댓값'), None
+            return ParabolaPractice(source, GLOBAL_EXTREMA, formula, fixed, 'extremum', _vertex(fixed),
+                                    shape=(tuple(value for value in (label, other) if value), '그때의x' in extrema[0]))
     ask = _ask_number(body)
     task_equation = _task_equation(body)
     task_vertex = _task_vertex(body)
@@ -575,6 +658,8 @@ def matches_quadratic_function_answer(problem, answer):
         alternatives = re.split(r'\\text\s*\{\s*또는\s*\}|또는|혹은', answer)
         if len(alternatives) > 1:
             return all(map(correct, alternatives))
+    if problem.goal == 'extremum':
+        answer = re.split(r'(?<!^)\\\[|(?<!^)\\begin\{(?:aligned|array)\}', answer, maxsplit=1)[0]
     choices = [answer]
     first = MATH_SPAN.match(answer.lstrip())
     if first:
