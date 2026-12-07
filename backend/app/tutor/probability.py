@@ -5,7 +5,7 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import cached_property
 from fractions import Fraction
-from itertools import permutations, product
+from itertools import accumulate, permutations, product
 from math import isqrt, prod
 from operator import eq, ge, gt, itemgetter, le, lt
 
@@ -68,8 +68,13 @@ _DICE_AGGREGATE = re.compile(r'(?:나온|나오는)?(?:두)?(?:주사위의)?(?:
 _DICE_ENDING = re.compile(r'(?:이되는|가되는|인|일|나오는|나올)$')
 _TASK = re.compile(r'(?:(?:을|를)?(?:구하(?:여라|라|시오|세요)|구해보세요)|(?:은|는)얼마인가)[.?!]?$')
 _EXPERIMENT = re.compile(r'(?:를|을)?(?:차례로|동시에|함께)?(?:(?P<repeats>[1-6])번)?'
-                         r'(?:씩)?(?:던졌을때|던질때|던져서|던지는경우)[,.:]?')
+                         r'(?:씩)?(?:던졌을때|던질때|던져서|던지는경우|(?P<statement>던진다\.))[,.:]?')
+_REPEATED_COIN_NOTES = re.compile(
+    r'^(?:(?:동전은공정하다|(?:동전은공정(?:하고|하며),?)?각시행(?:은|이)서로(?:독립이다|영향을주지않는다))\.){1,2}'
+)
 _COMPARISON = {'이상': ge, '이하': le, '초과': gt, '미만': lt}
+_COIN_COUNT = (rf'(?P<bound>정확히|적어도)?(?P<n>{_NATURAL})(?:개|번)'
+               r'(?P<comparison>이상|이하|초과|미만)?(?P<only>만)?')
 _COIN_FACES = {'앞': 1, '뒤': 0, '뒷': 0}
 _WHOLE = ('전체', '전체경우', '전체경우의수', '모든경우의수', '가능한모든경우의수')
 _FAVORABLE = ('조건에맞는경우', '조건에맞는경우의수', '유리한경우의수', '해당경우의수', '사건의경우의수')
@@ -210,19 +215,27 @@ def _union_addends(text):
     return None
 
 
+def _conflicting_coin_count(match):
+    bound, comparison, only = match['bound'], match['comparison'], match['only']
+    return ((comparison is not None and (bound == '정확히' or only is not None))
+            or (bound == '적어도' and (comparison not in (None, '이상') or only is not None)))
+
+
 def _event_clause(devices, text):
     coin = tuple(index for index, (kind, _) in enumerate(devices) if kind == '동전')
     die = tuple(index for index, (kind, _) in enumerate(devices) if kind == '주사위')
     if coin and (match := re.fullmatch(
             rf'(?:동전(?:에서는|은|의)?)?(?P<all>모두|전부)?(?P<face>[앞뒤뒷])면(?:이|만|은)?'
-            rf'(?:(?:정확히|적어도)?(?P<n>{_NATURAL})개(?P<comparison>이상|이하|초과|미만)?)?'
-            r'(?:만|가|이)?(?:나오(?:는|고)|나올|나온|인|일)?', text)):
+            rf'(?:{_COIN_COUNT})?(?:가|이)?(?:나오(?:는|고)|나올|나온|인|일)?', text)):
         if len(coin) > 1 and not (match['n'] or match['all']):
             return None
-        if match['all'] and match['n'] and (int(match['n']) != len(coin) or match['comparison'] or '적어도' in text):
+        bound, comparison = match['bound'], match['comparison']
+        if _conflicting_coin_count(match):
+            return None
+        if match['all'] and match['n'] and (int(match['n']) != len(coin) or comparison or bound == '적어도'):
             return None
         n = int(match['n'] or (len(coin) if match['all'] else 1))
-        comparison = match['comparison'] or ('이상' if '적어도' in text else None)
+        comparison = comparison or ('이상' if bound == '적어도' else None)
         comparator = _COMPARISON.get(comparison, eq)
         face = _COIN_FACES[match['face']]
         return lambda outcome: comparator(sum(outcome[index] == face for index in coin), n)
@@ -257,7 +270,7 @@ def _event_clause(devices, text):
 
 
 def _event(devices, condition):
-    condition = re.sub(rf'^적어도({_NATURAL})개(?:는|가)([앞뒤뒷]면)(?:이|은)?', r'\2이적어도\1개', condition)
+    condition = re.sub(rf'^적어도({_NATURAL})(개|번)[은는이가]([앞뒤뒷]면)(?:이|은)?', r'\3이적어도\1\2', condition)
     condition = re.sub(r'^(?:동전은)?([앞뒤뒷]면)(?:이|은)?(모두|전부)', r'\2\1이', condition)
     condition = re.sub(r'^처음(?:에나온눈의수(?:는|가)|에는)', '첫번째눈은', condition)
     condition = re.sub(r'(?:두번째나온눈의수(?:는|가)|나중에는)', '두번째눈은', condition)
@@ -367,32 +380,57 @@ class ProbabilityProblem:
             listed.append(tuple(outcome))
         return len(listed) == self.count and set(listed) == set(self.favorable)
 
-    def _counting_formula(self, text):
-        if self.union_counts and (union := _union_addends(text)):
+    def _counting_formula(self, text, *, opposite=False):
+        if not opposite and self.union_counts and (union := _union_addends(text)):
             left, right, both = self.union_counts
             counts, overlap = union
             if overlap is not None:
                 return counts == sorted((left, right)) and overlap == both
             return counts in (sorted((left, right - both)), sorted((left - both, right)))
+        favorable = self.favorable
+        factorizations = self.factorizations
+        if opposite:
+            excluded = set(favorable)
+            favorable = tuple(outcome for outcome in product(*(values for _, values in self.devices))
+                              if outcome not in excluded)
+            factorizations = _factorizations(self.devices, favorable)
         factors = _integer_terms(_expand_powers(text), '*')
         if factors is not None and any(
             1 < len(factors) <= len(grouping) and _without_ones(factors) == _without_ones(n for n, _ in grouping)
-            for grouping in self.factorizations
+            for grouping in factorizations
         ):
             return True
         addends = _integer_terms(text, '+') if self.type_code != DICE_OUTCOMES or len(self.devices) > 1 else None
-        return addends is not None and any(
-            sorted(addends) == sorted(Counter(outcome[index] for outcome in self.favorable).values())
-            for index in range(len(self.devices))
-        )
+        if addends is None:
+            return False
+        parts = sorted(addends)
+        if any(parts == sorted(Counter(outcome[index] for outcome in favorable).values())
+               for index in range(len(self.devices))):
+            return True
+        if opposite and all(kind == '동전' for kind, _ in self.devices):
+            by_heads = Counter(map(sum, favorable))
+            counts = [by_heads[heads] for heads in sorted(by_heads)]
+            return parts == sorted(counts) or (len(parts) == 2 and any(
+                parts == sorted((left, len(favorable) - left)) for left in accumulate(counts[:-1])
+            ))
+        return False
 
     def _grounded_fraction(self, text):
-        parts = _division_parts(text)
-        if parts is not None and _ratio(parts) == (self.count, self.total):
-            reduced = self.answer.numerator, self.answer.denominator
-            if (self.count, self.total) != reduced or any(not unwrap_parentheses(part).isdecimal() for part in parts):
-                return True
-        return text.startswith('1-') and _ratio(_division_parts(text[2:])) == (self.total - self.count, self.total)
+        text = unwrap_parentheses(text)
+        opposite = text.startswith('1-')
+        count = self.total - self.count if opposite else self.count
+        parts = _division_parts(text.removeprefix('1-'))
+        if parts is None or _ratio(parts) != (count, self.total):
+            return False
+        numerator, denominator = map(unwrap_parentheses, parts)
+        reduced = self.answer.numerator, self.answer.denominator
+        if numerator.isdecimal() and denominator.isdecimal() and (opposite or (count, self.total) != reduced):
+            return True
+        # The denominator can show how many outcomes each trial contributes.
+        factors = _expand_powers(denominator).replace('(', '').replace(')', '')
+        total_factors = _integer_terms(factors, '*')
+        return ((total_factors is not None and sorted(total_factors) == sorted(len(values) for _, values in self.devices))
+                or self._counting_formula(numerator, opposite=opposite))
 
     def _event_product(self, text):
         if self.type_code != INDEPENDENT_EVENTS:
@@ -568,12 +606,17 @@ def read_probability(text):
     devices = _devices(setup) or (_counting_dice_devices(setup) if counting else None)
     if not devices:
         return None
+    condition = body[experiment.end():]
+    if experiment['statement']:
+        if len(devices) != 1 or devices[0][0] != '동전' or not experiment['repeats']:
+            return None
+        condition = _REPEATED_COIN_NOTES.sub('', condition, count=1)
     if experiment['repeats']:
         devices *= int(experiment['repeats'])
     total = prod(len(values) for _, values in devices)
     if len(devices) > 6 or total > 2000:
         return None
-    condition = body[experiment.end():].removeprefix('나오는')
+    condition = condition.removeprefix('나오는')
     complement = re.search(r'(?:이아닌|가아닌|아닌|이아닐|아닐)$', condition)
     if complement:
         condition = condition[:complement.start()].rstrip()
@@ -612,8 +655,11 @@ def probability_clarification(text):
         return '카드에 적힌 숫자, 몇 자리를 만드는지, 같은 카드를 다시 쓸 수 있는지 확인해 주세요.'
     if (isinstance(text, str) and len(text) <= 1500 and re.search(r'확률|경우\s*의\s*수', text)
             and re.search(r'동전|주사위|당첨\s*제비', text)):
-        if _UNEVEN.search(canonical(text)):
+        prompt = _normalize(text)
+        if _UNEVEN.search(prompt):
             return '각 결과가 나올 확률과 시행끼리 서로 영향을 주는지 문제의 조건을 확인해 주세요.'
+        if '동전' in prompt and any(_conflicting_coin_count(match) for match in re.finditer(_COIN_COUNT, prompt)):
+            return '동전이 나온 횟수 조건에서 정확한 횟수를 뜻하는지, 범위를 뜻하는지 원문에서 확인해 주세요.'
         return _MISSING
     return None
 

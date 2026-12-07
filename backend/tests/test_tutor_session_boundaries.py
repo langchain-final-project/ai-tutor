@@ -1,7 +1,11 @@
+from contextlib import contextmanager
 import json
 import sqlite3
 
-from app.db import learning_paths
+import pytest
+
+from app import tutor_api
+from app.db.solution_records import ConflictError
 from app.db.submissions import submission_connection
 from app.tutor.problem_target import prepare_target
 from app.tutor.proportion_context import DIRECT_PROPORTION
@@ -83,24 +87,65 @@ def test_public_independent_session_hides_strategy_and_certifies_input_without_h
     assert '나누' not in unresolved['events'][-1]['response']['message']
 
 
-def test_failed_learning_finish_can_immediately_retry_same_turn(learner, monkeypatch):
+@pytest.mark.parametrize(('failure', 'status'), ((sqlite3.OperationalError, 503), (TypeError, 503), (ConflictError, 409)))
+def test_failed_learning_finish_can_immediately_retry_same_turn(learner, monkeypatch, failure, status):
     _, _, client, source, _ = learner
     path = next_activity(client, start(client, source))
     endpoint = f"/tutor-sessions/{path['active_session_id']}"
     request = {'request_id': 'finish-retry-once', 'expected_revision': 0, 'intent': 'submit',
                'student_text': '', 'steps': [{'id': 'line-1', 'text': 'x=999'}]}
-    original = learning_paths.record_tutor_result
+    original = tutor_api.records.finish
 
     def fail_first(*args, **kwargs):
-        monkeypatch.setattr(learning_paths, 'record_tutor_result', original)
-        raise sqlite3.OperationalError('simulated write failure')
+        monkeypatch.setattr(tutor_api.records, 'finish', original)
+        assert original(*args, **kwargs)
+        raise failure('simulated write failure')
 
-    monkeypatch.setattr(learning_paths, 'record_tutor_result', fail_first)
-    assert client.post(endpoint + '/turns', json=request).status_code == 503
+    monkeypatch.setattr(tutor_api.records, 'finish', fail_first)
+    response = client.post(endpoint + '/turns', json=request)
+    assert response.status_code == status
+    if failure is TypeError:
+        assert '같은 요청으로 다시 시도' in response.json()['detail']
+        assert 'simulated write failure' not in response.json()['detail']
     failed = client.get(endpoint).json()
     assert failed['revision'] == 0 and failed['events'] == []
     assert failed['pending_request']['status'] == 'failed'
+    assert failed['pending_request']['request_id'] == request['request_id']
+    assert failed['pending_request']['steps'][0]['text'] == request['steps'][0]['text']
+    assert read(client, path) == path
     retried = client.post(endpoint + '/turns', json=request)
     assert retried.status_code == 200, retried.text
     assert retried.json()['revision'] == 1 and len(retried.json()['events']) == 1
     assert client.post(endpoint + '/turns', json=request).json() == retried.json()
+    assert read(client, path)['revision'] == path['revision'] + 1
+
+
+def test_retry_reads_committed_learning_finish_after_connection_error(learner, monkeypatch):
+    _, _, client, source, _ = learner
+    path = next_activity(client, start(client, source))
+    session_id = path['active_session_id']
+    endpoint = f'/tutor-sessions/{session_id}'
+    request = {'request_id': 'finish-committed-once', 'expected_revision': 0, 'intent': 'submit',
+               'student_text': '', 'steps': [{'id': 'line-1', 'text': 'x=999'}]}
+    original = tutor_api.solution_connection
+    raised = False
+
+    @contextmanager
+    def fail_after_commit(database, *, write=False):
+        nonlocal raised
+        with original(database, write=write) as connection:
+            yield connection
+            committed = write and not raised and connection.execute('''SELECT 1 FROM tutor_turns
+                WHERE session_id=? AND request_id=? AND status='completed' ''', (session_id, request['request_id'])).fetchone()
+        if committed:
+            raised = True
+            raise TypeError('simulated failure after commit')
+
+    monkeypatch.setattr(tutor_api, 'solution_connection', fail_after_commit)
+    assert client.post(endpoint + '/turns', json=request).status_code == 503
+    saved = client.get(endpoint).json()
+    assert raised and saved['revision'] == 1 and len(saved['events']) == 1
+    assert saved['pending_request'] is None
+    retried = client.post(endpoint + '/turns', json=request)
+    assert retried.status_code == 200 and retried.json() == saved
+    assert read(client, path)['revision'] == path['revision'] + 1

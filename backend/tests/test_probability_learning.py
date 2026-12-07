@@ -13,11 +13,14 @@ from app.tutor.probability import (
     INDEPENDENT_EVENTS, ORDERED_COUNT, PROBABILITY_TYPES,
 )
 from app.tutor.problem_target import prepare_target
+from app.tutor.session_service import run_turn
 from test_learning_paths import learner, new_tutor, next_activity, read, start, turn
 
 
 HOLDOUT = ('공정한 주사위 한 개와 동전 한 개를 던질 때, 동전은 뒷면이 나오고 '
            '주사위에서 4 이상의 눈이 나올 확률을 구하여라.')
+REPEATED_COIN = ('동전 한 개를 세 번 던진다. 동전은 공정하고 각 시행은 서로 영향을 주지 않는다. '
+                 '앞면이 정확히 두 번 나올 확률을 구하여라.')
 
 
 def test_five_distinct_bank_problems_for_each_probability_type():
@@ -48,10 +51,21 @@ def test_five_distinct_bank_problems_for_each_probability_type():
     '공정한 주사위 세 개를 던질 때, 두 눈이 서로 다를 확률을 구하여라.',
     '공정한 주사위 세 개를 던질 때, 두 눈의 합이 4일 확률을 구하여라.',
     '1부터 4까지의 수가 적힌 정육면체 주사위를 던질 때, 짝수가 나올 확률을 구하여라.',
+    '동전 한 개를 세 번 던진다. 앞면이 나올 확률은 0.7이다. 앞면이 정확히 두 번 나올 확률을 구하여라.',
 ])
 def test_ambiguous_probability_input_requests_confirmation(prompt):
     target = prepare_target(prompt)
     assert target.problem is None and target.clarification
+
+
+@pytest.mark.parametrize('prompt', [
+    '공정한 동전 한 개를 세 번 던질 때, 앞면이 정확히 두 번 이상 나올 확률을 구하여라.',
+    '공정한 동전 세 개를 던질 때, 앞면이 정확히 두 개 이상 나올 확률을 구하여라.',
+    '공정한 동전 세 개를 던질 때, 앞면이 적어도 두 개 미만 나올 확률을 구하여라.',
+])
+def test_conflicting_coin_counts_request_a_check_of_the_bound(prompt):
+    target = prepare_target(prompt)
+    assert target.problem is None and '정확한 횟수' in target.clarification
 
 
 def test_independent_product_and_ordered_enumeration_both_work():
@@ -82,6 +96,40 @@ def test_short_probability_question_can_request_an_explicit_worked_answer():
     assert '3/6 = 1/2' in problem.help(None, 'answer')
 
 
+def test_repeated_coin_wordings_share_the_same_exact_outcomes():
+    target = prepare_target(REPEATED_COIN)
+    assert target.clarification is None and target.learning_type_code == BASIC_PROBABILITY
+    problem = target.problem
+    assert problem.answer == Fraction(3, 8)
+    assert problem.favorable == ((0, 1, 1), (1, 0, 1), (1, 1, 0))
+    for count in ('두 개', '두 번'):
+        joined = f'공정한 동전 한 개를 세 번 던질 때, 앞면이 정확히 {count} 나올 확률을 구하여라.'
+        assert prepare_target(joined).problem.key == problem.key
+    more = prepare_target('공정한 동전을 세 번 던질 때, 적어도 두 번은 앞면이 나올 확률을 구하여라.')
+    assert more.problem.answer == Fraction(1, 2)
+
+
+@pytest.mark.parametrize('mode', ('independent', 'review'))
+def test_probability_requires_counts_that_come_from_the_experiment(mode):
+    problem = {'target_text': REPEATED_COIN, 'subject': 'mathematics', 'attempt_mode': mode}
+
+    def submit(*lines):
+        steps = [{'id': f'line-{index}', 'text': line, 'state': 'active'} for index, line in enumerate(lines, 1)]
+        return run_turn(problem, {}, [], {'intent': 'submit', 'student_text': '', 'steps': steps})
+
+    for work in ('3/8', '(3+0)/8', '3/(8+0)', '(3*1)/(8*1)',
+                 '1-(5+0)/8', '1-5/(8+0)', '1-(5*1)/(8*1)'):
+        result = submit(work)
+        assert result['response']['action'] == 'continue'
+        assert not result['state']['independent_verified']
+    for lines in (('3/2^3',), ('(1+2)/8',), ('1-5/8',), ('1-5/2^3',),
+                  ('1-(3+2)/8',), ('1-(4+1)/8',), ('1-(1+3+1)/8',),
+                  ('(뒤,앞,앞),(앞,뒤,앞),(앞,앞,뒤)', '전체 경우의 수=8', '3/8')):
+        result = submit(*lines)
+        assert result['response']['action'] == 'complete'
+        assert result['state']['independent_verified'] and not result['state']['assisted']
+
+
 def test_formatting_or_repeating_a_bare_answer_does_not_supply_reasoning():
     problem = prepare_target('공정한 주사위를 두 번 던질 때, 첫 번째 눈이 짝수일 확률을 구하여라.').problem
     # This event can be counted in 18/36 ways, and writing a reduced fraction is not a count.
@@ -93,6 +141,16 @@ def test_formatting_or_repeating_a_bare_answer_does_not_supply_reasoning():
         assert reduced_in_source.check_step(work, set(), require_reasoning=True)[2] == 'probability_reasoning_required'
     with pytest.raises(ValueError):
         problem.check_step('전체 경우의 수 = 3 6', set())
+
+
+def test_unreduced_probability_uses_explicit_counts_or_grounded_calculation():
+    target = prepare_target('공정한 동전을 네 번 던질 때, 앞면이 정확히 한 번 나올 확률을 구하여라.')
+    problem = target.problem
+    assert (problem.count, problem.total, problem.answer) == (4, 16, Fraction(1, 4))
+    for work in ('4/16=1/4', '4/2^4=1/4', '(3+1)/16=1/4'):
+        assert problem.check_step(work, set(), require_reasoning=True)[:2] == (True, True)
+    for work in ('(4+0)/16', '4/(16+0)', '(4*1)/(16*1)'):
+        assert problem.check_step(work, set(), require_reasoning=True)[:3] == (True, False, 'probability_reasoning_required')
 
 
 @pytest.mark.parametrize('prompt, work', [

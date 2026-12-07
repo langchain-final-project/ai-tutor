@@ -69,6 +69,44 @@ def test_geometry_foundations_keep_calculation_and_reasoning_distinct():
     assert incenter.check_step(IN_REASON + ' 내접원의 반지름: 5cm', set(), require_reasoning=True)[:2] == (True, True)
 
 
+@pytest.mark.parametrize('prompt', (
+    '직각삼각형 KLM에서 점 J는 삼각형 KLM의 내심이 아니라 외심이다. 점 J에서 세 변까지의 거리가 같은지 설명하여라.',
+    '점 J는 삼각형 KLM의 내심인지 확실하지 않다. 점 J에서 세 변까지의 거리가 같은지 설명하여라.',
+    '점 J는 삼각형 KLM의 내심이다. 점 P에서 세 변까지의 거리가 같은지 설명하여라.',
+    '점 J는 삼각형 KLM의 내심이다. 점 J에서 삼각형 XYZ의 세 변까지의 거리가 같은지 설명하여라.',
+    '점 J는 삼각형 KLM의 내심이다. 세 변 중 한 변까지의 거리가 8.5cm가 아닐 때 내접원의 반지름과 이유를 구하여라.',
+))
+def test_incenter_requires_affirmative_conditions_about_the_requested_point(prompt):
+    prepared = prepare_target(prompt)
+    assert prepared.problem is None and prepared.clarification
+
+
+def test_incenter_photo_uses_only_consistent_confirmed_conditions():
+    body = '다음 그림에서 점 W에서 삼각형 UVZ의 세 변까지의 거리가 같은지 설명하여라.'
+    session = {'target_text': body, 'source_text': body, 'input_kind': 'photo', 'target_confirmed': True}
+    assert prepare_session_target(session).problem is None
+    confirmed = '점 W는 삼각형 UVZ의 내심이다.'
+    session['visual_context'] = {'confirmed_conditions': confirmed}
+    problem = prepare_session_target(session).problem
+    assert problem.type_code == INCENTER_DISTANCE
+    assert problem.check_step(IN_REASON + ' 세 변까지의 거리가 같다.', set(), require_reasoning=True)[:2] == (True, True)
+
+    for notes in ('점 W는 삼각형 UVZ의 내심이 아니라 외심이다.',
+                  '점 W는 삼각형 UVZ의 내심일 수도 있다.',
+                  confirmed + ' 점 W는 외심이다.',
+                  confirmed + ' 점 W는 삼각형 KLM의 내심이다.'):
+        session['visual_context']['confirmed_conditions'] = notes
+        prepared = prepare_session_target(session)
+        assert prepared.problem is None and prepared.clarification
+
+    radius = '점 J는 삼각형 KLM의 내심이다. 세 변 중 한 변까지의 거리가 8.5cm일 때 내접원의 반지름과 이유를 구하여라.'
+    session.update(target_text=radius, source_text=radius, visual_context={'confirmed_conditions': ''})
+    assert prepare_session_target(session).problem.answer == '8.5cm'
+    session['visual_context']['confirmed_conditions'] = '세 변 중 다른 한 변까지의 거리가 9cm이다.'
+    prepared = prepare_session_target(session)
+    assert prepared.problem is None and prepared.clarification
+
+
 def test_reasoning_stock_has_distinct_problems_and_checks_answers():
     items, error = load_catalog()
     assert error is None

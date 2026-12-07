@@ -157,7 +157,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             try:
                 with solution_connection(database, write=True) as connection:
                     records.fail(connection, session_id=session_id, reservation=reservation)
-            except sqlite3.Error:
+            except Exception:
                 logger.exception('튜터 요청 예약 해제 실패: session=%s', session_id)
 
         started = monotonic()
@@ -177,10 +177,13 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         try:
             saved = call(records.finish, owner_id, write=True, session_id=session_id,
                          reservation=reservation, result=result)
-        except HTTPException:
-            # 저장 트랜잭션이 롤백되면 이전에 확정한 예약은 남아 있다.
+        except Exception as error:
+            # 롤백으로 남은 예약만 해제한다. 이미 완료한 요청은 같은 번호로 다시 읽을 수 있다.
             release_failed_turn()
-            raise
+            if isinstance(error, HTTPException):
+                raise
+            logger.exception('튜터 응답 저장 실패: session=%s', session_id)
+            raise HTTPException(503, '학습 기록의 저장 상태를 확인하지 못했어요. 입력을 보존했으니 같은 요청으로 다시 시도해 주세요.') from None
         if not saved:
             raise HTTPException(409, '문제나 요청 상태가 바뀌어 이전 응답을 공개하지 않았어요. 최신 기록을 확인해 주세요.')
         return call(records.snapshot, owner_id, session_id=session_id)
