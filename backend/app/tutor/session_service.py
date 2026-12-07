@@ -34,7 +34,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v36"
+POLICY_VERSION = "didgo-tutor-policy-v37"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
 
@@ -785,7 +785,6 @@ def _policy(turn):
         message = observed['visual_question'] or visual_confirmation_question(visual)
     elif request["intent"] == "answer":
         action, reason, message, needs_model = "answer", "explicit_answer_request", "", True
-        state.update(answer_revealed=True, assisted=True, help_level=3, needs_independent_check=True)
         if consecutive is not None and word_problem:
             equation = consecutive.equation(0, "x")
             numbers = ", ".join(map(str, consecutive.numbers))
@@ -1000,6 +999,13 @@ def _policy(turn):
                         or (student_question and prior.get("reason") in {"student_follow_up", "verified_concept_follow_up"})):
             action, response_source, reason = "request_attempt", "policy", "scaffold_already_shown"
             message, needs_model = REQUEST_ATTEMPT_MESSAGE, False
+    if action == "answer":
+        if needs_model and observed["solution"] is None:
+            action, reason, needs_model = "request_attempt", "answer_not_verified", False
+            message = ("이 문제의 답을 자동으로 확인하기 어려워서 해설은 보류했어요. "
+                       "무엇을 구해야 하는지, 어디까지 풀었는지 한 줄 적어 주면 그 단계부터 살펴볼게요.")
+        else:
+            state.update(answer_revealed=True, assisted=True, help_level=3, needs_independent_check=True)
     independent = completed and assessment and not state["assisted"] and not state["answer_revealed"]
     state["independent_verified"] = independent
     if completed:
@@ -1050,12 +1056,9 @@ def _policy(turn):
         context["current_work_status"] = "verified_correct_incomplete"
         context["historical_error_status"] = "superseded_by_current_verified_work"
     # 정답 공개를 요청했을 때만 입력에서 직접 계산한 해를 모델의 해설 근거로 제공한다.
-    if action == "answer" and observed["solution"] is not None:
+    if action == "answer" and needs_model:
         context["verified_solution"] = {"variable": observed["source"]["variable"], "value": str(observed["solution"])}
-    if action == "answer":
-        context["required_output"] = ("final_answer_first_then_worked_explanation_and_check"
-                                      if observed["solution"] is not None
-                                      else "final_answer_first_then_worked_explanation")
+        context["required_output"] = "final_answer_first_then_worked_explanation_and_check"
     return {"state": state, "context": context, "needs_model": needs_model,
             "response": {"action": action, "reason": reason,
                          "policy_version": POLICY_VERSION,
@@ -1090,6 +1093,11 @@ _NUMERIC_CONCLUSION = re.compile(
     r"(?:정답|최종\s*답|답은|답이|답\s*[:=])|"
     r"[은는]\s*[+\-]?\s*\d+(?:\.\d+)?\s*(?:[A-Za-z°²³]+\s*)?"
     r"(?:입니다|이에요|예요|이죠|죠|인데|이다)"
+)
+_SUBSTITUTION_VALUE = re.compile(
+    r"(?:대입|검산)[^!?。\n]*?(?:양변|양쪽|좌변과\s*우변)(?:의\s*값)?"
+    r"(?:은|는|이|가)?\s*(?:(?:모두|각각)\s*)?"
+    r"=?\s*([+-]?\s*(?:\d|\()[0-9()+*/. \t-]*)"
 )
 
 
@@ -1157,10 +1165,14 @@ def _verified_answer(observed):
     variable = observed["source"]["variable"]
     (left, constant), (right, other) = guided_feedback._sides(observed["source"]["equation"], variable)
     coefficient, result = left - right, other - constant
-    collected = _linear_text(coefficient, 0, variable) + "=" + str(result)
-    return (f"정답은 {variable}={observed['solution']}이에요. "
-            f"양변의 같은 항을 정리하면 {collected}이고, 양변을 {coefficient}로 나누면 이 답을 얻어요. "
-            "원래 식에서 계산한 해와 일치해요.")
+    solution = observed["solution"]
+    message = f"정답은 {variable}={solution}이에요."
+    if coefficient == 1:
+        message += " 문자항을 왼쪽에, 상수항을 오른쪽에 모으면 이 답을 얻어요."
+    else:
+        collected = _linear_text(coefficient, 0, variable) + "=" + str(result)
+        message += f" 양변의 같은 항을 정리하면 {collected}이고, 양변을 {coefficient}로 나누면 이 답을 얻어요."
+    return message + f" 원래 식에 대입하면 양변은 모두 {left * solution + constant}이에요."
 
 
 def _replacement_hint(observed):
@@ -1309,6 +1321,16 @@ def _guard_output(response, observed, *, target_text=None):
                 verified_final = verified_final or valid
             except (ValueError, ZeroDivisionError):
                 mismatch = True
+        if response["action"] == "answer" and (checks := _SUBSTITUTION_VALUE.findall(_output_notation(check_text))):
+            (coefficient, constant), _ = guided_feedback._sides(observed["source"]["equation"], variable)
+            expected_value = coefficient * observed["solution"] + constant
+            for claim in checks:
+                try:
+                    value = step_verifier.expression_value(claim.strip().rstrip("."), "")[1]
+                except (ValueError, ZeroDivisionError):
+                    mismatch = True
+                else:
+                    mismatch = mismatch or value != expected_value
         if response["action"] == "answer" and (mismatch or not verified_final):
             response.update(message=_verified_answer(observed), source="verified_answer",
                             output_guard="generated_answer_replaced")
@@ -1419,10 +1441,6 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
                              "events": deepcopy(events), "request": deepcopy(request), "model_client": model_client})
     response, state = result["response"], result["state"]
-    if response.get("output_guard") == "contradictory_conclusions" and request["intent"] == "answer":
-        # 모순을 안내한 요청은 해설을 실제로 본 이력으로 처리하지 않는다.
-        for key in ("answer_revealed", "assisted", "help_level", "independent_verified", "needs_independent_check", "learning_status"):
-            state[key] = current[key]
     # 모델 출력 검사를 마친 뒤 학생이 실제로 받은 도움만 집계한다.
     if response["action"] in {"first_hint", "guide", "error_hint", "next_step", "scaffold"}:
         state["hint_count"] += 1

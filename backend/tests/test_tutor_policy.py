@@ -185,21 +185,37 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(correct['response']['action'], 'complete')
         self.assertEqual(model.calls, 0)
 
-    def test_geometry_answer_with_conflicting_conclusions_is_not_shown(self):
+    def test_geometry_hint_with_conflicting_conclusions_is_not_shown(self):
         target = '평행사변형에서 밑변 4 cm, 높이 3 cm인 삼각형을 잘라냈어요. 남은 넓이를 구하여라.'
         problem = dict(PROBLEM, target_text=target)
-        answer = '남은 넓이는 66 cm²입니다. 따라서 남은 넓이는 84 - 6 = 78 cm²입니다.'
-        result = run_turn(problem, {}, [], request('answer'), model_client=Model(answer))
-        self.assertEqual(result['response']['output_guard'], 'contradictory_conclusions')
-        self.assertFalse(result['state']['answer_revealed'])
-        self.assertNotIn('66', result['response']['message'])
-        inconsistent = '남은 넓이는 60 cm²입니다. 남은 넓이 = 84 cm² - 6 cm² = 60 cm²입니다.'
-        result = run_turn(problem, {}, [], request('answer'), model_client=Model(inconsistent))
-        self.assertEqual(result['response']['output_guard'], 'contradictory_conclusions')
-        valid = '전체 넓이는 84 cm²입니다. 남은 넓이는 84 - 6 = 78 cm²입니다. 정답은 78 cm²입니다.'
-        result = run_turn(problem, {}, [], request('answer'), model_client=Model(valid))
-        self.assertEqual(result['response']['output_verification']['status'], 'not_verified')
-        self.assertTrue(result['state']['answer_revealed'])
+        for hint in (
+            '남은 넓이는 66 cm²입니다. 따라서 남은 넓이는 84 - 6 = 78 cm²입니다.',
+            '남은 넓이는 60 cm²입니다. 남은 넓이 = 84 cm² - 6 cm² = 60 cm²입니다.',
+        ):
+            with self.subTest(hint=hint):
+                result = run_turn(problem, {}, [], request('hint'), model_client=Model(hint))
+                self.assertEqual(result['response']['output_guard'], 'contradictory_conclusions')
+                self.assertFalse(result['state']['answer_revealed'])
+                self.assertFalse(result['state']['assisted'])
+
+    def test_unverified_card_probability_answer_asks_for_work_without_recording_help(self):
+        target = ('서로 다른 빨간 카드 3장과 파란 카드 2장이 들어 있는 상자에서 카드 두 장을 동시에 무작위로 뽑는다. '
+                  '같은 색의 카드를 뽑을 확률을 구하여라.')
+        for input_kind in ('text', 'photo'):
+            with self.subTest(input_kind=input_kind):
+                problem = dict(PROBLEM, source_text=target, target_text=target, input_kind=input_kind,
+                               target_confirmed=True)
+                model = Model('같은 색의 카드를 뽑을 확률은 1/3이에요.')
+                result = run_turn(problem, {}, [], request('answer'), model_client=model)
+                self.assertEqual(result['response']['action'], 'request_attempt')
+                self.assertEqual(result['response']['reason'], 'answer_not_verified')
+                self.assertIn('어디까지 풀었는지', result['response']['message'])
+                self.assertNotIn('1/3', result['response']['message'])
+                self.assertFalse(result['response']['tool_supported'])
+                self.assertEqual(model.calls, 0)
+                self.assertFalse(result['state']['answer_revealed'])
+                self.assertFalse(result['state']['assisted'])
+                self.assertFalse(result['state']['independent_verified'])
 
     def test_graph_follow_up_uses_verified_concepts_without_a_model(self):
         cases = (
@@ -1074,6 +1090,26 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(result["response"]["output_guard"], "terminal_answer_removed")
         self.assertTrue(result["response"]["answer_exposure_blocked"])
         self.assertFalse(result["state"]["answer_revealed"])
+
+    def test_given_root_with_incorrect_substitution_is_replaced_by_checked_work(self):
+        cases = (
+            ('0.25(2x-7)=(x+5)/6-1.5', 'x=13/4', '양변이 모두', '5/2', '-1/8', '-1/8'),
+            ('0.4(3u-1)-1/2=(u+7)/5', 'u=23/10', '양쪽의 값이 모두', '2.3', '1.86', '93/50'),
+        )
+        for target, answer, sides, wrong, correct, exact in cases:
+            with self.subTest(target=target):
+                problem = dict(PROBLEM, target_text=target)
+                wrong_check = f"정답은 {answer}입니다. 원래 식에 대입하면 {sides} {wrong}입니다."
+                result = run_turn(problem, {}, [], request("answer"), model_client=Model(wrong_check))
+                response = result["response"]
+                self.assertEqual(response["output_guard"], "generated_answer_replaced")
+                self.assertEqual(response["source"], "verified_answer")
+                self.assertIn(f"양변은 모두 {exact}", response["message"])
+                self.assertTrue(result["state"]["answer_revealed"])
+
+                checked = f"정답은 {answer}입니다. 원래 식에 대입하면 {sides} {correct}입니다."
+                result = run_turn(problem, {}, [], request("answer"), model_client=Model(checked))
+                self.assertEqual(result["response"]["message"], checked)
 
     def test_independent_and_review_submissions_do_not_receive_automatic_help(self):
         for mode in ("independent", "review"):
