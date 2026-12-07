@@ -14,6 +14,7 @@ from .coordinate_problem import CoordinateProblem
 from .expression_recovery import RECOVERY_STATUS
 from .frequency_problem import FrequencyTableTotal
 from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage
+from .learning_state import HINT_ACTIONS, has_received_help, record_response
 from .linear_function import GRAPH_STATUS, LINEAR_FUNCTION_TYPE, SLOPE_TYPE, graph_follow_up, graph_help, slope_progress
 from .linear_system import EqualAxisTriangleIntersection
 from .linear_transform import TRANSFORM_STATUS
@@ -24,6 +25,10 @@ from .problem_target import ARITHMETIC_STATUSES, STRUCTURED_REASONING_STATUS, pr
 from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYPE, SHARED_RANGE_TYPE, TRANSPOSITION_TYPE
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
 from .reciprocal_problem import ReciprocalPointProblem
+from .response_math import (
+    conflicting_conclusions, output_notation, preliminary_question, read_output_math, scaling_checks,
+    substitution_claims, substitution_mismatch, terminal_answer_claim,
+)
 from .visual_context import visual_confirmation_question
 from .visual_problem import axis_triangle_has_reasoning
 from .scaffold_help import additional_scaffold, equation_step, product_help
@@ -34,9 +39,13 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v37"
+POLICY_VERSION = "didgo-tutor-policy-v39"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
+_FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
+_SUBMITTED_QUESTION = re.compile(
+    r'^(?:왜|어떻게|무엇을|무엇이)\s|[?？]\s*$|(?:나요|까요|궁금해요|설명해\s*주세요|알려\s*주세요)\s*[.!。]?\s*$'
+)
 
 
 def initial_state():
@@ -60,6 +69,7 @@ class Turn(TypedDict, total=False):
     response: dict
     context: dict
     needs_model: bool
+    submitted_work: bool
 
 
 def _generic_verification(reason="unsupported_scope"):
@@ -208,6 +218,7 @@ def _evidence(turn):
     is_math = problem.get("subject", "mathematics") == "mathematics"
     prepared = prepare_session_target(problem)
     target_analysis, parsed_problem = prepared.analysis, prepared.problem
+    problem_confirmed = bool(problem.get('target_confirmed', True) and not problem.get('needs_confirmation'))
     expression = target_analysis["status"] == "linear_expression"
     assessment = problem.get('attempt_mode') in {'independent', 'review'}
     table = parsed_problem if isinstance(parsed_problem, (FrequencyTableTotal, FrequencyTablePercentage)) else None
@@ -283,7 +294,7 @@ def _evidence(turn):
         variable = transform.variable
     elif inequality:
         variable, target = inequality.variable, inequality.source_text
-    if (target_analysis["status"] != "selection_required" and is_math
+    if (target_analysis["status"] != "selection_required" and is_math and problem_confirmed
             and variable is not None and (len(target) <= 512 or substitution or order or inequality or percentage or number_theory or structured)):
         profile = {
             "integer_arithmetic": step_verifier.INTEGER_PROFILE,
@@ -309,6 +320,11 @@ def _evidence(turn):
                         dict(step, confirmed=step["state"] != "uncertain") for step in steps
                     ]}
         try:
+            # 학생이 쓴 줄을 해석할 수 없어도 확인한 단일 등식의 해는 그대로다.
+            if frequency_total:
+                solution = table.answer
+            elif target_analysis['status'] == 'single_equation' or number_problem or word_problem:
+                solution = step_verifier._equation(target, variable)['root']
             if number_problem is None:
                 verification = step_verifier.verify(source, observed, prepared_problem=parsed_problem,
                                                     prepared_target=prepared,
@@ -332,8 +348,6 @@ def _evidence(turn):
                                 'target_side': ('table' if table else 'graph' if graph else
                                                 'number_theory' if number_theory else STRUCTURED_REASONING_STATUS),
                                 'concept_error': code}
-                if frequency_total:
-                    solution = table.answer
             elif supported and inequality:
                 if error:
                     evidence = {'step_id': error['step_id'], 'reason_code': error['reason_code'], 'target_side': 'inequality'}
@@ -355,7 +369,6 @@ def _evidence(turn):
                     evidence = guided_feedback.error_evidence(source, observed, verification)
                 if consecutive and anchor is not None:
                     check_consecutive_answer(word_problem, anchor, verification)
-                solution = step_verifier._equation(target, source["variable"])["root"]
             elif not supported:
                 # 정상적인 다른 종류의 문제를 등호 누락 등 입력 오류로 안내하지 않는다.
                 code = verification["reason_code"]
@@ -382,10 +395,14 @@ def _evidence(turn):
     if uncertain and not supported:
         verification.update(action="ask_confirmation", reason_code="uncertain_step",
                             earliest_unresolved_step_id=next(step["id"] for step in steps if step["state"] == "uncertain"))
+    problem_supported = (problem_confirmed and not prepared.clarification and source is not None and (
+        solution is not None or parsed_problem is not None or expression or numeric
+    ))
     fingerprint = hashlib.sha256(json.dumps({"steps": steps, "text": student_text},
                                 ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     return {"observation": {"steps": steps, "student_text": student_text, "verification": verification,
                             "evidence": evidence, "tool_supported": supported, "source": source,
+                            "problem_confirmed": problem_confirmed, "problem_supported": problem_supported,
                             "target_analysis": target_analysis, "word_problem": word_problem, "number_problem": number_problem,
                             "recovery": recovery,
                             "transform": transform,
@@ -417,7 +434,7 @@ def _arithmetic_help(observed, action):
     _, operators, terms, operands = arithmetic_operation(equation)
     integer = observed["source"]["profile"] == step_verifier.INTEGER_PROFILE
     if product_operation(equation):
-        prefix = observed['verification']['valid_prefix_until_step_id']
+        prefix = observed['verification'].get('valid_prefix_until_step_id') if action != 'answer' else None
         current = next((row['text'] for row in observed['verification']['steps'] if row['step_id'] == prefix), equation)
         message = product_help(current.split('=')[-1], detailed=action == 'scaffold')
     elif len(set(operators)) > 1:
@@ -464,18 +481,26 @@ def _word_setup_help(verification, word_problem, *, give_hint):
     return "문장에서 비교한 두 값을 첫 줄의 식으로 확인해 주세요."
 
 
-def _previous_event_for_work(turn):
-    if not turn["events"]:
-        return None
-    event = turn["events"][-1]
+def _work_signature(steps):
+    return tuple((step.get('state', 'active'), ''.join(text.split())) for step in steps
+                 if step.get('state') != 'deleted' and isinstance(text := step.get('text'), str) and text.strip())
+
+
+def _events_for_work(turn):
+    """다른 풀이가 작성되기 전까지 실제로 사용한 같은 풀이의 응답을 읽는다."""
     observed = turn["observation"]
-    previous = (event.get("response") or {}).get("verification") or {}
     fingerprint = observed["verification"].get("input_fingerprint")
-    if fingerprint or previous.get("input_fingerprint"):
-        return event if fingerprint == previous.get("input_fingerprint") else None
-    # 검증 범위 밖에서도 실제로 사용한 풀이 줄이 같은 경우에만 앞선 도움과 비교한다.
-    prior_steps = (event.get("state_after") or {}).get("last_steps", event.get("steps", []))
-    return event if prior_steps == observed["steps"] else None
+    current = _work_signature(observed['steps'])
+    for event in reversed(turn['events']):
+        previous = (event.get('response') or {}).get('verification') or {}
+        if fingerprint and fingerprint == previous.get('input_fingerprint'):
+            yield event
+            continue
+        payload = event.get('request') or event
+        prior_steps = previous.get('steps') or payload.get('steps') or (event.get('state_after') or {}).get('last_steps', [])
+        if _work_signature(prior_steps) != current:
+            break
+        yield event
 
 
 def _input_check_message(observed, *, neutral=False):
@@ -688,7 +713,7 @@ def _inequality_help(observed, *, additional=False):
 
 def _verified_type_hint(observed, action, *, explicit_more_help=False):
     """선택된 행동에 맞는 유형별 문구를 만들고 도움 이력은 정책에서 처리한다."""
-    if not observed['tool_supported']:
+    if not (observed['tool_supported'] or (action == 'answer' and observed['problem_supported'])):
         return None
     verification = observed['verification']
     if graph := observed['graph']:
@@ -712,18 +737,39 @@ def _verified_type_hint(observed, action, *, explicit_more_help=False):
 
 
 def _verified_concept_explanation(observed):
+    if not observed['problem_supported']:
+        return None
     question = observed['student_text']
     if observed['graph']:
         return graph_follow_up(observed['graph'], question)
+    word = observed['word_problem']
+    if (word and not isinstance(word, ConsecutiveSum) and observed['tool_supported']
+            and observed['verification']['reason_code'].startswith('word_setup_')
+            and re.search(r'어느|어떤|무엇', question)
+            and re.search(r'빼' if word.difference < 0 else r'더하|더해', question)
+            and set(re.findall(r'\d+', question)) <= {str(abs(word.difference))}):
+        return additional_scaffold(observed)
+    same_amount = re.search(r'같은\s*(?:0이\s*아닌\s*)?(?:수|값|항)', question)
+    multiplies = re.search(r'나누|나눠|곱[하해]', question)
+    adds = (same_amount or re.search(r'(?:문자|상수)항', question)) and re.search(r'빼|더[하해]|이항', question)
     if observed['inequality']:
-        if re.search(r'나누|곱[하해]|방향|뒤집', question):
-            return '양변을 같은 양수로 곱하거나 나누면 순서가 유지돼요. 같은 음수를 사용하면 순서가 반대로 바뀌어요.'
-        if re.search(r'같은 항|빼|더[하해]|이항', question):
+        if (same_amount and multiplies) or re.search(r'(?:부등호|순서|방향).{0,10}(?:바뀌|바꾸|뒤집)', question):
+            return ('같은 양수로 곱하거나 나누면 수직선에서 두 값의 순서가 그대로예요. '
+                    '같은 음수로 곱하거나 나누면 양수 배를 한 다음 원점을 기준으로 대칭시킨 셈이라 순서가 뒤집혀요.')
+        if adds:
             return '양변에서 같은 항을 빼거나 같은 항을 더하면 두 식의 차가 그대로라서 대소 관계도 유지돼요.'
     if observed['target_analysis']['status'] == 'single_equation':
-        if re.search(r'나누|곱[하해]', question):
-            return '등식의 양변을 같은 0이 아닌 수로 곱하거나 나누면 두 값이 같다는 관계가 유지돼요.'
-        if re.search(r'같은 항|빼|더[하해]|이항', question):
+        source = observed['source']
+        if (re.search(r'왜|이유', question) and re.search(r'전개|괄호를\s*풀', question)
+                and not re.search(r'[\d=]|틀렸|틀린|잘못|오류', question)
+                and any(guided_feedback.distribution_product(side, source['variable'])
+                        for side in source['equation'].split('='))):
+            return ('분배법칙으로 괄호를 풀면 식의 값은 그대로이고, 같은 문자항과 상수항을 찾기 쉬워요. '
+                    '등식이 유지되는 다른 연산부터 해도 같은 해를 얻어요.')
+        if same_amount and multiplies:
+            return ('등식 양변을 같은 0이 아닌 수로 곱하거나 나누면 양쪽 값이 계속 같아요. '
+                    '반대 연산으로 원래 등식으로 돌아갈 수도 있어서 해가 그대로예요.')
+        if adds:
             return '등식의 양변에서 같은 항을 빼거나 같은 항을 더해도 양쪽 값은 여전히 같아요.'
     return None
 
@@ -732,55 +778,66 @@ def _policy(turn):
     request, previous, observed = turn["request"], turn["state"], turn["observation"]
     state = deepcopy(previous)
     verification = observed["verification"]
+    intent = request['intent']
     active = [step for step in observed["steps"] if step["state"] != "deleted" and step["text"].strip()]
     needs_selection = observed["target_analysis"]["status"] == "selection_required"
-    has_work = bool(active or observed["student_text"]) and not (
-        observed["help_comment"] and not request.get("steps"))
-    new_attempt = (request["intent"] == "submit" and has_work and not needs_selection
+    mode = turn["problem"].get("attempt_mode", "practice")
+    assessment = mode in {"independent", "review"}
+    student_text = observed['student_text']
+    question_only_submission = (intent == 'submit' and not assessment and not active
+                                and bool(_SUBMITTED_QUESTION.search(student_text)))
+    submitted_work = intent == 'submit' and not question_only_submission
+    explicit_question = intent in {'hint', 'more_help'} and bool(
+        _HELP_QUESTION.search(student_text) or re.search(r'궁금|(?:어느|어떤)\s+.+모르겠', student_text))
+    concept_help_requested = question_only_submission or explicit_question
+    has_work = bool(active or (student_text and not (concept_help_requested or observed['help_comment'])))
+    new_attempt = (submitted_work and has_work and not needs_selection
                    and observed["fingerprint"] != state.get("last_work_fingerprint"))
     if new_attempt:
         state["attempts"] += 1
         state["last_work_fingerprint"] = observed["fingerprint"]
-    if request.get("steps") or request["intent"] == "submit":
+    if not question_only_submission and (request.get("steps") or submitted_work):
         state["last_steps"] = deepcopy(observed["steps"])
         state["last_student_text"] = observed["student_text"]
-    mode = turn["problem"].get("attempt_mode", "practice")
-    assessment = mode in {"independent", "review"}
     requires_submission = assessment or bool(turn['problem'].get('learning_context'))
     verified_complete = (observed["tool_supported"] and verification["judgement"] == "correct"
                          and verification["completion"] == "complete")
     completed = verified_complete and (not requires_submission or request["intent"] == "submit")
-    clear_question = bool(_HELP_QUESTION.search(observed["student_text"]))
-    concept_help_requested = request["intent"] == "more_help" and clear_question
-    state["solved"] = completed
+    state["solved"] = previous["solved"] if question_only_submission else completed
     state["independent_verified"] = False
     response_source = "policy"
-    expression = observed["tool_supported"] and observed["target_analysis"]["status"] == "linear_expression"
-    recovery = observed["tool_supported"] and observed['recovery'] is not None
-    transform = observed["tool_supported"] and observed['transform'] is not None
-    inequality = observed['inequality'] if observed['tool_supported'] else None
-    graph = observed['graph'] if observed['tool_supported'] else None
-    table = observed['table'] if observed['tool_supported'] else None
-    number_theory = observed['number_theory'] if observed['tool_supported'] else None
-    structured = observed['structured_reasoning'] if observed['tool_supported'] else None
-    numeric = observed["tool_supported"] and observed["target_analysis"]["status"] in ARITHMETIC_STATUSES
-    substitution = observed["tool_supported"] and observed["substitution"]
-    order = observed["tool_supported"] and observed["order"]
-    word_problem = observed["tool_supported"] and observed["target_analysis"]["status"] == "word_problem"
-    number_problem = observed["number_problem"] if observed["tool_supported"] else None
+    grounded = observed['tool_supported'] or (intent == 'answer' and observed['problem_supported'])
+    expression = grounded and observed['target_analysis']['status'] == 'linear_expression'
+    recovery = grounded and observed['recovery'] is not None
+    transform = grounded and observed['transform'] is not None
+    inequality = observed['inequality'] if grounded else None
+    graph = observed['graph'] if grounded else None
+    table = observed['table'] if grounded else None
+    number_theory = observed['number_theory'] if grounded else None
+    structured = observed['structured_reasoning'] if grounded else None
+    numeric = grounded and observed['target_analysis']['status'] in ARITHMETIC_STATUSES
+    word_problem = grounded and observed['target_analysis']['status'] == 'word_problem'
+    number_problem = observed['number_problem'] if grounded else None
     visual = turn['problem'].get('visual_context')
     correction = number_problem is not None and number_problem.type_code == CORRECTION_TYPE
     consecutive = observed["word_problem"] if isinstance(observed["word_problem"], ConsecutiveSum) else None
+    fresh_follow_up = False
+    target_confirmation_needed = (not observed['problem_confirmed']
+                                  and (intent == 'answer' or turn['problem'].get('input_kind') == 'photo'
+                                       or turn['problem'].get('needs_confirmation')))
     if needs_selection:
         # 여러 문항의 풀이를 한 문제의 연속 과정으로 추측하거나 첫 문제를 대신 고르지 않는다.
         action, reason, needs_model = "select_target", "multiple_subquestions", False
         message = observed["target_analysis"]["message"] or "여러 소문항이 있어요. 이번에 풀 소문항 하나를 먼저 선택해 주세요."
-    elif turn["problem"].get("needs_confirmation") or verification["action"] == "ask_confirmation":
+    elif target_confirmation_needed:
+        action, reason, needs_model = 'ask_confirmation', 'unconfirmed_input', False
+        message = '확인한 문제 조건을 검토한 뒤 다시 제출해 주세요.'
+    elif (verification['action'] == 'ask_confirmation' and not concept_help_requested
+          and not (intent == 'answer' and observed['problem_supported'])):
         action, reason = "ask_confirmation", "unconfirmed_input"
-        message = ("확인한 문제 조건을 검토한 뒤 다시 제출해 주세요." if turn["problem"].get("needs_confirmation")
-                   else _input_check_message(observed, neutral=assessment) or "풀이 기호를 확인한 뒤 다시 제출해 주세요.")
+        message = _input_check_message(observed, neutral=assessment) or '풀이 기호를 확인한 뒤 다시 제출해 주세요.'
         needs_model = False
-    elif observed['visual_question'] or (visual and not observed['tool_supported'] and not visual['confirmed_conditions']):
+    elif observed['visual_question'] or (visual and not observed['problem_supported'] and not visual['confirmed_conditions']):
         action, reason, needs_model = 'ask_confirmation', 'visual_conditions_missing', False
         message = observed['visual_question'] or visual_confirmation_question(visual)
     elif request["intent"] == "answer":
@@ -884,11 +941,30 @@ def _policy(turn):
         elif number_problem:
             message = ("처음 수를 구한 식과 바르게 계산한 최종 답을 확인했어요." if correction
                        else "빈칸에 넣은 수가 원래 등식을 만족해요.")
-        elif numeric or substitution:
+        elif numeric or observed['substitution']:
             message = "계산한 줄과 마지막 답이 원래 식의 값과 같아요."
-        elif order:
+        elif observed['order']:
             message = "문제에서 요구한 수의 비교와 답을 확인했어요."
         state.update(help_level=0, needs_independent_check=True)
+    elif concept_help_requested:
+        repeated_question = any(
+            (event.get('response') or {}).get('reason') in _FOLLOW_UP_REASONS
+            and student_text.split() == (event.get('request') or event).get('student_text', '').split()
+            for event in _events_for_work(turn)
+        )
+        if repeated_question:
+            action, reason, needs_model = 'request_attempt', 'scaffold_already_shown', False
+            message = REQUEST_ATTEMPT_MESSAGE
+        else:
+            action, reason, needs_model, message = 'scaffold', 'student_follow_up', True, ''
+            fresh_follow_up = True
+            if explanation := _verified_concept_explanation(observed):
+                message = explanation
+                if graph and not verified_complete:
+                    progress = slope_progress(graph, verification) if graph.type_code == SLOPE_TYPE else None
+                    if hint := graph_help(graph, verification, action, progress=progress):
+                        message = f'{explanation} {hint}'
+                reason, response_source, needs_model = 'verified_concept_follow_up', 'verified_scaffold', False
     elif request["intent"] == "more_help":
         # 유형별 첫 힌트보다 학생의 추가 도움 요청을 먼저 반영한다.
         action, reason = "scaffold", "additional_help_requested"
@@ -942,16 +1018,17 @@ def _policy(turn):
     else:
         action = "first_hint" if not active and not observed["student_text"] else "guide"
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
-    if needs_model and (type_hint := _verified_type_hint(observed, action)) is not None:
+    use_work_scaffold = needs_model and not fresh_follow_up
+    if use_work_scaffold and (type_hint := _verified_type_hint(observed, action)) is not None:
         message = type_hint
         response_source, needs_model = 'verified_' + action, False
-    elif needs_model and numeric:
+    elif use_work_scaffold and numeric:
         message, response_source = _arithmetic_help(observed, action)
         needs_model = False
-    elif needs_model and expression:
+    elif use_work_scaffold and expression:
         message, response_source = _expression_help(observed, action)
         needs_model = False
-    elif needs_model and number_problem:
+    elif use_work_scaffold and number_problem:
         if correction and not active:
             message = "처음 수를 문자로 두고, 실제로 잘못 계산한 과정을 등식으로 적어 볼까요?"
         elif not active:
@@ -959,68 +1036,33 @@ def _policy(turn):
         else:
             message = "양변에 같은 계산을 했는지 확인해 보세요. 미지수를 혼자 남기려면 어떤 연산을 할까요?"
         needs_model, response_source = False, "verified_error_hint" if verification["judgement"] == "incorrect" else "verified_scaffold"
-    elif needs_model and action == "first_hint":
+    elif use_work_scaffold and action == "first_hint":
         verified_hint = _verified_first_hint(observed)
         if verified_hint is not None:
             message, needs_model = verified_hint, False
             response_source = "verified_first_hint"
-    elif needs_model and action in {"error_hint", "scaffold"} and verification["judgement"] == "incorrect":
+    elif use_work_scaffold and action in {"error_hint", "scaffold"} and verification["judgement"] == "incorrect":
         verified_hint = _verified_error_hint(observed, show_calculation=action == "scaffold")
         if verified_hint is not None:
             message, needs_model = verified_hint, False
             response_source = "verified_error_hint"
-    if needs_model and word_problem:
+    if needs_model and word_problem and not fresh_follow_up:
         message = ("표시된 줄이 그 앞의 식과 같은 해를 갖는지, 양변에 한 계산을 확인해 보세요."
                    if verification["judgement"] == "incorrect" else
                    "세운 식은 문장의 조건과 맞아요. 양변에 같은 계산을 해서 문자를 혼자 남겨 보세요.")
         needs_model, response_source = False, "verified_scaffold"
-    if needs_model and request["intent"] == "more_help" and observed["tool_supported"]:
+    if needs_model and request["intent"] == "more_help" and observed["tool_supported"] and not fresh_follow_up:
         message = _replacement_hint(observed)
         needs_model, response_source, reason = False, 'verified_scaffold', 'verified_one_step_scaffold'
-    fresh_follow_up = False
-    if action == "scaffold" and request["intent"] == "more_help":
-        prior_event = _previous_event_for_work(turn)
-        prior = (prior_event or {}).get("response") or {}
-        student_question = observed["student_text"].split()
-        prior_question = (prior_event or {}).get("student_text", "").split()
-        fresh_follow_up = prior_event is None and clear_question
-        if fresh_follow_up or (prior_event and student_question and student_question != prior_question):
-            if observed["tool_supported"]:
-                explanation = _verified_concept_explanation(observed)
-                if explanation and graph and graph.type_code == SLOPE_TYPE and not verified_complete:
-                    message = graph_help(graph, verification, action, progress=slope_progress(graph, verification))
-                hint = message or _replacement_hint(observed)
-                message = explanation if explanation and verified_complete else ' '.join(
-                    part for part in (explanation, hint) if part)
-                needs_model, response_source, reason = False, "verified_scaffold", "verified_concept_follow_up"
-            else:
-                needs_model, response_source, reason, message = True, "policy", "student_follow_up", ""
-        elif prior and (prior.get("action") == "request_attempt" or (not needs_model and prior.get("message") == message)
-                        or (student_question and prior.get("reason") in {"student_follow_up", "verified_concept_follow_up"})):
+    if action in HINT_ACTIONS and not concept_help_requested and not new_attempt:
+        prior_responses = (event.get('response') or {} for event in _events_for_work(turn))
+        if any(prior.get('action') in HINT_ACTIONS and prior.get('reason') not in _FOLLOW_UP_REASONS
+               and (prior['action'] == 'scaffold' or action != 'scaffold' or (message and prior.get('message') == message))
+               for prior in prior_responses):
             action, response_source, reason = "request_attempt", "policy", "scaffold_already_shown"
             message, needs_model = REQUEST_ATTEMPT_MESSAGE, False
-    if action == "answer":
-        if needs_model and observed["solution"] is None:
-            action, reason, needs_model = "request_attempt", "answer_not_verified", False
-            message = ("이 문제의 답을 자동으로 확인하기 어려워서 해설은 보류했어요. "
-                       "무엇을 구해야 하는지, 어디까지 풀었는지 한 줄 적어 주면 그 단계부터 살펴볼게요.")
-        else:
-            state.update(answer_revealed=True, assisted=True, help_level=3, needs_independent_check=True)
-    independent = completed and assessment and not state["assisted"] and not state["answer_revealed"]
-    state["independent_verified"] = independent
-    if completed:
-        if request["intent"] == "submit" or not previous["solved"]:
-            state["learning_status"] = ("review_verified" if mode == "review" else "independent_verified") if independent else (
-                "solved_with_help" if state["assisted"] else "solved_without_recorded_help")
-        state["needs_independent_check"] = not independent
-    elif action == "answer":
-        state["learning_status"] = "answer_viewed"
-    elif action == "select_target":
-        state["learning_status"] = "needs_target_selection"
-    elif action == "ask_confirmation":
-        state["learning_status"] = "needs_confirmation"
-    else:
-        state["learning_status"] = "in_progress"
+    if action == "answer" and needs_model and observed["solution"] is None:
+        action, reason = "scaffold", "answer_not_verified"
     history = []
     for event in turn["events"][-6:]:
         response = event.get("response") or {}
@@ -1034,10 +1076,24 @@ def _policy(turn):
     elif action == "answer":
         # 이전 소크라테스식 힌트의 문체가 명시적인 해설 요청을 덮어쓰지 않도록 분리한다.
         history = []
+    if not has_work:
+        work_status = 'not_submitted'
+    elif verification['action'] == 'ask_confirmation':
+        work_status = 'needs_confirmation'
+    elif observed['tool_supported'] and verification['judgement'] == 'correct':
+        work_status = 'verified_correct_complete' if verified_complete else 'verified_correct_incomplete'
+    elif observed['tool_supported'] and verification['judgement'] == 'incorrect':
+        work_status = 'verified_incorrect'
+    else:
+        work_status = 'unverified'
     context = {
         "selected_action": action, "reason": reason,
-        "student_text": observed["student_text"], "steps": observed["steps"],
-        "verification": verification, "error_evidence": observed["evidence"],
+        "current_work_status": work_status,
+        "problem_evidence": {'confirmed': observed['problem_confirmed'], 'verified_target': observed['problem_supported']},
+        "student_text": observed["student_text"] if action != 'answer' else '',
+        "steps": observed["steps"] if action != 'answer' else [],
+        "verification": verification if action != 'answer' else {},
+        "error_evidence": observed["evidence"] if action != 'answer' else {},
         "tool_supported": observed["tool_supported"],
         "attempt_mode": mode,
         "learning_state": {key: state.get(key) for key in (
@@ -1046,20 +1102,21 @@ def _policy(turn):
         )},
         "recent_dialogue": history,
     }
-    if needs_model:
+    if needs_model and observed['tool_supported'] and action != 'answer':
         preceding, first_error = guided_feedback.verified_hint_steps(verification)
         if preceding or first_error:
             context["verified_work_reference"] = {"last_correct_step": preceding, "first_error_step": first_error}
-    if observed["target_analysis"]["status"] == "single_equation":
+        if action == 'next_step' and preceding and observed['target_analysis']['status'] == 'single_equation':
+            context['grounded_next_operation'] = equation_step(preceding['text'], observed['source']['variable'])
+    if observed['problem_supported'] and observed["target_analysis"]["status"] == "single_equation":
         context["normalized_target_text"] = observed["target_analysis"]["normalized_text"]
     if action == "next_step":
-        context["current_work_status"] = "verified_correct_incomplete"
         context["historical_error_status"] = "superseded_by_current_verified_work"
     # 정답 공개를 요청했을 때만 입력에서 직접 계산한 해를 모델의 해설 근거로 제공한다.
     if action == "answer" and needs_model:
         context["verified_solution"] = {"variable": observed["source"]["variable"], "value": str(observed["solution"])}
         context["required_output"] = "final_answer_first_then_worked_explanation_and_check"
-    return {"state": state, "context": context, "needs_model": needs_model,
+    return {"state": state, "context": context, "needs_model": needs_model, "submitted_work": submitted_work,
             "response": {"action": action, "reason": reason,
                          "policy_version": POLICY_VERSION,
                          "message": message, "verification": verification,
@@ -1068,86 +1125,12 @@ def _policy(turn):
                          "model": None, "usage": {}, "source": response_source}}
 
 
-def _output_notation(message):
-    value = message.translate(str.maketrans({"−": "-", "＝": "=", "×": "*", "÷": "/"}))
-    value = re.sub(r"\\(?:left|right|displaystyle|textstyle)\b", "", value)
-    for old, new in ((r"\times", "*"), (r"\cdot", "*"), (r"\div", "/")):
-        value = value.replace(old, new)
-    # 중첩 분수도 횟수를 제한해 처리하며 알 수 없는 LaTeX는 검증 완료로 취급하지 않는다.
-    for _ in range(12):
-        converted = re.sub(r"\\(?:dfrac|tfrac|frac)\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"((\1)/(\2))", value)
-        if converted == value:
-            break
-        value = converted
-    value = re.sub(r"\\boxed\s*\{([^{}]+)\}", r"\1", value)
-    return re.sub(r"\\[()\[\]]|[$`]", "", value)
-
-
-_GIVEN_CONDITION = re.compile(
-    r"(?<![A-Za-z0-9_+*/=.^-])(?P<name>[A-Za-z])\s*=\s*"
-    r"(?P<number>[+\-]?\s*(?:[\d.]+(?:\s*/\s*[\d.]+)?|\([\d.()+/\s-]+\)))"
-    r"(?=\s*\)?\s*(?:일\s*때|인\s*경우|에서))"
-)
-_OUTPUT_NUMBER = re.compile(r"\d+(?:\.\d+)?")
-_NUMERIC_CONCLUSION = re.compile(
-    r"(?:정답|최종\s*답|답은|답이|답\s*[:=])|"
-    r"[은는]\s*[+\-]?\s*\d+(?:\.\d+)?\s*(?:[A-Za-z°²³]+\s*)?"
-    r"(?:입니다|이에요|예요|이죠|죠|인데|이다)"
-)
-_SUBSTITUTION_VALUE = re.compile(
-    r"(?:대입|검산)[^!?。\n]*?(?:양변|양쪽|좌변과\s*우변)(?:의\s*값)?"
-    r"(?:은|는|이|가)?\s*(?:(?:모두|각각)\s*)?"
-    r"=?\s*([+-]?\s*(?:\d|\()[0-9()+*/. \t-]*)"
-)
-
-
-def _without_given_conditions(value, target):
-    """확인된 문제에서 가져온 조건을 질문이나 정보 확인에 쓴 경우만 제외한다."""
-    stem = _output_notation(re.split(r"[①-⑳]", target, maxsplit=1)[0])
-
-    def key(match):
-        try:
-            return match['name'], step_verifier.expression_value(match['number'], '')[1]
-        except ValueError:
-            return None
-
-    given = {assignment for match in _GIVEN_CONDITION.finditer(stem) if (assignment := key(match)) is not None}
-    # 새 수치나 정답을 제시하는 응답은 기존 공개 검사에 그대로 맡긴다.
-    if not given or _NUMERIC_CONCLUSION.search(value):
-        return value
-
-    sentences = re.split(r"(?<=[.!?。！？])(?=\s)|(?<=\n)", value)
-    for index, sentence in enumerate(sentences):
-        if re.search(r"[?？]\s*$|(?:구할|알\s*수|확인할)\s*(?:수\s*)?없|추가\s*정보가\s*필요", sentence):
-            sentences[index] = _GIVEN_CONDITION.sub(lambda match: ' ' if key(match) in given else match[0], sentence)
-    filtered = ''.join(sentences)
-    return value if set(_OUTPUT_NUMBER.findall(filtered)) - set(_OUTPUT_NUMBER.findall(stem)) else filtered
-
-
-def _output_math(message, *, given_target=None):
-    """표시된 수식과 수치 주장을 좁게 읽으며 원문은 바꾸지 않는다."""
-    value = _output_notation(message)
-    if given_target and _GIVEN_CONDITION.search(value):
-        value = _without_given_conditions(value, given_target)
-    equations = []
-    for match in re.finditer(r"[A-Za-z0-9_(){}+*/=.^\\-][A-Za-z0-9_(){}+*/=.^\\ \t-]*", value):
-        fragment = re.sub(r"^\.\s+", "", match.group().strip()).rstrip(".")
-        if "=" in fragment:
-            parts = fragment.split("=")
-            equations.extend(left.strip() + "=" + right.strip() for left, right in zip(parts, parts[1:]))
-    claims = [(label, item.strip().rstrip(".")) for label, item in re.findall(
-        r"((?:정답|답|해|미지수(?:의\s*값)?|계산값|결과값|결괏값|[A-Za-z]의\s*값)\s*(?:은|는|이|가)?"
-        r"|[A-Za-z](?:은|는|이|가))\s*[:：=]?\s*([+\-]?\s*(?:\d|\()[0-9()+*/. \t-]*)", value)]
-    expansions = re.findall(r"([A-Za-z0-9()+*/.\-]+)\s*(?:을|를)?\s*전개하면\s*([A-Za-z0-9()+*/.\-]+)", value)
-    return equations, claims, expansions
-
-
 def _variable_denominator_in_stem(text):
     """객관식 보기 앞의 단일 등식에서 채점 보류 이유만 확인한다."""
     stem = re.split(r"[①-⑳]", text, maxsplit=1)[0]
     if len(stem) > step_verifier.MAX_TEXT:
         return False
-    equations, _, _ = _output_math(stem)
+    equations, _, _ = read_output_math(output_notation(stem))
     if len(equations) != 1:
         return False
     equation = equations[0]
@@ -1166,20 +1149,24 @@ def _verified_answer(observed):
     (left, constant), (right, other) = guided_feedback._sides(observed["source"]["equation"], variable)
     coefficient, result = left - right, other - constant
     solution = observed["solution"]
-    message = f"정답은 {variable}={solution}이에요."
+    collected = _linear_text(coefficient, 0, variable) + "=" + str(result)
+    message = f"정답은 {variable}={solution}이에요. 문자항을 왼쪽에, 상수항을 오른쪽에 모으면 {collected}"
     if coefficient == 1:
-        message += " 문자항을 왼쪽에, 상수항을 오른쪽에 모으면 이 답을 얻어요."
+        message += "이에요."
     else:
-        collected = _linear_text(coefficient, 0, variable) + "=" + str(result)
-        message += f" 양변의 같은 항을 정리하면 {collected}이고, 양변을 {coefficient}로 나누면 이 답을 얻어요."
+        message += f"이고, 양변을 {coefficient}로 나누면 이 답을 얻어요."
     return message + f" 원래 식에 대입하면 양변은 모두 {left * solution + constant}이에요."
+
+
+_UNCONFIRMED_WORK_PROMPT = "막힌 부분이나 지금까지 계산한 한 줄을 적어 볼까요?"
+_ANSWER_NOT_VERIFIED = "이 문제의 답은 아직 확인하지 못했어요."
 
 
 def _replacement_hint(observed):
     """모델 문장을 보내지 못할 때 확인된 풀이에서 이어갈 계산을 고른다."""
     result, source = observed["verification"], observed["source"]
     if not observed["tool_supported"] or source is None or result["action"] == "ask_confirmation":
-        return "막힌 부분이나 지금까지 계산한 한 줄을 적어 볼까요?"
+        return _UNCONFIRMED_WORK_PROMPT
     side = None
     if (result["judgement"] == "incorrect" and observed["solution"] is not None
             and not result["reason_code"].startswith("word_")):
@@ -1189,7 +1176,7 @@ def _replacement_hint(observed):
     if hint := additional_scaffold(observed):
         return hint
     if observed["solution"] is None or result["completion"] == "complete":
-        return "막힌 부분이나 지금까지 계산한 한 줄을 적어 볼까요?"
+        return _UNCONFIRMED_WORK_PROMPT
     preceding, _ = guided_feedback.verified_hint_steps(result)
     current = preceding["text"] if preceding else source["equation"]
     variable = source["variable"]
@@ -1239,41 +1226,6 @@ def _without_checked_student_quote(text, observed):
                   remove_quote, text)
 
 
-def _conflicting_conclusions(text):
-    """같은 양의 결론끼리, 또는 결론에 적힌 단순 계산과 그 결과를 대조한다."""
-    claims = {}
-    for match in re.finditer(
-        r'(?P<label>(?:구하는|남은|전체|색칠한)\s*(?:넓이|길이|부피)|정답|최종\s*답|최종\s*결과)\s*(?:은|는|[:：=])[ \t]*'
-        r'(?P<calculation>(?:\n?[ \t]*(?:[가-힣 \t+*/-]{1,48}=[ \t]*)?[^가-힣\n!?。]{1,96}?=)?)[ \t]*'
-        r'(?P<value>[+-]?\d+(?:\.\d+)?(?:/\d+)?)\s*(?P<unit>[a-zA-Z]+(?:\^?[23]|[²³])?|도|개|°)?\s*'
-        r'(?:입니다|이에요|예요|이다|(?=[.!?。\n]|$))(?=[\s.!?。]|$)',
-        step_verifier.normalize_math_text(text),
-    ):
-        label = re.sub(r'\s+', '', match['label'])
-        if label in {'정답', '최종답', '최종결과'}:
-            label = '정답'
-        unit = (match['unit'] or '').lower().replace('²', '2').replace('³', '3').replace('^', '').replace('°', '도')
-        try:
-            value = step_verifier.expression_value(match['value'], '')[1]
-        except ValueError:
-            continue
-        if calculation := match['calculation'].strip():
-            expression = calculation[:-1].rsplit('=', 1)[-1].strip()
-            if match['unit'] and re.fullmatch(r'[a-zA-Z]+(?:\^?[23]|[²³])?', match['unit']):
-                expression = expression.replace(match['unit'], '')
-            if re.fullmatch(r'[\d.()+*/\s-]+', expression):
-                try:
-                    if step_verifier.expression_value(expression, '')[1] != value:
-                        return True
-                except ValueError:
-                    pass
-        key = label, unit
-        if key in claims and claims[key] != value:
-            return True
-        claims[key] = value
-    return False
-
-
 def _guard_output(response, observed, *, target_text=None):
     """모델 문장의 권위보다 지원 수식의 계산 근거와 답 공개 정책을 우선한다."""
     # 응답 검사용 사본에서만 줄 첫 목록 기호를 제거하고, 수식·코드 블록의 부호는 보존한다.
@@ -1291,14 +1243,20 @@ def _guard_output(response, observed, *, target_text=None):
         lambda match: match.group("literal") or match.group("strong"),
         check_text,
     )
-    if response["action"] != "answer":
+    showing_answer = response["action"] == "answer"
+    if not showing_answer:
         check_text = _without_checked_student_quote(check_text, observed)
-    given_target = target_text if response["action"] != "answer" and not observed["tool_supported"] else None
-    equations, claims, expansions = _output_math(check_text, given_target=given_target)
+    given_target = target_text if not showing_answer and not observed["tool_supported"] else None
     supported = observed["solution"] is not None
-    verified_final, mismatch = False, False
+    output_text = output_notation(check_text)
+    equation_text, substitution = (substitution_claims(output_text)
+                                   if supported and showing_answer else (output_text, []))
+    equations, claims, expansions = read_output_math(equation_text, given_target=given_target)
+    verified_final, verified_work, mismatch = False, False, False
     if supported:
-        variable = observed["source"]["variable"]
+        source = observed["source"]
+        variable = source["variable"]
+        original = step_verifier._tokens(source["equation"], variable) if showing_answer else None
         for before, after in expansions:
             try:
                 mismatch = mismatch or step_verifier.expression_value(before, variable) != step_verifier.expression_value(after, variable)
@@ -1311,6 +1269,8 @@ def _guard_output(response, observed, *, target_text=None):
                          else parsed["constant"] == 0)
                 mismatch = mismatch or not valid
                 verified_final = verified_final or (valid and parsed["complete"])
+                if showing_answer and valid and parsed["coefficient"] and not parsed["complete"]:
+                    verified_work = verified_work or step_verifier._tokens(text, variable) != original
             except ValueError:
                 mismatch = True
         for label, value in claims:
@@ -1321,28 +1281,27 @@ def _guard_output(response, observed, *, target_text=None):
                 verified_final = verified_final or valid
             except (ValueError, ZeroDivisionError):
                 mismatch = True
-        if response["action"] == "answer" and (checks := _SUBSTITUTION_VALUE.findall(_output_notation(check_text))):
-            (coefficient, constant), _ = guided_feedback._sides(observed["source"]["equation"], variable)
-            expected_value = coefficient * observed["solution"] + constant
-            for claim in checks:
-                try:
-                    value = step_verifier.expression_value(claim.strip().rstrip("."), "")[1]
-                except (ValueError, ZeroDivisionError):
-                    mismatch = True
-                else:
-                    mismatch = mismatch or value != expected_value
-        if response["action"] == "answer" and (mismatch or not verified_final):
+        if substitution:
+            mismatch = mismatch or substitution_mismatch(substitution, observed)
+            verified_work = verified_work or {side for side, _ in substitution} == {0, 1}
+        checked_scaling, wrong_scaling = scaling_checks(equation_text, observed)
+        mismatch = mismatch or wrong_scaling
+        if showing_answer and (mismatch or not (verified_final and verified_work)):
             response.update(message=_verified_answer(observed), source="verified_answer",
                             output_guard="generated_answer_replaced")
         elif mismatch:
-            response.update(message=_replacement_hint(observed),
+            replacement = _replacement_hint(observed)
+            response.update(message=replacement,
                             source="guarded_model", output_guard="generated_math_not_verified")
+            if replacement == _UNCONFIRMED_WORK_PROMPT:
+                response.update(action="request_attempt", reason="generated_math_not_verified")
+        checked = equations or claims or expansions or substitution or checked_scaling
         response["output_verification"] = {"scope": "displayed_linear_equations_and_answer", "prose_verified": False,
                                            "expansions_checked": bool(expansions),
-                                           "status": "replaced" if response.get("output_guard") else "checked" if equations or claims or expansions else "no_math_claim"}
+                                           "status": "replaced" if response.get("output_guard") else "checked" if checked else "no_math_claim"}
     else:
         response["output_verification"] = {"scope": "unsupported", "status": "not_verified", "prose_verified": False}
-        if _conflicting_conclusions(check_text):
+        if conflicting_conclusions(check_text):
             response.update(
                 message="해설에서 같은 값이 서로 다르게 나왔어요. 확인된 조건을 바탕으로 어떤 양을 구해야 하는지부터 살펴볼까요?",
                 action="request_attempt", reason="contradictory_model_conclusions",
@@ -1351,8 +1310,10 @@ def _guard_output(response, observed, *, target_text=None):
             )
             return response
     # 분수·역방향·자연어 답 표기도 공개로 읽되, 차단한 내용은 공개 이력에 넣지 않는다.
-    if response["action"] != "answer":
-        terminal = bool(claims)
+    if not showing_answer:
+        terminal = bool(claims) or terminal_answer_claim(
+            output_text, target_text, include_unlabeled=not observed['problem_supported'],
+        )
         for text in equations:
             try:
                 variable = observed["source"]["variable"] if supported else next(iter(set(re.findall(r"[A-Za-z]", text))))
@@ -1360,21 +1321,59 @@ def _guard_output(response, observed, *, target_text=None):
             except (ValueError, StopIteration):
                 pass
         if terminal:
-            response.update(message=_replacement_hint(observed),
+            replacement = _replacement_hint(observed)
+            response.update(message=replacement,
                             source="guarded_model", output_guard="terminal_answer_removed", answer_exposure_blocked=True)
+            if replacement == _UNCONFIRMED_WORK_PROMPT:
+                response.update(action="request_attempt", reason="terminal_answer_blocked")
             response["output_verification"]["status"] = "replaced"
+        if response.get("reason") == "answer_not_verified" and not preliminary_question(output_text):
+            response.update(action="request_attempt", reason="guidance_not_verified", source="guarded_model",
+                            message=_UNCONFIRMED_WORK_PROMPT, output_guard="unverified_guidance_removed")
+            response["output_verification"]["status"] = "replaced"
+    return response
+
+
+def _without_repeated_hint(turn, response):
+    if response["action"] in HINT_ACTIONS and response["reason"] not in _FOLLOW_UP_REASONS:
+        prior_responses = (event.get("response") or {} for event in _events_for_work(turn))
+        message = response["message"].split()
+        if any(prior.get("action") in HINT_ACTIONS and prior.get("reason") not in _FOLLOW_UP_REASONS
+               and (prior.get("message") or "").split() == message for prior in prior_responses):
+            response.update(action="request_attempt", reason="scaffold_already_shown", message=REQUEST_ATTEMPT_MESSAGE,
+                            source="policy", output_guard="repeated_hint_replaced")
+            response.pop("output_verification", None)
     return response
 
 
 def _generate(turn):
     response = dict(turn["response"])
     observed = turn["observation"]
-    client = turn.get("model_client") or create_tutor_client()
-    generated = client.generate(turn["problem"], turn["context"], response["action"])
-    message = generated.get("message", "")
-    message = _student_message(message) if isinstance(message, str) else ""
-    if not message or len(message) > 16000:
-        raise TutorModelError("학생에게 보여줄 튜터 답변을 받지 못했어요.")
+    if response["action"] == "next_step" and (operation := turn["context"].get("grounded_next_operation")):
+        response.update(message=operation, source="verified_next_step")
+        return {"response": _without_repeated_hint(turn, response)}
+    try:
+        client = turn.get("model_client") or create_tutor_client()
+        generated = client.generate(turn["problem"], turn["context"], response["action"])
+        message = generated.get("message", "")
+        message = _student_message(message) if isinstance(message, str) else ""
+        if not message or len(message) > 16000:
+            raise TutorModelError("학생에게 보여줄 튜터 답변을 받지 못했어요.")
+    except TutorModelError:
+        if response["action"] == "answer" and observed["solution"] is not None:
+            response.update(message=_verified_answer(observed), source="verified_answer",
+                            output_guard="generated_answer_replaced")
+            return {"response": response}
+        if response["reason"] == "answer_not_verified":
+            response.update(action="request_attempt", message=f"{_ANSWER_NOT_VERIFIED} {_UNCONFIRMED_WORK_PROMPT}")
+            return {"response": response}
+        if response["reason"] != "student_follow_up" or not observed["problem_supported"]:
+            raise
+        response.update(
+            action="request_attempt", reason="follow_up_unavailable", source="policy",
+            message="질문에 대한 설명을 바로 확인하기 어려워요. 궁금한 식이나 조건을 한 가지 짚어 주면 함께 확인할게요.",
+        )
+        return {"response": response}
     response.update(message=message, model=generated.get("model"), usage=generated.get("usage", {}), source="model")
     if response["action"] == "next_step" and observed["tool_supported"] and observed["verification"]["judgement"] == "correct":
         normalized_message = re.sub(r"\\(?:left|right)|[\s\\${}]", "", message).replace("−", "-")
@@ -1406,14 +1405,9 @@ def _generate(turn):
     problem = turn["problem"]
     target_text = problem["target_text"] if problem.get("target_confirmed", True) and not problem.get("needs_confirmation") else None
     response = _guard_output(response, observed, target_text=target_text)
-    if (response["action"] == "scaffold" and response["reason"] != "student_follow_up"
-            and turn["request"]["intent"] == "more_help" and (prior := _previous_event_for_work(turn))):
-        previous_message = (prior.get("response") or {}).get("message", "")
-        if response["message"].split() == previous_message.split():
-            response.update(action="request_attempt", reason="scaffold_already_shown", message=REQUEST_ATTEMPT_MESSAGE,
-                            source="policy", output_guard="repeated_hint_replaced")
-            response.pop("output_verification", None)
-    return {"response": response}
+    if turn["response"]["reason"] == "answer_not_verified":
+        response["message"] = f"{_ANSWER_NOT_VERIFIED} {response['message']}"
+    return {"response": _without_repeated_hint(turn, response)}
 
 
 @lru_cache(maxsize=1)
@@ -1438,13 +1432,10 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
         raise ValueError("튜터와 풀 문제를 먼저 확인해 주세요.")
     current = initial_state()
     current.update(deepcopy(state))
+    current["assisted"] = has_received_help(current)
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
                              "events": deepcopy(events), "request": deepcopy(request), "model_client": model_client})
-    response, state = result["response"], result["state"]
-    # 모델 출력 검사를 마친 뒤 학생이 실제로 받은 도움만 집계한다.
-    if response["action"] in {"first_hint", "guide", "error_hint", "next_step", "scaffold"}:
-        state["hint_count"] += 1
-        state["assisted"] = True
-        state["help_level"] = 2 if response["action"] == "scaffold" else 1
-    state["max_help_level"] = max(state["max_help_level"], state["help_level"])
+    response = result["response"]
+    state = record_response(result["state"], action=response["action"], submitted_work=result["submitted_work"],
+                            attempt_mode=problem.get("attempt_mode", "practice"), previously_solved=current["solved"])
     return {"response": response, "state": state}

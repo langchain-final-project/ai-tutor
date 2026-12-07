@@ -15,6 +15,7 @@ from app.tutor.expression_recovery import RECOVERY_TYPES
 from app.tutor.geometry_problem import read_geometry
 from app.tutor.geometry_trig import TRIG_APPLICATION, TRIG_FROM_RATIO, TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH
 from app.tutor.guided_feedback import negative_distribution_error
+from app.tutor.learning_state import has_received_help
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
 from app.tutor.linear_system import ELIMINATION_SYSTEM
@@ -338,7 +339,7 @@ def _repeated_concept(connection, source, owner_id, observed):
         return None
     error, event, target = observed
     evidence_codes = _REPEATED_EVIDENCE_CODES.get(error)
-    if evidence_codes is None or (current_key := _error_problem_key(target)) is None:
+    if evidence_codes is None or (current_key := catalog.problem_key(target)) is None:
         return None
     # 해당 오개념의 현재 입력 버전만 보고, 같은 식의 재업로드는 한 문제로 센다.
     if completed_at := event.get('created_at'):
@@ -361,17 +362,10 @@ def _repeated_concept(connection, source, owner_id, observed):
         ''', (owner_id, source['id'], *earlier, *evidence_codes))) as rows:
         for target, problem, response in rows:
             target = _verified_learning_target(target, json.loads(problem))
-            key = _error_problem_key(target)
+            key = catalog.problem_key(target)
             if key is not None and key != current_key and _remediation_error(target, json.loads(response), problem_key=key) == error:
                 return _REPEATED_REMEDIATION[error]
     return None
-
-
-def _error_problem_key(text):
-    key = catalog.problem_key(text)
-    if key is not None and key[0] == 'equation':
-        return key[0], frozenset(key[1])
-    return key
 
 
 def _source_support(connection, source, owner_id, code):
@@ -655,7 +649,7 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
     verification = response.get('verification') or {}
     complete = (intent == 'submit' and state.get('solved') is True and response.get('tool_supported') is True
                 and verification.get('judgement') == 'correct' and verification.get('completion') == 'complete')
-    assisted = bool(state.get('assisted') or state.get('answer_revealed') or state.get('hint_count', 0))
+    assisted = has_received_help(state)
     independent = complete and state.get('independent_verified') is True and not assisted
     code = 'incorrect' if verification.get('judgement') == 'incorrect' else 'undetermined' if verification.get('judgement') == 'undetermined' else 'in_progress'
     status, phase, due, reviews = 'active', path['phase'], path['review_due_at'], path['review_count']

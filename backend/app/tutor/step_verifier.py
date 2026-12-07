@@ -17,7 +17,7 @@ import re
 from .formula_text import top_level_separators, unwrap_parentheses
 
 
-VERIFIER_VERSION = "linear-equation-v1.0.2"
+VERIFIER_VERSION = "linear-equation-v1.0.3"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
@@ -335,34 +335,62 @@ def _work_relations(text):
     return _WORK_ARROW.split(text)
 
 
-def _worked_relation(source, text, original_sides, sides, variable, complete):
-    if not complete:
-        if _relation_shape(sides) != _relation_shape(original_sides):
-            return True
-        # Expansion can change written terms without changing either side's coefficients.
-        before, after = (_relation_terms(value, variable) for value in (source, text))
-        return before != after and sum(map(len, after)) <= sum(map(len, before))
-    scalar = text.split('=')[1 if sides[0].bare_variable else 0].strip()
-    scalar = unwrap_parentheses(''.join(scalar.split()).translate(str.maketrans('−×÷', '-*/')))
-    left, right = original_sides
-    coefficient = left.coefficient - right.coefficient
-    numerator = right.constant - left.constant
-    for index in top_level_separators(scalar, '+-*/'):
-        before, operator, after = scalar[:index], scalar[index], scalar[index + 1:]
-        if not before or before[-1] in '+-*/':
-            continue
+def _isolated_side(sides):
+    for index, side in enumerate(sides):
+        if side.coefficient == 1 and side.constant == 0 and sides[1 - index].coefficient == 0:
+            return index
+    return None
+
+
+def _scalar_splits(text, operators):
+    for index in top_level_separators(text, operators):
+        if index and text[index - 1] not in '+-*/':
+            yield text[:index], text[index], text[index + 1:]
+
+
+def _difference_matches(operation, first, second, minuend, subtrahend):
+    if operation == '-':
+        return second != 0 and (first, second) == (minuend, subtrahend)
+    return operation == '+' and first != 0 and second != 0 and {first, second} == {minuend, -subtrahend}
+
+
+def _shows_unit_divisor(text, left, right):
+    # Dividing by the written coefficient difference is work even when it evaluates to 1.
+    minuend, subtrahend = sorted((left.coefficient, right.coefficient), reverse=True)
+    for before, operation, after in _scalar_splits(unwrap_parentheses(text), '+-'):
         first, second = (expression_value(term, '')[1] for term in (before, after))
-        if operator == '/' and coefficient not in (0, 1) and (first, second) in {
-                (numerator, coefficient), (-numerator, -coefficient)}:
-            return True
-        if (coefficient == 1 and left.constant and (
-                (operator == '-' and (first, second) == (right.constant, left.constant))
-                or (operator == '+' and sorted((first, second)) == sorted((right.constant, -left.constant))))):
+        if _difference_matches(operation, first, second, minuend, subtrahend):
             return True
     return False
 
 
-def _equation_calculation(text, variable, root, source, original_sides):
+def _worked_relation(source, text, original_sides, sides, variable, isolated, proof_open):
+    if isolated is None:
+        if _relation_shape(sides) != _relation_shape(original_sides):
+            # An arbitrary equivalent relation written after the answer can be built from that answer.
+            return proof_open
+        # Expansion can change written terms without changing either side's coefficients.
+        before, after = (_relation_terms(value, variable) for value in (source, text))
+        return before != after and sum(map(len, after)) <= sum(map(len, before))
+    scalar_side = 1 - isolated
+    if sides[scalar_side].contains_variable:
+        return False
+    scalar = text.split('=')[scalar_side].strip()
+    scalar = unwrap_parentheses(''.join(scalar.split()).translate(str.maketrans('−×÷', '-*/')))
+    left, right = original_sides
+    coefficient = left.coefficient - right.coefficient
+    numerator = right.constant - left.constant
+    for before, operator, after in _scalar_splits(scalar, '+-*/'):
+        first, second = (expression_value(term, '')[1] for term in (before, after))
+        if operator == '/' and (first, second) in {(numerator, coefficient), (-numerator, -coefficient)}:
+            if (coefficient != 1 and second != 1) or (second == 1 and _shows_unit_divisor(after, left, right)):
+                return True
+        if coefficient == 1 and left.constant and _difference_matches(operator, first, second, right.constant, left.constant):
+            return True
+    return False
+
+
+def _equation_calculation(text, variable, root, source, original_sides, proof_open, *, collect_proof):
     """Check a line of equations or an isolated answer with a scalar calculation chain."""
     grounded = False
     for line in _work_relations(text):
@@ -376,18 +404,64 @@ def _equation_calculation(text, variable, root, source, original_sides):
         parsed = _equation_result(*sides)
         if parsed['root'] != root or any(
                 expression_value(value, '')[1] != sides[1].constant for value in parts[2:]):
-            return False, parsed['complete'], False
+            return False, parsed['complete'], False, proof_open
         if len(parts) > 2 and sides[1].contains_variable:
             raise _ExpressionIssue('invalid_syntax', '수만 계산하는 등호는 한 줄에 이어 쓸 수 있어요.')
-        grounded |= _worked_relation(source, relation, original_sides, sides, variable, parsed['complete'])
-    return True, parsed['complete'], grounded
+        isolated = _isolated_side(sides)
+        if collect_proof and not grounded:
+            grounded = _worked_relation(source, relation, original_sides, sides, variable, isolated, proof_open)
+        proof_open = proof_open and isolated is None
+    return True, parsed['complete'], grounded, proof_open
 
 
-def _worked_expression(parts, source, simplified, variable):
+def _without_neutral_operations(text, variable):
+    """Remove neutral operations to recognize a decorated answer without changing its judgement."""
+    atom = re.compile(rf'[+-]?(?:\d+(?:\.\d*)?|\.\d+|{re.escape(variable)})')
+
+    def reduce_spelling(value):
+        value = unwrap_parentheses(value)
+        for operators in ('+-', '*/'):
+            operator_index = max((index for index in top_level_separators(value, operators)
+                                  if index and value[index - 1] not in '+-*/'), default=None)
+            if operator_index is None:
+                continue
+            left, operation, right = value[:operator_index], value[operator_index], value[operator_index + 1:]
+            neutral = (0, 0 if operation in '+-' else 1)
+            if expression_value(right, variable) == neutral:
+                return reduce_spelling(left)
+            if operation in '+*' and expression_value(left, variable) == neutral:
+                return reduce_spelling(right)
+
+            parts = []
+            for operand in (left, right):
+                reduced = reduce_spelling(operand)
+                grouped = unwrap_parentheses(operand) != operand and not atom.fullmatch(reduced)
+                parts.append(f'({reduced})' if grouped else reduced)
+            return operation.join(parts)
+        if value[:1] in ('+', '-') and len(value) > 1:
+            operand = reduce_spelling(value[1:])
+            if atom.fullmatch(operand):
+                negative = (value[0] == '-') != operand.startswith('-')
+                return ('-' if negative else '') + operand.lstrip('+-')
+        return value
+
+    notation = ''.join(token.value for token in _tokens(expression_notation(text), variable))
+    return reduce_spelling(notation)
+
+
+def _worked_expression(parts, source, simplified, variable, proof_open):
+    source_terms = _tokens(source, variable)
     for part, _ in parts:
-        if not simplified(part) and (len(parts) > 1 or _tokens(part, variable) != _tokens(source, variable)):
-            return True
-    return False
+        if not simplified(part) and _tokens(part, variable) == source_terms:
+            # An explicit calculation from the original expression can follow a stated answer.
+            proof_open = True
+            if len(parts) > 1:
+                return True, proof_open
+        elif proof_open:
+            if not (simplified(part) or simplified(_without_neutral_operations(part, variable))):
+                return True, proof_open
+            proof_open = False
+    return False, proof_open
 
 
 def _mapping(value, fields, label):
@@ -486,7 +560,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
     numeric = profile in (INTEGER_PROFILE, RATIONAL_PROFILE)
     substitution, order, recovery, transform, inequality, graph, percentage = None, None, None, None, None, None, None
     frequency_total = number_theory = structured = None
-    reasoning_required, reasoning_seen = False, False
+    reasoning_required, reasoning_seen, proof_open = False, False, True
     if profile == 'linear-equation-v1' and prepared_problem is not None:
         from .frequency_problem import FrequencyTableTotal
 
@@ -697,10 +771,14 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                                 break
                             spelling = re.sub(r'<=|>=|<|>', '=', _notation(
                                 re.sub(r'^\s*답\s*[:：]\s*', '', relation)), count=1)
-                            reasoning_seen |= _worked_relation(
-                                inequality.expression, spelling, (inequality.original.left, inequality.original.right),
-                                (parsed_step.left, parsed_step.right), variable, complete,
-                            )
+                            sides = parsed_step.left, parsed_step.right
+                            isolated = _isolated_side(sides)
+                            if require_reasoning and reasoning_required and not reasoning_seen:
+                                reasoning_seen = _worked_relation(
+                                    inequality.expression, spelling, (inequality.original.left, inequality.original.right),
+                                    sides, variable, isolated, proof_open,
+                                )
+                            proof_open = proof_open and isolated is None
                     else:
                         matches, complete, code, reason = check_inequality_step(inequality, step["text"])
                 elif transform is not None:
@@ -717,12 +795,14 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                     parts = read_parts(step["text"], variable)
                     matches = all(value == original for _, value in parts)
                     complete = simplified(parts[-1][0])
-                    if require_reasoning and matches:
-                        reasoning_seen |= _worked_expression(parts, problem["equation"], simplified, variable)
+                    if require_reasoning and reasoning_required and matches and not reasoning_seen:
+                        reasoning_seen, proof_open = _worked_expression(
+                            parts, problem["equation"], simplified, variable, proof_open)
                 elif frequency_total is None and ((require_reasoning and reasoning_required)
                         or _WORK_ARROW.search(step["text"]) or step["text"].replace('＝', '=').count('=') > 1):
-                    matches, complete, grounded = _equation_calculation(
-                        step["text"], variable, original, problem["equation"], original_sides)
+                    matches, complete, grounded, proof_open = _equation_calculation(
+                        step["text"], variable, original, problem["equation"], original_sides, proof_open,
+                        collect_proof=require_reasoning and reasoning_required and not reasoning_seen)
                     reasoning_seen |= grounded
                 else:
                     parsed = _equation(step["text"], variable)
