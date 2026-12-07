@@ -10,7 +10,7 @@
   {
     "question_id": "M2_2_07_00041_38313.png",
     "type_code": "8207027",
-    "target_text": "다음 그림에서 직선 l∥m∥n일 때 EF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-E-F이다. AC=7 cm. BC=4 cm. DE=7 cm.",
+    "target_text": "다음 그림에서 직선 l∥m∥n일 때 DF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-E-F이다. AC=7 cm. BC=4 cm. DE=4 cm. DF=x.",
     "source_text_sha256": "73a6319a26f586ae8ea42ec80a5dcb77e9a9a3a1ff9a36ba68b8ed57d87928c5",
     "source_answer_sha256": "9c3edc2e8d61ea932cb43a53293d65b73095cfa9cb0598acb995fbdc659a249d",
     "image_sha256": "ad5c246b9bd63cffd3195792a0a0206c5ea01202c8b5f374287a4d7bc3298dd8"

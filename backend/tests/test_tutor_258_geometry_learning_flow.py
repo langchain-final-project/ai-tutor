@@ -38,7 +38,8 @@ def _chord_work(problem):
 
 
 def _parallel_work(problem):
-    first, second = problem.corresponding[:2]
+    first = next(pair for pair in problem.corresponding if problem.goal in pair)
+    second = next(pair for pair in problem.corresponding if pair != first)
     return (f'{first[0]}:{second[0]}={first[1]}:{second[1]}',
             f'{problem.goal}={problem.facts.values[problem.goal]}')
 
