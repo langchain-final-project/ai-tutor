@@ -279,6 +279,7 @@ from .triangle_construction import (
 )
 from .unit_type_matcher import DEFAULT_BANK, canonical
 from .weighted_count_problem import (
+    PURCHASE_TOTAL_TYPE,
     WEIGHTED_COUNT_REMEDIATION,
     WEIGHTED_COUNT_TYPES,
     WEIGHTED_COUNT_UNIT,
@@ -1196,7 +1197,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
             items.extend(_curated_items(curated, rows))
             items.extend(_curated_items(figures, rows, figure=True))
             used_ids = {item['source_question_id'] for item in items}
-            signatures = {_equation_key(item['target_text']) for item in items}
+            signatures = {_equation_problem_key(item['target_text']) for item in items}
             equation_types = (TYPES.keys() - EXPRESSION_TYPES - WORD_PROBLEM_TYPES - CHECKED_WORD_TYPES - STRUCTURED_REASONING_TYPES
                               - ARITHMETIC_CODES - NUMBER_PROBLEM_TYPES - NUMBER_THEORY_TYPES - set(SUBSTITUTION_TYPES) - ORDER_TYPES - RECOVERY_TYPES - TRANSFORM_TYPES
                               - INEQUALITY_TYPES.keys() - GRAPH_CHECKED_TYPES
@@ -1211,7 +1212,7 @@ def load_catalog(bank_database=DEFAULT_BANK):
                     continue
                 equation = _verified_equation(row)
                 if equation is not None:
-                    signature = _equation_key(equation)
+                    signature = _equation_problem_key(equation)
                     if signature is not None and signature not in signatures:
                         items.append(_item(row, equation))
                         signatures.add(signature)
@@ -1264,19 +1265,36 @@ def _equation_key(text):
         return None
 
 
+def _equation_problem_key(text):
+    sides = _equation_key(text)
+    return ('equation', frozenset(sides)) if sides is not None else None
+
+
+def _weighted_money_problem_key(problem):
+    (_, _, count), (first_weight, second_weight, total) = problem.rows
+    # 항목 이름이나 순서를 바꿔도, 가격별 수량과 무엇을 물었는지가 같으면 같은 문제다.
+    roles = frozenset(
+        (weight, index == problem.asked)
+        for index, weight in enumerate((first_weight, second_weight))
+    )
+    return problem.type_code, problem.unit, problem.total_label, count, total, roles
+
+
 def problem_key(text):
     if structured := read_structured_reasoning(text):
         return structured.key
     if number_theory := read_number_theory(text):
         return number_theory.key
     if graph := read_graph_problem(text):
+        if isinstance(graph, WeightedCountProblem) and graph.type_code == PURCHASE_TOTAL_TYPE:
+            return _weighted_money_problem_key(graph)
         return graph.key
     if relative := read_relative_frequency(text):
         return relative.key
     if percentage := read_frequency_percentage(text):
         return percentage.key
     if frequency := read_frequency_total(text):
-        return 'equation', _equation_key(frequency.target)
+        return _equation_problem_key(frequency.target)
     if function := read_linear_function(text):
         # 같은 함수에서 같은 입력·출력 쌍을 뒤집어 묻는 경우도 이미 본 대응으로 센다.
         if isinstance(function, Substitution):
@@ -1313,9 +1331,8 @@ def problem_key(text):
         left, right = _equation_key(comparison.left + '=' + comparison.baseline)
         difference = comparison.difference
         return 'word_problem', min((left, right, difference), (right, left, -difference))
-    equation = _equation_key(text)
-    if equation is not None:
-        return 'equation', equation
+    if equation := _equation_problem_key(text):
+        return equation
     expression = normalize_expression(text)
     if expression is not None:
         variable = re.search(r'[A-Za-z]', expression)[0]

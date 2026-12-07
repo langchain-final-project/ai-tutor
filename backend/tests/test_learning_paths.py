@@ -571,6 +571,8 @@ def test_word_problem_lifecycle_requires_setup_and_preserves_question(learner):
     source = new_tutor(client, text)
     reversed_text = '그 수의 3배는 어떤 수를 4배 하여 2를 뺀 수보다 8만큼 작다. 어떤 수를 구하여라.'
     assert learning_catalog.problem_key(text) == learning_catalog.problem_key(reversed_text)
+    different_direction = reversed_text.replace('작다', '크다')
+    assert learning_catalog.problem_key(text) != learning_catalog.problem_key(different_direction)
     session_url = f"/submissions/{source['submission_id']}/tutor-sessions"
     reopened = client.post(session_url, json={'expected_input_version_number': 1, 'target_text': 'x=10'})
     assert reopened.status_code == 201 and reopened.json()['id'] == source['id']
@@ -1601,6 +1603,47 @@ def test_independent_excludes_siblings_of_a_free_entry_and_equivalent_used_items
         assert selected is None and not fresh
     selected, fresh, _ = learning_catalog.choose(candidates, **dict(args, source_target='1-3+2'), used_ids=[])
     assert fresh and selected['id'] == 'd'
+
+
+def test_independent_equation_excludes_swapped_sides_from_tutor_history(learner):
+    _, _, client, source, _ = learner
+    seen = new_tutor(client, '-2=-3x+4')
+    key = learning_catalog.problem_key
+    assert key(seen['target_text']) == key('-3x+4=-2')
+    assert key(seen['target_text']) != key('-6x+8=-4')  # Same solution, different starting equation.
+
+    path = independent(client, source)
+    assert [activity['target_text'] for activity in path['history']] == ['2x-3=-5', 'x=3x-8']
+    assert path['history'][-1]['is_new_question'] and path['phase'] == 'independent'
+
+
+def test_weighted_money_identity_keeps_the_item_prices_and_asked_quantity(learner):
+    _, _, client, _, _ = learner
+    original = ('700원짜리 연필과 1100원짜리 공책을 총 13개 사고, 11100원을 냈다. '
+                '공책은 몇 개인지 구하여라.')
+    reordered = ('1100원짜리 공책과 700원짜리 연필을 총 13개 사고, 11100원을 냈다. '
+                 '공책은 몇 개인지 구하여라.')
+    renamed = reordered.replace('공책', '노트')
+    changed_total = reordered.replace('11100원', '11500원')
+    key = learning_catalog.problem_key
+    assert key(original) is not None
+    assert key(original) == key(reordered)
+    assert key(original) == key(renamed)
+    for different in (
+        reordered.replace('공책은 몇', '연필은 몇'),
+        reordered.replace('1100원짜리 공책과 700원짜리 연필', '700원짜리 공책과 1100원짜리 연필'),
+        reordered.replace('700원짜리 연필', '780원짜리 연필'),
+        changed_total,
+    ):
+        assert key(different) is not None and key(original) != key(different)
+
+    for text, repeated_error in ((original, False), (reordered, False), (renamed, False), (changed_total, True)):
+        session = new_tutor(client, text)
+        result, _ = turn(client, session['id'], lines=('x+y=14',))
+        assert result['events'][-1]['response']['evidence']['reason_code'] == 'weighted_setup_count'
+        availability = client.get(f"/tutor-sessions/{session['id']}/learning-availability")
+        assert availability.status_code == 200
+        assert ('remediation_suggestion' in availability.json()) is repeated_error
 
 
 def test_history_excludes_exact_target_even_without_a_symbolic_signature():

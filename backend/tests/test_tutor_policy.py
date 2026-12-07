@@ -208,11 +208,12 @@ class TutorPolicyTests(unittest.TestCase):
                 model = Model('같은 색의 카드를 뽑을 확률은 1/3이에요.')
                 result = run_turn(problem, {}, [], request('answer'), model_client=model)
                 self.assertEqual(result['response']['action'], 'request_attempt')
-                self.assertEqual(result['response']['reason'], 'answer_not_verified')
-                self.assertIn('어디까지 풀었는지', result['response']['message'])
+                self.assertEqual(result['response']['reason'], 'terminal_answer_blocked')
+                self.assertIn('답은 아직 확인하지 못했어요', result['response']['message'])
                 self.assertNotIn('1/3', result['response']['message'])
                 self.assertFalse(result['response']['tool_supported'])
-                self.assertEqual(model.calls, 0)
+                self.assertEqual(model.calls, 1)
+                self.assertEqual(model.context['reason'], 'answer_not_verified')
                 self.assertFalse(result['state']['answer_revealed'])
                 self.assertFalse(result['state']['assisted'])
                 self.assertFalse(result['state']['independent_verified'])
@@ -245,12 +246,13 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertTrue(result['state']['assisted'])
                 self.assertFalse(result['state']['answer_revealed'])
 
-                with patch.object(Model, 'generate', side_effect=TutorModelError('생성 중단')):
-                    fallback = run_turn(problem, first['state'], events,
-                                        dict(follow_up, student_text='다른 형태의 식도 쓸 수 있나요?'), model_client=model)
-                self.assertEqual(fallback['response']['source'], 'verified_scaffold')
-                self.assertEqual(fallback['response']['reason'], 'verified_concept_follow_up')
-                self.assertEqual(fallback['state']['hint_count'], 1)
+                alternate = Model('동치인 관계를 나타낸다면 식의 형태를 바꿔 쓸 수 있어요.')
+                explained = run_turn(problem, first['state'], events,
+                                     dict(follow_up, student_text='다른 형태의 식도 쓸 수 있나요?'), model_client=alternate)
+                self.assertEqual(explained['response']['source'], 'model')
+                self.assertEqual(explained['response']['reason'], 'student_follow_up')
+                self.assertEqual(explained['response']['message'], alternate.message)
+                self.assertEqual(explained['state']['hint_count'], 1)
 
     def test_linked_practice_and_assessment_completion_require_submitted_work(self):
         for mode in ('practice', 'independent', 'review'):
@@ -693,20 +695,20 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(corrected["response"]["verification"]["judgement"], "correct")
         self.assertNotIn("틀렸", corrected["response"]["message"])
         self.assertNotIn("2x+2", corrected["response"]["message"])
-        self.assertEqual(corrected["response"]["output_guard"], "current_verified_work_preserved")
-        self.assertEqual(corrected["response"]["usage"]["output_tokens"], 9)
-        self.assertEqual(model.context["current_work_status"], "verified_correct_incomplete")
-        self.assertNotIn("message", model.context["recent_dialogue"][0])
+        self.assertIn("(3)×x를 빼면", corrected["response"]["message"])
+        self.assertEqual(corrected["response"]["source"], "verified_next_step")
+        self.assertEqual(model.calls, 0)
 
-    def test_identical_hint_after_valid_progress_is_replaced_by_a_verified_next_step(self):
+    def test_verified_progress_advances_past_the_previous_hint(self):
         first = run_turn(PROBLEM, initial_state(), [], request("hint"), model_client=Model())
         repeated = Model(first["response"]["message"].replace(" ", "  "))
         result = run_turn(PROBLEM, first["state"], [{"response": first["response"]}],
                           request("submit", "2x+4=3x-3"), model_client=repeated)
-        self.assertEqual(result["response"]["output_guard"], "repeated_hint_replaced")
-        self.assertIn("4=x-3", result["response"]["message"])
+        self.assertEqual(result["response"]["source"], "verified_next_step")
+        self.assertIn("(3)×x를 빼면", result["response"]["message"])
         self.assertNotIn("x=7", result["response"]["message"])
         self.assertEqual(result["response"]["verification"]["judgement"], "correct")
+        self.assertEqual(repeated.calls, 0)
 
     def test_more_help_shows_one_verified_step_without_calling_model_or_final_answer(self):
         prefix = run_turn(PROBLEM, initial_state(), [], request("submit", "2x+4=3x-3"), model_client=Model())
@@ -903,25 +905,61 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(model.context["recent_dialogue"], [])
         self.assertEqual(model.context["required_output"], "final_answer_first_then_worked_explanation_and_check")
 
+    def test_answer_request_without_displayed_answer_leaves_help_history_intact(self):
+        model = Model("정답은 x=7이에요.")
+
+        def withhold(response, *_args, **_kwargs):
+            return dict(response, action="request_attempt", message="막힌 풀이 줄을 확인해 볼까요?")
+
+        with patch("app.tutor.session_service._guard_output", side_effect=withhold):
+            result = run_turn(PROBLEM, initial_state(), [], request("answer"), model_client=model)
+
+        self.assertEqual(result["response"]["action"], "request_attempt")
+        self.assertFalse(result["state"]["answer_revealed"])
+        self.assertFalse(result["state"]["assisted"])
+        self.assertEqual(result["state"]["hint_count"], 0)
+        self.assertEqual(result["state"]["max_help_level"], 0)
+        self.assertEqual(result["state"]["learning_status"], "in_progress")
+
+    def test_model_failure_keeps_verified_answer_and_follows_up_without_false_help(self):
+        model = Model()
+        with patch.object(model, "generate", side_effect=TutorModelError("생성 중단")):
+            answer = run_turn(PROBLEM, initial_state(), [], request("answer"), model_client=model)
+            question = dict(request("more_help"), student_text="왜 분모를 없애려고 5를 곱하나요?")
+            follow_up = run_turn(PROBLEM, initial_state(), [], question, model_client=model)
+
+        self.assertEqual(answer["response"]["source"], "verified_answer")
+        self.assertIn("x=7", answer["response"]["message"])
+        self.assertTrue(answer["state"]["answer_revealed"])
+        self.assertEqual(answer["state"]["hint_count"], 0)
+        self.assertEqual(follow_up["response"]["reason"], "follow_up_unavailable")
+        self.assertEqual(follow_up["response"]["action"], "request_attempt")
+        self.assertFalse(follow_up["state"]["assisted"])
+
+    def test_why_expansion_is_useful_explains_the_principle_and_records_help(self):
+        model = Model()
+        request_data = dict(request('more_help'), student_text='왜 식을 먼저 전개해야 하나요?')
+        result = run_turn(PROBLEM, {}, [], request_data, model_client=model)
+        self.assertEqual(result['response']['reason'], 'verified_concept_follow_up')
+        self.assertIn('분배법칙', result['response']['message'])
+        self.assertIn('다른 연산', result['response']['message'])
+        self.assertTrue(result['state']['assisted'])
+        self.assertEqual(result['state']['hint_count'], 1)
+        self.assertEqual(model.calls, 0)
+
     def test_answer_leak_in_hint_is_replaced_and_recorded(self):
         result = run_turn(PROBLEM, initial_state(), [], request("hint"), model_client=Model("정답은 x=7입니다."))
         self.assertNotIn("x=7", result["response"]["message"])
         self.assertEqual(result["response"]["source"], "guarded_model")
         self.assertFalse(result["state"]["answer_revealed"])
 
-    def test_guarded_hints_use_the_confirmed_problem_or_current_correct_line(self):
-        cases = (
-            (request("hint"), "2(x+2)를 전개하면 2x+2가 돼요.", "generated_math_not_verified", "괄호 앞의 2"),
-            (request("submit", "2x+4=3x-3"), "다음은 x=7이에요.", "terminal_answer_removed", "(3)×x를 빼면"),
-        )
-        for inputs, text, guard, hint in cases:
-            with self.subTest(intent=inputs["intent"]):
-                model = Model(text)
-                result = run_turn(PROBLEM, {}, [], inputs, model_client=model)
-                self.assertEqual(model.calls, 1)
-                self.assertEqual(result["response"]["output_guard"], guard)
-                self.assertIn(hint, result["response"]["message"])
-                self.assertFalse(result["state"]["answer_revealed"])
+    def test_guarded_first_hint_uses_the_confirmed_problem(self):
+        model = Model("2(x+2)를 전개하면 2x+2가 돼요.")
+        result = run_turn(PROBLEM, {}, [], request("hint"), model_client=model)
+        self.assertEqual(model.calls, 1)
+        self.assertEqual(result["response"]["output_guard"], "generated_math_not_verified")
+        self.assertIn("괄호 앞의 2", result["response"]["message"])
+        self.assertFalse(result["state"]["answer_revealed"])
 
     def test_guard_recognizes_only_checked_student_equation_quoted_for_review(self):
         inputs = request("submit", "x+4=3x-3")
@@ -1180,6 +1218,88 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertEqual(model.calls, 0)
                 self.assertTrue(result['state']['assisted'])
 
+    def test_answer_prompt_uses_verified_target_even_if_student_work_cannot_be_read(self):
+        for row_state, work_status in (('active', 'unverified'), ('uncertain', 'needs_confirmation')):
+            with self.subTest(row_state=row_state):
+                problem = dict(PROBLEM, source_text='다른 소문항까지 들어간 원문')
+                model = Model('정답은 x=7이에요. 전개하면 2x+4=3x-3이고 정리하면 x=7이에요.')
+                payload = dict(request('answer', '확인하지 못한 풀이'), student_text='학생의 미검증 주장')
+                payload['steps'][0]['state'] = row_state
+                result = run_turn(problem, {}, [], payload, model_client=model)
+                self.assertEqual(result['response']['action'], 'answer')
+                self.assertEqual(result['response']['verification']['judgement'], 'undetermined')
+                self.assertEqual(model.context['verified_solution'], {'variable': 'x', 'value': '7'})
+                self.assertEqual(model.context['problem_evidence'], {'confirmed': True, 'verified_target': True})
+                self.assertEqual(model.context['current_work_status'], work_status)
+                self.assertEqual(model.context['steps'], [])
+                self.assertNotIn('verified_work_reference', model.context)
+                system, user = _messages(problem, model.context, 'answer')
+                self.assertIn('verified_solution은 확인한 등식에서 도구로 구한 해', system['content'])
+                for omitted in ('다른 소문항', '확인하지 못한 풀이', '학생의 미검증 주장'):
+                    self.assertNotIn(omitted, user['content'])
+                self.assertTrue(result['state']['answer_revealed'])
+                self.assertFalse(result['state']['solved'])
+
+    def test_unconfirmed_target_cannot_be_used_as_answer_or_student_work_proof(self):
+        problem = dict(PROBLEM, input_kind='photo', target_confirmed=False)
+        model = Model()
+        result = run_turn(problem, {}, [], request('answer', 'x=7'), model_client=model)
+        self.assertEqual(result['response']['action'], 'ask_confirmation')
+        self.assertEqual(result['response']['verification']['judgement'], 'undetermined')
+        self.assertFalse(result['state']['answer_revealed'])
+        self.assertEqual(model.calls, 0)
+
+    def test_why_question_is_answered_even_with_unconfirmed_student_row(self):
+        problem = dict(PROBLEM, target_text='-2x>6', attempt_mode='review')
+        model = Model()
+        payload = dict(request('more_help', 'x>-3'), student_text='왜 음수로 나누면 부등호가 바뀌나요?')
+        payload['steps'][0]['state'] = 'uncertain'
+        result = run_turn(problem, {}, [], payload, model_client=model)
+        self.assertEqual(result['response']['reason'], 'verified_concept_follow_up')
+        self.assertIn('수직선', result['response']['message'])
+        self.assertNotIn('x>-3', result['response']['message'])
+        self.assertEqual(result['response']['verification']['judgement'], 'undetermined')
+        self.assertFalse(result['state']['independent_verified'])
+        self.assertEqual(model.calls, 0)
+
+    def test_open_concept_questions_route_to_model_without_labeling_verified(self):
+        cases = (
+            (PROBLEM, 'more_help', '왜 분모를 없애려고 5를 곱하나요?',
+             '분모의 공배수를 곱하면 분모가 정리돼요. 먼저 원래 식에 분모가 있는지 살펴볼까요?'),
+            (dict(PROBLEM, target_text='희석 현상을 설명하시오.', subject='science'),
+             'hint', '농도와 양은 어떻게 달라요?',
+             '농도는 전체 양 가운데 녹아 있는 물질이 차지하는 비율이에요.'),
+            (PROBLEM, 'submit', '함수와 방정식은 어떻게 달라요?',
+             '함수는 입력에 대응하는 출력을 나타내고, 방정식은 두 식이 같은 값을 가질 조건을 나타내요.'),
+        )
+        for problem, intent, question, explanation in cases:
+            with self.subTest(question=question):
+                model = Model(explanation)
+                payload = dict(request(intent), student_text=question)
+                result = run_turn(problem, {}, [], payload, model_client=model)
+                self.assertEqual(result['response']['reason'], 'student_follow_up')
+                self.assertEqual(result['response']['message'], explanation)
+                self.assertEqual(model.context['current_work_status'], 'not_submitted')
+                self.assertNotIn('verified_solution', model.context)
+                self.assertEqual(result['state']['attempts'], 0)
+                self.assertEqual(result['state']['hint_count'], 1)
+                self.assertFalse(result['state']['answer_revealed'])
+
+    def test_next_step_displays_the_server_operation_on_the_verified_current_row(self):
+        for generated in ('양변에 0을 곱한 다음 0으로 나누어 볼까요?', '다음은 x=7이에요.'):
+            with self.subTest(generated=generated):
+                model = Model(generated)
+                result = run_turn(PROBLEM, {}, [], request('submit', '2x+4=3x-3'), model_client=model)
+                response = result['response']
+                self.assertEqual(response['action'], 'next_step')
+                self.assertEqual(response['source'], 'verified_next_step')
+                self.assertIn('오른쪽 문자항의 계수는 3', response['message'])
+                self.assertIn('(3)×x를 빼면', response['message'])
+                self.assertNotIn('x=7', response['message'])
+                self.assertEqual(model.calls, 0)
+                self.assertEqual(result['state']['hint_count'], 1)
+                self.assertFalse(result['state']['answer_revealed'])
+
     def test_wrong_substitution_is_rejected_even_when_it_preserves_the_answer(self):
         problem = dict(PROBLEM, target_text='a=1, b=5일 때 2a+b의 값을 구하여라.', attempt_mode='independent')
         result = run_turn(problem, {}, [], request('submit', '2a+b=2*2+3=7', '7'), model_client=Model())
@@ -1258,18 +1378,18 @@ class TutorPolicyTests(unittest.TestCase):
     def test_gateway_answer_request_has_distinct_positive_output_instruction(self):
         for action in ("hint", "answer", "scaffold"):
             stream = BytesIO(json.dumps({"message": {"content": "답과 설명입니다."}, "done": True, "done_reason": "stop"}).encode() + b"\n")
+            context = {'verified_solution': {'variable': 'x', 'value': '7'}} if action == 'answer' else {}
             with patch("app.tutor.session_model.urlopen", return_value=stream) as call:
-                result = OllamaTutorClient().generate(PROBLEM, {}, action)
+                result = OllamaTutorClient().generate(PROBLEM, context, action)
             payload = json.loads(call.call_args.args[0].data)
             system = payload["messages"][0]["content"]
             self.assertEqual("이번 요청은 답·전체 해설 공개" in system, action == "answer")
             self.assertEqual("이번 요청은 추가 도움" in system, action == "scaffold")
             if action == "answer":
                 self.assertIn("최종 답을 첫 문장에 반드시 제시", system)
-                self.assertIn("이번 문제는 자동 검증 도구의 지원 범위 밖", system)
-                self.assertIn("검산 단락을 억지로 붙이거나", system)
+                self.assertIn("verified_solution은 확인한 등식에서 도구로 구한 해", system)
                 self.assertEqual(payload["options"]["num_predict"], 900)
-            self.assertEqual(result["usage"]["prompt_version"], "didgo-tutor-prompt-v7")
+            self.assertEqual(result["usage"]["prompt_version"], "didgo-tutor-prompt-v8")
 
     def test_openai_compatible_stream_has_provider_usage_and_no_forced_thinking_option(self):
         events = [

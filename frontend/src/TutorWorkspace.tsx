@@ -23,7 +23,7 @@ const finalAnswerPrefix = /^\s*(?:정답|답)\s*(?:은\s*)?[:：=]\s*/;
 const maxStepLength = 10000;
 const maxSteps = 100;
 const numericId = (value: string | null) => value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
-const intentLabel: Record<TutorIntent, string> = { hint: "첫 힌트", submit: "풀이 확인과 도움", more_help: "추가 도움", answer: "답·해설 보기" };
+const intentLabel: Record<TutorIntent, string> = { hint: "첫 힌트", submit: "풀이 확인과 도움", more_help: "질문·추가 도움", answer: "답·해설 보기" };
 const metricLabels: Record<string, string> = {
   model_request_seconds: "모델 요청 → 응답 수신 (초)", turn_wall_seconds: "튜터 턴 전체 처리 (초)", request_seconds: "이전 모델 요청 시간 (초)",
   prompt_tokens: "입력 토큰", completion_tokens: "출력 토큰", prompt_eval_count: "입력 토큰", eval_count: "출력 토큰",
@@ -619,14 +619,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               {drawing && <TutorVisualAnswer key={`${snapshot.id}-${drawing.kind}-${drawing.statistics?.mode ?? ""}`}
                 drawing={drawing} {...drawingProps} />}
               <label className="solution-label" htmlFor="tutor-student-text">궁금한 점·내 생각<textarea id="tutor-student-text" className="solution-input" rows={3} maxLength={10000}
-                value={studentText} disabled={editingDisabled} onChange={(event) => setStudentText(event.target.value)} placeholder="어디에서 막혔는지 자유롭게 적어 주세요." /></label>
+                value={studentText} disabled={editingDisabled} onChange={(event) => setStudentText(event.target.value)} placeholder="왜 이 식을 세우는지, 어느 줄에서 막혔는지 적어 주세요." /></label>
               <div className="tutor-actions">
                 <button className="solution-button" disabled={submittingDisabled}>{
                   independentAttempt ? "풀이 확인 (자동 힌트 없음)" :
                   snapshot.target_selection?.status === "open_problem" ? "풀이 제출" : "풀이 제출하고 도움받기"
                 }</button>
                 <button className="solution-button is-secondary" type="button" disabled={submittingDisabled} onClick={() => void send("hint")}>첫 힌트 보기</button>
-                <button className="solution-button is-secondary" type="button" disabled={submittingDisabled} onClick={() => void send("more_help")}>조금 더 도와주세요</button>
+                <button className="solution-button is-secondary" type="button" disabled={submittingDisabled} onClick={() => void send("more_help")}>질문·추가 도움</button>
               </div>
               <details className="tutor-details"><summary>답과 전체 해설이 필요해요</summary><p className="solution-help">답을 보면 공개 이력이 남아요. 혼자 푸는 능력은 이후 다른 문제에서 따로 확인해요.</p>
                 <button className="solution-button is-secondary" type="button" disabled={submittingDisabled} onClick={() => void send("answer")}>답·해설 보기</button></details>

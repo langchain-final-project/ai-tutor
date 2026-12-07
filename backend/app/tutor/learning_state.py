@@ -1,0 +1,37 @@
+"""학습자에게 보인 응답과 검증된 제출로 학습 결과를 기록한다."""
+
+HINT_ACTIONS = frozenset({"first_hint", "guide", "error_hint", "next_step", "scaffold"})
+
+
+def has_received_help(state):
+    """이전 상태에는 도움 여부 대신 힌트 횟수만 기록되어 있을 수 있다."""
+    return bool(state.get("assisted") or state.get("answer_revealed") or state.get("hint_count", 0))
+
+
+def record_response(state, *, action, submitted_work, attempt_mode, previously_solved):
+    """최종 응답을 기준으로 답 공개, 도움, 독립 판정을 함께 갱신한다."""
+    if action == "answer":
+        state.update(answer_revealed=True, assisted=True, help_level=3, needs_independent_check=True)
+    elif action in HINT_ACTIONS:
+        state["hint_count"] += 1
+        state["assisted"] = True
+        state["help_level"] = 2 if action == "scaffold" else 1
+    state["max_help_level"] = max(state["max_help_level"], state["help_level"])
+
+    assessment = attempt_mode in {"independent", "review"}
+    independent = state["solved"] and submitted_work and assessment and not has_received_help(state)
+    state["independent_verified"] = independent
+    if state["solved"]:
+        if submitted_work or not previously_solved:
+            if independent:
+                state["learning_status"] = "review_verified" if attempt_mode == "review" else "independent_verified"
+            else:
+                state["learning_status"] = "solved_with_help" if state["assisted"] else "solved_without_recorded_help"
+        state["needs_independent_check"] = not independent
+    else:
+        state["learning_status"] = {
+            "answer": "answer_viewed",
+            "select_target": "needs_target_selection",
+            "ask_confirmation": "needs_confirmation",
+        }.get(action, "in_progress")
+    return state
