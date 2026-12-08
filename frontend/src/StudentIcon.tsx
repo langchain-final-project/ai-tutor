@@ -1,0 +1,18 @@
+const paths = {
+  plus: <path d="M5 12h14M12 5v14"/>,
+  minus: <path d="M5 12h14"/>,
+  'image-plus': <><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M3 17l6-6 5 5 3-3 4 4M19 1v6m-3-3h6"/><circle cx="8" cy="7" r="1"/></>,
+  home: <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-8h6v8"/></>,
+  tutor: <><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.8L3 21l1.3-5A9 9 0 1 1 21 11.5Z"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .6-1.5 1.2-1.5 2"/><path d="M12 16h.01"/></>,
+  practice: <><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z"/><path d="M12 5v15"/></>,
+  history: <><path d="M17 4H5v17h14V10M8 9h4M8 13h3M8 17h7"/><path d="m13 9 6-6 2 2-6 6-3 1 1-3Z"/></>,
+  calendar: <><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16m-12 5 2 2 5-4"/></>,
+  settings: <><path d="m9 3-.6 2.2-2 .9-2.1-.8-2 3.4 1.6 1.5v2.4L2.3 14l2 3.5 2.1-.8 2 .9.6 2.4h4l.6-2.4 2-.9 2.1.8 2-3.5-1.6-1.4v-2.4l1.6-1.5-2-3.4-2.1.8-2-.9L13 3z"/><circle cx="11" cy="11.5" r="3"/></>,
+  chevron: <path d="m9 6 6 6-6 6"/>,
+  arrow: <path d="M4 12h16m-5-5 5 5-5 5"/>,
+  resume: <><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/><path d="M12 7v5l3 2"/></>,
+};
+export type StudentIconName = keyof typeof paths;
+export function StudentIcon({ name }: { name: StudentIconName }) {
+  return <svg className="student-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}

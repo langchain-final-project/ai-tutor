@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from app.db.auth import metadata
+from app.db import account_settings  # noqa: F401: register new tables before create_all
 from app.db.connection import build_engine
 from migrations.auth_roles import migrate as migrate_roles
 from migrations.member_management import migrate as migrate_member_management

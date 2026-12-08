@@ -35,6 +35,7 @@ export type TutorVerification = {
   steps?: { step_id: string; judgement: string; skipped?: boolean; reason_code?: string; reason?: string }[];
 };
 export type TypeMatch = {
+  scope?: {grade?: number | null; semester?: number | null; unit_code?: string; unit_name?: string} | null;
   selected_type?: { source_topic_name: string; source_topic_code: string } | null;
   candidates?: { source_topic_name: string; source_topic_code: string }[];
   reasons?: string[];
