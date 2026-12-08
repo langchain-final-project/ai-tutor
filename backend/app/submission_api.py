@@ -32,6 +32,7 @@ from app.db.submissions import (
     submission_connection,
 )
 from app.db import tutor_sessions
+from app.db.legacy_mobile_reviews import recover_verified_submissions
 from app.db.student_store import is_postgres, configured_student_database
 from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
@@ -43,6 +44,7 @@ from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
 from app.learning_api import create_learning_router
+from app.mobile_learning_api import create_mobile_learning_router
 from app.ocr.images import open_image
 from app.ocr.llama import OCRError
 from app.ocr.selection import crop_photo_region
@@ -202,9 +204,10 @@ def create_submission_app(
 
     @asynccontextmanager
     async def lifespan(_app):
-        with submission_connection(database) as connection:
+        with submission_connection(database, write=True) as connection:
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
+            recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)
                 ensure_auto_training_schema(connection, training_options['threshold'])
@@ -709,6 +712,7 @@ def create_submission_app(
     app.include_router(create_solution_router(database, current_owner))
     app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
+    app.include_router(create_mobile_learning_router(database, current_owner, bank_database=type_bank))
 
     return app
 

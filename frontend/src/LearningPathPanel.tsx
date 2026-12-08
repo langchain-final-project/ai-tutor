@@ -3,6 +3,10 @@ import { ApiError } from "./auth";
 import { learningPathApi, learningPathMessage } from "./api/learningPath";
 import type { LearningAvailability, LearningPath } from "./api/learningPath";
 import type { TutorSnapshot } from "./api/tutorSession";
+import { ReviewRounds } from "./ReviewRounds";
+import { studyDateLabel } from "./student-home-model";
+import { studyTutorHref, studyListHref, type StudyOrigin } from "./web-study-navigation";
+import { webLearningFlow } from "./web-learning-flow";
 import { tutorConceptHref } from "./conceptLinks";
 
 const phaseLabels: Record<string, string> = {
@@ -23,7 +27,7 @@ function needsLogin(error: unknown, loginUrl: string) {
   return error instanceof Error && error.name === "AbortError";
 }
 
-export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: TutorSnapshot; disabled: boolean; loginUrl: string }) {
+export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = false, origin }: { origin?: StudyOrigin; snapshot: TutorSnapshot; disabled: boolean; loginUrl: string; verified?: boolean }) {
   const [path, setPath] = useState<LearningPath | null>(null);
   const [availability, setAvailability] = useState<LearningAvailability | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,10 +73,11 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
     const controller = new AbortController();
     mutation.current = controller;
     try {
-      const value = path ? await learningPathApi.next(path.id, path.revision, controller.signal) : await learningPathApi.start(snapshot.id, controller.signal);
+      const opened = await webLearningFlow.advance(snapshot.id,path,!!availability?.remediation_suggestion,controller.signal);
       if (!alive.current) return;
-      setPath(value);
-      if (value.active_session_id && value.active_session_id !== snapshot.id) location.hash = `#tutor/${value.active_session_id}`;
+      setPath(opened.path);
+      if (opened.legacy) setInformation("현재 서버에서는 기존 웹의 복습 방식으로 이어져요.");
+      if (opened.sessionId && opened.sessionId !== snapshot.id) location.hash = studyTutorHref(opened.sessionId,origin);
     } catch (reason) {
       if (!alive.current || needsLogin(reason, loginUrl)) return;
       if (reason instanceof ApiError && reason.status === 422) setInformation(learningPathMessage(reason));
@@ -84,11 +89,28 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
     }
   }
 
-  const eligible = snapshot.state.solved || snapshot.state.answer_revealed;
+  const eligible = verified;
   const blocked = disabled || loading || pending || !snapshot.is_current;
-  const due = dueLabel(path?.next_action.available_at);
+  const dueAt = path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at;
+  const due = dueLabel(dueAt);
+  const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
+    path?.history.some(item => item.session_id === snapshot.id && item.status === "completed" &&
+      (item.outcome.code === "independent_pass" || item.outcome.code === "review_pass"));
+  if (!loading && path && finishedHere) {
+    const review = snapshot.attempt_mode === "review";
+    const count = path.mobile_review?.review_count ?? path.review_count ?? 0;
+    const completed = path.mobile_review?.status === "completed" || path.status === "completed";
+    return <section className="solution-card study-completion">
+      <h3>{completed ? "세 번의 복습을 모두 마쳤어요" : review ? `${count}차 복습을 마쳤어요` : "독립 풀이를 마쳤어요"}</h3>
+      {review && <ReviewRounds completed={count}/>}
+      {completed ? <p className="study-caption">이 학습의 복습 일정이 모두 끝났어요.</p>
+        : dueAt && <p className="study-caption">다음 복습 예정일 · {studyDateLabel(dueAt)}</p>}
+      <a className={`study-action${review ? " is-review" : ""}`} href={studyListHref(origin ?? (review ? "today" : undefined))}>{origin === "learning" ? "내 학습으로" : origin === "continue" ? "이어서 풀기 목록으로" : review ? "오늘 할 학습으로" : "홈으로"}</a>
+      <details className="study-completion-details"><summary>저장된 학습 경로 보기</summary><a href={studyTutorHref(path.source_session_id,origin)}>처음 질문한 문제</a>{path.history.map(item => <a key={item.session_id} href={studyTutorHref(item.session_id,origin)}>{phaseLabels[item.mode] ?? "학습"} · {outcomeLabels[item.outcome.code] ?? "저장된 풀이"}</a>)}</details>
+    </section>;
+  }
   return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>
-    <h2>다음 학습으로 이어가기</h2>
+    <h2>{path?.mobile_review?.status === "completed" ? "복습을 모두 마쳤어요" : "다음 학습"}</h2>
     <p className="solution-help">개념 보충 → 유사 문제 → 독립 풀이 → 복습을 작은 학습 경로로 이어가요.</p>
     {loading && <p role="status">저장된 학습 경로를 확인하고 있어요…</p>}
     {error && <div className="solution-notice is-error" role="alert"><p>{error}</p>
@@ -105,17 +127,17 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
           <summary>{card.title}</summary>
           <p>{card.definition}</p>
           {!!card.rules?.length && <ul>{card.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>}
-          <ConceptLink conceptId={card.concept_id} sessionId={snapshot.id} />
+          <ConceptLink conceptId={card.concept_id} sessionId={snapshot.id} origin={origin} />
         </details>)}
       </div>}
       {due && <p className="solution-help">복습 예정: {due}</p>}
-      {path.source_session_id !== snapshot.id && <a className="solution-inline-link" href={`#tutor/${path.source_session_id}`}>처음 문제와 학습 경로 보기 →</a>}
-      {path.active_session_id && path.active_session_id !== snapshot.id && <a className="solution-button is-secondary" href={`#tutor/${path.active_session_id}`}>진행 중인 학습 열기</a>}
-      <button type="button" className="solution-button" disabled={blocked || !path.next_action.available} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : path.next_action.label}</button>
+      {path.source_session_id !== snapshot.id && <a className="solution-inline-link" href={studyTutorHref(path.source_session_id,origin)}>처음 문제와 학습 경로 보기 →</a>}
+      {path.active_session_id && path.active_session_id !== snapshot.id && <a className="solution-button is-secondary" href={studyTutorHref(path.active_session_id,origin)}>진행 중인 학습 열기</a>}
+      {<button type="button" className="solution-button" disabled={blocked || !eligible && path.phase !== "remediation" || !path.next_action.available} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : path.next_action.label.replace("보충 확인 후 유사 문제 풀기","비슷한 문제 풀기").replace("새 문제 도움 없이 풀기","힌트 없이 풀기")}</button>}
       {!path.next_action.available && <button type="button" className="solution-button is-secondary" disabled={loading || pending} onClick={() => setRefresh((value) => value + 1)}>학습 경로 새로 확인</button>}
       {!!path.history.length && <details className="tutor-details"><summary>학습 경로와 풀이 이력</summary>
         <ol className="tutor-path-history">{path.history.map((item) => <li key={item.session_id}>
-          <a href={`#tutor/${item.session_id}`}>{phaseLabels[item.mode] ?? "학습"} · {outcomeLabels[item.outcome.code] ?? "학습 결과 확인"}</a>
+          <a href={studyTutorHref(item.session_id,origin)}>{phaseLabels[item.mode] ?? "학습"} · {outcomeLabels[item.outcome.code] ?? "학습 결과 확인"}</a>
           <p>{item.question_text}</p>{item.selection_reason && <p className="solution-help">{item.selection_reason}</p>}
         </li>)}</ol></details>}
       <p className="solution-help">독립 풀이와 복습은 이번 문제에서의 수행 기록이에요. 개념 전체의 숙달 여부는 더 많은 학습으로 확인해요.</p>
@@ -126,7 +148,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
       </button>
     </> : availability.available ? <>
       {eligible ? <><p className="solution-help">현재 문제의 결과를 바탕으로 지원되는 유형의 다음 학습을 확인할 수 있어요.</p>
-        <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "다음 학습 시작하기"}</button></> :
+        <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "비슷한 문제 풀기"}</button></> :
         <details className="tutor-details"><summary>막힌 개념부터 보충할래요</summary>
           <p className="solution-help">현재 문제가 어렵다면 지원되는 유형에서 개념을 보충하고 다른 유사 문제로 연습할 수 있어요.</p>
           <button type="button" className="solution-button is-secondary" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "보충 학습 시작하기"}</button>
@@ -135,8 +157,8 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl }: { snapshot: 
   </section>;
 }
 
-function ConceptLink({ conceptId, sessionId }: { conceptId: string; sessionId: number }) {
-  const href = tutorConceptHref(conceptId, sessionId);
+function ConceptLink({ conceptId, sessionId, origin }: { conceptId: string; sessionId: number; origin?: StudyOrigin }) {
+  const href = tutorConceptHref(conceptId, sessionId, origin);
   return href ? <a className="solution-inline-link" href={href}>개념 설명과 예제 보기 →</a> : null;
 }
 

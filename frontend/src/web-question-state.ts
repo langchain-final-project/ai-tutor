@@ -1,0 +1,40 @@
+import type { Step } from "./api/solutionFlow";
+import type { TutorIntent, TutorSnapshot, TutorTurn } from "./api/tutorSession";
+
+export const writtenWork = (steps: Step[]) => steps.filter(s => s.text.trim() || s.state === "uncertain");
+export function sameWork(a: Step[], b: Step[]) {
+  const left = writtenWork(a), right = writtenWork(b);
+  return left.length === right.length && left.every((s,i) => s.id === right[i].id && s.text === right[i].text && s.state === right[i].state);
+}
+export function prepareWebTurn(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string, intent: TutorIntent, requestId: string, stepId: string): TutorTurn {
+  const work = writtenWork(steps);
+  if (intent === "submit" && entry.trim()) work.push({id: stepId, text: entry.trim(), state: "active"});
+  if (work.length > 100 || work.reduce((n,s) => n+s.text.length,0) > 24000) throw new Error("풀이를 100줄, 24,000자 이내로 입력해 주세요.");
+  if (intent === "submit" && !work.some(s => s.state !== "deleted" && s.text.trim()) && !studentText.trim()) throw new Error("풀이 한 줄을 입력해 주세요. 막혔다면 힌트 보기를 눌러 주세요.");
+  return {request_id: requestId, expected_revision: snapshot.revision, intent, student_text: studentText.trim(), steps: work};
+}
+export function matchingResponse(snapshot: TutorSnapshot, steps: Step[], studentText: string) {
+  return [...snapshot.events].reverse().find(e => e.intent !== "answer" && sameWork(e.steps,steps) && e.student_text.trim() === studentText.trim());
+}
+export function verifiedWebWork(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string) {
+  if (!snapshot.state.solved || entry.trim()) return false;
+  const event = [...snapshot.events].reverse().find(e => e.intent === "submit");
+  return !!event && sameWork(event.steps,steps) && event.student_text.trim() === studentText.trim()
+    && event.response.verification?.judgement === "correct" && event.response.verification.completion === "complete";
+}
+export function readQuestionEntry(value: unknown, fresh = false) {
+  const item = !fresh && value && typeof value === "object" ? value as Record<string,unknown> : {};
+  return {question: typeof item.question === "string" ? item.question.slice(0,10000) : "", mode: item.mode === "text" ? "text" as const : "photo" as const, ...(item.reviewingInput === true ? {reviewingInput:true} : {}), ...(typeof item.sourceId === "number" && Number.isSafeInteger(item.sourceId) && item.sourceId > 0 ? {sourceId:item.sourceId} : {})};
+}
+
+export function savedWebAnswer(snapshot: Pick<TutorSnapshot,"events"> | null) {
+  return [...(snapshot?.events ?? [])].reverse().find(event => event.intent === "answer" && event.response.action === "answer" && !!event.response.message.trim());
+}
+
+export function guidanceKind(event: { intent: string; response: { action?: string; message: string; verification?: { judgement: string } | null } } | null | undefined): 'hint' | 'notice' | null {
+  if (!event || event.intent === 'answer' || !event.response.message.trim()) return null;
+  if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target'].includes(event.response.action ?? '')) return 'notice';
+  if (event.intent === 'hint' || event.intent === 'more_help' || event.response.action === 'error_hint' || event.response.verification?.judgement === 'incorrect') return 'hint';
+  if (event.response.verification?.judgement === 'correct') return null;
+  return 'notice';
+}

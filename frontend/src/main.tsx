@@ -6,9 +6,11 @@ import { ApiError, auth, authMessage } from "./auth";
 import { AdminPage } from "./AdminPage";
 import type { Profile } from "./auth";
 import { HomePage } from "./HomePage";
+import { AccountRecovery } from "./AccountRecovery";
 import { PasswordField } from "./PasswordField";
 import logo from "./assets/didgo.svg";
 import "./styles.css";
+import "./login-design.css";
 
 import { ProblemReviewPage } from "./ProblemReviewPage";
 
@@ -72,7 +74,7 @@ function Introduction({ signup }: { signup: boolean }) {
 }
 
 function Field({ label, type, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
-  if (type === "password") return <PasswordField label={label} required {...props} />;
+  if (type === "password") return <PasswordField label={label} textToggle required {...props} />;
   return (
     <label className="field">
       <span>{label}</span>
@@ -84,9 +86,10 @@ function Field({ label, type, ...props }: InputHTMLAttributes<HTMLInputElement> 
 function AuthPage({ signup }: { signup: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const registered = !signup && new URLSearchParams(location.search).get("registered") === "1";
   const passwordChanged = !signup && new URLSearchParams(location.search).get("account") === "password-changed";
+  const withdrawn = !signup && ["withdrawn", "withdrawn-storage"].includes(new URLSearchParams(location.search).get("account") ?? "");
+  const storageRemaining = withdrawn && new URLSearchParams(location.search).get("account") === "withdrawn-storage";
   const action = signup ? "회원가입" : "로그인";
 
   useEffect(() => {
@@ -107,7 +110,6 @@ function AuthPage({ signup }: { signup: boolean }) {
     const email = String(values.get("email")).trim();
     const password = String(values.get("password"));
     setError("");
-    setNotice("");
     const confirmation = String(values.get("password_confirmation") ?? "");
     if (signup && password !== confirmation) {
       setError("비밀번호와 비밀번호 확인이 일치하지 않아요.");
@@ -153,7 +155,7 @@ function AuthPage({ signup }: { signup: boolean }) {
           <div className="welcome">
             <h1 id="auth-title">
               {signup ? "딛고와 첫걸음을 시작해요" :
-                <><span className="mobile-only">다시 만나 반가워요</span><span className="desktop-only">딛고에 로그인</span></>}
+                "다시 만나 반가워요"}
             </h1>
             <p>{signup ? "계정을 만들고, 나만의 이해를 쌓아가요." :
               <><span className="mobile-only">로그인하고 나만의 학습을 이어가요.</span><span className="desktop-only">오늘의 한 걸음, 여기서 시작해요.</span></>}</p>
@@ -165,13 +167,15 @@ function AuthPage({ signup }: { signup: boolean }) {
             </div>
           )}
           {registered && <p className="status" role="status">회원가입이 완료됐어요. 가입한 계정으로 로그인해 주세요.</p>}
+          {withdrawn && <p className="status" role="status">회원 탈퇴가 완료되었어요.</p>}
+          {storageRemaining && <p className="error" role="alert">계정은 삭제되었지만 이 기기에 남은 작성 중 내용은 지우지 못했어요.</p>}
           {passwordChanged && <p className="status" role="status">비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.</p>}
           <form className="auth-form" onSubmit={submit}>
             <div className="fields">
               {signup && <Field label="이름" name="name" placeholder="이름을 입력해 주세요" autoComplete="name" />}
-              <Field label={signup ? "이메일" : "아이디(이메일)"} name="email" type="email" autoComplete="username"
+              <Field label={signup ? "이메일" : "아이디(이메일)"} name="email" type="email" disabled={pending} autoComplete={signup ? "email" : "username"}
                 placeholder={signup ? "이메일 주소를 입력해 주세요" : "이메일을 입력해 주세요"} />
-              <Field label="비밀번호" name="password" type="password" placeholder="비밀번호를 입력해 주세요"
+              <Field label="비밀번호" name="password" type="password" disabled={pending} placeholder="비밀번호를 입력해 주세요"
                 autoComplete={signup ? "new-password" : "current-password"} />
               {signup && <Field label="비밀번호 확인" name="password_confirmation" type="password"
                 placeholder="비밀번호를 한 번 더 입력해 주세요" autoComplete="new-password" />}
@@ -183,9 +187,8 @@ function AuthPage({ signup }: { signup: boolean }) {
           </form>
           {!signup && (
             <div className="recovery">
-              <button type="button" onClick={() => setNotice("가입할 때 사용한 이메일로 로그인해 주세요.")}>아이디 찾기</button>
-              <button type="button" onClick={() => setNotice("비밀번호 찾기는 준비 중이에요.")}>비밀번호 찾기</button>
-              {notice && <p role="status">{notice}</p>}
+              <a href="/account-recovery?kind=id">아이디 찾기</a>
+              <a href="/account-recovery?kind=password">비밀번호 찾기</a>
             </div>
           )}
           <p className="switch-form">
@@ -241,7 +244,9 @@ const isReview = location.pathname === reviewUrl ||
   (import.meta.env.DEV && location.pathname === "/review-preview");
 
 createRoot(document.getElementById("root")!).render(
-  isReview
+  location.pathname === "/account-recovery"
+    ? <AccountRecovery key={location.search} passwordMode={new URLSearchParams(location.search).get("kind") === "password"} loginUrl={loginUrl} />
+    : isReview
     ? <ReviewRoute />
     : location.pathname === adminUrl
       ? <AdminPage loginUrl={loginUrl} homeUrl={homeUrl} />

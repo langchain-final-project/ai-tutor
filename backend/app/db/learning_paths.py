@@ -47,6 +47,7 @@ from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 
 _NO_LEARNING_PATH = '이 문제에서 이어서 풀 수 있는 학습 경로를 찾지 못했어요.'
+REVIEW_INTERVALS = (1, 3, 7)
 
 _REPEATED_REMEDIATION = {
     'negative_distribution': {
@@ -412,7 +413,10 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
     if not source['is_current']:
         status = 'source_changed'
         next_action['reason'] = '원본 문제가 수정되었어요. 최신 문제에서 새 튜터와 학습 경로를 시작해 주세요.'
-    elif path['phase'] == 'review_due' and _now(now) < _time(path['review_due_at']):
+    elif path['review_count'] >= len(REVIEW_INTERVALS):
+        status = 'completed'
+        next_action.update(label='복습 완료', reason='세 번의 복습을 모두 마쳤어요.')
+    elif path['phase'] == 'review_due' and path['review_due_at'] and _now(now) < _time(path['review_due_at']):
         status = 'review_scheduled'
         next_action.update(label='복습 예약됨', reason='간격을 두고 도움 없이 다시 풀어볼 시간이에요. 예약 시각부터 복습을 시작할 수 있어요.',
                            available_at=path['review_due_at'])
@@ -467,6 +471,8 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
                 support['concept_ids'] if support else cards.get(focus, ()))),
         }
+    from app.db.mobile_reviews import view
+    mobile_review = view(path, history)
     return {
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
         'type': {'code': path['type_code'], 'name': path['type_name']},
@@ -474,7 +480,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         'active_session_id': (active['session_id'] if active_session and active_session['can_submit']
                               and path['phase'] in {'practice', 'independent', 'review'} else None),
         'history': history, 'remediation': remediation,
-        'review_due_at': path['review_due_at'], 'review_count': path['review_count'],
+        'review_due_at': mobile_review['due_at'], 'review_count': path['review_count'], 'mobile_review': mobile_review,
         'policy_version': path['policy_version'], 'mastery_claim': False,
         'created_at': path['created_at'], 'updated_at': path['updated_at'],
     }
@@ -652,19 +658,27 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
     assisted = has_received_help(state)
     independent = complete and state.get('independent_verified') is True and not assisted
     code = 'incorrect' if verification.get('judgement') == 'incorrect' else 'undetermined' if verification.get('judgement') == 'undetermined' else 'in_progress'
-    status, phase, due, reviews = 'active', path['phase'], path['review_due_at'], path['review_count']
-    if complete:
-        if activity['mode'] == 'practice':
-            code, status = 'practice_complete', 'completed'
-        elif independent:
-            code, status, phase = ('review_pass' if activity['mode'] == 'review' else 'independent_pass'), 'completed', 'review_due'
-            reviews += int(activity['mode'] == 'review')
-            due = _stamp(_now(now) + timedelta(days=(1 if reviews == 0 else 3 if reviews == 1 else 7)))
-        else:
-            code, status, phase, due = 'assisted_complete', 'needs_support', 'remediation', None
     outcome = {'code': code, 'verified_complete': complete, 'assisted': assisted,
                'independent_verified': independent, 'mastery_claim': False}
+    persist_outcome(connection, activity, path, outcome, now=now)
+
+
+def persist_outcome(connection, activity, path, outcome, *, now=None):
+    status, phase, due, reviews = 'active', path['phase'], path['review_due_at'], path['review_count']
+    instant = _now(now)
+    stamp = _stamp(instant)
+    code = outcome['code']
+    if outcome['verified_complete']:
+        if activity['mode'] == 'practice':
+            code, status = 'practice_complete', 'completed'
+        elif outcome['independent_verified']:
+            code, status, phase = ('review_pass' if activity['mode'] == 'review' else 'independent_pass'), 'completed', 'review_due'
+            reviews += int(activity['mode'] == 'review')
+            due = (_stamp(instant + timedelta(days=REVIEW_INTERVALS[reviews]))
+                   if reviews < len(REVIEW_INTERVALS) else None)
+        else:
+            code, status, phase, due = 'assisted_complete', 'needs_support', 'remediation', None
     connection.execute('''UPDATE learning_activities SET status=?,outcome_json=?,completed_at=? WHERE id=?''',
-        (status, _json(outcome), _stamp(_now(now)) if status != 'active' else None, activity['id']))
+        (status, _json(dict(outcome, code=code)), stamp if status != 'active' else None, activity['id']))
     connection.execute('''UPDATE learning_paths SET phase=?,review_due_at=?,review_count=?,revision=revision+1,
-        updated_at=? WHERE id=?''', (phase, due, reviews, _stamp(_now(now)), path['id']))
+        updated_at=? WHERE id=?''', (phase, due, reviews, stamp, path['id']))

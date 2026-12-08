@@ -1,5 +1,7 @@
 import { useRef, useState } from "react"
 import type { ChangeEvent, DragEvent, ReactNode } from "react"
+import { QuestionDialog } from "../QuestionDialog"
+import { StudentIcon } from "../StudentIcon"
 import { PhotoViewer } from "./PhotoViewer"
 import type { ProblemLayout } from "../types/problemLayout"
 
@@ -32,6 +34,7 @@ export function PhotoPicker({
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const dragDepthRef = useRef(0)
 
+  const [sourceOpen, setSourceOpen] = useState(false)
   const [error, setError] = useState("")
   const [dragging, setDragging] = useState(false)
 
@@ -110,34 +113,23 @@ export function PhotoPicker({
         }}
       />
       ) : (
-        <div className="review-photo-placeholder">
-          <span>문제 사진을 올려주세요.</span>
-          <p>직접 촬영하거나 저장된 사진을 선택할 수 있습니다.</p>
+        <button type="button" className="review-photo-placeholder review-photo-upload" disabled={disabled} onClick={() => setSourceOpen(true)}>
+          <span>사진을 이곳에 올려주세요</span>
+          <StudentIcon name="image-plus"/>
           <p className="review-photo-drop-help">PC에서는 사진을 이곳에 끌어놓아도 돼요.</p>
           <p>JPG·PNG·WebP · 최대 30MB</p>
-        </div>
+        </button>
       )}
 
       {photoNotice}
 
-      <div className="review-photo-actions">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          {retakeRequired ? "다른 사진 올리기" : imageUrl ? "사진 다시 선택" : "사진 선택"}
-        </button>
-
-        <button
-          type="button"
-          disabled={disabled}
-          className={retakeRequired ? "review-retake-primary" : undefined}
-          onClick={() => cameraInputRef.current?.click()}
-        >
-          {retakeRequired ? "사진 다시 촬영" : imageUrl ? "재촬영" : "사진 촬영"}
-        </button>
-      </div>
+      {imageUrl && <button type="button" className="q-text-button" disabled={disabled} onClick={() => setSourceOpen(true)}>{retakeRequired ? '다른 사진 선택 또는 촬영' : '문제 사진 바꾸기'}</button>}
+      <QuestionDialog open={sourceOpen} title="문제 사진 올리기" locked={disabled} close={() => setSourceOpen(false)}>
+        <div className="review-photo-actions">
+          <button type="button" disabled={disabled} onClick={() => { setSourceOpen(false); fileInputRef.current?.click(); }}>사진 선택</button>
+          <button type="button" disabled={disabled} onClick={() => { setSourceOpen(false); cameraInputRef.current?.click(); }}>사진 촬영</button>
+        </div>
+      </QuestionDialog>
 
       <input
         ref={fileInputRef}

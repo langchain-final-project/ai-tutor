@@ -91,7 +91,11 @@ function rememberSubmission(id: number | null) {
   window.history.replaceState(null, "", url)
 }
 
-export function ProblemReviewPage({ onConfirmed, onTutor }: {
+export function ProblemReviewPage({ onConfirmed, onTutor, embedded = false, storageKey, restoreSaved = true, onBusyChange }: {
+  embedded?: boolean
+  storageKey?: string
+  restoreSaved?: boolean
+  onBusyChange?: (busy: boolean) => void
   onConfirmed?: (submission: Submission) => void
   onTutor?: (submission: Submission) => void
 }) {
@@ -137,6 +141,12 @@ const busy =
   phase === "restoring" || phase === "uploading" ||
   phase === "queued" || phase === "running"
 const locked = busy || saving !== null
+useEffect(() => { onBusyChange?.(locked) }, [locked, onBusyChange])
+function remember(id: number | null) {
+  if (!embedded) { rememberSubmission(id); return }
+  if (!storageKey) return
+  try { if (id === null) sessionStorage.removeItem(storageKey); else sessionStorage.setItem(storageKey,String(id)) } catch { /* Server records remain available. */ }
+}
 const liveReading = phase === "queued" || phase === "running"
 const retakeRequired = phase === "quality_review" && photoQuality?.retake_required === true
 const showComparison = liveReading || phase === "restoring" || !!submission?.latest_input
@@ -242,7 +252,8 @@ useEffect(() => {
 }, [])
 
 useEffect(() => {
-  const savedId = new URL(window.location.href).searchParams.get("submission")
+  let savedId: string | null = null
+  try { savedId = embedded ? storageKey && restoreSaved ? sessionStorage.getItem(storageKey) : null : new URL(window.location.href).searchParams.get("submission") } catch { /* Continue without local restoration. */ }
   if (savedId !== null) {
     const id = Number(savedId)
     if (/^[1-9]\d*$/.test(savedId) && Number.isSafeInteger(id)) {
@@ -289,7 +300,7 @@ async function restoreSubmission(id: number) {
     setSaveError("")
     setSaveNotice("")
     setPhase("completed")
-    rememberSubmission(result.submission.id)
+    remember(result.submission.id)
   } catch (error) {
     if (ocrControllerRef.current !== controller) return
     setPhase("failed")
@@ -322,7 +333,7 @@ function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number)
   setSaveError("")
   setNeedsReload(false)
   originalTextRef.current = ""
-  rememberSubmission(null)
+  remember(null)
   textDialogRef.current?.close()
   mathDialogRef.current?.close()
 }
@@ -381,7 +392,7 @@ async function recognizeUploadedPhoto(
     setSubmission(result)
     setVisualSources(result.visual_selection?.choices ?? {})
     setPhotoRegion(result.selected_region ?? null)
-    rememberSubmission(result.id)
+    remember(result.id)
     timing.mark("completed")
     setPhase("completed")
   } catch (error) {
@@ -636,9 +647,10 @@ function applyMathEdit(latex: string) {
     ))
     .find((part) => part.id === selectedId)
 
+  const Content = embedded ? "div" : "main"
   return (
-    <div className={`review-page ${showComparison ? "review-page--compare" : "review-page--prepare"}`}>
-      <header className="review-header">
+    <div className={`review-page ${embedded ? "question-photo-review" : ""} ${showComparison ? "review-page--compare" : "review-page--prepare"}`}>
+      {!embedded && <header className="review-header">
         <a className="review-brand" href="/home">딛고</a>
         <span className="review-badge">
           {phase === "region_review" ? "범위 확인"
@@ -648,15 +660,15 @@ function applyMathEdit(latex: string) {
             : confirmed ? "확인 완료" : hasEdits ? "수정 중"
               : phase === "completed" ? "확인 대기" : "문제 등록"}
         </span>
-      </header>
+      </header>}
 
-      <main className="review-main">
+      <Content className="review-main">
         <div className="review-heading">
           <h1>문제 내용 확인</h1>
           <p>원본과 비교하고, 다른 부분을 눌러 수정해 주세요.</p>
         </div>
 
-        <ol className="review-steps" aria-label="문제 등록 진행 단계">
+        {!embedded && <ol className="review-steps" aria-label="문제 등록 진행 단계">
           {[
             ["사진·범위", "문제 하나를 선택해요"],
             ["문제 인식", "사진 속 내용을 읽어요"],
@@ -674,9 +686,9 @@ function applyMathEdit(latex: string) {
               </div>
             </li>
           ))}
-        </ol>
+        </ol>}
 
-        <RecognitionTiming timing={timing} />
+        {!embedded && <RecognitionTiming timing={timing} />}
 
         <div className="review-workspace">
         <section
@@ -686,7 +698,7 @@ function applyMathEdit(latex: string) {
           <h2 id="review-photo-title">
             {displayedPhotoRegion && !isFullPhotoRegion(displayedPhotoRegion)
               ? "선택한 문제 사진"
-              : "원본 사진"}
+              : embedded ? "문제 사진을 올려주세요" : "원본 사진"}
           </h2>
 
           <PhotoPicker
@@ -967,7 +979,7 @@ function applyMathEdit(latex: string) {
             </button>
             {confirmed && onTutor && <button type="button" className="review-confirm" disabled={locked}
               onClick={() => submission && onTutor(submission)}>
-              이 문제로 AI 튜터 시작
+              {embedded ? "이 문제로 풀기" : "이 문제로 AI 튜터 시작"}
             </button>}
             {confirmed && onConfirmed && <button type="button" className="review-confirm" disabled={locked}
               onClick={() => submission && onConfirmed(submission)}>
@@ -978,7 +990,7 @@ function applyMathEdit(latex: string) {
         </div>
         )}
         </div>
-      </main>
+      </Content>
       <dialog
         ref={textDialogRef}
         className="review-editor"

@@ -1,0 +1,117 @@
+import type { LearningPath, TutorEvent, TutorSnapshot } from '../question/types';
+import { continueItems, dateKey, formatStudyDate, isReviewFinished, todayItems, type StudyItem } from '../study/model.ts';
+export type SemesterFilter = 'all' | 'unknown' | `m${number}-s${number}`;
+export type Evidence = { title: string; at?: string; before?: string; hint?: string; after?: string; sessionId: number };
+export type Growth = { path: LearningPath; title: string; evidence: Evidence[] };
+export const recordTimestamp = (value: string) => /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value) ? value.replace(' ','T')+'Z' : value;
+const time = (value?: string | null) => value ? new Date(recordTimestamp(value)).getTime() || 0 : 0;
+export const formatRecordDate = (value?: string | null) => value ? formatStudyDate(recordTimestamp(value)) : '';
+const ordered = (s: TutorSnapshot) => [...s.events].sort((a,b) => time(a.created_at)-time(b.created_at) || a.id-b.id);
+const complete = (e: TutorEvent) => e.intent === 'submit' && e.response.verification?.judgement === 'correct' && e.response.verification.completion === 'complete' && e.state_after.solved === true;
+const incorrect = (e: TutorEvent) => e.intent === 'submit' && e.response.verification?.judgement === 'incorrect';
+const help = (e: TutorEvent) => e.intent === 'hint' || e.intent === 'more_help' || e.intent === 'answer' || e.response.action === 'error_hint';
+const work = (e: TutorEvent) => [e.student_text, ...e.steps.filter(s => s.state === 'active').map(s => s.text)].filter(Boolean).filter((s,i,a) => a.indexOf(s) === i).join('\n');
+export function originalSessions(sessions: TutorSnapshot[]) {
+  return sessions.filter(s => !s.learning_context && (!s.attempt_mode || s.attempt_mode === 'practice')).sort((a,b) => time(b.created_at)-time(a.created_at) || b.id-a.id);
+}
+export function semesterOf(s: TutorSnapshot): SemesterFilter {
+  const scope = s.type_match?.scope;
+  if (scope && typeof scope.grade==='number' && typeof scope.semester==='number' && [1,2,3].includes(scope.grade) && [1,2].includes(scope.semester)) return `m${scope.grade}-s${scope.semester}`;
+  const code = s.type_match?.selected_type?.source_topic_code;
+  return code && /^[789][12]\d{5}$/.test(code) ? `m${Number(code[0])-6}-s${Number(code[1])}` : 'unknown';
+}
+export function scopeLabel(s: TutorSnapshot) {
+  const term = semesterOf(s); const unit = s.type_match?.scope?.unit_name;
+  return term === 'unknown' ? '학기·유형 확인 중' : `중${term[1]} · ${term[4]}학기${unit ? ' > '+unit : ''}`;
+}
+export function titleOf(s: TutorSnapshot) { return s.type_match?.selected_type?.source_topic_name || '유형 확인 중'; }
+export function questionedTypes(sessions: TutorSnapshot[]) {
+  const uploads = new Set<number>(); const result = new Map<string, { code: string; title: string; count: number; sessions: TutorSnapshot[] }>();
+  for (const s of originalSessions(sessions)) {
+    if (uploads.has(s.submission_id)) continue; uploads.add(s.submission_id);
+    const code = s.type_match?.selected_type?.source_topic_code || 'unknown';
+    const item = result.get(code) ?? { code, title: titleOf(s), count: 0, sessions: [] };
+    item.count++; item.sessions.push(s); result.set(code,item);
+  }
+  return [...result.values()].sort((a,b) => b.count-a.count || a.title.localeCompare(b.title));
+}
+export function notes(sessions: TutorSnapshot[], paths: LearningPath[], now=Date.now()) {
+  const due = new Set(todayItems(paths,now).map(p => p.pathId));
+  return originalSessions(sessions).map(session => {
+    const path = paths.find(p => p.source_session_id===session.id);
+    const finished = !!path && isReviewFinished(path);
+    const archived = !session.is_current || !!path && ['source_changed','activity_changed'].includes(path.status);
+    const ready = !archived && !!path && due.has(path.id);
+    const date = path?.mobile_review?.due_at ?? path?.review_due_at;
+    return { session, path, status: finished ? '복습 완료' : ready ? '복습할 차례' : '저장한 문제',
+      description: finished ? '3차 복습까지 마쳤어요' : archived ? '이전 버전의 문제 기록' : ready ? `${Math.min(3,(path?.mobile_review?.review_count ?? path?.review_count ?? 0)+1)}차 복습 · ${date && dateKey(date)<dateKey(now) ? '지난 복습' : '오늘 예정'}` : date ? `${formatStudyDate(date)} 복습 예정` : session.state.solved ? '다음 학습을 이어갈 수 있어요' : session.is_current ? '문제 풀이 진행 중' : '이전 버전의 문제 기록' };
+  });
+}
+export function performance(s: TutorSnapshot) {
+  const events = ordered(s);
+  const solved = events.find(complete); if (!solved) return '풀이 중';
+  const first = events.find(e => e.intent==='submit');
+  const before = events.slice(0,events.indexOf(solved));
+  if (before.some(e=>e.intent==='answer') || solved.state_after.answer_revealed) return '정답 확인 후 해결';
+  if (before.some(help) || solved.state_after.assisted) return '힌트 받고 해결';
+  return first?.id===solved.id ? '첫 시도 정답' : '제출 뒤 직접 수정';
+}
+export function independentSuccess(s: TutorSnapshot, paths: LearningPath[]) {
+  if (s.attempt_mode!=='independent') return false;
+  const activity = paths.flatMap(p => p.history).find(h => h.session_id===s.id);
+  if (!activity?.is_new_question) return false;
+  const events=ordered(s);const first = events.find(e => e.intent==='submit');
+  return !!first && complete(first) && first.state_after.independent_verified===true && !first.state_after.assisted && !first.state_after.answer_revealed && !events.slice(0,events.indexOf(first)).some(help);
+}
+export function weekDays(now=Date.now()) {
+  const today = dateKey(now); const midday = new Date(today+'T12:00:00+09:00');
+  const weekday = (midday.getUTCDay()+6)%7;
+  return Array.from({length:7},(_,i) => ({date:dateKey(midday.getTime()+(i-weekday)*86400000),label:['월','화','수','목','금','토','일'][i]}));
+}
+export function completedActivities(sessions: TutorSnapshot[], paths: LearningPath[]) {
+  return sessions.flatMap(s => {
+    const event = ordered(s).find(complete); if (!event) return [];
+    const path = paths.find(p => p.history.some(h => h.session_id===s.id));
+    const activity = path?.history.find(h => h.session_id===s.id);
+    if (s.attempt_mode==='review' && (!activity || activity.status!=='completed' || path?.mobile_review?.pending_session_id===s.id)) return [];
+    return [{session:s,event,at:recordTimestamp(activity?.completed_at || event.created_at),kind:s.attempt_mode==='review'?'복습':s.attempt_mode==='independent'?'독립 풀이':'연습'}];
+  }).sort((a,b) => time(b.at)-time(a.at));
+}
+export function growthCards(sessions: TutorSnapshot[], paths: LearningPath[]): Growth[] {
+  return paths.flatMap(path => {
+    const source = sessions.find(s => s.id===path.source_session_id); if (!source) return [];
+    const evidence: Evidence[]=[]; const wrong=ordered(source).find(incorrect);
+    if (wrong) evidence.push({title:'다시 살펴본 풀이',at:recordTimestamp(wrong.created_at),before:work(wrong),hint:wrong.response.message,sessionId:source.id});
+    const corrected=ordered(source).find(e => complete(e) && (!wrong || time(e.created_at)>=time(wrong.created_at)));
+    if (corrected) { const hint=source.events.slice(0,source.events.indexOf(corrected)).reverse().find(help); evidence.push({title:performance(source),at:recordTimestamp(corrected.created_at),before:wrong?work(wrong):undefined,hint:hint?.response.message,after:work(corrected),sessionId:source.id}); }
+    for (const h of path.history) {
+      const s=sessions.find(s => s.id===h.session_id); if (!s) continue;
+      const pass=ordered(s).find(complete);
+      if (pass && independentSuccess(s,paths)) evidence.push({title:'새 문제 혼자 해결',at:recordTimestamp(pass.created_at),after:work(pass),sessionId:s.id});
+      if (pass && h.mode==='review' && h.status==='completed' && path.mobile_review?.pending_session_id!==s.id) evidence.push({title:'복습 완료',at:recordTimestamp(h.completed_at || pass.created_at),after:work(pass),sessionId:s.id});
+    }
+    return evidence.length ? [{path,title:path.type.name || titleOf(source),evidence}] : [];
+  }).sort((a,b) => time(b.evidence.at(-1)?.at)-time(a.evidence.at(-1)?.at));
+}
+export type Recommendation = { title: string; current: string; goal: string; next: string; button: string; item?: StudyItem };
+export function recommendation(sessions: TutorSnapshot[], paths: LearningPath[], view='next', now=Date.now()): Recommendation {
+  const due=todayItems(paths,now); const active=continueItems(paths,sessions);
+  if(view==='next'&&!active.length){const source=originalSessions(sessions).find(s=>s.is_current&&s.state.solved&&s.can_submit!==false&&!paths.some(p=>p.source_session_id===s.id));if(source)active.push({key:`session-${source.id}`,sessionId:source.id,title:titleOf(source),text:source.target_text,stage:'다음 학습 이어가기'});}
+  const item=view==='today'?due[0]:view==='continue'?active[0]:due[0] || active[0];
+  if (item) {
+    const path=paths.find(p => p.id===item.pathId); const review=!!path && due.some(d => d.pathId===path.id);
+    const independent=path?.phase==='independent'||/도움 없이|혼자|독립|힌트 없이/.test(item.stage);
+    return {title:item.title,current:item.stage,goal:review?'오늘 복습 1문제 풀기':independent?'새 문제 1개를 앱 힌트 없이 풀기':'풀던 문제를 한 단계씩 이어가기',next:review?'복습 완료 후 다음 일정을 확인해요':independent?'독립 풀이를 확인하면 복습이 예약돼요':'비슷한 문제와 독립 풀이로 이어져요',button:review?'오늘 복습 1문제':independent&&!item.sessionId?'새 문제 혼자 풀기':'이어서 풀기',item};
+  }
+  const waiting=paths.filter(p => !isReviewFinished(p) && p.review_due_at && time(p.review_due_at)>now).sort((a,b) => time(a.review_due_at)-time(b.review_due_at))[0];
+  return {title: view==='today'?'오늘 복습을 확인했어요':view==='continue'?'이어서 풀 문제가 없어요':sessions.length?'다음 학습을 시작해 볼까요?':'학습을 시작해 볼까요?',current:sessions.length?'저장된 학습 기록을 확인했어요':'아직 풀이 학습 기록이 없어요',goal:'궁금한 수학 문제 하나를 풀어봐요',next:waiting?`${formatStudyDate(waiting.review_due_at)}에 다음 복습이 있어요`:'첫 풀이 다음 학습 추천으로 이어져요',button:sessions.length?'새 문제 질문하기':'첫 문제 풀기'};
+}
+export function storedSolution(s: TutorSnapshot) {
+  const answer=[...s.events].reverse().find(e => e.intent==='answer' && e.response.action==='answer' && !!e.response.message.trim());
+  if (answer) return {kind:'answer' as const,text:answer.response.message,steps:[],answer:'',at:answer.created_at};
+  const event=[...s.events].reverse().find(complete);
+  if (!event) return null;
+  const steps=event.steps.filter(step => step.state==='active').map(step => step.text);
+  if (event.student_text.trim() && !steps.includes(event.student_text)) steps.push(event.student_text);
+  return {kind:'verified' as const,text:event.response.message,steps,answer:steps.at(-1) || '',at:event.created_at};
+}
