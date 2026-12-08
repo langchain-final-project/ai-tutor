@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { ApiError, auth } from "./auth";
+import { studyTimestamp } from "./student-home-model";
 import type { StudentInquiry, StudentInquiryDetail, StudentInquiryPage } from "./auth";
 import chevron from "./assets/settings-chevron.svg";
 
 const inquiryStatus = { pending: "답변 대기", answered: "답변 완료" };
-const inquiryDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
+const inquiryDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
 
-export function AccountInquiryHistory({ loginUrl, onClose }: { loginUrl: string; onClose: () => void }) {
+export function AccountInquiryHistory({ loginUrl, onClose, embedded = false }: { loginUrl: string; onClose: () => void; embedded?: boolean }) {
   const [selected, setSelected] = useState<StudentInquiry | null>(null);
   const [cursors, setCursors] = useState<string[]>([]);
   const [result, setResult] = useState<StudentInquiryPage | StudentInquiryDetail | null>(null);
@@ -55,6 +56,7 @@ export function AccountInquiryHistory({ loginUrl, onClose }: { loginUrl: string;
   return (
     <section className="student-settings account-inquiry" aria-labelledby="inquiry-history-title">
       <h2 id="inquiry-history-title">내 문의</h2>
+      <button type="button" className="account-option" onClick={() => { clearResult(); setRevision(value => value + 1); }}>내 문의 새로고침</button>
       {!result && !error && <p role="status">불러오는 중…</p>}
       {error && (
         <>
@@ -73,7 +75,7 @@ export function AccountInquiryHistory({ loginUrl, onClose }: { loginUrl: string;
                 <span className="account-inquiry-row">
                   <span>{inquiry.title}</span>
                   <span className="account-description">
-                    <time dateTime={inquiry.created_at}>{inquiryDate.format(new Date(inquiry.created_at))}</time>
+                    <time dateTime={inquiry.created_at}>{inquiryDate.format(studyTimestamp(inquiry.created_at))}</time>
                     {" · "}{inquiryStatus[inquiry.status]}
                   </span>
                 </span>
@@ -96,10 +98,11 @@ export function AccountInquiryHistory({ loginUrl, onClose }: { loginUrl: string;
         <article className="account-card account-inquiry-detail">
           <h3>{detail.title}</h3>
           <p className="account-description">
-            <time dateTime={selected.created_at}>{inquiryDate.format(new Date(selected.created_at))}</time>
+            <time dateTime={selected.created_at}>{inquiryDate.format(studyTimestamp(selected.created_at))}</time>
             {" · "}{inquiryStatus[detail.status]}
           </p>
           <p className="account-inquiry-text">{detail.body}</p>
+          {!detail.replies.length && <p className="account-description">작성하신 내용을 확인 중이에요.</p>}
           {detail.replies.map((reply) => (
             <section className="account-inquiry-reply" key={reply.reply_id}>
               <h4>관리자 답변</h4>
@@ -108,9 +111,9 @@ export function AccountInquiryHistory({ loginUrl, onClose }: { loginUrl: string;
           ))}
         </article>
       )}
-      <button type="button" className="account-option" onClick={selected ? () => select(null) : onClose}>
+      {(!embedded || selected) && <button type="button" className="account-option" onClick={selected ? () => select(null) : onClose}>
         {selected ? "문의 목록으로" : "설정으로 돌아가기"}
-      </button>
+      </button>}
     </section>
   );
 }

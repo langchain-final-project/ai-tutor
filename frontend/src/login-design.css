@@ -1,0 +1,48 @@
+/* Figma's login form and tokens, with an optional wide-screen introduction. */
+.login { background: #F8F9FF; color: #182C50; }
+.login .desktop-strip, .login .learning-message, .login .continue-note { display: none; }
+.login .site-header { min-height: 72px; background: #12254C; padding-inline: 24px; }
+.login .brand-tile { width: 83px; padding: 0; justify-content: flex-start; }
+.login .brand-tile img { width: 83px; height: auto; }
+.login .brand > .desktop-only, .login .header-links > a { display: none; }
+.login .auth-layout { width: 100%; max-width: 480px; margin-inline: auto; padding: 25px 24px 36px; }
+.login .auth-card { gap: 23px; }
+.login .welcome h1 { font-size: 24px; line-height: 36px; margin-bottom: 4px; }
+.login .welcome > p { display: none; }
+.login .auth-form { gap: 18px; }
+.login .fields { gap: 19px; }
+.login .field { gap: 9px; font-size: 12px; font-weight: 500; }
+.login .field input { min-height: 51px; padding: 13px 15px; border-color: #E2E7F2; border-radius: 16px; color: #182C50; font-size: 13px; }
+.login .field input::placeholder { color: #929AA9; }
+.login .remember { min-height: 27px; font-size: 12px; color: #858D9D; }
+.login .remember input { accent-color: #FEE160; }
+.login .primary { min-height: 47px; background: #FEE160; font-size: 14px; border-radius: 13px; }
+.login .recovery { margin-top: -8px; }
+.login .recovery button { min-height: 40px; font-size: 11px; padding-inline: 22px; font-weight: 400; }
+.login .switch-form { justify-content: center; gap: 12px; margin-top: -16px; font-size: 11px; }
+.login .switch-form a { font-size: 11px; font-weight: 500; }
+.login .site-footer { margin-top: auto; padding: 25px 24px; color: #858D9D; }
+.login .password-toggle { width: auto; min-width: 44px; color: #66738C; font-size: 11px; }
+@media (min-width: 900px) {
+  .login .site-header { min-height: 76px; padding-inline: 36px; }
+  .login .auth-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,440px); max-width: 1140px; align-items: center; gap: 64px; padding: 52px 36px; }
+  .login .introduction { display: flex; min-height: 570px; border-radius: 26px; padding: 34px; background: #EEF0FA; }
+  .login .intro-badge { background: #FFFCEE; padding: 5px 11px; }
+  .login .introduction h2 { font-size: 32px; line-height: 1.5; }
+  .login .intro-copy { font-size: 14px; line-height: 26px; }
+  .login .features, .login .intro-caption { display: none; }
+  .login .steps { gap: 12px; margin-top: 42px; }
+  .login .step { padding: 15px; min-height: 120px; border-radius: 15px; }
+  .login .step:nth-child(2) { min-height: 155px; }
+  .login .step:nth-child(3) { min-height: 190px; }
+  .login .step strong { font-size: 12px; }
+  .login .step p { font-size: 10px; line-height: 18px; }
+  .login .equation { font-size: 22px; }
+  .login .auth-card { min-height: 0; padding: 36px; border: 1px solid #E2E7F2; border-radius: 24px; background: white; box-shadow: 0 7px 30px #12254C04; }
+  .login .welcome { margin-bottom: 6px; }
+}
+@media (max-width: 360px) {
+  .login .auth-layout { padding-inline: 18px; }
+}
+
+.login .field .password-input input { padding-right: 60px; }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gradeExam } from "./exam-grading";
+import { webExamStorageId } from "./web-exam-storage";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import data from "./data/m1_s1_exams.json";
@@ -48,8 +49,8 @@ function saved(id:string):Record<string,string> {
 function wasGraded(id:string) {
   try {return sessionStorage.getItem('didgo-exam-graded-v1-'+id)==='true';}catch{return false;}
 }
-function Paper({exam,solutions}:{exam:Exam;solutions:boolean}) {
-  const storageId=exam.id+(exam.version?`-revision${exam.version}`:"");
+function Paper({exam,solutions,userId}:{exam:Exam;solutions:boolean;userId?:string}) {
+  const storageId=webExamStorageId(exam.id+(exam.version?`-revision${exam.version}`:""),userId);
   const [answers,setAnswers]=useState<Record<string,string>>(()=>saved(storageId));
   const [graded,setGraded]=useState(()=>solutions||wasGraded(storageId));
   const paperRef=useRef<HTMLDivElement>(null),navigationRef=useRef<HTMLDivElement>(null);
@@ -97,7 +98,7 @@ function Paper({exam,solutions}:{exam:Exam;solutions:boolean}) {
     <footer className="exam-footer"><a className="exam-action" href={solutions?path:`${path}/answers`} onClick={solutions?undefined:grade}>{solutions?'문제지로 돌아가기':'정답과 풀이 보기 →'}</a><a href={`${base}/${exam.semester}`} className="exam-back">← 시험 선택</a></footer>
   </div>;
 }
-export function ExamPractice(){
+export function ExamPractice({userId}:{userId?:string}={}){
   const [hash,setHash]=useState(()=>location.hash);
   useEffect(()=>{const sync=()=>setHash(location.hash);window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync);},[]);
   const parts=hash.replace(/^#practice\/grades\/?/,'').split('/').filter(Boolean);
@@ -108,6 +109,6 @@ export function ExamPractice(){
   const question=solutions?anchor:page;
   useEffect(()=>{if(question&&/^\d+$/.test(question))document.getElementById(`exam-question-${question}`)?.scrollIntoView({block:'start'});else {document.querySelector('.exam-practice')?.closest('.student-content')?.scrollTo({top:0});window.scrollTo({top:0});}},[hash,question]);
   return <section className="exam-practice"><nav className="exam-breadcrumb" aria-label="시험 대비 위치"><a href="#practice">단원 연습</a><span>/</span><a href={base}>시험 대비</a>{semester&&<><span>/</span><a href={`${base}/${semester.id}`}>{semester.name}</a></>}</nav>
-    {exam?<Paper key={exam.id} exam={exam} solutions={solutions}/>:semester?<><a href={base} className="exam-back">← 학기 선택</a><h2>{semester.name} 시험 대비</h2><div className="exam-picker">{(['midterm','final'] as const).map(k=><div className="exam-option" key={k}><h3>{k==='midterm'?'중간고사':'기말고사'}</h3><p>{semester[k==='midterm'?'mid':'final']}</p><p>25문항</p>{exams.some(e=>e.semester===semester.id)?<a className="exam-action" href={`${base}/${semester.id}/${k}`}>문제 풀기 →</a>:<span className="exam-note">준비 중</span>}</div>)}</div></>:<><h2>중간·기말고사 대비</h2><div className="exam-semesters">{semesters.map(s=><a href={`${base}/${s.id}`} className="exam-option" key={s.id}><h3>{s.name}</h3><p>중간 · {s.mid}</p><p>기말 · {s.final}</p><span>{exams.some(e=>e.semester===s.id)?'문제 선택 →':'준비 중 · 범위 보기 →'}</span></a>)}</div></>}
+    {exam?<Paper key={`${userId??"legacy"}:${exam.id}`} exam={exam} solutions={solutions} userId={userId}/>:semester?<><a href={base} className="exam-back">← 학기 선택</a><h2>{semester.name} 시험 대비</h2><div className="exam-picker">{(['midterm','final'] as const).map(k=><div className="exam-option" key={k}><h3>{k==='midterm'?'중간고사':'기말고사'}</h3><p>{semester[k==='midterm'?'mid':'final']}</p><p>25문항</p>{exams.some(e=>e.semester===semester.id)?<a className="exam-action" href={`${base}/${semester.id}/${k}`}>문제 풀기 →</a>:<span className="exam-note">준비 중</span>}</div>)}</div></>:<><h2>중간·기말고사 대비</h2><div className="exam-semesters">{semesters.map(s=><a href={`${base}/${s.id}`} className="exam-option" key={s.id}><h3>{s.name}</h3><p>중간 · {s.mid}</p><p>기말 · {s.final}</p><span>{exams.some(e=>e.semester===s.id)?'문제 선택 →':'준비 중 · 범위 보기 →'}</span></a>)}</div></>}
   </section>;
 }
