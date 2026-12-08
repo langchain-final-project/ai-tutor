@@ -32,6 +32,7 @@ from app.db.submissions import (
     submission_connection,
 )
 from app.db import tutor_sessions
+from app.db.legacy_mobile_reviews import recover_verified_submissions
 from app.db.student_store import is_postgres, configured_student_database
 from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
@@ -203,9 +204,10 @@ def create_submission_app(
 
     @asynccontextmanager
     async def lifespan(_app):
-        with submission_connection(database) as connection:
+        with submission_connection(database, write=True) as connection:
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
+            recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)
                 ensure_auto_training_schema(connection, training_options['threshold'])

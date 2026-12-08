@@ -50,7 +50,7 @@ export function createHomeApi(get: Request = request) {
       const changed = (value: HomePath) => ["source_changed", "activity_changed", "completed"].includes(value.status) || value.mobile_review?.status === "completed" || (!value.mobile_review && (value.review_count ?? 0) >= 3);
       if (changed(p)) throw new Error("학습 상태가 변경됐어요. 목록을 새로고침해 주세요.");
       if (reviewOnly && !reviewSession(p) && p.phase !== "review_due" && p.mobile_review?.status !== "review_due") throw new Error("복습 상태가 변경됐어요. 오늘 할 학습을 새로고침해 주세요.");
-      const active = reviewOnly ? reviewSession(p) : p.mobile_review?.pending_session_id ?? (p.history.find(h => h.session_id === p.active_session_id)?.status === "active" ? p.active_session_id : null);
+      const active = reviewOnly ? reviewSession(p) : (p.history.find(h => h.session_id === p.active_session_id)?.status === "active" ? p.active_session_id : null);
       if (active) return id(active);
       if (!p.next_action.available) throw new Error(p.next_action.reason);
       try { p = await get<HomePath>(`/learning-paths/${id(pathId)}/next`, signal, { expected_revision: p.revision }); }
@@ -58,7 +58,7 @@ export function createHomeApi(get: Request = request) {
         if (!(e instanceof ApiError && e.status === 409)) throw e;
         p = await get<HomePath>(`/learning-paths/${id(pathId)}`, signal);
         if (changed(p)) throw e;
-        const recovered = reviewOnly ? reviewSession(p) : p.mobile_review?.pending_session_id ?? (p.history.find(h => h.session_id === p.active_session_id)?.status === "active" ? p.active_session_id : null);
+        const recovered = reviewOnly ? reviewSession(p) : (p.history.find(h => h.session_id === p.active_session_id)?.status === "active" ? p.active_session_id : null);
         if (!recovered) throw e;
         return id(recovered);
       }

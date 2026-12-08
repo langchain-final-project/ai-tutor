@@ -12,7 +12,7 @@ export function createStudyApi(api: Transport) {
     async openPath(id: number, signal?: AbortSignal): Promise<{ path: LearningPath; sessionId: number }> {
       let path = await adopt(await getPath(id, signal), signal);
       const active = path.history.find(h => h.session_id === path.active_session_id);
-      const existing = path.mobile_review?.pending_session_id ?? (active?.status === 'active' ? path.active_session_id : null);
+      const existing = active?.status === 'active' ? path.active_session_id : null;
       if (existing) return { path, sessionId: existing };
       if (!path.next_action.available) throw new Error(path.next_action.reason);
       try { path = await api.post<LearningPath>(`/learning-paths/${safeId(id)}/next`, { expected_revision: path.revision }, signal); }

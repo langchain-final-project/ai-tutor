@@ -31,10 +31,16 @@ test('unavailable due reviews remain visible instead of becoming an empty day', 
   const items = todayItems([path({ status: 'unavailable', next_action: { available: false, reason: '문제 준비 중' } })], now);
   assert.equal(items.length, 1); assert.equal(items[0].disabled, true); assert.equal(items[0].reason, '문제 준비 중');
 });
-test('a verified review still appears until the completion button is confirmed', () => {
-  const pending = path({ phase: 'review', active_session_id: 42, history: [history(42, 'review')], mobile_review: { status: 'awaiting_review_finish', review_count: 1, pending_session_id: 42, due_at: '2026-12-07T00:00:00+09:00' } });
-  assert.equal(todayItems([pending], now)[0].reviewRound, 2);
-  assert.equal(continueItems([pending], [session(42, { state: { solved: true } })])[0].stage, '복습 완료 확인');
+test('a verified review moves directly to the next scheduled round', () => {
+  const due = '2026-12-09T00:00:00+09:00';
+  const scheduled = path({ history: [history(42, 'review', 'completed')], mobile_review: {
+    status: 'review_due', review_count: 1, last_completed_session_id: 42, due_at: due,
+  } });
+  assert.deepEqual(todayItems([scheduled], now), []);
+  assert.deepEqual(continueItems([scheduled], [session(42, { state: { solved: true } })]), []);
+  const next = todayItems([scheduled], Date.parse(due))[0];
+  assert.equal(next.reviewRound, 2);
+  assert.equal(next.sessionId, undefined);
 });
 test('resume uses the current phase once, excludes old path siblings and closed sessions', () => {
   const p = path({ phase: 'independent', active_session_id: 12, history: [history(11, 'practice', 'completed'), history(12, 'independent')] });

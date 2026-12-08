@@ -19,11 +19,15 @@ test('scheduled reviews show the type and round without presenting a previous in
   const item=todayStudy([p({active_session_id:22,history:[{session_id:22,mode:'independent',status:'completed',question_text:'OLD INDEPENDENT QUESTION'}]})],now)[0];
   assert.equal(item.text,'');assert.equal(item.sessionId,undefined);assert.equal(item.reviewRound,1);
 });
-test('only a current review question is restored, including verified-but-not-confirmed completion',()=>{
+test('only an active review is restored and the next round uses the automatic due date',()=>{
   const active=p({phase:'review',active_session_id:30,history:[{session_id:30,mode:'review',status:'active',question_text:'x+2=7'}]});
-  const a=todayStudy([active],now)[0];assert.equal(a.text,'x+2=7');assert.equal(a.sessionId,30);
-  const pending=p({mobile_review:{status:'awaiting_review_finish',review_count:1,due_at:'2026-12-06T00:00:00Z',pending_session_id:31},history:[{session_id:31,mode:'review',status:'completed',question_text:'x+3=8'}]});
-  const b=todayStudy([pending],now)[0];assert.equal(b.completedReviews,1);assert.equal(b.reviewRound,2);assert.equal(b.awaitingFinish,true);assert.equal(b.sessionId,31);
+  const current=todayStudy([active],now)[0];
+  assert.equal(current.text,'x+2=7');assert.equal(current.sessionId,30);
+  const dueAt='2026-12-08T00:00:00Z';
+  const scheduled=p({mobile_review:{status:'review_due',review_count:1,due_at:dueAt,last_completed_session_id:31},history:[{session_id:31,mode:'review',status:'completed',question_text:'x+3=8'}]});
+  assert.deepEqual(todayStudy([scheduled],now),[]);
+  const next=todayStudy([scheduled],Date.parse(dueAt))[0];
+  assert.equal(next.completedReviews,1);assert.equal(next.reviewRound,2);assert.equal(next.sessionId,undefined);assert.equal(next.text,'');
 });
 test('future, third-completed and superseded reviews stay out; unavailable due reviews remain visible',()=>{
   assert.equal(todayStudy([p({review_due_at:'2026-12-08T00:00:00Z'}),p({review_count:3}),p({status:'source_changed'}),p({mobile_review:{status:'completed',review_count:3}})],now).length,0);
@@ -35,10 +39,10 @@ test('Korean dates distinguish earlier today from overdue and normalize SQLite U
   assert.equal(studyTimestamp('2026-12-07 00:00:00'),Date.parse('2026-12-07T00:00:00Z'));
   assert.equal(studyDateLabel('2026-12-06T15:00:00Z'),'12월 7일');assert.equal(studyDateLabel('invalid'),'');
 });
-test('continue restores pending finish and preserves solved originals awaiting their next learning action',()=>{
-  const path=p({phase:'independent',mobile_review:{status:'awaiting_learning_finish',pending_session_id:30},history:[{session_id:30,status:'completed',question_text:'x=3'}]});
+test('continue omits a scheduled review and preserves solved originals awaiting their next learning action',()=>{
+  const path=p({phase:'review_due',mobile_review:{status:'review_due',due_at:'2026-12-08T00:00:00Z',last_completed_session_id:30},history:[{session_id:30,status:'completed',question_text:'x=3'}]});
   const items=continueStudy({paths:[path],sessions:[s(10),s(30),s(50,{state:{solved:true}}),s(51,{state:{solved:true},attempt_mode:'review'}),s(52,{is_current:false})]});
-  assert.deepEqual(items.map(i=>i.key),['path-1','session-50']);assert.equal(items[0].awaitingFinish,true);assert.equal(items[1].stage,'다음 학습 확인');
+  assert.deepEqual(items.map(i=>i.key),['session-50']);assert.equal(items[0].stage,'다음 학습 확인');
 });
 test('local draft lookup is confined to the current account and never mutates saved work',()=>{
   const values=new Map([['didgo:tutor:one:new:entry',JSON.stringify({question:'2x=8',mode:'text',reviewingInput:true})],['didgo:tutor:two:new:entry',JSON.stringify({question:'private',mode:'text'})]]);const reads=[];const storage={getItem:key=>{reads.push(key);return values.get(key)??null;}};
@@ -74,9 +78,11 @@ test('empty or failed review lists never create sample questions',()=>{
   const empty=markup();assert.match(empty,/복습할 문제가 없는 날이에요/);assert.ok(!empty.includes('study-card-number'));
   const failed=markup([],{error:'연결 실패'});assert.match(failed,/role="alert"/);assert.ok(!failed.includes('복습할 문제가 없는 날이에요'));
 });
-test('rendered progress marks only confirmed rounds as complete and exposes the pending confirmation action',()=>{
-  const item=todayStudy([p({mobile_review:{status:'awaiting_review_finish',review_count:1,pending_session_id:31,due_at:'2026-12-06T00:00:00Z'},history:[{session_id:31,mode:'review',status:'completed',question_text:'x=4'}]})],now)[0];
-  const html=markup([item]);assert.equal((html.match(/class="is-done"/g)??[]).length,1);assert.match(html,/2차<span[^>]*> 완료 확인 필요/);assert.match(html,/복습 완료 확인하기/);assert.match(html,/지난 복습/);
+test('rendered progress counts the completed round and opens a fresh review when due',()=>{
+  const item=todayStudy([p({mobile_review:{status:'review_due',review_count:1,last_completed_session_id:31,due_at:'2026-12-06T00:00:00Z'},history:[{session_id:31,mode:'review',status:'completed',question_text:'x=4'}]})],now)[0];
+  const html=markup([item]);
+  assert.equal((html.match(/class="is-done"/g)??[]).length,1);assert.match(html,/2차<span[^>]*> 복습할 차례/);
+  assert.match(html,/복습 시작하기/);assert.doesNotMatch(html,/복습 완료 확인하기|x=4/);assert.match(html,/지난 복습/);
 });
 test('question preview text is escaped; a cached input remains available when server records fail',()=>{
   const html=markup([{key:'local-draft',localDraft:true,title:'작성 중',text:'<script>private</script>',stage:'입력 중'}],{kind:'continue',error:'서버 연결 실패'});

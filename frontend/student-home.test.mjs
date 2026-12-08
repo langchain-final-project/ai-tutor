@@ -9,16 +9,16 @@ const now = Date.parse('2026-12-07T12:00:00+09:00');
 function session(id, extra={}) { return {id,submission_id:id,input_version_number:1,subject:'math',source_text:'2x=8',target_text:'2x=8',input_kind:'text',revision:1,is_current:true,state:{solved:false},events:[],created_at:'2026-12-07T00:00:00Z',...extra}; }
 function path(id, extra={}) { return {id,revision:1,source_session_id:100+id,type:{name:'일차방정식의 풀이',code:'7103047'},phase:'review_due',status:'review_scheduled',active_session_id:null,history:[],remediation:null,mastery_claim:false,review_count:0,review_due_at:'2026-12-06T00:00:00Z',next_action:{available:true,label:'복습하기',reason:'복습할 차례예요'},...extra}; }
 
-test('today includes overdue, active and pending-completion reviews, but not future/stale/completed records',()=>{
-  const paths=[path(1),path(2,{review_due_at:'2026-12-08T00:00:00Z'}),path(3,{phase:'review',active_session_id:31,history:[{session_id:31,question_text:'x=2',status:'active'}]}),path(4,{mobile_review:{status:'awaiting_review_finish',pending_session_id:41,review_count:2,due_at:null}}),path(5,{mobile_review:{status:'completed',review_count:3,pending_session_id:null,due_at:null}}),path(6,{status:'source_changed'}),path(7,{review_count:3}),path(8,{next_action:{available:false,reason:'지원 문항 확인 중'}})];
-  assert.deepEqual(todayStudy(paths,now).map(x=>x.key).sort(),['path-1','path-3','path-4','path-8']);
+test('today includes overdue and active reviews, with future, stale and completed records omitted',()=>{
+  const paths=[path(1),path(2,{review_due_at:'2026-12-08T00:00:00Z'}),path(3,{phase:'review',active_session_id:31,history:[{session_id:31,question_text:'x=2',status:'active'}]}),path(4,{mobile_review:{status:'review_due',last_completed_session_id:41,review_count:2,due_at:'2026-12-09T00:00:00Z'}}),path(5,{mobile_review:{status:'completed',review_count:3,pending_session_id:null,due_at:null}}),path(6,{status:'source_changed'}),path(7,{review_count:3}),path(8,{next_action:{available:false,reason:'지원 문항 확인 중'}})];
+  assert.deepEqual(todayStudy(paths,now).map(x=>x.key).sort(),['path-1','path-3','path-8']);
   assert.equal(todayStudy(paths,now).find(x=>x.pathId===8).disabled,true);
 });
 test('continue groups activities without duplicating a source or historical sibling',()=>{
-  const paths=[path(1,{phase:'independent',active_session_id:10,history:[{session_id:10,status:'active',question_text:'x=4'}]}),path(2),path(3,{phase:'practice',active_session_id:null}),path(4,{phase:'independent',mobile_review:{status:'awaiting_learning_finish',pending_session_id:40,review_count:0,due_at:null},history:[{session_id:40,status:'completed',question_text:'x=3'}]}),path(5,{phase:'remediation',active_session_id:null,next_action:{available:false,reason:'보충 먼저'}})];
+  const paths=[path(1,{phase:'independent',active_session_id:10,history:[{session_id:10,status:'active',question_text:'x=4'}]}),path(2),path(3,{phase:'practice',active_session_id:null}),path(4,{phase:'review_due',mobile_review:{status:'review_due',last_completed_session_id:40,review_count:0,due_at:'2026-12-08T00:00:00Z'},history:[{session_id:40,status:'completed',question_text:'x=3'}]}),path(5,{phase:'remediation',active_session_id:null,next_action:{available:false,reason:'보충 먼저'}})];
   const sessions=[session(10),session(101),session(102),session(40,{state:{solved:true}}),session(105),session(200),session(201,{is_current:false}),session(202,{state:{solved:true}})];
   const values=continueStudy({paths,sessions});
-  assert.deepEqual(values.map(x=>x.key),['path-1','path-3','path-4','session-105','session-200','session-202']);
+  assert.deepEqual(values.map(x=>x.key),['path-1','path-3','session-105','session-200','session-202']);
 });
 test('question counts deduplicate uploads and exclude generated practice/review/independent questions',()=>{
   const type={selected_type:{source_topic_code:'7103047',source_topic_name:'일차방정식의 풀이'}};
@@ -43,7 +43,7 @@ test('authentication failures are preserved; malformed and repeated cursors do n
   await assert.rejects(createHomeApi(async()=>({sessions:[],paths:[],next_session_id:'bad',next_path_id:null})).records(),/cursor/);
 });
 test('opening an unfinished review reuses its existing session without posting next',async()=>{
-  const calls=[];const api=createHomeApi(async(url,signal,body)=>{calls.push({url,body});return path(1,{mobile_review:{pending_session_id:77,status:'awaiting_review_finish'}});});
+  const calls=[];const api=createHomeApi(async(url,signal,body)=>{calls.push({url,body});return path(1,{phase:'review',active_session_id:77,mobile_review:{status:'review_active'},history:[{session_id:77,mode:'review',status:'active'}]});});
   assert.equal(await api.openPath(1),77);assert.equal(calls.length,1);assert.equal(calls[0].body,undefined);
 });
 test('due review opens using latest revision, and a conflict re-reads the server',async()=>{

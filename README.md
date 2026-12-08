@@ -77,8 +77,9 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 `/health`의 `database`가 `postgresql`인지 확인한 뒤 새 사진으로 테스트합니다.
 `run_review_api.py`는 독립 OCR API를 점검하기 위한 예전 8001번 진입점으로만 유지합니다.
 
-현재 클라우드 경로는 학습 승인·자동 학습을 실행하지 않으며, 해당 수집 패널도 표시하지 않습니다.
-관리자 검토 대기·승인은 별도 연결 대상입니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
+관리자 화면에서 OCR 원문과 학생이 확인한 내용을 비교하고 별도의 관리자 수정본을 저장할 수 있습니다.
+Neon에 OCR 학습 자료용 마이그레이션을 적용한 환경에서는 검수본도 저장할 수 있습니다.
+검수본 저장으로 모델 학습이 시작되지는 않습니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
 
 원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지 다운로드도 유지합니다.
 한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 같은 하이브리드를 사용합니다.
@@ -128,19 +129,18 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 | `backend/tests/` | API 및 알고리즘 테스트와 재현용 입력 |
 | `backend/experiments/` | 하이브리드 모델 서빙·공통 학습·유형분류 검증 |
 | `frontend/` | React/Vite 화면 |
+| `mobile/` | Expo 앱 |
 | `data/examples/`, `docs/` | 공개 문항 예제와 팀 개발 문서 |
 
+## 웹과 모바일 앱 실행
 
-## 웹·앱 UI 및 연결 기능 인계 (feat/web-mobile-ui)
-
-이 브랜치에는 웹(`frontend/`), Expo 앱(`mobile/`), 그리고 두 프론트가 사용하는
-계정 설정·계정 찾기·학습 기록·복습 완료 백엔드가 함께 포함되어 있습니다.
-프론트 폴더만 복사하면 새 API가 빠질 수 있으므로 브랜치 전체를 가져오세요.
+웹(`frontend/`)과 Expo 앱(`mobile/`)은 학생 API의 계정 설정·계정 찾기·학습 기록·복습 기능을 함께 사용합니다.
+저장소 전체를 가져오고 백엔드도 같은 소스로 빌드하세요.
 
 ### 처음 받아 실행하기 (PowerShell)
 
 ```powershell
-git clone --branch feat/web-mobile-ui --single-branch https://github.com/langchain-final-project/ai-tutor.git didgo-ui
+git clone https://github.com/langchain-final-project/ai-tutor.git didgo-ui
 cd didgo-ui
 Copy-Item .env.example .env
 npm.cmd --prefix frontend ci
@@ -149,11 +149,17 @@ docker compose -f compose.yaml -f compose.solution-flow.yaml up -d --build --wai
 npm.cmd --prefix frontend run dev
 ```
 
-기존 저장소가 있다면 로컬 변경을 먼저 보존한 뒤 `git fetch origin`으로 브랜치를 가져옵니다.
-이미 `.env`가 있으면 예제 파일로 덮어쓰지 말고 새 항목만 비교해서 추가하세요.
-사진 인식·AI 힌트를 사용할 때는 `.env.example`의 모델 설정에 맞는 서버도 필요합니다.
-위 Docker 명령은 새 체크아웃용이며, 기존 계정/기록을 사용할 때는 기존 Docker 프로젝트와
-DB 볼륨 또는 공유 서버 설정을 유지해야 합니다. `down -v`로 DB 볼륨을 삭제하지 마세요.
+기존 저장소가 있다면 로컬 변경을 먼저 보존한 뒤 `git fetch origin`으로 변경을 가져옵니다.
+이미 `.env`가 있으면 새 항목만 비교해서 추가하세요.
+위 Compose 구성은 기본으로 로컬 SQLite를 사용합니다. 기존 계정과 학습 기록을 사용하려면
+같은 Docker 프로젝트의 DB 볼륨이나 공유 API·DB 설정을 유지하세요.
+
+사진 인식과 AI 힌트는 모델 서버가 필요합니다. 모델을 호스트에서 실행하면 Docker 컨테이너가
+접속할 수 있게 모델 URL의 호스트를 `host.docker.internal`로 설정하고 서버 바인딩을 확인하세요.
+Compose에서 Neon·R2를 사용하려면 `NEON_DATABASE_URL`과 네 개의 R2 설정을 지정하세요.
+새 Neon DB에서 학생 API를 시작하기 전에 공유 문제은행 테이블 `public.units`,
+`public.topics`, `public.questions`를 준비하세요. 자세한 설정은
+[Neon 학생 저장소 안내](docs/neon-student-storage.md)를 참고하세요.
 
 앱은 Android Studio에서 만든 에뮬레이터를 켠 뒤 별도 PowerShell에서 실행합니다.
 
@@ -173,13 +179,14 @@ powershell -ExecutionPolicy Bypass -File scripts/android.ps1 -AvdName '내_가�
 사용하면 `EXPO_PUBLIC_API_URL`을 해당 기기에서 접속 가능한 주소로 설정하세요.
 앱 실행 상세 내용은 [mobile/README.md](mobile/README.md)를 참고하세요.
 
-### 함께 인계되는 기능과 설정
+### 연결되는 기능과 설정
 
 - 웹·앱 로그인/홈, 질문하기(사진·수식·풀이·힌트·정답), 오늘 할 학습, 이어서 풀기.
 - 개념·예제와 12개 시험/300문제, 채점, 실제 학습 기록과 복습 노트.
 - 선생님 이름·비밀번호 변경, 문의, 탈퇴 및 계정 찾기 화면과 연결 API.
-- 질문 → 유사 문제 → 독립 풀이 완료 후 다음날 1차 복습,
-  1차 완료일 +3일에 2차, 2차 완료일 +7일에 3차 복습. 각 복습 완료 버튼으로 확정.
+- 유사 문제에 이어 무힌트 독립 풀이에 성공하면 다음 날 1차 복습이 자동으로 예약됩니다.
+  무힌트 풀이가 검증되면 1차 성공 3일 뒤에 2차, 2차 성공 7일 뒤에 3차 복습을 예약합니다.
+  3차 성공으로 복습 일정을 마칩니다. 풀이에 도움을 받은 경우에는 보충 학습으로 이어집니다.
 - 계정 설정 테이블은 기존 초기화 절차에 등록되어 있습니다. 새 백엔드로 재빌드해야
   라우터와 초기화 변경도 반영됩니다. 최신 소스를 받아도 옛 컨테이너만 시작하면 API가 바뀌지 않습니다.
 - 이메일 인증/비밀번호 재설정 메일을 실제 발송하려면 `.env.example`의 `DIDGO_SMTP_*`를

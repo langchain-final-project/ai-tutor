@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { practiceFingerprint } from '../scripts/practice-fingerprint.mjs';
 import { Script } from 'node:vm';
 import { normalizeStorage, storageKey, validRoute, permittedNavigation } from '../src/practice/model.ts';
 import { createPracticeStorage } from '../src/practice/storage.ts';
@@ -29,9 +29,18 @@ test('offline content is identical to all 54 web data files, with 12 exams and 3
   assert.equal(concepts,manifest.totals.concepts); assert.equal(examples,manifest.totals.examples);
 });
 test('every renderer, grader and image matches the web snapshot used by the build', () => {
-  for (const [name, digest] of Object.entries(manifest.sources)) assert.equal(createHash('sha256').update(readFileSync(new URL('../../frontend/' + name, import.meta.url))).digest('hex'), digest, name);
+  for (const [name, digest] of Object.entries(manifest.sources)) {
+    const bytes = readFileSync(new URL('../../frontend/' + name, import.meta.url));
+    assert.equal(practiceFingerprint(name, bytes), digest, name);
+  }
   assert(Object.keys(manifest.sources).includes('src/exam-grading.ts'));
   assert(Object.keys(manifest.sources).includes('src/SolidDiagram.tsx'));
+});
+test('text fingerprints are portable while image fingerprints preserve the exact bytes', () => {
+  const unix = Buffer.from('a\nb\n');
+  const windows = Buffer.from('a\r\nb\r\n');
+  assert.equal(practiceFingerprint('data/exams.json', unix), practiceFingerprint('data/exams.json', windows));
+  assert.notEqual(practiceFingerprint('figure.png', unix), practiceFingerprint('figure.png', windows));
 });
 const exam = { id: 'test', version: 2, questions: [{ id: 'a', choices: ['1','2','3'] }, { id: 'b', choices: [] }] };
 const answerKey = 'didgo-exam-v1-test-revision2';
