@@ -91,6 +91,35 @@ _COUNT_HINTS = {
 _EXPLANATION = '전체 경우의 수와 조건에 맞는 경우의 수를 식이나 나열로 보여 주세요.'
 _MISSING = '동전이나 주사위의 개수·시행 횟수와 조건에 맞는 결과가 무엇인지 원문에서 확인해 주세요.'
 _OUTCOME = r'[\d앞뒤뒷면]+'
+_CONTAINER = r'(?:상자|주머니|봉투)'
+_CONTAINER_LABEL = rf'(?:{_CONTAINER}[A-Z]|[A-Z](?:{_CONTAINER})?)'
+_UNIFORM_CHOICE = r'(?:무작위로|임의로|균등하게|(?:같은|동일한|동등한|똑같은|균등한)확률로)'
+_PICK_ONE = rf'(?:하나|1개|한{_CONTAINER})'
+_CONTAINER_CHOICE = re.compile(
+    rf'(?:{_UNIFORM_CHOICE})?(?:먼저)?(?P<count>두|세|네|다섯|여섯|[2-9]개(?:의)?)?'
+    rf'(?P<group>{_CONTAINER}(?:들|[2-9]개|[A-Z](?:[와과,]{_CONTAINER_LABEL})*)?'
+    rf'|{_CONTAINER_LABEL}(?:[와과,]{_CONTAINER_LABEL})+)'
+    rf'(?:중(?:에서)?|가운데|에서)?(?:먼저|{_UNIFORM_CHOICE})*{_PICK_ONE}(?:를|을)?'
+    rf'(?:먼저|{_UNIFORM_CHOICE})*(?:고른|고르|골라|선택|뽑[은고아는])'
+)
+_ITEM_DRAW = re.compile(
+    rf'(?:(?:그|고른|선택한|선택된|뽑은)?{_CONTAINER}(?:안)?|그안)(?:에서|으로부터)'
+    r'[^.!?;]{0,40}?(?:꺼[내낸낼냈]|뽑)'
+)
+_PICK_PROBABILITY = r'(?:고를|선택할|뽑을)확률(?:은|는|이|가|=)'
+_RATIONAL_WEIGHT = r'[+-]?\d+/\d+'
+_PROBABILITY_NUMBER = rf'(?:{_RATIONAL_WEIGHT}|\({_RATIONAL_WEIGHT}\)|[+-]?\d+(?:\.\d+)?%?)'
+_CONTAINER_PROBABILITY = re.compile(
+    rf'(?P<labels>{_CONTAINER_LABEL}(?:[와과,]{_CONTAINER_LABEL})*)(?:를|을)?{_PICK_PROBABILITY}'
+    rf'(?:각각)?(?P<values>{_PROBABILITY_NUMBER}(?:(?:,|와|과){_PROBABILITY_NUMBER})*)(?!\d|/|\.\d)'
+)
+_EQUAL_CONTAINER_PROBABILITIES = re.compile(
+    rf'{_CONTAINER}(?:를|을)?{_PICK_PROBABILITY}(?:모두|서로)?(?:같다|동일하다|동등하다)'
+)
+_CONDITIONAL_CONTAINER = re.compile(
+    rf'{_CONTAINER_LABEL}(?:를|을)?(?:(?:골랐|선택했|뽑았)(?:다는조건에서|을때|다면)'
+    r'|(?:고른|선택한|뽑은)(?:경우|때))'
+)
 
 
 def _normalize(text):
@@ -650,11 +679,48 @@ def read_probability(text):
     return ProbabilityProblem(text, code, devices, favorable, total, factorizations, union_counts)
 
 
+def _specified_container_probabilities(prompt, selection):
+    if re.search(_UNIFORM_CHOICE, selection[0]) or _EQUAL_CONTAINER_PROBABILITIES.search(prompt):
+        return True
+    labels = set(re.findall(r'[A-Z]', selection['group']))
+    count_text = selection['count'] or ''
+    number = re.search(r'[2-9](?=개)', count_text or selection['group'])
+    count = _SIZES.get(count_text, int(number[0]) if number else len(labels))
+    weights = {}
+    try:
+        for match in _CONTAINER_PROBABILITY.finditer(normalize_math_text(prompt).replace(' ', '')):
+            names = re.findall(r'[A-Z]', match['labels'])
+            values = re.split(r'[,와과]', match['values'])
+            for label, value in zip(names, values, strict=True):
+                if labels and label not in labels:
+                    continue
+                weight = Fraction(value.strip('()%')) / (100 if value.endswith('%') else 1)
+                if not 0 <= weight <= 1 or (label in weights and weights[label] != weight):
+                    return False
+                weights[label] = weight
+    except (ValueError, ZeroDivisionError):
+        return False
+    total = sum(weights.values())
+    return (total == 1 and (not count or len(weights) <= count)
+            or count >= 2 and len(weights) == count - 1 and total < 1)
+
+
 def probability_clarification(text):
-    if isinstance(text, str) and len(text) <= 1500 and re.search(r'카드.*자리.*(?:개수|경우\s*의\s*수)', text, re.S):
+    if not isinstance(text, str) or len(text) > 1500:
+        return None
+    if '확률' in text and (selection := _CONTAINER_CHOICE.search(prompt := _normalize(text))):
+        question = re.split(r'[?!;]|(?<!\d)\.|\.(?!\d)', prompt.rstrip('.?!;'))[-1]
+        probability_requested = '확률' in question and (_TASK.search(question) or question.endswith('확률은'))
+        if (probability_requested and (draw := _ITEM_DRAW.search(prompt, selection.end()))
+                and not _CONDITIONAL_CONTAINER.search(question)
+                and not _specified_container_probabilities(prompt, selection)):
+            label = re.search(_CONTAINER, selection['group']) or re.search(_CONTAINER, draw[0])
+            name = label[0] if label else '상자'
+            return (f'안에서 뽑는 방법만으로는 먼저 {name}를 고르는 확률이 정해지지 않아요. '
+                    f'{name}를 고르는 방식이나 각각을 고를 확률이 원문에 있는지 확인해 주세요.')
+    if re.search(r'카드.*자리.*(?:개수|경우\s*의\s*수)', text, re.S):
         return '카드에 적힌 숫자, 몇 자리를 만드는지, 같은 카드를 다시 쓸 수 있는지 확인해 주세요.'
-    if (isinstance(text, str) and len(text) <= 1500 and re.search(r'확률|경우\s*의\s*수', text)
-            and re.search(r'동전|주사위|당첨\s*제비', text)):
+    if re.search(r'확률|경우\s*의\s*수', text) and re.search(r'동전|주사위|당첨\s*제비', text):
         prompt = _normalize(text)
         if _UNEVEN.search(prompt):
             return '각 결과가 나올 확률과 시행끼리 서로 영향을 주는지 문제의 조건을 확인해 주세요.'
