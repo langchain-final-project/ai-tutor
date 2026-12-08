@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.db.auth import ADMIN_ROLE, STUDENT_ROLE, auth_sessions, login_attempts, users
 from app.member_management import register_member_routes
+from app.account_settings import register_account_routes
 
 SESSION_COOKIE = "didgo_session"
 DOMAIN_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
@@ -261,6 +262,7 @@ def create_auth_router(engine: Engine) -> APIRouter:
         return user_id
 
     register_member_routes(router, engine, admin_access, student_access, inquiry_author)
+    register_account_routes(router, engine, student_access, settings)
 
     @router.post("/auth/signup", status_code=201, response_model=UserID)
     def signup(payload: SignupRequest) -> UserID:

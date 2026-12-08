@@ -11,6 +11,9 @@ export type LearningPath = {
   status: string;
   next_action: { label: string; reason: string; available: boolean; available_at?: string | null };
   active_session_id: number | null;
+  review_count?: number;
+  review_due_at?: string | null;
+  mobile_review?: {status: string; pending_session_id: number | null; last_completed_session_id: number | null; review_count: number; due_at: string | null} | null;
   history: {
     session_id: number;
     mode: string;
@@ -19,6 +22,8 @@ export type LearningPath = {
     outcome: { code: string; assisted?: boolean; independent_verified?: boolean; verified_complete?: boolean };
     is_new_question?: boolean;
     selection_reason?: string;
+    created_at?: string;
+    completed_at?: string | null;
   }[];
   remediation: {
     title: string;
@@ -51,6 +56,8 @@ export const learningPathApi = {
   availability: (sessionId: number, signal?: AbortSignal) =>
     request<LearningAvailability>(`/tutor-sessions/${sessionId}/learning-availability`, signal),
   start: (sessionId: number, signal?: AbortSignal) => request(`/tutor-sessions/${sessionId}/learning-path`, signal, {}),
+  adopt: (id: number, signal?: AbortSignal) => request(`/mobile/learning-paths/${id}/adopt`, signal, {}),
+  complete: (id: number, revision: number, sessionId: number, signal?: AbortSignal) => request(`/mobile/learning-paths/${id}/complete`, signal, {expected_revision:revision, expected_session_id:sessionId}),
   get: (id: number, signal?: AbortSignal) => request(`/learning-paths/${id}`, signal),
   next: (id: number, revision: number, signal?: AbortSignal) => request(`/learning-paths/${id}/next`, signal, { expected_revision: revision }),
 };

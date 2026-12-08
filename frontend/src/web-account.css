@@ -1,0 +1,71 @@
+.web-account{display:grid;gap:20px;max-width:760px;margin-top:23px;color:#182C50;font-size:13px;line-height:1.8}
+.web-account h2,.web-account h3,.web-account-dialog h2,.web-account-dialog p{margin:0}
+.web-account h2{font-size:23px;line-height:35px;letter-spacing:-.025em}
+.web-account-card{display:grid;gap:20px;padding:26px;border:1px solid #E2E7F2;border-radius:20px;background:white;min-width:0}
+.web-account-email{display:grid;gap:7px;overflow-wrap:anywhere}.web-account-email strong{font-size:17px;line-height:28px}
+.web-account-caption{font-size:12px;line-height:23px;color:#66738C;margin:0}
+.web-account-line{height:1px;background:#E2E7F2}
+.web-account-stack{display:grid;gap:14px;min-width:0}
+:is(.web-account,.web-account-dialog,.web-account-recovery) .field{display:grid;gap:9px;font-size:12px;line-height:22px;font-weight:500;color:#182C50;min-width:0}
+:is(.web-account,.web-account-dialog,.web-account-recovery) .field :is(input,select,textarea){display:block;width:100%;min-height:48px;padding:12px 15px;border:1px solid #E2E7F2;border-radius:14px;background:white;color:#182C50;font:inherit;font-size:13px;line-height:23px}
+:is(.web-account,.web-account-dialog,.web-account-recovery) .field .password-input input{padding-right:64px}
+:is(.web-account,.web-account-dialog,.web-account-recovery) .field input::placeholder,:is(.web-account,.web-account-dialog,.web-account-recovery) .field textarea::placeholder{color:#929AA9;font-size:12px}
+:is(.web-account,.web-account-dialog,.web-account-recovery) .field input:disabled{color:#8590A3;background:#F8F9FC}
+:is(.web-account,.web-account-dialog,.web-account-recovery) .password-toggle{width:50px;font-size:11px;color:#66738C}
+.web-account-button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 18px;border:1px solid #FEE160;border-radius:13px;background:#FEE160;color:#12254C;font:inherit;font-size:12px;line-height:23px;font-weight:700;text-align:center;cursor:pointer}
+.web-account-button.is-plain{background:white;border-color:#E2E7F2}
+.web-account-button.is-danger{color:#AA232C;border-color:#E2E7F2}
+.web-account-button:disabled,.web-account-menu button:disabled,.web-account-menu a[aria-disabled=true]{opacity:.5;cursor:default}
+.web-account-button:not(:disabled):hover{text-decoration:none;filter:brightness(.98)}
+.web-account-menu{display:grid;gap:1px}
+.web-account-menu>a,.web-account-menu>button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:53px;padding:11px 0;background:none;border:0;color:#182C50;font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+.web-account-menu .student-icon{width:17px;height:17px;flex:none}
+.web-account-menu>.is-danger{color:#AA232C}
+.web-account-menu>a:hover{text-decoration:none;color:#42628C}
+.web-account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.web-account-error{font-size:12px;line-height:23px;color:#AA232C;overflow-wrap:anywhere;margin:0}
+.web-account-success{font-size:12px;line-height:23px;color:#29764A;margin:0}
+.web-account-back{display:inline-flex;align-items:center;justify-self:start;min-height:35px;font-size:12px;font-weight:500;color:#42628C}
+.web-account-inquiries{display:grid;gap:22px}
+.web-account .student-settings.account-inquiry{margin:0;max-width:none;gap:18px}
+.web-account .account-form{gap:15px}
+.web-account .account-description{font-size:12px;line-height:23px;color:#66738C}
+.web-account .account-actions :is(button,a){min-height:46px;border-radius:13px;font-size:12px;line-height:23px;font-weight:700}
+.web-account .account-actions .primary{background:#FEE160;border-color:#FEE160;color:#12254C}
+.web-account .account-option{min-height:46px;padding:11px 16px;border-radius:13px;border-color:#E2E7F2;font-size:12px;color:#182C50}
+.web-account .account-inquiry-list{padding:0;border:0;border-radius:0}
+.web-account .account-inquiry-list .account-row{font-size:13px;line-height:24px;font-weight:500;min-height:68px}
+.web-account .account-inquiry-list .account-row img{width:17px;height:17px}
+.web-account .account-inquiry-detail{padding:18px;border-color:#E2E7F2;border-radius:15px;font-size:13px}
+.web-account .account-inquiry-text{white-space:pre-wrap;font-size:13px;line-height:1.9}
+.web-account-dialog{width:min(440px,calc(100% - 40px));max-height:85dvh;padding:0;border:1px solid #E2E7F2;border-radius:22px;background:white;color:#182C50;box-shadow:0 20px 70px #12254C25;overflow:auto}
+.web-account-dialog::backdrop{background:#12254C77}
+.web-account-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:23px 24px 0}
+.web-account-dialog>header h2{font-size:20px;line-height:32px;letter-spacing:-.025em}
+.web-account-dialog>header button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:#F8F9FF;color:#66738C;font-size:23px;cursor:pointer;flex:none}
+.web-account-dialog>header button:disabled{opacity:.5;cursor:default}
+.web-account-dialog-body{display:grid;gap:16px;padding:20px 24px 24px;font-size:13px;line-height:25px;min-width:0}
+.web-account-result{display:grid;gap:8px;padding:18px;background:#EFF3FA;border-radius:14px;overflow-wrap:anywhere}
+.web-account-result>strong{font-size:17px;line-height:28px}
+.web-account-recovery{min-height:100dvh;background:#DDE1F3;color:#182C50;font-size:13px;line-height:1.8;display:flex;flex-direction:column}
+.web-recovery-header{display:flex;align-items:center;gap:28px;min-height:76px;padding:14px 36px;background:#12254C;color:white}
+.web-recovery-header a{display:flex;align-items:center;min-height:44px}.web-recovery-header img{width:83px;height:auto}
+.web-recovery-header>span{font-size:13px;font-weight:500;color:#D5DDF0}
+.web-recovery-content{width:100%;max-width:576px;display:grid;align-content:start;gap:23px;margin:0 auto;padding:40px 28px 60px}
+.web-recovery-intro{display:grid;gap:12px}
+.web-recovery-intro h1{font-size:26px;line-height:40px;color:#12254C;letter-spacing:-.03em}
+.web-recovery-intro p{font-size:12px;line-height:24px;color:#66738C}
+.web-recovery-links{display:grid;justify-items:center;gap:12px;text-align:center}
+.web-recovery-links>a{display:flex;align-items:center;min-height:40px;font-size:12px;font-weight:500;color:#42628C}
+.web-recovery-email{overflow-wrap:anywhere;color:#12254C;font-size:14px}
+.login .recovery a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;font-size:11px;padding-inline:22px;font-weight:400}
+@media(max-width:600px){
+  .web-account{margin-top:18px;gap:16px}.web-account-card{padding:20px;gap:17px}
+  .web-account-email strong{font-size:15px}.web-account h2{font-size:21px;line-height:33px}
+  .web-account-menu>a,.web-account-menu>button{min-height:49px;font-size:12px}
+  .web-account-caption{font-size:11px;line-height:22px}
+  .web-recovery-header{min-height:72px;padding-inline:24px;gap:22px}.web-recovery-header>span{font-size:12px}
+  .web-recovery-content{padding:24px 20px 40px;gap:20px}.web-recovery-intro h1{font-size:23px;line-height:35px}
+  .web-account-dialog>header{padding:20px 20px 0}.web-account-dialog-body{padding:18px 20px 20px}
+  .login .recovery a{padding-inline:15px}
+}
