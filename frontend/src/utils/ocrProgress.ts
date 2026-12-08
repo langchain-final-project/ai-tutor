@@ -47,6 +47,8 @@ const stageLabels: Record<string, string> = {
   orientation: "사진 방향을 확인하고 있어요.",
   layout: "글·수식·그림의 위치를 확인하고 있어요.",
   qwen: "문제 내용을 읽고 있어요.",
+  omniedu: "그림·그래프·표를 추가로 읽고 있어요.",
+  omniedu_fallback: "Qwen이 끝까지 읽지 못해 OmniEdu로 전체 문제를 다시 읽고 있어요.",
   paddle: "문제 내용을 읽고 있어요.",
   formula: "수식을 확인하고 있어요.",
   assembly: "본문과 수식을 정리하고 있어요.",

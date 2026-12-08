@@ -4,31 +4,179 @@ import re
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
-from .coordinate_problem import CoordinateProblem
-from .linear_system import LinearSystem
-from .expression_recovery import BLANK_EXPRESSION, RECOVERY_STATUS, ExpressionRecovery, read_expression_recovery
+from .algebra_practice import AlgebraPractice, algebra_choices, read_algebra_practice
+from .basic_text_extensions import RealOrder, read_basic_text
+from .candidate_substitution import (
+    CandidateSubstitution,
+    candidate_substitution_clarification,
+    read_candidate_substitution,
+)
+from .concept_decisions import ConceptDecisionProblem, read_concept_decision
+from .coordinate_problem import CoordinateProblem, coordinate_scale_clarification
+from .core_207_text import Core207TextProblem, read_core_207_text
+from .core_m1 import CoreM1Problem, read_core_m1
+from .core_m2 import CoreM2Problem, read_core_m2
+from .data_investigations import (
+    ExperimentalProbability,
+    prepare_data_investigation_photo,
+    read_data_investigation,
+)
+from .expression_recovery import (
+    BLANK_EXPRESSION,
+    RECOVERY_STATUS,
+    ExpressionRecovery,
+    read_expression_recovery,
+)
+from .frequency_percentage import (
+    FREQUENCY_PERCENTAGE_STATUS,
+    FrequencyTablePercentage,
+    read_frequency_percentage,
+)
 from .frequency_problem import FrequencyTableTotal, read_frequency_total
-from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage, read_frequency_percentage
-from .frequency_relative import RelativeFrequencyProblem, prepare_relative_frequency_photo, read_relative_frequency
+from .frequency_relative import (
+    RelativeFrequencyProblem,
+    prepare_relative_frequency_photo,
+    read_relative_frequency,
+)
+from .geometry_problem import (
+    GEOMETRY_TYPES,
+    GeometryProblem,
+    prepare_geometry,
+    read_geometry,
+)
+from .graph_curves import read_curve_drawing
+from .graph_drawing import DrawingProblem, read_graph_drawing
+from .grouped_factorization import GroupedFactorization, read_grouped_factorization
 from .line_reasoning import ExtendedLineProblem
-from .linear_function import GRAPH_STATUS, GraphProblem, LINEAR_FUNCTION_TYPE, graph_choice, linear_function_choice_stem, read_graph_problem, read_linear_function
-from .linear_transform import PARAMETER_TYPE, TRANSFORM_INSTRUCTIONS, TRANSFORM_STATUS, LinearTransform, read_linear_transform
-from .linear_inequality import INEQUALITY_HEADER, INEQUALITY_STATUS, LinearInequality, read_linear_inequality
-from .number_problem import BLANK_TYPE, NumberProblem, is_blank_prompt, read_number_problem
-from .rational_order import NUMBER_ORDER_HELP, OrderProblem, order_choices, read_order_problem
+from .linear_context import (
+    LinearContext,
+    linear_context_clarification,
+    read_linear_context,
+)
+from .linear_function import (
+    GRAPH_STATUS,
+    LINEAR_FUNCTION_TYPE,
+    GraphProblem,
+    graph_choice,
+    linear_function_choice_stem,
+    read_graph_problem,
+    read_linear_function,
+)
+from .linear_inequality import (
+    INEQUALITY_HEADER,
+    INEQUALITY_STATUS,
+    LinearInequality,
+    read_linear_inequality,
+)
+from .linear_system import LinearSystem
+from .linear_transform import (
+    PARAMETER_TYPE,
+    TRANSFORM_INSTRUCTIONS,
+    TRANSFORM_STATUS,
+    LinearTransform,
+    read_linear_transform,
+)
+from .number_problem import (
+    BLANK_TYPE,
+    NumberProblem,
+    is_blank_prompt,
+    read_number_problem,
+)
+from .number_properties import (
+    CommonMultiplesProblem,
+    NumberPropertyProblem,
+    read_number_property,
+    square_completion_clarification,
+)
+from .number_relations import CoprimePractice, GcdLcmProduct, read_number_relation
+from .number_theory import (
+    NUMBER_THEORY_STATUS,
+    NumberTheoryProblem,
+    number_theory_choices,
+    read_number_theory,
+)
+from .polynomial_classification import (
+    DegreeProblem,
+    LikeTermsProblem,
+    read_polynomial_classification,
+)
+from .polynomial_expansion import PolynomialExpansion, read_polynomial_expansion
+from .probability import ProbabilityProblem, probability_clarification, read_probability
+from .proportion_context import ProportionContext, prepare_proportion_context_photo, read_proportion_context
+from .quadratic import QuadraticProblem, quadratic_choices, read_quadratic
+from .quadratic_double_root import QuadraticDoubleRoot, read_quadratic_double_root
+from .quadratic_function_practice import (
+    ParabolaPractice,
+    read_quadratic_function_practice,
+)
+from .quadratic_kind import QuadraticKindProblem, read_quadratic_kind
+from .quadratic_methods import (
+    QuadraticMethod,
+    QuadraticRootCheck,
+    read_quadratic_method,
+)
+from .radical_position import prepare_radical_position_photo, read_radical_position
+from .radical_practice import (
+    RadicalPractice,
+    SignedSquareRootPractice,
+    read_radical_practice,
+)
+from .rational_order import (
+    NUMBER_ORDER_HELP,
+    OrderProblem,
+    order_choices,
+    read_order_problem,
+)
 from .reciprocal_problem import ReciprocalPointProblem, prepare_reciprocal_photo
+from .rectangle_area import RectangleProblem
+from .recurring_decimal import (
+    RecurringDecimalProblem,
+    RecurringDigitProblem,
+    RecurringNotationProblem,
+    read_recurring_decimal,
+    read_recurring_digit,
+    read_recurring_notation,
+    recurring_decimal_clarification,
+    recurring_digit_clarification,
+)
+from .statistical_inquiry import read_statistical_inquiry
+from .statistics_drawing import (
+    prepare_statistics_drawing_photo,
+    read_statistics_drawing,
+)
+from .statistics_practice import (
+    RepresentativeValueProblem,
+    SpreadComparison,
+    StatisticsProblem,
+    prepare_statistics_photo,
+    read_statistics,
+    representative_value_clarification,
+    spread_comparison_clarification,
+)
+from .statistics_visual import (
+    VisualStatisticsProblem,
+    prepare_statistics_visual,
+    read_statistics_visual,
+)
 from .step_verifier import (
-    MAX_NUMBER_DIGITS, MAX_TEXT, _equation, _tokens, expression_notation, expression_value, is_simplified_expression,
+    MAX_NUMBER_DIGITS,
+    MAX_TEXT,
+    _equation,
+    _tokens,
+    expression_notation,
+    expression_value,
+    is_simplified_expression,
 )
 from .substitution_problem import Substitution, read_substitution, substitution_choices
+from .triangle_construction import prepare_triangle_construction_photo, read_triangle_construction
 from .visual_context import VISUAL_CONDITIONS_HEADING
 from .visual_problem import prepare_visual_problem
 from .word_problem import ConsecutiveSum, NumberComparison, analyze_word_problem
 
-
 MAX_SOURCE = 24000
 MAX_CHOICES = 10
 MAX_CHOICE_TEXT = 2000
+STRUCTURED_REASONING_STATUS = 'structured_reasoning'
 _NUMBER = r'[+-]?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})'
 _FRACTION = re.compile(
     r'\\(?:dfrac|tfrac|frac)\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
@@ -71,6 +219,14 @@ _ANSWER_BOX = re.compile(r'(?:\s|\$|\\q?quad|\{\\q?quad\})*(?:=\s*)?(?:\\square|
 
 def _open(message='이번에 풀 문제나 식을 확인해 주세요.'):
     return {'status': 'open_problem', 'normalized_text': None, 'choices': [], 'message': message}
+
+
+def _selection(choices, message='여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'):
+    return {'status': 'selection_required', 'normalized_text': None, 'choices': choices, 'message': message}
+
+
+def _subquestion(number, display, target):
+    return {'id': f'subquestion-{number}', 'label': f'({number})', 'display_text': display, 'target_text': target}
 
 
 def _notation(text, *, expression=False, preserve_division=False):
@@ -231,13 +387,12 @@ def _arithmetic_target(text):
     if operation is None:
         return None
     normalized, operators, terms, _ = operation
-    product = product_operation(text)
     operator = operators[0]
     mixed = len(set(operators)) > 1
     integer = not mixed and all('.' not in term and '/' not in term for term in terms)
-    if product:
+    if operator in PRODUCT_TYPES:
         integer = False
-        code = PRODUCT_TYPES['/' if product[4] else '*']
+        code = PRODUCT_TYPES['/' if '/' in operators else '*']
     elif integer:
         code = INTEGER_TYPES[operator]
     elif not mixed:
@@ -298,7 +453,20 @@ def _equality_property_part(text):
 @dataclass(frozen=True)
 class PreparedTarget:
     analysis: dict
-    problem: ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem | FrequencyTableTotal | FrequencyTablePercentage | None
+    problem: (
+        ExpressionRecovery | LinearTransform | LinearInequality | NumberProblem | NumberTheoryProblem
+        | QuadraticProblem | RecurringDecimalProblem | GeometryProblem | ProbabilityProblem | RadicalPractice
+        | ParabolaPractice | StatisticsProblem | OrderProblem | Substitution | NumberComparison | ConsecutiveSum
+        | GraphProblem | CoordinateProblem | LinearSystem | ExtendedLineProblem | ReciprocalPointProblem
+        | FrequencyTableTotal | FrequencyTablePercentage | AlgebraPractice | QuadraticMethod
+        | NumberPropertyProblem | CommonMultiplesProblem | RecurringNotationProblem | CoreM1Problem
+        | CoreM2Problem | QuadraticRootCheck
+        | SignedSquareRootPractice | Core207TextProblem | DrawingProblem | QuadraticKindProblem
+        | DegreeProblem | LikeTermsProblem | PolynomialExpansion | RepresentativeValueProblem | VisualStatisticsProblem
+        | CoprimePractice | GcdLcmProduct | CandidateSubstitution | RecurringDigitProblem
+        | GroupedFactorization | QuadraticDoubleRoot | LinearContext | SpreadComparison
+        | RectangleProblem | RealOrder | ExperimentalProbability | ConceptDecisionProblem | ProportionContext | None
+    )
     verification_target: str | None = None
     clarification: str | None = None
 
@@ -306,19 +474,23 @@ class PreparedTarget:
     def learning_type_code(self):
         return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
 
-    def retain_source(self, original):
-        if self.problem is not None:
-            return self.analysis['normalized_text'] or original.strip()
-        return None
 
-
-def prepare_target(text):
+def prepare_target(text, *, confirmed_conditions=''):
     """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
-    analysis = _analyze_target(text)
+    analysis = _analyze_target(text, confirmed_conditions=confirmed_conditions)
     problem = analysis.pop('_problem', None)
-    verification_target = (problem.target if isinstance(problem, FrequencyTableTotal) else
-                           problem.recommendation_text if isinstance(problem, FrequencyTablePercentage) else None)
-    return PreparedTarget(analysis, problem, verification_target)
+    clarification = analysis.pop('_clarification', None)
+    verification_target = None
+    if analysis['status'] == STRUCTURED_REASONING_STATUS:
+        # 일반 입력의 그림은 본문으로 읽는다. 검수 원본이나 확인된 사진 메모는 세션에서 결합한다.
+        if problem.type_code in GEOMETRY_TYPES or isinstance(problem, VisualStatisticsProblem):
+            text = text.partition(VISUAL_CONDITIONS_HEADING)[0]
+        verification_target = text.strip()
+    elif isinstance(problem, FrequencyTableTotal):
+        verification_target = problem.target
+    elif isinstance(problem, FrequencyTablePercentage):
+        verification_target = problem.recommendation_text
+    return PreparedTarget(analysis, problem, verification_target, clarification)
 
 
 def prepare_session_target(session):
@@ -326,63 +498,183 @@ def prepare_session_target(session):
     if session.get('subject', 'mathematics') != 'mathematics':
         return PreparedTarget(_open(''), None)
     target = session['target_text'].strip()
-    prepared = prepare_target(target)
     original = session.get('source_text', target)
     if session.get('input_kind') != 'photo':
-        return prepared
+        # 추천 문항의 그림과 조건은 원본과 대조한 같은 문항에서 서버가 함께 저장한다.
+        if (session.get('learning_context') and session.get('geometry_image')
+                and session.get('target_confirmed', True) and target == original.strip()
+                and VISUAL_CONDITIONS_HEADING in target
+                and (figure := read_geometry(target) or read_statistics_visual(target))):
+            return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, figure.instruction), figure, target)
+        return prepare_target(target)
+    body = target.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+    notes = (session.get('visual_context') or {}).get('confirmed_conditions') or ''
+    same_confirmed_body = (session.get('target_confirmed', True)
+                           and body == original.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
+    confirmed_notes = notes if same_confirmed_body else ''
+    prepared = prepare_target(body, confirmed_conditions=confirmed_notes)
+    if same_confirmed_body:
+        construction, construction_question = prepare_triangle_construction_photo(body, confirmed_notes)
+        if construction is not None:
+            return prepare_target(construction.source_text)
+        if construction_question:
+            return PreparedTarget(_open(construction_question), None, clarification=construction_question)
+        radical_position, position_question = prepare_radical_position_photo(body, confirmed_notes)
+        if radical_position is not None:
+            return prepare_target(radical_position.source_text)
+        if position_question:
+            return PreparedTarget(_open(position_question), None, clarification=position_question)
+        proportion, proportion_question = prepare_proportion_context_photo(body, confirmed_notes)
+        if proportion is not None:
+            return prepare_target(proportion)
+        if proportion_question:
+            return PreparedTarget(_open(proportion_question), None, clarification=proportion_question)
+        data_target, data_question = prepare_data_investigation_photo(body, confirmed_notes)
+        if data_target is not None:
+            return prepare_target(data_target)
+        if data_question:
+            return PreparedTarget(_open(data_question), None, clarification=data_question)
+        statistics_drawing, drawing_question = prepare_statistics_drawing_photo(body, confirmed_notes)
+        if statistics_drawing is not None:
+            return prepare_target(statistics_drawing.source_text)
+        if drawing_question:
+            return PreparedTarget(_open(drawing_question), None, clarification=drawing_question)
+    chart_question = None
+    if not isinstance(prepared.problem, DrawingProblem):
+        chart, chart_question = prepare_statistics_visual(body, confirmed_notes)
+        if chart is not None:
+            verification_target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{confirmed_notes}'
+            return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, chart.instruction),
+                                  chart, verification_target)
+    statistics, statistics_question = prepare_statistics_photo(body, confirmed_notes)
+    if statistics is not None:
+        return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, statistics.instruction),
+                              statistics, statistics.source_text)
+    if statistics_question or isinstance(prepared.problem, (
+        StatisticsProblem, RepresentativeValueProblem, SpreadComparison, VisualStatisticsProblem,
+    )):
+        question = statistics_question or chart_question or '원본 사진의 자료를 확인해 주세요.'
+        return PreparedTarget(_open(question), None, clarification=question)
+    if not same_confirmed_body and prepared.analysis['status'] == STRUCTURED_REASONING_STATUS:
+        question = '원본 사진에서 문제의 조건을 확인한 뒤 그 문제를 다시 열어 주세요.'
+        return PreparedTarget(_open(question), None, clarification=question)
     if isinstance(prepared.problem, RelativeFrequencyProblem) and prepared.problem.given_count is not None:
         return prepared
     if isinstance(prepared.problem, FrequencyTablePercentage):
         # 사진 OCR의 표는 학생이 원본과 대조한 확인란을 통해서만 검증한다.
         prepared = PreparedTarget(_open(), None)
-    if (prepared.analysis['status'] != 'open_problem'
-            or not session.get('target_confirmed', True)
-            or target.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
-            != original.partition(VISUAL_CONDITIONS_HEADING)[0].strip()):
+    geometry_target = prepared.learning_type_code in GEOMETRY_TYPES
+    if prepared.analysis['status'] != 'open_problem' and not geometry_target:
+        return prepared
+    if not same_confirmed_body:
         return prepared
 
-    notes = (session.get('visual_context') or {}).get('confirmed_conditions', '')
     for reader in (prepare_reciprocal_photo, prepare_relative_frequency_photo, prepare_visual_problem):
-        visual, question = reader(target, notes)
+        visual, question = reader(body, notes)
         if visual is not None or question:
             break
     if isinstance(visual, (LinearSystem, ReciprocalPointProblem)):
-        return PreparedTarget(_graph_analysis(visual), visual, visual.source_text)
+        return PreparedTarget(_instruction_analysis(GRAPH_STATUS, visual.instruction), visual, visual.source_text)
     if isinstance(visual, FrequencyTableTotal):
         return PreparedTarget(_frequency_analysis(), visual, visual.target)
     if isinstance(visual, FrequencyTablePercentage):
         return PreparedTarget(_frequency_analysis(visual), visual, visual.recommendation_text)
-    return replace(prepared, clarification=question) if question else prepared
+    if question:
+        return replace(prepared, clarification=chart_question or question)
+    geometry, question = prepare_geometry(body, notes)
+    if geometry is not None:
+        # 검증기는 학생이 확인한 메모만 다시 읽는다. OCR 후보나 요청 본문의 추가 메모는 사용하지 않는다.
+        verification_target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}' if notes else body
+        return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, geometry.instruction),
+                              geometry, verification_target)
+    if geometry_target or question or chart_question:
+        question = chart_question or question or '원본에서 문제를 푸는 데 필요한 도형의 조건을 확인해 주세요.'
+        return PreparedTarget(_open(question), None, clarification=question)
+    return prepared
 
 
-def _graph_analysis(graph):
-    return {'status': GRAPH_STATUS, 'normalized_text': None, 'choices': [],
-            'work_instruction': graph.instruction, 'message': graph.instruction}
+def _instruction_analysis(status, instruction):
+    return {'status': status, 'normalized_text': None, 'choices': [],
+            'work_instruction': instruction, 'message': instruction}
 
 
 def _frequency_analysis(problem=None):
-    instruction = problem.instruction if problem else '도수와 상대도수의 관계를 식으로 적고, 전체 도수를 구해 보세요.'
-    return {'status': FREQUENCY_PERCENTAGE_STATUS if problem else 'single_equation', 'normalized_text': None, 'choices': [],
-            'work_instruction': instruction, 'message': instruction}
+    if problem:
+        return _instruction_analysis(FREQUENCY_PERCENTAGE_STATUS, problem.instruction)
+    return _instruction_analysis('single_equation', '도수와 상대도수의 관계를 식으로 적고, 전체 도수를 구해 보세요.')
 
 
 def analyze_target(text):
     return prepare_target(text).analysis
 
 
-def _analyze_target(text):
+def read_structured_reasoning(text):
+    return _read_text_reasoning(text) or read_statistics_visual(text) or read_geometry(text)
+
+
+def _read_text_reasoning(text):
+    return (read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
+            or read_data_investigation(text) or read_proportion_context(text)
+            or read_curve_drawing(text) or read_graph_drawing(text) or read_statistics_drawing(text)
+            or read_concept_decision(text) or read_basic_text(text) or read_core_207_text(text) or read_quadratic_kind(text)
+            or read_core_m1(text) or read_core_m2(text) or read_polynomial_classification(text)
+            or read_polynomial_expansion(text) or read_grouped_factorization(text)
+            or read_candidate_substitution(text) or read_quadratic_double_root(text) or read_linear_context(text)
+            or read_recurring_decimal(text) or read_recurring_digit(text) or read_recurring_notation(text)
+            or read_number_relation(text) or read_number_property(text)
+            or read_quadratic_method(text) or read_probability(text) or read_quadratic_function_practice(text)
+            or read_radical_practice(text) or read_statistics(text) or read_algebra_practice(text) or read_quadratic(text))
+
+
+def _analyze_target(text, *, confirmed_conditions=''):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if structured := _read_text_reasoning(original):
+        analysis = _instruction_analysis(STRUCTURED_REASONING_STATUS, structured.instruction)
+        if isinstance(structured, DrawingProblem):
+            analysis['drawing'] = structured.drawing
+        if isinstance(structured, (QuadraticMethod, QuadraticRootCheck)):
+            analysis['supports_final_answer'] = True
+        return dict(analysis, _problem=structured)
+    if clarification := recurring_decimal_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := recurring_digit_clarification(original) or candidate_substitution_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := linear_context_clarification(original) or spread_comparison_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := probability_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := square_completion_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if clarification := representative_value_clarification(original):
+        return dict(_open(clarification), _clarification=clarification)
+    if number_theory := read_number_theory(original):
+        return dict(_instruction_analysis(NUMBER_THEORY_STATUS, number_theory.instruction), _problem=number_theory)
+    if choices := number_theory_choices(original) or quadratic_choices(original) or algebra_choices(original):
+        return _selection(choices)
+    if clarification := coordinate_scale_clarification(original, confirmed_conditions):
+        return dict(_open(clarification), _clarification=clarification)
     if graph := read_graph_problem(original):
-        return dict(_graph_analysis(graph), _problem=graph)
+        return dict(_instruction_analysis(GRAPH_STATUS, graph.instruction), _problem=graph)
     if frequency := read_frequency_total(original):
         return dict(_frequency_analysis(), _problem=frequency)
     if relative := read_relative_frequency(original):
         return dict(_frequency_analysis(relative), _problem=relative)
     if percentage := read_frequency_percentage(original):
         return dict(_frequency_analysis(percentage), _problem=percentage)
+    body = original.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+    if chart := read_statistics_visual(body):
+        return dict(_instruction_analysis(STRUCTURED_REASONING_STATUS, chart.instruction), _problem=chart)
+    _, question = prepare_statistics_visual(body)
+    if question:
+        return dict(_open(question), _clarification=question)
+    geometry, question = prepare_geometry(body)
+    if geometry is not None:
+        return dict(_instruction_analysis(STRUCTURED_REASONING_STATUS, geometry.instruction), _problem=geometry)
+    if question:
+        return dict(_open(question), _clarification=question)
     function = read_linear_function(original)
     transform = function if isinstance(function, LinearTransform) else read_linear_transform(original)
     if transform:
@@ -409,24 +701,22 @@ def _analyze_target(text):
                 **({'work_instruction': comparison.instruction} if comparison.type_code in NUMBER_ORDER_HELP else {}),
                 'message': '확인한 유리수의 크기와 순서 또는 범위를 검증할 수 있어요.'}
     if choices := order_choices(original):
-        return {'status': 'selection_required', 'normalized_text': None,
-                'choices': [{'id': f'subquestion-{number}', 'label': f'({number})',
-                             'display_text': part,
-                             'target_text': problem.target_text if problem else '부등호를 써넣어라. ' + part}
-                            for number, part, problem in choices],
-                'message': '여러 소문항이 있어요. 이번에 비교할 번호를 골라 주세요.'}
+        return _selection(
+            [_subquestion(number, part, problem.target_text if problem else '부등호를 써넣어라. ' + part)
+             for number, part, problem in choices],
+            '여러 소문항이 있어요. 이번에 비교할 번호를 골라 주세요.',
+        )
     substitution = function if isinstance(function, Substitution) else read_substitution(original)
     if substitution:
         return {'status': 'substitution', 'normalized_text': substitution.target_text,
                 'substitution_type_code': substitution.type_code, 'choices': [], '_problem': substitution,
                 'message': '주어진 값을 식에 넣는 과정과 계산 결과를 확인할 수 있어요.'}
     if choices := substitution_choices(original):
-        return {'status': 'selection_required', 'normalized_text': None,
-                'choices': [{'id': f'subquestion-{number}', 'label': f'({number})',
-                             'display_text': target,
-                             'target_text': parsed.target_text if parsed else target}
-                            for number, _, target, parsed in choices],
-                'message': '여러 소문항이 있어요. 주어진 값을 확인하고 이번에 풀 번호를 골라 주세요.'}
+        return _selection(
+            [_subquestion(number, target, parsed.target_text if parsed else target)
+             for number, _, target, parsed in choices],
+            '여러 소문항이 있어요. 주어진 값을 확인하고 이번에 풀 번호를 골라 주세요.',
+        )
     if word_problem := analyze_word_problem(original):
         return {'status': 'word_problem', 'normalized_text': None, 'choices': [],
                 'word_type_code': word_problem.type_code, '_problem': word_problem,
@@ -443,37 +733,32 @@ def _analyze_target(text):
     if len(markers) > MAX_CHOICES:
         return _open('소문항이 많아요. 이번에 풀 소문항 하나를 직접 선택해 주세요.')
     if len(markers) >= 2:
-        numbers = [int(match.group(1)) for match in markers]
+        part_ends = [marker.start() for marker in markers[1:]] + [len(original)]
+        parts = [(marker[1], original[marker.end():end]) for marker, end in zip(markers, part_ends)]
+        numbers = [int(number) for number, _ in parts]
         prefix = original[:markers[0].start()]
-        if numbers == list(range(1, len(markers) + 1)) and graph_choice(prefix, '') is not None:
+        from_one = numbers == list(range(1, len(parts) + 1))
+        if from_one and graph_choice(prefix, '') is not None:
             choices = []
-            for index, marker in enumerate(markers):
-                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
-                part = original[marker.end():end].strip()
+            for number, part in parts:
+                part = part.strip()
                 target = graph_choice(prefix, part)
                 if not read_graph_problem(target):
                     break
-                number = marker[1]
-                choices.append({'id': f'subquestion-{number}', 'label': f'({number})',
-                                'display_text': part, 'target_text': target})
-            if len(choices) == len(markers):
-                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
-                        'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
-        if numbers == list(range(1, len(markers) + 1)) and (stem := linear_function_choice_stem(prefix)):
+                choices.append(_subquestion(number, part, target))
+            else:
+                return _selection(choices)
+        if from_one and (stem := linear_function_choice_stem(prefix)):
             choices = []
-            for index, marker in enumerate(markers):
-                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
-                part = original[marker.end():end].strip()
+            for number, part in parts:
+                part = part.strip()
                 task = part if re.search(r'[가-힣]', part) else part + '의 값을 구하여라.'
                 target = stem + task
                 if not read_linear_function(target):
                     break
-                number = marker[1]
-                choices.append({'id': 'subquestion-' + number, 'label': '(' + number + ')',
-                                'display_text': part, 'target_text': target})
-            if len(choices) == len(markers):
-                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
-                        'message': '여러 함숫값 문제가 있어요. 이번에 풀 번호를 골라 주세요.'}
+                choices.append(_subquestion(number, part, target))
+            else:
+                return _selection(choices, '여러 함숫값 문제가 있어요. 이번에 풀 번호를 골라 주세요.')
         property_header = EQUALITY_PROPERTY_HEADER.fullmatch(prefix) is not None
         equation_header = property_header or _HEADER.fullmatch(prefix) is not None
         inequality_header = INEQUALITY_HEADER.fullmatch(prefix) is not None
@@ -483,10 +768,9 @@ def _analyze_target(text):
         separate = not prefix.strip() or clear_header
         sequential = numbers == list(range(numbers[0], numbers[0] + len(numbers)))
         if separate and sequential and not _JOINT_OR_CHOICE.search(original):
-            choices, valid = [], True
-            for index, marker in enumerate(markers):
-                end = markers[index + 1].start() if index + 1 < len(markers) else len(original)
-                part = original[marker.end():end].strip(' \t\r\n;；')
+            choices = []
+            for number, part in parts:
+                part = part.strip(' \t\r\n;；')
                 parsed = _single(_equality_property_part(part) if property_header else part)
                 normalized = parsed['normalized_text']
                 # 명확한 풀이 지시가 있으면 표기 미지원도 먼저 소문항을 고르게 한다.
@@ -495,14 +779,10 @@ def _analyze_target(text):
                         or (normalized is None and not parsed.get('number_type_code')
                             and not (inequality_header and parsed['status'] == INEQUALITY_STATUS)
                             and not (equation_header and part.count('=') + part.count('＝') == 1))):
-                    valid = False
                     break
-                number = marker.group(1)
-                choices.append({'id': 'subquestion-' + number, 'label': '(' + number + ')',
-                                'display_text': part, 'target_text': normalized or part})
-            if valid:
-                return {'status': 'selection_required', 'normalized_text': None, 'choices': choices,
-                        'message': '여러 소문항이 있어요. 이번에 풀 번호를 골라 주세요.'}
+                choices.append(_subquestion(number, part, normalized or part))
+            else:
+                return _selection(choices)
     # 명확한 풀이 지시 뒤의 단일 식만 분리한다. 일반 서술의 조건은 지우지 않는다.
     property_header = EQUALITY_PROPERTY_HEADER.match(original)
     header = property_header or _HEADER.match(original) or _EXPRESSION_HEADER.match(original) or INEQUALITY_HEADER.match(original)

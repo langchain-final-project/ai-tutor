@@ -1,0 +1,204 @@
+[
+  {
+    "question_id": "M1_2_05_00043_11917.png",
+    "type_code": "7205071",
+    "target_text": "△ABC와 △DEF는 합동이다. 그림에서 AB=6cm, BC=7cm, AC=8cm, ∠B=70°, ∠C=60°, ∠D=50°, ∠E=70°이다. EF의 길이를 구하여라.",
+    "source_text_sha256": "46dca0afdf57a0886d06af2bbf3fdbdd31dc8c503c6f7dd4b08b49bf0eb4a296",
+    "source_answer_sha256": "04b1dc7df6534c693a6dff824d902bd2860dfb290969f67a437298790d344379",
+    "image_sha256": "3be4316b5e3da0ede832bdf39a059936b2caebe6c12739a72db876c695a4833d"
+  },
+  {
+    "question_id": "M1_2_05_00043_11936.png",
+    "type_code": "7205071",
+    "target_text": "△ABC≡△DEF이다. 그림에서 AB=5cm, ∠B=60°, ∠C=75°이다. ∠D의 크기를 구하여라.",
+    "source_text_sha256": "b1601c5202d3515426db65d33c95e783778d7ef89579aafeb874b72af1ebdf72",
+    "source_answer_sha256": "7af3ecc657491113271456859c46785b15a88a7f0d9f31db35774d87d0614c8a",
+    "image_sha256": "e87c5e784c8beab78926c6a81b315e163f71d0d5fa6b84da7c6dd9ca31289016"
+  },
+  {
+    "question_id": "M1_2_05_00041_39417.png",
+    "type_code": "7205071",
+    "target_text": "△ABC≡△DEF이다. 그림에서 BC=5cm, AC=3cm, ∠B=30°, ∠A=90°, ∠D=90°이다. ∠E의 크기와 FD의 길이를 각각 구하여라.",
+    "source_text_sha256": "93b1a51aa39495204f3ae25e7df482768a01044172a5017217dbe1bc3340e92e",
+    "source_answer_sha256": "b6b5362a2529f6871cafaca5c666368d01edcedd86211d26a23de209fb86d261",
+    "image_sha256": "c8bf22c39ec257bf92082f9e2d748aa61696401a103f97146be78bfef69022c8"
+  },
+  {
+    "question_id": "M1_2_05_00041_44035.png",
+    "type_code": "7205071",
+    "target_text": "△ABC와 △DEF는 합동이다. 그림에서 AB=6cm, BC=7cm, AC=8cm, ∠B=70°, ∠C=50°, ∠D=60°, ∠E=70°이다. EF의 길이를 구하여라.",
+    "source_text_sha256": "fec637846455728aeb0558f5df16e3abd638d3e68daa6a6a6a1a8e90cd03dbb2",
+    "source_answer_sha256": "68507e617ba657e53f7e05d6e745629443de94f5c42ace50f9de1a39190d0946",
+    "image_sha256": "75b44aadb4787d063c36dd743a48ffc31c53b5431a9928d42d16dd98316df8b0"
+  },
+  {
+    "question_id": "M1_2_05_00041_86627.png",
+    "type_code": "7205071",
+    "target_text": "원본 그림의 (2)를 풀어라. △ABC≡△FED이고 그림에서 AB=6cm, BC=4cm, EF=6cm, ∠A=45°, ∠B=75°, ∠E=75°이다. DE의 길이를 구하여라.",
+    "source_text_sha256": "f4dc5230f282541f4d005501bab5d62fcb41f20c7037f8043a96e3032341becc",
+    "source_answer_sha256": "1af747c336a2cd20e10bfa3ee7392aae4f3213ad8a24435b92fb00c090e10c3a",
+    "image_sha256": "f2a53a055c36d423779d33047180f49056f05cc2e955867012e3257f36ff13cb",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_05_00041_44077.png",
+    "type_code": "7205074",
+    "target_text": "사각형 ABCD에서 두 삼각형 △ABC와 △CDA의 합동 조건을 구하여라. 그림에서 AB=5cm, CD=5cm, BC=8cm, AD=8cm이고 두 삼각형에 선분 AC가 그려져 있다.",
+    "source_text_sha256": "411cbfd754e34ace8c1bc85349b831668e9ef32b7e522428c051e847cfd850dc",
+    "source_answer_sha256": "ff2fc17cbef1417648c99b6cd149cc7a28480d857b656f1857a5d9c2eec4ce3a",
+    "image_sha256": "ee53a17c9f15414371df06568a5a1eb17d2bd01bed2bc0a54bcb009110837547"
+  },
+  {
+    "question_id": "M1_2_05_00042_04091.png",
+    "type_code": "7205074",
+    "target_text": "두 선분 AB, CD가 점 O에서 만나고 A-O-B와 C-O-D는 각각 일직선이다. OA=OB, OC=OD일 때 △OAC와 △OBD의 합동 조건을 구하여라.",
+    "source_text_sha256": "0a7bd5d5970684e2f988f8eebc6b3e0b224c100c52471efaa14e29c99f6cd6a7",
+    "source_answer_sha256": "50d8e874373981e88a00fb9ace3e950a82eeea749c459e96b01b4afe8f4bc625",
+    "image_sha256": "d7d6260519c5e66856adcf9f7ac82c53bf57f11bd3ed8a693a2e9ad3f985f5c9"
+  },
+  {
+    "question_id": "M1_2_05_00043_18992.png",
+    "type_code": "7205074",
+    "target_text": "그림에서 A-O-C와 D-O-B는 각각 일직선이다. AO=5cm, OC=5cm, DO=7cm, OB=7cm일 때 △AOD와 △COB의 합동 조건을 구하여라.",
+    "source_text_sha256": "fb10079cea0e2bfc5cf3cd2e3dc9c8dd431d3c344e16644894eb9f12f08ea179",
+    "source_answer_sha256": "50d8e874373981e88a00fb9ace3e950a82eeea749c459e96b01b4afe8f4bc625",
+    "image_sha256": "3b547e90131aa9464bc2f522c5660866b06ff0a5796289b45252528ff6c02115"
+  },
+  {
+    "question_id": "M1_2_05_00041_44043.png",
+    "type_code": "7205074",
+    "target_text": "선분 AB의 수직이등분선 위에 P가 있고 선분 AB의 중점은 M이다. A-M-B는 일직선이고 PM⊥AB이다. △PAM와 △PBM의 합동 조건을 구하여라.",
+    "source_text_sha256": "defd526d55694650eb2e0c8dd4c33a900d0e67839cc79283eb11b116f1e6b1c2",
+    "source_answer_sha256": "50d8e874373981e88a00fb9ace3e950a82eeea749c459e96b01b4afe8f4bc625",
+    "image_sha256": "c2d842f714b6166642a1edad39ad3293d57697fa1ff1bdc17f02494a6b0eb062"
+  },
+  {
+    "question_id": "M1_2_05_00043_18990.png",
+    "type_code": "7205074",
+    "target_text": "원본 그림의 (2)를 풀어라. △DEF와 △GHI에서 EF=7cm, HI=7cm, ∠D=60°, ∠E=40°, ∠H=40°, ∠I=80°일 때 두 삼각형의 합동 조건을 구하여라.",
+    "source_text_sha256": "eeb41c032adc6447192098165091304b4ced5c57886a83075534f09ae8c59142",
+    "source_answer_sha256": "bf50ecc44029e486f8124127369fdfa302dcd631e6cf2bc3179957473ad4c461",
+    "image_sha256": "02dad82bf7a4aeab8a1e9c167ed8e1a2a15a72497851c607f533f963583afa67",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_2_07_00041_38056.png",
+    "type_code": "8207002",
+    "target_text": "△ABC와 △DEF는 서로 닮은 도형이다. 그림에서 ∠B=60°, ∠C=50°, ∠D=50°, ∠E=70°이다. BC에 대응하는 변을 구하여라.",
+    "source_text_sha256": "528b2a050883a7e0e2ca67d95ffb03e10c4ae326f79ac881ecab2fee5f99caaf",
+    "source_answer_sha256": "b3c7aff19d397ac3e3a93bf1b15ec091ab55966cab535d03a436e83809c839c4",
+    "image_sha256": "d39794612b3c8565bec320f4cd9f8bddd3f7c5df1e1949845c5b85b50eabe184"
+  },
+  {
+    "question_id": "M2_2_07_00041_38060.png",
+    "type_code": "8207002",
+    "target_text": "△ABC와 △DEF는 서로 닮은 도형이다. 그림에서 ∠A=∠D, ∠B=∠E이고 BC=16cm, EF=4cm이다. DE에 대응하는 변을 구하여라.",
+    "source_text_sha256": "bfbeb23d0fcf8eb6a66e4cd2ea708903326b27f446e3e5e2d6a51212ae3c65e9",
+    "source_answer_sha256": "4e090809e7c411b17fe75e86b9b02e324c1e93cde2a0242bbc4bef51e91fdc8d",
+    "image_sha256": "6b29b6aa30e42bcbb9f30372cd6a32a1e2e9f3adbdbcce3dacf98d136a048585"
+  },
+  {
+    "question_id": "M2_2_07_00041_38057.png",
+    "type_code": "8207002",
+    "target_text": "닮음식은 □ABCD∼□EFGH이다. 그림에서 AB=10cm, BC=12cm, FG=8cm이다. AB에 대응하는 변과 GH에 대응하는 변을 각각 구하여라.",
+    "source_text_sha256": "3f8ea07d467bfafc638cac97999c659de39e1360431c54ebc15cf0cea472a758",
+    "source_answer_sha256": "6e3def8c4c223423a4974e059870b3f3d3d5888047df671773048649f35a53d2",
+    "image_sha256": "25f90f479659f352112505dc3de8ff4d0cd7be0172473a1658155dd5a09b294c"
+  },
+  {
+    "question_id": "M2_2_07_00041_36200.png",
+    "type_code": "8207002",
+    "target_text": "□ABCD∼□EFGH일 때, AD에 대응하는 변과 ∠C에 대응하는 각을 각각 구하여라.",
+    "source_text_sha256": "94f4815f820bb2b193263469dfe1b013a71f534f677019afa4abd0855671c1e4",
+    "source_answer_sha256": "2439b55b8c83049dd3759e826c1562d6d721b145b9207e62edf0edb8e7cd8aa4",
+    "image_sha256": "1552a023fa9efa74a5be21e7dadfaad5802a9773f8a7ad7523fd1510d346c12c"
+  },
+  {
+    "question_id": "M2_2_07_00041_36201.png",
+    "type_code": "8207002",
+    "target_text": "△ABC∼△DEF일 때, AC에 대응하는 변과 ∠B에 대응하는 각을 각각 구하여라. 그림에서 ∠A=90°, ∠D=90°, ∠C=30°, ∠F=30°이다.",
+    "source_text_sha256": "1c51f96ce84425214de18576810080f7f7d8d7dc0729cfc90ddd9cce0611e6c9",
+    "source_answer_sha256": "c3c564245c6ae12805df24eccd1bca48249f5451b53ccc2b83d87cb066987f22",
+    "image_sha256": "6535baef37a71b04abaff44600955120d617d71ff0b0c068dfa84db5573524fa"
+  },
+  {
+    "question_id": "M2_2_07_00041_36213.png",
+    "type_code": "8207009",
+    "target_text": "그림에서 AB=6, BC=8, AC=10, DE=9, EF=12, DF=15이다. △ABC와 △DEF의 닮음 조건을 구하여라.",
+    "source_text_sha256": "6f05cf13486a5b921f176c52647cb3e9bf47c85076bbc2b1b1df2663a4cd6c96",
+    "source_answer_sha256": "ff0e8d22795ac5615b65170ff39487f3e39ce3800685ff97fbc1ce8d756e9da4",
+    "image_sha256": "8189214231ca2dc04c2cad648c5e3ef45ac2f253f79ebfe9ee2a21cfa8e8b6b5"
+  },
+  {
+    "question_id": "M2_2_07_00041_36212.png",
+    "type_code": "8207009",
+    "target_text": "그림에서 AB=4, BC=3, AC=3, DE=2, EF=1.5, DF=1.5이다. △ABC와 △DEF의 닮음 조건과 닮음비를 구하여라.",
+    "source_text_sha256": "5a3cd9f0ac1facbbaff674d2aaab350e4a93cd20776405876a3a76eb102fa632",
+    "source_answer_sha256": "b6bb99ff42bc2280898f95c96cb862d59cfff6f9ef7276fbef01221af9b97ef1",
+    "image_sha256": "20d0d8580b45eea1c649de4821cd3790e61a9e374f94319db23ef90e0a6e15cc"
+  },
+  {
+    "question_id": "M2_2_07_00041_36216.png",
+    "type_code": "8207009",
+    "target_text": "그림에서 AB=16, BC=20, AC=12, BD=25, CD=15이다. △ABC와 △CBD의 닮음 조건을 구하여라.",
+    "source_text_sha256": "244b0dea3bd8d737bc662d57e3adba89e6b26854da04f702abf6d5a51e3bafd6",
+    "source_answer_sha256": "9a881ae86b94beab08326e9947c96ce5c96a006e6772e69072b36fd5e9d3b54f",
+    "image_sha256": "9a74fe25cd0c9bbf43d68e957f548f53b97a07eda84e4a2cf0bc78d5634e89f0"
+  },
+  {
+    "question_id": "M2_2_07_00041_38275.png",
+    "type_code": "8207009",
+    "target_text": "그림에서 AB=6cm, AC=10cm, ∠ABD=∠ACB이고 점 D는 선분 AC 위에 있다. △ABD와 △ABC의 닮음 관계를 기호로 적고 닮음 조건을 구하여라.",
+    "source_text_sha256": "2e85f8f1e324cc2ae27d1610ea56d0abf12582a67377e79d828ef6809abc3018",
+    "source_answer_sha256": "6d68660f92c923cc2d4ffa590a94239944ecbe6b257c321ffb8ad0c8b4b17c67",
+    "image_sha256": "24abdf84fc82f2e6e0f32c6746457f5946cdd8b82c71e3b2fb6a771a6942f5f4"
+  },
+  {
+    "question_id": "M2_2_07_00041_38266.png",
+    "type_code": "8207009",
+    "target_text": "그림에서 점 D는 선분 AB 위에 있고 AD=6, BD=2, BC=4이다. △ABC와 △BCD의 닮음 관계를 기호로 적고 닮음 조건을 구하여라.",
+    "source_text_sha256": "015f673b8401e01331a9bb9406fff69531e7d5387da4b584be09f98d1f3340fa",
+    "source_answer_sha256": "fe688444e41b2014004f7217ac3fcf7fc267eca866c040332600ba2929d82da7",
+    "image_sha256": "05a1e4063d98ecf73abc9651b1365e3ff38dfb0fa04ad0b9a14fa9f77eb47b59"
+  },
+  {
+    "question_id": "M2_2_07_00041_44639.png",
+    "type_code": "8207005",
+    "target_text": "△ABC∼△DEF이다. 그림에서 BC=9, EF=12, AC=6, ∠B=45°, ∠F=65°이다. DF의 길이를 구하여라.",
+    "source_text_sha256": "fd00067cab8981e693e7f79a8a68920912ca63521692130a45e810e0790e325a",
+    "source_answer_sha256": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3",
+    "image_sha256": "24f20b8ee4a59b1014e107e719d631d65c30c8d1bdfef46f56897f0e715371b3"
+  },
+  {
+    "question_id": "M2_2_07_00041_36210.png",
+    "type_code": "8207005",
+    "target_text": "△ABC∼△DEF이다. 그림에서 ∠B=58°, ∠F=48°이다. ∠A의 크기를 구하여라.",
+    "source_text_sha256": "afd1fbacc5eb4f5c5c3062777c8c79abb3b3a5c984a0c427d82e1ffdc285ff1f",
+    "source_answer_sha256": "a1c1e31b63127faa5f6b022c8afd59826daf405530613d76c658394f2e9b2565",
+    "image_sha256": "fb18842b501793effa086bcc571ddc9fb58dd22a0b69e12f98039b788ffa6f4a"
+  },
+  {
+    "question_id": "M2_2_07_00041_36211.png",
+    "type_code": "8207005",
+    "target_text": "△ABC∼△DEF이다. 그림에서 ∠B=90°, ∠C=37°, ∠E=90°이다. ∠D의 크기를 구하여라.",
+    "source_text_sha256": "1b094a91551a934ceddb1464b65e40b504cbb52399505b1f85ee973e878b9dc5",
+    "source_answer_sha256": "c6116ac7ace24ccd07dffdf612ff7dd85c39a0f400dd76a3d8575ac0feebd782",
+    "image_sha256": "ad58364d17afec3152de0e2314355fc7c3e86665a560db24066c042522b5ddc4"
+  },
+  {
+    "question_id": "M2_2_07_00041_44612.png",
+    "type_code": "8207005",
+    "target_text": "△ABC∼△DEF이다. 그림에서 ∠B=30°, ∠C=40°, ∠E=30°, DE=4이다. ∠D의 크기를 구하여라.",
+    "source_text_sha256": "61c17143a1caaf27248274cfd724ad8901e1598814a97abcf5e219118d2408c9",
+    "source_answer_sha256": "75ee03c1640520295a75380651017f89eb543a4ef7940c21a50d4ac3f4db2f5c",
+    "image_sha256": "9bc14ff33eb034533551cfdd207df8d9b6df11d0ff0ea5efc3fe68b31e3d2009"
+  },
+  {
+    "question_id": "M2_2_07_00041_36207.png",
+    "type_code": "8207005",
+    "target_text": "△ABC∼△DEF이다. 그림에서 ∠A=60°, ∠E=55°이다. ∠B의 크기와 ∠D의 크기를 각각 구하여라.",
+    "source_text_sha256": "e291116dca09865b212bcb316b82c695b0f427979c2d3b784d8252f1ca435f5a",
+    "source_answer_sha256": "c9fdb48fe3a196f542bf03b8e3e5602e1d335efdb89f4120d4e76541c54c1b98",
+    "image_sha256": "c4169ce64dffdf35f261628c0736a7d90f1a058bf04c827323eba454f2ab5003"
+  }
+]

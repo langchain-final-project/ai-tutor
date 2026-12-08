@@ -36,9 +36,13 @@ services:
       DIDGO_DATABASE: /var/lib/didgo-solution/solution-flow.sqlite3
       DIDGO_TYPE_BANK_DATABASE: /opt/didgo/problem_bank.seed.sqlite3
       DIDGO_CONCEPT_BANK_DIR: /opt/didgo/concept_bank
-      DIDGO_QWEN_URL: ${DIDGO_QWEN_URL:-http://host.docker.internal:8081/v1}
-      DIDGO_QWEN_MODEL: ${DIDGO_QWEN_MODEL:-}
-      DIDGO_QWEN_OCR_MODE:
+      DIDGO_QWEN_URL: ${DIDGO_QWEN_URL:-http://host.docker.internal:8091/v1}
+      DIDGO_MODEL_SERVER_API_KEY: ${DIDGO_MODEL_SERVER_API_KEY:-}
+      DIDGO_QWEN_MODEL: ${DIDGO_QWEN_MODEL:-qwen3vl-4b-ocr-lora}
+      DIDGO_OCR_TIMEOUT: ${DIDGO_OCR_TIMEOUT:-120}
+      DIDGO_OMNIEDU_URL: ${DIDGO_OMNIEDU_URL:-${DIDGO_QWEN_URL:-http://host.docker.internal:8091/v1}}
+      DIDGO_OMNIEDU_MODEL: ${DIDGO_OMNIEDU_MODEL:-omniedu-4b-ocr-lora}
+      DIDGO_OMNIEDU_TIMEOUT: ${DIDGO_OMNIEDU_TIMEOUT:-180}
       DIDGO_TUTOR_URL: ${DIDGO_TUTOR_URL:-http://host.docker.internal:11434}
       DIDGO_TUTOR_MODEL: ${DIDGO_TUTOR_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       DIDGO_TUTOR_PROVIDER: ${DIDGO_TUTOR_PROVIDER:-ollama}

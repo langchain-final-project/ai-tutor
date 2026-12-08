@@ -1,0 +1,84 @@
+[
+  {
+    "question_id": "M3_2_06_00044_13784.png",
+    "type_code": "9206034",
+    "target_text": "원에 내접하는 사각형 ABCD에서 ∠ADC의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,D. ∠ABC=75°.",
+    "source_text_sha256": "eec6828c89cd7e998859b3f571c68b2fa722a88787bd085a2a047ac2ede4db37",
+    "source_answer_sha256": "f6f780dc059d5af2c7062cc780cef8f323e5822b5bfe533c6debca3b0a12e7c8",
+    "image_sha256": "080a07391130f6707a5404f80b8ab426d059ff8fd378727cd5c441cb76a5b46c"
+  },
+  {
+    "question_id": "M3_2_06_00044_13833.png",
+    "type_code": "9206034",
+    "target_text": "원에 내접하는 사각형 ABCD에서 ∠B의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,D. ∠ADC=120°.",
+    "source_text_sha256": "37eec3829395da19a2ec9805e57be81197bbf000c70611f7196e9de331feb340",
+    "source_answer_sha256": "343000bdc06e0d835adb4e82591f76def1b4f916e60955736cba2f2460acb3c3",
+    "image_sha256": "4763c0ef70bb0ab9981e2ae46f373d87e7d0aaaa70dbda9c72029e374a0762ae"
+  },
+  {
+    "question_id": "M3_2_06_00044_12951.png",
+    "type_code": "9206034",
+    "target_text": "원에 내접하는 사각형 ABCD에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,D. ∠DAB=x. ∠BCD=108°.",
+    "source_text_sha256": "32883e4246d8fe71655a5acfec06ce97b33c6a41e6210ba2c3586502203be83f",
+    "source_answer_sha256": "e5769e85513d60f0e95b4888500fc7e595d15435e65b98c28b0bf45b0d852799",
+    "image_sha256": "540e89b9d012a948e47c1e4456b132da5033fefa795386fd7132077647c44e31"
+  },
+  {
+    "question_id": "M3_2_06_00044_44543.png",
+    "type_code": "9206034",
+    "target_text": "(2)번 그림에서 원에 내접하는 사각형 ABCD에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,D. ∠ADC=x. ∠ABC=70°.",
+    "source_text_sha256": "498fadb7fdf4c70741ff16074db8cd43780d75b9ce8226604e3aa97eaa260cf6",
+    "source_answer_sha256": "dc455e53787605e680b19176973670f08504162b297ff16c3b75baaf9beac6de",
+    "image_sha256": "d5cb5e1ba62301786195289fd9480c6b2d688849c438a16d24cc7c9636e25781",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_06_00044_44478.png",
+    "type_code": "9206034",
+    "target_text": "원에 내접하는 사각형 ABCD에서 ∠A의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,D. ∠A:∠C=3:2.",
+    "source_text_sha256": "015096508d45b33c53aa38a5807293456efdc7a98e856649a191d8938542cf1a",
+    "source_answer_sha256": "fb7054aa61cfb522fe5be2479cb9de0c7afe0392f715f5d34741ae04f093a1b2",
+    "image_sha256": "dbc1f44b5d07ed43082a2b613f20c86b3401ec4ef84dc374cbac15a4710a9c39"
+  },
+  {
+    "question_id": "M3_2_06_00044_13799.png",
+    "type_code": "9206043",
+    "target_text": "직선 AT는 원 O의 접선이고 점 A는 접점이다. ∠BAT의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C. 현 AB를 기준으로 점 T와 점 C는 서로 다른 쪽에 있다. ∠ACB=40°.",
+    "source_text_sha256": "0ad8ba3b39fc62b7cd73d60b891e37c8fa420a3e1d59f68917afb4e9c0dbeaa0",
+    "source_answer_sha256": "fa1f6409d13882023d1971574729465eeabf183b7c038b0858afff02f93a3c0d",
+    "image_sha256": "9a77a0425fa12c0d3ab14a03d505e25413cf18fd8c5e76ecec64977dd5385f34"
+  },
+  {
+    "question_id": "M3_2_06_00044_13800.png",
+    "type_code": "9206043",
+    "target_text": "직선 AT는 원 O의 접선이고 점 A는 접점이다. ∠ACB의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C. 현 AB를 기준으로 점 T와 점 C는 서로 다른 쪽에 있다. ∠BAT=55°.",
+    "source_text_sha256": "e8740383c364a968610003b6c6736f6e91f608bbcf37b506ee2bd3ba69917b29",
+    "source_answer_sha256": "4b7859d64c94479b7aa9a3a7efa8abd58422ef371653e69ded36392ca1e14432",
+    "image_sha256": "bf378dfbb35cb6b9626a976d5d8875b8edc2eb6f768b9e8b618c2900186641f5"
+  },
+  {
+    "question_id": "M3_2_06_00044_44736.png",
+    "type_code": "9206043",
+    "target_text": "(1)번 그림에서 직선 BT는 원 O의 접선이고 점 B는 접점이다. ∠ABT의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C. 현 AB를 기준으로 점 T와 점 C는 서로 다른 쪽에 있다. ∠ACB=60°.",
+    "source_text_sha256": "6fdfd05cd517ff2209126a00d32a65ee8c45c953c36af6300f2a360949a5aa02",
+    "source_answer_sha256": "bd53e036096b5fe9cbfc5cd75e5ecef9edafed9ae3ef2fb5b6c21b3ce192a7c7",
+    "image_sha256": "88757261f2032184fa10ce0902f9594e5356aa4c8dd40bedd283cde6e12cdc8a",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_13053.png",
+    "type_code": "9206043",
+    "target_text": "직선 AT는 원 O의 접선이고 점 A는 접점이다. ∠BAT의 크기를 구하여라.\n[사진에서 확인한 조건]\n현 AB가 있다. ∠BAT의 안쪽 호는 작은 호 AB이다. ∠AOB=140°.",
+    "source_text_sha256": "22c3e591eaa6fea3302ef05c22384e0b441017e9333aa2c1c8364fb67c9b8219",
+    "source_answer_sha256": "c0a4fda14c7f2a2e09cf89f15fc5553026d59fe8a4232f6ce7b90cf9edcd31be",
+    "image_sha256": "3cf43f57693c9cae61ba2448e7316f6c39369ca4b8e4b770f15c417e56ea2206"
+  },
+  {
+    "question_id": "M3_2_06_00044_44835.png",
+    "type_code": "9206043",
+    "target_text": "직선 AT는 원 O의 접선이고 점 A는 접점이다. ∠BAT의 크기를 구하여라.\n[사진에서 확인한 조건]\n현 AB가 있다. ∠BAT의 안쪽 호는 작은 호 AB이다. ∠AOB=100°.",
+    "source_text_sha256": "28b366677cfe13acae9df327aee11094bafc50777723c7ef4444a72d808f119e",
+    "source_answer_sha256": "7fdb085734ebb9f3f906637d2518ccd07a691a7331e56f97041d0a6823e0f906",
+    "image_sha256": "fcfc3e5ac46b2b322902ef14aea8e01da28d534cda3a81ce0c8d1edf11ebd8d9"
+  }
+]

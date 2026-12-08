@@ -1,0 +1,77 @@
+[
+  {
+    "question_id": "M3_1_01_00041_40755.png",
+    "type_code": "9101010",
+    "target_text": "$ \\sqrt{2^{2}}-\\sqrt{(-1)^{2}}-(-\\sqrt{7})^{2} \\times \\sqrt{\\frac{9}{49}} $ 를 계산하여라.",
+    "source_text_sha256": "c3723f9a4c48a8ce27a5ae4a4926544744bbc69935c5d46511145d1eb3933fb2",
+    "source_answer_sha256": "cf3bae39dd692048a8bf961182e6a34dfd323eeb0748e162eaf055107f1cb873"
+  },
+  {
+    "question_id": "M3_1_01_00041_45429.png",
+    "type_code": "9101010",
+    "target_text": "$ \\sqrt{(-13)^{2}}-(-\\sqrt{7})^{2} $을 계산하여라.",
+    "source_text_sha256": "f7fecfca99bfaaf20658958635a238da72295eb81d4047f1e4946fe4067129f8",
+    "source_answer_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"
+  },
+  {
+    "question_id": "M3_1_01_00041_45430.png",
+    "type_code": "9101010",
+    "target_text": "다음을 계산하여라. $\\sqrt{400}-\\sqrt{(-9)^2}$",
+    "source_text_sha256": "f8c4ee0e71477c621ffcecd1ba82bbc0064327b74488dfb263a93758b69f3e29",
+    "source_answer_sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+  },
+  {
+    "question_id": "M3_1_01_00043_63391.png",
+    "type_code": "9101010",
+    "target_text": "$ \\sqrt{49}-\\sqrt{3^{2}} \\times \\sqrt{(-7)^{2}} $을 계산하여라.",
+    "source_text_sha256": "8afb66e631bbd6c320cf2ad6f1c3ce1941fa41e5e06bbbac8c46b2754e3fac97",
+    "source_answer_sha256": "dabc4b1c58574fe898c4c218a0856669d55f817ee7df27b63c534892fd1fb5d9"
+  },
+  {
+    "question_id": "M3_1_01_00043_63511.png",
+    "type_code": "9101010",
+    "target_text": "$ \\sqrt{(-3)^{2}}+\\sqrt{9}-(-\\sqrt{3})^{2} $을 계산하여라.",
+    "source_text_sha256": "f443ccc597c1064b4710aa00d2b1dbbfb887f38b2bbaacedb9e4226abff93050",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+  },
+  {
+    "question_id": "M3_1_01_00041_36457.png",
+    "type_code": "9101057",
+    "target_text": "다음 식을 간단히 하여라. $\\sqrt{3}(\\sqrt{2}+\\sqrt{3})$",
+    "source_text_sha256": "8bd2c111645d5b7330e95a247cae93141d28423a2e2dca4ab2c930efe464acb1",
+    "source_answer_sha256": "02d4fc5d9d5515238d080b759858b0e1c46f7fbb147bd30a050e19240c3d673e",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_36458.png",
+    "type_code": "9101057",
+    "target_text": "다음 식을 간단히 하여라. $\\sqrt{5}(\\sqrt{2}+\\sqrt{3})$",
+    "source_text_sha256": "d5d0a2449ca3390e835a95229b58e82e0f8e6804427d0799c11f80dcbf2ecbde",
+    "source_answer_sha256": "aca7e39a1cc10b7b13a595ce186dfafe33d4f9f0b60b72edd942a67592ab4e15",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66576.png",
+    "type_code": "9101057",
+    "target_text": "다음 식을 전개하여라. $\\sqrt{2}(3-2\\sqrt{5})$",
+    "source_text_sha256": "21e224c2ab530d7ee4f9eb3d1254b23bff4de484d94c840583762fb0ea56b33d",
+    "source_answer_sha256": "461ad155e9e558a47e43b77082eb54d9a59c30329f277c916d6b9635cacf8031",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66593.png",
+    "type_code": "9101057",
+    "target_text": "다음 식을 간단히 하여라. $(\\sqrt{6}-\\sqrt{12})\\sqrt{2}$",
+    "source_text_sha256": "b2b62c790a34759ebcb37e53feeb0974c53ac1c4334b9dc6140f0493adadb7e2",
+    "source_answer_sha256": "8a199b25241333a5933677ea0234b1560bd1149f80a7d559872bc22c86be24bd",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66625.png",
+    "type_code": "9101057",
+    "target_text": "다음 식을 간단히 하여라. $\\sqrt{3}(\\sqrt{6}-2\\sqrt{3})$",
+    "source_text_sha256": "3c09c3d16d012d22500f7b66e8e4ba221ba3a61bc0365ee6657ca8d2e6a6cbf0",
+    "source_answer_sha256": "e95a80f017bbd1774c798ad240a72a72b8921d92f396a67fcabea8a714c13998",
+    "subquestion": 2
+  }
+]

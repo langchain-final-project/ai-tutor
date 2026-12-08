@@ -1,0 +1,122 @@
+[
+  {
+    "question_id": "M1_2_07_00041_94667.png",
+    "type_code": "7207028",
+    "target_text": "다음 그림과 같은 각기둥의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 한 변의 길이가 4 cm인 정사각형이고, 각기둥의 높이는 4 cm이다.",
+    "source_text_sha256": "ba8b1c842f8482f3f445fde2226da76fe7199b8021544daa95174a07573e0bd2",
+    "source_answer_sha256": "57333a5498a976f3210bfb4cc021837526edfd042812f5b5c4ab7eec6f9968e1",
+    "image_sha256": "cad1c54ea0277801ebc804c2bed7b4e6394480a152323149cfbe242769be4ada"
+  },
+  {
+    "question_id": "M1_2_07_00041_86781.png",
+    "type_code": "7207028",
+    "target_text": "다음 사각기둥의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 한 변의 길이가 3 cm인 정사각형이고, 사각기둥의 높이는 5 cm이다.",
+    "source_text_sha256": "2cc82908c80a4728e95409accd463d3243029dfcd0140326cb9c2336677358e5",
+    "source_answer_sha256": "354f685c0305a065b9d6106577b9aecb490e6c868b2a81c5f815711ac89fe590",
+    "image_sha256": "e7659f4adb271ce0705b2fc74966b3ee7a6897ce0f7872f0ec16475745adf98d"
+  },
+  {
+    "question_id": "M1_2_07_00041_87468.png",
+    "type_code": "7207028",
+    "target_text": "다음 그림과 같은 직육면체의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면의 가로의 길이는 5 cm, 세로의 길이는 4 cm이고, 직육면체의 높이는 7 cm이다.",
+    "source_text_sha256": "81ec10131383eb6f96270939121252c569edf792b9cbcd1444544cf1442d3478",
+    "source_answer_sha256": "bd591276da3d1ff8fd43ed31216cc6214ea62866a65ce9842b2be29760df85c6",
+    "image_sha256": "17b7eca6b89d26e23ed07e180cdfe8bc0dd4b33d530afbc4aa6fdaeb527a9f70"
+  },
+  {
+    "question_id": "M1_2_07_00043_12561.png",
+    "type_code": "7207028",
+    "target_text": "다음 그림과 같은 삼각기둥의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 직각삼각형이고 직각을 이루는 두 변의 길이는 3 cm, 4 cm이다. 밑면의 빗변의 길이는 5 cm이고, 삼각기둥의 높이는 6 cm이다.",
+    "source_text_sha256": "33eec64c15cfafc08da5b3c1396199b470a9689bc9151bc1d28be2be533706a8",
+    "source_answer_sha256": "5391c672acab5b1debcc11d5dbe5ac8d9bb733d5c695fad13b924a9f85e9b31a",
+    "image_sha256": "4b3eb0332a6472d2a3de4d86824b444a18fe72aa3b37f865b2926e50ebe3aa8e"
+  },
+  {
+    "question_id": "M1_2_07_00041_95478.png",
+    "type_code": "7207028",
+    "target_text": "다음 그림과 같은 삼각기둥의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 직각삼각형이고 직각을 이루는 두 변의 길이는 8 cm, 15 cm이다. 밑면의 빗변의 길이는 17 cm이고, 삼각기둥의 높이는 20 cm이다.",
+    "source_text_sha256": "33eec64c15cfafc08da5b3c1396199b470a9689bc9151bc1d28be2be533706a8",
+    "source_answer_sha256": "f46fe6a19bd6d8596c442bea402ada0aa074b3a47301e791a4e288c14af00982",
+    "image_sha256": "c2438e2026a8824e2bc748c4bf97ecb86dc139f56586e91caa952c58481c8920"
+  },
+  {
+    "question_id": "M1_2_07_00041_87516.png",
+    "type_code": "7207030",
+    "target_text": "다음 그림과 같은 원기둥의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면의 지름의 길이는 4 cm이고, 원기둥의 높이는 6 cm이다.",
+    "source_text_sha256": "b99fc2477ec5530e0ee6bf1b2e94cfb9a0ce8d63ae9b4e5d987569e761e64fda",
+    "source_answer_sha256": "e64de6b2e1810b2f5885647aeac1b6459f7ff9ee7218c3fbd0c7acd4b4e4ccea",
+    "image_sha256": "5ba18c20cee86326e85b000983326b661928efdd4379619e6fa244e42b199014"
+  },
+  {
+    "question_id": "M1_2_07_00043_12640.png",
+    "type_code": "7207030",
+    "target_text": "다음 그림과 같은 입체도형의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n원기둥의 밑면의 반지름의 길이는 5 cm이고 높이는 9 cm이다.",
+    "source_text_sha256": "678aaf1360d2f672eb63ce54d2edbf8ac58ec583718b5fcf8304263f605137de",
+    "source_answer_sha256": "707a138b5c2839200a185e4f84de5e1332680152b0281548c5325d5b857613c9",
+    "image_sha256": "830283e896c68ee072f81f8d2284becd511049498c09af7d4d83f84b34366a38"
+  },
+  {
+    "question_id": "M1_2_07_00041_86375.png",
+    "type_code": "7207030",
+    "target_text": "다음 그림과 같은 원기둥의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면의 반지름의 길이는 4 cm이고, 원기둥의 높이는 6 cm이다.",
+    "source_text_sha256": "b99fc2477ec5530e0ee6bf1b2e94cfb9a0ce8d63ae9b4e5d987569e761e64fda",
+    "source_answer_sha256": "8a4aaf61f9bf2bfc74dd46d4286bf81f33ed5fbfdf09a6331242a75318be3c25",
+    "image_sha256": "9130d7bf007b5923aeb60c5055eae53bbdec216f9d44ad2c79e4e426cb700119"
+  },
+  {
+    "question_id": "M1_2_07_00043_12643.png",
+    "type_code": "7207030",
+    "target_text": "다음 전개도로 만들어지는 입체도형의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n원기둥의 전개도이다. 밑면인 원의 반지름은 2이고, 옆면이 되는 직사각형에서 원기둥의 높이는 4이다.",
+    "source_text_sha256": "16466efcddea762156ace875d852b2b6f28dccbfd0221222fc9ef096d11216c2",
+    "source_answer_sha256": "cd3020cc7fb8a15a97d5685840f67fc169a73fb1198bf1d89ab258c6141cbbcc",
+    "image_sha256": "869a9275d4b12cd1eb89baa73eb3dfc184b6885d68d08b322098fe2c82a45aa2"
+  },
+  {
+    "question_id": "M1_2_07_00041_95029.png",
+    "type_code": "7207030",
+    "target_text": "다음 그림과 같은 원기둥의 옆넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면의 반지름의 길이는 4 cm이고, 원기둥의 높이는 5 cm이다.",
+    "source_text_sha256": "4408447ce80afe0f70fd854fe11baa414e35a5f6bcf9ae8774a1ddc804090521",
+    "source_answer_sha256": "9de0422237ea01d0315e0db8784627d09bf8a59caecb6a0d04d0b3d7007b5b4e",
+    "image_sha256": "02b9e16c921ff4b3d323eb764010e3c4466d7eaa82ecd6b79cdcd49310fae7de"
+  },
+  {
+    "question_id": "M1_2_07_00043_12728.png",
+    "type_code": "7207050",
+    "target_text": "다음 입체도형의 부피를 구하여라.\n\n[사진에서 확인한 조건]\n사각뿔의 밑면은 한 변의 길이가 2인 정사각형이고, 사각뿔의 높이는 4이다.",
+    "source_text_sha256": "89a45c0af411af7a631e81df01aeb021039ab651089020e9d3e451bf8c86ef1f",
+    "source_answer_sha256": "b3283388304e0189c8b794a85a9c5e95f4ca3aaf9090f2cbb054c5a8043cc688",
+    "image_sha256": "0a54cd8b4aef47baa0ac91e3abe17d3e57fc3dab249968f12fc51ff329d691e1"
+  },
+  {
+    "question_id": "M1_2_07_00043_12734.png",
+    "type_code": "7207050",
+    "target_text": "다음 입체도형의 부피를 구하여라.\n\n[사진에서 확인한 조건]\n삼각뿔의 밑면은 직각삼각형이고 직각을 이루는 두 변의 길이는 3 cm, 5 cm이다. 삼각뿔의 높이는 4 cm이다.",
+    "source_text_sha256": "89a45c0af411af7a631e81df01aeb021039ab651089020e9d3e451bf8c86ef1f",
+    "source_answer_sha256": "b6e5a4ab5f54c452dc3e789c4b104a8f8510ec7d562fa9147731d30c9b095d41",
+    "image_sha256": "3366fa7f6c55ef3bfe2d0ae26ff9c337fc2892183df4579854fff72cd67cd270"
+  },
+  {
+    "question_id": "M1_2_07_00041_95525.png",
+    "type_code": "7207050",
+    "target_text": "다음 그림의 정사각뿔의 부피가 96 cm³일 때, 높이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 한 변의 길이가 6 cm인 정사각형이다.",
+    "source_text_sha256": "62207f11eef2c82ecdff98ca8eff59680648ef533487b708c9c0f5fe106d7085",
+    "source_answer_sha256": "94949c29efab9d2966cf7cfe89bd165dcb3d4b21ce9a597b7420d49167109b8e",
+    "image_sha256": "2bdb2f9c00e9334de8c905e4df2282ca556164223c57f666424229fcfe21ec1f"
+  },
+  {
+    "question_id": "M1_2_07_00041_94824.png",
+    "type_code": "7207050",
+    "target_text": "다음 그림과 같은 사각뿔의 부피가 48 cm³일 때, 이 사각뿔의 높이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 가로의 길이가 3 cm, 세로의 길이가 6 cm인 직사각형이다.",
+    "source_text_sha256": "fb5fe2dfbff661334c7804ca9cf7a0ae57df7fb514b592c53f4c7aeb692d1322",
+    "source_answer_sha256": "94949c29efab9d2966cf7cfe89bd165dcb3d4b21ce9a597b7420d49167109b8e",
+    "image_sha256": "8c998e1c4d6513564e8ae92225cbf6f89d11efd17cc0887d8befda80c1fb1f55"
+  },
+  {
+    "question_id": "M1_2_07_00043_12712.png",
+    "type_code": "7207050",
+    "target_text": "밑면의 한 변의 길이가 8 cm인 정사각뿔의 부피가 192 cm³일 때, 이 정사각뿔의 높이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면은 정사각형이다.",
+    "source_text_sha256": "7bfeec94675d4f299cd71ed10ca5964169bffa83333965f77dc96229e46c765d",
+    "source_answer_sha256": "8e2545b8578fc30e3d24e01111ba6951b9a60da5438a479b556c11b5b0fba9ba",
+    "image_sha256": "2d6d126c1c2a34ab392ef964b85688699397b9ac6cda52644426f6963cf4ee0b"
+  }
+]

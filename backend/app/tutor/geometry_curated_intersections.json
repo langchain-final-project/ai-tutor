@@ -1,0 +1,46 @@
+[
+  {
+    "question_id": "M1_2_05_00041_96066.png",
+    "type_code": "7205002",
+    "target_text": "아래 그림과 같은 입체도형에서 두 면 ABCD와 BFGC가 만나서 생기는 교선을 구하여라.\n\n[사진에서 확인한 조건]\n면 ABCD와 면 BFGC가 표시되어 있다.",
+    "source_text_sha256": "7bf64a32a73b4bb1360b382a7e4d8c683aa162de6ecb0bc1367211591a9e6581",
+    "source_answer_sha256": "d1e591232af275c71ea2378e09689acdcc11db1cf2205fc4523c5fcf72225389",
+    "image_sha256": "439d26449c03e599f8c0069e542a5f5b4658fc147d7b37252c5777c11436c3fe",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_05_00041_96349.png",
+    "type_code": "7205002",
+    "target_text": "아래 그림과 같은 직육면체에서 선분 AD와 선분 AE의 교점을 구하여라.\n\n[사진에서 확인한 조건]\n선분 AD와 선분 AE가 표시되어 있다.",
+    "source_text_sha256": "3638c8db832e0920bf75a19a94b7823ef721587a8196ec9e864797308b4d018d",
+    "source_answer_sha256": "8279b132df494afdfa091e6cf739702c14a7a1f0dd9e3a9de2f99b39cca13be6",
+    "image_sha256": "4712f49a76549ff2a36a05eb9a381daf1522ccc3fcc19a4a580615e5993dbc55",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_05_00041_86390.png",
+    "type_code": "7205002",
+    "target_text": "다음 그림과 같은 삼각기둥에서 교점의 개수와 교선의 개수를 각각 구하여라.\n\n[사진에서 확인한 조건]\n입체도형은 삼각기둥이다.",
+    "source_text_sha256": "9c35c53364e4e0c248f76c02ac61972b1216a3e7154f76f5c5b1e46309941d60",
+    "source_answer_sha256": "0ac60955088a2172fdf31364b76c1e43729cc4b678741dfed9cfa5cc8098e83d",
+    "image_sha256": "7abe720e62bea72193f3962d431fbb52b8f2b5858bac74b1c831c229dfa86d2e"
+  },
+  {
+    "question_id": "M1_2_05_00041_85878.png",
+    "type_code": "7205002",
+    "target_text": "아래 그림의 사각뿔에서 교선의 개수를 구하여라.\n\n[사진에서 확인한 조건]\n입체도형은 사각뿔이다.",
+    "source_text_sha256": "7b7055a46e9f930a63b1399b27aabc52da944b6a3003a3ed8d33a2c95a1be4f6",
+    "source_answer_sha256": "7b9ede620b75ec092a3ebc4db1535510518e08190afed056bb5dcba83696142d",
+    "image_sha256": "91da691a4d37674ac6628ad9444dfc1c7b7f55f93b748d50f9f34cb44bea0bff",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_2_05_00041_96519.png",
+    "type_code": "7205002",
+    "target_text": "아래 입체도형에서 교선의 개수를 구하여라.\n\n[사진에서 확인한 조건]\n입체도형은 삼각뿔이다.",
+    "source_text_sha256": "790560cb1957273237bc6c6a9d46c13d8e81af4c4655407c316cafeea6516162",
+    "source_answer_sha256": "cce0790f0f924400ac801fdeb6d8c945925bb8b5c7f882706d32afdf928ff00c",
+    "image_sha256": "7e62cce65dc289819edb4c2ce8e32a27a410857adbb8c6fa2cc05b98fc8e6546",
+    "subquestion": 2
+  }
+]

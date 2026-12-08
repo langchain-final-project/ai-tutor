@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M1_2_07_00041_94816.png",
+    "type_code": "7207045",
+    "target_text": "다음 그림과 같은 정사각뿔의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면의 한 변의 길이는 5 cm이고, 옆면 삼각형의 높이는 8 cm이다.",
+    "source_text_sha256": "7b4c2e382cd5e487a78a7b53e8fb93e70ecc71ee12aba18062962340f79dbf03",
+    "source_answer_sha256": "11e9d8ca78e648d5dae2735e990c2eea8372df9ffb54b078cfa9369fb66080ca",
+    "image_sha256": "0eeb196f42d5cf611ac192323bbf9a39136c1fd54cb2287b5cccdbbc5e635066"
+  },
+  {
+    "question_id": "M1_2_07_00041_87874.png",
+    "type_code": "7207045",
+    "target_text": "다음 그림과 같은 정사각뿔의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n밑면의 한 변의 길이는 2 cm이고, 옆면 삼각형의 높이는 4 cm이다.",
+    "source_text_sha256": "7b4c2e382cd5e487a78a7b53e8fb93e70ecc71ee12aba18062962340f79dbf03",
+    "source_answer_sha256": "24f3cbac0120747666ded8e32ded772b69f165e7c3046e0ac6d103a716ec8441",
+    "image_sha256": "1ef768c5edd4b3f204d78d4d51264a90a2b5250289d7a17bd6a2e3801bdf4c96"
+  },
+  {
+    "question_id": "M1_2_07_00043_12698.png",
+    "type_code": "7207045",
+    "target_text": "다음 전개도로 만들어지는 입체도형의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n정사각뿔의 전개도이다. 밑면의 한 변의 길이는 7 cm이고, 옆면 삼각형의 높이는 10 cm이다.",
+    "source_text_sha256": "f564748e0a4760bc13534f3dc734a464c8c1faf3e2f8c0c5a106020cdba5cd54",
+    "source_answer_sha256": "feb6a7de0efceedbbb1f3e73d5167374abc9046d8e57757486c53c7f66d45494",
+    "image_sha256": "6756d0b96721a4f461281e003d8735b91544fdb8992c89e59e82816f8de724ea"
+  },
+  {
+    "question_id": "M1_2_07_00043_12705.png",
+    "type_code": "7207045",
+    "target_text": "다음 전개도로 만들어지는 입체도형의 겉넓이를 구하여라.\n\n[사진에서 확인한 조건]\n정사각뿔의 전개도이다. 밑면의 한 변의 길이는 2이고, 옆면 삼각형의 높이는 3이다.",
+    "source_text_sha256": "3e94deb26676d3af68b84d743585ce28652cbf3595861ddce07e6bbc17b0c687",
+    "source_answer_sha256": "b17ef6d19c7a5b1ee83b907c595526dcb1eb06db8227d650d5dda0a9f4ce8cd9",
+    "image_sha256": "abb32bc500f2bc099150e7a9ff7d4337872d81e3391340cac76886b4e18dc468"
+  },
+  {
+    "question_id": "M1_2_07_00043_12704.png",
+    "type_code": "7207045",
+    "target_text": "다음 그림의 각뿔의 겉넓이를 구하여라. 옆면은 모두 합동인 삼각형이다.\n\n[사진에서 확인한 조건]\n밑면은 한 변의 길이가 12 cm인 정사각형이다. 각뿔의 수직 높이는 8 cm이고, 옆면 삼각형의 높이는 10 cm이다.",
+    "source_text_sha256": "87855cc5666756bb68a38c7b720cb5ba03194feb2b072032738dbe2c930afcf9",
+    "source_answer_sha256": "9b647bd362fe3ed760c93cbd5a34a92be901542fa6b0a94311a8e30e6d1eb9f9",
+    "image_sha256": "f8a1a2b1868b282f1d9b184c8ff6f8c7e8931cb5375b6481057d2e4f026b430d"
+  }
+]

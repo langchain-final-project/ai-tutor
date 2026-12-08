@@ -15,7 +15,7 @@ const phaseLabels: Record<string, string> = {
 const outcomeLabels: Record<string, string> = {
   pending: "풀이 전", in_progress: "학습 중", incorrect: "다시 시도", undetermined: "판정 보류",
   practice_complete: "연습 풀이 확인", independent_pass: "이번 독립 풀이 확인", review_pass: "이번 복습 풀이 확인",
-  assisted_complete: "도움을 받아 해결",
+  assisted_complete: "도움을 받아 해결", activity_changed: "문항 변경 후 다시 배정",
 };
 function dueLabel(value?: string | null) {
   if (!value) return null;
@@ -89,33 +89,23 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
     }
   }
 
-  async function complete() {
-    if (busy.current || disabled || !path || !verified) return;
-    busy.current = true; setPending(true); setError("");
-    const c = new AbortController(); mutation.current = c;
-    try {
-      const value = await webLearningFlow.complete(path,snapshot.id,c.signal);
-      if (!alive.current) return;
-      setPath(value);
-      if (snapshot.attempt_mode !== "review") location.hash = "#home";
-    } catch (reason) { if (alive.current && !needsLogin(reason,loginUrl)) setError(learningPathMessage(reason)); }
-    finally { busy.current = false; if (alive.current) setPending(false); }
-  }
-  const finishPending = path?.mobile_review?.pending_session_id === snapshot.id;
-  const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id;
   const eligible = verified;
   const blocked = disabled || loading || pending || !snapshot.is_current;
-  const due = dueLabel(path?.next_action.available_at);
-  if (!loading && path?.mobile_review && (finishPending || finishedHere)) {
+  const dueAt = path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at;
+  const due = dueLabel(dueAt);
+  const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
+    path?.history.some(item => item.session_id === snapshot.id && item.status === "completed" &&
+      (item.outcome.code === "independent_pass" || item.outcome.code === "review_pass"));
+  if (!loading && path && finishedHere) {
     const review = snapshot.attempt_mode === "review";
-    const count = path.mobile_review.review_count;
-    const completed = path.mobile_review.status === "completed";
-    return <section className="solution-card study-completion" aria-busy={pending}>
-      <h3>{finishPending ? verified ? "풀이를 확인했어요" : "현재 풀이를 확인해 주세요" : completed ? "세 번의 복습을 모두 마쳤어요" : review ? `${count}차 복습을 마쳤어요` : "학습을 마쳤어요"}</h3>
-      {review && <ReviewRounds completed={count} current={finishPending ? Math.min(3,count+1) : undefined} awaiting={!!finishPending}/>}
-      {!!error && <p className="solution-notice is-error" role="alert">{error}</p>}
-      {finishPending ? <><p className="study-caption">완료 버튼을 눌러야 다음 복습 일정이 확정돼요.</p><button type="button" className={`study-action${review ? " is-review" : ""}`} disabled={blocked || !verified} onClick={() => void complete()}>{pending ? "저장 중…" : review ? "복습 완료" : "학습 완료"}</button></>
-      : <><p className="study-caption">{completed ? "이 학습의 복습 일정이 모두 끝났어요." : `다음 복습 예정일 · ${studyDateLabel(path.mobile_review.due_at) || "날짜 확인 중"}`}</p><a className={`study-action${review ? " is-review" : ""}`} href={studyListHref(origin ?? (review ? "today" : undefined))}>{origin === "learning" ? "내 학습으로" : origin === "continue" ? "이어서 풀기 목록으로" : review ? "오늘 할 학습으로" : "홈으로"}</a></>}
+    const count = path.mobile_review?.review_count ?? path.review_count ?? 0;
+    const completed = path.mobile_review?.status === "completed" || path.status === "completed";
+    return <section className="solution-card study-completion">
+      <h3>{completed ? "세 번의 복습을 모두 마쳤어요" : review ? `${count}차 복습을 마쳤어요` : "독립 풀이를 마쳤어요"}</h3>
+      {review && <ReviewRounds completed={count}/>}
+      {completed ? <p className="study-caption">이 학습의 복습 일정이 모두 끝났어요.</p>
+        : dueAt && <p className="study-caption">다음 복습 예정일 · {studyDateLabel(dueAt)}</p>}
+      <a className={`study-action${review ? " is-review" : ""}`} href={studyListHref(origin ?? (review ? "today" : undefined))}>{origin === "learning" ? "내 학습으로" : origin === "continue" ? "이어서 풀기 목록으로" : review ? "오늘 할 학습으로" : "홈으로"}</a>
       <details className="study-completion-details"><summary>저장된 학습 경로 보기</summary><a href={studyTutorHref(path.source_session_id,origin)}>처음 질문한 문제</a>{path.history.map(item => <a key={item.session_id} href={studyTutorHref(item.session_id,origin)}>{phaseLabels[item.mode] ?? "학습"} · {outcomeLabels[item.outcome.code] ?? "저장된 풀이"}</a>)}</details>
     </section>;
   }
@@ -143,9 +133,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
       {due && <p className="solution-help">복습 예정: {due}</p>}
       {path.source_session_id !== snapshot.id && <a className="solution-inline-link" href={studyTutorHref(path.source_session_id,origin)}>처음 문제와 학습 경로 보기 →</a>}
       {path.active_session_id && path.active_session_id !== snapshot.id && <a className="solution-button is-secondary" href={studyTutorHref(path.active_session_id,origin)}>진행 중인 학습 열기</a>}
-      {finishPending ? <><p className="solution-help">완료 버튼을 눌러야 다음 복습 일정이 확정돼요.</p><button type="button" className="solution-button" disabled={blocked || !verified} onClick={() => void complete()}>{pending ? "저장 중…" : snapshot.attempt_mode === "review" ? "복습 완료" : "학습 완료"}</button></>
-      : finishedHere ? <><p className="solution-help">{path.mobile_review?.status === "completed" ? "세 번의 복습을 모두 마쳤어요." : `다음 복습은 ${dueLabel(path.mobile_review?.due_at) ?? "예정된 날"}에 만나요.`}</p><a className="solution-button is-secondary" href="#home/today">오늘 할 학습으로</a></>
-      : <button type="button" className="solution-button" disabled={blocked || !eligible && path.phase !== "remediation" || !path.next_action.available} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : path.next_action.label.replace("보충 확인 후 유사 문제 풀기","비슷한 문제 풀기").replace("새 문제 도움 없이 풀기","힌트 없이 풀기")}</button>}
+      {<button type="button" className="solution-button" disabled={blocked || !eligible && path.phase !== "remediation" || !path.next_action.available} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : path.next_action.label.replace("보충 확인 후 유사 문제 풀기","비슷한 문제 풀기").replace("새 문제 도움 없이 풀기","힌트 없이 풀기")}</button>}
       {!path.next_action.available && <button type="button" className="solution-button is-secondary" disabled={loading || pending} onClick={() => setRefresh((value) => value + 1)}>학습 경로 새로 확인</button>}
       {!!path.history.length && <details className="tutor-details"><summary>학습 경로와 풀이 이력</summary>
         <ol className="tutor-path-history">{path.history.map((item) => <li key={item.session_id}>

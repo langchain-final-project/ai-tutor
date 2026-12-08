@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { practiceFingerprint } from './practice-fingerprint.mjs';
 const mobile = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const web = resolve(mobile, '../frontend');
 const require = createRequire(resolve(web, 'package.json'));
@@ -11,7 +11,12 @@ const { build } = require('esbuild');
 const out = resolve(mobile, 'src/practice/generated');
 mkdirSync(out, { recursive: true });
 const fingerprints = {};
-const track = (path) => { const bytes = readFileSync(path); fingerprints[path.replaceAll('\\', '/').slice(web.replaceAll('\\', '/').length + 1)] = createHash('sha256').update(bytes).digest('hex'); return bytes; };
+const track = (path) => {
+  const bytes = readFileSync(path);
+  const relative = path.replaceAll('\\', '/').slice(web.replaceAll('\\', '/').length + 1);
+  fingerprints[relative] = practiceFingerprint(relative, bytes);
+  return bytes;
+};
 const semesters = ['m1-s1','m1-s2','m2-s1','m2-s2','m3-s1','m3-s2'];
 const totals = { concepts: 0, examples: 0, exams: 0, questions: 0, images: 0 };
 for (const semester of semesters) {

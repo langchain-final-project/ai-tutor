@@ -1,0 +1,104 @@
+[
+  {
+    "id": "didgo-authored-7205055-01",
+    "type_code": "7205055",
+    "target_text": "세 변의 길이가 AB=5cm, BC=4cm, CA=6cm인 삼각형 ABC를 자와 컴퍼스로 작도하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"a\"},{\"kind\":\"arc\",\"center\":\"A\",\"length\":\"b\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"B\"},{\"kind\":\"join\",\"from\":\"A\"}]}"
+  },
+  {
+    "id": "didgo-authored-7205055-02",
+    "type_code": "7205055",
+    "target_text": "세 변의 길이가 AB=13cm, BC=5cm, CA=12cm인 삼각형 ABC를 자와 컴퍼스로 작도하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"a\"},{\"kind\":\"arc\",\"center\":\"C\",\"length\":\"b\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"c\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"C\"},{\"kind\":\"join\",\"from\":\"B\"}]}"
+  },
+  {
+    "id": "didgo-authored-7205055-03",
+    "type_code": "7205055",
+    "target_text": "세 변의 길이가 AB=10cm, BC=5cm, CA=7cm인 삼각형 ABC를 자와 컴퍼스로 작도하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"b\"},{\"kind\":\"arc\",\"center\":\"C\",\"length\":\"a\"},{\"kind\":\"arc\",\"center\":\"A\",\"length\":\"c\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"C\"},{\"kind\":\"join\",\"from\":\"A\"}]}"
+  },
+  {
+    "id": "didgo-authored-7205055-04",
+    "type_code": "7205055",
+    "target_text": "세 변의 길이가 AB=4cm, BC=7cm, CA=7cm인 삼각형 ABC를 자와 컴퍼스로 작도하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"a\"},{\"kind\":\"arc\",\"center\":\"A\",\"length\":\"b\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"B\"},{\"kind\":\"join\",\"from\":\"A\"}]}"
+  },
+  {
+    "id": "didgo-authored-7205055-05",
+    "type_code": "7205055",
+    "target_text": "세 변의 길이가 AB=6cm, BC=6cm, CA=6cm인 삼각형 ABC를 자와 컴퍼스로 작도하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"a\"},{\"kind\":\"arc\",\"center\":\"C\",\"length\":\"b\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"c\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"C\"},{\"kind\":\"join\",\"from\":\"B\"}]}"
+  },
+  {
+    "id": "didgo-authored-7205090-01",
+    "type_code": "7205090",
+    "target_text": "두 변의 길이가 AB=5cm, BC=3cm이고 끼인각 ∠B=55°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"a\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"반직선과 원의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205090-02",
+    "type_code": "7205090",
+    "target_text": "두 변의 길이가 AB=7cm, BC=5cm이고 끼인각 ∠B=90°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"a\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"lower\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"c\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"B\"},{\"kind\":\"join\",\"from\":\"C\"}],\"reason\":\"반직선과 원의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205090-03",
+    "type_code": "7205090",
+    "target_text": "두 변의 길이가 AB=6cm, BC=4cm이고 끼인각 ∠B=65°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"lower\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"a\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"반직선과 원의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205090-04",
+    "type_code": "7205090",
+    "target_text": "두 변의 길이가 AB=9cm, BC=5cm이고 끼인각 ∠B=110°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"a\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"c\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"B\"},{\"kind\":\"join\",\"from\":\"C\"}],\"reason\":\"반직선과 원의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205090-05",
+    "type_code": "7205090",
+    "target_text": "두 변의 길이가 AB=5cm, BC=5cm이고 끼인각 ∠B=46°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"arc\",\"center\":\"B\",\"length\":\"a\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"반직선과 원의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205090-06",
+    "type_code": "7205090",
+    "target_text": "두 변의 길이가 AB=8cm, CA=7cm이고 끼인각 ∠A=38°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"A\",\"angle\":\"A\",\"side\":\"lower\"},{\"kind\":\"arc\",\"center\":\"A\",\"length\":\"b\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"반직선과 원의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205091-01",
+    "type_code": "7205091",
+    "target_text": "한 변 AB의 길이가 5cm이고 ∠A=45°, ∠B=75°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"lower\"},{\"kind\":\"ray\",\"from\":\"A\",\"angle\":\"A\",\"side\":\"lower\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"두 반직선의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205091-02",
+    "type_code": "7205091",
+    "target_text": "한 변 AB의 길이가 7cm이고 ∠A=52°, ∠B=45°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"ray\",\"from\":\"A\",\"angle\":\"A\",\"side\":\"upper\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"두 반직선의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205091-03",
+    "type_code": "7205091",
+    "target_text": "한 변 AB의 길이가 6cm이고 ∠A=95°, ∠B=35°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"lower\"},{\"kind\":\"ray\",\"from\":\"A\",\"angle\":\"A\",\"side\":\"lower\"},{\"kind\":\"intersection\",\"side\":\"lower\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"두 반직선의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205091-04",
+    "type_code": "7205091",
+    "target_text": "한 변 AB의 길이가 9cm이고 ∠A=36°, ∠B=75°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"ray\",\"from\":\"A\",\"angle\":\"A\",\"side\":\"upper\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"두 반직선의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205091-05",
+    "type_code": "7205091",
+    "target_text": "한 변 AB의 길이가 8cm이고 ∠A=40°, ∠B=57°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"c\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"ray\",\"from\":\"A\",\"angle\":\"A\",\"side\":\"upper\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"A\"},{\"kind\":\"join\",\"from\":\"B\"}],\"reason\":\"두 반직선의 교점\"}"
+  },
+  {
+    "id": "didgo-authored-7205091-06",
+    "type_code": "7205091",
+    "target_text": "한 변 BC의 길이가 8cm이고 ∠B=39°, ∠C=55°인 삼각형 ABC를 자와 컴퍼스로 작도하여라. 작도 과정을 설명하여라.",
+    "expected_answer": "@drawing {\"actions\":[{\"kind\":\"base\",\"length\":\"a\"},{\"kind\":\"ray\",\"from\":\"B\",\"angle\":\"B\",\"side\":\"upper\"},{\"kind\":\"ray\",\"from\":\"C\",\"angle\":\"C\",\"side\":\"upper\"},{\"kind\":\"intersection\",\"side\":\"upper\"},{\"kind\":\"join\",\"from\":\"B\"},{\"kind\":\"join\",\"from\":\"C\"}],\"reason\":\"두 반직선의 교점\"}"
+  }
+]

@@ -1,0 +1,13 @@
+.tutor-statistics-answer {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: .4rem;
+  text-align: center;
+}
+
+.tutor-statistics-answer th { color: var(--navy); font-size: .88rem; }
+.tutor-statistics-answer td:last-child:has(button), .tutor-statistics-answer thead td { width: 4.25rem; }
+.tutor-statistics-answer input { width: 100%; min-width: 0; text-align: center; }
+.tutor-statistics-answer button { padding-inline: .4rem; }
+.tutor-statistics-answer th button[aria-pressed="true"] { border-color: #315b92; background: #e8f0fc; }
+.tutor-statistics-bars { fill: #d9e8fc; stroke: #2159a7; stroke-width: 1.5; }

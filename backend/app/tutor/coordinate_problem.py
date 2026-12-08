@@ -32,6 +32,16 @@ _AXIS = r'(x\s*축|y\s*축|원점)'
 _SIGN_PAIRS = {1: (1, 1), 2: (-1, 1), 3: (-1, -1), 4: (1, -1)}
 _SIGN_GIVEN = rf'(?:좌표평면에서\s*)?점\s*{_PAIR}\s*(?:가|이|는)?\s*{_QUADRANT}\s*'
 _REFLECTION_SIGNS = {'x축': (1, -1), 'y축': (-1, 1), '원점': (-1, -1)}
+_COORDINATE_ASK = re.compile(
+    r'(?<![A-Za-z])\$?([xy])\$?\s*좌표\s*(?:의\s*값\s*)?(?:[를을]\s*(?:구|써|쓰)|[은는]\s*(?:얼마|몇))'
+)
+_GRID_COUNT = r'(?:[1-9]\d*|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*칸'
+_AXIS_WORDS = {'x': ('가로축', '가로', '오른쪽|왼쪽'), 'y': ('세로축', '세로', '위|아래')}
+_STEP_SIZE = r'(?:(?:한|1)\s*칸\s*(?:의\s*값)?|눈금\s*(?:의\s*)?간격)'
+_UNREADABLE_SCALE = (
+    rf'(?:{_STEP_SIZE}|눈금\s*(?:의\s*)?(?:숫자|값)?)\s*[은는이가을를]?\s*(?:잘\s*)?'
+    r'(?:(?:보이지|읽히지|확인되지|표시되지)\s*않|(?:알|읽을|볼)\s*수\s*없|안\s*보[이여]|못\s*읽|없|모르|흐려|잘렸|가려)'
+)
 
 
 @dataclass(frozen=True)
@@ -73,6 +83,41 @@ def _sign(value):
 
 def _numbers(pair):
     return tuple(expression_value(value, '')[1] for value in pair)
+
+
+def coordinate_scale_clarification(text, confirmed_conditions=''):
+    """원점에서의 칸 수와 그 축의 눈금 값을 구분한다."""
+    body = '\n'.join(' '.join(line.split()) for line in text.splitlines() if line.strip())
+    notes = '\n'.join(' '.join(line.split()) for line in (confirmed_conditions or '').splitlines() if line.strip())
+    givens = f'{body}\n{notes}'
+    for ask in _COORDINATE_ASK.finditer(body):
+        axis = ask[1]
+        name, word, direction = _AXIS_WORDS[axis]
+        label = rf'(?:{axis}|{word})\s*축\s*(?:의|에서는?|은|는)?\s*'
+        if not re.search(label + _UNREADABLE_SCALE, givens):
+            continue
+        distance = rf'(?:(?:{direction})(?:으?로)?\s*{_GRID_COUNT}|{_GRID_COUNT}\s*(?:{direction}))'
+        if not re.search(rf'원점\s*(?:에서|보다|으로부터|을\s*기준으로)?\s*{distance}', givens):
+            continue
+        try:
+            scale_text = normalize_math_text(givens)
+        except _ExpressionIssue:
+            scale_text = givens
+        values = set()
+        for size in re.finditer(
+            rf'{label}{_STEP_SIZE}\s*[은는이가에=:]\s*(\(?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*/\s*\d+)?\)?)'
+            r'(?:\s*씩)?(?:\s*(?:이다|이에요|입니다|증가한다|증가해요|커진다))?\s*(?=$|[.;,。\n])',
+            scale_text,
+        ):
+            try:
+                if (value := expression_value(size[1], '')[1]) > 0:
+                    values.add(value)
+            except _ExpressionIssue:
+                continue
+        if len(values) != 1:
+            return (f'{name}에서 한 칸이 나타내는 값을 확인해 주세요. '
+                    '눈금 두 개의 값 차이를 그 사이의 칸 수로 나누면 알 수 있어요.')
+    return None
 
 
 def _quadrant(signs):

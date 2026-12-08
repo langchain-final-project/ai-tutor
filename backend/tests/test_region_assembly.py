@@ -10,7 +10,6 @@ from PIL import Image, ImageDraw
 import pytest
 
 from app.ocr.assembly import merge_formulas, plan_regions, preserves_prose
-from app.ocr.formula import get_formula_backend
 from app.ocr.layout_conversion import convert_detections
 from app.ocr.llama import OCRError
 from app.ocr.pipeline import OCRPipeline
@@ -178,9 +177,9 @@ def test_prose_coverage_and_recovered_assembly_affect_selection():
     assert select_result([first, second])[0] == 1
 
 
-def test_factory_reuses_formula_model_without_loading_at_creation():
-    assert build_qwen_pipeline().formula is get_formula_backend()
-    assert build_qwen_pipeline().formula is build_qwen_pipeline().formula
+def test_hybrid_factory_has_no_standalone_formula_stage():
+    assert build_qwen_pipeline().formula is None
+    assert build_qwen_pipeline().omni_backend.model_name == "omniedu-4b-ocr-lora"
 
 
 def test_assembly_coordinates_and_results_survive_student_edit_and_reload(tmp_path):

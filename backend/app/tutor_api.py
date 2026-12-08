@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.db import tutor_sessions as records
 from app.db.solution_records import ConflictError, solution_connection
+from app.tutor.geometry_assets import geometry_image
 from app.tutor.learning_catalog import type_options
 from app.tutor.unit_type_matcher import DEFAULT_BANK
 
@@ -127,6 +128,19 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     def read(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
         return call(records.snapshot, owner_id, session_id=session_id)
 
+    @router.get('/tutor-sessions/{session_id}/geometry-image')
+    def diagram(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
+        problem = call(records.saved_problem, owner_id, session_id=session_id)
+        image = problem.get('geometry_image')
+        if not image:
+            raise HTTPException(404, '이 학습 문항에 등록된 그림이 없습니다.')
+        try:
+            content = geometry_image(image['question_id'], image['sha256'])
+        except (OSError, KeyError, ValueError) as error:
+            logger.warning('검수된 그림 조회 실패: session=%s, reason=%s', session_id, error)
+            raise HTTPException(404, '검수한 문항 그림을 불러오지 못했어요.') from None
+        return Response(content=content, media_type='image/png', headers={'Cache-Control': 'private, no-store'})
+
     @router.post('/tutor-sessions/{session_id}/turns')
     def turn(session_id: Annotated[int, Path(ge=1)], body: TutorTurnBody, response: Response,
              owner_id: Annotated[str, Depends(current_owner)]):
@@ -139,6 +153,13 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         from app.tutor.session_model import TutorModelError
         from app.tutor.session_service import run_turn
 
+        def release_failed_turn():
+            try:
+                with solution_connection(database, write=True) as connection:
+                    records.fail(connection, session_id=session_id, reservation=reservation)
+            except Exception:
+                logger.exception('튜터 요청 예약 해제 실패: session=%s', session_id)
+
         started = monotonic()
         try:
             # 외부 모델 응답을 기다리는 동안 DB 연결·쓰기 잠금을 보유하지 않는다.
@@ -147,15 +168,22 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             # 모델 요청 시간과 도구·정책을 포함한 전체 턴 시간을 덮어쓰지 않고 구분한다.
             result['response'].setdefault('usage', {})['turn_wall_seconds'] = round(monotonic() - started, 4)
         except Exception as error:
-            with solution_connection(database, write=True) as connection:
-                records.fail(connection, session_id=session_id, reservation=reservation)
+            release_failed_turn()
             if isinstance(error, (TutorModelError, TimeoutError)):
                 logger.warning('튜터 모델 요청 실패: session=%s, reason=%s', session_id, error)
                 raise HTTPException(503, '튜터 모델에 연결하지 못했어요. 저장한 입력으로 다시 시도해 주세요.') from None
             logger.exception('튜터 요청 처리 실패: session=%s', session_id)
             raise HTTPException(503, '도움 생성에 실패했어요. 입력을 보존했으니 다시 시도해 주세요.') from None
-        saved = call(records.finish, owner_id, write=True, session_id=session_id,
-                     reservation=reservation, result=result)
+        try:
+            saved = call(records.finish, owner_id, write=True, session_id=session_id,
+                         reservation=reservation, result=result)
+        except Exception as error:
+            # 롤백으로 남은 예약만 해제한다. 이미 완료한 요청은 같은 번호로 다시 읽을 수 있다.
+            release_failed_turn()
+            if isinstance(error, HTTPException):
+                raise
+            logger.exception('튜터 응답 저장 실패: session=%s', session_id)
+            raise HTTPException(503, '학습 기록의 저장 상태를 확인하지 못했어요. 입력을 보존했으니 같은 요청으로 다시 시도해 주세요.') from None
         if not saved:
             raise HTTPException(409, '문제나 요청 상태가 바뀌어 이전 응답을 공개하지 않았어요. 최신 기록을 확인해 주세요.')
         return call(records.snapshot, owner_id, session_id=session_id)

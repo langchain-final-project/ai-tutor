@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.db import learning_paths as records
 from app.db.solution_records import ConflictError, solution_connection
+from app.tutor.learning_catalog import warm_recommendation_index
 from app.tutor.unit_type_matcher import DEFAULT_BANK
 
 
@@ -25,6 +26,8 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
 
     def call(function, owner_id, *, write=False, **values):
         try:
+            if write:
+                warm_recommendation_index(bank_database)
             with solution_connection(database, write=write) as connection:
                 return function(connection, owner_id=owner_id, bank_database=bank_database, **values)
         except ConflictError as error:

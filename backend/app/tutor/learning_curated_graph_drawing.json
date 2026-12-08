@@ -1,0 +1,85 @@
+[
+  {
+    "question_id": "M1_1_04_00041_59962.png",
+    "type_code": "7104003",
+    "target_text": "좌표평면에 A(-4, 3)를 표시하여라.",
+    "source_text_sha256": "a1712d2aa772ddd9e3e11f40ee71bc0c3cc4d658ff42b1a2041c96ac365e8163",
+    "source_answer_sha256": "fa896b73938f2b0a074c9e67c66829d66c792d3cfeaf9e9cd7aa60053974615e",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_04_00041_62593.png",
+    "type_code": "7104003",
+    "target_text": "좌표평면에 A(-4, 5)를 표시하여라.",
+    "source_text_sha256": "31c5559037f09105ff53d70c8bf23f08ada749326ce2632bf3e98674f721b71d",
+    "source_answer_sha256": "973f1f606406d59b1a132ebe26756e9743a8f0a853f158f2a0a4eec3a4179943",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_04_00041_62472.png",
+    "type_code": "7104003",
+    "target_text": "좌표평면에 A(3, -2)를 표시하여라.",
+    "source_text_sha256": "ea9399f56a8f7ddd7e8e120837250697efd2610bcc655e7a3f86f136f9673998",
+    "source_answer_sha256": "c077740518e2bc71ee69f45e1fc34babb770dfd99a5a11ae0c9a8bf60d5b861a",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_04_00042_97140.png",
+    "type_code": "7104015",
+    "target_text": "정비례 관계 y=-3x의 그래프를 그려라.",
+    "source_text_sha256": "bf224bc729b1e2a8765adeee4b381d2927dc8fac61b060900241c7b700937cdf",
+    "source_answer_sha256": "919c1b7bb5f10d16288277983e4ee2a48f29ffca8a92900fa67eced3b6b7eabe",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_03_00041_46261.png",
+    "type_code": "8103013",
+    "target_text": "일차부등식 x+2<4의 해를 수직선에 나타내어라.",
+    "source_text_sha256": "9e86b35b6a232cf8a720ffc4e49c4671c6db90fa7a3d7b468cadfb82c96d9d6b",
+    "source_answer_sha256": "4f96bff91aff6ccfb7ac67ece8d76efa35587f649e74f8107715dbcacaf0d25d"
+  },
+  {
+    "question_id": "M2_1_03_00041_46266.png",
+    "type_code": "8103013",
+    "target_text": "일차부등식 -x+3>x-7의 해를 수직선에 나타내어라.",
+    "source_text_sha256": "73fb5573d2a83259212f79977d78091c678c317d7cbbfaa13cef13c8ea39f797",
+    "source_answer_sha256": "00aaf9ed455549fb67ef1ae7c0f1315e7b0a0eec55f8bd0367bb73f2724837ca"
+  },
+  {
+    "question_id": "M2_1_03_00041_46312.png",
+    "type_code": "8103013",
+    "target_text": "일차부등식 5x+4>2x-5의 해를 수직선에 나타내어라.",
+    "source_text_sha256": "cf157e43c1990900741735a4c44e97e650fa62d6d7dd9eae8c51b37abca56621",
+    "source_answer_sha256": "210b08b34545981a7b577747aef95ae050b97aaabbd34ee63d640c977ab01d61"
+  },
+  {
+    "question_id": "M2_1_03_00043_28960.png",
+    "type_code": "8103013",
+    "target_text": "일차부등식 -5x≤20의 해를 수직선에 나타내어라.",
+    "source_text_sha256": "12efd8fae328522843f3adcd4eeaab89e0447cd355aecabc12a7b2eede84a0cc",
+    "source_answer_sha256": "0d9051140afd099988603f17d797aef41eefd86fabce894e1f4678f05f648d34",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_03_00042_33169.png",
+    "type_code": "8103013",
+    "target_text": "일차부등식 x-5<-1의 해를 수직선에 나타내어라.",
+    "source_text_sha256": "10f7abd75044725ad5d60b2a129706d82f923dfad8e012b206f48d84307618de",
+    "source_answer_sha256": "ee8177935b09738eba3f932d2330ab77a04b9eb518fccc28a509ae1c00e6ed9c",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_05_00041_46449.png",
+    "type_code": "8105032",
+    "target_text": "일차함수 y=2x-3의 기울기와 y절편을 구하고 이를 이용하여 그래프를 그려라.",
+    "source_text_sha256": "f03f52e8fe7063e2b1d131c5befdf36b0c05b2d2cb90b41ac5259b1699911b06",
+    "source_answer_sha256": "89f770f915ace1643ee8ebb74a43fb8b7f66443eccae34bdf9e614d11d6f1bf5"
+  },
+  {
+    "question_id": "M2_1_05_00041_46448.png",
+    "type_code": "8105032",
+    "target_text": "일차함수 $y=-\\frac{3}{2}x+2$의 기울기와 y절편을 구하고 이를 이용하여 그래프를 그려라.",
+    "source_text_sha256": "c3214a0b85c272ca8da319f62b04add54ff8511bcb852272502a96f49f9a0064",
+    "source_answer_sha256": "646b9e72396f4fce160092ca299e750ca5a2f3f3d147f8ec8bc69ec30f9ef7f2"
+  }
+]

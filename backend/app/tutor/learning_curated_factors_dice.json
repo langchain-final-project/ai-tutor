@@ -1,0 +1,72 @@
+[
+  {
+    "question_id": "M1_1_01_00041_60930.png",
+    "type_code": "7101008",
+    "target_text": "$60$에 가능한 작은 자연수를 곱하여 어떤 자연수의 제곱이 되게 하려고 한다. 이때, 곱해야 할 수를 구하여라.",
+    "source_text_sha256": "a3042013dfae1c636fe3fc2b53260301e96179408072db6f5c1bdae52d6aa217",
+    "source_answer_sha256": "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb"
+  },
+  {
+    "question_id": "M1_1_01_00041_61007.png",
+    "type_code": "7101008",
+    "target_text": "$98$ 에 자연수 $ x $ 를 곱하여 어떤 수의 제곱이 되도록 하려고 한다. $ x $ 의 값 중 가장 작은 수를 구하여라.",
+    "source_text_sha256": "0acd89b83b20cc9dfe25d882bbc234aeb6c6acf768863de6833711e2362279d7",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M1_1_01_00041_61701.png",
+    "type_code": "7101008",
+    "target_text": "$ 32 \\times A $ 는 어떤 자연수의 제곱이다. $ A $ 가 될 수 있는 자연수 중에서 가장 작은 수를 구하여라.",
+    "source_text_sha256": "1dc87f9dbeb66c7074d2d3384ed557cb3b1dee36f20359df095148672c88766c",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M1_1_01_00041_63323.png",
+    "type_code": "7101008",
+    "target_text": "$84$에 될 수 있는 대로 가장 작은 자연수를 곱하여 어떤 자연수의 제곱이 되게 하려고 한다. 이때, 곱해야 할 수를 구하여라.",
+    "source_text_sha256": "e132ed0f015192bf0bc92c56a5bab6460492977e647b1dc5133e91ef7a9aa55b",
+    "source_answer_sha256": "061fc4fb60acb08401f80f951c610c88c2fef19ee4f4f0f1eaef238b96e6d522"
+  },
+  {
+    "question_id": "M1_1_01_00043_02772.png",
+    "type_code": "7101008",
+    "target_text": "$448$을 자연수로 나누어 어떤 자연수의 제곱이 되도록 할 때, 나눌 수 있는 가장 작은 자연수를 구하여라.",
+    "source_text_sha256": "83f0f4c63756374e8a335ec8be2ea7d7d8a49495f36f4395b5b563a39451e169",
+    "source_answer_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+  },
+  {
+    "question_id": "M2_2_09_00041_36064.png",
+    "type_code": "8209009",
+    "target_text": "한 개의 주사위를 던질 때, 홀수 또는 $6$의 눈이 나올 경우의 수를 구하여라.",
+    "source_text_sha256": "dd30889ae0756cfed7a52c0cccde55aafdd1c17f5fc02ebeb7d5582e27c58119",
+    "source_answer_sha256": "b5bf55f9b15842893659e5a50b0a1453a58c26fb307723f9fdd35189d84c1714"
+  },
+  {
+    "question_id": "M2_2_09_00041_37449.png",
+    "type_code": "8209009",
+    "target_text": "두 개의 정육면체 모양의 주사위 $A,B$를 동시에 던졌을 때 나온 눈의 수의 합이 $4$ 또는 $7$일 경우의 수를 구하여라.",
+    "source_text_sha256": "16a9a40a4fe3e9b85332bd526996f974cd99067ba1a83e0019315ccc7725a7e8",
+    "source_answer_sha256": "213db6dd0e0eb2d217f8bf54c544d569bb4c667e21b27849e196e1fed899768f"
+  },
+  {
+    "question_id": "M2_2_09_00041_37492.png",
+    "type_code": "8209009",
+    "target_text": "각 면에 $1$부터 $6$까지의 숫자가 각각 적힌 정육면체 모양의 주사위를 한 번 던질 때, 윗면에 나온 수가 $2$의 배수이거나 $3$의 배수일 경우의 수를 구하여라.",
+    "source_text_sha256": "3109e9b20dc5f6363a7259e9646e6e59ec0c293b3b24aa403202c5995ddec094",
+    "source_answer_sha256": "b5bf55f9b15842893659e5a50b0a1453a58c26fb307723f9fdd35189d84c1714"
+  },
+  {
+    "question_id": "M2_2_09_00043_39709.png",
+    "type_code": "8209009",
+    "target_text": "서로 다른 두 개의 주사위를 던질 때, 나온 눈의 수의 합이 $5$의 배수가 되는 경우의 수를 구하여라.",
+    "source_text_sha256": "4b7cc43697317485c3154d47f9af8bf441ea5a5935175914c6ff72dd178804a6",
+    "source_answer_sha256": "fbb5b284adcf834a6c990dd31852f63f9a401bf968db08ba6ca5479d7748efd4"
+  },
+  {
+    "question_id": "M2_2_09_00043_39742.png",
+    "type_code": "8209009",
+    "target_text": "두 개의 주사위 $A, B$를 동시에 던질 때, 나오는 두 눈의 수의 차가 $4$ 이상인 경우의 수를 구하여라.",
+    "source_text_sha256": "95e426b0ebb710e2903d1c1d07dd1d574c561cedb88b714e0ebb10a577828bcb",
+    "source_answer_sha256": "b3b8c043fb76485b0b9848735598655acf6ab7e187dfd65f2a5e294e0f3d43d1"
+  }
+]

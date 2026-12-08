@@ -24,6 +24,7 @@ class R2PhotoStore:
     def from_env(cls):
         names = ('ENDPOINT', 'BUCKET', 'ACCESS_KEY_ID', 'SECRET_ACCESS_KEY')
         values = [os.getenv('DIDGO_STUDENT_R2_' + name, '').strip() for name in names]
+        values[0] = values[0] or os.getenv('DIDGO_STUDENT_R2_ENDPOINT_URL', '').strip()
         if not any(values):
             return None
         if not all(values):

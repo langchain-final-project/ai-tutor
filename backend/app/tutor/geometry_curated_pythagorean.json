@@ -1,0 +1,122 @@
+[
+  {
+    "question_id": "M2_2_08_00044_12539.png",
+    "type_code": "8208001",
+    "target_text": "직각삼각형에서 두 직각변의 길이는 각각 7, 8이고 빗변의 길이는 x이다. x의 값을 구하여라.",
+    "source_text_sha256": "6ab0777a51262af86cbbe9909147d2310f088be6e158a0f67a564ca19315e4bf",
+    "source_answer_sha256": "25fb301c262a1586e545d0ea5c948982eb76a4330243f06f2119382cee10e934",
+    "image_sha256": "738ed2010e4b9cb54edfe39397e5625893b3e5906a53b224c6804e17e1d020c2"
+  },
+  {
+    "question_id": "M2_2_08_00044_12540.png",
+    "type_code": "8208001",
+    "target_text": "직각삼각형에서 두 직각변의 길이는 각각 3, √3이고 빗변의 길이는 x이다. x의 값을 구하여라.",
+    "source_text_sha256": "6ab0777a51262af86cbbe9909147d2310f088be6e158a0f67a564ca19315e4bf",
+    "source_answer_sha256": "9edbadc4d2b5e6cf8dbe0de382b38b1661f4d50550579983eab36668cf97e323",
+    "image_sha256": "4ba6f30213d895350e9cee3c2588d8c6142df9d998fb369ff92f578c2ffe1e97"
+  },
+  {
+    "question_id": "M2_2_08_00044_13494.png",
+    "type_code": "8208001",
+    "target_text": "직각삼각형 ABC에서 ∠B=90°, AB=4 cm, BC=x cm, AC=6 cm이다. x의 값을 구하여라.",
+    "source_text_sha256": "ef5216bec48fcf7c538d117c5a3e7e5cf35ad2debbc7486760ef311afcdc2d6b",
+    "source_answer_sha256": "a90206a46b508b85c5e5050a66d1a974b08ecd0cfc9bb1909fa9482e2abd5763",
+    "image_sha256": "ba6e45653aaaddf8660c9fa74af47b49eb4f532b8c68962346b7b3dfd7d72a68"
+  },
+  {
+    "question_id": "M2_2_08_00044_13495.png",
+    "type_code": "8208001",
+    "target_text": "직각삼각형 ABC에서 ∠A=90°, AB=21 cm, BC=x cm, AC=20 cm이다. x의 값을 구하여라.",
+    "source_text_sha256": "ef5216bec48fcf7c538d117c5a3e7e5cf35ad2debbc7486760ef311afcdc2d6b",
+    "source_answer_sha256": "35135aaa6cc23891b40cb3f378c53a17a1127210ce60e125ccf03efcfdaec458",
+    "image_sha256": "1c817df4bfd1bd06f393eb4cd435462640e51b7e9c5fb1dbe58dacd07d57f142"
+  },
+  {
+    "question_id": "M2_2_08_00044_45719.png",
+    "type_code": "8208001",
+    "target_text": "직각삼각형 ABC에서 ∠B=90°, AB=2 cm, BC=x cm, AC=4 cm이다. x의 값을 구하여라.",
+    "source_text_sha256": "42910fd98b61d9730dd140c72ae58719f6a9d43792d0e82e08848210651a4f2a",
+    "source_answer_sha256": "9edbadc4d2b5e6cf8dbe0de382b38b1661f4d50550579983eab36668cf97e323",
+    "image_sha256": "2a3fff1717b482b5220ab392c7e191744f939b32f9b730e36c6947a63f87ad84"
+  },
+  {
+    "question_id": "M2_2_08_00044_12537.png",
+    "type_code": "8208019",
+    "target_text": "세 변의 길이가 각각 $9,12,15$인 삼각형은 어떤 삼각형인지 구하여라.",
+    "source_text_sha256": "e2afe9da35a6db30792e792e1fada0dd1c3c72b0bcb303d9d60fb164a751365b",
+    "source_answer_sha256": "66334e373aee55de48a6d063134e1158b06539981a07a41fb2997fd7ca65ada4",
+    "image_sha256": "d48ac00ea6b7163bedd6d0e09523ae192bc11e246c89506a47d03d6be51a78ba"
+  },
+  {
+    "question_id": "M2_2_08_00044_12546.png",
+    "type_code": "8208019",
+    "target_text": "세 변의 길이가 각각 $ \\sqrt{3}, \\sqrt{4}, \\sqrt{5} $ 인 삼각형은 어떤 삼각형인지 구하여라.",
+    "source_text_sha256": "5696179b02c6bec8be01f1c816004c37961e1519ff13acbedc4be093eae6dbbc",
+    "source_answer_sha256": "33308c52864fac52f9f01872692ee7bb64ba238ee6b0f887275120d1af820a5a",
+    "image_sha256": "aedc539fe43490877a506f6741dfa0b178bdc22db21899b4cd41cb22610a3bda"
+  },
+  {
+    "question_id": "M2_2_08_00044_12547.png",
+    "type_code": "8208019",
+    "target_text": "세 변의 길이가 각각 $9,10,12$인 삼각형은 어떤 삼각형인지 구하여라.",
+    "source_text_sha256": "f4a936794079b4806dec4e0476e471c0eb8241518e6ac94850eafaf8432d73f3",
+    "source_answer_sha256": "33308c52864fac52f9f01872692ee7bb64ba238ee6b0f887275120d1af820a5a",
+    "image_sha256": "cfd7f223810f7dd81c6d73f211471ecde534e1bcfd8664c34ab357eda445186f"
+  },
+  {
+    "question_id": "M2_2_08_00044_12549.png",
+    "type_code": "8208019",
+    "target_text": "세 변의 길이가 각각 $5, 7, 10$인 삼각형은 어떤 삼각형인지 말하여라.",
+    "source_text_sha256": "8331bd394a73b482bf9bcc4b8ab56ab43aedf617ef4ab0b6e6f6d53dc78fec80",
+    "source_answer_sha256": "2cf9a3a42d85192888c54c42fb3f9c7bb5eba2e8bf62b1c314f926b4682a578e",
+    "image_sha256": "d67de38a122256ef8c82bb5758043f5bd3199dc7ac799504f1f9cfaedebd0551"
+  },
+  {
+    "question_id": "M2_2_08_00044_13640.png",
+    "type_code": "8208019",
+    "target_text": "세 변의 길이의 비가 $5 : 7 : 9$인 삼각형은 어떤 삼각형인지 구하여라.",
+    "source_text_sha256": "ae3489a09d12c19dddbe4a1cd4e55df0af8cb947025e3f2f4f76774341ee6937",
+    "source_answer_sha256": "2cf9a3a42d85192888c54c42fb3f9c7bb5eba2e8bf62b1c314f926b4682a578e",
+    "image_sha256": "eb392772e69296a7b2d575053f7c8fd94e1438778c2e510781f57d9db8a0dc6a"
+  },
+  {
+    "question_id": "M2_2_08_00044_13634.png",
+    "type_code": "8208015",
+    "target_text": "세 변의 길이가 $6, 8, n$인 삼각형이 직각삼각형이 되기 위한 $n$의 값을 구하여라. (단, $n>8$)",
+    "source_text_sha256": "b5736077f564fe86326f239ad7b25aa75a1a6e30f10f21733bf668453ee3a5e0",
+    "source_answer_sha256": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+    "image_sha256": "270308db5c7a25d4ae3e7d7a24c3c9ec6ad1b76c6d7793bd4ba2abf37a1ef2cd"
+  },
+  {
+    "question_id": "M2_2_08_00044_13678.png",
+    "type_code": "8208015",
+    "target_text": "세 변의 길이가 $ 3,7, x $인 삼각형이 직각삼각형이 되기 위한 $ x $의 값을 구하여라. (단, $ x>7 $)",
+    "source_text_sha256": "ab9058ae6fc52b1bbfe79ae442cbfff36d9c1a286bb22c2be853155f486cb47c",
+    "source_answer_sha256": "83181f1d9317677d85b9c6e05b7c47dd5810685e4206dea2099280ee372c95ca",
+    "image_sha256": "d678714ec5b89fe6a6577cc564b8e7341ea918affb6bab008a6838e0f3291dc7"
+  },
+  {
+    "question_id": "M2_2_08_00044_13679.png",
+    "type_code": "8208015",
+    "target_text": "세 변의 길이가 $6 cm, 7 cm, x cm$인 삼각형이 직각삼각형이 되기 위한 $x$의 값을 구하여라. (단,$ x>7$)",
+    "source_text_sha256": "6fb6964730b40f8e7420fd3677f4f33b4add9479ebb6bc493697c350a8505fdc",
+    "source_answer_sha256": "f736e37404cdbe7fb34494a3fdb44bec02affedc33cdd71ac5063554331a1830",
+    "image_sha256": "9afb15172ce10f793474d2a95f8f0a057deda3c995a5285ea04c21018d5f33ad"
+  },
+  {
+    "question_id": "M2_2_08_00044_45933.png",
+    "type_code": "8208015",
+    "target_text": "삼각형 ABC에서 AB=x+3, BC=x, AC=x-3이다. ∠C=90°가 되도록 하는 x의 값을 구하여라.",
+    "source_text_sha256": "3188ddedc8fda3509d54adbe7cffe24f26feb89a4359b71cc2a7335131b19a74",
+    "source_answer_sha256": "6b51d431df5d7f141cbececcf79edf3dd861c3b4069f0b11661a3eefacbba918",
+    "image_sha256": "bb6476bd05b763f2cc442c08b7fadb71ca1871dbb4a2584fdde948a3d3b375a8"
+  },
+  {
+    "question_id": "M2_2_08_00044_45993.png",
+    "type_code": "8208015",
+    "target_text": "삼각형 ABC에서 AB=x+2, BC=x, AC=3이다. ∠C=90°가 되도록 하는 x의 값을 구하여라.",
+    "source_text_sha256": "3188ddedc8fda3509d54adbe7cffe24f26feb89a4359b71cc2a7335131b19a74",
+    "source_answer_sha256": "d7cd92abcf8998b009e42fa0ce452507e47bfea1a4841ad6e32439867b316ada",
+    "image_sha256": "b61f2f7d4848d959b0e688a857662318dc0b983103a9a43457f1a41c7a3ce419"
+  }
+]

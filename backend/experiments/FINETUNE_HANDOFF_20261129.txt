@@ -1,104 +1,21 @@
-2026-11-29 OCR 파인튜닝 / 웹 연결 인계
+공통 Qwen·OmniEdu 학습 자료 및 웹 연결
 ====================================
 
-1. 현재 완료 상태
+현재 didgo-ocr 브랜치는 Qwen 본문·수식 + OmniEdu 표·그림 설명 하이브리드만 사용한다.
+실행 방법은 qwen_beta/HYBRID_OCR.txt와 저장소 README.md를 확인한다.
 
-Qwen과 OmniEdu 모두 공통 검수 데이터로 본 학습 144단계를 완료했습니다.
-현재 사용한 manifest는 아래 v2입니다. v1은 과거 기록입니다.
+공통 학습 데이터:
   data/finetune/experiments/m1_shared_v2/manifest.json
-분할: train 48, validation 12, test 20(05), excluded 10(06).
-정답: data/finetune/labels/중1/의 사용자 검수 TXT.
+  정답: data/finetune/labels/중1/의 사용자 검수 TXT
+  분할: train 48 / validation 12 / final test 20 / excluded 10
 
-학습한 어댑터와 기본 모델은 로컬 .venv에 있습니다. Git에는 포함하지 않습니다.
+기존 본 학습 체크포인트:
   .venv/finetune-runs/m1_shared_qwen_train_20261128T233601_233008_0900/checkpoint-000144
   .venv/finetune-runs/m1_shared_omniedu_train_20261128T235026_357313_0900/checkpoint-000144
 
-2. 오늘 확인한 결과
+공통 학습·검증 코드는 m1_shared_ocr/ 및 run_m1_qlora.py에 유지한다.
+서버는 완료된 m1_shared_*_train_* 체크포인트를 찾고 공통 manifest의 일치 여부를 검사한다.
+기하 도형 TikZ 실험의 어댑터는 이 OCR 서버에 적용하지 않는다.
 
-같은 각도 사진의 잘라낸 도형을 JSON으로 읽혔을 때:
-  본문의 주어진 값: 26도.
-  학습한 Qwen의 도형 판독: 25도로 오인식.
-  학습한 OmniEdu의 도형 판독: 36도로 오인식, 원본에 없는 직각을 추가.
-  이 실험만으로 원래 학습 작업(전체 이미지 → 검수 TXT)의 성공/실패를
-  판정할 수 없으며, OmniEdu의 설명을 웹앱에 자동 병합하지 않았습니다.
-
-학습 때와 같은 전체 이미지와 지시문으로 다시 실행한 두 문제:
-  m1_u04_q01 (train, 수직선):
-    Qwen은 A=1, B=-2.5, O=0을 맞게 읽고 설명 문장만 다르게 생성.
-    OmniEdu는 검수 TXT와 문자열까지 일치.
-  m1_u04_q07 (validation, 정비례):
-    Qwen은 1글자 차이, OmniEdu는 2글자 차이. 숫자열은 모두 일치.
-  참고: 문장 표현 차이는 CER에 영향을 주므로 CER만으로 도형 정확도를
-  판정하지 않습니다. 이 두 문제로 전체 성능이나 학습 효과를 확정하지 않습니다.
-  05 최종 시험 평가는 실행하지 않았습니다.
-
-로컬 결과(개인 DB/사진/자동 생성 결과이므로 Git에서 제외):
-  .venv/beta-qwen/visual-comparisons/comparison_20261129_005517_b3701b1b/
-  .venv/beta-qwen/full-ocr-checks/check_20261129_010639_932958/comparison.html
-
-3. 웹 OCR 코드 변경
-
-학습한 모델 이름 qwen3vl-4b-ocr-lora를 설정하면 training 모드를 선택합니다.
-명시적으로 DIDGO_QWEN_OCR_MODE=training을 설정할 수도 있습니다.
-  - 학생이 선택한 한 문제 전체 사진을 모델에 보냅니다.
-  - 학습 manifest와 동일한 한국어 지시문 / 네 항목 TXT 출력을 사용합니다.
-  - 전체 입력에 임의의 여백 제거, 확대, 축소, 대비 보정을 적용하지 않습니다.
-    모델 processor의 해상도 설정과 기존 사진 방향 보정은 사용합니다.
-  - 본문·선택지는 기존 편집 화면에 표시합니다.
-  - 표·그림 설명·판독 불가 정보는 기존 조건 표시 영역에 연결합니다.
-  - 네 항목의 전체 원문과 항목별 내용을 DB raw_response_json에 보존합니다.
-  - 잘라낸 영역 재인식, FormulaNet 대체, 별도 JSON 조건 추출은 이 모드에서
-    호출하지 않습니다. 표의 행·열을 별도 자료구조로 복원하는 기능은 추가하지
-    않았으며, 모델이 출력한 표 전사와 원본 사진을 그대로 보존합니다.
-  - 출력 중단 / 필수 항목 누락은 정상 문제 인식으로 처리하지 않습니다.
-  - 영역 검출은 화면 박스 표시용이며 영역별 OCR에는 사용하지 않습니다.
-
-기존 다중 모델 영역별 OCR은 DIDGO_QWEN_OCR_MODE=legacy로 유지합니다.
-주요 코드:
-  backend/app/ocr/trained.py
-  backend/app/ocr_jobs.py
-  backend/app/db/submissions.py
-주요 테스트:
-  backend/tests/test_trained_ocr.py
-
-problem-classification 소스와 로컬 beta checkout 양쪽에 이 수정이 있습니다.
-로컬 beta 경로: .venv/checkouts/didgo-beta
-원격 integration/didgo-beta에는 push하지 않습니다.
-
-4. 내일 이어서 할 일
-
-추가 학습부터 실행하지 않습니다. 우선 수정된 웹앱에서 실제 각도 사진을
-다시 올려서 전체 문제 → 네 항목 출력이 제대로 연결되는지 확인합니다.
-현재 코드는 CPU/대역 모델 테스트를 통과했으며, 수정된 웹 흐름으로 실제
-각도 사진을 새로 업로드하는 GPU 인식 검증은 아직 하지 않았습니다.
-
-첫 번째 PowerShell: 프로젝트 루트에서 Qwen 서버 실행
-  .\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
-
-두 번째 PowerShell: 프로젝트 루트에서 API 설정 후 실행
-  $projectRoot = (Get-Location).Path
-  $env:DIDGO_DATABASE = "$projectRoot\.venv\beta-qwen\student.sqlite3"
-  $env:DIDGO_QWEN_URL = "http://127.0.0.1:8091/v1"
-  $env:DIDGO_QWEN_MODEL = "qwen3vl-4b-ocr-lora"
-  $env:DIDGO_QWEN_OCR_MODE = "training"
-  $env:DIDGO_OCR_TIMEOUT = "180"
-  $env:DIDGO_ORIENTATION_MODEL_DIR = "$projectRoot\.venv\ocr-models\PP-LCNet_x1_0_doc_ori"
-  $env:DIDGO_LAYOUT_MODEL_DIR = "$projectRoot\.venv\layout-model-cache\official_models\PP-DocLayout_plus-L"
-  $env:DIDGO_TUTOR_PROVIDER = "openai-compatible"
-  $env:DIDGO_TUTOR_URL = "http://127.0.0.1:8091/v1"
-  $env:DIDGO_TUTOR_MODEL = "qwen3vl-4b-base-tutor"
-  $env:DIDGO_TUTOR_TIMEOUT = "180"
-  $env:PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK = "True"
-  $env:LANGSMITH_TRACING = "false"
-  $env:LANGCHAIN_TRACING_V2 = "false"
-  .\.venv\api312\Scripts\python.exe -B -X utf8 -m uvicorn app.student_api:app --app-dir .venv/checkouts/didgo-beta/backend --host 127.0.0.1 --port 8000
-
-이미 실행 중인 API는 해당 터미널에서 Ctrl+C 후 같은 설정으로 다시 실행해야
-새 코드를 읽습니다. 기존에 저장된 OCR은 자동으로 덮어쓰지 않으므로 같은
-사진을 새 제출로 업로드합니다. 웹 화면은 기존 5173 포트를 사용합니다.
-풀이·힌트는 OCR 어댑터를 끈 기본 Qwen이며, OCR 학습으로 풀이 능력까지
-학습했다고 주장하지 않습니다.
-
-기존 학습 명령을 다시 사용할 때는 반드시 --manifest에 v2 경로를 지정합니다.
-이번 작업으로 추가 학습이나 모델 다운로드는 실행하지 않습니다.
-개인 DB, .venv의 실험 결과 및 모델 가중치는 push 대상에서 제외합니다.
+이전 단일 모델/영역별/TikZ 실험 코드·자료와 이 문서의 원래 내용은
+backup/didgo-ocr-all-methods-20261204 브랜치의 0403f91e 커밋에 보존한다.

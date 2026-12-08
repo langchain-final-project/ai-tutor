@@ -219,16 +219,6 @@ export function useQuestionFlow() {
     setPath(opened.path);
     if (opened.sessionId && opened.sessionId !== snapshot.id) await enterSession(await questionApi.session(opened.sessionId, signal), signal);
   });
-  const complete = async () => {
-    let saved = false;
-    await run(snapshot?.attempt_mode === 'review' ? '복습 완료를 저장하고 있어요…' : '학습 완료를 저장하고 있어요…', async signal => {
-      if (!snapshot || !solvedCurrent(snapshot, readDraft().steps, readDraft().entry)) throw new Error('현재 풀이와 정답을 먼저 확인해 주세요.');
-      const current = await studyApi.adopt(await questionApi.path(snapshot.id, signal), signal);
-      const value = await studyApi.complete(current, snapshot.id, signal);
-      if (!signal.aborted) { setPath(value); await apply(await questionApi.session(snapshot.id, signal)); saved = true; }
-    });
-    return saved;
-  };
   const reset = useCallback(async (fresh = false) => {
     // Session-specific drafts were saved on every commit. Stop local work only;
     // an already submitted server request can be recovered through Continue.
@@ -241,7 +231,7 @@ export function useQuestionFlow() {
   const running = serverPending?.status === 'running' && (!serverPending.lease_expires_at || serverPending.lease_expires_at * 1000 > clock);
   return { ...store, update, snapshot, submission, targets, asset, busy, error, notice, path, availability, pathError,
     running, locked: !!busy || !!draft.pending || !!running || !snapshot?.is_current || snapshot.can_submit === false,
-    setError, setNotice, run, choosePhoto, textReview, recognize, confirm, chooseTarget, send, openSession, refresh, discardFailed, advance, complete, reset,
+    setError, setNotice, run, choosePhoto, textReview, recognize, confirm, chooseTarget, send, openSession, refresh, discardFailed, advance, reset,
     deleteStep: (id: string) => update({ steps: tombstone(readDraft().steps, id) }),
     addPhotoSteps: async (lines: Pick<Step, 'text' | 'state'>[]) => {
       const next = [...readDraft().steps, ...lines.filter(x => x.text.trim() && x.state !== 'deleted').map(x => ({ ...x, id: newId() }))];

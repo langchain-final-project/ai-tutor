@@ -1,24 +1,57 @@
 """전체 문제은행 검색 → 기존 유형 비교 알고리즘으로 후보 재정렬. CPU 전용."""
 
-from collections import Counter, defaultdict
-from contextlib import closing
 import hashlib
 import json
-from pathlib import Path
 import re
 import sqlite3
-from app.db.student_store import bank_connection
+from collections import Counter, defaultdict
 from threading import RLock
 
+from app.db.student_store import bank_connection
+
+from .algebra_practice import read_algebra_practice
+from .basic_text_extensions import read_basic_text
+from .concept_decisions import read_concept_decision
 from .coordinate_problem import COORDINATE_TYPES, COORDINATE_UNIT
+from .core_207_text import read_core_207_text
+from .core_m1 import read_core_m1
+from .core_m2 import read_core_m2
+from .geometry_problem import read_geometry
+from .graph_curves import read_curve_drawing
+from .graph_drawing import read_graph_drawing
 from .linear_function import FORMULA_SLOPE_TYPE, PARALLEL_TYPES, read_graph_problem
 from .linear_inequality import INEQUALITY_UNIT, read_linear_inequality
 from .linear_system import LinearSystem
 from .linear_transform import NEW_TRANSFORM_TYPES, read_linear_transform
+from .number_properties import read_number_property
+from .polynomial_classification import read_polynomial_classification
+from .probability import read_probability
+from .proportion_type_focus import APPLICATION_TYPES, PROPORTION_UNIT, read_proportion_focus
+from .quadratic import QUADRATIC_FACTOR_TYPE, read_quadratic
+from .quadratic_function_practice import read_quadratic_function_practice
+from .quadratic_kind import read_quadratic_kind
+from .quadratic_methods import read_quadratic_method
+from .radical_position import read_radical_position
+from .radical_practice import read_radical_practice
 from .rational_order import NUMERIC_ORDER_TYPES, read_order_problem
-from .rational_type_focus import arithmetic_profile, rational_focus, suspect_rational_label
+from .rational_type_focus import (
+    arithmetic_profile,
+    rational_focus,
+    suspect_rational_label,
+)
+from .recurring_decimal import read_recurring_decimal, read_recurring_notation
+from .statistics_drawing import read_statistics_drawing
+from .statistics_practice import read_statistics
+from .triangle_construction import read_triangle_construction
 from .unit_type_matcher import (
-    MIN_SIMILARITY, SEARCH_SCOPE, VERSION, UnitTypeMatcher, canonical, equation_focus, stem, template,
+    MIN_SIMILARITY,
+    SEARCH_SCOPE,
+    VERSION,
+    UnitTypeMatcher,
+    canonical,
+    equation_focus,
+    stem,
+    template,
 )
 
 
@@ -42,6 +75,8 @@ def requested_scope(text):
     ):
         if re.search(pattern, body):
             return key
+    if read_proportion_focus(text):
+        return PROPORTION_UNIT
     # 요구 문장이 같더라도 선택지의 수 자체에 제곱근이 있으면
     # 중1 유리수 비교 규칙으로 범위를 좁히지 않는다.
     if re.search(r"대소관계|대소비교", body) and re.search(r"\\sqrt|√", text):
@@ -60,6 +95,38 @@ def requested_scope(text):
 
 
 def question_focus(text):
+    if drawing := (read_triangle_construction(text) or read_radical_position(text) or read_curve_drawing(text)
+                   or read_graph_drawing(text) or read_statistics_drawing(text)):
+        return drawing.type_code, '문제에서 그래프나 표에 나타낼 대상을 확인했어요.'
+    if extension := read_basic_text(text):
+        return extension.type_code, '문제에서 주어진 수나 길이 조건과 풀이 목표를 확인했어요.'
+    if decision := read_concept_decision(text):
+        return decision.type_code, '판단에 필요한 식과 조건을 확인했어요.'
+    if core := (read_core_207_text(text) or read_quadratic_kind(text) or read_core_m1(text) or read_core_m2(text)
+                or read_polynomial_classification(text)):
+        return core.type_code, '문제에서 요구하는 표현이나 판단을 확인했어요.'
+    if probability := read_probability(text):
+        return probability.type_code, '확인한 시행과 조건에서 경우의 수·확률 유형을 찾았어요.'
+    if parabola := read_quadratic_function_practice(text):
+        return parabola.type_code, '이차함수의 식과 구해야 할 값을 확인했어요.'
+    if radical := read_radical_practice(text):
+        return radical.type_code, '근호가 붙은 식과 풀이 목표로 유형을 찾았어요.'
+    if statistics := read_statistics(text):
+        return statistics.type_code, '자료와 구해야 할 통계량을 확인했어요.'
+    if geometry := read_geometry(text):
+        return geometry.type_code, '확인한 도형 조건과 풀이 목표로 유형을 찾았어요.'
+    if recurring := read_recurring_decimal(text):
+        return recurring.type_code, '확인한 순환마디와 분수 변환 요구로 유형을 찾았어요.'
+    if notation := read_recurring_notation(text):
+        return notation.type_code, '순환하는 소수를 순환마디로 표시하는 유형이에요.'
+    if properties := read_number_property(text):
+        return properties.type_code, '주어진 자연수와 약수·소인수 조건으로 유형을 찾았어요.'
+    if method := read_quadratic_method(text):
+        return method.type_code, '이차방정식의 형태와 요구한 풀이 방법을 확인했어요.'
+    if algebra := read_algebra_practice(text):
+        return algebra.type_code, '식의 연산과 문제에서 요구하는 정리 형태를 확인했어요.'
+    if (quadratic := read_quadratic(text)) and (quadratic.type_code == QUADRATIC_FACTOR_TYPE or quadratic.factoring_required):
+        return quadratic.type_code, '확인한 이차식과 인수분해 요구로 유형을 찾았어요.'
     if (graph := read_graph_problem(text)) and (isinstance(graph, LinearSystem) or graph.type_code in (
             PARALLEL_TYPES | {FORMULA_SLOPE_TYPE} | COORDINATE_TYPES.keys())):
         return graph.type_code, '확인한 수식·좌표와 문제에서 요구한 결과가 이 유형과 일치합니다.'
@@ -67,6 +134,8 @@ def question_focus(text):
         return transform.type_code, '주어진 조건을 등식으로 옮겨 미지수를 구하는 유형이에요.'
     if (order := read_order_problem(text)) and order.type_code in NUMERIC_ORDER_TYPES:
         return order.type_code, '수의 범위와 문제에서 요구하는 답으로 유형을 찾았어요.'
+    if proportion := read_proportion_focus(text):
+        return proportion.type_code, proportion.reason
     explicit = requested_scope(text)
     if explicit in {None, INEQUALITY_UNIT} and (problem := read_linear_inequality(text)):
         return problem.type_code, "확인한 일차부등식에서 계수와 괄호 표기를 비교했어요."
@@ -189,6 +258,11 @@ class BankTypeMatcher:
             result["reasons"] = ["계산할 식이나 문제의 조건이 필요합니다."]
             return result
         exact = [index for index in self.exact.get(canonical(text), []) if template(self.rows[index]["question_text"]) not in excluded_templates]
+        proportion = read_proportion_focus(text)
+        label_conflict = bool(proportion and proportion.type_code and exact and any(
+            self.rows[index]["source_topic_code"] != proportion.type_code for index in exact))
+        if label_conflict:
+            exact = []
         focus, reason = question_focus(text)
         requested = requested_scope(text)
         if exact and requested == COORDINATE_UNIT:
@@ -200,6 +274,9 @@ class BankTypeMatcher:
         indices = exact or self._retrieve(text, focus, requested)
         if requested:
             indices = [index for index in indices if self.scope_key(self.rows[index]) == requested]
+        if proportion:
+            compatible = {proportion.type_code} if proportion.type_code else APPLICATION_TYPES
+            indices = [index for index in indices if self.rows[index]["source_topic_code"] in compatible]
         filtered = [index for index in indices if suspect_rational_label(self.rows[index])]
         if not exact:
             indices = [index for index in indices if index not in set(filtered)]
@@ -215,6 +292,11 @@ class BankTypeMatcher:
         result.update(ranked, classifier_version=VERSION, data_version=self.data_version,
                       searched_bank_question_count=len(self.rows), searched_bank_type_count=len(self.catalog),
                       retrieval_candidate_count=len(indices), auto_select_allowed=True)
+        if not exact:
+            result["candidates"] = [candidate for candidate in result["candidates"]
+                if candidate["source_topic_code"] == focus or candidate["score"] >= max(MIN_SIMILARITY, minimum_similarity)]
+            if not result["candidates"]:
+                result.update(status="needs_review", selected_type=None, matched_question_id=None, auto_select_allowed=False)
         for candidate in result["candidates"]:
             candidate["scope"] = dict(self.scopes[candidate["source_topic_code"]])
         if result["candidates"]:
@@ -248,6 +330,11 @@ class BankTypeMatcher:
         if gaps or (exact and filtered):
             result.update(status="candidates" if result["candidates"] else "needs_review", selected_type=None, matched_question_id=None, auto_select_allowed=False)
             result["reasons"] = gaps or ["본문은 일치하지만 문제은행의 유형명과 연산이 다를 수 있어 유형 라벨 확인이 필요합니다."]
+        if label_conflict or (proportion and proportion.type_code is None):
+            result.update(status="candidates" if result["candidates"] else "needs_review",
+                          selected_type=None, matched_question_id=None, auto_select_allowed=False)
+            result["reasons"] = ["같은 본문의 문제은행 유형과 수학적 관계가 달라 유형 라벨 확인이 필요합니다."
+                                 if label_conflict else proportion.reason]
         result["reference_quality"] = {"suspect_labels_filtered": 0 if exact else len(filtered),
                                        "invalid_scope_metadata_excluded": self.invalid_metadata_count,
                                        "source_labels_semantically_verified": False}

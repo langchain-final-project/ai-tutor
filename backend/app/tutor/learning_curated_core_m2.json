@@ -1,0 +1,117 @@
+[
+  {
+    "question_id": "M2_1_01_00041_39956.png",
+    "type_code": "8101001",
+    "target_text": "다음 분수 9/20을 소수로 나타내고 유한소수인지 무한소수인지 구별하여라.",
+    "source_text_sha256": "dce4a724ca4b11e89f6ac2439edadc0e80864ae40d4d70f6d533b82cf390ad3f",
+    "source_answer_sha256": "e58a716f3799bd14564a2092caa5fa27ddac6ec5c849690a71a5a9ed2ab13ed0",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M2_1_01_00041_39957.png",
+    "type_code": "8101001",
+    "target_text": "다음 분수 13/6을 소수로 나타내고 유한소수인지 무한소수인지 구별하여라.",
+    "source_text_sha256": "6472d76192f14a227699dd5c9e094835d28e5a4716c1d328354192d2bc0528f0",
+    "source_answer_sha256": "5087cd9a3b90c6272648844ce08ae78756db198f45c74b638eaba3c1a5038050",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M2_1_01_00043_26276.png",
+    "type_code": "8101001",
+    "target_text": "다음 분수 1/8을 유한소수인지 무한소수인지 구분하여라.",
+    "source_text_sha256": "9d69bcb4dc483e8b62e08f1959452c53abb65585b460f4c82dca1ad01cee6c06",
+    "source_answer_sha256": "d8749a09b1ca3493210fd7fa82ba565c2849ac42f50077ee9987c6dcf534a610",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M2_1_01_00043_26757.png",
+    "type_code": "8101001",
+    "target_text": "다음 분수 23/15를 소수로 나타내고 유한소수인지 무한소수인지 구별하여라.",
+    "source_text_sha256": "326e6254bc611bef61c5036a65b2a8cae25e836c1e7e6907df650af89906c10c",
+    "source_answer_sha256": "8733dd427bed393e78dec8bb9a0c601b461decaa78e3df95af1c21a7905c362d",
+    "subquestion": 6
+  },
+  {
+    "question_id": "M2_1_01_00041_39915.png",
+    "type_code": "8101001",
+    "target_text": "다음 분수 중 무한소수를 모두 골라라. 3/8, 12/3, -11/6, 10/3, -20/5, 4/25",
+    "source_text_sha256": "d9604357e0e55ad30ec6b1bdc7748cd4d0b040dec6ec26443f54faa192f182a7",
+    "source_answer_sha256": "8e389c63969b16c1048f8732ac89d5bf24dc59ddc7869324d701fa89728e91e8",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_03_00041_40267.png",
+    "type_code": "8103002",
+    "target_text": "다음 문장을 부등호를 사용하여 나타내어라. 한 개에 x원 하는 과일 3개의 가격은 1000원보다 크다.",
+    "source_text_sha256": "650294bb6016bc3927bc78677627546a1c767a2884bc0c788229ec59c845052f",
+    "source_answer_sha256": "e05476814f1292906933351f67359f7b39630f57f8f4e6608eb4ed1674f15314",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_03_00041_46238.png",
+    "type_code": "8103002",
+    "target_text": "“$x$의 $3$배는 $x$에 $5$를 더한 것의 두 배보다 작거나 같다.”를 부등식으로 나타내어라.",
+    "source_text_sha256": "4537a13bf8c128ab95cd023d4c2c5a306d86f547939cb6175b864388b2898add",
+    "source_answer_sha256": "5113a568b6f28dd25e815b70e59186fde68c340dc1d4f4f09c2ce9e959f6a487"
+  },
+  {
+    "question_id": "M2_1_03_00041_46297.png",
+    "type_code": "8103002",
+    "target_text": "“어떤 수 $a$를 $4$배 하여 $3$을 더한 것은 $10$보다 크거나 같다.”를 부등식으로 나타내어라.",
+    "source_text_sha256": "0bb48fadfdb741f865d5208b01343e2bacc6bc3632de45e44352dbd335902082",
+    "source_answer_sha256": "ed244b60079b9fe2c8abe13e11a138af17c3406e05ae2b2f1aeaf6791b9d11fa"
+  },
+  {
+    "question_id": "M2_1_03_00041_46237.png",
+    "type_code": "8103002",
+    "target_text": "“하루에 $x$원을 사용하는 용돈의 일주일 동안 사용액은 $3000$원보다 적다.”를 부등식으로 나타내어라.",
+    "source_text_sha256": "3e3ef1c9a68dee20a9ae14dad73f728910efe76f5916701754986e6d646c2f14",
+    "source_answer_sha256": "a195ba8c504b26b30d30e1e4e79d0f98cf3bb80bb30a3530ca66f46ced377d31"
+  },
+  {
+    "question_id": "M2_1_03_00043_28835.png",
+    "type_code": "8103002",
+    "target_text": "다음 문장에서 수량 사이의 관계를 부등식으로 나타내어라. 무게가 $1kg$인 상자에 무게가 $xkg$인 물건 $4$개를 넣으면 전체 무게는 $17kg$ 이하이다.",
+    "source_text_sha256": "a4a6d4b758c33140a4d5e28150c6f83ccc3d0c4ee2ab621c834e17e37e1d47c2",
+    "source_answer_sha256": "e6eba389947399d63775c8790f7123b92005346c1c1cd6bdfa49b901a520893f"
+  },
+  {
+    "question_id": "M2_1_03_00043_28903.png",
+    "type_code": "8103005",
+    "target_text": "a<b일 때 부등호를 써라. 5-2(a+1) □ 5-2(b+1)",
+    "source_text_sha256": "acaf4c5d4208831dcd72a90c219efab0e643b181b001a9c6e2e3d15cccbf2523",
+    "source_answer_sha256": "62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221"
+  },
+  {
+    "question_id": "M2_1_03_00043_26323.png",
+    "type_code": "8103005",
+    "target_text": "a<b일 때 부등호를 써라. a+2 □ b+2",
+    "source_text_sha256": "451f6531722f26e65d91891bec9a94f2085cfcd876efb714ef7e76b452bc75a9",
+    "source_answer_sha256": "64216e3f886c7dc5b7dcfb3f908d6110237cea9b6a245620f6aeef89e17ed5dd",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_03_00043_26324.png",
+    "type_code": "8103005",
+    "target_text": "a<b일 때 부등호를 써라. -3a □ -3b",
+    "source_text_sha256": "6aa67ff3328c23424bcd64a1b7715518c53c1cd27b715be6c440e8d65175f1cd",
+    "source_answer_sha256": "c3444ac7ce95773344374a8c3d4fb0e2443f2ae2d8b84263896832316901bcb2",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M2_1_03_00043_26325.png",
+    "type_code": "8103005",
+    "target_text": "a<b일 때 부등호를 써라. a/(-2) □ b/(-2)",
+    "source_text_sha256": "a10742ab91aea71373e60f6f584d26f69b742d341f79e1bccdc986feeeea77ab",
+    "source_answer_sha256": "68be38cec7a7ef3c218deceb45dd7326303864bb19a9c3571031d570c472d674",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_03_00042_29636.png",
+    "type_code": "8103005",
+    "target_text": "a<b일 때 부등호를 써라. -a/8+1 □ -b/8+1",
+    "source_text_sha256": "73cc9a5aa3c5cbde445700c0ca25f3908c8066d722a5d4c175a9f1aa800b1622",
+    "source_answer_sha256": "670bb6fa90c657e96ae6d48bc81df1e8d764c39efd7c5722c1bb349b3a6ddacf",
+    "subquestion": 6
+  }
+]

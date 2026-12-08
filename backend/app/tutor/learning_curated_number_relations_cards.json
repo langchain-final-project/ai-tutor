@@ -1,0 +1,109 @@
+[
+  {
+    "question_id": "M1_1_01_00041_63454.png",
+    "type_code": "7101017",
+    "target_text": "다음 수의 쌍 중 서로소인 쌍의 개수를 구하여라. (7,14),(9,19),(6,21),(9,27),(12,25),(28,81)",
+    "source_text_sha256": "4b67f0ee7d8821563c8e5c00f3b5651a9a0efb4fc5e85cbdb7a12d849ae41992",
+    "source_answer_sha256": "36b34144f8625b4e5d1b3a153e81fa94505cb217aff6bdf7865be81f7d1cdf8f"
+  },
+  {
+    "question_id": "M1_1_01_00043_00967.png",
+    "type_code": "7101017",
+    "target_text": "다음 수의 쌍 중 서로소인 쌍의 개수를 구하여라. (9,15),(10,21),(14,56),(23,30),(27,43),(28,35)",
+    "source_text_sha256": "9ff9254d61807adb5e114ebff35b266f979ab0c9a133d601dad774051bbbbbc7",
+    "source_answer_sha256": "36b34144f8625b4e5d1b3a153e81fa94505cb217aff6bdf7865be81f7d1cdf8f"
+  },
+  {
+    "question_id": "M1_1_01_00043_02849.png",
+    "type_code": "7101017",
+    "target_text": "다음 수의 쌍 중 서로소인 쌍의 개수를 구하여라. (3,16),(8,10),(12,25),(9,24),(18,24),(20,32)",
+    "source_text_sha256": "57ac9cb77a7038022d6c1c8850c42744c579648901247f04941a815670d529be",
+    "source_answer_sha256": "276aca83ba2d4a2a662910b3e06ce6d5ee815e247dc73bb75be1c0ad72ab4a85"
+  },
+  {
+    "question_id": "M1_1_01_00043_02876.png",
+    "type_code": "7101017",
+    "target_text": "$10$ 이상 $20$ 미만의 자연수 중에서 $15$와 서로소인 수의 개수를 구하여라.",
+    "source_text_sha256": "75138c75bcd57df8fab98b6389ca771642d4a27d314d6f2fb3da5b182d270971",
+    "source_answer_sha256": "bb6a459e40734a7c87edf7e202606d957156cbc0f9c1b49c60afa9df1e634654"
+  },
+  {
+    "question_id": "M1_1_01_00043_02904.png",
+    "type_code": "7101017",
+    "target_text": "$20$ 이하의 자연수 중 $15$와 서로소인 수의 개수를 구하여라.",
+    "source_text_sha256": "c707dda1b6aa11238ff317ba436f5f31941dfc04e4a4a73e20821d1589fcc56d",
+    "source_answer_sha256": "5b1bc698007c9da7c42b8319ed9854504d760623f6b31f489ccb46eb321c1826"
+  },
+  {
+    "question_id": "M1_1_01_00041_42328.png",
+    "type_code": "7101038",
+    "target_text": "두 자연수의 곱이 $320$이고 최대공약수가$ 8$일 때, 이 두 자연수의 최소공배수를 구하여라.",
+    "source_text_sha256": "68fcdbfc1bfd0d223e7b5cd5b07290749186af916d43f5558e43916ad8d36a4b",
+    "source_answer_sha256": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103"
+  },
+  {
+    "question_id": "M1_1_01_00041_42330.png",
+    "type_code": "7101038",
+    "target_text": "두 자연수의 곱이 $960$이고 최대공약수가 $8$일 때, 이 두 자연수의 최소공배수를 구하여라.",
+    "source_text_sha256": "ad4ed6a2430ff84d4f002a8fed86f775da001dbaa4c327676df767691c5c1df8",
+    "source_answer_sha256": "2abaca4911e68fa9bfbf3482ee797fd5b9045b841fdff7253557c5fe15de6477"
+  },
+  {
+    "question_id": "M1_1_01_00041_42326.png",
+    "type_code": "7101038",
+    "target_text": "두 자연수의 곱이 $540$이고 최소공배수가 $90$일 때, 이 두 자연수의 최대공약수를 구하여라.",
+    "source_text_sha256": "3ee7ddcc9de742a350867243ebac03682918ff2277a71127276c5267e580fb8a",
+    "source_answer_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"
+  },
+  {
+    "question_id": "M1_1_01_00041_63524.png",
+    "type_code": "7101038",
+    "target_text": "두 자연수의 곱이 $384$이고 최소공배수가 $48$일 때, 이 두 자연수의 최대공약수를 구하여라.",
+    "source_text_sha256": "40959023c88c188b94d018f49f18b235c0d6993b1ff7b98fc00bf0357fc6c6bb",
+    "source_answer_sha256": "c7f44c5b8df94302c9723a7ec0b4be3eea6ee688d811431cdb6194340e816375"
+  },
+  {
+    "question_id": "M1_1_01_00043_03009.png",
+    "type_code": "7101038",
+    "target_text": "어느 두 자연수의 최대공약수가 $6$, 최소공배수가 $42$일 때, 이 두 자연수의 곱을 구하여라.",
+    "source_text_sha256": "ab8a76c29dc744abc208cf3a1f6ebda8669dd4936770b60bdab42b49b966c462",
+    "source_answer_sha256": "9850a9d470f6ed2b60676560001765434f479d8c275b96d164c26ee98fababfc"
+  },
+  {
+    "question_id": "M2_2_09_00041_44114.png",
+    "type_code": "8209019",
+    "target_text": "$0, 1, 2, 3, 4$의 $5$장의 카드에서 두 장을 뽑아 만들 수 있는 두 자리의 정수의 개수를 구하여라.",
+    "source_text_sha256": "9c981a6692cf640cae40b729dee273aa06a80f7fc81993305e1876e59bf8fb09",
+    "source_answer_sha256": "27d71cf15f5a9736827eb0e88cc6bc7ae22c92603ab165458f4c6cf45dbbef67"
+  },
+  {
+    "question_id": "M2_2_09_00041_44113.png",
+    "type_code": "8209019",
+    "target_text": "0,1,2,3이 적힌 4장의 카드에서 두 장을 뽑아 만들 수 있는 두 자리의 자연수 중 20 이하인 수의 개수를 구하여라.",
+    "source_text_sha256": "a9897e8fff86636d615e7c46232c4c208db048c72c80d268535b09ee501c0ef0",
+    "source_answer_sha256": "623f875eb7eb4f9bb28b7394ad59ddabeb67f7784e36defe98ce472f79c68ab1",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_2_09_00043_39774.png",
+    "type_code": "8209019",
+    "target_text": "0,1,2,3이 적힌 4장의 카드에서 세 장을 뽑아 만들 수 있는 세 자리의 자연수의 개수를 구하여라.",
+    "source_text_sha256": "7556204cccc441f2ef7d42f8b8913c0df72d97a76efb5d99bccc5c7b037b2743",
+    "source_answer_sha256": "d65b429417621294b09e6f6e6aae4ebb49677bd3d49447eb6d49f32e851bf23b",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_2_09_00043_39794.png",
+    "type_code": "8209019",
+    "target_text": "$0,1,2,3,4$의 숫자가 적힌 $5$장의 카드에서 $3$장을 뽑아 세 자리의 정수를 만들 때, $6$의 배수의 개수를 구하여라.",
+    "source_text_sha256": "854d872a787bd33866590adfd9afdcbd4515ab42f323c08538c040f687acda07",
+    "source_answer_sha256": "1bb6117fdade747f5e6b9498f4ba7d20c34e5ac1ea515db786c562eb38d8617c"
+  },
+  {
+    "question_id": "M2_2_09_00043_39798.png",
+    "type_code": "8209019",
+    "target_text": "0에서 4까지의 숫자가 각각 적힌 5장의 카드에서 두 장을 뽑아 만들 수 있는 20 이상인 두 자리의 정수의 개수를 구하여라.",
+    "source_text_sha256": "a17bf9a69e6bf351b6f2618d5e64f501b09d3122f83542e6b145bb4f22fb82f9",
+    "source_answer_sha256": "409b80822db00dec2b1fb3da916fc734714e69e22b7ce38c60d9a77ac9ce8d25"
+  }
+]

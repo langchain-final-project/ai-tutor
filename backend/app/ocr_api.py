@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.ocr_jobs import OCRJobManager
@@ -46,7 +47,7 @@ async def _stream_events(request, manager, job_id, owner_id, after_id):
                 yield _encode_event(event)
                 cursor = event["id"]
                 last_sent = monotonic()
-        except (sqlite3.Error, LookupError, ValueError):
+        except (sqlite3.Error, SQLAlchemyError, LookupError, ValueError):
             logger.exception("OCR 스트리밍 조회 실패: %s", job_id)
             payload = json.dumps(
                 {

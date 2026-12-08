@@ -1,6 +1,37 @@
-"""Paddle 표 전용 출력의 셀·병합·빈칸을 복원한다. 값을 계산하지 않는다."""
+"""표 판독의 셀 구조와 원본을 다시 확인할 단서를 읽는다."""
 
+from decimal import Decimal
 import re
+
+
+_FREQUENCY_HEADER = re.compile(r"(?:도\s*수|빈\s*도)(?:\s*\([^()]+\))?")
+_FREQUENCY_COUNT = re.compile(r"[0-9]+\s*(?:명|회|개)?")
+_BOUND = r"[+\-−－]?[0-9]+(?:\.[0-9]+)?"
+_CLASS_INTERVAL = re.compile(rf"({_BOUND})\s*(?:이상|초과)?\s*[~∼～–-]\s*({_BOUND})\s*(?:미만|이하)?")
+_MINUS_SIGNS = str.maketrans("−－", "--")
+
+
+def find_invalid_frequency_class(table: str, body: str) -> str | None:
+    """Return the first clearly non-increasing class label in a frequency table."""
+    named_in_body = bool(re.search(r"도수\s*분포\s*표", body))
+    has_frequency_column = named_in_body
+    for line in table.splitlines():
+        if not line.strip():
+            has_frequency_column = named_in_body
+            continue
+        interval, _, frequency = line.strip().removeprefix("|").removesuffix("|").partition("|")
+        interval, frequency = interval.strip(), frequency.strip()
+        if _FREQUENCY_HEADER.fullmatch(frequency):
+            has_frequency_column = True
+            continue
+        if not has_frequency_column or not _FREQUENCY_COUNT.fullmatch(frequency):
+            continue
+        match = _CLASS_INTERVAL.fullmatch(interval)
+        if match:
+            lower, upper = (Decimal(bound.translate(_MINUS_SIGNS)) for bound in match.groups())
+            if lower >= upper:
+                return interval
+    return None
 
 
 def parse_table(text: str) -> dict:

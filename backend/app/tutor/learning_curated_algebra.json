@@ -1,0 +1,481 @@
+[
+  {
+    "question_id": "M2_1_02_00042_29587.png",
+    "type_code": "8102001",
+    "source_text_sha256": "8f1b99cd27abc9bd18dacc7fab3051e4f533e25ea254c7f7825c97b26e422158",
+    "source_answer_sha256": "e36749552c9e6c7db3d9132e3016556ac80bb77f7c8e97b2908eb539fd7816f4",
+    "target_text": "같은 밑의 거듭제곱을 곱하는 지수법칙으로 다음 식을 간단히 하여라. $x*x^(6)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00043_26284.png",
+    "type_code": "8102001",
+    "source_text_sha256": "2582a39bc31e33576f0eee8c358c81961ed11af697e1c10dbe7258e93d6c24bb",
+    "source_answer_sha256": "955e4d881c9eea473f196042eef002bf00e9c9b07cb96e51d116f8fd1a2ac4a4",
+    "target_text": "같은 밑의 거듭제곱을 곱하는 지수법칙으로 다음 식을 간단히 하여라. $a^(3)*a^(3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00043_26286.png",
+    "type_code": "8102001",
+    "source_text_sha256": "f22811315afb01d8b51d77190e298a807cdb11ecc4d50f26f24e92bed4002aa4",
+    "source_answer_sha256": "ab89a4ded602e6f2eabaff53a938c666f2fcd35e73290f4b8a5c853a5c42e198",
+    "target_text": "같은 밑의 거듭제곱을 곱하는 지수법칙으로 다음 식을 간단히 하여라. $a^(2)*b*a^(2)*b$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00042_22748.png",
+    "type_code": "8102001",
+    "source_text_sha256": "9d6f6efd0df36d5100496bf956d3719d21a8d98d754b25fce057816c9e7b6b48",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "target_text": "같은 밑의 거듭제곱을 곱하는 지수법칙으로 다음 식을 간단히 하여라. $x^(2)*y*x*y^(5)$",
+    "source_choice": 2
+  },
+  {
+    "question_id": "M2_1_02_00043_27223.png",
+    "type_code": "8102001",
+    "source_text_sha256": "1b57d9ab279c3c9ddf25ae07aef4f227b96e4f477c778759d7d948e4d57ccb87",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "target_text": "같은 밑의 거듭제곱을 곱하는 지수법칙으로 다음 식을 간단히 하여라. $a^(4)*b*a*b^(5)$",
+    "source_choice": 4
+  },
+  {
+    "question_id": "M2_1_02_00041_40053.png",
+    "type_code": "8102002",
+    "source_text_sha256": "51c8f27913e29d86bc3f4a29b66be58d2f3f391fa14169b0f0dd5a64fc6d5802",
+    "source_answer_sha256": "961fc53673d8e80f2e21d17eaa4d7c42672fe20e132507ac139a5a817061fab7",
+    "target_text": "거듭제곱의 거듭제곱을 정리하는 지수법칙으로 다음 식을 간단히 하여라. $(a^(3))^(2)*(a^(2))^(4)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_45224.png",
+    "type_code": "8102002",
+    "source_text_sha256": "cb458cc3d50dca1316eb2ad8b5aea83c06afa21b026ae5456d2e0f7ce3b1ec9a",
+    "source_answer_sha256": "8d509957cc30af2794d1e3d882965ace847b472a7e57fddec2cd1c4371e70f33",
+    "target_text": "거듭제곱의 거듭제곱을 정리하는 지수법칙으로 다음 식을 간단히 하여라. $(a^(2))^(5)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_45263.png",
+    "type_code": "8102002",
+    "source_text_sha256": "620326dcd562e1f15ff428294567b6b24e1a3313e4444e0221d65232e8e3d1f5",
+    "source_answer_sha256": "566d467e3432ebd7fc6a36256333ad14252fd22505e025c2b07630d1a687bdad",
+    "target_text": "거듭제곱의 거듭제곱을 정리하는 지수법칙으로 다음 식을 간단히 하여라. $(a^(2))^(4)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00042_29590.png",
+    "type_code": "8102002",
+    "source_text_sha256": "937d0b187a3a074dda31d19b7c9fa5f7fe7171209e81ef143240e0dc183079ad",
+    "source_answer_sha256": "765a61b2881334ab48bfee43e08fc01e2081b3f414cb924c22985513cc5f9ee3",
+    "target_text": "거듭제곱의 거듭제곱을 정리하는 지수법칙으로 다음 식을 간단히 하여라. $(a^(2))^(6)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00043_26287.png",
+    "type_code": "8102002",
+    "source_text_sha256": "7cb5a053d381401ba32bec1ac4a717afe235cfa5a841c84fabd4e5f0d1f86598",
+    "source_answer_sha256": "3fbfcffe00944352c9ccb21cceff26fe9ef1a806af17f88128df4b4e9ee642a6",
+    "target_text": "거듭제곱의 거듭제곱을 정리하는 지수법칙으로 다음 식을 간단히 하여라. $(a^(3))^(2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_45225.png",
+    "type_code": "8102003",
+    "source_text_sha256": "f9e45943f992b4c5bc20ff2ec5e11ea9d798459325a589690fdf1ef24afd1038",
+    "source_answer_sha256": "ce11fc0b700f664a099b30cd2a79868dd220802d9929aa5ff64375c8d7bbd4b6",
+    "target_text": "같은 밑의 거듭제곱을 나누는 지수법칙으로 다음 식을 간단히 하여라. $x^(3)÷x^(5)$",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M2_1_02_00041_45226.png",
+    "type_code": "8102003",
+    "source_text_sha256": "3c0daba32bbaf31c69ec6aef0fb32ee7bfc9675a76cbf784d5c503a6232058a8",
+    "source_answer_sha256": "d4605b4ee53fa3ee7e03cec791cd95c14695392cf59595410649978b4ab77da9",
+    "target_text": "같은 밑의 거듭제곱을 나누는 지수법칙으로 다음 식을 간단히 하여라. $5^(5)÷5^(3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_45265.png",
+    "type_code": "8102003",
+    "source_text_sha256": "d2d77462639f050029dd344116c7b1050a631abbf8ef6ca74ab13914de0d0a3f",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "target_text": "같은 밑의 거듭제곱을 나누는 지수법칙으로 다음 식을 간단히 하여라. $2^(12)÷2^(8)÷2^(3)$"
+  },
+  {
+    "question_id": "M2_1_02_00041_45266.png",
+    "type_code": "8102003",
+    "source_text_sha256": "f3f8fb0d9d85ea65b6c8467ae28f669b9c13181273b318d5fc7473ef68eaee7b",
+    "source_answer_sha256": "73f31d97e728cad4c9b13ccc27444237c2b01d9a853ca1fdd66c62f980e2377c",
+    "target_text": "같은 밑의 거듭제곱을 나누는 지수법칙으로 다음 식을 간단히 하여라. $x^(4)÷x^(3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00043_26289.png",
+    "type_code": "8102003",
+    "source_text_sha256": "a417a3fb712efa78f9bdb9e0c2aee8d8273954f6a1dbf43f8ba5e5168b06ff2f",
+    "source_answer_sha256": "b530bc565eb1d15c7545cbf8589973ef3e58d5262720c5b02703707d9c7c0681",
+    "target_text": "같은 밑의 거듭제곱을 나누는 지수법칙으로 다음 식을 간단히 하여라. $a^(5)÷a^(3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40054.png",
+    "type_code": "8102020",
+    "source_text_sha256": "9d691f8ffda9d76193d3e8f8b70c39222cb43bc7b4acb64877407bf0b9719c8f",
+    "source_answer_sha256": "01774d7201691ec0df31b76dcd254216ab461f428e727b05cbafee5a087cab96",
+    "target_text": "단항식의 곱셈과 나눗셈으로 다음 식을 간단히 하여라. $(a^(2))^(2)*(bc^(3))^(3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40077.png",
+    "type_code": "8102020",
+    "source_text_sha256": "fae16e05f96864fa890ebeaff634ab4d6924ae844c5e2e107370cc552bb52ee9",
+    "source_answer_sha256": "29d93ca4a6b8c03eeede5c60e43cbaeab52f52bf402c55f552b92bc2df00f1dd",
+    "target_text": "단항식의 곱셈과 나눗셈으로 다음 식을 간단히 하여라. $15a^(3)*2a^(3)÷(-5a^(2))$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40079.png",
+    "type_code": "8102020",
+    "source_text_sha256": "c0f3d8914d0056ff038c1da821579d9e2aaa877da6f157af22f6b87c5e15eb81",
+    "source_answer_sha256": "6e9affe1457bebed97b9d37041e26460f41bf05612f4d0ad173a18091fc68930",
+    "target_text": "단항식의 곱셈과 나눗셈으로 다음 식을 간단히 하여라. $(1/2)x^(2)y÷2xy^(2)*(-2xy^(3))^(2)$",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_02_00043_27865.png",
+    "type_code": "8102020",
+    "source_text_sha256": "7da35df4ef7a2b14bed529b593999e6e32fd28f2b6567d4df0f16ca4b98132b0",
+    "source_answer_sha256": "c468e236e96ac5239c0b66100241d42f996096f599da3918014ba0adbe94521c",
+    "target_text": "단항식의 곱셈과 나눗셈으로 다음 식을 간단히 하여라. $((-2x)^(3))^(2)÷(-((1)/(3x)))^(3)*(((1)/(12y)))^(2)÷(-(-1)^(2))^(3)x^(7)$"
+  },
+  {
+    "question_id": "M2_1_02_00043_27875.png",
+    "type_code": "8102020",
+    "source_text_sha256": "2657ea338a82203bad23303871f0e776e20f79aefe899e98f1f16a2743d2ac65",
+    "source_answer_sha256": "eb4bf541a909e8f0a9ea49c7d9b0884824f48fcfc5d024c517a25c401a29518c",
+    "target_text": "단항식의 곱셈과 나눗셈으로 다음 식을 간단히 하여라. $(((2a^(2))/(b)))^(3)÷(((a)/(3b^(2)))*2ab)^(2)*((b)/(3))$"
+  },
+  {
+    "question_id": "M2_1_02_00041_40092.png",
+    "type_code": "8102027",
+    "source_text_sha256": "f027deecc2b9b27fee6d31c0f43e6f9cae3b981b9450e3ee21cdf932d6d3473e",
+    "source_answer_sha256": "f58ed148ac060bff367764e9b5e4c8a26f1a96172bf3ff28f98b72f8a717032f",
+    "target_text": "다항식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(4x+3y+7)+(2x-5y-9)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40093.png",
+    "type_code": "8102027",
+    "source_text_sha256": "05d2487653fea1a4d7c51e599971e4066c8544806ec7259b02c767528e7fce9c",
+    "source_answer_sha256": "c4644f7b04ecd2d6db1d403bac0109e9090150926829d33071fc35301a03e9cc",
+    "target_text": "다항식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(4x-2y)+(2x+y+3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40094.png",
+    "type_code": "8102027",
+    "source_text_sha256": "d4ef7eac172dbf449de06fd21121eb529b5a70defc8e9f1069bc28d0238aa095",
+    "source_answer_sha256": "188de41c5f772a4317127789ab31d7b3dfd18d4414ed41dc74a98906ffc59cbb",
+    "target_text": "다항식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(5x+y)+(x-3y)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40095.png",
+    "type_code": "8102027",
+    "source_text_sha256": "80202c13274cba0516d5421f1036c4acc4c31802c7d5e5043fc61dada1124a07",
+    "source_answer_sha256": "33d796fd9a196a1188fd279117598f871c135d2e48a7d6d6743febf5ed038bea",
+    "target_text": "다항식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(-2x+3y+7)-(3x-5y+9)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40096.png",
+    "type_code": "8102027",
+    "source_text_sha256": "c30e5f753498c60b834208739d57eaf8bd2e9e11038768cdb5e6a5289cb5b5a1",
+    "source_answer_sha256": "742c1dd7f0607bad5c39918e27a78fb72e8c29cb7aa8327673af263b577fd21a",
+    "target_text": "다항식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(x-3y)-(2x+3y-4)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40098.png",
+    "type_code": "8102030",
+    "source_text_sha256": "9b0657aea2d5d40b6004c5d5a4455b43e3f1fe4e0556ab8eb9923c07d89c6b4a",
+    "source_answer_sha256": "542753fb62d0cce11c74fdfbf527888f5c3041506199a908fd4a469398dcbf23",
+    "target_text": "이차식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(3x^(2)-5x+2)+(4x^(2)-x+7)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40099.png",
+    "type_code": "8102030",
+    "source_text_sha256": "8ee1f1cb7967e3a29693060f472ba2a52b3d75fb917f655a2b2156e030f1dfbc",
+    "source_answer_sha256": "b23651e9f1b3f51b35d4d440124a46f60f23cb29d4e88dadaa2bf312c0deafea",
+    "target_text": "이차식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(-x^2+4xy-5y^2)+(4x^2-xy+8y^2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40101.png",
+    "type_code": "8102030",
+    "source_text_sha256": "de1156216b71ce1ae320a7803350777dcc2b1bc260ca611ef9e10633cc668bd0",
+    "source_answer_sha256": "bd607519deec1a755fde717132e399e3dbe6f03ed51ddd78b5540b84d63ae901",
+    "target_text": "이차식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(2x^(2)-3x+7)-(3x^(2)-5x+2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_40102.png",
+    "type_code": "8102030",
+    "source_text_sha256": "80698f6e81ecc135041e22236244c7d16087c1a7ce7a19531f0e106f44571bff",
+    "source_answer_sha256": "c4af589f3aae0cb190f831ef36762512fcecfccbe9fb0bfdba95d35f3e62d826",
+    "target_text": "이차식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(9a^(2)-3a)-(5a^(2)-6)$",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_02_00042_29601.png",
+    "type_code": "8102030",
+    "source_text_sha256": "495d3e583a0eb4b08fdd617400e0a03b3bb7930cfbc292091e0a0b70fecaa06c",
+    "source_answer_sha256": "826dc0e307254eaf12b6cbd7fe6d919cf6c77fd1cb0fd5e2a088e01b7b4b2866",
+    "target_text": "이차식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(x^(2)-3x+5)-(2x^(2)+5x-3)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_45309.png",
+    "type_code": "8102035",
+    "source_text_sha256": "3e3a8ef8ed939fb8f326474bb7b2b09ae769c70ddd940c062540f633ae1f77fc",
+    "source_answer_sha256": "63120f7cb8d249ac6baacd971fe842b99cd1d2cd01e8fae02a5a37ec22056620",
+    "target_text": "단항식과 다항식의 곱셈으로 다음 식을 간단히 하여라. $2ab(a^(2)-ab-1)$"
+  },
+  {
+    "question_id": "M2_1_02_00041_45312.png",
+    "type_code": "8102035",
+    "source_text_sha256": "3910cd602fb97147fb634714b36bb0a31a8e34101a6c6c686fb8487fa842324d",
+    "source_answer_sha256": "7bc627763d8ea845fa367313aae2f9f8c85524ae4c207e37050c67c545b1b142",
+    "target_text": "단항식과 다항식의 곱셈으로 다음 식을 간단히 하여라. $(2x^(2)+(1/3)x-(2/5))*15x$"
+  },
+  {
+    "question_id": "M2_1_02_00041_45363.png",
+    "type_code": "8102035",
+    "source_text_sha256": "09dee3765f91965b4587ddd209faa877c1edb3b9fb98943fa69d0d47783c8165",
+    "source_answer_sha256": "87a803ac45bcbe4d3fdb8264b00cb31301c7f7f8e6ec3eca8fc3d849bcf8c713",
+    "target_text": "단항식과 다항식의 곱셈으로 다음 식을 간단히 하여라. $(3x^(2)+x-(3/5))*15x$"
+  },
+  {
+    "question_id": "M2_1_02_00042_29603.png",
+    "type_code": "8102035",
+    "source_text_sha256": "ab48a6368130903b71b1c2e95dd7b2c334e571b8b585b860b9af388c4c0ea274",
+    "source_answer_sha256": "ccd55a9066bd919cb2e8c740f1cc6224ad18a956781da93642738ca298cccb53",
+    "target_text": "단항식과 다항식의 곱셈으로 다음 식을 간단히 하여라. $-2x(4x-1)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00043_26294.png",
+    "type_code": "8102035",
+    "source_text_sha256": "022a4b9171db31b1e27320b64f83b7aaacd92069e012b91db7501bb82d426a05",
+    "source_answer_sha256": "0919978f3f1bdf3571ea89527e88d1285aa738a81f1103d2f58c5580183fc186",
+    "target_text": "단항식과 다항식의 곱셈으로 다음 식을 간단히 하여라. $-x(x-y)$",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_02_00041_45317.png",
+    "type_code": "8102036",
+    "source_text_sha256": "732941201dfb778b2554c39a6b05c09ea2a42f22ee43f10e4f46b87dbba00df9",
+    "source_answer_sha256": "8afcaf42e6ef7735cdf59c4a085aac7775a9ab4027b691b1fbe985e8620ac680",
+    "target_text": "다항식과 단항식의 나눗셈으로 다음 식을 간단히 하여라. $(15x^(2)y-9xy^(2))÷3x$"
+  },
+  {
+    "question_id": "M2_1_02_00041_45318.png",
+    "type_code": "8102036",
+    "source_text_sha256": "dfe7863e87a7986451ce652f6d3114d3c8a4304cacf378d6f5cd391fd152a5b0",
+    "source_answer_sha256": "c44568c327629a3bb9cad68e453fbb485abb3f697e4e93b227761bf33b9eebd2",
+    "target_text": "다항식과 단항식의 나눗셈으로 다음 식을 간단히 하여라. $(12a^(2)-3a)÷6a$"
+  },
+  {
+    "question_id": "M2_1_02_00041_45368.png",
+    "type_code": "8102036",
+    "source_text_sha256": "78c417448dae0d0ab69d6b3e293bf55b3a2d47908d9c53acf15a71072fc78c08",
+    "source_answer_sha256": "bb972122e566d6018e92ad3ab427758349a2076c1cd8080fd0895f747a64b573",
+    "target_text": "다항식과 단항식의 나눗셈으로 다음 식을 간단히 하여라. $(15ab^(2)-9ab)÷3ab$"
+  },
+  {
+    "question_id": "M2_1_02_00042_22917.png",
+    "type_code": "8102036",
+    "source_text_sha256": "9bc5cf6e0ad259adbbcc96be764de0ac42bb0feed7b55125955f75e5e34b46ca",
+    "source_answer_sha256": "d41b870f65147bf1532462b8ffdb38722e7da7519a223c6e609498f714afe60d",
+    "target_text": "다항식과 단항식의 나눗셈으로 다음 식을 간단히 하여라. $(4xy-12y)÷4y$"
+  },
+  {
+    "question_id": "M2_1_02_00042_29605.png",
+    "type_code": "8102036",
+    "source_text_sha256": "e6712450f796a88958ee270073adc46320f5d97090440a9d3fb2aee9a86f067a",
+    "source_answer_sha256": "1ffdc170c25a7994adabb0bf46182e32554859fed9b15ef69ba6b89dac626288",
+    "target_text": "다항식과 단항식의 나눗셈으로 다음 식을 간단히 하여라. $(4x^(2)-8x)÷(-2x)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00041_45647.png",
+    "type_code": "9102028",
+    "source_text_sha256": "2bab73b21eb01b24f671fea9bca43a9500aedd8fde296e1c35359db4ec5902fb",
+    "source_answer_sha256": "0163b604fa4411504026ea91ea13c34490bdf04bbe99fc9cc6fb571810c3ea3d",
+    "target_text": "공통인수로 묶어 다음 식을 인수분해하여라. $2ax+3bx-4cx$"
+  },
+  {
+    "question_id": "M3_1_02_00041_45648.png",
+    "type_code": "9102028",
+    "source_text_sha256": "7c14660a779742059ce08c4a96f0f6a77bf0b6cda9500708cabf8e281c3bd171",
+    "source_answer_sha256": "7fbf39034a8ec99c73aee8220e14ad42dd218de84a3b309148b27889b7c7e700",
+    "target_text": "공통인수로 묶어 다음 식을 인수분해하여라. $2ab+5b-3b^(2)$"
+  },
+  {
+    "question_id": "M3_1_02_00043_60486.png",
+    "type_code": "9102028",
+    "source_text_sha256": "3e406066e6a9a00777a47f3ba7c36e53770f5e9d87ceaa402cdde82daec3fb87",
+    "source_answer_sha256": "178ba92a30590cc6b8aa314076d5eff873e7e27e742f761600864db8bc1f0943",
+    "target_text": "공통인수로 묶어 다음 식을 인수분해하여라. $a^(2)+ab$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60509.png",
+    "type_code": "9102028",
+    "source_text_sha256": "1242219b6e35da7a48acdb7979be3bcfa34e801d04589dba6a7299f2ab06ba96",
+    "source_answer_sha256": "88f974ecd9417e90c6e3f48a1a97dff0d387765e64e7d2ecca62fff5ce401f31",
+    "target_text": "공통인수로 묶어 다음 식을 인수분해하여라. $x^(2)+3x$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60516.png",
+    "type_code": "9102028",
+    "source_text_sha256": "381540f0c29bb12c6c5226e77b88789de4c4cd47db2eed904bf879078c4f720c",
+    "source_answer_sha256": "1ff80b7187f7b2ab9c0a8b96b318bda94f047bbcaa384335a085d7f8e6450763",
+    "target_text": "공통인수로 묶어 다음 식을 인수분해하여라. $-3x^(2)+9x$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00041_41063.png",
+    "type_code": "9102029",
+    "source_text_sha256": "64a2aa17fe2661fc46b7f90d375c51530a41f971e022af6df2bed489d1d29875",
+    "source_answer_sha256": "9f7a8da69aacbba8687c98bab769b15fef2b78bcf15b9db7c13974baa4a2e2ac",
+    "target_text": "완전제곱식으로 다음 식을 인수분해하여라. $4a^(2)+12a+9$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00041_41064.png",
+    "type_code": "9102029",
+    "source_text_sha256": "b7fc3ae5ea83e308bba45ead91f82f8070ee30c320b9a78ccfb1f041a66b4872",
+    "source_answer_sha256": "09278281b61d72e2555d5020e81c666f454a13f79dbe0eae469d1f3620909569",
+    "target_text": "완전제곱식으로 다음 식을 인수분해하여라. $a^(2)-ab+((b^(2))/(4))$"
+  },
+  {
+    "question_id": "M3_1_02_00041_41065.png",
+    "type_code": "9102029",
+    "source_text_sha256": "78e2f199d3bd9db1642420fe7cf427cfcfe92ab817828b0abb95059e0b0dd5bd",
+    "source_answer_sha256": "fa0b3d5d6a461d602e594b42c97d9f494fb1605c222dd51593690f28b98ff5c8",
+    "target_text": "완전제곱식으로 다음 식을 인수분해하여라. $x^(2)+2x+1$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00041_41066.png",
+    "type_code": "9102029",
+    "source_text_sha256": "b0166708e0154ff6d6acd72122b5d55dbf208c1ebd0688d5b037f5e39318a519",
+    "source_answer_sha256": "6a512841408c43e5c16f58676e39dcc82e2f9996bdf7684c4322637dcb226528",
+    "target_text": "완전제곱식으로 다음 식을 인수분해하여라. $0.01x^(2)+0.4x+4$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60526.png",
+    "type_code": "9102029",
+    "source_text_sha256": "0baef5ac0574caeaa08c4a75f7bb5e2071bea26f7c64470b02e22f5d138d94e1",
+    "source_answer_sha256": "a437c4043ea2359a13cba97ebcde5406ba0fa7f3c7366a90aabb93f14ff9604c",
+    "target_text": "완전제곱식으로 다음 식을 인수분해하여라. $a^(2)+8a+16$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00041_36523.png",
+    "type_code": "9102032",
+    "source_text_sha256": "72e259b75ab17f9379c6a866fc59f8c4f2757f19df78f92c6be1ca0c900b8079",
+    "source_answer_sha256": "92761bbd709539d4932a863d65cab1c84c86769b557bc603b79aa6c7b62d1016",
+    "target_text": "제곱의 차를 이용하여 다음 식을 인수분해하여라. $x^(2)-1$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00041_45664.png",
+    "type_code": "9102032",
+    "source_text_sha256": "03640167900a733f9cba280f8bdf70d512d9f7c1f7e3cc1dbe01ccd03a2f5fa1",
+    "source_answer_sha256": "cb68ffecce25f9ebc700a7de9151ea51979a19ce9b66df7499a9360dcbd2ac91",
+    "target_text": "제곱의 차를 이용하여 다음 식을 인수분해하여라. $4a^2-25$"
+  },
+  {
+    "question_id": "M3_1_02_00041_45665.png",
+    "type_code": "9102032",
+    "source_text_sha256": "3063e39cd89ceb761b54461462add6947920bf378befbd38c38a65cf631f972d",
+    "source_answer_sha256": "538cccac6e97ab3229fffbe308a23544bea9655fcfb4bc44a3fcb14853fc5c7d",
+    "target_text": "제곱의 차를 이용하여 다음 식을 인수분해하여라. $(1/4)a^(2)-(1/9)b^(2)$"
+  },
+  {
+    "question_id": "M3_1_02_00043_60653.png",
+    "type_code": "9102032",
+    "source_text_sha256": "83b046edd8955c8eebb48ea05c0c2b3a3b41c02291868b512bae81c30ab9e039",
+    "source_answer_sha256": "8a194ae0a9266d565c7e95d33d174a81488850b8bae54ed03c2f93b6cf8a5aca",
+    "target_text": "제곱의 차를 이용하여 다음 식을 인수분해하여라. $9x^2-25y^2$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60675.png",
+    "type_code": "9102032",
+    "source_text_sha256": "71de7991ad2e53cb977ecb0b9c1b102446e6d974d80129f96e57adf04b9494f0",
+    "source_answer_sha256": "a89febf928f536d9e3c8fdafd50cbde4372a8f28350900469e8403c49902c1dd",
+    "target_text": "제곱의 차를 이용하여 다음 식을 인수분해하여라. $x^(2)-4y^(2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60755.png",
+    "type_code": "9102035",
+    "source_text_sha256": "5d3e4ab4d621be696a1d7cba635bc528956a9a0912d8c456f073848200bb9281",
+    "source_answer_sha256": "8d059e9d839b0343155f1776e7122a1a2e0eea67a8353d45114f01a85a8fedce",
+    "target_text": "두 일차식의 곱으로 다음 식을 인수분해하여라. $3x^(2)+4x-15$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60762.png",
+    "type_code": "9102035",
+    "source_text_sha256": "2c71dfd58cebac12874be0c7a414b95d1e17edadead32e6bda4e169e67ba521e",
+    "source_answer_sha256": "11527d8fd743eeb519675235370443d59ac07eaf7516a68e340c647e9d321300",
+    "target_text": "두 일차식의 곱으로 다음 식을 인수분해하여라. $3x^(2)+5xy+2y^(2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60773.png",
+    "type_code": "9102035",
+    "source_text_sha256": "29602a76b4723d7ca0d08018691e182d833b5715ca144b759d6d27f167828991",
+    "source_answer_sha256": "727c3c64c69db2725f2ec3220f6d84f59d0a26047fb493aa8a60f028880b7926",
+    "target_text": "두 일차식의 곱으로 다음 식을 인수분해하여라. $10x^(2)-xy-2y^(2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60774.png",
+    "type_code": "9102035",
+    "source_text_sha256": "2a8823a25b5df699fe9ea11c610c7a230462ce58632e471f8e478e8a0dea401e",
+    "source_answer_sha256": "403cfb1bbb830ff233f75b1337f899af0bc34a4853792addb9bd597ba618fb8a",
+    "target_text": "두 일차식의 곱으로 다음 식을 인수분해하여라. $4x^(2)+17xy+15y^(2)$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_02_00043_60777.png",
+    "type_code": "9102035",
+    "source_text_sha256": "a15b8e2934cdd3eae945342ba7e39b5a6e9cd884528e3fde440e95e67014e724",
+    "source_answer_sha256": "3902980e1a1dd41fa0c64bf3507ef58cae6ee4fc03b38cdfbf6eb84d2a1dc1c7",
+    "target_text": "두 일차식의 곱으로 다음 식을 인수분해하여라. $20x^(2)-7x-6$",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_02_00041_45349.png",
+    "type_code": "8102027",
+    "source_text_sha256": "874d31dfdaacba6e4cceb81ffa992bd73e8a7f513ae636e5d12da2b69de5cbd3",
+    "source_answer_sha256": "7fd625b54ce77b21468295f7d1331dca3d5a5ecd6e1f9531c1fbd4773a3c2add",
+    "target_text": "다항식의 덧셈과 뺄셈으로 다음 식을 간단히 하여라. $(2x+y-3)-(-3x-3y-2)+(3x+2y)$"
+  },
+  {
+    "question_id": "M2_1_02_00043_28010.png",
+    "type_code": "8102035",
+    "source_text_sha256": "2c7b6dbdbb527c3d1460697adafea87327bad3d750c22e479226cc62b2d89009",
+    "source_answer_sha256": "cf78548a980aa4298cc99dfc1df39cb05b3b1efcbc0114504276e786bf9c0224",
+    "target_text": "단항식과 다항식의 곱셈으로 다음 식을 간단히 하여라. $2a(\\frac{1}{4}ab-6ab^2+a^2b)$"
+  }
+]

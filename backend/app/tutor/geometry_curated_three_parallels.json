@@ -1,0 +1,45 @@
+[
+  {
+    "question_id": "M2_2_07_00041_38311.png",
+    "type_code": "8207027",
+    "target_text": "다음 그림에서 직선 l∥m∥n일 때 EF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-E-F이다. AB=10 cm. BC=6 cm. DE=12 cm.",
+    "source_text_sha256": "73a6319a26f586ae8ea42ec80a5dcb77e9a9a3a1ff9a36ba68b8ed57d87928c5",
+    "source_answer_sha256": "18ed019486eb7ba1b2425746065deabe63e79e59d907ff99c5e82f1ee6ef3d58",
+    "image_sha256": "0f7b92da446fe7eb47bcfc2af951917274fdaee825aee7861fe6c0bc8db87d60"
+  },
+  {
+    "question_id": "M2_2_07_00041_38313.png",
+    "type_code": "8207027",
+    "target_text": "다음 그림에서 직선 l∥m∥n일 때 DF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-E-F이다. AC=7 cm. BC=4 cm. DE=4 cm. DF=x.",
+    "source_text_sha256": "73a6319a26f586ae8ea42ec80a5dcb77e9a9a3a1ff9a36ba68b8ed57d87928c5",
+    "source_answer_sha256": "9c3edc2e8d61ea932cb43a53293d65b73095cfa9cb0598acb995fbdc659a249d",
+    "image_sha256": "ad5c246b9bd63cffd3195792a0a0206c5ea01202c8b5f374287a4d7bc3298dd8"
+  },
+  {
+    "question_id": "M2_2_07_00041_44868.png",
+    "type_code": "8207027",
+    "target_text": "다음 그림의 (1)번에서 직선 l∥m∥n일 때 EF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-E-F이다. AB=15 cm. BC=10 cm. DE=18 cm.",
+    "source_text_sha256": "73a6319a26f586ae8ea42ec80a5dcb77e9a9a3a1ff9a36ba68b8ed57d87928c5",
+    "source_answer_sha256": "dd4079e9a96e9165b111b09de326439baa2018a676c11a8114044790c68addee",
+    "image_sha256": "58d27a0e8d1871efe06e3edcb55fe2a5f8ff7d887ac4ad1ea03e131e864a9c4d",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_2_07_00041_44869.png",
+    "type_code": "8207027",
+    "target_text": "다음 그림의 (1)번에서 직선 l∥m∥n일 때 EF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 A-E-F이다. AB=12 cm. BC=8 cm. AE=9 cm.",
+    "source_text_sha256": "73a6319a26f586ae8ea42ec80a5dcb77e9a9a3a1ff9a36ba68b8ed57d87928c5",
+    "source_answer_sha256": "b05fa41556e243109211cb33b2089e20d9a7453b42e2ccb5b26ddcf50948210e",
+    "image_sha256": "e4dda0412f0122c42d29ee532c185cc0302fb14a9a0ebcac4e6e244061ffc226",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_2_07_00041_44870.png",
+    "type_code": "8207027",
+    "target_text": "다음 그림의 (1)번에서 직선 l∥m∥n일 때 BF의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-B-F이다. AB=4 cm. BC=6 cm. DB=3 cm.",
+    "source_text_sha256": "73a6319a26f586ae8ea42ec80a5dcb77e9a9a3a1ff9a36ba68b8ed57d87928c5",
+    "source_answer_sha256": "25b52afc3f45f06074fc48a879e681cc6fe6e1d32a32658697fbc9c5878adbfe",
+    "image_sha256": "409a27a72b76a49f1b163a00c896c2ddede2e82256631c8a0106034404a9bb75",
+    "subquestion": 1
+  }
+]

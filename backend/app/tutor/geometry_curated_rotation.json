@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M1_2_07_00041_44353.png",
+    "type_code": "7207020",
+    "target_text": "다음 그림과 같은 도형을 1회전시킬 때 만들어지는 입체도형을 구하여라.\n\n[사진에서 확인한 조건]\n직사각형이고 회전축은 한 변과 일치한다.",
+    "source_text_sha256": "2a3952571d898aacc4753855f4d23e4afc387820da0ba07b84032961008068d3",
+    "source_answer_sha256": "4000efdc3aed7005e2be883afa424c864f83e494ab9945225d218eef323c660f",
+    "image_sha256": "ccd6722f0f0eace4122e7fdc2689cfd2da5c3834c95b34db9edc2f8d6fdfe6a9"
+  },
+  {
+    "question_id": "M1_2_07_00041_44354.png",
+    "type_code": "7207020",
+    "target_text": "다음 그림과 같은 도형을 1회전시킬 때 만들어지는 입체도형을 구하여라.\n\n[사진에서 확인한 조건]\n반원이고 회전축은 반원의 지름과 일치한다.",
+    "source_text_sha256": "2a3952571d898aacc4753855f4d23e4afc387820da0ba07b84032961008068d3",
+    "source_answer_sha256": "ffa3c0de0f615f113b29ddf80a49453b98fa2cfa7c92117ee63095a958d8e74f",
+    "image_sha256": "f017774c1b996d397c171df52f6d661c3d74128397e3209aadbb7daaf7ee9593"
+  },
+  {
+    "question_id": "M1_2_07_00043_25636.png",
+    "type_code": "7207020",
+    "target_text": "다음 평면도형을 직선 l을 회전축으로 하여 1회전 시킬 때, 생기는 입체도형은 무엇인가?\n\n[사진에서 확인한 조건]\n직각삼각형 ABC이고 ∠B=90°이다. 회전축 l은 변 BC와 일치한다.",
+    "source_text_sha256": "ac5b33227ec6a436d584b55d7aeb20458332122ca7f53daf1d29e04571c538e3",
+    "source_answer_sha256": "c9f5e5a851d13eb47ed0a693ad81c3f45192a2a6b5a1b62dfcd7d0a0b4164bbd",
+    "image_sha256": "c2ef252122b2d5c1dab4dc7dd9babfb7c28ae12ae03f4098e89e70fd4c734bc6"
+  },
+  {
+    "question_id": "M1_2_07_00043_25637.png",
+    "type_code": "7207020",
+    "target_text": "다음 평면도형을 직선 l을 회전축으로 하여 1회전 시킬 때, 생기는 입체도형은 무엇인가?\n\n[사진에서 확인한 조건]\n사다리꼴이고 회전축은 두 밑변에 수직인 변과 일치한다.",
+    "source_text_sha256": "ac5b33227ec6a436d584b55d7aeb20458332122ca7f53daf1d29e04571c538e3",
+    "source_answer_sha256": "2f392479737bb9390c9df53a63b022b3a16d75b509edd3b9e3f09880620fac62",
+    "image_sha256": "4b49bad5772e60646c1028c976920200dace22bc27c50cca48e60dded0c5ef27"
+  },
+  {
+    "question_id": "M1_2_07_00041_38237.png",
+    "type_code": "7207020",
+    "target_text": "다음 그림과 같은 도형의 한 변을 축으로 하여 1회전시켜서 원뿔대를 만들려고 한다. 이때, 회전축으로 해야 할 변을 구하여라.\n\n[사진에서 확인한 조건]\n사다리꼴 ABCD이고 ∠B=90°이고 ∠C=90°이다.",
+    "source_text_sha256": "f95c216ac4be3a4bad9628106ed9311911d329da6cad1b7b8078efe4ef473300",
+    "source_answer_sha256": "1c897c9d7298cfc5e09c65bba3d5ae42aa8d99c11f887f81194635d372f25b7c",
+    "image_sha256": "aa85b3d97b83cf921731bebff6ed3f2ab985a6b5510258128f16a45a8c410f2c"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "question_id": "M3_1_03_00041_46672.png",
+    "type_code": "9103019",
+    "target_text": "다음 이차방정식의 해를 근의 공식을 이용하여 구하여라. $x^{2}+4 x-2=0$",
+    "source_text_sha256": "90b963a106044375bb0191c337277cfdad91d636a06779bbe84d5f6598d26630",
+    "source_answer_sha256": "453b78a5198d9a8ef652a938e7f32b5c9fae705451f69a16375f6f3996c6491e"
+  },
+  {
+    "question_id": "M3_1_03_00041_46673.png",
+    "type_code": "9103019",
+    "target_text": "다음 이차방정식의 해를 근의 공식을 이용하여 구하여라. $x^{2}-6 x-1=0$",
+    "source_text_sha256": "19e8994a938a4ceccdaddd78ac0c09550d079d2416f6f838c91aaaf6e8658513",
+    "source_answer_sha256": "1751d48cbd46a0377f141554dd529ff3164ce3e42f8c42f0f682b3b314854e87"
+  },
+  {
+    "question_id": "M3_1_03_00043_62257.png",
+    "type_code": "9103019",
+    "target_text": "다음 이차방정식을 근의 공식을 이용하여 풀어라. $3 x^{2}-5 x-1=0$",
+    "source_text_sha256": "3308297c64570e73a6b8edd533aa44177e7a00c16e1a21027514d15398d1e4e6",
+    "source_answer_sha256": "6a6fcf5ff0f3ad53eac7c2c3f79e6ed29e01a6087782bfd00ab79f7d5d2a81c2",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_03_00043_62280.png",
+    "type_code": "9103019",
+    "target_text": "다음 이차방정식을 근의 공식을 이용하여 풀어라. $2 x^{2}+5 x=1$",
+    "source_text_sha256": "40098c16be2caa2454521076de88522760cef3e0be54a26e4d5e0f082b9c5f42",
+    "source_answer_sha256": "2abe9e6709f2827e034b3ec90437bc7b5221696eaaab5092f7e54c455e683ae6",
+    "subquestion": 4
+  }
+]

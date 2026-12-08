@@ -1,0 +1,122 @@
+[
+  {
+    "question_id": "M1_1_02_00041_41570.png",
+    "type_code": "7102036",
+    "target_text": "각 단계에 이용된 곱셈의 계산 법칙과 달라진 부분을 써라.\n(가) $5×(-12)×(-1/5)×(1/2)=5×(-1/5)×(-12)×(1/2)$\n(나) $5×(-1/5)×(-12)×(1/2)=(5×(-1/5))×((-12)×(1/2))$",
+    "source_text_sha256": "f09b8eb566337b05fc66386928144754f65b6862f343a1cad39f9cb615e25d5b",
+    "source_answer_sha256": "e94efed1ba6f4aea601690839e62bef20dc5262bec645eb3372d47bd4504f7dc"
+  },
+  {
+    "question_id": "M1_1_02_00041_45487.png",
+    "type_code": "7102036",
+    "target_text": "각 단계에 이용된 곱셈의 계산 법칙과 달라진 부분을 써라.\n(1) $(-2/5)×(3/4)×(-5/7)=(-2/5)×(-5/7)×(3/4)$\n(2) $(-2/5)×(-5/7)×(3/4)=(-2/5×(-5/7))×(3/4)$",
+    "source_text_sha256": "750b2eb0f0534f2d872546ec21371e1e9c859a7c0cc991031c6163ec58be5863",
+    "source_answer_sha256": "47fb43e1f6b3a40b9aad785fb664bdb402e0c3c355d459a4e70616bcc0c0623f"
+  },
+  {
+    "question_id": "M1_1_02_00041_45488.png",
+    "type_code": "7102036",
+    "target_text": "각 단계에 이용된 곱셈의 계산 법칙과 달라진 부분을 써라.\n(1) $(-2)×(+23)×(-5)=(-2)×(-5)×(+23)$\n(2) $(-2)×(-5)×(+23)=((-2)×(-5))×(+23)$",
+    "source_text_sha256": "179c6fcdde1cd84a2c27200614e42016ca4be02ebae1ab244ed0f02af96ee9a1",
+    "source_answer_sha256": "47fb43e1f6b3a40b9aad785fb664bdb402e0c3c355d459a4e70616bcc0c0623f"
+  },
+  {
+    "question_id": "M1_1_02_00041_41693.png",
+    "type_code": "7102036",
+    "target_text": "세 유리수 $a,b,c$에 대하여 $a×c=15, a×(b−c)=−10$일 때, $a×b$의 값을 구하여라.",
+    "source_text_sha256": "1f25f268d19cb8dd189cefdaedb144ced2210b055846582103f4f350270fa480",
+    "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+  },
+  {
+    "question_id": "M1_1_02_00043_04189.png",
+    "type_code": "7102036",
+    "target_text": "세 수 $a,b,c$에 대하여 $a×c=6, a×(b+c)=−15$일 때, $a×b$의 값을 구하여라.",
+    "source_text_sha256": "e8c7112155cbb0b317b47f97397f5b7fb12894bede69ba11f50f457af63a9f98",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "source_choice": 2
+  },
+  {
+    "question_id": "M2_1_05_00041_41766.png",
+    "type_code": "8105001",
+    "target_text": "자연수 $x$의 약수 $y$에 대하여 $y$가 $x$의 함수인지 말하고 그 이유를 설명하여라.",
+    "source_text_sha256": "a4e7c49ec0bd673faee1a3c1da6777b9c681b7f5b6d02df9927973e9f2b7373a",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "source_choice": 4
+  },
+  {
+    "question_id": "M2_1_05_00041_41768.png",
+    "type_code": "8105001",
+    "target_text": "절댓값이 $x$가 되는 정수 $y$에 대하여 $y$가 $x$의 함수인지 말하고 그 이유를 설명하여라.",
+    "source_text_sha256": "a57d6ae8663b48333ab733cfdf2c54e2892f0ec7a3a6478466c79bb5cb9fba49",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "source_choice": 3
+  },
+  {
+    "question_id": "M2_1_05_00041_46022.png",
+    "type_code": "8105001",
+    "target_text": "$x+y$의 값이 홀수가 되는 자연수 $x,y$에 대하여 $y$가 $x$의 함수인지 말하고 그 이유를 설명하여라.",
+    "source_text_sha256": "289bebb41a6027bf61fee20136ee8d51cdeb59628552a1c9cf444b495af9f746",
+    "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "source_choice": 5
+  },
+  {
+    "question_id": "M2_1_05_00041_46023.png",
+    "type_code": "8105001",
+    "target_text": "필통 속에 들어 있는 연필 $x$자루와 볼펜 $y$자루에 대하여 $y$가 $x$의 함수인지 말하고 그 이유를 설명하여라.",
+    "source_text_sha256": "8224a4fb616c46fc46675a5ccaa12c49d7b73259394540e46c046780670b735e",
+    "source_answer_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "source_choice": 4
+  },
+  {
+    "question_id": "M2_1_05_00042_97044.png",
+    "type_code": "8105001",
+    "target_text": "한 개에 $1000$원 하는 초콜릿 $x$개의 값이 $y$원일 때, $y$는 $x$의 함수인지 말하고 그 이유를 설명하여라.",
+    "source_text_sha256": "c23eee3d6c698db9604d0dba22c068c337f5251c3e3001e9a32664598426fe07",
+    "source_answer_sha256": "b6f0ca5d90d3e6b8faf589f117368d5737ba7c544d61ed59edbdc33a30f3f663",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M2_1_05_00041_62554.png",
+    "type_code": "8105001",
+    "target_text": "두 변수 $x$와 $y$ 사이에 $y=4x$의 관계가 있을 때, $y$가 $x$의 함수인지 말하고 그 이유를 설명하여라.",
+    "source_text_sha256": "3dea09a9a200d90bc85d8ed71b457cfe6c97d04f61312b2cb0a7e86a72b469ba",
+    "source_answer_sha256": "dad1dab9192023900e18e993be95f6f2c26d004a19d11e794b885608939b7396"
+  },
+  {
+    "question_id": "M2_1_05_00041_35763.png",
+    "type_code": "8105088",
+    "target_text": "다음 연립방정식의 해의 개수를 구하고 두 직선의 관계를 설명하여라.\n$y=2x+1$\n$2x-y=-1$",
+    "source_text_sha256": "073145fdfe77199dcc92a46b02d7c4a3b5fe785e80c32e4bb39c7810d597999f",
+    "source_answer_sha256": "1dfd97078f52360b2e4d8c6b604fa429477d037365c1713499188d6ca8710483"
+  },
+  {
+    "question_id": "M2_1_05_00041_35769.png",
+    "type_code": "8105088",
+    "target_text": "다음 연립방정식의 해의 개수를 구하고 두 직선의 관계를 설명하여라.\n$((x)/(2))=((y)/(3))+1$\n$3(x-1)=2(1+y)+1$",
+    "source_text_sha256": "82d8c64c69a4fbff8809385f62ec45588a14d71a2e9f5660b985691f9c23d550",
+    "source_answer_sha256": "1dfd97078f52360b2e4d8c6b604fa429477d037365c1713499188d6ca8710483"
+  },
+  {
+    "question_id": "M2_1_05_00041_35770.png",
+    "type_code": "8105088",
+    "target_text": "다음 연립방정식의 해의 개수를 구하고 두 직선의 관계를 설명하여라.\n$0.07x-0.1y=0.06$\n$1.4x=2y+(6/5)$",
+    "source_text_sha256": "43dc30a1fd4fcb064cb1c3f8310021e4344ef150a2330e56d0cd6f995b28756f",
+    "source_answer_sha256": "1914ee41549ddca77c87584d82c729a05446d247f24624d7cdbf90e45568ce9b"
+  },
+  {
+    "question_id": "M2_1_05_00042_34897.png",
+    "type_code": "8105088",
+    "target_text": "다음 연립방정식의 해의 개수를 구하고 두 직선의 관계를 설명하여라.\n$2x-y=0$\n$6x-3y=3$",
+    "source_text_sha256": "6f4fe772abd1cf31121de08a9e7ff46414d5eee7567d83a6d09ec04070aea5b7",
+    "source_answer_sha256": "f89ec08c58d6c62bf2b435815cd1c22d36a6707e059f95e9d53b901177e1eba7",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_05_00043_26356.png",
+    "type_code": "8105088",
+    "target_text": "다음 연립방정식의 해의 개수를 구하고 두 직선의 관계를 설명하여라.\n$2x+y=1$\n$x+2y=1$",
+    "source_text_sha256": "bde2660e01c08ee0252c6daabaa05471cda84dbb94809098142df3c30cd24439",
+    "source_answer_sha256": "a12c8605ddfd793f5cea2ebca35afd7e3807707311b536405f690e250888d3ac",
+    "subquestion": 3
+  }
+]

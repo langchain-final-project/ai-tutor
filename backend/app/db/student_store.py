@@ -4,8 +4,9 @@ The existing record layer uses a small DB-API surface. PostgreSQL adapts that
 surface here so ownership checks, versions and tutor policies stay in one place.
 """
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
+import os
 import re
 import sqlite3
 
@@ -29,6 +30,27 @@ _IDENTITY_TABLES = {
 
 def is_postgres(database):
     return isinstance(database, str) and database.startswith(("postgres://", "postgresql://", "postgresql+psycopg://"))
+
+
+def query_one(connection, sql, values=()):
+    with closing(connection.execute(sql, values)) as cursor:
+        row = cursor.fetchone()
+        return dict(zip((column[0] for column in cursor.description), row)) if row is not None else None
+
+
+def query_all(connection, sql, values=()):
+    with closing(connection.execute(sql, values)) as cursor:
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor]
+
+
+def configured_student_database(default):
+    """Keep existing Neon configuration when the student API is introduced."""
+    configured = os.getenv("NEON_DATABASE_URL") or os.getenv("DIDGO_DATABASE")
+    if configured:
+        return configured
+    shared = os.getenv("DATABASE_URL", "")
+    return shared if is_postgres(shared) else default
 
 
 def postgres_url(database):

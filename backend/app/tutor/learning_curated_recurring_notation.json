@@ -1,0 +1,42 @@
+[
+  {
+    "question_id": "M2_1_01_00041_39935.png",
+    "type_code": "8101011",
+    "target_text": "다음 수를 순환소수로 나타내어라. 0.4444…",
+    "source_text_sha256": "eb70595b46527316210188164b70aa32b5e0c8131b1e931c10242b75d00e2000",
+    "source_answer_sha256": "3cd139dfb4768782c055920aa8256eef54b62bb0d356f604d14532e240d40d0e",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_01_00041_39938.png",
+    "type_code": "8101011",
+    "target_text": "다음 분수를 순환소수로 나타내어라. 3/7",
+    "source_text_sha256": "70bbefe72658527e906c650065ce46998c5de9c31652766ee9837a8ecde4b205",
+    "source_answer_sha256": "6f80e91a167f4d6c2822600a90900b808869e46a069cada4939d47735e67124c",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_01_00043_26282.png",
+    "type_code": "8101011",
+    "target_text": "다음 수를 순환소수로 나타내어라. 1.0707…",
+    "source_text_sha256": "ea90ebc7fa277e1b9a7428696efc28723d7e4227218d4ee781d6494832131a3a",
+    "source_answer_sha256": "1605e1aea832f43120981cfb1bb1ad6d066ee16e251093c77a66c363df5aa513",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_1_01_00043_26903.png",
+    "type_code": "8101011",
+    "target_text": "다음 분수를 순환소수로 나타내어라. 7/15",
+    "source_text_sha256": "cd0b2ec94ae86e937e524292807d72590fa19fdbfa1f0eaba492b21d58cf3cb9",
+    "source_answer_sha256": "f1df70d0a81a2bc428899568d6233fd864827f8ab8e88880061337326e983be0",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M2_1_01_00043_26959.png",
+    "type_code": "8101011",
+    "target_text": "다음 분수를 순환소수로 나타내어라. 5/3",
+    "source_text_sha256": "79bbf3c51f9950404af67d24952383af19838449ec082e7581db24cecac9f122",
+    "source_answer_sha256": "1c21458f04c20c9ae34f952869819cdeec9c8876651f52b93f2e3fe57e73b441",
+    "subquestion": 1
+  }
+]

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdminInquiries, AdminMembers } from "./AdminMemberManagement";
+import { AdminOcrReview } from "./AdminOcrReview";
+import { AdminProblemManagement } from "./AdminProblemManagement";
 import { ApiError, auth } from "./auth";
 import logo from "./assets/didgo.svg";
 import "./admin.css";
@@ -131,6 +133,9 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
         <h1 id="admin-title">{selection.category.label}</h1>
         {selection.category.id === "inquiries" && <AdminInquiries />}
         {selection.category.id === "member-edit" && <AdminMembers />}
+        {selection.category.id === "ocr-failures" && <AdminOcrReview />}
+        {selection.category.id === "problems" && <AdminProblemManagement key="problems" />}
+        {selection.category.id === "problem-types" && <AdminProblemManagement key="problem-types" classification />}
       </main>
     </div>
   );

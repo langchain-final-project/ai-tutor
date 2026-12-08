@@ -1,0 +1,380 @@
+[
+  {
+    "id": "didgo-authored-7102030-01",
+    "type_code": "7102030",
+    "target_text": "11/12-3/8+0.25-5/6",
+    "expected_answer": "-1/24"
+  },
+  {
+    "id": "didgo-authored-7102042-01",
+    "type_code": "7102042",
+    "target_text": "(-9/10)÷(3/5)*(-4/7)",
+    "expected_answer": "6/7"
+  },
+  {
+    "id": "didgo-authored-7102042-02",
+    "type_code": "7102042",
+    "target_text": "(-2.25)*(-4/3)÷(5/6)",
+    "expected_answer": "18/5"
+  },
+  {
+    "id": "didgo-authored-7103063-01",
+    "type_code": "7103063",
+    "target_text": "어떤 수에 $7$을 더하고 $3$배 한 값은 어떤 수의 $5$배보다 $1$만큼 작다. 어떤 수를 구하여라.",
+    "expected_answer": "11"
+  },
+  {
+    "id": "didgo-authored-7101020-01",
+    "type_code": "7101020",
+    "target_text": "두 자연수 12와 18의 최소공배수를 구하여라.",
+    "expected_answer": "36"
+  },
+  {
+    "id": "didgo-authored-7101020-02",
+    "type_code": "7101020",
+    "target_text": "두 자연수 8과 15의 최소공배수를 구하여라.",
+    "expected_answer": "120"
+  },
+  {
+    "id": "didgo-authored-7101020-03",
+    "type_code": "7101020",
+    "target_text": "두 자연수 9와 27의 최소공배수를 구하여라.",
+    "expected_answer": "27"
+  },
+  {
+    "id": "didgo-authored-7101020-04",
+    "type_code": "7101020",
+    "target_text": "세 자연수 6, 10, 14의 최소공배수를 구하여라.",
+    "expected_answer": "210"
+  },
+  {
+    "id": "didgo-authored-7101020-05",
+    "type_code": "7101020",
+    "target_text": "두 자연수 16과 24의 최소공배수를 구하여라.",
+    "expected_answer": "48"
+  },
+  {
+    "id": "didgo-authored-9103019-01",
+    "type_code": "9103019",
+    "target_text": "다음 이차방정식을 근의 공식을 이용하여 풀어라. $4x^2-12x+9=0$",
+    "expected_answer": "x=3/2"
+  },
+  {
+    "id": "didgo-authored-7102006-01",
+    "type_code": "7102006",
+    "target_text": "수직선 위에 A(-3), B(-1/3), C(5/3)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"A\":\"-3\",\"B\":\"-1/3\",\"C\":\"5/3\"}}"
+  },
+  {
+    "id": "didgo-authored-7102006-02",
+    "type_code": "7102006",
+    "target_text": "수직선 위에 A(0), B(-3/2), C(2)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"A\":\"0\",\"B\":\"-3/2\",\"C\":\"2\"}}"
+  },
+  {
+    "id": "didgo-authored-7102006-03",
+    "type_code": "7102006",
+    "target_text": "수직선 위에 A(2.5), B(-0.5), C(-2)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"A\":\"5/2\",\"B\":\"-1/2\",\"C\":\"-2\"}}"
+  },
+  {
+    "id": "didgo-authored-7102006-04",
+    "type_code": "7102006",
+    "target_text": "수직선 위에 A(3/4), B(-5/4), C(0)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"A\":\"3/4\",\"B\":\"-5/4\",\"C\":\"0\"}}"
+  },
+  {
+    "id": "didgo-authored-7102006-05",
+    "type_code": "7102006",
+    "target_text": "수직선 위에 A(-4), B(1/3), C(4)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"A\":\"-4\",\"B\":\"1/3\",\"C\":\"4\"}}"
+  },
+  {
+    "id": "didgo-authored-7104003-01",
+    "type_code": "7104003",
+    "target_text": "좌표평면에 B(0, -3), C(5, 0)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"B\":[\"0\",\"-3\"],\"C\":[\"5\",\"0\"]}}"
+  },
+  {
+    "id": "didgo-authored-7104003-02",
+    "type_code": "7104003",
+    "target_text": "좌표평면에 A(-3, -2), B(1, 4)를 표시하여라.",
+    "expected_answer": "@drawing {\"points\":{\"A\":[\"-3\",\"-2\"],\"B\":[\"1\",\"4\"]}}"
+  },
+  {
+    "id": "didgo-authored-7104015-01",
+    "type_code": "7104015",
+    "target_text": "정비례 관계 y=2x의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"0\"],[\"1\",\"2\"]]}"
+  },
+  {
+    "id": "didgo-authored-7104015-02",
+    "type_code": "7104015",
+    "target_text": "정비례 관계 y=-x/2의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"0\"],[\"2\",\"-1\"]]}"
+  },
+  {
+    "id": "didgo-authored-7104015-03",
+    "type_code": "7104015",
+    "target_text": "정비례 관계 y=3x/2의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"0\"],[\"2\",\"3\"]]}"
+  },
+  {
+    "id": "didgo-authored-7104015-04",
+    "type_code": "7104015",
+    "target_text": "정비례 관계 y=-2x/3의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"0\"],[\"3\",\"-2\"]]}"
+  },
+  {
+    "id": "didgo-authored-8105032-01",
+    "type_code": "8105032",
+    "target_text": "기울기가 1/2이고 y절편이 -1인 일차함수의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"-1\"],[\"2\",\"0\"]]}"
+  },
+  {
+    "id": "didgo-authored-8105032-02",
+    "type_code": "8105032",
+    "target_text": "기울기가 -2이고 y절편이 1인 일차함수의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"1\"],[\"1\",\"-1\"]]}"
+  },
+  {
+    "id": "didgo-authored-8105032-03",
+    "type_code": "8105032",
+    "target_text": "기울기가 3이고 y절편이 2인 일차함수의 그래프를 그려라.",
+    "expected_answer": "@drawing {\"points\":[[\"0\",\"2\"],[\"-1\",\"-1\"]]}"
+  },
+  {
+    "id": "didgo-authored-9104001-01",
+    "type_code": "9104001",
+    "target_text": "다음 중 이차함수인 것을 모두 골라라. ㄱ. $y=(2x-3)(x+1)$; ㄴ. $y=x(x+4)-x^2$; ㄷ. $y=7$; ㄹ. $y=3-x^2$",
+    "expected_answer": "ㄱ, ㄹ"
+  },
+  {
+    "id": "didgo-authored-8207011-01",
+    "type_code": "8207011",
+    "target_text": "△ABC와 △ADE에서 점 D는 변 AB 위에, 점 E는 변 AC 위에 있다. ∠ADE=∠ACB이고 AB=12cm, AC=15cm, AD=5cm이다. AE의 길이를 구하여라.",
+    "expected_answer": "4cm"
+  },
+  {
+    "id": "didgo-authored-8207011-02",
+    "type_code": "8207011",
+    "target_text": "△ABC와 △ADB에서 점 D는 변 AC 위에 있다. ∠ABD=∠ACB이고 AB=9cm, AC=14cm일 때, AD의 길이를 구하여라.",
+    "expected_answer": "81/14cm"
+  },
+  {
+    "id": "didgo-authored-8207011-03",
+    "type_code": "8207011",
+    "target_text": "△ABC와 △CBE에서 점 E는 변 AB 위에 있다. ∠BCE=∠BAC이고 AB=9cm, BC=6cm이다. AE의 길이를 구하여라.",
+    "expected_answer": "5cm"
+  },
+  {
+    "id": "didgo-authored-8207011-04",
+    "type_code": "8207011",
+    "target_text": "삼각형 ABC의 두 변 AB, AC 위에 각각 점 D, E가 있다. A-D-B는 일직선이고 A-E-C는 일직선이다. ∠ADE=∠ACB이고 AD=9cm, AC=12cm, DE=6cm일 때, BC의 길이를 구하여라.",
+    "expected_answer": "8cm"
+  },
+  {
+    "id": "didgo-authored-8207011-05",
+    "type_code": "8207011",
+    "target_text": "△PQR와 △PST에서 점 S는 선분 PQ 위에, 점 T는 선분 PR 위에 있다. ∠PST=∠PRQ, PS=7cm, PT=5cm, PQ=15cm일 때, PR의 길이를 구하여라.",
+    "expected_answer": "21cm"
+  },
+  {
+    "id": "didgo-authored-8207021-01",
+    "type_code": "8207021",
+    "target_text": "△ABC에서 점 D, E는 각각 변 AB, AC 위에 있고 DE∥BC이다. AB=15cm, AD=6cm, AC=20cm일 때, AE의 길이를 구하여라.",
+    "expected_answer": "8cm"
+  },
+  {
+    "id": "didgo-authored-8207021-02",
+    "type_code": "8207021",
+    "target_text": "삼각형 ABC에서 점 D는 변 AB 위에 있고 점 E는 변 AC 위에 있다. DE와 BC는 평행하다. AD=3cm, DB=6cm, AE=5cm일 때, EC의 길이를 구하여라.",
+    "expected_answer": "10cm"
+  },
+  {
+    "id": "didgo-authored-8207021-03",
+    "type_code": "8207021",
+    "target_text": "△ABC에서 A-D-B는 일직선이고 A-E-C는 일직선이다. DE∥BC이고 AD=4cm, DB=6cm, EC=9cm일 때, AC의 길이를 구하여라.",
+    "expected_answer": "15cm"
+  },
+  {
+    "id": "didgo-authored-8207021-04",
+    "type_code": "8207021",
+    "target_text": "△PQR와 △PST에서 점 S는 변 PQ 위에 있고 점 T는 변 PR 위에 있다. ST∥QR, PS=8cm, PQ=14cm, ST=12cm일 때, QR의 길이를 구하여라.",
+    "expected_answer": "21cm"
+  },
+  {
+    "id": "didgo-authored-8207021-05",
+    "type_code": "8207021",
+    "target_text": "△PQR에서 점 S는 선분 PQ 위에 있고 점 T는 선분 QR 위에 있다. ST∥PR이고 PQ=18cm, QS=12cm, PR=15cm일 때, ST의 길이를 구하여라.",
+    "expected_answer": "10cm"
+  },
+  {
+    "id": "didgo-authored-8207036-01",
+    "type_code": "8207036",
+    "target_text": "△ABC에서 점 M, N은 각각 변 AB, AC의 중점이다. BC=17cm일 때, MN의 길이는?",
+    "expected_answer": "17/2cm"
+  },
+  {
+    "id": "didgo-authored-8207036-02",
+    "type_code": "8207036",
+    "target_text": "삼각형 PQR에서 변 QP의 중점은 S이고 변 QR의 중점은 T이다. ST=5.5cm일 때, PR의 길이를 구하여라.",
+    "expected_answer": "11cm"
+  },
+  {
+    "id": "didgo-authored-8207036-03",
+    "type_code": "8207036",
+    "target_text": "△ABC에서 A-D-B와 A-E-C는 각각 순서대로 일직선 위에 있다. AD=DB, AE=EC이고 DE=7/2cm일 때, BC의 길이를 구하여라.",
+    "expected_answer": "7cm"
+  },
+  {
+    "id": "didgo-authored-8207036-04",
+    "type_code": "8207036",
+    "target_text": "삼각형 DEF의 세 변 DE, DF, EF의 중점을 각각 G, H, I라 한다. DF=15/2cm일 때, GI의 길이를 구하여라.",
+    "expected_answer": "15/4cm"
+  },
+  {
+    "id": "didgo-authored-8207036-05",
+    "type_code": "8207036",
+    "target_text": "△KLM에서 점 R은 선분 KL의 중점이고 점 S는 선분 KM 위에 있다. KS=SM, LM=4.2cm, RS=x일 때, x의 값을 구하여라.",
+    "expected_answer": "21/10cm"
+  },
+  {
+    "id": "didgo-authored-8207037-01",
+    "type_code": "8207037",
+    "target_text": "△ABC에서 M은 변 AB의 중점이고 N은 변 AC 위에 있다. MN∥BC이고 AC=14cm일 때, AN의 길이를 구하여라.",
+    "expected_answer": "7cm"
+  },
+  {
+    "id": "didgo-authored-8207037-02",
+    "type_code": "8207037",
+    "target_text": "삼각형 PQR에서 S는 선분 PQ의 중점이고 T는 선분 PR 위에 있다. ST∥QR이고 PT=4.5cm일 때, PR의 길이를 구하여라.",
+    "expected_answer": "9cm"
+  },
+  {
+    "id": "didgo-authored-8207037-04",
+    "type_code": "8207037",
+    "target_text": "△KLM에서 K-R-L은 순서대로 일직선 위에 있고 KR=RL이다. S는 변 KM 위에 있고 RS∥LM이다. SM=6.5cm일 때, KM의 길이를 구하여라.",
+    "expected_answer": "13cm"
+  },
+  {
+    "id": "didgo-authored-8207037-05",
+    "type_code": "8207037",
+    "target_text": "삼각형 UVW에서 X는 변 UV의 중점, Y는 변 UW 위의 점이다. XY∥VW, VW=17cm, XY=x일 때, x의 값을 구하여라.",
+    "expected_answer": "17/2cm"
+  },
+  {
+    "id": "didgo-authored-9206035-01",
+    "type_code": "9206035",
+    "target_text": "원에 내접하는 사각형 ABCD에서 B-C-E는 순서대로 일직선 위에 있다. ∠BAD=71°일 때, ∠DCE의 크기를 구하여라.",
+    "expected_answer": "71°"
+  },
+  {
+    "id": "didgo-authored-9206035-02",
+    "type_code": "9206035",
+    "target_text": "사각형 PQRS가 원에 내접한다. 점 T는 변 PQ를 Q 쪽으로 연장한 직선 위에 있다. ∠RQT=112°일 때, ∠S의 크기를 구하여라.",
+    "expected_answer": "112°"
+  },
+  {
+    "id": "didgo-authored-9206035-03",
+    "type_code": "9206035",
+    "target_text": "원 O에 내접하는 사각형 ABCD에서 점 E는 D에서 A를 지나는 연장선 위에 있다. ∠DAB=123.5°일 때, ∠BAE의 크기를 구하여라.",
+    "expected_answer": "56.5°"
+  },
+  {
+    "id": "didgo-authored-9206035-04",
+    "type_code": "9206035",
+    "target_text": "사각형 KLMN이 원에 내접하고, 점 P는 변 NM을 M 너머로 연장한 직선 위에 있다. ∠NKL=94°이고 ∠LMP=x일 때, x의 값을 구하여라.",
+    "expected_answer": "94°"
+  },
+  {
+    "id": "didgo-authored-9102007-01",
+    "type_code": "9102007",
+    "target_text": "다음 식을 전개하여라. $(x+4)^2$",
+    "expected_answer": "x^2+8x+16"
+  },
+  {
+    "id": "didgo-authored-9102007-02",
+    "type_code": "9102007",
+    "target_text": "다음 식을 전개하여라. $(x-5)^2$",
+    "expected_answer": "x^2-10x+25"
+  },
+  {
+    "id": "didgo-authored-9102007-03",
+    "type_code": "9102007",
+    "target_text": "다음 식을 전개하여라. $(2x+3)^2$",
+    "expected_answer": "4x^2+12x+9"
+  },
+  {
+    "id": "didgo-authored-9102007-04",
+    "type_code": "9102007",
+    "target_text": "다음 식을 전개하여라. $(3t-2)^2$",
+    "expected_answer": "9t^2-12t+4"
+  },
+  {
+    "id": "didgo-authored-9102007-05",
+    "type_code": "9102007",
+    "target_text": "다음 식을 전개하여라. $(2a+3b)^2$",
+    "expected_answer": "4a^2+12ab+9b^2"
+  },
+  {
+    "id": "didgo-authored-9102008-01",
+    "type_code": "9102008",
+    "target_text": "다음 식을 전개하여라. $(x+6)(x-6)$",
+    "expected_answer": "x^2-36"
+  },
+  {
+    "id": "didgo-authored-9102008-02",
+    "type_code": "9102008",
+    "target_text": "다음 식을 전개하여라. $(2x-5)(2x+5)$",
+    "expected_answer": "4x^2-25"
+  },
+  {
+    "id": "didgo-authored-9102008-03",
+    "type_code": "9102008",
+    "target_text": "다음 식을 전개하여라. $(3t+2)(3t-2)$",
+    "expected_answer": "9t^2-4"
+  },
+  {
+    "id": "didgo-authored-9102008-04",
+    "type_code": "9102008",
+    "target_text": "다음 식을 전개하여라. $(4+3u)(4-3u)$",
+    "expected_answer": "16-9u^2"
+  },
+  {
+    "id": "didgo-authored-9102008-05",
+    "type_code": "9102008",
+    "target_text": "다음 식을 전개하여라. $(2a+5b)(2a-5b)$",
+    "expected_answer": "4a^2-25b^2"
+  },
+  {
+    "id": "didgo-authored-9102009-01",
+    "type_code": "9102009",
+    "target_text": "다음 식을 전개하여라. $(x+2)(x+7)$",
+    "expected_answer": "x^2+9x+14"
+  },
+  {
+    "id": "didgo-authored-9102009-02",
+    "type_code": "9102009",
+    "target_text": "다음 식을 전개하여라. $(x-3)(x+5)$",
+    "expected_answer": "x^2+2x-15"
+  },
+  {
+    "id": "didgo-authored-9102009-03",
+    "type_code": "9102009",
+    "target_text": "다음 식을 전개하여라. $(2x+1)(3x-4)$",
+    "expected_answer": "6x^2-5x-4"
+  },
+  {
+    "id": "didgo-authored-9102009-04",
+    "type_code": "9102009",
+    "target_text": "다음 식을 전개하여라. $(3t-5)(2t-1)$",
+    "expected_answer": "6t^2-13t+5"
+  },
+  {
+    "id": "didgo-authored-9102009-05",
+    "type_code": "9102009",
+    "target_text": "다음 식을 전개하여라. $(2a+b)(a-3b)$",
+    "expected_answer": "2a^2-5ab-3b^2"
+  }
+]

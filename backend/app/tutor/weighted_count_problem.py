@@ -21,14 +21,20 @@ _LABEL = r'[가-힣]{1,14}?'
 _ASK = r'(?P<ask>[^.!?。]{2,80})[.。?]?'
 _PURCHASE = re.compile(
     rf'(?P<a>{_NUMBER})원짜리(?P<first>{_LABEL})[와과](?P<b>{_NUMBER})원짜리(?P<second>{_LABEL})[을를]'
-    rf'(?:섞어서|섞어|합하여)?(?:모두|총)?(?P<number>{_NUMBER})(?P<unit>개|자루|병|권|장)[을를]'
+    rf'(?:섞어서|섞어|합하여)?(?:모두|총)?(?P<number>{_NUMBER})(?P<unit>개|자루|병|권|장)[을를]?'
     rf'(?:사고|사서|구입하고)[,]?(?P<total>{_NUMBER})원[을를](?:냈다|지불하였다|지불했다)[.。]{_ASK}'
+)
+_PURCHASE_WITH_CHANGE = re.compile(
+    rf'1(?P<unit>개|자루|병|권|장)에(?P<a>{_NUMBER})원인(?P<first>{_LABEL})[와과]'
+    rf'1(?P=unit)에(?P<b>{_NUMBER})원인(?P<second>{_LABEL})[을를]합(?:쳐|하여)'
+    rf'(?P<number>{_NUMBER})(?P=unit)[을를]사고(?P<total>{_NUMBER})원[을를]냈더니'
+    rf'(?P<change>{_NUMBER})원[을를]거스름돈으로받았다[.。]{_ASK}'
 )
 _ADMISSION = (
     rf'(?:어느)?(?:[가-힣]{{1,12}}의)?입장료[가는](?P<first>어른|성인)[은는이가]?(?P<a>{_NUMBER})원[,]'
     rf'(?P<second>어린이|청소년)[은는이가]?(?P<b>{_NUMBER})원(?:이다[.。]|이고[,]?)'
 )
-_PAID_ADMISSION = re.compile(rf'{_ADMISSION}(?P<total>{_NUMBER})원[을를]내고(?P<number>{_NUMBER})명이입장(?:하였|했)을때[,]?{_ASK}')
+_PAID_ADMISSION = re.compile(rf'{_ADMISSION}(?P<total>{_NUMBER})원[을를]내고(?P<number>{_NUMBER})명이(?:입장(?:하였|했)|들어갔)을때[,]?{_ASK}')
 _COUNTED_ADMISSION = re.compile(
     rf'{_ADMISSION}(?:총|모두)?(?P<number>{_NUMBER})명이입장(?:하고|해서|했고)[,]?'
     rf'(?:총)?(?P<total>{_NUMBER})원[을를](?:냈을|지불했을|내었을)때[,]?{_ASK}'
@@ -65,7 +71,7 @@ _LEG_COUNTS = {'닭': 2, '염소': 4}
 _SETUP_COUNT = 'weighted_setup_count'
 _SETUP_TOTAL = 'weighted_setup_total'
 _SETUP = {_SETUP_COUNT, _SETUP_TOTAL}
-_ROLE_ASSIGNMENT = re.compile(r'([xy])[:=]([가-힣][가-힣0-9]*|[0-9]+명인팀(?:의?(?:개수|수))?)')
+_ROLE_ASSIGNMENT = re.compile(r'([xy])[:=]((?:[0-9]+원짜리)?[가-힣][가-힣0-9]*|[0-9]+명인팀(?:의?(?:개수|수))?)')
 _DEFAULT_ROLES = 'weighted_variable_roles'
 _REVERSED_ROLES = 'weighted_variable_roles_reversed'
 _SWAP_VARIABLES = str.maketrans('xy', 'yx')
@@ -116,7 +122,11 @@ def _asked_quantity(text, labels, unit):
     if re.fullmatch(rf'{first}[와과]{second}(?:의개수를각각{ask_verb}|(?:은|는)?각각몇{unit}씩(?:입장하였는지|만들수있는지){ask_verb})', question):
         return True, None
     for index, label in enumerate((first, second)):
-        if re.fullmatch(rf'(?:입장한)?{label}[은는](?:모두)?몇{unit}(?:인지{ask_verb}|인가(?:요)?)', question):
+        if re.fullmatch(
+            rf'(?:입장한)?{label}[은는](?:모두)?몇{unit}(?:인지{ask_verb}|인가(?:요)?|샀는가|샀나요)', question
+        ):
+            return True, index
+        if re.fullmatch(rf'{label}[을를]몇{unit}(?:샀는가|샀나요|샀는지{ask_verb})', question):
             return True, index
     return False, None
 
@@ -129,6 +139,7 @@ def read_weighted_count_problem(text):
     body = canonical(stem(text)).removesuffix(r'\square')
     for pattern, type_code, fallback_unit, total_label in (
         (_PURCHASE, PURCHASE_TOTAL_TYPE, '개', '금액'),
+        (_PURCHASE_WITH_CHANGE, PURCHASE_TOTAL_TYPE, '개', '금액'),
         (_PAID_ADMISSION, PURCHASE_TOTAL_TYPE, '명', '입장료'),
         (_COUNTED_ADMISSION, PURCHASE_TOTAL_TYPE, '명', '입장료'),
         (_SOLD_ADMISSION, PURCHASE_TOTAL_TYPE, '명', '입장료'),
@@ -152,10 +163,20 @@ def read_weighted_count_problem(text):
             else:
                 weights = _LEG_COUNTS if pattern is _ANIMALS else _WHEEL_COUNTS
                 first, second = (weights[label] for label in labels)
-            recognized, asked = _asked_quantity(values['ask'], labels, unit)
-            if not recognized or labels[0] == labels[1] or first == second:
+            ask = values['ask']
+            if pattern is _PURCHASE_WITH_CHANGE:
+                ask = re.sub(rf'1{unit}에({_NUMBER})원인', r'\1원짜리', ask)
+                total = int(values['total']) - int(values['change'])
+            else:
+                total = int(values['total'])
+            if labels[0] == labels[1] or pattern is _PURCHASE_WITH_CHANGE:
+                if pattern not in {_PURCHASE, _PURCHASE_WITH_CHANGE}:
+                    return None
+                labels = (f'{first}원짜리 {labels[0]}', f'{second}원짜리 {labels[1]}')
+            recognized, asked = _asked_quantity(ask, labels, unit)
+            if not recognized or first == second or total <= 0:
                 return None
-            total, number = int(values['total']), int(values['number'])
+            number = int(values['number'])
             system = read_linear_system(f'연립방정식 x+y={number}; {first}x+{second}y={total}을 풀어라.')
             if system is None or any(n.denominator != 1 or n < 0 for n in system.answers):
                 return None

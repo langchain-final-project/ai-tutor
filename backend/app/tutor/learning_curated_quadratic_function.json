@@ -1,0 +1,286 @@
+[
+  {
+    "question_id": "M3_1_04_00041_36629.png",
+    "type_code": "9104004",
+    "target_text": "이차함수 y=3x^2에서 x의 값이 2에서 4로 증가할 때, y의 값의 증가량을 구하여라.",
+    "source_text_sha256": "024e1f0f297c8e12a45dadceb5a92172d8fd7a78ae8b4f0374388b2dd03b2f40",
+    "source_answer_sha256": "76a50887d8f1c2e9301755428990ad81479ee21c25b43215cf524541e0503269"
+  },
+  {
+    "question_id": "M3_1_04_00041_36630.png",
+    "type_code": "9104004",
+    "target_text": "이차함수 y=-2x^2에서 x의 값이 -2에서 1로 증가할 때, y의 값의 증가량을 구하여라.",
+    "source_text_sha256": "4dc4a1d42ea078958e9239603b9d109fd8a24901c4305ed4f7e31b1e6aed50e9",
+    "source_answer_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"
+  },
+  {
+    "question_id": "M3_1_04_00041_40593.png",
+    "type_code": "9104004",
+    "target_text": "이차함수 f(x)=-2x^2-3x-1에서 f(a)=-3일 때, 정수 a의 값을 구하여라.",
+    "source_text_sha256": "f0bab18914cf274f0f8f0e6838905e94679bf0f4d7675341d7108ef6fdb1b17b",
+    "source_answer_sha256": "cf3bae39dd692048a8bf961182e6a34dfd323eeb0748e162eaf055107f1cb873"
+  },
+  {
+    "question_id": "M3_1_04_00043_64346.png",
+    "type_code": "9104004",
+    "target_text": "이차함수 f(x)=2x^2-a*x-2에서 f(-1)=1일 때, 상수 a의 값을 구하여라.",
+    "source_text_sha256": "c55ed04bed847211278f563e265e17a11e0b85357b15d6b18ab68e680e9f827e",
+    "source_answer_sha256": "2bec108e34001409c8d59425cc22239181889aa755444671c88c3dc644ea629d",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_04_00043_64367.png",
+    "type_code": "9104004",
+    "target_text": "이차함수 f(x)=5x^2-(3/2)x+1에서 f(a)=10일 때, 양수 a의 값을 구하여라.",
+    "source_text_sha256": "b5d083735a88c2bdef0bcc5ebe976919b158f434b043febdcb283b5cc9d828ad",
+    "source_answer_sha256": "7678b98588e728c1ec27bc2104839f60d04e908a5417db5da170a2496eeb3879"
+  },
+  {
+    "question_id": "M3_1_04_00041_36616.png",
+    "type_code": "9104007",
+    "target_text": "점 (-3,k)가 이차함수 y=x^2의 그래프 위에 있을 때, k의 값을 구하여라.",
+    "source_text_sha256": "8f870bb22d0cf23d8a73db15e4a1645a53a87af28d4b82b0138f243015b51302",
+    "source_answer_sha256": "c54a83b9a516cef6ce3fd02a326eef36436df466d7fb57f13fe7b311464df0b1"
+  },
+  {
+    "question_id": "M3_1_04_00041_36617.png",
+    "type_code": "9104007",
+    "target_text": "점 (k,-9)가 이차함수 y=-x^2의 그래프 위에 있을 때, k의 값을 모두 구하여라.",
+    "source_text_sha256": "f616bb95277243212bc5570a37d9f748b231d47e9d48ad056144cd10eaac903c",
+    "source_answer_sha256": "94c11b08e7076c3398a8ae9af7c880591f0fb17eb7a0d59f0e73b304add9c2b3"
+  },
+  {
+    "question_id": "M3_1_04_00041_36656.png",
+    "type_code": "9104007",
+    "target_text": "이차함수 y=a(x-2)^2의 그래프가 점 (1,2)를 지날 때, 상수 a의 값을 구하여라.",
+    "source_text_sha256": "dd32c690a42d54d6363eca494c8b82ebb8ec407146e8de44a7c26aaf71ad8c86",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M3_1_04_00041_36657.png",
+    "type_code": "9104007",
+    "target_text": "이차함수 y=-(x-p)^2의 그래프가 점 (2,0)을 지날 때, 상수 p의 값을 구하여라.",
+    "source_text_sha256": "bd20a1d2a0aa4b3f21850fcbb59a9318693a68072bd93c309a5ba0c6e3858b02",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M3_1_04_00043_64474.png",
+    "type_code": "9104007",
+    "target_text": "이차함수 y=-2(x-1)^2+3의 그래프가 점 (-1,a)를 지날 때, a의 값을 구하여라.",
+    "source_text_sha256": "5f7dcd45cb86f99f24f15ecaf73898166d7c08569ef0542f794ecf002e9c225f",
+    "source_answer_sha256": "37aa1ccf80e481832b2db282d4d4f895ee1e31219b7d0f6aee8dc8968828341b"
+  },
+  {
+    "question_id": "M3_1_04_00041_36696.png",
+    "type_code": "9104024",
+    "target_text": "이차함수 y=2x^2의 그래프와 모양이 같고, 꼭짓점의 좌표가 (1,4)인 그래프의 식을 구하여라.",
+    "source_text_sha256": "e5e01ec8cf9b231e6a5863494e5fcee8fe307c59c079579695687dd791ef7b7f",
+    "source_answer_sha256": "c02d6e438222c154f4efeb586588b7ada017ea18209deec6104be04f9819ede8"
+  },
+  {
+    "question_id": "M3_1_04_00041_36698.png",
+    "type_code": "9104024",
+    "target_text": "이차함수 y=-2x^2의 그래프를 평행이동한 것으로, 꼭짓점의 좌표가 (-1,2)인 그래프의 식을 구하여라.",
+    "source_text_sha256": "b9b84d309ea4f8f85ba80bb32c6e716f1d95932a40bf8ff361db7106cda4e908",
+    "source_answer_sha256": "960a4e68c2fcbbf58abf6d8929321552a232b0adf3c58d5d4ea62e189b969641"
+  },
+  {
+    "question_id": "M3_1_04_00041_40514.png",
+    "type_code": "9104024",
+    "target_text": "이차함수 y=-3x^2의 그래프를 꼭짓점의 좌표가 (-3,-3)이 되도록 평행이동한 포물선의 식을 구하여라.",
+    "source_text_sha256": "99b812ce58fd078c0bac68d6a62e03454fd94ec767e0e83f42dbcceece12c47a",
+    "source_answer_sha256": "621749ced1e671aa2e3e80f7ea72b35a4df0444311013ab53a703b527c651033"
+  },
+  {
+    "question_id": "M3_1_04_00041_46898.png",
+    "type_code": "9104024",
+    "target_text": "이차함수 y=-x^2의 그래프와 모양이 같고, 꼭짓점의 좌표가 (-1,2)인 그래프의 식을 구하여라.",
+    "source_text_sha256": "33b09c0672247d79efdabdb0e0a3486ed99fb02dd3abbe0c884c11b8d0124451",
+    "source_answer_sha256": "d16df34aee4fe519a7ff747c5b9e5bfb39a2235848da1627e09ac274bff3041e"
+  },
+  {
+    "question_id": "M3_1_04_00043_64705.png",
+    "type_code": "9104024",
+    "target_text": "이차함수 y=2x^2의 그래프를 x축의 방향으로 2만큼, y축의 방향으로 3만큼 평행이동한 이차함수의 식을 구하여라.",
+    "source_text_sha256": "ecc2a3e130b62a638cf1dad5ee4d460a15807b26c25e04aaaa5630ac1856bb43",
+    "source_answer_sha256": "545207e0114cb4e60ebf3d78f2b0370d65fb928b8183def52169f775ffaa24b7",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_04_00041_36708.png",
+    "type_code": "9104035",
+    "target_text": "이차함수 y=x^2+2x+1을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "b93b313e39f3a24465d7d5cd9ec207d0b5124089f8f31f81ed771e584da75c24",
+    "source_answer_sha256": "dc82bee8bf625942fa1833632f22865be6a4a797dd627cc13fbd35ab34d0c829"
+  },
+  {
+    "question_id": "M3_1_04_00041_36709.png",
+    "type_code": "9104035",
+    "target_text": "이차함수 y=-x^2+4x-4을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "4b1b969881342950cfb7b57b72fa3697bccd917ab5f1d8a20bc7c693a56aeca3",
+    "source_answer_sha256": "d0fc312e7d6ab8563cbd41af98bc6bb63f48981cd7efe5b2f6c3f7474aeda867"
+  },
+  {
+    "question_id": "M3_1_04_00041_36712.png",
+    "type_code": "9104035",
+    "target_text": "이차함수 y=-(1/4)x^2+x+1을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "96f5ffb139028a047a98ce5abf9f79dc64d6042ceeac7b8fe53249e5da70d370",
+    "source_answer_sha256": "77b73f4acb02da9455297c4163f9b224312003167dd923301eb78b5acd3cc1eb"
+  },
+  {
+    "question_id": "M3_1_04_00041_36713.png",
+    "type_code": "9104035",
+    "target_text": "이차함수 y=-(1/2)x^2-4x+5을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "dc9ed4ea5c8dddb2e180e9f1b5695ac26c5f2e48488eff7d7d7c8c2b49b022e3",
+    "source_answer_sha256": "61c77c91437aa4a192de36bbbc0672e0cde0610005ff557d9473c8f886ba9639"
+  },
+  {
+    "question_id": "M3_1_04_00043_65001.png",
+    "type_code": "9104035",
+    "target_text": "이차함수 y=x^2+4x-3을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "0d019d0625863ce6940eabeb0372da23c5670eb8583b5f233a2ca79656300866",
+    "source_answer_sha256": "daf714dfc77cd87d772e519c2acfd53d2a9b1efe0d73d81a5ae378426ab85132",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_04_00041_40568.png",
+    "type_code": "9104036",
+    "target_text": "이차함수 y=(1/3)x^2+6x+4의 그래프의 축의 방정식을 구하여라.",
+    "source_text_sha256": "139d7ddad5c3df668a16058749310836b1ea060c735c053649617812448decd6",
+    "source_answer_sha256": "486846cbd6622112fcb239760d0a9cf3abd704b84aae10791a3e8c9c506ca7ec"
+  },
+  {
+    "question_id": "M3_1_04_00041_40569.png",
+    "type_code": "9104036",
+    "target_text": "이차함수 y=-x^2+3x+2의 그래프의 축의 방정식을 구하여라.",
+    "source_text_sha256": "08de9ce442ee55811a15fecc4ae2d34b95f800b22bf2e669036e11e4f7ace3ba",
+    "source_answer_sha256": "94e4487f7103c204ef68ff2f8026ee77a35892233b2e7be1738ff08850a04e1b"
+  },
+  {
+    "question_id": "M3_1_04_00043_64979.png",
+    "type_code": "9104036",
+    "target_text": "이차함수 y=-(1/4)x^2+2p*x+1의 그래프의 축의 방정식이 x=-2일 때, 상수 p의 값을 구하여라.",
+    "source_text_sha256": "8a0f77c22e3be9c1deafa6a496f7fce8d140c38222fe8d5b7651da407e946ad4",
+    "source_answer_sha256": "6dec992eb676dfa96c49a0560b5926883bcc735f0c2cde9057569425707cffa4"
+  },
+  {
+    "question_id": "M3_1_04_00043_64981.png",
+    "type_code": "9104036",
+    "target_text": "이차함수 y=-(1/2)x^2+a*x+1의 그래프의 축의 방정식이 x=3일 때, 상수 a의 값을 구하여라.",
+    "source_text_sha256": "0880305cb579e19647cc2af346ce2ee5f581246b57a7c0cf7e4bd2ed23bff323",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+  },
+  {
+    "question_id": "M3_1_04_00043_65009.png",
+    "type_code": "9104036",
+    "target_text": "이차함수 y=x^2-a*x+11의 그래프가 점 (3,8)을 지날 때, 포물선의 축의 방정식을 구하여라.",
+    "source_text_sha256": "c18ee4ae952076f4daae85b620c33412a42f8ed30b3754ffeeaf7eadd3503b57",
+    "source_answer_sha256": "93188956c3adf4e6fbd1517046217e27229b7889d4bd6337e9464b664bad8172"
+  },
+  {
+    "question_id": "M3_1_04_00043_65006.png",
+    "type_code": "9104037",
+    "target_text": "이차함수 y=-(1/2)x^2+4x-1의 그래프의 꼭짓점의 좌표를 구하여라.",
+    "source_text_sha256": "f5c967444eee8db7a23a9a51fa875e898c59189e4ba988ad0669068d31913686",
+    "source_answer_sha256": "0d2593f5780fad830382549097b3c5c66ffab4edce5e0b249afcd8e91d57c4c5"
+  },
+  {
+    "question_id": "M3_1_04_00043_65086.png",
+    "type_code": "9104037",
+    "target_text": "이차함수 y=x^2-6x+13의 그래프에서 꼭짓점의 좌표를 구하여라.",
+    "source_text_sha256": "8456f7102486e5522eac1ab77b0b1c50edbd723e590a944abdf5e40f6b34da88",
+    "source_answer_sha256": "2a5471041c1f836438e682c12031aebe274a00e122d4da8604cd916febfbcb4f"
+  },
+  {
+    "question_id": "M3_1_04_00043_64928.png",
+    "type_code": "9104037",
+    "target_text": "이차함수 y=x^2+2x-3의 그래프의 꼭짓점의 좌표와 축의 방정식을 각각 구하여라.",
+    "source_text_sha256": "1aa9f23394b391121bcac3a5c5c10ada626a3fad498d04e402bbd32174fc8d27",
+    "source_answer_sha256": "5fb0f3980a2e750e7f6b913b7548c1190b8aece7a01c393034a2aade2acc44cd",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_04_00043_64980.png",
+    "type_code": "9104037",
+    "target_text": "이차함수 y=-3x^2+k*x-2의 그래프가 점 (-1,-11)을 지날 때, 꼭짓점의 좌표를 구하여라.",
+    "source_text_sha256": "ad982900979386bd3239af0c7536b71f9cb4a638022248bb150abe7498b468ac",
+    "source_answer_sha256": "182263cc640500849cd74145a198285fe49aa9b958162bccf7a775cb64c084cd"
+  },
+  {
+    "question_id": "M3_1_04_00043_65014.png",
+    "type_code": "9104037",
+    "target_text": "이차함수 y=-x^2+4x+c의 그래프가 점 (-2,-5)를 지날 때, 꼭짓점의 좌표를 구하여라.",
+    "source_text_sha256": "081623e50292d3aa621e76b431057257b1f1dab1d2195d8c917174f5ddaa2201",
+    "source_answer_sha256": "d7cbc112bb4330d280958a26c98a3994e46b4bc358bfd3ae834b6cfc0a970f64"
+  },
+  {
+    "question_id": "M3_1_04_00041_46802.png",
+    "type_code": "9104039",
+    "target_text": "이차함수 y=(2/3)x^2-2x+1의 그래프에서 x의 값이 증가할 때, y의 값이 증가하는 x의 값의 범위를 구하여라.",
+    "source_text_sha256": "7e69c862b0c3394edf1771d62a681af9a0b65a531a8563c5543548c202025932",
+    "source_answer_sha256": "256b0bd00bedcbd98c491960e1aea3c2e119dbbc8b99c45236f107dde6b1827d"
+  },
+  {
+    "question_id": "M3_1_04_00041_46803.png",
+    "type_code": "9104039",
+    "target_text": "이차함수 y=-x^2-4x+12의 그래프에서 x의 값이 증가할 때, y의 값이 감소하는 x의 값의 범위를 구하여라.",
+    "source_text_sha256": "ec20f222c7c25ec513de5476b4f868eac8ea774da6c6d93809829b9ba4ff16e3",
+    "source_answer_sha256": "5b03731c6e919c62905065ed8c07793133334c4db8852d460d6617538b1976a3"
+  },
+  {
+    "question_id": "M3_1_04_00041_46846.png",
+    "type_code": "9104039",
+    "target_text": "이차함수 y=-x^2-4x+9의 그래프에서 x의 값이 증가할 때, y의 값이 감소하는 x의 값의 범위를 구하여라.",
+    "source_text_sha256": "3970a8834da55dd0c5def72ed79de2bc3d2f3d3eadcc749a6e326c73add7e44d",
+    "source_answer_sha256": "5b5ddb948ace0e060676ad06f2f687d0c6c8337831c0bd3468433e74fb00ac8d"
+  },
+  {
+    "question_id": "M3_1_04_00041_46847.png",
+    "type_code": "9104039",
+    "target_text": "이차함수 y=-x^2+6x+12의 그래프에서 x의 값이 증가할 때, y의 값이 감소하는 x의 값의 범위를 구하여라.",
+    "source_text_sha256": "783cb528403716817dab4d7974cba2718b0d26daa14e1866384e988e8b3025d9",
+    "source_answer_sha256": "561e90969bb746aff4788dec98ff6c0ea27d15c944faaf56386649db20e01368"
+  },
+  {
+    "question_id": "M3_1_04_00041_46848.png",
+    "type_code": "9104039",
+    "target_text": "이차함수 y=x^2-10x+9의 그래프에서 x의 값이 증가할 때, y의 값이 감소하는 x의 값의 범위를 구하여라.",
+    "source_text_sha256": "f2d2408052e811b69a2dc65762477fb452c3ab83722fb1c362fbfbdafd138918",
+    "source_answer_sha256": "c3e4ab25742d9faee0e10dd9fa9d11249b7e261596b29cec426cebb94ad2d6e4"
+  },
+  {
+    "question_id": "M3_1_04_00041_40604.png",
+    "type_code": "9104041",
+    "target_text": "꼭짓점의 좌표가 (0,2)이고, 점 (2,-1)을 지나는 이차함수의 식을 구하여라.",
+    "source_text_sha256": "f2636ccc4677890d326411c71ef53e25fc9a62eda85f4c67fd6e3a3f3f91c33e",
+    "source_answer_sha256": "60c10537c77df820748c068488989dcec13ee0d3e2a6118a9a753255a242a411"
+  },
+  {
+    "question_id": "M3_1_04_00041_46857.png",
+    "type_code": "9104041",
+    "target_text": "꼭짓점의 좌표가 (2,-3)이고, 점 (3,-1)을 지나는 이차함수의 식을 구하여라.",
+    "source_text_sha256": "0cfa8c59483260623662e1914d40f861789d9605bd5683fb251447a111df2600",
+    "source_answer_sha256": "ab7136cfcf5dd98f5534960c35fa8e9b9f174cb72566c47ebeb065ee9f0c9f2b"
+  },
+  {
+    "question_id": "M3_1_04_00041_46858.png",
+    "type_code": "9104041",
+    "target_text": "꼭짓점의 좌표가 (-1,3)이고, 점 (-2,4)을 지나는 이차함수의 식을 구하여라.",
+    "source_text_sha256": "424fb240063ae63e97365d283d7c2d63c0cc81b762c6ff422ad92d87fd9901f5",
+    "source_answer_sha256": "bd3adfdec3711031b7f1f8a7aa5425ece2b7b598c745ad415775395b45cb85eb"
+  },
+  {
+    "question_id": "M3_1_04_00043_65091.png",
+    "type_code": "9104041",
+    "target_text": "꼭짓점의 좌표가 (3,-2)이고, 점 (4,1)을 지나는 이차함수의 식을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "106939259b788cede20fe4570dac2afbe3b20d92fe676d395954804dbc37f51e",
+    "source_answer_sha256": "8f2ffd91f99048db62b5670791f075bffd8f211f44cc0582eb875b736d8ddefc"
+  },
+  {
+    "question_id": "M3_1_04_00043_65206.png",
+    "type_code": "9104041",
+    "target_text": "꼭짓점의 좌표가 (2,1)이고, 점 (4,3)을 지나는 이차함수의 식을 y=a(x-p)^2+q의 꼴로 나타내어라.",
+    "source_text_sha256": "98eea266752edb7fd61ea2fef4186b658e83513ff9413a5ed759088aecbb36d0",
+    "source_answer_sha256": "3e786d8d8a4b479f955c411c71769a89a2df0a3527a5338ed3f2811fe57ea31b"
+  }
+]

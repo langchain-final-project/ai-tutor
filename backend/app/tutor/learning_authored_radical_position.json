@@ -1,0 +1,38 @@
+[
+  {
+    "id": "didgo-authored-9101028-01",
+    "type_code": "9101028",
+    "target_text": "한 변의 길이가 1인 정사각형의 대각선 길이만큼 기준점 0에서 왼쪽으로 이동한 점 A를 수직선에 표시하여라.",
+    "expected_answer": [
+      "대각선²=(1)²+(1)²",
+      "@drawing {\"kind\":\"radical_position\",\"origin\":\"0\",\"direction\":\"left\",\"distance\":\"√2\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-9101028-02",
+    "type_code": "9101028",
+    "target_text": "한 변의 길이가 2인 정사각형의 대각선 길이만큼 기준점 -2에서 오른쪽으로 이동한 점 B를 수직선에 표시하여라.",
+    "expected_answer": [
+      "대각선²=(2)²+(2)²",
+      "@drawing {\"kind\":\"radical_position\",\"origin\":\"-2\",\"direction\":\"right\",\"distance\":\"2√2\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-9101028-03",
+    "type_code": "9101028",
+    "target_text": "한 변의 길이가 3/2인 정사각형의 대각선 길이만큼 기준점 1에서 오른쪽으로 이동한 점 P를 수직선에 표시하여라.",
+    "expected_answer": [
+      "대각선²=(3/2)²+(3/2)²",
+      "@drawing {\"kind\":\"radical_position\",\"origin\":\"1\",\"direction\":\"right\",\"distance\":\"3√2/2\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-9101028-04",
+    "type_code": "9101028",
+    "target_text": "직각변의 길이가 1과 2인 직각삼각형의 빗변 길이만큼 기준점 4에서 왼쪽으로 이동한 점 Q를 수직선에 표시하여라.",
+    "expected_answer": [
+      "빗변²=1²+2²",
+      "@drawing {\"kind\":\"radical_position\",\"origin\":\"4\",\"direction\":\"left\",\"distance\":\"√5\"}"
+    ]
+  }
+]

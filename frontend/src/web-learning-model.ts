@@ -105,8 +105,8 @@ export function recommendation(sessions: TutorSnapshot[], paths: LearningPath[],
   const item=view==='today'?due[0]:view==='continue'?active[0]:due[0] || active[0];
   if (item) {
     const path=paths.find(p => p.id===item.pathId); const review=!!path && due.some(d => d.pathId===path.id);
-    const independent=path?.phase==='independent'||/도움 없이|혼자|독립|힌트 없이/.test(item.stage); const finish=path?.mobile_review?.status.startsWith('awaiting_');
-    return {title:item.title,current:item.stage,goal:finish?'풀이를 확인하고 완료 버튼 누르기':review?'오늘 복습 1문제 풀기':independent?'새 문제 1개를 힌트 없이 풀기':'풀던 문제를 한 단계씩 이어가기',next:review?'복습 완료 후 다음 일정을 확인해요':independent?'학습 완료를 누르면 다음 날 복습해요':'비슷한 문제와 독립 풀이로 이어져요',button:review?'오늘 복습 1문제':independent&&!item.sessionId?'새 문제 혼자 풀기':'이어서 풀기',item};
+    const independent=path?.phase==='independent'||/도움 없이|혼자|독립|힌트 없이/.test(item.stage);
+    return {title:item.title,current:item.stage,goal:review?'오늘 복습 1문제 풀기':independent?'새 문제 1개를 힌트 없이 풀기':'풀던 문제를 한 단계씩 이어가기',next:review?'복습 완료 후 다음 일정을 확인해요':independent?'독립 풀이를 확인하면 복습이 예약돼요':'비슷한 문제와 독립 풀이로 이어져요',button:review?'오늘 복습 1문제':independent&&!item.sessionId?'새 문제 혼자 풀기':'이어서 풀기',item};
   }
   const dueAt=(p:LearningPath)=>p.mobile_review?.due_at??p.review_due_at;
   const waiting=paths.filter(p => !isReviewFinished(p) && !['source_changed','activity_changed'].includes(p.status) && time(dueAt(p))>now).sort((a,b) => time(dueAt(a))-time(dueAt(b)))[0];

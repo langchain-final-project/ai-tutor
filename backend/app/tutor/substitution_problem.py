@@ -130,18 +130,18 @@ def substitution_choices(text):
         return []
 
 
-def _mistaken_values(problem, text):
-    """나머지 연산이 원식과 같은 대입 줄에서만 어떤 값이 바뀌었는지 판단한다."""
-    numeric = ''.join(token.value for token in _tokens(text, ''))
+def _applied_values(problem, text):
+    """원래 식의 연산 순서가 보이는 대입 줄에서 넣은 값을 읽는다."""
+    numeric = ''.join(token.value for token in _tokens(expression_notation(text), ''))
     if re.fullmatch(_NUMBER, numeric):
-        return False
+        return None
     pattern = ''.join(f'({_NUMBER})' if token in problem.values else re.escape(token) for token in problem.tokens)
-    match = re.fullmatch(pattern, numeric)
-    return match and any(expression_value(item, 'x')[1] != problem.values[name]
-                         for name, item in zip((token for token in problem.tokens if token in problem.values), match.groups()))
+    if match := re.fullmatch(pattern, numeric):
+        return tuple(expression_value(item, '')[1] for item in match.groups())
+    return None
 
 
-def check_step(problem, text):
+def check_step(problem, text, *, resolved=None):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
     text = _math(text)
@@ -153,13 +153,22 @@ def check_step(problem, text):
         label, equals, value = expression_notation(text).partition('=')
         if equals and ''.join(label.split()) == problem.result_label:
             text = value
+    original_stated = False
+    expected = tuple(problem.values[token] for token in problem.tokens if token in problem.values)
     for index, part in enumerate(text.split('=')):
         if re.search(r'[A-Za-z]', part):
             if index == 0 and tuple(token.value for token in _tokens(expression_notation(part), problem.values)) == problem.tokens:
+                original_stated = True
                 continue
             raise _ExpressionIssue('unsupported_notation', '문자에 값을 넣은 식이나 계산한 값을 적어 주세요.')
+        values = _applied_values(problem, part)
+        changed = values is not None and values != expected
+        if index == 1 and original_stated and changed:
+            return False, False, 'substitution_value_changed'
         if expression_value(part, 'x')[1] != problem.answer:
-            reason = 'substitution_value_changed' if _mistaken_values(problem, part) else 'numeric_value_changed'
+            reason = 'substitution_value_changed' if changed else 'numeric_value_changed'
             return False, False, reason
+        if resolved is not None and values == expected:
+            resolved.add('substituted_values')
     final = ''.join(part.split())
     return True, re.fullmatch(_NUMBER, final) is not None, 'equivalent_substitution'

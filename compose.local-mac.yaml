@@ -1,0 +1,28 @@
+# Apple Silicon development. Ollama and OmniEdu run on the macOS host.
+x-local-build: &local-build
+  dockerfile: !reset null
+  dockerfile_inline: |
+    FROM python:3.12-slim
+    WORKDIR /app/backend
+    ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+    COPY backend /app/backend
+    COPY data /app/data
+    # Local upright-photo OCR uses the host models and needs no Paddle runtime.
+    RUN sed -E '/^(paddlepaddle|paddleocr|paddlex)==/d' requirements-api.txt > /tmp/local-requirements.txt \
+        && python -m pip install --no-cache-dir . -r /tmp/local-requirements.txt
+
+services:
+  solution-flow-init:
+    build: *local-build
+  api:
+    build: *local-build
+    environment:
+      NEON_DATABASE_URL: ""
+      DIDGO_STUDENT_R2_ENDPOINT: ""
+      DIDGO_STUDENT_R2_BUCKET: ""
+      DIDGO_STUDENT_R2_ACCESS_KEY_ID: ""
+      DIDGO_STUDENT_R2_SECRET_ACCESS_KEY: ""
+      DIDGO_QWEN_URL: http://host.docker.internal:11434/v1
+      DIDGO_QWEN_MODEL: qwen3-vl:4b-instruct-q4_K_M
+      DIDGO_OMNIEDU_URL: http://host.docker.internal:18092/v1
+      DIDGO_OMNIEDU_MODEL: didgo-omniedu

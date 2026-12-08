@@ -1,0 +1,169 @@
+[
+  {
+    "question_id": "M3_2_05_00044_13357.png",
+    "type_code": "9205001",
+    "target_text": "다음 그림의 직각삼각형 ABC에서 sin A+cos A-sin C-cos C의 값을 구하여라.\n[사진에서 확인한 조건]\n∠B=90°, AB=4, BC=3.",
+    "source_text_sha256": "3ef8bdb3708573c08c58ed753af871b0ad405440681eb1706c1cdc5dd27ac7e4",
+    "source_answer_sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+    "image_sha256": "1d919b7e221cf9c2f36dfe6a086df359b13ca7a065ceff974d32c05c60842ea8"
+  },
+  {
+    "question_id": "M3_2_05_00044_41789.png",
+    "type_code": "9205001",
+    "target_text": "직각삼각형 ABC에서 sin A×cos A의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, AB=4√6, AC=8.",
+    "source_text_sha256": "f16ec0c85020775e86339ad98a8c1369e755823263674e94b00401f58b64a81e",
+    "source_answer_sha256": "8f6b83309da8ec2d7618aadefdb17c9283fdf6c4388e97a0b6da8dd415a550f3",
+    "image_sha256": "63c699c7f347046fde1cbb516bd5388d4f07ab21c8a9365733078608fce54546"
+  },
+  {
+    "question_id": "M3_2_05_00044_41885.png",
+    "type_code": "9205001",
+    "target_text": "직각삼각형 ABC에서 (sin B+cos A)(tan B-tan A)의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, AB=2, BC=1.",
+    "source_text_sha256": "c505e14d8479b8cdd57011a945b74ccd89fbedcc2e05a5cf658dc0ca75a0702a",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "image_sha256": "582d7cab2d916435d4346c3bf9004421775158903a57bbc79ec6f7b232633b1e"
+  },
+  {
+    "question_id": "M3_2_05_00044_41771.png",
+    "type_code": "9205001",
+    "target_text": "직각삼각형 ABC에서 AB=√10, BC=3일 때, sin B+cos B의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°.",
+    "source_text_sha256": "20e6491b1a3327db4155dc02a43c086fd1d212e64566d4c68ac88f191bd8ae29",
+    "source_answer_sha256": "5eecdd4d8c5d2efa5cce57caeeb6a37803aab87758b0d02520b436b0886424d2",
+    "image_sha256": "459a466949fdebeb3c6abb5f8d1914b8014d63c9442b93dd5df25796fed1d675"
+  },
+  {
+    "question_id": "M3_2_05_00044_41757.png",
+    "type_code": "9205001",
+    "target_text": "직각삼각형 ABC에서 sin A의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, AC=5, BC=12.",
+    "source_text_sha256": "b2223da891a0a58d93bca5d75e195ed7050aec58f729036e39483e5f4300af53",
+    "source_answer_sha256": "1e6674ab04b869113f17c2bf21a069f162e49a81c9d09d7e68bb29ea46fdcf33",
+    "image_sha256": "34e58e9eb28a5493eaa413754d659e46c1b5e792201b0065fd0a115808d1b2d7",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_05_00044_41778.png",
+    "type_code": "9205003",
+    "target_text": "직각삼각형 ABC에서 AC=34, sin A=8/17일 때, sin C의 값을 구하여라.\n[사진에서 확인한 조건]\n∠B=90°.",
+    "source_text_sha256": "52430cb4902bf938488c683f7e6e9b6648ba5c14318c92215727f4ade9f9a8df",
+    "source_answer_sha256": "5fb281f764a7fd7f1f0aae3f61f47df72391fb5b936586ceb1b94011ffa981f5",
+    "image_sha256": "1c6d598882bf01a839ede3117bcd2afa6486c1aaa4b6db3766d7d641c07a8e11"
+  },
+  {
+    "question_id": "M3_2_05_00044_41888.png",
+    "type_code": "9205003",
+    "target_text": "직각삼각형 ABC에서 tan A=3/4일 때, sin A의 값을 구하여라.\n[사진에서 확인한 조건]\n∠B=90°, BC=9.",
+    "source_text_sha256": "cf2a5517fda27eb7853e8ddd104383e751a92bd713189ec6e94ac183982a18fc",
+    "source_answer_sha256": "5e3a7bcf7fca40b9b5b34407acc9ca85a052dca636a689a6c7212595696ff142",
+    "image_sha256": "e1f3dfae7be4803b8ffa8c94bdd90fc6eb757cc9b9befa2f768ed7960dfa5852"
+  },
+  {
+    "question_id": "M3_2_05_00044_41759.png",
+    "type_code": "9205003",
+    "target_text": "직각삼각형 ABC에서 BC=8, tan B=3/4일 때, sin A의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°.",
+    "source_text_sha256": "292f73eedd4d33386ec5c7eb64c632fd9849ba744d7e2bc21f780b712fb1e304",
+    "source_answer_sha256": "f07cfc4ac7d2a6194b4aad30b6542cd547b599b7bfe18211ab81c4ab0fc7801a",
+    "image_sha256": "2d500992e7910084dcc9090377cc0e4cabf748a826f1d659ba8e56e7a0d20293"
+  },
+  {
+    "question_id": "M3_2_05_00044_41920.png",
+    "type_code": "9205003",
+    "target_text": "직각삼각형 ABC에서 BC=6, sin B=√5/3일 때, AB의 길이를 구하여라.\n[사진에서 확인한 조건]\n∠C=90°.",
+    "source_text_sha256": "a4eb47181adcb0d36ddc6a1c49f5449adb3b7a6551edc4d32250244fc922d836",
+    "source_answer_sha256": "19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7",
+    "image_sha256": "fffaa69a164fcd9875b4e8f4986c87af6bd071cba22a88fdf748ce09fde05fa6"
+  },
+  {
+    "question_id": "M3_2_05_00044_41773.png",
+    "type_code": "9205003",
+    "target_text": "직각삼각형 ABC에서 BC=8 cm, tan A=4/3일 때, AB의 길이를 구하여라.\n[사진에서 확인한 조건]\n∠B=90°.",
+    "source_text_sha256": "353ba250dd24aac8d5432fe6dc5416003a3fc5598b106a706515989f63e70a6a",
+    "source_answer_sha256": "65c6d26f00d1d6b9c9bed0cafb507d88131d65c402e37a629d35560994f249af",
+    "image_sha256": "a8d1214c8f3cf539396bf4dad8827250c9aae82fb96d1ed2eb813a90bbc2157c"
+  },
+  {
+    "question_id": "M3_2_05_00044_42168.png",
+    "type_code": "9205010",
+    "target_text": "다음 식의 값을 구하여라. cos30°÷sin²60°-tan60°×sin30°",
+    "source_text_sha256": "9cffe9db39e5f9b937f830384022f2da3a306192a340d86fd71aeade791217c3",
+    "source_answer_sha256": "4dc53b459132f8610d0fbd1f1dade36659b2cc9066f177ac2e9d348f32c78c01",
+    "image_sha256": "c4819a5b8b3eddf56e0f46bbcbe6a010cbc4b155266ede8c8433fa4fa370f793"
+  },
+  {
+    "question_id": "M3_2_05_00044_42012.png",
+    "type_code": "9205010",
+    "target_text": "tan60°/cos30°×(sin²60°+sin²30°)의 값을 구하여라.",
+    "source_text_sha256": "1793281c60b06ae203e59b168708470db47c9eccac61aae4f967b74d548af184",
+    "source_answer_sha256": "d765092087ad8aab79967fec8e9b4e1978ec51b54028405d71eda7606725e7d6",
+    "image_sha256": "dd528538ddb35556eb8be01ec9aaaa31a27e9b9ffdb97d5186e2f9086dcaf3f7",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_05_00044_13926.png",
+    "type_code": "9205010",
+    "target_text": "tan45°+cos60°의 값을 구하여라.",
+    "source_text_sha256": "6891347e38ac38a447fb16c7edc7d62daae99970edfcc1dbc75232252604f83c",
+    "source_answer_sha256": "f365ac70906aca7544154687d0cf53f34b2fdc2807242ee058adb87532d042e0",
+    "image_sha256": "1daf2da2bd1bf853ddd613e280759a217b8ed95e6b1367d6e4057a3a756ea3ae",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_05_00044_42011.png",
+    "type_code": "9205010",
+    "target_text": "tan60°+sin60°+cos30°의 값을 구하여라.",
+    "source_text_sha256": "274260be38f39c01fcc5d4c7c305b3bcfa2aafa1812a56cb613b0071db82713a",
+    "source_answer_sha256": "671bf703999e422340fa18d7ad28226555a2352c8813ba5333a2102029f47d6e",
+    "image_sha256": "586b5ec057ce4e13ffc1af62b1d1472c67dd08fdffedaaeb292a16f70e471311",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_05_00044_42021.png",
+    "type_code": "9205010",
+    "target_text": "sin²30°+tan30°×tan60°+sin²60°의 값을 구하여라.",
+    "source_text_sha256": "5ecb34bfe971e9e02f26d7ce79f3490caff3efab5f77d0556573742e8686bb33",
+    "source_answer_sha256": "5bc1902ecf2744291fab743c0a0937fbacb07e90b7999262ca7523936e956e74",
+    "image_sha256": "7c046680c5156cacbb62c572b0b40cc0d14ddbe8fbb5b5bcd11e928c8979cf8b",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M3_2_05_00044_42015.png",
+    "type_code": "9205012",
+    "target_text": "다음 그림에서 x, y의 값을 각각 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, ∠B=30°, AB=4, BC=x, AC=y.",
+    "source_text_sha256": "cf8db1aea392143947aed21c3735648df6f73df872bbf9e4845154f8678bcb1d",
+    "source_answer_sha256": "cb8a27ade0ab7c1903210f277d9ac0a6e435562cc316e28c2df1ae6592540b4b",
+    "image_sha256": "b82c3ce839b2b0fcba3856622e7012b03ad5af6f14bea9d37e78d4e0d6cde442",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_05_00044_42016.png",
+    "type_code": "9205012",
+    "target_text": "다음 그림에서 x, y의 값을 각각 구하여라.\n[사진에서 확인한 조건]\n∠B=90°, ∠C=45°, AB=2√2, BC=x, AC=y.",
+    "source_text_sha256": "cf8db1aea392143947aed21c3735648df6f73df872bbf9e4845154f8678bcb1d",
+    "source_answer_sha256": "e9ea8f98b8949e973961fe2d6150e2728e9ae8e6c845dcf3f198bb5d17d1b7f7",
+    "image_sha256": "20daf44c288b9a7c7b238839e53e4cdaf601085daac81f48e60d2a7ba0979f76",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_05_00044_13923.png",
+    "type_code": "9205012",
+    "target_text": "다음 그림에서 x, y의 값을 각각 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, ∠B=45°, BC=8, AB=x, AC=y.",
+    "source_text_sha256": "cf8db1aea392143947aed21c3735648df6f73df872bbf9e4845154f8678bcb1d",
+    "source_answer_sha256": "fca78bc2d3860782a46fceeeb2039912f66b9e1b4753d6ec145c377b657ec19b",
+    "image_sha256": "d5cc7216abf2064de04d1504f7e6b8def0d5776d79b598f7f3a6ea4f6a2e27e1"
+  },
+  {
+    "question_id": "M3_2_05_00044_42239.png",
+    "type_code": "9205012",
+    "target_text": "직각삼각형 ABC에서 x+y의 값을 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, ∠B=30°, AB=10, BC=x, AC=y.",
+    "source_text_sha256": "ab33688670be26ea10a323f2bc22a8c708c23d762ce6f649cd77f489229fce13",
+    "source_answer_sha256": "d6f96f7c84154f955301a769f80412e8e48bc6d5e55d63cc99a5a4f09bc05944",
+    "image_sha256": "fcbb7bf867a15f2fbd3d670ea7bdcc67aba646c03f6d06b2faa8a5a5985d4660"
+  },
+  {
+    "question_id": "M3_2_05_00044_13922.png",
+    "type_code": "9205012",
+    "target_text": "직각삼각형 ABC에서 x, y의 값을 각각 구하여라.\n[사진에서 확인한 조건]\n∠C=90°, ∠B=60°, AB=8, AC=x, BC=y.",
+    "source_text_sha256": "eba6ed27c661bf34cc78a98c808f8d3369da220914542131de7bd9e0317a1424",
+    "source_answer_sha256": "3af14bca34d30814b143ff1699c9ec605f920605d20de4b96e2f42a079fe19e4",
+    "image_sha256": "61e49f43801469b8585778d340907da3af10332c431113b27dff542befa49479"
+  }
+]

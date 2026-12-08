@@ -1,0 +1,123 @@
+[
+  {
+    "question_id": "M2_2_07_00041_44928.png",
+    "type_code": "8207052",
+    "target_text": "다음 그림에서 두 삼각형 ABC와 DEF는 서로 닮음이다. △ABC의 넓이가 12cm²일 때 △DEF의 넓이를 구하여라.\n\n[사진에서 확인한 조건]\n△ABC∼△DEF, BC=6cm, EF=4cm.",
+    "source_text_sha256": "5ae25b4220bc5cae10ea4da3886281414543f4de40985ff9ed91cc94b1c44aba",
+    "source_answer_sha256": "6cd423870c7739e2cfb6e63f76f0606277e4d834afeaeac6781475ba614f1bd8",
+    "image_sha256": "d6298ad16227403e1230f3310e14591f799871190a313089a3ade8e3cb59dbb0"
+  },
+  {
+    "question_id": "M2_2_07_00043_48119.png",
+    "type_code": "8207052",
+    "target_text": "다음 그림의 △ABC에서 ∠ABD=∠ACB이고 AB=5cm, AD=3cm이다. △ABD의 넓이가 18cm²일 때 △DBC의 넓이를 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 변 AC 위에 있다.",
+    "source_text_sha256": "e0ec035534648f150e1f1de7578cc81eda239ad71c15d3c107b2c3a75be7c753",
+    "source_answer_sha256": "35e1b2717c99093cbca6a3611531516eb1edad815e1e19e2cd7b75f3692669e3",
+    "image_sha256": "7d9e090fbcc87b672a8eeed665eb3b03d72755b6eadc873900561f18d28475c4"
+  },
+  {
+    "question_id": "M2_2_07_00043_48124.png",
+    "type_code": "8207052",
+    "target_text": "다음 그림에서 ∠ADE=∠ACB이고 △ADE의 넓이가 20cm²일 때 □BCED의 넓이를 구하여라.\n\n[사진에서 확인한 조건]\n바깥 삼각형 ABC에서 D는 변 AB 위에, E는 변 AC 위에 있다. AD=8cm, DB=16cm, AE=12cm, EC=4cm.",
+    "source_text_sha256": "867bcb967237715bbca4c7e0faa1c87b95ac6380c1d550201bcecfd5d316d9bf",
+    "source_answer_sha256": "179f359b8d67b7ecda84302266f84d05e15621f7de45b8156402bdd62382e6dc",
+    "image_sha256": "91d5b7ff204b2499c6346c10a85c061f9c40f39a4117f33cb423762d1fb9287b"
+  },
+  {
+    "question_id": "M2_2_07_00043_48126.png",
+    "type_code": "8207052",
+    "target_text": "다음 그림의 △ABC에서 ∠ABC=∠AED일 때 △ADE와 □DBCE의 넓이의 비를 구하여라.\n\n[사진에서 확인한 조건]\nD는 변 AB 위에, E는 변 AC 위에 있다. AD=2, AE=3, CE=2.",
+    "source_text_sha256": "1f2f39283f928bbd69db7b4d71c93e0fccbe71d6e7106855cebbbea4c87b070c",
+    "source_answer_sha256": "8ef4e1268d13f5f7fa632470f6d40ceba9d9e33c598d268adccb78d907dba0cd",
+    "image_sha256": "ea1e4b86c4615daa89c55a6f268b51034c0da085bf5ed63d76bb3990bf3ee0f2"
+  },
+  {
+    "question_id": "M2_2_07_00043_48153.png",
+    "type_code": "8207052",
+    "target_text": "아래 그림의 △ABC에서 D는 변 BC의 중점이고 AE=2인 점 E가 변 AB 위에 있다. △ABC의 넓이가 180cm²일 때 □AEDC의 넓이를 구하여라.\n\n[사진에서 확인한 조건]\n작은 삼각형 DBE가 그려져 있다. BE=16, BD=12, CD=12.",
+    "source_text_sha256": "ca146b976c38a11be896c1c9bf8f1a7ceaa453dbe167ebd5813621e6defe6c08",
+    "source_answer_sha256": "e0693b83d6e7416f56a2a9c2c395d2e6204c8909f30b589fe348a9256254a36e",
+    "image_sha256": "05d5f66c9b2e49f776e36fc35b9f8fdda99c60e3eca3da167297e9c65c02f046",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M2_2_07_00041_39110.png",
+    "type_code": "8207057",
+    "target_text": "다음 그림과 같이 원뿔 모양의 그릇에 40mL의 물을 넣었더니 높이의 1/2까지 찼다. 가득 채우려면 몇 mL의 물을 더 넣어야 하는지 구하여라.\n\n[사진에서 확인한 조건]\n물이 원뿔의 꼭짓점에서부터 차 있다.",
+    "source_text_sha256": "549570c6456551758d360f46a7025289ae89fa0970163caedebae8d1b3287ce0",
+    "source_answer_sha256": "7ad7fb3b6fe7c5fee1d5688a21b3b8be33422671f17a579e2c0a1f2de8e87665",
+    "image_sha256": "56efdac63caa580e31f221716cb21f80cda2cd5585c1bd4ad3d6f6a85caffa95"
+  },
+  {
+    "question_id": "M2_2_07_00041_39113.png",
+    "type_code": "8207057",
+    "target_text": "다음 그림과 같은 원뿔 모양의 그릇에 그 깊이의 반까지 물을 부었다. 그릇을 가득 채우려면 지금 들어 있는 물의 몇 배를 더 부어야 하는지 구하여라.\n\n[사진에서 확인한 조건]\n물이 원뿔의 꼭짓점에서부터 차 있다.",
+    "source_text_sha256": "0ae0f49e12afbd1f8773c2a0aa7f8fdde87805530a10f2ca4069d38ae731c814",
+    "source_answer_sha256": "386566042ad5998309f51df87e10c7c3c49dc291b331291c7f1eb71ea8d7ddb3",
+    "image_sha256": "8e5fb6baddc44964ede2d70a1ca9d8f5cd6059c8ae2d823d779eb9688cef6de2"
+  },
+  {
+    "question_id": "M2_2_07_00041_39114.png",
+    "type_code": "8207057",
+    "target_text": "다음 그림과 같이 높이가 24cm인 원뿔 모양의 그릇에 10L의 물을 넣었더니 18cm까지 찼다. 몇 L의 물을 더 넣어야 하는지 구하여라.\n\n[사진에서 확인한 조건]\n물이 원뿔의 꼭짓점에서부터 차 있다.",
+    "source_text_sha256": "1eff714cf2060d720df9e67c133a75486515e29c30602bc3d54a7ad1095d3207",
+    "source_answer_sha256": "77f8a849da93d837da1b3910b30af20f44f61284bfd25ce9190e0a16b6be4c23",
+    "image_sha256": "09d69c06f17541b3813236d632d439ca2c5994742216d91246171983fe6200b9"
+  },
+  {
+    "question_id": "M2_2_07_00043_48205.png",
+    "type_code": "8207057",
+    "target_text": "다음 그림과 같이 원뿔 모양의 그릇에 전체 높이의 3/5까지 물을 넣었더니 물의 부피가 81cm³이었다. 그릇이 가득 차도록 물을 부으려면 몇 cm³의 물이 더 필요한지 구하여라.\n\n[사진에서 확인한 조건]\n물이 원뿔의 꼭짓점에서부터 차 있다.",
+    "source_text_sha256": "1f474c46d77f42a16d72769ba724afbf21daba7634b952159ea9609eb5eba7d4",
+    "source_answer_sha256": "318e48dce2c1500ce46c0c3648403a9e6a63082e897a02dcceac04c238419017",
+    "image_sha256": "dc268abe2e9b8484ae37a54987a4fea16fa55f5662308e7d9c51c4d5ab3238d7"
+  },
+  {
+    "question_id": "M2_2_07_00043_48206.png",
+    "type_code": "8207057",
+    "target_text": "다음 그림과 같이 원뿔의 높이를 삼등분하여 세 부분으로 나누었다. 원래 원뿔의 부피가 324cm³일 때 B 원뿔대의 부피를 구하여라.\n\n[사진에서 확인한 조건]\n잘린 면은 밑면에 평행하다. 꼭짓점에서 밑면으로 A, B, C 순서이다.",
+    "source_text_sha256": "0e1869456d351b8afcda996cce72818a55a97c941738e840ce22ad21ed7c968d",
+    "source_answer_sha256": "f3bafb9ef3e4820f95b745b0f87d4b2147df6f6379fbc755edbc3e8a06a4b132",
+    "image_sha256": "2eb0a67879a7011c93f378ac21f04fea63d8e1d94fd45702764938e255657a69"
+  },
+  {
+    "question_id": "M3_2_06_00044_42776.png",
+    "type_code": "9206010",
+    "target_text": "다음 그림에서 PA와 PB는 원 O의 접선이고 두 점 A, B는 접점이다. OA=5cm, OP=13cm일 때 PB의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n원 O 바깥의 점 P에서 두 접점 A와 B에 그은 선분이 PA와 PB이다.",
+    "source_text_sha256": "be982159a10ea5f4fba801308718fc95445f14e688e00364149a4d3dfe452df5",
+    "source_answer_sha256": "65801cb77767d005a3161dd3725ea17ac4758f19f328c5abf838df95a695c97d",
+    "image_sha256": "ac08c4dd36ab79487e04c1195c9266164d759bdefbbab09b722f73e24539b7fb"
+  },
+  {
+    "question_id": "M3_2_06_00044_42791.png",
+    "type_code": "9206010",
+    "target_text": "다음 그림에서 PA와 PB는 원 O의 접선이고 두 점 A, B는 접점이다. OB=4cm, PC=6cm일 때 PA의 길이를 구하여라.\n\n[사진에서 확인한 조건]\nP-C-O는 순서대로 일직선이다. 점 C는 원 O 위에 있다.",
+    "source_text_sha256": "d335be43b2b4f9f51af792296b51cb4fb81bb60b2d35f5d6afdc66e422302b72",
+    "source_answer_sha256": "295c842970e5726bf430de51e73d0139991cddce276b57eea35b25a207b15d75",
+    "image_sha256": "583b45675a374e0499b697b455ed671e01036e5ed08e8d26f7500c7a5c0addaa"
+  },
+  {
+    "question_id": "M3_2_06_00044_42842.png",
+    "type_code": "9206010",
+    "target_text": "다음 그림에서 PA와 PB는 원 O의 접선이고 두 점 A, B는 각각 그 접점일 때 x, y의 값을 각각 구하여라.\n\n[사진에서 확인한 조건]\n점 O는 원의 중심이다. x=PA, y=PO, OA=5, PB=12.",
+    "source_text_sha256": "d359173199aaaf27322c6b47aae574a928ee6f0d99ed59ad25b5cb052ebd1cdb",
+    "source_answer_sha256": "465e45b6ec300ed2f2edc2a535c80e8bef71f27390798834ff032ae1fd94c187",
+    "image_sha256": "e131c7a74ef9729ae102c520e7ec466abeccf4c1d79e3450c56e3bdf9beb6b85"
+  },
+  {
+    "question_id": "M3_2_06_00044_42937.png",
+    "type_code": "9206010",
+    "target_text": "다음 그림에서 PA와 PB가 원 O의 접선일 때 x의 값을 구하여라.\n\n[사진에서 확인한 조건]\nA와 B는 접점이다. OA=4cm, x=PB. OP와 원이 만나는 점을 C라고 하면 O-C-P는 순서대로 일직선이다. 점 C는 원 O 위에 있다. PC=2cm.",
+    "source_text_sha256": "fff6bfcd9660b6c4185bbded3be75571ccfe2edf9769c4c96cce7544b706c073",
+    "source_answer_sha256": "22dab375c5491b9e1f39e39960d29c9f277afddb61913d5ea3ba06d04531532c",
+    "image_sha256": "8c8b9a38a7c2a048209301213f2f046af3da964622da1a6168cad020a27fb47e"
+  },
+  {
+    "question_id": "M3_2_06_00044_42974.png",
+    "type_code": "9206010",
+    "target_text": "다음 그림에서 PA와 PB가 원 O의 접선일 때 PB+PO의 길이를 구하여라.\n\n[사진에서 확인한 조건]\nA와 B는 접점이다. PA=12, OB=5.",
+    "source_text_sha256": "064941e137ccaee435b355bf00e92ecfcae930bd39538f8fd8dd6917d3dfc3df",
+    "source_answer_sha256": "b7a56873cd771f2c446d369b649430b65a756ba278ff97ec81bb6f55b2e73569",
+    "image_sha256": "a24519afd76f53dc2754f656f73b35f86501048eba92bce162987a006d9c93e1"
+  }
+]

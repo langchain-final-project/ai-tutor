@@ -1,0 +1,119 @@
+[
+  {
+    "question_id": "M1_1_02_00041_45030.png",
+    "type_code": "7102001",
+    "source_text_sha256": "65926dd476d9428a340f1520992403e55c0dd3b232ed420e571581c5cd720810",
+    "source_answer_sha256": "2d686f5069325f3a963ed453ce24e91133f9f08702848b9f1c3c27fa7b03a790",
+    "target_text": "다음을 부호를 사용하여 나타내어라. 2000원 이익",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_02_00041_44996.png",
+    "type_code": "7102001",
+    "source_text_sha256": "54964a365bd2f9dbb555f2f9df73310d940ed80d9a3cae370037746806fd2d00",
+    "source_answer_sha256": "9363dd71424295eb64d418e2b60a0386ad2e1cecf26a3bfbbf40267fe5b6739a",
+    "target_text": "다음을 부호를 사용하여 나타내어라. 400원 남음",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_02_00042_94403.png",
+    "type_code": "7102001",
+    "source_text_sha256": "1c12ca24e7d9c6d51cba1552cbf0047fe8045f09a14ffc707258d93657538009",
+    "source_answer_sha256": "8d90143869500004e1c175734ac7b81fa1eafa800d3d9f9e36247891e791d39e",
+    "target_text": "다음을 부호를 사용하여 나타내어라. 영하 5°C",
+    "subquestion": 6
+  },
+  {
+    "question_id": "M1_1_02_00042_94405.png",
+    "type_code": "7102001",
+    "source_text_sha256": "13a5906ebe8a5abc70af2b1b6e5b496556675c717696f5cba009dbf6de388b3f",
+    "source_answer_sha256": "815464a86723a80af70db871eaf1b7ef5ffb0e92b29c852834fdbf079957eb48",
+    "target_text": "다음을 부호를 사용하여 나타내어라. 0보다 12 작은 수",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_02_00041_62257.png",
+    "type_code": "7102001",
+    "source_text_sha256": "43e789e8ef6c49720ae6cf20d0fc04cef26cc605c87fec60dc07b55e9713db6c",
+    "source_answer_sha256": "3db7402575a451c8703c52ddeffa8bb731cc2812c79c9af6e9a632f611aed216",
+    "target_text": "다음을 부호를 사용하여 나타내어라. 3시간 전",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_02_00041_60293.png",
+    "type_code": "7102003",
+    "source_text_sha256": "cb156683977f2f0328410f0aad05aec9fdbca0f5862e6a666ddeed69aa4460ae",
+    "source_answer_sha256": "276aca83ba2d4a2a662910b3e06ce6d5ee815e247dc73bb75be1c0ad72ab4a85",
+    "target_text": "다음 수 중 정수가 아닌 유리수의 개수를 구하여라. $-1, \\frac{2}{3}, -\\frac{8}{4}, 0.7, 0$"
+  },
+  {
+    "question_id": "M1_1_02_00041_60591.png",
+    "type_code": "7102003",
+    "source_text_sha256": "9093001b7e760705c8b064a90da10a9376f2707378ef513c124c47b7088e6304",
+    "source_answer_sha256": "5558d3e27e7f9dfd7ae6c190843c92a77aea561604bcc0d93e08875747243540",
+    "target_text": "다음 수 중 정수가 아닌 유리수를 모두 골라라. $3, -\\frac{20}{4}, -1, +2, \\frac{10}{3}, +5, -3.8$"
+  },
+  {
+    "question_id": "M1_1_02_00042_95870.png",
+    "type_code": "7102003",
+    "source_text_sha256": "7fd7b81f6a4f103cec6de9b2bdd52afb7c5ff7ae0b0c4d2d5fa653d6c4b37105",
+    "source_answer_sha256": "b1453bff5e8be9ed0589fa01f2da108f0927b768a9377d160d96b97c2e13616f",
+    "target_text": "다음 수 중 정수가 아닌 유리수를 모두 골라라. $3, -7, -3.5, 0, -\\frac{3}{4}, \\frac{3}{2}$",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_02_00042_95871.png",
+    "type_code": "7102003",
+    "source_text_sha256": "b365151c43ea3704401bc3567e549f9965c340d76cfaa90b4742ced346a57497",
+    "source_answer_sha256": "9ffe917e5b74787a1fff7034610ebdf900767d9f2f60c18cb3af706baf9cc93b",
+    "target_text": "다음 수 중 정수가 아닌 유리수를 모두 골라라. $-5, \\frac{1}{4}, -0.2, -\\frac{12}{3}, +1, +2.5, 0$",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_02_00042_94409.png",
+    "type_code": "7102003",
+    "source_text_sha256": "52b1ccb4003e4568b518fd7a8a48b87dd2f02732c170721154aaed161e473157",
+    "source_answer_sha256": "eb884d3534c7d9bc7ea2b780af6dbd9b6691613f6b7b5f6f7fd476368ac2c1a8",
+    "target_text": "다음 수 중 정수가 아닌 유리수를 모두 골라라. $-9, +7, -1.4, 0.3, 0, -\\frac{25}{5}, -4.38, +\\frac{1}{6}$",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_1_03_00041_64281.png",
+    "type_code": "7103001",
+    "source_text_sha256": "86fcfa1c4c46fe4eb99fe60f2149ffa01b241825622c741482662ad449df4a6d",
+    "source_answer_sha256": "e26480e4c93d6b1c302ee181336d5c65f9c1dcd1b66a00c490f3e0e9f6556455",
+    "target_text": "다음 수량 관계를 문자를 사용한 식으로 나타내어라. 한 개에 500원 하는 사과 a개의 가격",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00042_04301.png",
+    "type_code": "7103001",
+    "source_text_sha256": "e72fee6f6479a12c153664988fd373f5408005ab90c18d179d0ad740f2bba1c0",
+    "source_answer_sha256": "1a697fd8a64f1cbb688e1e6050c257489c5eb61e805159161a8c2d18344a0dc1",
+    "target_text": "어느 과일 가게에서 토마토는 1kg에 3000원, 사과는 1개에 600원이다. 토마토 xkg과 사과 y개를 사고 A원을 낼 때의 거스름돈을 문자식으로 나타내어라."
+  },
+  {
+    "question_id": "M1_1_03_00041_45816.png",
+    "type_code": "7103001",
+    "source_text_sha256": "d1dc6dc8a6a3319f40a4996bdb4f8e94b0fbe68f41e438b1d88c1ebccb934462",
+    "source_answer_sha256": "40af306ecb6aecfb83cd5e0d7d327756769da9c5d9a56b152d6ef136585b839a",
+    "target_text": "다음 수량 관계를 문자를 사용한 식으로 나타내어라. 1000원 하는 공책 a권과 200원 하는 연필 b자루의 값",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_1_03_00041_45817.png",
+    "type_code": "7103001",
+    "source_text_sha256": "dc78337364020051920dccf6ddf36a1136a3d186c31cab8c56006a6e57522779",
+    "source_answer_sha256": "51e240998a5f94f48f5fb07f1bda259688bca72c15dc679ac517caf778d65725",
+    "target_text": "다음 수량 관계를 문자를 사용한 식으로 나타내어라. 1권에 x원인 공책 10권을 사고 y원을 냈을 때 거스름돈",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_03_00042_97076.png",
+    "type_code": "7103001",
+    "source_text_sha256": "c8a952947645c6eb6d2d19f71699965d1566741d37828504edaa110fff25a91d",
+    "source_answer_sha256": "a99c84e6fd9c58a0415999ba337395e65236b6f9c14795d778c03f8fc9d28bf6",
+    "target_text": "다음 수량 관계를 문자를 사용한 식으로 나타내어라. 시속 80km인 자동차로 t시간 동안 간 거리",
+    "subquestion": 1
+  }
+]

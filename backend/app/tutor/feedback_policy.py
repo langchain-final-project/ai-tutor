@@ -65,7 +65,7 @@ def student_feedback(result: dict) -> dict:
         template = "unsupported"
     elif result["action"] == "first_hint":
         template = "first_hint"
-    elif result["action"] == "ask_confirmation" or result["earliest_unresolved_step_id"] is not None:
+    elif result["action"] == "ask_confirmation":
         template = "clarify"
     elif result["judgement"] == "incorrect":
         template = "check_equivalence"

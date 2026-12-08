@@ -1,0 +1,38 @@
+[
+  {
+    "id": "didgo-authored-7208092-01",
+    "type_code": "7208092",
+    "target_text": "통계 탐구: 책 두 종류의 쪽 수 비교\n주어진 두 집단의 평균을 막대그래프로 나타내고 비교하세요.\n집단 1: 이야기책 | 68, 72, 88, 76\n집단 2: 과학책 | 70, 90, 84, 116",
+    "expected_answer": "@drawing {\"kind\":\"statistical_inquiry\",\"question\":\"\",\"measure\":\"\",\"method\":\"\",\"groups\":[{\"name\":\"이야기책\",\"values\":\"68, 72, 88, 76\",\"height\":\"76\"},{\"name\":\"과학책\",\"values\":\"70, 90, 84, 116\",\"height\":\"90\"}],\"comparison\":\"second\"}"
+  },
+  {
+    "id": "didgo-authored-7208092-02",
+    "type_code": "7208092",
+    "target_text": "통계 탐구: 두 장소에서 찾은 나뭇잎 길이 비교\n주어진 두 집단의 평균을 막대그래프로 나타내고 비교하세요.\n집단 1: 큰길 옆 | 3.5, 4, 5.5\n집단 2: 정원 옆 | 3, 4, 4",
+    "expected_answer": "@drawing {\"kind\":\"statistical_inquiry\",\"question\":\"\",\"measure\":\"\",\"method\":\"\",\"groups\":[{\"name\":\"큰길 옆\",\"values\":\"3.5, 4, 5.5\",\"height\":\"13/3\"},{\"name\":\"정원 옆\",\"values\":\"3, 4, 4\",\"height\":\"11/3\"}],\"comparison\":\"first\"}"
+  },
+  {
+    "id": "didgo-authored-7208092-03",
+    "type_code": "7208092",
+    "target_text": "통계 탐구: 두 가지 종이비행기의 비행 거리 비교\n주어진 두 집단의 평균을 막대그래프로 나타내고 비교하세요.\n집단 1: 긴 날개 | 3.2, 2.8, 3.0, 3.4\n집단 2: 짧은 날개 | 2.9, 3.1, 3.3, 3.1",
+    "expected_answer": "@drawing {\"kind\":\"statistical_inquiry\",\"question\":\"\",\"measure\":\"\",\"method\":\"\",\"groups\":[{\"name\":\"긴 날개\",\"values\":\"3.2, 2.8, 3.0, 3.4\",\"height\":\"3.1\"},{\"name\":\"짧은 날개\",\"values\":\"2.9, 3.1, 3.3, 3.1\",\"height\":\"3.1\"}],\"comparison\":\"same\"}"
+  },
+  {
+    "id": "didgo-authored-7208092-04",
+    "type_code": "7208092",
+    "target_text": "통계 탐구: 두 시간대의 교실 온도 비교\n주어진 두 집단의 평균을 막대그래프로 나타내고 비교하세요.\n집단 1: 아침 | 19, 20, 18, 21\n집단 2: 오후 | 23, 22, 24, 25",
+    "expected_answer": "@drawing {\"kind\":\"statistical_inquiry\",\"question\":\"\",\"measure\":\"\",\"method\":\"\",\"groups\":[{\"name\":\"아침\",\"values\":\"19, 20, 18, 21\",\"height\":\"19.5\"},{\"name\":\"오후\",\"values\":\"23, 22, 24, 25\",\"height\":\"23.5\"}],\"comparison\":\"second\"}"
+  },
+  {
+    "id": "didgo-authored-7208092-05",
+    "type_code": "7208092",
+    "target_text": "통계 탐구: 두 크기의 컵에 담기는 물의 양 비교\n주어진 두 집단의 평균을 막대그래프로 나타내고 비교하세요.\n집단 1: 넓은 컵 | 250, 248, 252\n집단 2: 좁은 컵 | 180, 184, 188",
+    "expected_answer": "@drawing {\"kind\":\"statistical_inquiry\",\"question\":\"\",\"measure\":\"\",\"method\":\"\",\"groups\":[{\"name\":\"넓은 컵\",\"values\":\"250, 248, 252\",\"height\":\"250\"},{\"name\":\"좁은 컵\",\"values\":\"180, 184, 188\",\"height\":\"184\"}],\"comparison\":\"first\"}"
+  },
+  {
+    "id": "didgo-authored-7208092-06",
+    "type_code": "7208092",
+    "target_text": "통계 탐구: 두 날의 보드게임 한 판 시간 비교\n주어진 두 집단의 평균을 막대그래프로 나타내고 비교하세요.\n집단 1: 토요일 | 12, 9, 16, 11, 17\n집단 2: 일요일 | 15, 10, 14, 12, 14",
+    "expected_answer": "@drawing {\"kind\":\"statistical_inquiry\",\"question\":\"\",\"measure\":\"\",\"method\":\"\",\"groups\":[{\"name\":\"토요일\",\"values\":\"12, 9, 16, 11, 17\",\"height\":\"13\"},{\"name\":\"일요일\",\"values\":\"15, 10, 14, 12, 14\",\"height\":\"13\"}],\"comparison\":\"same\"}"
+  }
+]

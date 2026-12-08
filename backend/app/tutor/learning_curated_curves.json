@@ -1,0 +1,29 @@
+[
+  {
+    "question_id": "M1_1_04_00042_97066.png",
+    "type_code": "7104026",
+    "target_text": "반비례 관계 $y=-\\frac{2}{x}$의 그래프를 그려라.",
+    "source_text_sha256": "af9c1c2ee174e744932355d7c65beac59815e27edc04117b61f59b5d71b745be",
+    "source_model_text_sha256": "72ea9dd36ef3d11e85f6c14c79b0fa51e70b48b3b252bf4593344b3b7184a091",
+    "subquestion": 2,
+    "verified_model_answer": "@drawing {\"points\":[[-2,1],[-1,2],[1,-2],[2,-1]],\"connection\":\"separated\",\"break_x\":\"0\"}"
+  },
+  {
+    "question_id": "M1_1_04_00042_97133.png",
+    "type_code": "7104026",
+    "target_text": "반비례 관계 $y=\\frac{3}{x}$의 그래프를 그려라.",
+    "source_text_sha256": "a6bf345d8dd7aa420be337e549aa35db67b4937203ed1503d3fd32e98ec43d3b",
+    "source_model_text_sha256": "5d66a9da947ad2ff4b1af129ae35a5f44bc90f2787e00bc554bd67000fec964b",
+    "subquestion": 1,
+    "verified_model_answer": "@drawing {\"points\":[[-3,-1],[-1,-3],[1,3],[3,1]],\"connection\":\"separated\",\"break_x\":\"0\"}"
+  },
+  {
+    "question_id": "M3_1_04_00043_64377.png",
+    "type_code": "9104008",
+    "target_text": "x의 값의 범위가 실수 전체일 때, 이차함수 $y=-x^{2}$의 그래프를 좌표평면에 그려라.",
+    "source_text_sha256": "c756299e74c262ace76e19b55b51eec54f35fd21c346a2a3a93d7635e2210376",
+    "source_model_text_sha256": "22d663ade806a0907c4cdde221db6394f6e3e5e455c6a1c92edb69b1294b904a",
+    "subquestion": 2,
+    "verified_model_answer": "@drawing {\"points\":[[-2,-4],[0,0],[2,-4]],\"connection\":\"continuous\"}"
+  }
+]

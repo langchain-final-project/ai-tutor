@@ -1,0 +1,107 @@
+[
+  {
+    "question_id": "M3_1_01_00043_63640.png",
+    "type_code": "9101012",
+    "target_text": "$ a<0 $ 일 때, $ \\sqrt{16 a^{2}}-\\sqrt{4 a^{2}} $ 을 간단히 하여라.",
+    "source_text_sha256": "e1c710b8d6186a4c776b144083980493e428aba95d4a8ce5fa29fb1e2823cef6",
+    "source_answer_sha256": "f85ff8a3311678a915e38913e7d8f5fd045926a866f96228ab0088dec447fa4a"
+  },
+  {
+    "question_id": "M3_1_01_00043_63564.png",
+    "type_code": "9101012",
+    "target_text": "$ a<0 $ 일 때, $ \\sqrt{(2 a)^{2}}-\\sqrt{(-a)^{2}} $을 간단히 하여라.",
+    "source_text_sha256": "5be9b9019c789109045a364a1da3af184872c0624e22dd2755c5eed6a82020d8",
+    "source_answer_sha256": "c274891790345c56cef3b53c026bdc48150948fa60c56306073d6fea7766ad6a"
+  },
+  {
+    "question_id": "M3_1_01_00043_63663.png",
+    "type_code": "9101012",
+    "target_text": "$ x<0 $ 일 때, 다음 식을 간단히 하여라. $\\sqrt{(2 x)^{2}}-\\sqrt{(-3 x)^{2}}$",
+    "source_text_sha256": "a049066a0e37677b7a40e4db2470aee4a9d21e60371e926d30b8e74a98866a68",
+    "source_answer_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+  },
+  {
+    "question_id": "M3_1_01_00043_63681.png",
+    "type_code": "9101012",
+    "target_text": "$a<0$일 때, $ \\sqrt{a^{2}}+\\sqrt{16 a^{2}}-\\sqrt{(-7)^{2} a^{2}} $을 간단히 하여라.",
+    "source_text_sha256": "0bec8dc7c9e7d4d185cf416929901e3b24e763da16e704f7d4ee244dfb50a90e",
+    "source_answer_sha256": "b2239ae33d9bc5614aeb2e439e5032b1fe77c32f7080d3211c1d03f1b17ffcf6"
+  },
+  {
+    "question_id": "M3_1_01_00043_63682.png",
+    "type_code": "9101012",
+    "target_text": "$ a<0, b>0 $ 일 때, 다음 식을 간단히 하여라. $ \\sqrt{(-3 a)^{2}}-\\sqrt{4 a^{2}}+\\sqrt{25 b^{2}}-\\sqrt{(-b)^{2}} $",
+    "source_text_sha256": "1aa2aa4e1e9faa91fb8a0b974f0305daab205581b2f89192c6cb6afa3e4a6e06",
+    "source_answer_sha256": "cbb45273e2b03add0d62486576fbdad086770b0a816fd051b99adc573be35080"
+  },
+  {
+    "question_id": "M3_1_01_00041_40955.png",
+    "type_code": "9101060",
+    "target_text": "$ (3 \\sqrt{2}+2)(3 \\sqrt{2}-2) $의 값을 구하여라.",
+    "source_text_sha256": "04aff05df34bfc40db9a88184145c6697704d98f41a8b1343abdc5a70b410e0a",
+    "source_answer_sha256": "8527a891e224136950ff32ca212b45bc93f69fbb801c3b1ebedac52775f99e61"
+  },
+  {
+    "question_id": "M3_1_01_00042_82957.png",
+    "type_code": "9101060",
+    "target_text": "다음을 계산하여라. $ (4 \\sqrt{3}-3)(2 \\sqrt{3}+1) $",
+    "source_text_sha256": "d1dd1d017a2d2ea042b88e5e7a1ca7c1b16235e8f1a02d70f4f389ffd59f4765",
+    "source_answer_sha256": "f989e1145f1664163922c56aecd30580b495fc3609e3cde83798993464e74b27"
+  },
+  {
+    "question_id": "M3_1_01_00041_45084.png",
+    "type_code": "9101060",
+    "target_text": "$ \\sqrt{2}+\\sqrt{3}(\\sqrt{3}-\\sqrt{6}) $ 을 간단히 하여라.",
+    "source_text_sha256": "70d7754decd2127f58cc17ff418f169b5212bb76de2be5c46da1b4a743100c12",
+    "source_answer_sha256": "fb02d5a1cf30befe01cc127b65223414058868a6f743123cee5db28c9b0ed772"
+  },
+  {
+    "question_id": "M3_1_01_00042_82907.png",
+    "type_code": "9101060",
+    "target_text": "$ (\\sqrt{3}+\\sqrt{2})^{2}+(\\sqrt{3}-\\sqrt{2})^{2} $ 을 간단히 하여라.",
+    "source_text_sha256": "401d4e6649491150f7543718f2e7f2102dd7996fd6dcaa931f2f1b16782ff178",
+    "source_answer_sha256": "5ea7ba346d182f5203ef4317165ae591bb66c7124095365ac099ada6ce6dc5b7"
+  },
+  {
+    "question_id": "M3_1_01_00043_66680.png",
+    "type_code": "9101060",
+    "target_text": "다음 식을 간단히 하여라. $ \\frac{1}{\\sqrt{2}}(\\sqrt{10}-2)+\\sqrt{3}(\\sqrt{15}+\\sqrt{6}) $",
+    "source_text_sha256": "68adba166141e7def7ec2504f00a0ab9fc7dee3e8207075a3c294fedfcdf2563",
+    "source_answer_sha256": "5f48a05be9591d20e235265f2fe91f4faf765474e084f25ac3e64a7221f52b8c"
+  },
+  {
+    "question_id": "M3_1_03_00041_45748.png",
+    "type_code": "9103002",
+    "target_text": "$x$의 값이 $-1, 0, 1, 2$일 때, 이차방정식 $x^2‒x‒6=0$의 해를 구하여라.",
+    "source_text_sha256": "ac7f447bc4f210d7f80c13499cf76d9b9a9661b8176846960dcb535c75592169",
+    "source_answer_sha256": "4e5be5011a07129d85ef2e6340435a9957f7fa06b9855f2ab3de7c40e2efbb6a"
+  },
+  {
+    "question_id": "M3_1_03_00041_45739.png",
+    "type_code": "9103002",
+    "target_text": "$x$의 값이 $-2,-1,0,1,2$일 때, 이차방정식 $ 2 x^{2}+1=3 x $의 해를 구하여라.",
+    "source_text_sha256": "0e946456c478a9ad548ad93d7affc797a44acd14f976082b484a864b0673bf0f",
+    "source_answer_sha256": "1f206b11c23e28cc250ded7fc0098d3823a8467a54340f1ac4e535cb8544493f"
+  },
+  {
+    "question_id": "M3_1_03_00041_46638.png",
+    "type_code": "9103002",
+    "target_text": "$ x $ 의 값이 $ -2,-1,0,1,2 $ 일 때, 이차방정식 $ x^{2}-3 x=0 $ 의 해를 구하여라.",
+    "source_text_sha256": "75de08c69f952933279ca0f810e5a6dfcc2e62cfcc6fa28f6ae149628e5ab36c",
+    "source_answer_sha256": "0e0f0212ab12c79ccc624801c9a6af88288836c9f01d6417ee1ebc8882d49c36"
+  },
+  {
+    "question_id": "M3_1_03_00043_61729.png",
+    "type_code": "9103002",
+    "target_text": "$ x $ 의 값이 $ -2,-1,0,1,2 $ 일 때, 이차방정식 $ x^{2}-4 x+3=0 $ 의 해를 구하여라.",
+    "source_text_sha256": "25a2e1a470db196e5db196fa2c73c7c44fd83ffe3f91d787a95efe94fb6d8bb9",
+    "source_answer_sha256": "1f206b11c23e28cc250ded7fc0098d3823a8467a54340f1ac4e535cb8544493f"
+  },
+  {
+    "question_id": "M3_1_03_00043_61708.png",
+    "type_code": "9103002",
+    "target_text": "$ x $ 의 값이 $ -2,-1,0,1,2 $ 일 때, 이차방정식 $ x^{2}-x-2=0 $ 의 해를 모두 구하여라.",
+    "source_text_sha256": "a567b9bf7095842f1be35b5376815e8bba77e133739bf3145e461363ce21e8d4",
+    "source_answer_sha256": "62314ed4603b07f91e8ecb45aee33855fbbd6a661cb3e89ab8402b0f09405d78"
+  }
+]

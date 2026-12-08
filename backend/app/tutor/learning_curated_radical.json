@@ -1,0 +1,396 @@
+[
+  {
+    "question_id": "M3_1_01_00041_45387.png",
+    "type_code": "9101002",
+    "target_text": "$\\frac{81}{64}$의 제곱근을 구하여라.",
+    "source_text_sha256": "21389058c7f662fcbe86d273d1f47badcf97583c9f7ce5b9f17fe8b17c3b5e6a",
+    "source_answer_sha256": "f293bb24d27d28fb4b76292ca0ce8907d0ac950d42a811fb6c740b5cbf817936"
+  },
+  {
+    "question_id": "M3_1_01_00043_63341.png",
+    "type_code": "9101002",
+    "target_text": "100의 제곱근을 구하여라.",
+    "source_text_sha256": "cd5e6fe2392fa13b590b8dc50bd6107be344b82667da43a4bafdda01ee5d6660",
+    "source_answer_sha256": "be88a60671efb62641f32ae364f18e618ebed4af5da5855c90507747b99055c7",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_63342.png",
+    "type_code": "9101002",
+    "target_text": "0의 제곱근을 구하여라.",
+    "source_text_sha256": "a3fd83953160984cd6d5cab58914c3dd3170140923758a269f30c812ddb43a11",
+    "source_answer_sha256": "bec0228231aca4faed2351431d3173172b91d95b3dc0b1dc8e6910addc96e95c",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_63357.png",
+    "type_code": "9101002",
+    "target_text": "169의 제곱근을 구하여라.",
+    "source_text_sha256": "64d535d0cc26a34d8e53270f347da3be97890806d5a7134232e8e43cc0268a37",
+    "source_answer_sha256": "d528bd68b81f5da54729e03a4f6cb6313b164e32bae7b5a80d369c4d11d2dd59",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_63365.png",
+    "type_code": "9101002",
+    "target_text": "$\\frac{49}{81}$의 제곱근을 구하여라.",
+    "source_text_sha256": "681fffbc01fdeb52266af36955d0916f68a5ffdf052c01233d25285725e13099",
+    "source_answer_sha256": "fa516a30695c6c91d0a1029e4ea1843bf4e6458b22eedeeaecfe914302a6be37",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_63428.png",
+    "type_code": "9101005",
+    "target_text": "다음 수를 근호를 사용하지 않고 나타내어라. $-\\sqrt{81}$",
+    "source_text_sha256": "dbd5a6a675aa02746b4919486c887e4f5fd40a51f3138d76060f42f9add41849",
+    "source_answer_sha256": "91fac6c50ff4e66e2806507daaba1229b955284496dec53bc57bcdb206a15338",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_63429.png",
+    "type_code": "9101005",
+    "target_text": "다음 수를 근호를 사용하지 않고 나타내어라. $-\\sqrt{0.36}$",
+    "source_text_sha256": "6b8c0816b22c7dec82e8735578613d32ca8ad0313c0f3f2509fae457784a01a9",
+    "source_answer_sha256": "2657b60841b16ba4043f427634b47544012a7328de59da0a322a886c472c6c75",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M3_1_01_00043_63431.png",
+    "type_code": "9101005",
+    "target_text": "다음 수를 근호를 사용하지 않고 나타내어라. $\\sqrt{(0.5)^2}$",
+    "source_text_sha256": "2a09cb2b8d27075b2b1c9225b8a357c4a9f334cdb6e1188ebe57cd756f9c9f54",
+    "source_answer_sha256": "55861be6f16243ffa16fbe1c2609acc23e9e0e16351d14e7b595b20047c1ddbb",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_63478.png",
+    "type_code": "9101005",
+    "target_text": "다음 수를 근호를 사용하지 않고 나타내어라. $\\sqrt{(-\\frac{9}{8})^2}$",
+    "source_text_sha256": "04bf01fd0ee6dfbe14d2ffb8d5feef4ae21d988e46e9eca4df83bf54b033f253",
+    "source_answer_sha256": "d977e2c39f7a306a2501470b272935a00e90305917c3c54651da13f04a968d5f",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M3_1_01_00043_63492.png",
+    "type_code": "9101005",
+    "target_text": "다음 수를 근호를 사용하지 않고 나타내어라. $\\sqrt{400}$",
+    "source_text_sha256": "af1f6222538ccded74360168b6c42d99d0597b5055587c7bc5e1f8f777c6b2ad",
+    "source_answer_sha256": "f01b5b7e517aa205a54b9109a6b04525ac52e296930fc2ebc01a8b0e9528c9d1",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_40741.png",
+    "type_code": "9101021",
+    "target_text": "다음 두 수의 대소 관계를 부등호로 나타내어라. $\\sqrt{5},\\sqrt{8}$",
+    "source_text_sha256": "83a2381e0cbd2df04b780bff681b18f0fc7a7aeb4f4828d7114da02f7c108a5d",
+    "source_answer_sha256": "01ca0686ea4a89896e43c287c44f1a658d7779c6e035b86fce3d5450349f6753",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_63807.png",
+    "type_code": "9101021",
+    "target_text": "다음 두 수의 대소 관계를 부등호로 나타내어라. $5,\\sqrt{21}$",
+    "source_text_sha256": "1fee06895515d0a7f29440a0fed18983faf7f5a09926f2788d3252ea602add7b",
+    "source_answer_sha256": "5d1553232025d3504993acffea6b6d6115cc3cf0c34d7052bfceb6f0307e0f39",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_40736.png",
+    "type_code": "9101021",
+    "target_text": "다음 수를 작은 수부터 차례로 나열하여라. $-\\sqrt{7},-3,-\\sqrt{\\frac{1}{2}},-\\frac{1}{2},2,\\sqrt{2},\\sqrt{15},4$",
+    "source_text_sha256": "b3b62a5ae32f205cbddb18a19bfa375cf2dd189b55e8d15beeb75728790d7096",
+    "source_answer_sha256": "9c3766b085b5f49c9ab334e97bcede8bc3d66ff15c4041353b7479f60a146bd1"
+  },
+  {
+    "question_id": "M3_1_01_00043_63811.png",
+    "type_code": "9101021",
+    "target_text": "다음 수를 작은 수부터 차례로 나열하여라. $\\sqrt{6},-\\sqrt{2},2,0,-\\sqrt{3}$",
+    "source_text_sha256": "a247a0ab2bb482220f761552e23321c3fcee9f9fcf890bdb81b06869efbfbc39",
+    "source_answer_sha256": "447c0a97605fc0073512c785584eeac38c0352318e2f04cb5c05a872f23451aa"
+  },
+  {
+    "question_id": "M3_1_01_00043_63822.png",
+    "type_code": "9101021",
+    "target_text": "다음 수를 큰 수부터 차례로 나열하여라. $-\\sqrt{10},\\sqrt{2},-3,\\sqrt{5},-\\sqrt{12},0,2$",
+    "source_text_sha256": "c11db05e810bdf6c62b6141ad6ed2d807ca15e26f8f4705bcdaa5ce3b282bda7",
+    "source_answer_sha256": "657972b8bc06fb7a76ae481587b8f83930f4285ca217ec98047ce1c41fac1e5e"
+  },
+  {
+    "question_id": "M3_1_01_00041_45404.png",
+    "type_code": "9101026",
+    "target_text": "다음 수 중 무리수의 개수를 구하여라. $-\\sqrt{7},\\sqrt{9},\\pi,\\sqrt{\\frac{4}{25}},\\sqrt{11},\\sqrt{0.36}$",
+    "source_text_sha256": "fc91808bbda41fa45a3069be617745d90444988ae6ad39e9eaa764f015721a28",
+    "source_answer_sha256": "36b34144f8625b4e5d1b3a153e81fa94505cb217aff6bdf7865be81f7d1cdf8f"
+  },
+  {
+    "question_id": "M3_1_01_00043_63942.png",
+    "type_code": "9101026",
+    "target_text": "다음 수 중 무리수의 개수를 구하여라. $-\\sqrt{9},\\sqrt{12},3.14,\\sqrt{\\frac{100}{49}},\\sqrt{0.\\dot{4}}$",
+    "source_text_sha256": "fe031e6b2fd7f9591c9582ed7418a4c82b469607a759b8093fb77e191413866b",
+    "source_answer_sha256": "989beb1b90b25405fe44ace956bd50a337de0e10fed7278dcbc9b4c5e0541ae4"
+  },
+  {
+    "question_id": "M3_1_01_00043_63957.png",
+    "type_code": "9101026",
+    "target_text": "두 자리의 자연수 $x$에 대하여 $\\sqrt{x}$가 무리수가 되는 $x$의 개수를 구하여라.",
+    "source_text_sha256": "19b47930c376a2933625ee97717a5ecfbd5b07aa755f96607cefb55e1f211b85",
+    "source_answer_sha256": "0fd38e68b9583cc205a78102615db6f30da2c23a8adf748d4f162418bfc139fd"
+  },
+  {
+    "question_id": "M3_1_01_00043_63970.png",
+    "type_code": "9101026",
+    "target_text": "다음 수 중 무리수의 개수를 구하여라. $\\sqrt{100}-\\sqrt{49},\\sqrt{2}+1,\\sqrt{\\frac{1}{2}},\\sqrt{1.21},-\\sqrt{0.16},0,\\sqrt{48},\\pi,(-\\sqrt{0.5})^2,\\sqrt{0.\\dot{4}}$",
+    "source_text_sha256": "29bda8d5429e2d7fbbad80834dbdcb6d49f1430bc9071114e405e32c15e2f69d",
+    "source_answer_sha256": "c0750b12402c91dc2265c936277c02388c343809796ecfe8b451ebbb504b2e6b"
+  },
+  {
+    "question_id": "M3_1_01_00041_40798.png",
+    "type_code": "9101026",
+    "target_text": "두 수 $2$와 $5$ 사이에 있는 수 중에서 $\\sqrt{x}$의 꼴로 나타낼 수 있는 무리수의 개수를 구하여라. (단, $x$는 자연수)",
+    "source_text_sha256": "99fefefb0816aa1e0a354be49de38d737b82c19f2e3949b532a420d99f62dccb",
+    "source_answer_sha256": "a12cb563156a62101d435edb60c715deab5ec744fb1323def738aedeaf1b7427"
+  },
+  {
+    "question_id": "M3_1_01_00041_40879.png",
+    "type_code": "9101040",
+    "target_text": "다음을 $a\\sqrt{b}$의 꼴로 나타내어라. (단, $b$는 가능한 한 가장 작은 자연수) $-\\sqrt{147}$",
+    "source_text_sha256": "59786b73d0eadc9bae11990716087f5c23cfec7cc7e78851a510e77112874594",
+    "source_answer_sha256": "d40a4caf87e8c35715b8fc21d2211f1e1920de2d8420aca1eec039a4c9e28e0b",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66144.png",
+    "type_code": "9101040",
+    "target_text": "다음을 $a\\sqrt{b}$의 꼴로 나타내어라. (단, $b$는 가능한 한 가장 작은 자연수) $\\sqrt{80}$",
+    "source_text_sha256": "5f4202486d5c232748982df3da13582e0185711742fd5c0e44210c726ddcc62b",
+    "source_answer_sha256": "0a683d6cf425977bb517640fc4b9b207ead2ef860641fe84de54c682ae53e48f",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M3_1_01_00043_66206.png",
+    "type_code": "9101040",
+    "target_text": "다음을 $a\\sqrt{b}$의 꼴로 나타내어라. (단, $b$는 가능한 한 가장 작은 자연수) $2\\sqrt{50}$",
+    "source_text_sha256": "75251a496c613b2212c31fb3d59153f16114ef53339329554dc94a209f3790ab",
+    "source_answer_sha256": "324734be8f9c8d7323d106b7e0e673e37778849b1b5cca52643e1b2b3b311da3",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M3_1_01_00043_66253.png",
+    "type_code": "9101040",
+    "target_text": "다음을 $a\\sqrt{b}$의 꼴로 나타내어라. (단, $b$는 가능한 한 가장 작은 자연수) $-\\sqrt{252}$",
+    "source_text_sha256": "7d8a85922638a17550e90ab735ff249d14c00678dcb0595644ff0dea1854b703",
+    "source_answer_sha256": "14aa5c5d35695e0327b73d5b3d262e35fd94bdc37bb9ebf91db80e57bc967d77",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M3_1_01_00043_66280.png",
+    "type_code": "9101040",
+    "target_text": "다음을 $a\\sqrt{b}$의 꼴로 나타내어라. (단, $b$는 가능한 한 가장 작은 자연수) $\\sqrt{\\frac{3}{16}}$",
+    "source_text_sha256": "7560cc656f442f820fcdbcd89c821a8ad3769e4862a502545e61e9282aced516",
+    "source_answer_sha256": "99bbff41370def48e382cc03ea42334131e2650e3ffb9107b6c0ade7bf1458da",
+    "subquestion": 4
+  },
+  {
+    "question_id": "M3_1_01_00041_40883.png",
+    "type_code": "9101044",
+    "target_text": "다음 수의 분모를 유리화하여라. $-\\frac{4}{\\sqrt{24}}$",
+    "source_text_sha256": "99c047e87cca27007802327b34017b47d1ee68a5cdffea079d20c542c28cd6c6",
+    "source_answer_sha256": "dc7a4a51b4aa49bc9ccdb71fb321c570b7a11aea9d2774b41cd16735cca2b73d",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45066.png",
+    "type_code": "9101044",
+    "target_text": "다음 수의 분모를 유리화하여라. $\\frac{5}{\\sqrt{15}}$",
+    "source_text_sha256": "d542142dc066ee98356984a9eba61aa7096bc86f62197c2383c3abdc714f046a",
+    "source_answer_sha256": "ae107ecd2d53b36029d30877c55fde0356308e8dfa82f8e5833c190b04f13272",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45067.png",
+    "type_code": "9101044",
+    "target_text": "다음 수의 분모를 유리화하여라. $\\frac{3}{\\sqrt{6}}$",
+    "source_text_sha256": "cf9b6b92c2197e01395c12a448e2eb3701d37d89a7c69082550082f97e3cd93a",
+    "source_answer_sha256": "9e7f26cb7085a664339f033e574d458a59720d479332715a39b25a5978141368",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66307.png",
+    "type_code": "9101044",
+    "target_text": "다음 수의 분모를 유리화하여라. $\\frac{3}{\\sqrt{12}}$",
+    "source_text_sha256": "0794f32f41bd7cb35bd01214e9be899ebd7f307d16c5e8371f654586c17bc51e",
+    "source_answer_sha256": "22ce1d023919190563bd94f2d0c828b6a684cba98dfffdda3e30eb8f4563a33c",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66324.png",
+    "type_code": "9101044",
+    "target_text": "다음 수의 분모를 유리화하여라. $\\frac{10}{\\sqrt{5}}$",
+    "source_text_sha256": "c5f07710ce7839e89091c4578cd1fb1ce87a9b268bf47fb33c6b25fae2c361d0",
+    "source_answer_sha256": "cf2de563a9c70348f71d0743e42350cbb51e64018b4e67ca2500a0ee45b2dbd2",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_36449.png",
+    "type_code": "9101046",
+    "target_text": "다음 식을 간단히 하여라. $\\frac{3\\sqrt{3}}{2}\\div\\frac{\\sqrt{6}}{\\sqrt{18}}\\times\\frac{\\sqrt{8}}{\\sqrt{45}}$",
+    "source_text_sha256": "07be3a89353f70d1d7637c41e79fe741c1b61f199ef284d3dd4b4d8ffcaf691c",
+    "source_answer_sha256": "44631355e7e3b540a04dc24967356954571f65707c7c9ebe512c450ff992c9df"
+  },
+  {
+    "question_id": "M3_1_01_00041_45070.png",
+    "type_code": "9101046",
+    "target_text": "다음 식을 간단히 하여라. $\\sqrt{20}\\times\\sqrt{3}\\div\\frac{\\sqrt{5}}{\\sqrt{2}}$",
+    "source_text_sha256": "20eafe2a944b6683b5e3bbe22395f1e2a18b582f60d65b12c2f2cb53866f7b58",
+    "source_answer_sha256": "3ae2da1fb18dd3b50adc9f0d27530af578e6c8aa616b37147e3aa8bafaf93097",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45071.png",
+    "type_code": "9101046",
+    "target_text": "다음 식을 간단히 하여라. $2\\sqrt{3}\\times\\sqrt{8}\\div\\sqrt{2}$",
+    "source_text_sha256": "e68ba578e591e5096eea3fb2758873248cc06057621a48ca55e189c99e750db8",
+    "source_answer_sha256": "663a306c4c0536277ca6ba8742dc528517d3777f81c9affd1d6cf6099c288f93",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45125.png",
+    "type_code": "9101046",
+    "target_text": "다음 식을 간단히 하여라. $\\frac{2\\sqrt{12}}{\\sqrt{6}}\\times\\sqrt{3}\\div\\frac{\\sqrt{2}}{4\\sqrt{3}}$",
+    "source_text_sha256": "f29df99446ddf2c5fc9043dad0ceb320d68b1f1c5d474d6cc935a9dc764c8ec1",
+    "source_answer_sha256": "f7248f9222cfdb755900aa6a2377b8566c290f033358a1b6590e1829c8ca60d1",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66351.png",
+    "type_code": "9101046",
+    "target_text": "다음 식을 간단히 하여라. $\\frac{3\\sqrt{3}}{\\sqrt{2}}\\div\\frac{\\sqrt{6}}{\\sqrt{5}}\\times\\frac{8}{\\sqrt{18}}$",
+    "source_text_sha256": "0028ae49d943abe825fd3eefb34db6d20b680e873581644b3285752dc876ee25",
+    "source_answer_sha256": "f276181ffb4520a855e5d9e0861c5b50658e8cb07a3cecf7d8341f15457c0cb5"
+  },
+  {
+    "question_id": "M3_1_01_00041_45079.png",
+    "type_code": "9101052",
+    "target_text": "다음 식을 간단히 하여라. $3\\sqrt{5}-\\sqrt{2}+\\sqrt{5}-3\\sqrt{2}$",
+    "source_text_sha256": "687a85762d8ef0fe87286408b0e4cfb5ba12180123d8b2fb3830628e198b9b9f",
+    "source_answer_sha256": "a317542d222653034eeae15a1fe19f3be3067788148d5b8a43c6d028c3157695",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66451.png",
+    "type_code": "9101052",
+    "target_text": "다음 식을 간단히 하여라. $4\\sqrt{3}+3\\sqrt{3}-6\\sqrt{3}$",
+    "source_text_sha256": "280afde45909edebc05345be1c72f35f1d62903eab2bf8d3d6ffc6b0256e21d2",
+    "source_answer_sha256": "d1f92bab49fc32ecca621daf4213c05abeac8aa01d3276f92eba4b5c07f79554",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66452.png",
+    "type_code": "9101052",
+    "target_text": "다음 식을 간단히 하여라. $2\\sqrt{6}-\\sqrt{3}+4\\sqrt{3}-3\\sqrt{6}$",
+    "source_text_sha256": "26d57bceea16939cc8082af7484887dbb899ce6f0c23d697a50cab47dac2673a",
+    "source_answer_sha256": "8f60a8192c953923d9093178f670335cb9855f76a705a524631017364c5e5a14",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66493.png",
+    "type_code": "9101052",
+    "target_text": "다음 식을 간단히 하여라. $4\\sqrt{3}+6\\sqrt{2}-7\\sqrt{3}+4\\sqrt{2}$",
+    "source_text_sha256": "234d5d18ca351f57b95940136a49e1ea11ac4b7fcc25e35bc7309c235b6bc674",
+    "source_answer_sha256": "e4472a348750ee610ed2574180c0d7fadb0383340fbf996252111ec6cf2f71d4",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66497.png",
+    "type_code": "9101052",
+    "target_text": "다음 식을 간단히 하여라. $\\frac{\\sqrt{5}}{5}-\\frac{\\sqrt{3}}{4}+\\frac{\\sqrt{3}}{5}-\\frac{\\sqrt{5}}{3}$",
+    "source_text_sha256": "98f6016f92735398a93783d6d53664e36f6022d8afb5018379ba38546882179a",
+    "source_answer_sha256": "9c340d75acd7b55da35dbef46d93ccb94279b5e0dcccaa6c880f2b5ec08545d0"
+  },
+  {
+    "question_id": "M3_1_01_00041_45118.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $\\sqrt{2} \\times 3 \\sqrt{5}$",
+    "source_text_sha256": "4341f7116cd0b0c5bfeb9ac346314aa2d4417daf1b080e3940f751d5b996299e",
+    "source_answer_sha256": "de39744b28b35171956c4be787a6621f57602841e17afe6920f63a4563e6839e",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_66141.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $[-7 \\sqrt{3}] \\times 2 \\sqrt{10}$",
+    "source_text_sha256": "286e31208e78645cb5f33ff7986616e01b2edf81a6c719991bbbe928eddef687",
+    "source_answer_sha256": "cf486c0a9bd30405f947720a883ef25197af67adda0e186fbe3a669e8e3a0c37",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66205.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $\\sqrt{2} \\times \\sqrt{5} \\times \\sqrt{7}$",
+    "source_text_sha256": "4689063574e708cf7112e076a3361a12d91465efd8b09cd41738a3de8c2db2db",
+    "source_answer_sha256": "0dfc085d245104af1fd724b65db433de7261763e7e1089fcd54a98523cbc0100",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66251.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $6 \\sqrt{2} \\times \\sqrt{50}$",
+    "source_text_sha256": "e83d53c0110ab5cff84a7d6c844e58d27ec10dc013a890136d958df3ece40b6b",
+    "source_answer_sha256": "b3752b29f23ce4180338cc8c96c39dc83d6cd12c1ef201a021188be1906373f9",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_1_01_00043_66275.png",
+    "type_code": "9101039",
+    "target_text": "제곱근의 곱셈을 이용하여 다음 식을 간단히 하여라. $\\sqrt{5} \\times \\sqrt{11}$",
+    "source_text_sha256": "cbc5a345db8aa99f0f71ae73aeaf6e17f7bc8845233ac92808cbd804c0b31b25",
+    "source_answer_sha256": "b95487e6c67a264df688218c4fd7ad67fd492006d0fe172ba97bb8ca70102d31",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45080.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{24}-2 \\sqrt{54}$",
+    "source_text_sha256": "192836eae516fa01606f5a189691c064b01e3476a2e46c98dc6cfb1f943fe9b5",
+    "source_answer_sha256": "1d9584f63b6189227778a50e6616c72a08d945cebe6a0fb48de730bc99281cc3",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45081.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $2 \\sqrt{72}+\\sqrt{8}$",
+    "source_text_sha256": "4f5a78cd3b4e5be2beae10995cf4b8867e3ce4f299af021bfb5c69413939797a",
+    "source_answer_sha256": "0d567468d40d6a6ae7738bc3177003a20d0fa71958c551844db7e55ff6a512ad",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00041_45134.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{8}+\\sqrt{48}-\\sqrt{18}-\\sqrt{3}$",
+    "source_text_sha256": "0e8b97a46acc5de9654fdf997483dcedf547495bae3acbbb787392690034bb40",
+    "source_answer_sha256": "00ae237b88db4af1f0637d53b5d0f35bf3f6561b302c29da1693f87275713e46"
+  },
+  {
+    "question_id": "M3_1_01_00041_45135.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{5}+\\sqrt{112}-\\sqrt{63}+\\sqrt{20}$",
+    "source_text_sha256": "80e7ed75bd35b24452e47142958c4baad3a5dc3d737a6a7d81445f842e2ab3b1",
+    "source_answer_sha256": "7bf4669c1db87110dd7c0d23b26faf338436a99362d002aad47636e596ee8690"
+  },
+  {
+    "question_id": "M3_1_01_00043_66495.png",
+    "type_code": "9101053",
+    "target_text": "근호 안을 정리한 뒤 다음 식을 계산하여라. $\\sqrt{27}+\\sqrt{75}-2 \\sqrt{12}$",
+    "source_text_sha256": "0f48554a10b69f50e724bc9e00651781def8d6c77ffa7ac031ffcc9f8401e39d",
+    "source_answer_sha256": "71b664949df34bb728eaf55a98f97ceac5a4103e5e02d460dc0ea89c62c7fd36",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_1_01_00043_63366.png",
+    "type_code": "9101002",
+    "source_text_sha256": "864d4680dc1dedc09a4bbc1be1ddf95bd4d61864c6bf33b0219f0509e87adcca",
+    "source_answer_sha256": "a066828d615f4f2ce7ea4a84f991f615851889d54d45c9a5a57635c9bf507f67",
+    "target_text": "$\\frac{16}{25}$의 제곱근을 구하여라.",
+    "subquestion": 1
+  }
+]

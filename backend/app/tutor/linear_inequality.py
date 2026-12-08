@@ -26,6 +26,14 @@ _QUESTION = re.compile(
 _RELATION = re.compile(r'(<=|>=|<|>)')
 _REVERSED = {'<': '>', '>': '<', '<=': '>=', '>=': '<='}
 _LATEX_RELATION = {'lt': '<', 'gt': '>', 'le': '<=', 'leq': '<=', 'ge': '>=', 'geq': '>='}
+_RELATION_SYMBOLS = str.maketrans({'≤': '<=', '≥': '>=', '＜': '<', '＞': '>', '≦': '<=', '≧': '>='})
+_MATH_FRAGMENT = re.compile(r'[A-Za-z\d({.+*/-][A-Za-z\d(){}.+*/=<> \t-]*')
+_RANGE_WORDS = {'미만': '<', '이하': '<=', '초과': '>', '이상': '>='}
+_RANGE_BOUND = r'[+\-]?[ \t]*(?:\d|\.\d|\()[\d().+*/ \t-]*'
+_UNBOUNDED_INTERVAL = re.compile(
+    rf'(?:\(\s*-\s*(?:∞|\\infty)\s*,\s*{_RANGE_BOUND}[)\]]'
+    rf'|[\[(]\s*{_RANGE_BOUND},\s*\+?\s*(?:∞|\\infty)\s*\))'
+)
 
 
 @dataclass(frozen=True)
@@ -56,12 +64,15 @@ class LinearInequality:
     type_code: str
 
 
+def _normalize_relations(text):
+    return re.sub(r'\\(lt|gt|leq?|geq?)(?![A-Za-z])', lambda match: _LATEX_RELATION[match[1]],
+                  text.translate(_RELATION_SYMBOLS))
+
+
 def _notation(text):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
-    text = text.translate(str.maketrans({'≤': '<=', '≥': '>=', '＜': '<', '＞': '>', '≦': '<=', '≧': '>='}))
-    text = re.sub(r'\\(lt|gt|leq?|geq?)\b', lambda match: _LATEX_RELATION[match[1]], text)
-    return expression_notation(normalize_math_text(text))
+    return expression_notation(normalize_math_text(_normalize_relations(text)))
 
 
 def _parse(expression, variable):
@@ -109,6 +120,30 @@ def read_inequality_step(text, variable):
     return _parse(_notation(re.sub(r'^\s*답\s*[:：]\s*', '', text)), variable)
 
 
+def inequality_answer_exposed(text, problem):
+    """Read a final range in model output with the same notation as student work."""
+    if _UNBOUNDED_INTERVAL.search(text):
+        return True
+    text = re.sub(r'(?m)^[ \t]*\d{1,3}\.[ \t]+(?=\S)', '', _normalize_relations(text))
+    variable = problem.variable
+    text = re.sub(
+        rf'(?<!\w)(?:{re.escape(variable)}(?:의\s*범위)?|해의\s*범위)\s*[은는이가:]\s*'
+        rf'(?P<bound>{_RANGE_BOUND})\s*(?P<order>{"|".join(_RANGE_WORDS)})',
+        lambda match: f'{variable}{_RANGE_WORDS[match["order"]]}{match["bound"]}',
+        text,
+    )
+    for fragment in _MATH_FRAGMENT.finditer(text):
+        expression = fragment[0].strip().rstrip('.')
+        if not _RELATION.search(expression):
+            continue
+        try:
+            if read_inequality_step(expression, variable).complete:
+                return True
+        except _ExpressionIssue:
+            continue
+    return False
+
+
 def check_stored_inequality_answer(problem, answer):
     if not answer:
         return False
@@ -123,7 +158,10 @@ def check_stored_inequality_answer(problem, answer):
 
 
 def check_inequality_step(problem, text):
-    step = read_inequality_step(text, problem.variable)
+    return check_inequality_relation(problem, read_inequality_step(text, problem.variable))
+
+
+def check_inequality_relation(problem, step):
     boundary, relation = problem.original.solution
     if step.relation[0] != relation[0]:
         return False, False, 'inequality_direction', '이 줄에서 해의 범위 방향이 달라졌어요.'

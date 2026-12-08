@@ -1,0 +1,210 @@
+[
+  {
+    "question_id": "M3_2_06_00044_42592.png",
+    "type_code": "9206001",
+    "target_text": "원 O에서 OA의 길이를 구하여라.\n[사진에서 확인한 조건]\nM은 현 AB 위의 점이다. OM⊥AB, AB=24 cm, OM=5 cm.",
+    "source_text_sha256": "2ea6bbec7823d72e70914b4ec674b2b6287981381ed21e6dcc07d828925249e5",
+    "source_answer_sha256": "f784bd76343cc9c8e24dc84f0d38892aada931059472643cf84d9592e26125d0",
+    "image_sha256": "4e926ea13b70b73bd0fb71e8e69698c6c20472b737de2a295939f8f02bd72184",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_42569.png",
+    "type_code": "9206001",
+    "target_text": "원 O에서 OH⊥AB, OA=6 cm, OH=3 cm일 때, AB의 길이를 구하여라.\n[사진에서 확인한 조건]\nH는 현 AB 위의 점이다.",
+    "source_text_sha256": "54b6c3eab1003c3e2b022a1f941a23c3ada979f9c5b62e92cf4c1ca8e2019e9a",
+    "source_answer_sha256": "e339d00ba8750e287ad1098e8fa9f3261d2e0271b678507a0fcbde2a692489f9",
+    "image_sha256": "6f1f3f3ee28dccc4c59efe83140e8527c7552b22550b53e88926e16c65945d6d"
+  },
+  {
+    "question_id": "M3_2_06_00044_13703.png",
+    "type_code": "9206001",
+    "target_text": "원 O에서 중심에서 현 AB에 내린 수선의 발을 C라 하자. AC=4 cm일 때, BC의 길이를 구하여라.\n[사진에서 확인한 조건]\nC는 현 AB 위의 점이다. OC⊥AB.",
+    "source_text_sha256": "161e059d855a745d74b235d0e384bbb18a0a7acf02ab89fda6556c3a50555517",
+    "source_answer_sha256": "464a712cb7b483f05bd64fb2aa58f073e88bfe61f1f7eddc3e8e75df5dd91556",
+    "image_sha256": "1d3b3ba5a1210aaf0767afb466c4124648ae15fce6bddba8e2d70c0c326f390a"
+  },
+  {
+    "question_id": "M3_2_06_00044_42637.png",
+    "type_code": "9206001",
+    "target_text": "반지름이 8 cm인 원 O에서 중심에서의 거리가 5 cm인 현 AB의 길이를 구하여라.\n[사진에서 확인한 조건]\nP는 현 AB 위의 점이다. OP⊥AB, OB=8 cm, OP=5 cm.",
+    "source_text_sha256": "4b7b0502f4b077b291a58b3ca263d1c0250a54de50b1e1b43fd2e62f63e500ee",
+    "source_answer_sha256": "69378119ea599ca9f9ff15989ffe6a6625be60891fe3d080c652e02bf6d690c4",
+    "image_sha256": "1ff469159218796b2402b243a8928303cc3448f88e9edd77863c7984211ef5b7"
+  },
+  {
+    "question_id": "M3_2_06_00044_13704.png",
+    "type_code": "9206001",
+    "target_text": "원 O의 중심에서 현 AB에 내린 수선의 발을 C라 하자. AB=10 cm일 때, BC의 길이를 구하여라.\n[사진에서 확인한 조건]\nC는 현 AB 위의 점이다. OC⊥AB.",
+    "source_text_sha256": "b8fc2f6391cceded55b5a3f97c5e0f33362950262dffc364616a5feb53127ebe",
+    "source_answer_sha256": "f8da0670a560298e90dcd2cf883ace1567a3b95c11e4f79609274f8860f7a0fd",
+    "image_sha256": "67cfe5597de0a911b79bac144fe85555cab0576ba81ae2e3b7a22ae3c12373a3"
+  },
+  {
+    "question_id": "M3_2_06_00044_42840.png",
+    "type_code": "9206007",
+    "target_text": "PA, PB는 원 O의 접선이고 두 점 A, B는 접점이다. ∠AOB=100°일 때, ∠APB의 크기를 구하여라.",
+    "source_text_sha256": "a00e9e3fc96593d521090a0ae369fdb614d74e0b75b99a463d9bddd528f07b4a",
+    "source_answer_sha256": "873d5ae66ebe5d2368edc03a0868f010f87a8267cdab08f8631e161f915ae0de",
+    "image_sha256": "377b04edb0ffe7edd2117da689907ec938e3cc397171abef5f060b5063c27da7"
+  },
+  {
+    "question_id": "M3_2_06_00044_12790.png",
+    "type_code": "9206007",
+    "target_text": "PA, PB는 원 O의 접선이고 두 점 A, B는 접점이다. ∠APB=35°일 때, ∠AOB의 크기를 구하여라.",
+    "source_text_sha256": "9e8ed9108ddf689195380799686937eac67422fe57c93caad45d4db114048a90",
+    "source_answer_sha256": "efebf27ff3e6b072a279f5398dde0bb6dfd45b20e5d0fc4a3ce25f3f248b4829",
+    "image_sha256": "a20dd7b649bf7a8b9c5845b8678a1495feadc471a3ec4f61fb36123f8eb4c2e9"
+  },
+  {
+    "question_id": "M3_2_06_00044_42821.png",
+    "type_code": "9206007",
+    "target_text": "PA, PB는 원 O의 접선이고 두 점 A, B는 접점이다. ∠APB=60°일 때, ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n∠AOB=x.",
+    "source_text_sha256": "f57cd315b938c600e2d08f203ecf9138ddc2ceb351f71baf3ef42ab1ca1f33d3",
+    "source_answer_sha256": "fff823bb333a90f4e6c96337da6877aeacef2ffb4e1de0eb3c76166aa1ccc612",
+    "image_sha256": "a3a2fb69516fdd9a4ac4c76f9884e0ccb833d3a5f7de0758240bf7c89e25b112"
+  },
+  {
+    "question_id": "M3_2_06_00044_42822.png",
+    "type_code": "9206007",
+    "target_text": "PA, PB는 원 O의 접선이고 두 점 A, B는 접점이다. ∠AOB=130°일 때, ∠APB의 크기를 구하여라.",
+    "source_text_sha256": "acd682f832ee5e97d584866417c4d7358cb1cbcb6acbc1e9a907e0700d7d1bee",
+    "source_answer_sha256": "bac1d4fb3632582bb3ca325cbeff7b6d04fd6d4d957e28cb733e75fb8c3a906d",
+    "image_sha256": "a40f11ef0b429c906c9e99a7a260ac57dfc9dbc060e0856282fe4d459ef3226c"
+  },
+  {
+    "question_id": "M3_2_06_00044_42777.png",
+    "type_code": "9206007",
+    "target_text": "PA, PB는 원 O의 접선이고 두 점 A, B는 접점이다. ∠AOB=135°일 때, ∠P의 크기를 구하여라.",
+    "source_text_sha256": "ac8cb571453be9d30a5dcbecba4bfc5c62998ccdd2037d79468fe21a9ebcf97b",
+    "source_answer_sha256": "7af3ecc657491113271456859c46785b15a88a7f0d9f31db35774d87d0614c8a",
+    "image_sha256": "09b02064fd37930b47573e5d677d395249a6ee67c0ced4e4e823cfb8d5a046a7"
+  },
+  {
+    "question_id": "M3_2_06_00044_43275.png",
+    "type_code": "9206020",
+    "target_text": "다음 그림의 원 O에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\nP는 큰 호 AB 위에 있다. ∠APB=32°. ∠AOB=x.",
+    "source_text_sha256": "2c594c6b7f85a7976d895934fc2df5d6b622174b68726eae04990c1553dc1f28",
+    "source_answer_sha256": "521593b4aa1794805e9a49eda4d1d0faa77a7a6c622eec2da3f981f01f2479f0",
+    "image_sha256": "0da911aa824a588c5679cf06ddedd41e998bad9c90599cb914d38ffc37c27982",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43303.png",
+    "type_code": "9206020",
+    "target_text": "다음 그림의 원 O에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\nP는 큰 호 AB 위에 있다. ∠AOB=130°. ∠APB=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "98547771ffb340525c6cd7b5b535dfdd61947214243c9e5ff103739ddbee28af",
+    "image_sha256": "95280b126d9e1ef25d1022a903b547950bcc0af2a84fa6c5d8f122597c8020fc",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43220.png",
+    "type_code": "9206020",
+    "target_text": "다음 그림의 원 O에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\nA는 작은 호 BC 위에 있다. 큰 중심각 ∠BOC=200°. ∠BAC=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "6ae5175b3d4e0cfd967bb007f7078163f2aeb9bb24c8f3c4343b7e631c7f2f16",
+    "image_sha256": "5772b068c124ef0f947a58f72d01c1c95f3cc96d0478c886e32478c8958bb66b"
+  },
+  {
+    "question_id": "M3_2_06_00044_43325.png",
+    "type_code": "9206020",
+    "target_text": "다음 그림과 같은 원 O에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\nP는 작은 호 AB 위에 있다. ∠AOB=130°. ∠APB=x.",
+    "source_text_sha256": "17e49e7d51b2b96aaed085e91615b1d210a6bf9913b56ffdfee066d36352e684",
+    "source_answer_sha256": "1462beb613c45c3b27c8d9608be1aaf04fa979bb513ebe15c1c47fcae20d5b4a",
+    "image_sha256": "1a860b78b80bb81edf9747ff3605e08da182e9ec086796a6f1b8096469ef6742"
+  },
+  {
+    "question_id": "M3_2_06_00044_13820.png",
+    "type_code": "9206020",
+    "target_text": "다음 그림에서 ∠AOB=120°일 때, ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 O에서 P는 큰 호 AB 위에 있다. ∠APB=x.",
+    "source_text_sha256": "b2499b0a0eb3a57211e68e240d9728e5d6474edc6f01e17a81049ae7b9ca97ea",
+    "source_answer_sha256": "343000bdc06e0d835adb4e82591f76def1b4f916e60955736cba2f2460acb3c3",
+    "image_sha256": "410edb6fcf20667357a92e74d1fce95a131f5d5b4ccaa4d930bf67cc24b8f267"
+  },
+  {
+    "question_id": "M3_2_06_00044_43217.png",
+    "type_code": "9206022",
+    "target_text": "다음 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,D,C. ∠CBD=40°. ∠CAD=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "78c8f79ba87748983d7c7c8be061e37af19e650cf87e42c41972f0ef2dea0b45",
+    "image_sha256": "0bf242cb106a35bcab3a0190d536aed79abf8637449f4f2fff4f3d05e1abbf88",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43283.png",
+    "type_code": "9206022",
+    "target_text": "∠APB=40°, ∠BRC=30°일 때, ∠AQC의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,R,Q,P.",
+    "source_text_sha256": "22ab5a43d4fd51fbc4a2175b10c92062446211f9f14eebe0448dd36edbe55dbc",
+    "source_answer_sha256": "e3931442045d1fb10ef999bca3cc819f5085dcec20b57b055ef113e791f2e34c",
+    "image_sha256": "2ec1161c19245c3494835f1a1d9b583c1fa64867bb8d467fc20a8efc52a9ad2b"
+  },
+  {
+    "question_id": "M3_2_06_00044_43232.png",
+    "type_code": "9206022",
+    "target_text": "다음 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,R,Q,P. ∠AQB=28°, ∠BRC=34°. ∠APC=x.",
+    "source_text_sha256": "7926497a9457ae1b74cdaaf24ad3b0da2a3e423d0b60c34673ae17d6b3b81865",
+    "source_answer_sha256": "6fe5f3e5bab0245918105a4921ce8fb0452de7eca9a928b3b3cd814f52e1b02f",
+    "image_sha256": "d1e7c78a364bab6e17fc03158d203ba443584db3c413aa3bde01c802c77c9847"
+  },
+  {
+    "question_id": "M3_2_06_00044_43382.png",
+    "type_code": "9206022",
+    "target_text": "다음 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,R,Q,P. ∠APB=25°, ∠BRC=35°. ∠AQC=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "be30b3a7865d2092840825a535ad98c927eff4c13f159c1abc29c4bfd455b4ec",
+    "image_sha256": "a39cf5a1bac7a1caa064c4b5a68a3ffd768a45cdfdbae54b274641ac7a790705",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43393.png",
+    "type_code": "9206022",
+    "target_text": "다음 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C,D. ∠CAD=50°, ∠BDC=35°, ∠ACB=70°. ∠ABD=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "a18c896cde2e8bb7f4de5ca5bc640369994e2809a8b7875c9d6b1b574132c63a",
+    "image_sha256": "6f08dd2158288e2a69caa7a998417f2441f9dfe461573cf747b71932f8bbdec8"
+  },
+  {
+    "question_id": "M3_2_06_00044_43381.png",
+    "type_code": "9206023",
+    "target_text": "다음 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,P. AB는 원의 지름이다. ∠PAB=35°. ∠ABP=x.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "ef65b9ea910b2cbaee360ade454930a36e7c0a65048af0272817b44eed7ef05b",
+    "image_sha256": "e761487a0f8cbf105b6f05cbb8edae33d8bc9e7b6ba35de16625f5fa797a86de",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43218.png",
+    "type_code": "9206023",
+    "target_text": "다음 그림에서 ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,C. BC는 원의 지름이다. ∠ACB=60°. ∠ABC=x.",
+    "source_text_sha256": "b0c8a1b335808e86a9b23eaab6870c54e7e80a3f165648c49650d6e31a409aeb",
+    "source_answer_sha256": "26dfe8be31b504e3415b0d7f550e42424299dbdb43206088ae527431d1fec016",
+    "image_sha256": "67b74159db8f04a2113b40caa57f09a560facc67137bbf5143700ba17f58298f",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43305.png",
+    "type_code": "9206023",
+    "target_text": "현 AB가 원 O의 중심을 지날 때, ∠x의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,B,P. ∠PAB=38°. ∠ABP=x.",
+    "source_text_sha256": "50690cf74831f39210f47945e204d34ec88ce5322af9a7f5528f69d3b0f75473",
+    "source_answer_sha256": "bb7add72c65c1f740eea917ff81c91bd8acb1cdbc2235159a40efa24f0799f88",
+    "image_sha256": "de26355530bcd43c22611fd1d523d2201551862cdafe3057a31830a8e78158db",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M3_2_06_00044_43256.png",
+    "type_code": "9206023",
+    "target_text": "현 AB가 원 O의 중심을 지나고 ∠ACD=50°일 때, ∠BAD의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: A,C,B,D.",
+    "source_text_sha256": "0ed7af72cfc9bbdf62ef2f77b84d40440d19322b625581fb30ae3ddc224ade46",
+    "source_answer_sha256": "fa1f6409d13882023d1971574729465eeabf183b7c038b0858afff02f93a3c0d",
+    "image_sha256": "6ba081357de54bd9d7fe10b59a5755cc20a827fa6e2dfea6c87004820ef73a63"
+  },
+  {
+    "question_id": "M3_2_06_00044_43285.png",
+    "type_code": "9206023",
+    "target_text": "BD는 원 O의 지름이고 ∠BAC=55°일 때, ∠DBC의 크기를 구하여라.\n[사진에서 확인한 조건]\n원 위 점 순서: B,A,D,C.",
+    "source_text_sha256": "b6a241078064a6acd361e27fc221ca4a36535dcccbee1f44021e6f754437b759",
+    "source_answer_sha256": "de6ced1ba3984b80937b986e63ee37ae88fca0d36f8a16e7b931a489e4b7b98e",
+    "image_sha256": "68b776c2d48c9c1c9750f6cf2f9f533088686305e5f3c401a21d9e32c8361a4b"
+  }
+]

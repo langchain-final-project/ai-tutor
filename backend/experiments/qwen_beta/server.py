@@ -1,10 +1,13 @@
-"""Loopback-only inference server; training and external image URLs forbidden."""
+"""Local inference server; training and external image URLs forbidden."""
 
 import argparse
 import base64
 import contextlib
+import gc
+import hmac
 import io
 import json
+import os
 import queue
 import threading
 import time
@@ -17,19 +20,20 @@ from m1_shared_ocr import data, runtime, training
 
 OCR_MODEL = "qwen3vl-4b-ocr-lora"
 TUTOR_MODEL = "qwen3vl-4b-base-tutor"
+OMNI_MODEL = "omniedu-4b-ocr-lora"
 MAX_BODY = 42 * 1024 * 1024
 
 
-def latest_checkpoint():
-    paths = sorted((data.ROOT / ".venv/finetune-runs").glob("m1_shared_qwen_train_*"),
+def latest_checkpoint(name="qwen"):
+    paths = sorted((data.ROOT / ".venv/finetune-runs").glob(f"m1_shared_{name}_train_*"),
                    key=lambda p: p.stat().st_mtime, reverse=True)
     for path in paths:
         result_path = path / "result.json"
         if result_path.exists():
             result = data.read_json(result_path)
             if result.get("status") == "completed" and result.get("purpose") == "train":
-                return Path(result["last_checkpoint"]).resolve()
-    raise FileNotFoundError("완료된 Qwen 본 학습 체크포인트를 찾지 못했습니다.")
+                return (path / Path(result["last_checkpoint"]).name).resolve()
+    raise FileNotFoundError(f"완료된 {name} 본 학습 체크포인트를 찾지 못했습니다.")
 
 
 def decode_messages(messages):
@@ -87,7 +91,7 @@ def validate_request(payload):
     if not isinstance(payload, dict):
         raise ValueError("JSON 객체가 필요합니다.")
     name = payload.get("model", OCR_MODEL)
-    if name not in (OCR_MODEL, TUTOR_MODEL):
+    if name not in (OCR_MODEL, TUTOR_MODEL, OMNI_MODEL):
         raise ValueError("/v1/models에 표시된 모델 이름을 사용하세요.")
     limit = payload.get("max_tokens", payload.get("max_completion_tokens", 1024))
     if type(limit) is not int or not 1 <= limit <= 2048:
@@ -97,15 +101,28 @@ def validate_request(payload):
     return name, limit
 
 
+def validate_listen_host(host, api_key):
+    if host not in {"127.0.0.1", "localhost", "::1"} and not api_key:
+        raise ValueError("원격 바인딩에는 DIDGO_MODEL_SERVER_API_KEY가 필요합니다.")
+
+
 class Inference:
-    def __init__(self, checkpoint, *, deadline=150):
+    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=True, omniedu_checkpoint=None):
         self.checkpoint = Path(checkpoint).resolve()
         config = data.read_json(self.checkpoint.parent / "run_config.json")
         info, _ = training.checkpoint_info(self.checkpoint, "qwen", config["manifest_sha256"], require_training=True)
-        self.options = config["options"]
+        self.configs = {"qwen": config}
+        self.checkpoints = {"qwen": self.checkpoint}
+        self.model_names = [OCR_MODEL, TUTOR_MODEL]
+        omni_identity = None
+        if enable_omniedu:
+            omni_path = Path(omniedu_checkpoint).resolve() if omniedu_checkpoint else latest_checkpoint("omniedu")
+            omni_info, omni_config = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
+            self.configs["omniedu"], self.checkpoints["omniedu"] = omni_config, omni_path
+            self.model_names.append(OMNI_MODEL)
+            omni_identity = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
         self.deadline = deadline
-        self.model, self.processor, _ = runtime.load_model("qwen", self.options, self.checkpoint, trainable=False)
-        self.model.eval(); self.model.gradient_checkpointing_disable()
+        self.model, self.processor, self.active_name = None, None, None
         self.lock = threading.Lock()
         self.instance = uuid.uuid4().hex
         self.identity = {"status": "ready", "service": "qwen-beta-local", "instance": self.instance,
@@ -113,17 +130,51 @@ class Inference:
                          "base_model": runtime.MODELS["qwen"]["id"],
                          "base_revision": runtime.MODELS["qwen"]["revision"],
                          "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL,
-                         "tutor_uses_ocr_adapter": False, "max_pixels": self.options["max_pixels"]}
+                         "tutor_uses_ocr_adapter": False, "max_pixels": config["options"]["max_pixels"],
+                         "omniedu": omni_identity, "supported_models": self.model_names,
+                         "model_loading_policy": "one GPU model at a time"}
+        self.activate("qwen")
+
+    def activate(self, name):
+        """Called under the request lock. Release the old model before loading the next."""
+        if self.active_name == name and self.model is not None:
+            return
+        if name not in self.checkpoints:
+            raise ValueError("OmniEdu 체크포인트가 준비되지 않았습니다.")
+        import torch
+        self.model = self.processor = None
+        self.active_name = None
+        self.identity.update(status="switching", active_model=None)
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
+        print("MODEL_SWITCH", name, "previous model released", flush=True)
+        try:
+            self.options = self.configs[name]["options"]
+            self.model, self.processor, _ = runtime.load_model(name, self.options, self.checkpoints[name], trainable=False)
+            self.model.eval()
+            self.model.gradient_checkpointing_disable()
+            self.active_name = name
+            self.identity.update(status="ready", active_model=name, max_pixels=self.options["max_pixels"])
+        except Exception:
+            self.model = self.processor = None
+            self.identity.update(status="load_failed", active_model=None)
+            gc.collect()
+            torch.cuda.empty_cache()
+            raise
 
     def prepare(self, payload):
         name, limit = validate_request(payload)
+        if name not in self.model_names:
+            raise ValueError("OmniEdu 체크포인트가 준비되지 않았습니다.")
         messages, images = decode_messages(payload.get("messages"))
         try:
             if name == TUTOR_MODEL and images:
                 raise ValueError("현재 튜터 연결은 텍스트 전용입니다.")
+            self.activate("omniedu" if name == OMNI_MODEL else "qwen")
             inputs = self.processor.apply_chat_template(
                 messages, tokenize=True, add_generation_prompt=True,
-                return_dict=True, return_tensors="pt")
+                return_dict=True, return_tensors="pt", **runtime.template_options(self.active_name))
             inputs.pop("token_type_ids", None)
             if inputs["input_ids"].shape[1] > self.options["max_total_tokens"]:
                 raise ValueError("입력 길이가 설정을 초과했습니다. 내용을 임의로 자르지 않습니다.")
@@ -148,16 +199,31 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers(); self.wfile.write(raw)
 
+    def authorized(self):
+        api_key = self.server.api_key
+        if not api_key:
+            return True
+        authorization = self.headers.get("Authorization", "")
+        supplied = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if hmac.compare_digest(supplied.encode("utf-8"), api_key.encode("utf-8")):
+            return True
+        self.json_response(401, {"error": {"message": "Authentication required"}})
+        return False
+
     def do_GET(self):
+        if not self.authorized():
+            return
         if self.path == "/health":
             self.json_response(200, self.server.inference.identity)
         elif self.path == "/v1/models":
             self.json_response(200, {"object": "list", "data": [
-                {"id": name, "object": "model", "owned_by": "local"} for name in (OCR_MODEL, TUTOR_MODEL)]})
+                {"id": name, "object": "model", "owned_by": "local"} for name in self.server.inference.model_names]})
         else:
             self.json_response(404, {"error": {"message": "Unknown endpoint"}})
 
     def do_POST(self):
+        if not self.authorized():
+            return
         if self.path != "/v1/chat/completions":
             self.json_response(404, {"error": {"message": "Unknown endpoint"}})
             return
@@ -275,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response(200, {"id": request_id, "object": "chat.completion", "created": created,
                     "model": name, "choices": [{"index": 0, "message": {"role": "assistant", "content": "".join(text)},
                                                  "finish_reason": result["finish"]}], "usage": usage})
-            print("GENERATED", name, "adapter=" + str(name == OCR_MODEL), "tokens=" + str(result["tokens"]),
+            print("GENERATED", name, "adapter=" + str(name != TUTOR_MODEL), "tokens=" + str(result["tokens"]),
                   "seconds=" + str(round(time.monotonic()-started, 2)), "finish=" + result["finish"], flush=True)
         finally:
             cancelled.set()
@@ -285,26 +351,40 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Qwen 학습 OCR + 기본 튜터 로컬 서버")
+    parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR + 기본 튜터 로컬 서버")
     parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--enable-omniedu", action="store_true", default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--omniedu-checkpoint", type=Path)
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8091)
     parser.add_argument("--deadline", type=float, default=150)
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args(argv)
+    if not 1 <= args.port <= 65535 or args.deadline <= 0:
+        parser.error("포트와 제한 시간을 확인하세요.")
+    api_key = os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip()
+    try:
+        validate_listen_host(args.host, api_key)
+    except ValueError as error:
+        parser.error(str(error))
     checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
+    omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
+    omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
+    omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
     if args.check_only:
         print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
-                          "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "model_loaded": False}, ensure_ascii=False, indent=2))
+                          "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
+                          "model_loaded": False}, ensure_ascii=False, indent=2))
         return
-    if not 1 <= args.port <= 65535 or args.deadline <= 0:
-        parser.error("포트와 제한 시간을 확인하세요.")
-    inference = Inference(checkpoint, deadline=args.deadline)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    inference = Inference(checkpoint, deadline=args.deadline, enable_omniedu=args.enable_omniedu,
+                          omniedu_checkpoint=args.omniedu_checkpoint)
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.inference = inference
-    print(json.dumps({**inference.identity, "url": f"http://127.0.0.1:{args.port}/v1"}, ensure_ascii=False), flush=True)
+    server.api_key = api_key
+    print(json.dumps({**inference.identity, "url": f"http://{args.host}:{args.port}/v1"}, ensure_ascii=False), flush=True)
     try:
         server.serve_forever(poll_interval=.25)
     except KeyboardInterrupt:

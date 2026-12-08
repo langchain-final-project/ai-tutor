@@ -1,0 +1,39 @@
+[
+  {
+    "question_id": "M3_2_07_00044_23168.png",
+    "type_code": "9207011",
+    "target_text": "독서반 학생 10명이 한 학기 동안 읽은 책의 권 수이다. 이 자료에서 특이한 값의 영향을 덜 받는 대푯값의 종류와 값을 구하여라.\n자료: 2, 2, 4, 3, 2, 6, 3, 15, 1, 1\n제외할 값: 15",
+    "source_text_sha256": "026c941b7140e87e7ca0f1a404418a7a21bc85beb5bbeebafa80e86e8151e5f4",
+    "source_answer_sha256": "a01e6fd644d68c4f384d95099f9c9ebf84813a953e7725cc338a3cb9f9f09ece",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_07_00044_23169.png",
+    "type_code": "9207011",
+    "target_text": "학생 7명의 하루 인터넷 이용 시간(분)이다. 이 자료에서 특이한 값의 영향을 덜 받는 대푯값의 종류와 값을 구하여라.\n자료: 28, 50, 168, 52, 60, 34, 140\n제외할 값: 140, 168",
+    "source_text_sha256": "da09332942358c95ec0e9d2fddd4229c41e677f0ce09a958d895056a46cea304",
+    "source_answer_sha256": "bee48b8fc5ff9dc4368c1a6b2b82c8aef2528d8227f0c45539d4710401c6d5c7"
+  },
+  {
+    "question_id": "M3_2_07_00044_23175.png",
+    "type_code": "9207011",
+    "target_text": "학생 30명의 턱걸이 횟수이다. 이 자료에서 특이한 값의 영향을 더 받는 대푯값의 종류와 값을 구하여라.\n자료: 4, 5, 7, 17, 8, 3, 20, 5, 4, 3, 6, 10, 1, 4, 7, 4, 6, 2, 4, 5, 4, 3, 5, 2, 7, 4, 5, 3, 4, 9\n제외할 값: 17, 20",
+    "source_text_sha256": "73eb3bfa6d94d9a41d8d3b734d6c598bef64787d11ee80e0a8dabbdc4db882b6",
+    "source_answer_sha256": "de6f8c88a4a51cc555861b8a1bc918e8721857a6d64bccb06b25c3c8f39dfc84",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M3_2_07_00044_23180.png",
+    "type_code": "9207011",
+    "target_text": "어느 상점의 6일간 매출액(만 원)이다. 이 자료에서 특이한 값의 영향을 덜 받는 대푯값의 종류와 값을 구하여라.\n자료: 100, 120, 300, 110, 90, 150\n제외할 값: 300",
+    "source_text_sha256": "151bfab25dd865add166ed7eccd76f5c104d23b342cea9d6c005bb525ac02cac",
+    "source_answer_sha256": "9660194d4a0036e0f2e2c7e81555761071f33670edc7863c31e2ad752a51cc13"
+  },
+  {
+    "question_id": "M3_2_07_00044_37177.png",
+    "type_code": "9207011",
+    "target_text": "어느 DVD 대여점의 장르 번호는 1(로맨스), 2(스릴러), 3(액션), 4(코미디)이다. 가장 많이 나온 장르를 나타내는 대푯값의 종류와 번호 값을 구하여라.\n자료: 1, 1, 2, 3, 4, 2, 3, 1, 4, 2, 2, 3, 2, 4, 4, 3, 2, 3, 1, 2, 3, 2, 4, 3, 3, 4, 2, 2, 1, 1",
+    "source_text_sha256": "1b3d5717f1d5ca4a11d0b4884dc17776128831deaa57ad8de6229a59fa223ae2",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  }
+]

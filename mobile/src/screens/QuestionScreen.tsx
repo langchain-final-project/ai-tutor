@@ -94,9 +94,13 @@ export function QuestionScreen() {
   const notice = guidanceKind(latestGuidance) === 'notice' ? latestGuidance : null;
   const solving = draft.stage === 'solve';
   const today = solving && draft.origin === 'today';
-  const completedSession = flow.path?.mobile_review?.last_completed_session_id === snapshot?.id && !!snapshot;
-  const pendingFinish = flow.path?.mobile_review?.pending_session_id === snapshot?.id && !!snapshot;
-  const reviewRound = Math.max(1, Math.min(3, (flow.path?.mobile_review?.review_count ?? flow.path?.review_count ?? 0) + (completedSession ? 0 : 1)));
+  const path = flow.path;
+  const completedSession = !!snapshot && (path?.mobile_review?.last_completed_session_id === snapshot.id ||
+    path?.history.some(item => item.session_id === snapshot.id && item.status === 'completed' &&
+      (item.outcome.code === 'independent_pass' || item.outcome.code === 'review_pass')));
+  const completedReviews = path?.mobile_review?.review_count ?? path?.review_count ?? 0;
+  const reviewRound = Math.max(1, Math.min(3, completedReviews + (completedSession ? 0 : 1)));
+  const nextReview = formatStudyDate(path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at);
   const pathWaiting = flow.path?.phase === 'review_due' && !flow.path.next_action.available;
   return <View style={styles.page}>
     <View style={[styles.header, { paddingTop: insets.top, height: insets.top + 62 }]}><Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={back} style={styles.back}><Text style={styles.backText}>←</Text></Pressable><Text numberOfLines={1} style={[styles.headerText,{flexShrink:1}]}>{today ? '오늘 할 학습' : solving ? `${teacherName} 선생님` : '문제 내용 확인'}</Text></View>
@@ -179,12 +183,15 @@ export function QuestionScreen() {
           {(draft.pending || flow.running) && <View style={styles.card}><Text style={styles.cardTitle}>{flow.running ? '선생님이 확인하고 있어요' : '이전 요청을 확인해 주세요'}</Text><Text style={styles.body}>입력한 풀이는 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</Text><Button label="저장 상태 확인" disabled={!!busy} onPress={() => { void flow.refresh(); }} />
             {!flow.running && draft.pending && <><Button yellow label="같은 요청 다시 시도" disabled={!!busy} onPress={() => { setAnswerOpen(draft.pending!.intent === 'answer'); void flow.send(draft.pending!.intent, true); }} /><Button label="입력 수정하기" disabled={!!busy} onPress={flow.discardFailed} /></>}
           </View>}
-          {solved && <View style={styles.card}><Text style={styles.cardTitle}>{snapshot.state.assisted ? '도움을 받아 해결했어요!' : '문제를 해결했어요!'}</Text>
+          {(solved || completedSession) && <View style={styles.card}><Text style={styles.cardTitle}>{snapshot.state.assisted ? '도움을 받아 해결했어요!' : '문제를 해결했어요!'}</Text>
             {flow.path?.remediation && <><Text style={styles.body}>{flow.path.remediation.text}</Text>{flow.path.remediation.concept_cards.map(card => <View key={card.concept_id} style={styles.mathBox}><Text style={styles.cardTitle}>{card.title}</Text><MathText text={[card.definition, ...(card.rules ?? [])].join('\n')} /></View>)}</>}
             {completedSession ? <>
-              <Text style={styles.body}>{flow.path!.mobile_review!.status === 'completed' ? '세 번의 복습을 모두 마쳤어요!' : `${snapshot.attempt_mode === 'review' ? `${flow.path!.mobile_review!.review_count}차 복습` : '학습'}을 마쳤어요. 다음 복습은 ${formatStudyDate(flow.path!.mobile_review!.due_at)}에 만나요.`}</Text>
+              <Text style={styles.body}>{path?.mobile_review?.status === 'completed' || path?.status === 'completed'
+                ? '세 번의 복습을 모두 마쳤어요!'
+                : snapshot.attempt_mode === 'review' ? `${completedReviews}차 복습을 마쳤어요.` : '독립 풀이를 마쳤어요.'}</Text>
+              {nextReview && <Text style={styles.caption}>다음 복습 예정일 · {nextReview}</Text>}
               <Button yellow label={today ? '오늘 할 학습으로' : draft.origin === 'learning' ? '내 학습으로' : '이어서 풀기 목록으로'} onPress={() => router.navigate(today ? '/(tabs)/today' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)/continue')} />
-            </> : pendingFinish ? <><Text style={styles.body}>완료 버튼을 눌러야 다음 복습 일정이 확정돼요.</Text><Button yellow={!today} lavender={today} label={snapshot.attempt_mode === 'review' ? '복습 완료' : '학습 완료'} disabled={!!busy || !!draft.pending} onPress={() => { void flow.complete().then(saved => { if(saved && snapshot.attempt_mode !== 'review') router.navigate('/(tabs)'); }); }} /></>
+            </>
             : flow.path ? <><Text style={styles.body}>{flow.path.next_action.reason}</Text>{flow.path.active_session_id && flow.path.active_session_id !== snapshot.id ? <Button yellow label="진행 중인 학습 이어서 풀기" disabled={!!busy} onPress={() => { void flow.openSession(flow.path!.active_session_id!); }} /> : pathWaiting ? <Button yellow label="홈으로 돌아가기" onPress={() => router.navigate('/(tabs)')} /> : <Button yellow label={flow.path.next_action.label} disabled={!!busy || !flow.path.next_action.available} onPress={() => { void flow.advance(); }} />}</> : flow.availability?.available || flow.availability?.remediation_suggestion ? <Button yellow label={flow.availability.remediation_suggestion ? '보충 학습 보기' : '비슷한 문제 풀기'} disabled={!!busy} onPress={() => { void flow.advance(); }} /> : <Text style={styles.body}>{flow.pathError || flow.availability?.reason || '다음 학습을 확인하고 있어요…'}</Text>}
 
             <Button label="홈으로" onPress={() => router.navigate('/(tabs)')} />

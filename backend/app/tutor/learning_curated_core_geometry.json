@@ -1,0 +1,76 @@
+[
+  {
+    "question_id": "M1_2_05_00043_10638.png",
+    "type_code": "7205053",
+    "source_text_sha256": "c3f4dd2553322f952e2b1bc3d9cc550142d7556543201d0b0186c13359d1e8e7",
+    "source_answer_sha256": "e64e947fb3d259fc749db0a001253b97c9eb2c6b5cbbbbb2a0dab410c6625b65",
+    "target_text": "세 변의 길이가 각각 5, 5, 10일 때 삼각형을 만들 수 있는지 판단하여라.",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_2_05_00043_11851.png",
+    "type_code": "7205053",
+    "source_text_sha256": "33a2960ae86a526ee7ab9d831ff9d8ccb34cee51732b5edd3c80bed292903108",
+    "source_answer_sha256": "276aca83ba2d4a2a662910b3e06ce6d5ee815e247dc73bb75be1c0ad72ab4a85",
+    "target_text": "길이가 각각 3cm, 4cm, 6cm, 9cm인 선분 중 세 개의 선분을 골라 만들 수 있는 삼각형의 개수를 구하여라."
+  },
+  {
+    "question_id": "M1_2_05_00041_86060.png",
+    "type_code": "7205053",
+    "source_text_sha256": "e05ff1c593adb9006e6091b529a0312692288ceca6d946fb371b8dcfd585cd9b",
+    "source_answer_sha256": "36b34144f8625b4e5d1b3a153e81fa94505cb217aff6bdf7865be81f7d1cdf8f",
+    "target_text": "길이가 각각 3cm, 5cm, 7cm, 9cm인 선분 중 세 개의 선분을 골라 만들 수 있는 삼각형의 개수를 구하여라."
+  },
+  {
+    "question_id": "M1_2_05_00041_86611.png",
+    "type_code": "7205053",
+    "source_text_sha256": "088b90207300ad602686fe57b57b1065bd56ecb6b4c07f1f273edc54fa24c67f",
+    "source_answer_sha256": "276aca83ba2d4a2a662910b3e06ce6d5ee815e247dc73bb75be1c0ad72ab4a85",
+    "target_text": "길이가 각각 2cm, 4cm, 6cm, 7cm인 선분 중 세 개의 선분을 골라 만들 수 있는 삼각형의 개수를 구하여라."
+  },
+  {
+    "question_id": "M1_2_05_00043_11864.png",
+    "type_code": "7205053",
+    "source_text_sha256": "9f12651f3c370e8c1ee2d1fc28af2067b75cffedd5a1ea72d1227ce37f7a3eab",
+    "source_answer_sha256": "36b34144f8625b4e5d1b3a153e81fa94505cb217aff6bdf7865be81f7d1cdf8f",
+    "target_text": "길이가 각각 5cm, 8cm, 9cm, 13cm인 선분 중 세 개의 선분을 골라 만들 수 있는 삼각형의 개수를 구하여라."
+  },
+  {
+    "question_id": "M1_2_06_00041_97471.png",
+    "type_code": "7206004",
+    "source_text_sha256": "4baab2c384c40ed3484e4dd758b6a6332217a227736579918c3feb322d8ca7e0",
+    "source_answer_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "target_text": "팔각형의 대각선의 개수는?",
+    "source_choice": 1
+  },
+  {
+    "question_id": "M1_2_06_00041_86108.png",
+    "type_code": "7206004",
+    "source_text_sha256": "f2ef0be46a17dbde9d2e4424a47179b0d1a3e8a00c91845ee7e70c0b4eef5dc3",
+    "source_answer_sha256": "76ca087c28eddeb445f3b1973bd1ebeab315bbf3f1473a4557c22b992d1f9080",
+    "target_text": "십이각형의 대각선의 개수를 구하여라.",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00041_89504.png",
+    "type_code": "7206004",
+    "source_text_sha256": "a52d7a95cea9ac773230ae630f699946dc9c8fa98220b32009a97920020c0331",
+    "source_answer_sha256": "2d832caa93da37043b755d7b39c492a6129a7cd67a509632fc9f4002b0f3e208",
+    "target_text": "십오각형의 대각선의 개수를 구하여라.",
+    "subquestion": 3
+  },
+  {
+    "question_id": "M1_2_06_00043_21701.png",
+    "type_code": "7206004",
+    "source_text_sha256": "c0b189f6851c832744245243a8a93fad2ca0e9e877a05fdab6df3adfbc6819d8",
+    "source_answer_sha256": "13cff4e7e63ebccf767d147bfa3df16176dba8c861d688c64299a48f87c786ed",
+    "target_text": "칠각형에 그을 수 있는 대각선의 개수를 구하여라."
+  },
+  {
+    "question_id": "M1_2_06_00043_10751.png",
+    "type_code": "7206004",
+    "source_text_sha256": "b94b3c3ad8a9e75af103af3bcda01246bdb8aaa7a33d3b8890b8c0a15ecfc513",
+    "source_answer_sha256": "7b529dff425461a3ad75f8f076d0f61f5ad6fd3d83d4eecd08179ff957265b7b",
+    "target_text": "한 꼭짓점에서 그을 수 있는 대각선의 개수가 10개인 다각형의 대각선의 개수를 구하여라."
+  }
+]

@@ -9,7 +9,9 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.tutor.step_verifier import verify
+from app.tutor.step_verifier import (
+    ASSESSMENT_REASONING_REQUIRED, EXPRESSION_PROFILE, INEQUALITY_PROFILE, INTEGER_PROFILE, RATIONAL_PROFILE, verify,
+)
 
 
 def problem(equation="2(x+3)=10", **changes):
@@ -37,6 +39,89 @@ class StepVerifierTests(unittest.TestCase):
                 result = verify(problem(), work(*path))
                 self.assertEqual(result["judgement"], "correct")
                 self.assertEqual(result["completion"], "complete")
+
+    def test_independent_linear_equation_requires_grounded_work(self):
+        original = problem("2x+3=9")
+        for lines in (("x=3",), ("9=2x+3", "x=3"), ("x=3+0",)):
+            with self.subTest(lines=lines):
+                result = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual(result["judgement"], "correct")
+                self.assertEqual(result["reason_code"], ASSESSMENT_REASONING_REQUIRED)
+                self.assertEqual(result["completion"], "incomplete")
+        for lines in (("2x=6", "x=3"), ("2x+3=9 → 2x=6 → x=3",), ("x=(9-3)/2=3",),
+                      ("3=6/2=x",)):
+            with self.subTest(lines=lines):
+                result = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual((result["judgement"], result["completion"]), ("correct", "complete"))
+        wrong = verify(original, work("2x=7 → x=3"), require_reasoning=True)
+        self.assertEqual(wrong["first_error_step_id"], "s1")
+        wrong_value = verify(original, work("x=(9-3)/2=4"), require_reasoning=True)
+        self.assertEqual(wrong_value["first_error_step_id"], "s1")
+        simple = verify(problem("x=3"), work("3=x"), require_reasoning=True)
+        self.assertEqual(simple["completion"], "complete")
+
+    def test_answer_padding_and_backward_equations_are_not_independent_reasoning(self):
+        original = problem('2x+3=9')
+        for lines in (
+            ('x+0=3', 'x=3'), ('3=1(x)', 'x=3'), ('x=3/1',),
+            ('x=3 → 2x=6 → x=3',), ('x=3', '2x=6', 'x=3'),
+        ):
+            with self.subTest(lines=lines):
+                checked = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual((checked['judgement'], checked['completion'], checked['reason_code']),
+                                 ('correct', 'incomplete', ASSESSMENT_REASONING_REQUIRED))
+                self.assertEqual(verify(original, work(*lines))['completion'], 'complete')
+        for lines in (('2x=6', 'x+0=3', 'x=3'), ('x=3', 'x=(9-3)/2=3')):
+            with self.subTest(lines=lines):
+                self.assertEqual(verify(original, work(*lines), require_reasoning=True)['completion'], 'complete')
+
+    def test_real_source_calculation_survives_neutral_padding(self):
+        unit_difference = problem('2x+11=3x+4')
+        for lines in (('x=(11−4)/(3−2)=7',), ('x=(11-4)/(3+(-2))=7',)):
+            with self.subTest(lines=lines):
+                self.assertEqual(verify(unit_difference, work(*lines), require_reasoning=True)['completion'], 'complete')
+        padded_left = verify(problem('2x+3=9'), work('x+0=(9−3)/2=3', 'x=3'), require_reasoning=True)
+        self.assertEqual((padded_left['judgement'], padded_left['completion']), ('correct', 'complete'))
+
+        for original, lines in (
+            (unit_difference, ('x=7/1=7',)),
+            (unit_difference, ('x=7/(1+0)=7',)),
+            (unit_difference, ('x=7/(2-1)=7',)),
+            (problem('2x+3=9'), ('x+0=3*1=3', 'x=3')),
+            (problem('x-7=0'), ('x=7+0',)),
+        ):
+            with self.subTest(lines=lines):
+                checked = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual((checked['judgement'], checked['reason_code']),
+                                 ('correct', ASSESSMENT_REASONING_REQUIRED))
+
+    def test_answer_padding_preserves_inequality_direction_without_certifying_work(self):
+        original = problem('-2x>6', profile=INEQUALITY_PROFILE)
+        for lines in (('x+0<-3', 'x<-3'), ('-3>1x', 'x<-3'), ('x<-3 → 2x<-6 → x<-3',)):
+            with self.subTest(lines=lines):
+                checked = verify(original, work(*lines), require_reasoning=True)
+                self.assertEqual((checked['judgement'], checked['reason_code']),
+                                 ('correct', ASSESSMENT_REASONING_REQUIRED))
+        for lines in (('x<6/-2',), ('2x<-6', 'x<-3')):
+            with self.subTest(lines=lines):
+                self.assertEqual(verify(original, work(*lines), require_reasoning=True)['completion'], 'complete')
+        wrong_direction = verify(original, work('x+0>-3', 'x<-3'), require_reasoning=True)
+        self.assertEqual(wrong_direction['first_error_step_id'], 's1')
+
+    def test_neutral_operations_do_not_turn_a_calculation_answer_into_work(self):
+        cases = (
+            ('(-7)+(+3)', INTEGER_PROFILE, ('-4+0=-4', '1*(-4)=-4', '(-4)+(2-2)=-4', '-4=-1-3=-4'), '-7+3=-4'),
+            ('1/4+1/4', RATIONAL_PROFILE, ('(1+0)/2=1/2', '1/2*1=1/2'), '(1+1)/4=1/2'),
+            ('4x-2x+6-3', EXPRESSION_PROFILE, ('2x+3+0=2x+3', '2x+0+3=2x+3', '2(x+0)+3=2x+3'), '2x+6-3=2x+3'),
+        )
+        for source, profile, answers, genuine in cases:
+            original = problem(source, profile=profile)
+            for answer in answers:
+                with self.subTest(answer=answer):
+                    checked = verify(original, work(answer), require_reasoning=True)
+                    self.assertEqual((checked['judgement'], checked['completion'], checked['reason_code']),
+                                     ('correct', 'incomplete', ASSESSMENT_REASONING_REQUIRED))
+            self.assertEqual(verify(original, work(genuine), require_reasoning=True)['completion'], 'complete')
 
     def test_correct_prefix_incomplete(self):
         result = verify(problem(), work("x+3=5"))
@@ -70,6 +155,8 @@ class StepVerifierTests(unittest.TestCase):
         value["steps"][1]["state"] = "uncertain"
         result = verify(problem(), value)
         self.assertEqual(result["first_error_step_id"], "s1")
+        self.assertEqual(result["earliest_unresolved_step_id"], "s2")
+        self.assertEqual(result["action"], "continue")
         self.assertEqual(result["completion"], "unknown")
 
     def test_unknown_input_is_not_student_error(self):

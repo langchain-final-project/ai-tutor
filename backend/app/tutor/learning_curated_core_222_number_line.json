@@ -1,0 +1,72 @@
+[
+  {
+    "question_id": "M1_1_01_00041_42268.png",
+    "type_code": "7101022",
+    "target_text": "$100$보다 작은 자연수 중에서 최소공배수가 $24$인 두 수의 공배수의 개수를 구하여라.",
+    "source_text_sha256": "e9e4185e112fa41c1dd616f9820500c627db6f737ba87f38e57e9b04d84bd553",
+    "source_answer_sha256": "c0750b12402c91dc2265c936277c02388c343809796ecfe8b451ebbb504b2e6b"
+  },
+  {
+    "question_id": "M1_1_01_00041_42269.png",
+    "type_code": "7101022",
+    "target_text": "두 자연수 $A,B$의 최소공배수가 $18$일 때, $A,B$의 공배수 중 $50$에 가장 가까운 수를 구하여라.",
+    "source_text_sha256": "e107840b5000b3941219216e3d0f08d8a4f84457d08b5d7688d7cecf3d4c2ce9",
+    "source_answer_sha256": "2fca346db656187102ce806ac732e06a62df0dbb2829e511a770556d398e1a6e"
+  },
+  {
+    "question_id": "M1_1_01_00041_60961.png",
+    "type_code": "7101022",
+    "target_text": "두 자연수 $a, b$의 최소공배수가 $15$일 때, $a, b$의 공배수 중 두 자리의 자연수는 모두 몇 개인지 구하여라.",
+    "source_text_sha256": "ced3c8ea55f28be8f6047386944fad0200a606a365a6aa7fd2e1ec6330b003f6",
+    "source_answer_sha256": "bb6a459e40734a7c87edf7e202606d957156cbc0f9c1b49c60afa9df1e634654"
+  },
+  {
+    "question_id": "M1_1_01_00041_62778.png",
+    "type_code": "7101022",
+    "target_text": "두 자연수 $A, B$ 의 최소공배수가 $20$ 일 때, $A$ 와 $B$ 의 공배수 중 두 자리의 자연수를 모두 구하여라.",
+    "source_text_sha256": "40a528b8cb2df18cc149bd5c6a15dd546f4b3e2725a45295e191fa547786cb9f",
+    "source_answer_sha256": "009cf77145d3dabcd038c45812a31edbc92292be0751ec1cbe90b16f55907ea7"
+  },
+  {
+    "question_id": "M1_1_01_00043_00995.png",
+    "type_code": "7101022",
+    "target_text": "두 자연수 $ A, B $ 의 최소공배수가 $26$ 일 때, $ A, B $ 의 공배수 중 $200$ 이하인 것의 개수를 구하여라.",
+    "source_text_sha256": "4db6c952b7bf5f09caa6293dc783e38a41ad968dbb0026d2f2baf7e7c617d570",
+    "source_answer_sha256": "0c5a3886c288bcd6eb106ad54380794120b8be19987b8c75489dfbdbdbe19a48"
+  },
+  {
+    "question_id": "M2_1_05_00041_46493.png",
+    "type_code": "8105019",
+    "target_text": "일차함수 $y=x+2$의 그래프를 $y$축의 방향으로 $a$만큼 평행이동하면 점 ($3, 7$)을 지난다고 할 때, $a$의 값을 구하여라.",
+    "source_text_sha256": "b0c1a57b1b8334fc1697cbdb84f90bf49b1da37288a4a030c7b323fca9f84d29",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M2_1_05_00041_37977.png",
+    "type_code": "8105019",
+    "target_text": "일차함수 $y=‒2x$의 그래프를 $y$축의 방향으로 $3$만큼 평행이동하면 점 $(‒1, a)$를 지난다고 한다. 이때, $a$의 값을 구하여라.",
+    "source_text_sha256": "23f42bad1d937583efd0b5586894cfd0ecb5d199a8ab2be0fb5dcf55d2c7306f",
+    "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+  },
+  {
+    "question_id": "M2_1_05_00041_46491.png",
+    "type_code": "8105019",
+    "target_text": "일차함수 $ y=2 x-1 $ 의 그래프를 $ y $ 축의 방향으로 $ a $ 만큼 평행이동하면 점 $ (2,5) $ 를 지난다고 할 때, $ a $의 값을 구하여라.",
+    "source_text_sha256": "7b26123a1600a1a62c0ee3d173e6f15635e27d64fbc7e80898c1964c96d39347",
+    "source_answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  {
+    "question_id": "M2_1_05_00043_30988.png",
+    "type_code": "8105019",
+    "target_text": "일차함수 $ y=3 x-b $ 의 그래프를 $ y $ 축의 방향으로 $-2$ 만큼 평행이동하면 점 $ (2,-3) $ 을 지난다고 할 때, 상수 $ b $ 의 값을 구하여라.",
+    "source_text_sha256": "e3d064082dc599bdab6b8fa77df2fea6659e51d3101d2d659f8c804c9008c0ef",
+    "source_answer_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+  },
+  {
+    "question_id": "M2_1_05_00043_30963.png",
+    "type_code": "8105019",
+    "target_text": "일차함수 $y=\\frac{2}{3}x-8$의 그래프를 $y$축의 방향으로 $a$만큼 평행이동하면 점 $(6,-1)$을 지난다. 이때, $a$의 값을 구하여라.",
+    "source_text_sha256": "a2f3457dddef741cf19b4cf5af78b03566e91168306c5679716e698892aa364d",
+    "source_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+  }
+]

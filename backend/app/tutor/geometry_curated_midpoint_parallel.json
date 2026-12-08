@@ -1,0 +1,11 @@
+[
+  {
+    "question_id": "M2_2_07_00043_48302.png",
+    "type_code": "8207037",
+    "subquestion": 1,
+    "target_text": "다음 그림에서 (1) DF의 길이를 구하여라.\n[사진에서 확인한 조건]\n△ABC에서 A-D-B와 A-F-C는 순서대로 일직선 위에 있다. B-C-E는 순서대로 일직선 위에 있다. AD=DB, DF∥BE, BC=12.",
+    "source_text_sha256": "e9e6856ea412a323d3960e38875c68de133a34b519e96d7ca7762ec6be7d102f",
+    "source_answer_sha256": "2e3d3a479675d1e787659dbc7cefc40ab2105c4aff5da28995d84b9a549286ff",
+    "image_sha256": "a8922f8b09b27ef9dc38cbbb6a46303d8667059e649e26233171051aee887803"
+  }
+]

@@ -1,0 +1,244 @@
+[
+  {
+    "question_id": "M1_2_05_00043_11406.png",
+    "type_code": "7205016",
+    "target_text": "두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 (2x-10)°, (x+30)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "fa1f6409d13882023d1971574729465eeabf183b7c038b0858afff02f93a3c0d",
+    "image_sha256": "c0a45cca031eec9b22ca7164b972ec5e7a1f4ab4847949c08c9a33d2209a05bb"
+  },
+  {
+    "question_id": "M1_2_05_00043_11397.png",
+    "type_code": "7205016",
+    "target_text": "두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 (x+30)°, 145°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "1462beb613c45c3b27c8d9608be1aaf04fa979bb513ebe15c1c47fcae20d5b4a",
+    "image_sha256": "ac435f7982695d835c92c5e421b054eb18201b4cc55ec145723c9b8758c3f601"
+  },
+  {
+    "question_id": "M1_2_05_00043_11425.png",
+    "type_code": "7205016",
+    "target_text": "두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 2x°, (3x-20)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "4efaf112bfd6ec89f3b94da6839ef8b83d1fff8f2a581af53dd8b40c489a6907",
+    "image_sha256": "35372d6843c1856e2ca47eace016ef9c4f7df34a9f7134bd19bae43bb83f92e7"
+  },
+  {
+    "question_id": "M1_2_05_00041_96840.png",
+    "type_code": "7205016",
+    "target_text": "두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 (3x-20)°, (x+10)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "8792775bef06b4039f740c071ba7f03a2a4ab2f062cbf0c3804019e73ec9adc7",
+    "image_sha256": "04aad9dddf00c789a0888f73fd06b4b1ede0731caa1a0628ea55812b5ac5ae4a"
+  },
+  {
+    "question_id": "M1_2_05_00043_11424.png",
+    "type_code": "7205016",
+    "target_text": "두 직선이 한 점에서 만난다. 맞꼭지각의 크기가 각각 (x+40)°, (3x-10)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "bac325c432c676a1e018c5228b62fac1ff6021677d56b83be52645fa6c562f7d",
+    "image_sha256": "9e7055ca5d77bbe65905f8933c94e64c8f632665ea34ed9e33483bf4d1e59ba2"
+  },
+  {
+    "question_id": "M1_2_05_00041_96862.png",
+    "type_code": "7205037",
+    "target_text": "평행한 두 직선 l, m을 한 직선이 가로지른다. 동측내각의 크기가 각각 (2x+30)°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1367f872bc83b44342547e4fb6983ddb755a954478372bbdaa81d1d4cb0bd55c",
+    "source_answer_sha256": "7fdb085734ebb9f3f906637d2518ccd07a691a7331e56f97041d0a6823e0f906",
+    "image_sha256": "76ce7dcbf3af53abb90d8958cd46a317b81a50ffd2ee71bce175aedb7279886c"
+  },
+  {
+    "question_id": "M1_2_05_00041_96120.png",
+    "type_code": "7205037",
+    "target_text": "평행한 두 직선 l, m을 한 직선이 가로지른다. 동측외각의 크기가 각각 (3x+10)°, (4x+30)°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fd1f4b9c0040dc3dee1507a3d0f05ab5df0441fe7c5583afc1d0382e6e299da",
+    "source_answer_sha256": "ad02c73d45c704d142ab7a26c987a1d6689f1063e0430f282079822790722240",
+    "image_sha256": "46937490d816513933bcb024351f970740939465e557718d7cf9e25c1ce3e6f5"
+  },
+  {
+    "question_id": "M1_2_05_00041_96765.png",
+    "type_code": "7205037",
+    "target_text": "평행한 두 직선 l, m을 한 직선이 가로지른다. 동측내각의 크기가 각각 65°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fd1f4b9c0040dc3dee1507a3d0f05ab5df0441fe7c5583afc1d0382e6e299da",
+    "source_answer_sha256": "1462beb613c45c3b27c8d9608be1aaf04fa979bb513ebe15c1c47fcae20d5b4a",
+    "image_sha256": "d4ae2d248412880b48b68dc972b30d806f72909ac7e6004a2e5a00e2c0bde847"
+  },
+  {
+    "question_id": "M1_2_05_00043_10622.png",
+    "type_code": "7205037",
+    "target_text": "(1)번 그림에서 평행한 두 직선 l, m을 한 직선이 가로지른다. 동위각의 크기가 각각 60°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fd1f4b9c0040dc3dee1507a3d0f05ab5df0441fe7c5583afc1d0382e6e299da",
+    "source_answer_sha256": "c080b3406184b4da078daeaf79b64acc02c5c78847f34289cfde24b7e71afc4f",
+    "image_sha256": "c9befa65d274a059326dd8ff80de5c5e1898c0818afe49cbef829c680d9a9fe1",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_2_05_00043_11574.png",
+    "type_code": "7205037",
+    "target_text": "(2)번 그림에서 평행한 두 직선 l, m을 한 직선이 가로지른다. 엇각의 크기가 각각 60°, b°이다. ∠b의 크기를 구하여라.",
+    "source_text_sha256": "6f4653a5db614478d494d98a2f7c9bb1edf6774991028d4a460bc0f9463237be",
+    "source_answer_sha256": "971893b5c138ed273eb2de06d595101078d52566f8928b47233e3230da956b80",
+    "image_sha256": "9b4813b94c8dc9cd87276a8b5c4ba5a9c7837d9809ea462fdf54f5ddaec2f94c",
+    "subquestion": 2
+  },
+  {
+    "question_id": "M1_2_06_00043_10888.png",
+    "type_code": "7206009",
+    "target_text": "삼각형의 세 내각의 크기가 각각 x°, 40°, 75°이다. x의 값을 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "1231d8f698651b38217e89cdb0e8be97fe5a7ec3a9c168aa2aca7b919eddd214",
+    "image_sha256": "f7f10f87b30aab51108067116fe6aaea3db0d9219c1aeb6be5f680198d61bf25"
+  },
+  {
+    "question_id": "M1_2_06_00043_10816.png",
+    "type_code": "7206009",
+    "target_text": "삼각형의 세 내각의 크기가 각각 (4x+15)°, 3x°, (2x+30)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "0c95d82e06185d10ede39860a5695e7a43beff2bd9d6516b5e8c51b8ee2e2296",
+    "image_sha256": "eb660690d03df3e663b64ecef2174400fc4e68522c118e230e44eff073c91776"
+  },
+  {
+    "question_id": "M1_2_06_00043_10871.png",
+    "type_code": "7206009",
+    "target_text": "삼각형의 세 내각의 크기가 각각 (x+20)°, 2x°, (2x+10)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "9fc07ea13c4bf746a3e47a25bb0b5597ab37cdc998d390d220a4d2ac14451813",
+    "image_sha256": "7664d2ae0e0d4e35218cdda67331ba9e402ebab22a9915fbd83bb160d3b5655e"
+  },
+  {
+    "question_id": "M1_2_06_00041_93781.png",
+    "type_code": "7206009",
+    "target_text": "삼각형의 세 내각의 크기가 각각 (4x+10)°, (2x+10)°, (3x+25)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "ae80c6dd513f98ad92030283a59f29e7b9bfc68281ec87a434c9c760ec5ed692",
+    "source_answer_sha256": "8792775bef06b4039f740c071ba7f03a2a4ab2f062cbf0c3804019e73ec9adc7",
+    "image_sha256": "6227c7e2582d30170279e88774a55f3c41ab3286a6f9ab196f7e07478deca082"
+  },
+  {
+    "question_id": "M1_2_06_00043_21706.png",
+    "type_code": "7206009",
+    "target_text": "삼각형에서 한 내각이 x°와 20°인 두 각으로 나뉘고, 나머지 두 내각은 65°와 35°이다. x의 값을 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "343000bdc06e0d835adb4e82591f76def1b4f916e60955736cba2f2460acb3c3",
+    "image_sha256": "2fc90709a13ebb45ecdfbc1cc23749a777fb9a144bee9281151d1b3dbeb09b27"
+  },
+  {
+    "question_id": "M1_2_06_00043_10820.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 (2x+50)°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 3x°와 (x+20)°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "b0a45954a95287ea1ae93b6e45c0da1d6bbc2584b0e52d1c2183794a0bc92fa5",
+    "image_sha256": "b54548cd5be1cb9eaff33078ddec580b958ad6f79aaf7fe4ac04542a7af4c4fe"
+  },
+  {
+    "question_id": "M1_2_06_00043_08347.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 (2x-40)°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 (x+10)°와 20°이다. x의 값을 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "e3931442045d1fb10ef999bca3cc819f5085dcec20b57b055ef113e791f2e34c",
+    "image_sha256": "57e5173f60de7dadf6b5a9af8260e83fd0545acc68d0880aa4ce77374ac1ed51"
+  },
+  {
+    "question_id": "M1_2_06_00043_10905.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 92°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 (x+10)°와 x°이다. x의 값을 구하여라.",
+    "source_text_sha256": "09e3e1925b98e261d32d9cf165ea94297c65c0c73aa2f88dc7b462a2c326ddae",
+    "source_answer_sha256": "1156083b0b3970e03caf38b1f9ba11faa7bb6c7165aa5318ae95e67a632bd97f",
+    "image_sha256": "8eeccd4ad96410b50c44c29a71af697a48866dbe5bc45c6eac19d328e10815be"
+  },
+  {
+    "question_id": "M1_2_06_00041_89530.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 (2x-10)°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 x°와 45°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "1032dde752399b89a85d6a9768b635f44db39a86b086740717b90fae2709c219",
+    "image_sha256": "3a503bcd7a7b3078e9b60a6c9391cdec05c93e58d2d5fe21f49ce983db815bc6"
+  },
+  {
+    "question_id": "M1_2_06_00043_21708.png",
+    "type_code": "7206010",
+    "target_text": "삼각형에서 한 외각은 x°이고, 그 외각과 이웃하지 않는 두 내각의 크기는 각각 50°와 60°이다. x의 값을 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "75ee03c1640520295a75380651017f89eb543a4ef7940c21a50d4ac3f4db2f5c",
+    "image_sha256": "331307e990fca34ab51f9af6726e681ebad2d49990a11f307ef00e2da9f1647e"
+  },
+  {
+    "question_id": "M1_2_05_00041_86467.png",
+    "type_code": "7205011",
+    "target_text": "한 직선 위에서 평각을 나눈 세 각의 크기는 각각 90°, x°, 60°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "9fc07ea13c4bf746a3e47a25bb0b5597ab37cdc998d390d220a4d2ac14451813",
+    "image_sha256": "80fb4aa39ec0a13268696652cdf23e841e0ff8a16b39949970adb846f7560c66"
+  },
+  {
+    "question_id": "M1_2_05_00043_11331.png",
+    "type_code": "7205011",
+    "target_text": "한 직선 위에서 평각을 나눈 세 각의 크기는 각각 (x-10)°, 2x°, (3x+40)°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "bac325c432c676a1e018c5228b62fac1ff6021677d56b83be52645fa6c562f7d",
+    "image_sha256": "0e9d0fd0cbb3daa688b29f6cf4b2ba697537014a148c36024d7e9e7b52ccd951"
+  },
+  {
+    "question_id": "M1_2_05_00043_11379.png",
+    "type_code": "7205011",
+    "target_text": "한 직선 위에서 평각을 나눈 세 각의 크기는 각각 x°, 3x°, 5x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "cfec0e63c90348700940eaa00a8d7f0174954ff495a8b11414bdb5826d71977e",
+    "image_sha256": "df904ecee886178da3f1b4a8cdf276c60fc67ec4d65b35968970a4d1c74480e0"
+  },
+  {
+    "question_id": "M1_2_05_00041_96691.png",
+    "type_code": "7205011",
+    "target_text": "한 직선 위에서 평각을 나눈 두 각의 크기는 각각 (2x-15)°, (3x+10)°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fb0a0e8ea711e72aa4a04d8e5c0a1f9334b660b9cd308378bc6be76d361ac7f",
+    "source_answer_sha256": "e0c475f347b7ef53da95706eb79c2c01433928bd4b383d9317ac67d8da01c86f",
+    "image_sha256": "87bbba0f03d8aa9aa68d9d810bd5d459c8de70085f7bcb633273fcf097be348b"
+  },
+  {
+    "question_id": "M1_2_05_00043_11333.png",
+    "type_code": "7205011",
+    "target_text": "평각 안에 직각 표식이 있다. 그 직각에 이웃한 직각을 나눈 두 각의 크기는 각각 x°, 30°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1689da3ae11ef082452e17733d6ab1e2269c8910c99aa2a191e565ee1a58a5f3",
+    "source_answer_sha256": "eeaa4e95b18b096c25fc5b14355a001f7014644530950133a8e15511ae5d35e6",
+    "image_sha256": "e073d6605bc71dda06d764b797154b461773e1dd6f4730e2fe3afbbdae8bf19f"
+  },
+  {
+    "question_id": "M1_2_05_00041_96131.png",
+    "type_code": "7205038",
+    "target_text": "l ∥ m이다. 삼각형의 한 내각 ∠a는 표시된 65°인 각과 동위각이다. 나머지 두 내각의 크기는 각각 50°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1367f872bc83b44342547e4fb6983ddb755a954478372bbdaa81d1d4cb0bd55c",
+    "source_answer_sha256": "1d30067cd2b2230a90958a9e6b5e031b28e5520e5d2f6604e9c8897ba427f1e6",
+    "image_sha256": "178662a4ad1aaf024cdb08a02ed9813a3906745f0ffc651f6a02481cdeedefdb"
+  },
+  {
+    "question_id": "M1_2_05_00043_11453.png",
+    "type_code": "7205038",
+    "target_text": "l ∥ m이다. 다른 한 내각은 표시된 150°인 각과 함께 평각을 이룬다. 삼각형의 한 내각 ∠a는 표시된 120°인 각과 동위각이다. 나머지 두 내각의 크기는 각각 (180-150)°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fd1f4b9c0040dc3dee1507a3d0f05ab5df0441fe7c5583afc1d0382e6e299da",
+    "source_answer_sha256": "391321dbab243d2f3c7d2800e154bbd5d7544f458cd3d95417e7db78af0db83c",
+    "image_sha256": "beed800c31e7c0b7bee8f7b7a5d14cff25a3b6f7ad90fec806f62bd7639cbc67"
+  },
+  {
+    "question_id": "M1_2_05_00041_96780.png",
+    "type_code": "7205038",
+    "target_text": "l ∥ m이고 m ∥ n이다. 다른 한 내각은 표시된 (2x+10)°인 각과 함께 평각을 이룬다. 삼각형의 한 내각 ∠a는 표시된 70°인 각과 동위각이다. 나머지 두 내각의 크기는 각각 (180-(2x+10))°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "1aa4237be5ef6cc6e9419fd478a450d3088d37c52eefe1889068457ba023aa8a",
+    "source_answer_sha256": "343000bdc06e0d835adb4e82591f76def1b4f916e60955736cba2f2460acb3c3",
+    "image_sha256": "420f9c101828cd4f48657c883d4553b19ec8d96e79c4ba5eba667040efa1818c"
+  },
+  {
+    "question_id": "M1_2_05_00043_11616.png",
+    "type_code": "7205038",
+    "target_text": "l ∥ m이고 m ∥ n이다. 다른 한 내각은 표시된 125°인 각과 함께 평각을 이룬다. 삼각형의 한 내각 ∠a는 표시된 65°인 각과 엇각이다. 나머지 두 내각의 크기는 각각 (180-125)°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "636ea4b3772dac5475174552d6b3b62178b0cb3588d602330047bb378ed1fc4e",
+    "source_answer_sha256": "b58e60ce57078fae5eb704aa39618510c952ba838b9d8e70e4f2176865c2922b",
+    "image_sha256": "942d76fe6275267f7c8670f825ada2f1d1bf30c1910ef56d15f68f98793e8620"
+  },
+  {
+    "question_id": "M1_2_05_00043_11593.png",
+    "type_code": "7205038",
+    "target_text": "l ∥ m이다. 삼각형의 한 내각 ∠a는 표시된 40°인 각과 맞꼭지각이다. 나머지 두 내각의 크기는 각각 75°, x°이다. ∠x의 크기를 구하여라.",
+    "source_text_sha256": "6fd1f4b9c0040dc3dee1507a3d0f05ab5df0441fe7c5583afc1d0382e6e299da",
+    "source_answer_sha256": "d7d15e8f21ce47f611536f091d2052569c373241e00ff08d7bba4bab0117230f",
+    "image_sha256": "51c09c6f91d253f99bed4615a72cc78d110f62d79fcfc9e189bffced38e21545"
+  }
+]

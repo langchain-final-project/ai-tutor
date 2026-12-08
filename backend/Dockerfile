@@ -8,12 +8,15 @@ WORKDIR /app/backend
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# 스크립트가 저장소 루트 기준으로 data/와 backend/를 찾으므로,
-# 컨테이너에도 로컬 저장소와 같은 구조를 유지한다.
+# Paddle/OpenCV CPU imports need these libraries on the slim image.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Keep repository-relative backend/ and data/ paths available.
 COPY backend /app/backend
 COPY data /app/data
-RUN python -m pip install --no-cache-dir ".[test]" -r requirements-submission-api.txt -r requirements-type-model.txt
+RUN python -m pip install --no-cache-dir ".[test]" -r requirements-api.txt
 
-# 컨테이너 밖의 로컬 브라우저에서 접속할 수 있도록 전체 인터페이스에 바인딩합니다.
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

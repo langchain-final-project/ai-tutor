@@ -1,0 +1,246 @@
+[
+  {
+    "question_id": "M1_2_05_00043_11777.png",
+    "type_code": "7205032",
+    "target_text": "다음 그림의 정육각기둥에서 모서리 AB와 꼬인 위치에 있는 모서리의 개수를 구하여라.\n\n[사진에서 확인한 조건]\n윗면은 정육각형 ABCDEF, 아랫면은 정육각형 GHIJKL이다. 옆모서리는 밑면에 수직이고 대응 꼭짓점은 A-G, B-H, C-I, D-J, E-K, F-L이다.",
+    "source_text_sha256": "18aa1c9d9ea9864799e29ec1a029dd119b8a7ff5f745de48590722e6e72fcffc",
+    "source_answer_sha256": "b0f89c932b6543203d7e54934636b0b7d65db85f7ece9bf1c76bf8a6d5765462",
+    "source_explanation_sha256": "46bb2cbedbb2712581b2e10752ba2029d2ce42b44d6d6605667c752921351aca",
+    "verified_work": [
+      "CI,DJ,EK,FL,HI,IJ,KL,GL",
+      "8개"
+    ],
+    "subquestion": 2,
+    "image_sha256": "361406f6f8b012e3f3f9039d834b97498ee2fe740947b22a5f3aef3555891cde"
+  },
+  {
+    "question_id": "M1_2_05_00041_95978.png",
+    "type_code": "7205032",
+    "target_text": "아래 그림에서 두 평면 P, Q가 평행하고 다른 평면 R와 만날 때, 평면 P와 평행한 직선을 모두 구하여라.\n\n[사진에서 확인한 조건]\n평면 Q에 포함된 직선은 n과 r이다.",
+    "source_text_sha256": "d8a086d8c9c278f1e244aebf30cd25e6870be576f0eee2098e9338a2da159e99",
+    "source_answer_sha256": "21f11ff8d341cd4eea1da574bcd2e1b5ce9d7ee77d988ea550645aa21216dabf",
+    "source_explanation_sha256": "9df87c3652f89d465556d66c72cbcc2fd6eeff52951e3a785090249c5e249d02",
+    "verified_work": [
+      "평면 Q에 포함된 직선은 n과 r",
+      "n, r"
+    ],
+    "subquestion": 3,
+    "image_sha256": "eaff2e2d91c344fa10c8dc33c55e8b1629e0c60caf7ec733c11dbcb0ae0bdec1"
+  },
+  {
+    "question_id": "M1_2_05_00041_96184.png",
+    "type_code": "7205032",
+    "target_text": "아래 그림의 삼각기둥에서 면 ABC와 수직인 모서리를 모두 구하여라.\n\n[사진에서 확인한 조건]\n윗면은 삼각형 ABC, 아랫면은 삼각형 DEF이고 옆모서리는 밑면에 수직이다. 대응 꼭짓점은 A-D, B-E, C-F이다.",
+    "source_text_sha256": "740b0e9e7707a0483826d44c37689da4d5817b4d66e87b616c76d27866787aa2",
+    "source_answer_sha256": "30320e817ae1aacbf147583439fed9779cb12c6101611b4feb15d0d21fde07ed",
+    "source_explanation_sha256": "31a37d5c8b7204a1c5e4696ec8623e8820b3fa6beb7449111944702abf19c5b2",
+    "verified_work": [
+      "옆모서리는 밑면에 수직이다",
+      "AD,BE,CF"
+    ],
+    "subquestion": 1,
+    "image_sha256": "77cea95605e057de2489af630daa49070f99c1b622c5e384d740943184caea58"
+  },
+  {
+    "question_id": "M2_2_06_00041_44254.png",
+    "type_code": "8206002",
+    "target_text": "그림의 이등변삼각형 ABC에서 AB=AC이고 AD는 꼭지각 A의 이등분선이다. AD가 BC를 수직이등분함을 설명하여라.\n\n[사진에서 확인한 조건]\n점 D는 밑변 BC 위에 있다.",
+    "source_text_sha256": "911971e279b5959cbbcff7926e2840694aef4de65de70809287d1694ef368765",
+    "source_answer_sha256": "80c8cd9edeee22447b5f3d4b5158a85e71c4d4d4c7b05d07fce43a66342742dc",
+    "source_explanation_sha256": "91f91e25d2923508801da297e357a179519c367809034faeb46660a6eef1cbb6",
+    "verified_work": [
+      "△ABD≡△ACD(SAS 합동)",
+      "BD=CD",
+      "AD⊥BC"
+    ],
+    "image_sha256": "bc27b83694c9c3437e07e70f7093411ffae9f4d9854fe3562d3c5aca4e60517e"
+  },
+  {
+    "question_id": "M2_2_06_00043_43120.png",
+    "type_code": "8206002",
+    "target_text": "그림의 이등변삼각형 ABC에서 AB=AC이고 AD는 꼭지각 A의 이등분선이다. ∠ADB의 크기를 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 밑변 BC 위에 있다.",
+    "source_text_sha256": "5b19dcb2afb017b8c8f8446209443e9db9ed5ed60fe2dfeed76b92de07ee05fc",
+    "source_answer_sha256": "04a4c47e7dbeda398345470991badb36715fcb73d679f6ff351b4e2004bdf99a",
+    "source_explanation_sha256": "6b3c4ab0ea2e310ead91e2fa0c5003d0700b0eb89cccd7b6e828d978383f82cd",
+    "verified_work": [
+      "△ABD≡△ACD(SAS 합동)",
+      "∠ADB=∠ADC",
+      "∠ADB+∠ADC=180°",
+      "∠ADB=90°"
+    ],
+    "image_sha256": "03e0d070ec8d4157e1cfd2ec9c70ebd95cc6fe5ba032edd5a2a7ba3606539c0c"
+  },
+  {
+    "question_id": "M2_2_06_00043_43125.png",
+    "type_code": "8206002",
+    "target_text": "그림의 이등변삼각형 ABC에서 AB=AC이고 AD는 꼭지각 A의 이등분선이다. BD의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 밑변 BC 위에 있다. CD=5cm이다.",
+    "source_text_sha256": "0e2727313f38ee0221f0b30af861744178137af92ba5c76ccf37f9a6c8326571",
+    "source_answer_sha256": "79f1530e994bbb51fd63a7f8fdce902f3992b14d10c3555b719bd8eb75f7d8d4",
+    "source_explanation_sha256": "d5e9848636b7c0c8e0764d8b6bd0006abe75e3bf9f035449406ebbc245c41daa",
+    "verified_work": [
+      "△ABD≡△ACD(SAS 합동)",
+      "BD=CD",
+      "BD=5cm"
+    ],
+    "subquestion": 2,
+    "image_sha256": "b5a93e995c729240c3c0c81d10a0435f7ec7017664f30efcbedcb01ace60b6ed"
+  },
+  {
+    "question_id": "M2_2_06_00041_44464.png",
+    "type_code": "8206002",
+    "target_text": "그림의 이등변삼각형 ABC에서 AB=AC이고 AD는 꼭지각 A의 이등분선이다. ∠BAD=25°일 때 ∠ACB의 크기를 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 밑변 BC 위에 있다.",
+    "source_text_sha256": "237b4b00f4ccb7ed5386cd881dbe8cf8376124955b278152c921bacddcd0dfa0",
+    "source_answer_sha256": "e04d5ef82566d2be9bf8e3638eb28e4cbfc0cffab79198225b7adcd63ea400ee",
+    "source_explanation_sha256": "710b9db5c9d78bc35e8b6115bd2cea1207b59fd41d1eed3efdf00f25bcb19661",
+    "verified_work": [
+      "AD⊥BC",
+      "∠ACB=180-90-25=65°"
+    ],
+    "image_sha256": "c59cb2a3b2254253e3d0c8fff7a2e7cc0efd2d7c162e0dc97b6eac941741e2b3"
+  },
+  {
+    "question_id": "M2_2_06_00043_43136.png",
+    "type_code": "8206002",
+    "target_text": "그림의 이등변삼각형 ABC에서 AB=AC이고 AD는 꼭지각 A의 이등분선이다. △ABD의 넓이=24cm²이고 BC=12cm일 때 AD의 길이를 구하여라.\n\n[사진에서 확인한 조건]\n점 D는 밑변 BC 위에 있다.",
+    "source_text_sha256": "e04171c812a9143508e80ea81a70e632e76b3ef147905fe892748088c25ca70f",
+    "source_answer_sha256": "94949c29efab9d2966cf7cfe89bd165dcb3d4b21ce9a597b7420d49167109b8e",
+    "source_explanation_sha256": "bd82e42fdbd699d201c94c1f27a2c053e11b16fffc87dee0c19e3fb3120014a3",
+    "verified_work": [
+      "AD는 BC를 수직이등분한다",
+      "BD=BC/2=6cm",
+      "BD*AD/2=24",
+      "AD=8cm"
+    ],
+    "image_sha256": "7f2ffdee9dbaebd54988fd3602bcce78f352226e0e9765f5e9d17d316061f1a4"
+  },
+  {
+    "question_id": "M2_2_06_00041_44404.png",
+    "type_code": "8206009",
+    "target_text": "두 직각삼각형 △ABC와 △DEF에서 ∠C=90°, ∠F=90°, AB=DE, ∠B=∠E=60°이다. 사용된 직각삼각형의 합동 조건을 말하여라.\n\n[사진에서 확인한 조건]\n두 직각은 ∠C, ∠F로 ∠C=∠F=90°이다. 빗변은 AB와 DE이다.",
+    "source_text_sha256": "00ca19b8c6bbb4e7fbbe59e189a3a933abfbf1efe3b9ed0e8fc69bf588acf538",
+    "source_answer_sha256": "00bb63ac539c8e8f9c6758f2abe481af535bccd09f370e6c5928f0b573dead1a",
+    "source_explanation_sha256": "353ae1a84d28a41ef688d0487490af6bca72256624061f9814273a6752dffb0e",
+    "verified_work": [
+      "AB=DE",
+      "∠B=∠E=60°",
+      "RHA 합동"
+    ],
+    "image_sha256": "a8f60c00c608a91a83e4900e47074180b565ca493b0516594a6c5b787230cbbe"
+  },
+  {
+    "question_id": "M2_2_06_00041_44406.png",
+    "type_code": "8206009",
+    "target_text": "두 직각삼각형 △ABC와 △DEF에서 ∠C=90°, ∠F=90°, AB=DE, BC=EF이다. 사용된 직각삼각형의 합동 조건을 말하여라.\n\n[사진에서 확인한 조건]\n두 직각은 ∠C, ∠F로 ∠C=∠F=90°이다. 빗변은 AB와 DE이다.",
+    "source_text_sha256": "dbb119cce782a4040131b48be889cb486d7731272d1df0dbe7c6524f58b90140",
+    "source_answer_sha256": "71300f2b9aa2631b5b631bbcbef4a17068067e66a4367f5e95a8f3945ab78009",
+    "source_explanation_sha256": "00aa222fcf4a784a95fe0d6b67c53f7771016540d82d3084864e150fa4410228",
+    "verified_work": [
+      "AB=DE",
+      "BC=EF",
+      "RHS 합동"
+    ],
+    "image_sha256": "ed2b58dbde678657b4b40ed9825eab3984c2b7a8d0f93ddb4f0637a8260eac02"
+  },
+  {
+    "question_id": "M2_2_06_00041_44401.png",
+    "type_code": "8206009",
+    "target_text": "두 직각삼각형 △ABC와 △DEF에서 ∠C=∠F=90°, AB=DE, ∠B=∠E이다. 나머지 예각의 관계를 확인하고 ASA 합동으로 설명하여라.\n\n[사진에서 확인한 조건]\n두 직각은 ∠C, ∠F로 ∠C=∠F=90°이다. 빗변은 AB와 DE이다.",
+    "source_text_sha256": "448f01f4fb09c8ae8a998bd7312ba7bc8db9dc741856e2821bb71ce3bf35b9d5",
+    "source_answer_sha256": "cc27cfd12baa4c3d60cf4ea6c61949b1465d3b7f9bbfddcf938f0320d094f411",
+    "source_explanation_sha256": "e718e5831ff4131fa3c72f458dcd75890a65ddec501ba5c4a19cf31f488e40fa",
+    "verified_work": [
+      "AB=DE",
+      "∠B=∠E",
+      "∠A=∠D",
+      "ASA 합동"
+    ],
+    "image_sha256": "f554024c555b01cad103890bd14d0b82aa920d9a4239de9e2cf525e8e624c748"
+  },
+  {
+    "question_id": "M2_2_06_00041_44402.png",
+    "type_code": "8206009",
+    "target_text": "두 직각삼각형 △ABC와 △DEF에서 ∠C=∠F=90°, AB=DE, AC=DF이다. AC와 DF를 포개어 밑변이 일직선이 되게 할 때, 이등변삼각형의 성질을 이용해 SAS 합동으로 설명하여라.\n\n[사진에서 확인한 조건]\n두 직각은 ∠C, ∠F로 ∠C=∠F=90°이다. 빗변은 AB와 DE이다. 포갠 삼각형은 ABE이다.",
+    "source_text_sha256": "ba640f56ff5de3ced66a6d8bc8e0a7f2df26e4f09727087f4cb8293e36863107",
+    "source_answer_sha256": "f21a294e4d59f80b3fb0600be77d94bcd0e78c86e9389b054afd6d2faa591fd3",
+    "source_explanation_sha256": "85966aa29007e59884cf20ae266963b8574ef2ebbfae701e0c5b1d72b5da72c5",
+    "verified_work": [
+      "AB=DE",
+      "AC=DF",
+      "△ABE는 이등변삼각형",
+      "∠A=∠D",
+      "SAS 합동"
+    ],
+    "image_sha256": "e64e0bc471849d07d0f67bcd2b48feb2b64717aae068f86675af034e095d6c23"
+  },
+  {
+    "question_id": "M2_2_08_00044_12703.png",
+    "type_code": "8208012",
+    "target_text": "그림의 사다리꼴은 합동인 두 직각삼각형과 가운데 삼각형으로 나뉜다. 가필드의 방법으로 피타고라스 정리를 설명하려 한다. 가운데 삼각형의 넓이를 ac/2로 적은 잘못된 넓이 식을 고쳐 근거를 보여라.\n\n[사진에서 확인한 조건]\n바깥 두 직각삼각형의 직각변은 a와 b이고 빗변은 c이다. 가운데 삼각형의 두 변은 길이 c이다. 가운데 삼각형은 직각이등변삼각형이다.",
+    "source_text_sha256": "8e4bd083c55d3fad081badd4814240e40fd42621c06536944bdd4da894e0725f",
+    "source_answer_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "source_explanation_sha256": "2fed32d966ede39ebd47eae1c923c2864dfc886f9ab65dd5f51ae7540914b36a",
+    "verified_work": [
+      "가운데 삼각형의 넓이=c^2/2",
+      "(a+b)^2/2=ab+c^2/2",
+      "a^2+b^2=c^2"
+    ],
+    "image_sha256": "c491d3a5f9aac076446201f293b2dd946c570fedb734bda2c719a4fcacf9ef9c"
+  },
+  {
+    "question_id": "M2_2_08_00044_45744.png",
+    "type_code": "8208012",
+    "target_text": "그림의 사다리꼴은 합동인 두 직각삼각형과 가운데 삼각형으로 나뉜다. 가필드의 방법으로 피타고라스 정리를 설명하여라. 사다리꼴과 작은 삼각형의 넓이를 각각 적어라.\n\n[사진에서 확인한 조건]\n바깥 두 직각삼각형의 직각변은 a와 b이고 빗변은 c이다. 가운데 삼각형의 두 변은 길이 c이다. 가운데 삼각형은 직각이등변삼각형이다.",
+    "source_text_sha256": "021f25dd89decfb9e3c887a7c02781627e6e783b166843079231af46f7bf0ad8",
+    "source_answer_sha256": "9e67a42a629a313ef28480f85b80261c1b9aa0848f90e80bbb933fe903d78822",
+    "source_explanation_sha256": "31787a96676710b9f690490332180674273b391b669948419e872fa5cd351bff",
+    "verified_work": [
+      "사다리꼴의 넓이=(a+b)^2/2",
+      "작은 삼각형의 넓이=ab/2",
+      "가운데 삼각형의 넓이=c^2/2",
+      "(a+b)^2/2=ab+c^2/2",
+      "a^2+b^2=c^2"
+    ],
+    "image_sha256": "380d6f2b0f0a304f38847694a21251bfe8aa914a862780f60a3d7c6523b1407e"
+  },
+  {
+    "question_id": "M2_2_08_00044_45785.png",
+    "type_code": "8208012",
+    "target_text": "그림의 사다리꼴은 합동인 두 직각삼각형과 가운데 삼각형으로 나뉜다. 작은 삼각형 두 개의 넓이의 합이 ab일 때, 가필드의 방법으로 나머지 넓이를 연결해 피타고라스 정리를 설명하여라.\n\n[사진에서 확인한 조건]\n바깥 두 직각삼각형의 직각변은 a와 b이고 빗변은 c이다. 가운데 삼각형의 두 변은 길이 c이다. 가운데 삼각형은 직각이등변삼각형이다.",
+    "source_text_sha256": "feff33f98ab2774197679e56f0f773b71a6cf295853f0523d68670d7f2e8d976",
+    "source_answer_sha256": "dec1d67dae68a6466e96c9682c8cb006f92cd77cefecf78b62666baadec92968",
+    "source_explanation_sha256": "16cea35ac8c520e3d15414cff2d973546ec5c79abfd1df17fa718e69e8a03a8d",
+    "verified_work": [
+      "(a+b)^2/2=ab+c^2/2",
+      "a^2+b^2=c^2"
+    ],
+    "image_sha256": "265b4375e4cb5973d1230ea83518ef94a2887018d5930d088c7bb6986a60be1e"
+  },
+  {
+    "question_id": "M2_2_08_00044_45795.png",
+    "type_code": "8208012",
+    "target_text": "그림의 사다리꼴은 합동인 두 직각삼각형과 가운데 삼각형으로 나뉜다. 가운데 각의 크기를 먼저 확인하고, 가필드의 방법으로 피타고라스 정리를 설명하여라.\n\n[사진에서 확인한 조건]\n바깥 두 직각삼각형의 직각변은 a와 b이고 빗변은 c이다. 가운데 삼각형의 두 변은 길이 c이다. 가운데 각은 ∠ACE이다. 두 바깥 삼각형의 예각은 대응하고 B-C-D는 일직선이다.",
+    "source_text_sha256": "72be90b8c6ca9ae7aecf4fc1d8d67b84e0b32c39077eef6d81e6362e1a60f39b",
+    "source_answer_sha256": "dd8857ecc7834b222b6b3431cc7324e92d740f1a6887f06de739d1751552ff1b",
+    "source_explanation_sha256": "e9d4eca067de695a3f7f7a961a33c0ce940d33cbf42ed251645bd7232a36979e",
+    "verified_work": [
+      "∠ACE=90°",
+      "(a+b)^2/2=ab+c^2/2",
+      "a^2+b^2=c^2"
+    ],
+    "image_sha256": "3bf1625d72f3f4d14b06eae14765ae42fc956579f4b6d449014a94d0371891f1"
+  },
+  {
+    "question_id": "M2_2_08_00044_45909.png",
+    "type_code": "8208012",
+    "target_text": "그림의 사다리꼴은 합동인 두 직각삼각형과 가운데 삼각형으로 나뉜다. 가필드의 도형에서 바깥 직각삼각형의 두 직각변은 6cm와 8cm이다. △ACE의 넓이를 구하여라.\n\n[사진에서 확인한 조건]\n가운데 각은 ∠ACE이다. B-C-D는 일직선이다.",
+    "source_text_sha256": "0b7032ec3ce0db0bbc293c5cfebcf151b255125eaaa71e07ab4d62f6cbd94dcc",
+    "source_answer_sha256": "262b24674322a63a529a6261a98b1610783182f7bbfa0180e93cd110db160c7c",
+    "source_explanation_sha256": "0ed5b35bef036abeb11e8b66c175252dac21d75f089138baf8cce21a0a43f8ae",
+    "verified_work": [
+      "∠ACE=90°",
+      "△ACE=(6^2+8^2)/2=50cm²"
+    ],
+    "subquestion": 2,
+    "image_sha256": "58b356ff28d018fcdcd6f8422511772fe9c91b90913a3f3c1cc5d3449def7ffc"
+  }
+]
