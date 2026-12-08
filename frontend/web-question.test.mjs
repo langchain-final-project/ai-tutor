@@ -16,6 +16,14 @@ test('only submit appends the next line; drafts and deleted lines remain intact'
   assert.deepEqual(body.steps,[...steps,step('entry','x=4')]);assert.equal(body.student_text,'생각');assert.equal(body.expected_revision,3);assert.equal(body.request_id,'request');assert.equal(steps.length,2);
   for(const intent of ['hint','more_help','answer'])assert.deepEqual(prepareWebTurn(snapshot(),steps,'x=4','',intent,'request','entry').steps,steps);
 });
+test('structured drawing work survives a typed addition and edits invalidate the old verification',()=>{
+  const drawing=step('figure','@drawing {"points":[["2","3"]]}');
+  const submitted=prepareWebTurn(snapshot(),[drawing],'점의 좌표를 표시했어요.','','submit','request','entry');
+  assert.deepEqual(submitted.steps,[drawing,step('entry','점의 좌표를 표시했어요.')]);
+  const solved=snapshot([event('submit',{steps:submitted.steps})],{state:{solved:true}});
+  assert.equal(verifiedWebWork(solved,submitted.steps,'',''),true);
+  assert.equal(verifiedWebWork(solved,[{...drawing,text:'@drawing {"points":[["2","4"]]}'},submitted.steps[1]],'',''),false);
+});
 test('empty/deleted-only work cannot be silently treated as a submitted solution',()=>{
   assert.throws(()=>prepareWebTurn(snapshot(),[step('a','x=4','deleted')],'','','submit','request','entry'),/풀이 한 줄/);
   assert.doesNotThrow(()=>prepareWebTurn(snapshot(),[],'','어디서 시작할까요?','submit','request','entry'));

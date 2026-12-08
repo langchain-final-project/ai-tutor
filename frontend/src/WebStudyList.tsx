@@ -22,13 +22,13 @@ export function WebStudyList({kind,items,loading,error,limited,opening,openError
     {!loading&&!error&&!items.length&&<div className="study-empty"><span className="study-empty-icon"><StudentIcon name={today?"calendar":"resume"}/></span><h3>{today?"복습할 문제가 없는 날이에요":"이어서 풀 문제가 없어요"}</h3><p>{today?"복습할 차례가 되면 여기에 모아둘게요.":"궁금한 문제를 사진이나 수식으로 질문해 보세요."}</p><a href="#tutor/new">새 문제 질문하기</a></div>}
     {visible.length>0&&<div className="study-cards">{visible.map((item,index)=>{
       const date=studyDateLabel(item.dueAt);
-      const button=item.localDraft?"입력 계속하기":item.awaitingFinish?today?"복습 완료 확인하기":"완료 확인하기":today?item.sessionId?"복습 이어서 풀기":"복습 시작하기":item.stage==="다음 학습 확인"?"다음 학습 확인하기":"이어서 풀기";
+      const button=item.localDraft?"입력 계속하기":today?item.sessionId?"복습 이어서 풀기":"복습 시작하기":item.stage==="다음 학습 확인"?"다음 학습 확인하기":"이어서 풀기";
       return <article key={item.key} className="study-card"><span className="study-card-number">{String(index+1).padStart(2,"0")}</span>
         <div className="study-card-heading"><h3>{today?"오늘 복습할 문제":item.title}</h3><span className={`study-stage${item.overdue?" is-overdue":""}`}>{item.overdue?"지난 복습":item.stage}</span></div>
         {today&&<p className="study-concept">{item.title}</p>}
         {item.text&&<div className="study-problem"><MathText text={item.text}/></div>}
         {today&&!item.text&&<p className="study-caption">복습을 시작하면 같은 개념의 문제를 준비해요.</p>}
-        {item.reviewRound&&<ReviewRounds completed={item.completedReviews??0} current={item.reviewRound} awaiting={item.awaitingFinish}/>}
+        {item.reviewRound&&<ReviewRounds completed={item.completedReviews??0} current={item.reviewRound}/>}
         {date&&<p className="study-caption">복습 예정일 · {date}</p>}
         {item.localDraft&&<p className="study-caption">이 브라우저에서 작성 중인 내용이에요.</p>}
         {item.disabled&&<p className="study-caption">{item.reason}</p>}

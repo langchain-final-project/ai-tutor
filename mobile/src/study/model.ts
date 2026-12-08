@@ -10,25 +10,25 @@ export const dateKey = (value: string | number) => {
   return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 };
 const title = (path: LearningPath) => path.type.name || '수학 문제';
-const current = (p: LearningPath) => p.history.find(h => h.session_id === (p.mobile_review?.pending_session_id ?? p.active_session_id));
+const current = (p: LearningPath) => p.history.find(h => h.session_id === p.active_session_id);
 export function isReviewFinished(p: LearningPath) {
   return p.mobile_review?.status === 'completed' || (!p.mobile_review && (p.review_count ?? 0) >= 3) || p.status === 'completed';
 }
 export function todayItems(paths: LearningPath[], now = Date.now()): StudyItem[] {
   return paths.filter(p => {
     if (isReviewFinished(p) || ['source_changed', 'activity_changed'].includes(p.status)) return false;
-    if (p.mobile_review?.status === 'awaiting_review_finish' || p.phase === 'review' && p.active_session_id) return true;
+    if (p.phase === 'review' && current(p)?.status === 'active') return true;
     const due = p.mobile_review?.due_at ?? p.review_due_at ?? p.next_action.available_at;
     return p.phase === 'review_due' && !!due && new Date(due).getTime() <= now;
   }).map(p => {
     const dueAt = p.mobile_review?.due_at ?? p.review_due_at ?? p.next_action.available_at;
     return {
-      key: `path-${p.id}`, pathId: p.id, sessionId: p.mobile_review?.pending_session_id ?? p.active_session_id ?? undefined,
-      title: title(p), text: current(p)?.question_text ?? '',
-      stage: p.mobile_review?.status === 'awaiting_review_finish' ? '복습 완료 확인' : p.phase === 'review' ? '복습 이어서 풀기' : '오늘 복습',
+      key: `path-${p.id}`, pathId: p.id, sessionId: p.phase === 'review' && current(p)?.status === 'active' ? p.active_session_id ?? undefined : undefined,
+      title: title(p), text: p.phase === 'review' ? current(p)?.question_text ?? '' : '',
+      stage: p.phase === 'review' ? '복습 이어서 풀기' : '오늘 복습',
       reviewRound: Math.min(3, (p.mobile_review?.review_count ?? p.review_count ?? 0) + 1), dueAt,
       overdue: !!dueAt && !!dateKey(dueAt) && dateKey(dueAt) < dateKey(now),
-      disabled: !p.active_session_id && !p.mobile_review?.pending_session_id && !p.next_action.available,
+      disabled: !(p.phase === 'review' && current(p)?.status === 'active') && !p.next_action.available,
       reason: p.next_action.reason,
     };
   }).sort((a, b) => (a.dueAt ? new Date(a.dueAt).getTime() : 0) - (b.dueAt ? new Date(b.dueAt).getTime() : 0));
@@ -38,12 +38,12 @@ export function continueItems(paths: LearningPath[], sessions: TutorSnapshot[], 
   for (const p of paths) {
     covered.add(p.source_session_id); p.history.forEach(h => covered.add(h.session_id));
     if (isReviewFinished(p) || ['source_changed', 'activity_changed'].includes(p.status)) continue;
-    const active = p.mobile_review?.pending_session_id ?? p.active_session_id;
+    const active = p.active_session_id;
     if (active) {
       const history = p.history.find(h => h.session_id === active);
-      if (history?.status === 'active' || p.mobile_review?.pending_session_id) {
+      if (history?.status === 'active') {
         items.push({ key: `path-${p.id}`, pathId: p.id, sessionId: active, title: title(p), text: history?.question_text ?? '',
-          stage: p.mobile_review?.status === 'awaiting_learning_finish' ? '학습 완료 확인' : p.mobile_review?.status === 'awaiting_review_finish' ? '복습 완료 확인' : p.phase === 'review' ? '복습 중' : p.phase === 'independent' ? '힌트 없이 풀기' : '비슷한 문제 풀기' });
+          stage: p.phase === 'review' ? '복습 중' : p.phase === 'independent' ? '힌트 없이 풀기' : '비슷한 문제 풀기' });
         continue;
       }
     }

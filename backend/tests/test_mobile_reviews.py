@@ -1,185 +1,204 @@
-"""앱 완료 버튼, 실제 완료일의 1·3·7일 간격, 기존 경로/계정의 보존을 검증한다."""
-from datetime import timedelta
-import importlib.util
-from pathlib import Path
+"""웹·모바일이 같은 검증, 자동 복습 예약과 기존 기록을 사용하는지 확인한다."""
+
+from datetime import UTC, datetime, timedelta
+import json
 
 from fastapi.testclient import TestClient
 import pytest
 
+from app.db import learning_paths
 from app.db.auth import metadata
 from app.db.connection import build_engine
-from app.db import learning_paths
+from app.db.solution_records import solution_connection
 from app.student_api import create_student_app
 from app.tutor.step_verifier import _equation
-from test_learning_paths import Model, login, new_tutor, runner, no_pipeline, turn, next_activity, read, equation_work
+from test_learning_paths import equation_work, login, new_tutor, next_activity, no_pipeline, read, runner, setup, turn
 
-spec = importlib.util.spec_from_file_location('mobile_setup', Path(__file__).resolve().parents[1] / 'scripts/setup_solution_flow.py')
-setup = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(setup)
+_EMAIL = 'mobile-study@example.test'
+
+
+def _app(database):
+    return create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)
 
 
 @pytest.fixture
 def study(tmp_path, monkeypatch):
-    from datetime import datetime, timezone
     database = tmp_path / 'mobile-study.sqlite3'
     setup.prepare(database, create_empty=True)
     engine = build_engine(f'sqlite:///{database}')
     metadata.create_all(engine)
     engine.dispose()
-    clock = {'now': datetime(2026, 12, 7, 14, 20, tzinfo=timezone.utc)}
+    clock = {'now': datetime(2026, 12, 7, 14, 20, tzinfo=UTC)}
     monkeypatch.setattr(learning_paths, '_now', lambda now=None: now or clock['now'])
-    app = create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)
-    with TestClient(app) as client:
-        login(client, 'mobile-study@example.test')
+    with TestClient(_app(database)) as client:
+        login(client, _EMAIL)
         source = new_tutor(client, '2x+3=17')
         turn(client, source['id'], lines=('x=7',))
         path = client.post(f"/tutor-sessions/{source['id']}/learning-path", json={}).json()
-        yield client, path, clock
+        yield client, path, clock, database
 
 
 def adopt(client, path):
-    r = client.post(f"/mobile/learning-paths/{path['id']}/adopt", json={})
-    assert r.status_code == 200, r.text
-    return r.json()
+    response = client.post(f"/mobile/learning-paths/{path['id']}/adopt", json={})
+    assert response.status_code == 200, response.text
+    return response.json()
 
 
-def solve(client, path):
-    session = client.get(f"/tutor-sessions/{path['active_session_id']}").json()
-    answer = _equation(session['target_text'], 'x')['root']
-    result, _ = turn(client, session['id'], lines=equation_work(session['target_text'], answer))
+def submit(client, path):
+    session_id = path['active_session_id']
+    target = client.get(f'/tutor-sessions/{session_id}').json()['target_text']
+    answer = _equation(target, 'x')['root']
+    result, payload = turn(client, session_id, lines=equation_work(target, answer))
     assert result['state']['solved'] is True
-    return read(client, path)
+    return read(client, path), payload
 
 
 def independent(client, path):
-    path = next_activity(client, adopt(client, path))
-    path = solve(client, path)
+    practice = next_activity(client, adopt(client, path))
+    path, _ = submit(client, practice)
     return next_activity(client, path)
 
 
-def finish(client, path):
-    body = {'expected_revision': path['revision'], 'expected_session_id': path['mobile_review']['pending_session_id']}
-    r = client.post(f"/mobile/learning-paths/{path['id']}/complete", json=body)
-    assert r.status_code == 200, r.text
-    return r.json(), body
+def complete(client, path, session_id, revision=None):
+    return client.post(f"/mobile/learning-paths/{path['id']}/complete", json={
+        'expected_revision': path['revision'] if revision is None else revision,
+        'expected_session_id': session_id,
+    })
 
 
-def test_three_reviews_follow_each_actual_finish_date_and_end(study):
-    client, path, clock = study
-    path = solve(client, independent(client, path))
-    assert path['status'] == 'awaiting_completion'
-    assert path['review_due_at'] is None
-    clock['now'] += timedelta(days=2)  # A later completion-button date, not the verification date.
-    path, _ = finish(client, path)
-    first_due = clock['now'] + timedelta(days=1)
-    assert learning_paths._time(path['review_due_at']) == first_due
+def test_three_reviews_follow_submission_dates_and_end(study):
+    client, path, clock, _ = study
+    active = independent(client, path)
+    sid = active['active_session_id']
+    turn(client, sid, lines=('x=9999',))
+    path, request = submit(client, read(client, active))
+    assert path['status'] == 'review_scheduled'
+    assert path['mobile_review']['pending_session_id'] is None
+    assert path['mobile_review']['last_completed_session_id'] == sid
+    assert learning_paths._time(path['review_due_at']) == clock['now'] + timedelta(days=1)
     assert path['review_count'] == 0
     assert not path['next_action']['available']
     assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': path['revision']}).status_code == 409
+    repeated = client.post(f'/tutor-sessions/{sid}/turns', json=request)
+    assert repeated.status_code == 200, repeated.text
+    assert read(client, path) == path
     for count, wait in [(1, 3), (2, 7), (3, None)]:
         clock['now'] = learning_paths._time(path['review_due_at']) + timedelta(days=2)
-        path = next_activity(client, read(client, path))
-        assert path['phase'] == 'review'
-        path = solve(client, path)
-        assert path['mobile_review']['review_count'] == count - 1
-        assert path['mobile_review']['status'] == 'awaiting_review_finish'
-        clock['now'] += timedelta(days=1)
-        path, body = finish(client, path)
-        assert path['review_count'] == count
+        active = next_activity(client, read(client, path))
+        assert active['phase'] == 'review'
+        sid = active['active_session_id']
+        path, _ = submit(client, active)
+        assert path['review_count'] == path['mobile_review']['review_count'] == count
+        assert path['mobile_review']['last_completed_session_id'] == sid
         assert path['history'][-1]['completed_at'] == learning_paths._stamp(clock['now'])
         if wait:
+            assert path['status'] == 'review_scheduled'
             assert learning_paths._time(path['review_due_at']) == clock['now'] + timedelta(days=wait)
         else:
             assert path['mobile_review']['status'] == 'completed'
             assert path['status'] == 'completed' and path['review_due_at'] is None
             assert not path['next_action']['available']
             assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': path['revision']}).status_code == 409
-        repeated = client.post(f"/mobile/learning-paths/{path['id']}/complete", json=body).json()
-        assert repeated['revision'] == path['revision'] and repeated['review_count'] == count
-
-
-def test_hinted_work_can_finish_but_never_becomes_independent(study):
-    client, path, _ = study
-    path = independent(client, path)
-    turn(client, path['active_session_id'], intent='hint')
-    path = solve(client, path)
-    assert path['mobile_review']['status'] == 'awaiting_learning_finish'
-    path, _ = finish(client, path)
-    outcome = path['history'][-1]['outcome']
-    assert outcome['assisted'] is True and outcome['independent_verified'] is False
-    assert outcome['code'] == 'assisted_complete'
-    assert path['mobile_review']['status'] == 'review_due'
-
-
-def test_answer_view_and_incorrect_work_cannot_finish(study):
-    client, path, _ = study
-    path = independent(client, path)
-    sid = path['active_session_id']
-    turn(client, sid, intent='answer')
-    path = read(client, path)
-    body = {'expected_revision': path['revision'], 'expected_session_id': sid}
-    assert client.post(f"/mobile/learning-paths/{path['id']}/complete", json=body).status_code == 409
-    turn(client, sid, lines=('x=9999',))
-    path = read(client, path)
-    assert path['mobile_review']['pending_session_id'] is None
-
-
-def test_changed_work_revokes_a_pending_completion(study):
-    client, path, _ = study
-    path = solve(client, independent(client, path))
-    old = {'expected_revision': path['revision'], 'expected_session_id': path['active_session_id']}
-    turn(client, path['active_session_id'], lines=('x=9999',))
-    updated = read(client, path)
-    assert updated['mobile_review']['status'] == 'learning'
-    assert client.post(f"/mobile/learning-paths/{path['id']}/complete", json=old).status_code == 409
-
-
-def test_adoption_keeps_existing_due_date_and_history(study):
-    client, path, clock = study
-    # Legacy paths retain their old automatic transition until explicitly selected in the app.
-    path = next_activity(client, path)
-    path = solve(client, path)
-    path = solve(client, next_activity(client, path))
-    assert path['status'] == 'review_scheduled' and path['mobile_review'] is None
-    prior = (path['review_due_at'], path['review_count'], path['history'])
-    clock['now'] += timedelta(hours=3)
-    path = adopt(client, path)
-    assert (path['review_due_at'], path['review_count'], path['history']) == prior
-    assert adopt(client, path)['revision'] == path['revision']
-
-
-def test_record_ownership_is_required_for_adoption_and_finish(study):
-    client, path, _ = study
-    login(client, 'different-mobile-student@example.test')
-    assert client.post(f"/mobile/learning-paths/{path['id']}/adopt", json={}).status_code == 404
-    assert client.post(f"/mobile/learning-paths/{path['id']}/complete", json={'expected_revision': 0, 'expected_session_id': 1}).status_code == 404
-    assert client.get('/learning-paths').json() == []
+        assert complete(client, path, sid, active['revision']).json() == path
+        assert read(client, path) == path
 
 
 @pytest.mark.parametrize('mode', ['independent', 'review'])
-@pytest.mark.parametrize('intent,ready', [('submit', True), ('hint', False), ('more_help', False), ('answer', False)])
-def test_only_current_submission_can_offer_mobile_completion(monkeypatch, mode, intent, ready):
-    """Help responses cannot reuse a prior correct submission as a new completion."""
-    import json
-    from app.db import mobile_reviews
-    writes = []
+def test_assisted_submission_returns_to_practice_without_a_review(study, mode):
+    client, path, clock, _ = study
+    active = independent(client, path)
+    if mode == 'review':
+        path, _ = submit(client, active)
+        clock['now'] = learning_paths._time(path['review_due_at'])
+        path, _ = submit(client, next_activity(client, read(client, path)))
+        clock['now'] = learning_paths._time(path['review_due_at'])
+        active = next_activity(client, read(client, path))
+    sid = active['active_session_id']
+    turn(client, sid, intent='hint')
+    path, _ = submit(client, active)
+    outcome = path['history'][-1]['outcome']
+    assert outcome['assisted'] is True and outcome['independent_verified'] is False
+    assert outcome['code'] == 'assisted_complete'
+    assert path['phase'] == 'remediation'
+    assert path['review_count'] == (1 if mode == 'review' else 0)
+    assert path['review_due_at'] is path['mobile_review']['due_at'] is None
+    assert path['next_action']['available']
+    assert complete(client, path, sid).status_code == 409
 
-    class Connection:
-        def execute(self, sql, values):
-            writes.append((sql, values))
 
-    verification = {'judgement': 'correct', 'completion': 'complete'}
-    monkeypatch.setattr(mobile_reviews, 'cycle', lambda *args: {})
+def test_answer_view_and_incorrect_work_cannot_schedule(study):
+    client, path, _, _ = study
+    active = independent(client, path)
+    sid = active['active_session_id']
+    turn(client, sid, intent='answer')
+    turn(client, sid, lines=('x=9999',))
+    path = read(client, path)
+    assert path['phase'] == 'independent'
+    assert path['review_due_at'] is path['mobile_review']['pending_session_id'] is None
+    assert complete(client, path, sid).status_code == 409
 
-    def internal_snapshot(*args, **kwargs):
-        raise AssertionError('Use the current result before the turn is persisted, not a prior submission.')
 
-    monkeypatch.setattr(mobile_reviews.tutor_sessions, 'snapshot', internal_snapshot)
-    assert mobile_reviews.record_result(Connection(), owner_id='student',
-        activity={'id': 2, 'session_id': 3, 'mode': mode}, path={'id': 1}, intent=intent,
-        result={'state': {'solved': True, 'independent_verified': True},
-                'response': {'tool_supported': True, 'verification': verification}}) is True
-    outcome = json.loads(writes[0][1][0])
-    assert outcome['verified_complete'] is ready
-    assert outcome['independent_verified'] is ready
-    assert writes[1][1][1] == (3 if ready else None)
+def test_adoption_is_read_only_and_record_ownership_is_required(study):
+    client, path, _, _ = study
+    active = independent(client, path)
+    path, _ = submit(client, active)
+    assert adopt(client, path) == path
+    records = client.get('/mobile/learning-records').json()
+    assert records['paths'] == [path]
+    login(client, 'different-mobile-student@example.test')
+    assert client.post(f"/mobile/learning-paths/{path['id']}/adopt", json={}).status_code == 404
+    assert complete(client, path, active['active_session_id']).status_code == 404
+    assert client.get('/learning-paths').json() == []
+
+
+@pytest.mark.parametrize('legacy_result', ['verified', 'verified_review', 'assisted', 'unverified'])
+def test_startup_recovers_only_active_previously_verified_submissions(study, legacy_result):
+    client, path, clock, database = study
+    active = independent(client, path)
+    if legacy_result == 'verified_review':
+        path, _ = submit(client, active)
+        clock['now'] = learning_paths._time(path['review_due_at'])
+        active = next_activity(client, read(client, path))
+    sid = active['active_session_id']
+    if legacy_result == 'assisted':
+        turn(client, sid, intent='hint')
+    if legacy_result == 'unverified':
+        turn(client, sid, lines=('x=9999',))
+        path = read(client, path)
+    else:
+        path, _ = submit(client, active)
+    verified_at = clock['now']
+    outcome = dict(path['history'][-1]['outcome'], code='awaiting_completion')
+    with solution_connection(database, write=True) as connection:
+        connection.execute('''CREATE TABLE mobile_review_cycles (
+            path_id INTEGER PRIMARY KEY, pending_session_id INTEGER, status TEXT, updated_at TEXT
+        )''')
+        connection.execute("INSERT INTO mobile_review_cycles VALUES (?,?,?,?)",
+                           (path['id'], sid, 'awaiting_review_finish' if active['phase'] == 'review' else 'awaiting_learning_finish',
+                            learning_paths._stamp(verified_at)))
+        connection.execute("UPDATE learning_activities SET status='active', completed_at=NULL, outcome_json=? WHERE session_id=?",
+                           (json.dumps(outcome), sid))
+        connection.execute('UPDATE learning_paths SET phase=?, review_due_at=NULL, review_count=? WHERE id=?',
+                           (active['phase'], active['review_count'], path['id']))
+    clock['now'] += timedelta(hours=4)
+    states = []
+    for _ in range(2):
+        with TestClient(_app(database)) as restarted:
+            login(restarted, _EMAIL, register=False)
+            states.append(read(restarted, path))
+    recovered = states[0]
+    assert states[1] == recovered
+    assert len(recovered['history']) == len(path['history'])
+    if legacy_result in {'verified', 'verified_review'}:
+        days = 3 if legacy_result == 'verified_review' else 1
+        assert recovered['review_count'] == int(legacy_result == 'verified_review')
+        assert recovered['phase'] == 'review_due'
+        assert recovered['review_due_at'] == learning_paths._stamp(verified_at + timedelta(days=days))
+        assert recovered['history'][-1]['completed_at'] == learning_paths._stamp(verified_at)
+    elif legacy_result == 'assisted':
+        assert recovered['phase'] == 'remediation'
+        assert recovered['review_due_at'] is None
+    else:
+        assert recovered['phase'] == 'independent'
+        assert recovered['review_due_at'] is None
+        assert recovered['revision'] == path['revision']

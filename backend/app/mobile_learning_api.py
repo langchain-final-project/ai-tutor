@@ -1,4 +1,4 @@
-"""앱이 명시적으로 선택한 학습 경로의 완료를 기존 로그인·DB에 연결한다."""
+"""앱의 기존 학습 경로와 학습 기록 조회를 로그인·DB에 연결한다."""
 from typing import Annotated
 import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -18,11 +18,11 @@ class FinishBody(BaseModel):
 
 
 def create_mobile_learning_router(database, current_owner, *, bank_database):
-    router = APIRouter(tags=['앱 학습 완료'])
+    router = APIRouter(tags=['앱 학습 경로'])
 
     def call(function, owner_id, path_id, **values):
         try:
-            with solution_connection(database, write=True) as connection:
+            with solution_connection(database) as connection:
                 return function(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database, **values)
         except LookupError:
             raise HTTPException(404, '학습 기록이 없거나 접근 권한이 없습니다.') from None
@@ -31,7 +31,7 @@ def create_mobile_learning_router(database, current_owner, *, bank_database):
         except ValueError as e:
             raise HTTPException(422, str(e)) from None
         except sqlite3.Error:
-            raise HTTPException(503, '학습 기록을 저장하지 못했어요. 다시 확인해 주세요.') from None
+            raise HTTPException(503, '학습 기록을 불러오지 못했어요. 다시 확인해 주세요.') from None
 
     @router.post('/mobile/learning-paths/{path_id}/adopt')
     def adopt(path_id: Annotated[int, Path(ge=1)], body: AdoptBody, owner_id: Annotated[str, Depends(current_owner)]):
