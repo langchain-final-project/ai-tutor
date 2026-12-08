@@ -1,0 +1,43 @@
+name: didgo-mobile-preview
+services:
+  init:
+    image: ai-tutor-api:latest
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command: [python, -B, scripts/setup_solution_flow.py, --database, /var/lib/didgo/mobile.sqlite3, --create-empty, --with-auth]
+    volumes:
+      - mobile_data:/var/lib/didgo
+      - ../backend:/app/backend:ro
+  api:
+    image: ai-tutor-api:latest
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command: [uvicorn, app.student_api:app, --host, 0.0.0.0, --port, '8000', --workers, '1']
+    ports: ['127.0.0.1:8011:8000']
+    environment:
+      DIDGO_SMTP_HOST: ${DIDGO_SMTP_HOST:-}
+      DIDGO_SMTP_PORT: ${DIDGO_SMTP_PORT:-587}
+      DIDGO_SMTP_SECURITY: ${DIDGO_SMTP_SECURITY:-starttls}
+      DIDGO_SMTP_FROM: ${DIDGO_SMTP_FROM:-}
+      DIDGO_SMTP_USERNAME: ${DIDGO_SMTP_USERNAME:-}
+      DIDGO_SMTP_PASSWORD: ${DIDGO_SMTP_PASSWORD:-}
+      DIDGO_DATABASE: /var/lib/didgo/mobile.sqlite3
+      NEON_DATABASE_URL: ''
+      DIDGO_TUTOR_PROVIDER: ollama
+      DIDGO_TUTOR_URL: http://host.docker.internal:11434
+    volumes:
+      - mobile_data:/var/lib/didgo
+      - ../backend:/app/backend:ro
+      - ../data:/app/data:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+volumes:
+  mobile_data:

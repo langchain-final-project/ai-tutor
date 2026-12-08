@@ -181,6 +181,10 @@ def _error_problem_key(text):
 
 
 def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now):
+    from app.db.mobile_reviews import control
+    mobile = control(connection, path['id'])
+    if mobile and source['is_current'] and (not active_session or active_session['is_current']):
+        return mobile[0], mobile[1], None, None, False
     mode = _next_mode(path, active)
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
@@ -233,7 +237,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
                 repeated['concept_ids'] if repeated else cards.get(focus, ()))),
         }
-    return {
+    payload = {
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
         'type': {'code': path['type_code'], 'name': path['type_name']},
         'phase': path['phase'], 'status': status, 'next_action': next_action,
@@ -243,6 +247,9 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         'policy_version': path['policy_version'], 'mastery_claim': False,
         'created_at': path['created_at'], 'updated_at': path['updated_at'],
     }
+    from app.db.mobile_reviews import view
+    payload['mobile_review'] = view(connection, path_id)
+    return payload
 
 
 def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, now=None):
@@ -363,6 +370,10 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     connection.execute('UPDATE learning_activities SET session_id=? WHERE id=?', (session['id'], activity_id))
     connection.execute('''UPDATE learning_paths SET phase=?,current_activity_id=?,revision=revision+1,
         updated_at=? WHERE id=?''', (mode, activity_id, _stamp(_now(now)), path_id))
+    from app.db.mobile_reviews import cycle
+    if cycle(connection, path_id):
+        connection.execute('UPDATE mobile_review_cycles SET status=?,pending_session_id=NULL,updated_at=? WHERE path_id=?',
+                           ('review_active' if mode == 'review' else 'learning', _stamp(_now(now)), path_id))
     return snapshot(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database, now=now)
 
 
@@ -387,6 +398,9 @@ def record_tutor_result(connection, *, owner_id, session_id, result, now=None):
         return
     require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
     path = _owned(connection, activity['path_id'], owner_id)
+    from app.db.mobile_reviews import record_result
+    if record_result(connection, owner_id=owner_id, activity=activity, path=path, result=result, now=now):
+        return
     state, response = result['state'], result['response']
     verification = response.get('verification') or {}
     complete = (state.get('solved') is True and response.get('tool_supported') is True

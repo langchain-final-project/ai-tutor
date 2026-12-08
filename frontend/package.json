@@ -8,7 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:concepts": "node --test concepts.test.mjs",
-    "test:exams": "node --test exams.test.mjs exam-grading.test.mjs"
+    "test:exams": "node --test exams.test.mjs exam-grading.test.mjs",
+    "test:home": "node --test student-home.test.mjs",
+    "test:question": "node --test web-question.test.mjs",
+    "test:study": "node --test web-study.test.mjs",
+    "test:practice": "node --test practice-navigation.test.mjs",
+    "test:learning": "node --test web-learning.test.mjs",
+    "test:account": "node --test web-account.test.mjs",
+    "test:audit": "node --test web-audit.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^5.2.0",
