@@ -18,7 +18,7 @@ import unicodedata
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BANK = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 SCOPE = {"grade": 1, "semester": 1, "unit_code": "03", "unit_name": "문자와 식"}
-VERSION = "problem-bank-retrieval-v6-proportions"
+VERSION = "problem-bank-retrieval-v9-task-evidence"
 SEARCH_SCOPE = {"grade": None, "semester": None, "unit_code": "all", "unit_name": "문제은행 전체"}
 MIN_SIMILARITY = 0.10
 _MATCHER_LOCK = RLock()
@@ -43,10 +43,15 @@ def template(text: str) -> str:
     return re.sub(r"\d+(?:\.\d+)?", "#", canonical(text))
 
 
-def features(text: str) -> Counter:
+def features(text: str, *, normalize_math=False) -> Counter:
     terms = Counter()
+    if normalize_math:
+        from .classification_math import normalize_search
+        full, primary = normalize_search(text), normalize_search(stem(text))
+    else:
+        full, primary = canonical(text), canonical(stem(text))
     # 요구 문장은 더 강하게 반영하되, 선택지에만 있는 수식도 버리지 않는다.
-    for part, weight in ((canonical(text), 1), (canonical(stem(text)), 2)):
+    for part, weight in ((full, 1), (primary, 2)):
         for size in (2, 3, 4):
             for index in range(max(0, len(part) - size + 1)):
                 terms[part[index:index + size]] += weight
@@ -102,13 +107,14 @@ def equation_focus(text: str) -> tuple[str | None, str | None]:
 
 
 class UnitTypeMatcher:
-    def __init__(self, rows: list[dict], *, scope=None, focus_selector=None, extra_features=False):
+    def __init__(self, rows: list[dict], *, scope=None, focus_selector=None, extra_features=False, type_priority=None):
         if not rows:
             raise ValueError("비교할 문제은행 문항이 없습니다.")
         self.rows = rows
         self.scope = dict(scope or SCOPE)
         self.focus_selector = focus_selector or equation_focus
         self.extra_features = extra_features
+        self.type_priority = type_priority
         self.catalog = {row["source_topic_code"]: row["source_topic_name"] for row in rows}
         self.data_version = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         self.exact = defaultdict(list)
@@ -116,7 +122,10 @@ class UnitTypeMatcher:
         frequencies = Counter()
         for index, row in enumerate(rows):
             self.exact[canonical(row["question_text"])].append(index)
-            terms = self.features(row["question_text"])
+            reference = row["question_text"]
+            if self.extra_features and row.get("figure_text"):
+                reference += "\n" + row["figure_text"]
+            terms = self.features(reference)
             document_features.append(terms)
             frequencies.update(terms.keys())
         self.idf = {term: math.log((1 + len(rows)) / (1 + count)) + 1 for term, count in frequencies.items()}
@@ -143,10 +152,16 @@ class UnitTypeMatcher:
         return cls(rows, scope={"grade": grade, "semester": semester, "unit_code": unit_code, "unit_name": unit_name})
 
     def features(self, text):
-        terms = features(text)
+        terms = features(text, normalize_math=self.extra_features)
         if self.extra_features:
             from .rational_type_focus import arithmetic_features
+            from .classification_math import structural_features
             terms.update(arithmetic_features(text))
+            terms.update(structural_features(text))
+            from .question_intent import question_parts
+            _, confirmed = question_parts(text)
+            if confirmed:
+                terms.update(features(confirmed, normalize_math=True))
         return terms
 
     def predict(
@@ -198,7 +213,11 @@ class UnitTypeMatcher:
             references = members[:3]
             score = 0.8 * references[0][0] + 0.2 * sum(member[0] for member in references) / len(references)
             ranked.append((code, score, references))
-        ranked.sort(key=lambda item: (-(not matches and item[0] == focus), -item[1], item[0]))
+        ranked.sort(key=lambda item: (
+            -(not matches and item[0] == focus),
+            -(self.type_priority(item[0]) if self.type_priority and item[1] >= max(MIN_SIMILARITY, minimum_similarity) else 0),
+            -item[1], item[0],
+        ))
         if not ranked or (not matches and ranked[0][1] < minimum_similarity and ranked[0][0] != focus):
             result["reasons"] = ["범위 안에서 충분히 비슷한 문항을 찾지 못했습니다. 본문과 단원을 확인해 주세요."]
             return result
@@ -213,6 +232,8 @@ class UnitTypeMatcher:
                 "reference_questions": [{"id": self.rows[index]["id"], "question_text": self.rows[index]["question_text"]}
                                         for _, index in references],
             })
+            if self.type_priority:
+                result["candidates"][-1]["semantic_priority"] = self.type_priority(code)
         result.update(status="candidates", method="hybrid" if focus and not matches else "retrieval")
         result["reasons"] = ["유사도는 정답 확률이 아닙니다. 참고 문항과 비교해 유형을 선택해 주세요."]
         if matches and len(grouped) == 1 and not has_visuals and not re.search(r"그림|수직선|그래프|다음표", canonical(stem(text))) and all(not self.rows[index]["figure_text"] for index in matches):
@@ -223,7 +244,7 @@ class UnitTypeMatcher:
         return result
 
 
-AUTOMATIC_POLICY_VERSION = "tutoring-top1-v2-bank"
+AUTOMATIC_POLICY_VERSION = "tutoring-top1-v4-task-evidence"
 
 
 def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:

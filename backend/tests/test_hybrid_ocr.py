@@ -296,7 +296,7 @@ def test_default_factory_and_job_metadata_always_identify_both_models(monkeypatc
     assert pipeline.paddle.url == pipeline.omni_backend.url == "http://127.0.0.1:8091/v1"
     manager = OCRJobManager(tmp_path / "not-opened.sqlite3")
     assert manager.model_name == "qwen3vl-4b-ocr-lora+omniedu-4b-ocr-lora"
-    assert manager.pipeline_version == "qwen-omniedu-v2-fallback"
+    assert manager.pipeline_version == "qwen-omniedu-v4-structured-quality"
 
 
 def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, monkeypatch):

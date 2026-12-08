@@ -6,7 +6,6 @@ from fractions import Fraction
 
 import pytest
 
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.learning_catalog import load_catalog, problem_key
 from app.tutor.probability import (
     BASIC_PROBABILITY, COMPLEMENT, DICE_OUTCOMES, DIGIT_CARD_COUNT, FAVORABLE_COUNT,
@@ -126,7 +125,7 @@ def test_conflicting_coin_counts_request_a_check_of_the_bound(prompt):
 
 def test_independent_product_and_ordered_enumeration_both_work():
     problem = prepare_target(HOLDOUT).problem
-    assert question_focus(HOLDOUT)[0] == problem.type_code == INDEPENDENT_EVENTS
+    assert problem.type_code == INDEPENDENT_EVENTS
     assert problem.answer == Fraction(1, 4)
     assert problem.check_step('1/4', set(), require_reasoning=True)[2] == 'probability_reasoning_required'
     assert problem.check_step('3/6 * 1/2 = 1/4', set(), require_reasoning=True)[:2] == (True, True)

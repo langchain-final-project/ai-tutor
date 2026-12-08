@@ -9,6 +9,7 @@ import { MathFormula } from "./components/MathFormula";
 import { ProblemConditions } from "./components/ProblemConditions";
 import { TutorVisualAnswer } from "./components/TutorVisualAnswer";
 import { DiagramPreview } from "./components/DiagramPreview";
+import { TutorHandwritingPad } from "./components/TutorHandwritingPad";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
 import { drawingSummary, isDrawingStep } from "./tutor-drawing";
 import { LearningPathList, LearningPathPanel } from "./LearningPathPanel";
@@ -579,6 +580,15 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         </details>
       </section><div className="q-work-column">
         <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : "한 단계씩 풀어봐요"}</h3>{answerControl}</div>
+          <TutorHandwritingPad
+            key={`handwriting-${snapshot.id}`}
+            sessionId={snapshot.id}
+            loginUrl={loginUrl}
+            disabled={editingDisabled}
+            reviewing={photoSteps !== null}
+            onReading={setReadingPhoto}
+            onRead={steps => { setPhotoSteps(steps); setPhotoError(""); setPhotoOpen(true); }}
+          />
           {answerOpen ? <div className="q-answer-body" aria-live="polite">{answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></> : last?.intent === "answer" ? <TutorText text={last.response.message} generated/> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}</div> : <>
             <ol className="q-work-lines">{visibleSteps.map(({step,index}) => {
               const checked = currentCheck?.steps?.find(value => value.step_id === step.id);
@@ -672,7 +682,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       <QuestionDialog open={photoOpen} title="풀이 사진 첨부" locked={readingPhoto} close={() => setPhotoOpen(false)}>
         {photoError && <p className="q-dialog-error" role="alert">{photoError}</p>}
         <p className="q-caption">손으로 쓴 풀이를 한 줄씩 읽어요. 원본과 비교하고 사용할 줄을 확인해 주세요.</p>
-        <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled && !readingPhoto} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
+        <TutorWorkPhoto key={`work-photo-${snapshot.id}`} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled && !readingPhoto} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
         {photoSteps && <><ol className="q-photo-lines">{photoSteps.map((step,index) => <li key={step.id}><label className="q-label">풀이 {index+1}<input className="q-input" value={step.text} maxLength={10000} onChange={event => updateStep(step.id,{text:event.target.value})}/></label><label className="q-label">줄 상태<select className="q-input" value={step.state} onChange={event => updateStep(step.id,{state:event.target.value as Step["state"]})}><option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label></li>)}</ol>
           <div className="q-actions"><button type="button" className="q-button is-yellow" onClick={() => adoptPhoto(false)}>풀이에 추가</button><button type="button" className="q-button" onClick={() => adoptPhoto(true)}>기존 줄 대신 사용</button><button type="button" className="q-button" onClick={() => {setPhotoSteps(null);setPhotoOpen(false);}}>취소</button></div>
         </>}

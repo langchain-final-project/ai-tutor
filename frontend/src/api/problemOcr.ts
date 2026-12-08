@@ -111,9 +111,15 @@ export type Submission = {
 }
 
 export type UnitTypeMatch = {
+  coverage?: { status: string; missing_reference_concepts?: string[] }
   selection_policy_version?: string
   purpose?: "tutoring_reference"
   is_provisional?: boolean
+  input_context?: {
+    confirmed: boolean
+    selected_visual_sources: Record<string, string>
+    classification_text_sha256: string
+  }
   error_code?: string
   status: "classified" | "candidates" | "needs_review" | "unsupported"
   method: "exact_match" | "retrieval" | "hybrid" | "manual"
@@ -130,6 +136,8 @@ export type UnitTypeMatch = {
     scope?: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
     score: number
     score_name: string
+    semantic_reasons?: string[]
+    semantic_compatible?: boolean
     reasons: string[]
     reference_questions: { id: string; question_text: string }[]
   }[]

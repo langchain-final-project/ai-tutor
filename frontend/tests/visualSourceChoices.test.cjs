@@ -23,6 +23,7 @@ function load(file) {
 
 const choices = load(path.join(__dirname, '../src/utils/visualSourceChoices.ts'));
 const { VisualSourceComparison } = load(path.join(__dirname, '../src/components/VisualSourceComparison.tsx'));
+const { VisualConditionConfirmation } = load(path.join(__dirname, '../src/components/VisualConditionConfirmation.tsx'));
 const { saveReview } = load(path.join(__dirname, '../src/api/problemOcr.ts'));
 const TABLE = '| x | 1 |\n| y | 300 |';
 const heads = (visual, table = TABLE) => ({ '[그림에 표시된 정보]': visual, '[표]': table });
@@ -48,6 +49,36 @@ test('comparison section supports old warnings and never selects the body', () =
   assert.equal(choices.comparisonSection(warning), 'visual');
   assert.equal(choices.comparisonSection({ code: warning.code, message: '두 모델의 표 판독이 다릅니다.' }), 'table');
   assert.equal(choices.comparisonSection({ code: 'hybrid_body_difference', message: warning.message }), null);
+});
+
+test('body candidates require a completed model and do not change stored text', () => {
+  const saved = submission();
+  const model = saved.hybrid_transcription.omniedu;
+  model.transcription.sections['[본문과 선택지]'] = '넓이가 3인 부분';
+  const original = JSON.stringify(saved);
+  assert.equal(choices.bodyCandidateText(saved, 'omniedu'), '넓이가 3인 부분');
+  assert.equal(JSON.stringify(saved), original);
+  model.status = 'failed';
+  assert.equal(choices.bodyCandidateText(saved, 'omniedu'), null);
+  model.status = 'needs_review';
+  model.transcription.format_valid = false;
+  assert.equal(choices.bodyCandidateText(saved, 'omniedu'), null);
+});
+
+test('agreeing model conditions can be explicitly confirmed without a disagreement warning', () => {
+  const calls = [];
+  const saved = submission();
+  const element = VisualConditionConfirmation({ submission: saved, choices: {}, disabled: false,
+    onConfirm: (...args) => calls.push(args) });
+  assert.ok(element);
+  const buttons = element.props.children[1].props.children;
+  assert.equal(buttons.length, 2);
+  buttons[0].props.onClick();
+  buttons[1].props.onClick();
+  assert.deepEqual(calls, [['table', 'omniedu'], ['visual', 'omniedu']]);
+  assert.ok(renderToStaticMarkup(element).includes('유형 분류'));
+  saved.hybrid_transcription.omniedu.status = 'failed';
+  assert.equal(VisualConditionConfirmation({ submission: saved, choices: {}, disabled: false, onConfirm() {} }), null);
 });
 
 test('visual choice previews Qwen while retaining the table and unreadable information', () => {

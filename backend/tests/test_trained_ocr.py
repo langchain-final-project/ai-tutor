@@ -66,7 +66,7 @@ def test_full_image_and_training_prompt_are_used_once_and_all_sections_preserved
     assert len(backend.calls) == 1
     image, prompt, budget = backend.calls[0]
     assert prompt == TRAINING_PROMPT
-    assert budget == 768
+    assert budget == 1024
     with Image.open(BytesIO(image)) as prepared:
         assert prepared.size == (1100, 800)
         assert prepared.getpixel((0, 0)) == (128, 128, 128)
