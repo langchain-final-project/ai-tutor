@@ -56,7 +56,10 @@ _SCALE_EFFECT = re.compile(
     r"(?:(?:모두|전부|완전히|다)\s*)?"
     r"(?:(?:없애|없어지|없어져|없어집|사라지|사라져|사라집|제거)[가-힣]*)"
 )
-_QUANTITY_LABEL = r"확률|경우의\s*수|경우|가지\s*수|가짓수|개수|넓이|면적|길이|부피|각도|높이|거리|둘레|평균|기울기|상대도수|도수|중앙값|최빈값"
+_QUANTITY_LABEL = (
+    r"확률|경우의\s*수|경우|가지\s*수|가짓수|개수|넓이|면적|길이|부피|각도|높이|거리|둘레"
+    r"|평균|기울기|상대도수|도수|중앙값|최빈값|[xy]\s*좌표"
+)
 _QUANTITY_LINE_WRAPPING = re.compile(rf"((?:{_QUANTITY_LABEL})[ \t]*(?:[:：=]|[은는이가]))[ \t]*\r?\n[ \t]*")
 _QUANTITY_GOAL = re.compile(
     rf"(?P<label>{_QUANTITY_LABEL}|몇\s*가지)(?:을|를|인지)?\s*"
@@ -66,7 +69,7 @@ _QUANTITY_VALUE = (
     rf"(?:{_EXACT_OUTPUT_VALUE}|[영공일이삼사오육칠팔구십백천만]+(?:\s*분의\s*[영공일이삼사오육칠팔구십백천만]+)?)"
     r"\s*(?:\\?%|％|퍼센트|[cmk]?m(?:\^[23]|[²³23])?|(?:세?제곱\s*)?(?:센티|밀리|킬로)?미터|도|°|개|가지|명|장|번)?"
 )
-_ASSERTED_VALUE_COPULA = r"입니다|이에요|예요|이다|이죠|죠|이고|이며|이므로|[이가]?\s*(?:나와요|돼요)"
+_ASSERTED_VALUE_COPULA = r"입니다|이에요|예요|이다|이죠|죠|이고|이며|이므로|[이가]?\s*(?:나와요|돼요|되겠죠)"
 _ASSERTED_VALUE_END = rf"(?={_ASSERTED_VALUE_COPULA}|[.!;。\n]|$)"
 _QUANTITY_CLAIM = re.compile(
     rf"(?P<label>{_QUANTITY_LABEL})\s*(?:은|는|이|가|[:：=]|(?:을|를)\s*(?:구|계산)하면)\s*"
@@ -181,6 +184,9 @@ def _quantity_key(label):
 
 def _quantity_part(sentence, end, key):
     prefix = re.split(r'[,;]', sentence[max(0, end - 40):end])[-1]
+    if key in {'x좌표', 'y좌표'}:
+        point = re.search(r"(?<![A-Za-z])(?:점\s*)?([A-Z]['′]?)\s*(?:점\s*)?의\s*$", prefix)
+        return point[1].replace('′', "'") if point else None
     parts = list(_QUANTITY_PART.finditer(prefix))
     if parts:
         return parts[-1].lastgroup
@@ -231,16 +237,19 @@ def _without_given_conditions(value, target):
     return value if set(_OUTPUT_NUMBER.findall(filtered)) - set(_OUTPUT_NUMBER.findall(stem)) else filtered
 
 
+def _output_equations(value):
+    for match in re.finditer(r"[A-Za-z0-9_(){}+*/=.^\\-][A-Za-z0-9_(){}+*/=.^\\ \t-]*", value):
+        fragment = re.sub(r"^\.\s+", "", match.group().strip()).rstrip(".")
+        parts = fragment.split("=")
+        for left, right in zip(parts, parts[1:]):
+            yield match.start(), match.end(), left.strip() + "=" + right.strip()
+
+
 def read_output_math(value, *, given_target=None):
     """정규화한 사본에서 검사할 수식과 수치 주장을 읽는다."""
     if given_target and _GIVEN_CONDITION.search(value):
         value = _without_given_conditions(value, given_target)
-    equations = []
-    for match in re.finditer(r"[A-Za-z0-9_(){}+*/=.^\\-][A-Za-z0-9_(){}+*/=.^\\ \t-]*", value):
-        fragment = re.sub(r"^\.\s+", "", match.group().strip()).rstrip(".")
-        if "=" in fragment:
-            parts = fragment.split("=")
-            equations.extend(left.strip() + "=" + right.strip() for left, right in zip(parts, parts[1:]))
+    equations = [equation for _, _, equation in _output_equations(value)]
     claims = [(label, item.strip().rstrip(".")) for label, item in re.findall(
         r"((?:정답|답|해|미지수(?:의\s*값)?|계산값|결과값|결괏값|[A-Za-z]의\s*값)\s*(?:은|는|이|가)?"
         r"|[A-Za-z](?:은|는|이|가))\s*[:：=]?\s*([+\-]?\s*(?:\d|\()[0-9()+*/. \t-]*)", value)]
@@ -291,3 +300,72 @@ def terminal_answer_claim(text, target=None, *, include_unlabeled=False):
         return False
     text = re.sub(r"(?m)^[ \t]*\d{1,3}\.[ \t]+(?=\S)", "", text)
     return any(_UNLABELED_ANSWER.fullmatch(sentence) for sentence in _OUTPUT_SENTENCE.split(text))
+
+
+_BOTH_SIDES = r'(?:양변|양쪽|등식의\s*두\s*변)\s*(?:에서|에)\s*'
+_ADDEND = r'(?P<term>[A-Za-z0-9.(+*/-][A-Za-z0-9.()=+*/ \t-]{0,119}?)\s*[을를]\s*'
+_ADDITIVE_VERB = r'(?P<verb>더(?:하|해|합|했)|빼|뺍|뺐)'
+_ADDITIVE_OPERATIONS = (re.compile(_BOTH_SIDES + _ADDEND + _ADDITIVE_VERB),
+                        re.compile(_ADDEND + _BOTH_SIDES + _ADDITIVE_VERB))
+_ADDITIVE_CONTINUATION = re.compile(r'고\s*[,，]?\s*(?:그리고\s+)?')
+_ADDITIVE_NEXT = re.compile(rf'(?:{_BOTH_SIDES})?{_ADDEND}{_ADDITIVE_VERB}')
+_ADDITIVE_END = re.compile(r'\s*(?:면|여|서|요|어요|니다|습니다|주면|줍니다|준다|한다)?[\s.,:：]*')
+
+
+def _asserted_additive_shift(prose, variable):
+    # 앞뒤 등식 사이의 명시적인 덧셈·뺄셈만 읽는다. 다른 연산을 생략한 설명은 건드리지 않는다.
+    if len(prose) > 300:
+        return None
+    step = min((found for pattern in _ADDITIVE_OPERATIONS if (found := pattern.search(prose))),
+               key=lambda found: found.start(), default=None)
+    if not step or re.search(r'곱하|곱해|나누|나눠|이항', prose[:step.start()]):
+        return None
+    coefficient, constant = 0, 0
+    while step:
+        try:
+            terms = [step_verifier.expression_value(term, variable) for term in step['term'].split('=')]
+        except ValueError:
+            return None
+        first = terms[0]
+        if any(value != first for value in terms[1:]):
+            return None
+        sign = 1 if step['verb'].startswith('더') else -1
+        coefficient += sign * first[0]
+        constant += sign * first[1]
+        if _ADDITIVE_END.fullmatch(prose, step.end()):
+            return coefficient, constant
+        continuation = _ADDITIVE_CONTINUATION.match(prose, step.end())
+        step = _ADDITIVE_NEXT.match(prose, continuation.end()) if continuation else None
+    return None
+
+
+def additive_transition_mismatch(text, observed):
+    """Check the effect of a stated addition or subtraction on the next displayed equality."""
+    if not re.search(_BOTH_SIDES, text):
+        return False
+    source, root = observed['source'], observed['solution']
+    variable = source['variable']
+    current = guided_feedback._sides(source['equation'], variable)
+    preceding_end = 0
+    for start, end, equation in _output_equations(text):
+        try:
+            sides = step_verifier._equation_sides(equation, variable)
+        except ValueError:
+            continue
+        parsed = step_verifier._equation_result(*sides)
+        if parsed['root'] == root:
+            next_sides = tuple((side.coefficient, side.constant) for side in sides)
+            if (shift := _asserted_additive_shift(text[preceding_end:start], variable)) is not None:
+                for ordered in (next_sides, next_sides[::-1]):
+                    changes = tuple((after[0] - before[0], after[1] - before[1])
+                                    for before, after in zip(current, ordered))
+                    if changes[0] == changes[1] and changes[0] != shift:
+                        return True
+            if not parsed['complete']:
+                current = next_sides
+            preceding_end = end
+        elif not any(side.contains_variable for side in sides):
+            # 같은 항을 양변에 더하거나 빼도 유일해를 가진 등식이 수치 항등식으로 바뀌지 않는다.
+            if _asserted_additive_shift(text[preceding_end:start], variable) is not None:
+                return True
+    return False

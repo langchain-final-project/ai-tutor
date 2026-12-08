@@ -18,7 +18,7 @@ from .learning_state import HINT_ACTIONS, has_received_help, record_response
 from .linear_function import GRAPH_STATUS, LINEAR_FUNCTION_TYPE, SLOPE_TYPE, graph_follow_up, graph_help, slope_progress
 from .linear_system import EqualAxisTriangleIntersection
 from .linear_transform import TRANSFORM_STATUS
-from .linear_inequality import INEQUALITY_STATUS, read_inequality_step
+from .linear_inequality import INEQUALITY_STATUS, inequality_answer_exposed, read_inequality_step
 from .number_problem import CORRECTION_TYPE, verify_number_problem
 from .number_theory import NUMBER_THEORY_STATUS
 from .problem_target import ARITHMETIC_STATUSES, STRUCTURED_REASONING_STATUS, prepare_session_target, arithmetic_operation, product_operation
@@ -26,7 +26,7 @@ from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYP
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
 from .reciprocal_problem import ReciprocalPointProblem
 from .response_math import (
-    conflicting_conclusions, output_notation, preliminary_question, read_output_math, scaling_checks,
+    additive_transition_mismatch, conflicting_conclusions, output_notation, preliminary_question, read_output_math, scaling_checks,
     substitution_claims, substitution_mismatch, terminal_answer_claim,
 )
 from .visual_context import visual_confirmation_question
@@ -39,7 +39,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v39"
+POLICY_VERSION = "didgo-tutor-policy-v40"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
@@ -753,6 +753,9 @@ def _verified_concept_explanation(observed):
     multiplies = re.search(r'나누|나눠|곱[하해]', question)
     adds = (same_amount or re.search(r'(?:문자|상수)항', question)) and re.search(r'빼|더[하해]|이항', question)
     if observed['inequality']:
+        if re.search(r'왜|이유', question) and re.search(r'(?:경계|끝점).{0,24}(?:포함|넣|빠지|빼|들어가)', question):
+            return ('경계값을 넣으면 부등식의 양변이 같아져요. '
+                    '부등호에 등호가 붙어 있으면 두 값이 같은 경우도 허용하고, 등호가 없으면 그 값은 범위에서 빠져요.')
         if (same_amount and multiplies) or re.search(r'(?:부등호|순서|방향).{0,10}(?:바뀌|바꾸|뒤집)', question):
             return ('같은 양수로 곱하거나 나누면 수직선에서 두 값의 순서가 그대로예요. '
                     '같은 음수로 곱하거나 나누면 양수 배를 한 다음 원점을 기준으로 대칭시킨 셈이라 순서가 뒤집혀요.')
@@ -1167,6 +1170,8 @@ def _replacement_hint(observed):
     result, source = observed["verification"], observed["source"]
     if not observed["tool_supported"] or source is None or result["action"] == "ask_confirmation":
         return _UNCONFIRMED_WORK_PROMPT
+    if observed['inequality'] and result['completion'] != 'complete':
+        return _inequality_help(observed, additional=True)
     side = None
     if (result["judgement"] == "incorrect" and observed["solution"] is not None
             and not result["reason_code"].startswith("word_")):
@@ -1286,6 +1291,8 @@ def _guard_output(response, observed, *, target_text=None):
             verified_work = verified_work or {side for side, _ in substitution} == {0, 1}
         checked_scaling, wrong_scaling = scaling_checks(equation_text, observed)
         mismatch = mismatch or wrong_scaling
+        if showing_answer and not mismatch and observed['target_analysis']['status'] == 'single_equation':
+            mismatch = additive_transition_mismatch(equation_text, observed)
         if showing_answer and (mismatch or not (verified_final and verified_work)):
             response.update(message=_verified_answer(observed), source="verified_answer",
                             output_guard="generated_answer_replaced")
@@ -1314,6 +1321,8 @@ def _guard_output(response, observed, *, target_text=None):
         terminal = bool(claims) or terminal_answer_claim(
             output_text, target_text, include_unlabeled=not observed['problem_supported'],
         )
+        if observed['inequality']:
+            terminal = terminal or inequality_answer_exposed(output_text, observed['inequality'])
         for text in equations:
             try:
                 variable = observed["source"]["variable"] if supported else next(iter(set(re.findall(r"[A-Za-z]", text))))

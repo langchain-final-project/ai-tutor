@@ -21,6 +21,14 @@ HOLDOUT = ('공정한 주사위 한 개와 동전 한 개를 던질 때, 동전�
            '주사위에서 4 이상의 눈이 나올 확률을 구하여라.')
 REPEATED_COIN = ('동전 한 개를 세 번 던진다. 동전은 공정하고 각 시행은 서로 영향을 주지 않는다. '
                  '앞면이 정확히 두 번 나올 확률을 구하여라.')
+BOX_DRAW = ('두 상자 중 하나를 먼저 고른 뒤 그 상자에서 공 한 개를 무작위로 꺼낸다. '
+            'A에는 흰 공 2개와 검은 공 1개, B에는 흰 공 1개와 검은 공 5개가 있다. ')
+BOX_QUESTION = '흰 공을 꺼낼 확률을 구하여라.'
+
+
+class NoModel:
+    def generate(self, *args):
+        raise AssertionError('원문 확인이나 검증 범위 밖 판정에는 모델을 호출하지 않는다.')
 
 
 def test_five_distinct_bank_problems_for_each_probability_type():
@@ -56,6 +64,54 @@ def test_five_distinct_bank_problems_for_each_probability_type():
 def test_ambiguous_probability_input_requests_confirmation(prompt):
     target = prepare_target(prompt)
     assert target.problem is None and target.clarification
+
+
+@pytest.mark.parametrize(('intent', 'student_text'), [
+    ('hint', ''),
+    ('more_help', '공을 무작위로 꺼낸다고 적혀 있으면 A와 B도 똑같은 확률로 고르는 건가요?'),
+    ('answer', ''),
+    ('submit', '5/12'),
+])
+def test_random_item_draw_does_not_imply_equal_container_choice(intent, student_text):
+    target = BOX_DRAW + BOX_QUESTION
+    result = run_turn({'target_text': target, 'attempt_mode': 'independent'}, {}, [],
+                      {'intent': intent, 'student_text': student_text, 'steps': []}, model_client=NoModel())
+    response, state = result['response'], result['state']
+    assert response['action'] == 'ask_confirmation' and not response['tool_supported']
+    assert '상자를 고르는 방식' in response['message'] and '1/2' not in response['message']
+    assert not state['solved'] and not state['independent_verified']
+    assert state['hint_count'] == 0 and not state['assisted'] and not state['answer_revealed']
+
+
+@pytest.mark.parametrize('prompt', [
+    '주머니 A와 B 중 하나를 골라 그 안에서 구슬 하나를 임의로 뽑는다. 빨간 구슬이 나올 확률을 구하여라.',
+    '세 봉투 중 하나를 고른 뒤 그 봉투에서 쪽지 하나를 뽑는다. A 봉투를 고를 확률은 1/3이다. '
+    '당첨 쪽지를 뽑을 확률을 구하여라.',
+    BOX_DRAW + 'A 상자를 고를 확률은 2/3이다. B 상자를 고를 확률은 1/2이다. ' + BOX_QUESTION,
+])
+def test_two_stage_draw_asks_about_missing_or_inconsistent_weights(prompt):
+    target = prepare_target(prompt)
+    assert target.problem is None and target.clarification and '고르는 방식' in target.clarification
+
+
+@pytest.mark.parametrize('prompt', [
+    BOX_DRAW.replace('하나를 먼저 고른', '하나를 먼저 무작위로 고른') + BOX_QUESTION,
+    BOX_DRAW.replace('두 상자 중 하나를 먼저 고른', '동일한 확률로 두 상자 중 하나를 고른') + BOX_QUESTION.rstrip('.'),
+    BOX_DRAW + 'A 상자를 고를 확률은 2/3이다. ' + BOX_QUESTION,
+    BOX_DRAW + r'A 상자를 선택할 확률은 \(\frac{2}{3}\)이다. ' + BOX_QUESTION,
+    BOX_DRAW + 'A와 B를 고를 확률은 각각 0.25, 0.75이다. ' + BOX_QUESTION.rstrip('.'),
+    BOX_DRAW + 'A 상자를 골랐을 때 ' + BOX_QUESTION,
+    BOX_DRAW + 'A 상자를 골랐다는 조건에서 ' + BOX_QUESTION.rstrip('.'),
+    BOX_DRAW + 'A 상자를 고를 확률을 p라 할 때, 흰 공을 꺼낼 확률을 p에 대한 식으로 나타내어라.',
+    '상자 하나에 빨간 공 3개와 흰 공 2개가 있다. 이 상자에서 무작위로 꺼낸 공이 흰 공일 확률을 구하여라.',
+])
+def test_complete_or_conditioned_container_draw_remains_outside_verifier(prompt):
+    prepared = prepare_target(prompt)
+    assert prepared.problem is None and prepared.clarification is None
+    result = run_turn({'target_text': prompt, 'attempt_mode': 'independent'}, {}, [],
+                      {'intent': 'submit', 'student_text': '5/12', 'steps': []}, model_client=NoModel())
+    assert result['response']['action'] == 'undetermined' and not result['response']['tool_supported']
+    assert not result['state']['independent_verified']
 
 
 @pytest.mark.parametrize('prompt', [

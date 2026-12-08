@@ -80,6 +80,50 @@ def test_claimed_scaling_effect_depends_on_actual_equation(target, message, corr
         assert not result.get('answer_exposure_blocked', False)
 
 
+@pytest.mark.parametrize(('target', 'work', 'wrong', 'correct'), [
+    ('0.16(5p+2)=0.3p-0.48', r'''
+정답은 \(p=-\frac{8}{5}\)입니다.
+따라서 방정식은 \(0.8p+0.32=0.3p-0.48\)입니다.
+양변에서 \(0.3p\)를 빼고, \(0.32\)를 {operation}.
+\(0.8p-0.3p=-0.48-0.32\)
+\(0.5p=-0.8\)
+''', '더해줍니다', '빼줍니다'),
+    ('-3/8=(3x+1)/8+0.25(x-4)', '''
+정답은 $x=4/5$입니다.
+양변을 정리하면 $-3=5x-7$입니다.
+마지막으로, ${operation}$을 양변에 더하면 $4=5x$가 됩니다.
+''', '1', '7'),
+    ('-0.75(4k+2)=1.5(-k+3)-6', '''
+정답은 $k=0$입니다.
+괄호를 풀면 $-3k-1.5=-1.5k-1.5$입니다.
+양변에 $1.5$를 더하면, $-3k=-1.5k$.
+양변에 $3k-1.5k=1.5k$를 더하면, ${operation}$.
+검산하면 좌변과 우변은 각각 -1.5와 -1.5입니다.
+''', '0=0', '-1.5k=0'),
+])
+def test_claimed_additive_step_must_match_the_next_displayed_equation(target, work, wrong, correct):
+    wrong_response = guard(target, work.replace('{operation}', wrong), 'answer')
+    assert wrong_response['source'] == 'verified_answer'
+    assert wrong_response['output_guard'] == 'generated_answer_replaced'
+    assert wrong_response['output_verification']['prose_verified'] is False
+
+    valid = work.replace('{operation}', correct)
+    correct_response = guard(target, valid, 'answer')
+    assert correct_response['message'] == valid
+    assert correct_response['output_verification']['prose_verified'] is False
+
+
+@pytest.mark.parametrize('steps', [
+    '2x+4=3x-3입니다. 양변에서 2x를 빼면 x-3=4입니다. 양변에 3을 더하면 x=7입니다.',
+    '2x+4=3x-3입니다. 양변에서 3x를 빼면 -x+4=-3입니다. 양변에 -4를 더하면 -x=-7입니다.',
+    '2x+4=3x-3입니다. 양변에서 2x를 빼고 2를 곱한 뒤 정리하면 2x=14입니다.',
+    '2x+4=3x-3입니다. 양변에서 2x를 빼면 4=x-3입니다. 검산하면 18-18=0입니다.',
+])
+def test_valid_alternate_additive_steps_and_scalar_checks_survive(steps):
+    message = f'정답은 x=7입니다. {steps}'
+    assert guard(LINEAR, message, 'answer')['message'] == message
+
+
 @pytest.mark.parametrize(('target', 'message'), [
     (PROBABILITY, '같은 색의 카드를 뽑을 확률은 1/3이에요.'),
     (PROBABILITY, '같은 색의 카드를 뽑을 확률은 1/3이고 그 이유를 확인해 볼까요?'),

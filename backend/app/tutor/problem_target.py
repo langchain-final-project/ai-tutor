@@ -12,7 +12,7 @@ from .candidate_substitution import (
     read_candidate_substitution,
 )
 from .concept_decisions import ConceptDecisionProblem, read_concept_decision
-from .coordinate_problem import CoordinateProblem
+from .coordinate_problem import CoordinateProblem, coordinate_scale_clarification
 from .core_207_text import Core207TextProblem, read_core_207_text
 from .core_m1 import CoreM1Problem, read_core_m1
 from .core_m2 import CoreM2Problem, read_core_m2
@@ -475,9 +475,9 @@ class PreparedTarget:
         return self.problem.type_code if self.problem is not None else self.analysis.get('arithmetic_type_code')
 
 
-def prepare_target(text):
+def prepare_target(text, *, confirmed_conditions=''):
     """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
-    analysis = _analyze_target(text)
+    analysis = _analyze_target(text, confirmed_conditions=confirmed_conditions)
     problem = analysis.pop('_problem', None)
     clarification = analysis.pop('_clarification', None)
     verification_target = None
@@ -508,11 +508,11 @@ def prepare_session_target(session):
             return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, figure.instruction), figure, target)
         return prepare_target(target)
     body = target.partition(VISUAL_CONDITIONS_HEADING)[0].strip()
-    prepared = prepare_target(body)
-    notes = (session.get('visual_context') or {}).get('confirmed_conditions', '')
+    notes = (session.get('visual_context') or {}).get('confirmed_conditions') or ''
     same_confirmed_body = (session.get('target_confirmed', True)
                            and body == original.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
     confirmed_notes = notes if same_confirmed_body else ''
+    prepared = prepare_target(body, confirmed_conditions=confirmed_notes)
     if same_confirmed_body:
         construction, construction_question = prepare_triangle_construction_photo(body, confirmed_notes)
         if construction is not None:
@@ -626,7 +626,7 @@ def _read_text_reasoning(text):
             or read_radical_practice(text) or read_statistics(text) or read_algebra_practice(text) or read_quadratic(text))
 
 
-def _analyze_target(text):
+def _analyze_target(text, *, confirmed_conditions=''):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
@@ -654,6 +654,8 @@ def _analyze_target(text):
         return dict(_instruction_analysis(NUMBER_THEORY_STATUS, number_theory.instruction), _problem=number_theory)
     if choices := number_theory_choices(original) or quadratic_choices(original) or algebra_choices(original):
         return _selection(choices)
+    if clarification := coordinate_scale_clarification(original, confirmed_conditions):
+        return dict(_open(clarification), _clarification=clarification)
     if graph := read_graph_problem(original):
         return dict(_instruction_analysis(GRAPH_STATUS, graph.instruction), _problem=graph)
     if frequency := read_frequency_total(original):

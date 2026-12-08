@@ -117,6 +117,52 @@ def test_question_only_submit_preserves_the_previous_completed_work(learner, mod
     assert model.actions == []
 
 
+def test_inequality_boundary_question_explains_inclusion_without_displaying_the_range(learner, model):
+    _, _, client, _, _ = learner
+    source = flows.new_tutor(client, '5x-9≤2x+6')
+
+    explained, _ = flows.turn(client, source['id'], intent='more_help', lines=('3x≤15',),
+                              text='경계값 5를 답의 범위에 넣을 수 있는 이유가 뭔가요?')
+
+    response = latest_response(explained)
+    assert response['reason'] == 'verified_concept_follow_up'
+    assert '양변이 같아져요' in response['message']
+    assert '등호가 없으면' in response['message']
+    assert '5' not in response['message']
+    assert explained['state']['hint_count'] == 1
+    assert not explained['state']['answer_revealed']
+    assert not model.actions
+
+
+@pytest.mark.parametrize(('generated', 'blocked'), (
+    (r'부등식 $3x \le 15$의 해의 범위는 $x \le 5$입니다.', True),
+    ('1. 5 ≥ x이에요.', True),
+    (r'이제 $x\leq5$입니다.', True),
+    ('x < 5가 최종 범위예요.', True),
+    ('x는 5 이하가 돼요.', True),
+    (r'해의 범위는 $(-\infty,5]$입니다.', True),
+    ('계수 3은 0보다 크므로 부등호를 그대로 둘 수 있어요.', False),
+    (r'$3x \le 15$에서 양변을 어떤 수로 나누어야 할까요?', False),
+))
+def test_inequality_hint_checks_the_answer_shape_without_blocking_intermediate_work(learner, model, generated, blocked):
+    _, _, client, _, _ = learner
+    source = flows.new_tutor(client, '5x-9≤2x+6')
+    model.message = generated
+
+    hinted, _ = flows.turn(client, source['id'], intent='more_help', lines=('3x≤15',),
+                           text='여기에서 다음에 무엇을 하면 되나요?')
+
+    response = latest_response(hinted)
+    assert bool(response.get('answer_exposure_blocked')) == blocked
+    if blocked:
+        assert response['output_guard'] == 'terminal_answer_removed'
+        assert '양변을 나누면' in response['message']
+    else:
+        assert response['message'] == generated
+    assert hinted['state']['hint_count'] == 1
+    assert not hinted['state']['answer_revealed']
+
+
 def test_statement_with_a_reason_is_still_submitted_as_work(learner, model):
     _, _, client, _, _ = learner
     source = flows.new_tutor(client, CARD_PROBLEM)
