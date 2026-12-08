@@ -5,7 +5,7 @@ import re
 from .checks import text_issues
 
 
-UNREADABLE = re.compile(r"\[UNREADABLE\]|\[판독불가\]", re.IGNORECASE)
+UNREADABLE = re.compile(r"\[UNREADABLE\]|\[판독\s*불가\]", re.IGNORECASE)
 MAX_ATTEMPTS = 2
 OCR_BUDGET_SECONDS = 240
 
@@ -47,6 +47,8 @@ def assess_result(result: dict) -> dict:
         reasons.append("math_syntax")
     if missing:
         reasons.append("choice_gaps")
+    if len(choices) != len(set(choices)):
+        reasons.append("duplicate_choices")
     if not usable and not reasons:
         reasons.append("incomplete_result")
     if result.get("retryable_error") is False or any(

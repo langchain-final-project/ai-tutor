@@ -3,8 +3,12 @@
 from io import BytesIO
 import json
 import re
+from dataclasses import replace
+from time import monotonic
 
 from .conditions import ConditionExtraction
+from .body_quality import missing_question_stem, transcription_warnings
+from .llama import Backend
 from .images import Region, open_image
 from .pipeline import OCRPipeline, _read
 
@@ -55,6 +59,45 @@ def parse_transcription(text, *, allow_missing_body=False):
         warnings.append({"code": "trained_display_limit", "message": "부가 정보가 길어 일부만 목록에 표시했어요. 전체 전사 원문은 보존되어 있습니다."})
     extraction = ConditionExtraction(status="completed", conditions=conditions[:32]).model_dump(mode="json")
     return sections, extraction, warnings
+
+
+def read_transcription(text, *, allow_missing_body=False):
+    """Recover cosmetic headers only when all four nonempty sections exist."""
+    try:
+        return (*parse_transcription(text, allow_missing_body=allow_missing_body), False)
+    except ValueError:
+        pass
+    normalized = text.strip()
+    if normalized.startswith("```") and normalized.endswith("```"):
+        normalized = re.sub(r"^```[^\r\n]*\r?\n|\r?\n```$", "", normalized)
+    normalized = re.sub(r"(?m)^\s*(?:#{1,4}\s*|\*\*)?(\[(?:본문과 선택지|표|그림에 표시된 정보|판독 불가)\])(?:\*\*)?\s*[:：]?\s*$", r"\1", normalized)
+    pattern = r"(?m)^(" + "|".join(re.escape(item) for item in HEADINGS) + r")\r?$"
+    matches = list(re.finditer(pattern, normalized))
+    if (len(matches) != 4 or {m[1] for m in matches} != set(HEADINGS)
+            or normalized[:matches[0].start()].strip()):
+        raise ValueError("학습 출력의 네 항목이 순서대로 한 번씩 있어야 합니다.")
+    sections = {m[1]: normalized[m.end():matches[i + 1].start() if i + 1 < len(matches) else len(normalized)].strip()
+                for i, m in enumerate(matches)}
+    repaired = "\n\n".join(heading + "\n" + sections[heading] for heading in HEADINGS)
+    return (*parse_transcription(repaired, allow_missing_body=allow_missing_body), True)
+
+
+def failure_category(record, sections):
+    if record["finish_reason"] != "stop":
+        return {"length": "output_truncated", "repetition": "repetition", "limit": "time_or_output_limit",
+                "error": "transport_error"}.get(record["finish_reason"], "incomplete_generation")
+    if not record["text"].strip():
+        return "empty_output"
+    if not sections:
+        body = re.search(r"\[본문과 선택지\](.*?)\[표\]", record["text"], re.S)
+        if body and (not body[1].strip() or body[1].strip() in ABSENT):
+            return "empty_body"
+        if any("비어 있는 OCR 항목" in issue for issue in record["issues"]):
+            return "empty_section"
+        return "transcription_format"
+    if missing_question_stem(sections[HEADINGS[0]]):
+        return "missing_body"
+    return None
 
 
 class TrainingAlignedOCRPipeline(OCRPipeline):
@@ -123,21 +166,52 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                 source.save(output, "PNG")
                 content = output.getvalue()
             yield {"type": "stage", "stage": "qwen"}
-            with self.paddle.connect() as client:
-                record = yield from _read(client, content, TRAINING_PROMPT, Region("problem"), "qwen", min(self.max_tokens, 768))
+            backend = self.paddle
+            if isinstance(backend, Backend) and self.deadline is not None:
+                remaining = self.deadline - monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("전체 OCR 제한 시간이 끝났습니다.")
+                backend = replace(backend, timeout=max(1, min(backend.timeout, remaining)))
             sections = None
             extraction = ConditionExtraction(status="failed").model_dump(mode="json")
             text = ""
-            if record["usable"]:
-                try:
-                    sections, extraction, parsed_warnings = parse_transcription(
-                        record["text"], allow_missing_body=self.allow_missing_body,
-                    )
-                    text = sections[HEADINGS[0]]
-                    warnings.extend(parsed_warnings)
-                except ValueError as error:
-                    record["usable"] = False
-                    record["issues"].append(str(error))
+            attempts, repaired_format = [], False
+            for attempt in range(2):
+                prompt = TRAINING_PROMPT
+                if attempt:
+                    yield {"type": "stage", "stage": "format_retry"}
+                    prompt += "\n네 항목의 제목과 내용을 빠짐없이 다시 전사하세요. 보이지 않는 내용은 추측하지 마세요."
+                with backend.connect() as client:
+                    record = yield from _read(client, content, prompt, Region("problem"), "qwen", min(self.max_tokens, 2048))
+                if record["usable"]:
+                    try:
+                        sections, extraction, parsed_warnings, repaired_format = read_transcription(
+                            record["text"], allow_missing_body=self.allow_missing_body,
+                        )
+                        text = sections[HEADINGS[0]]
+                        warnings.extend(parsed_warnings)
+                        warnings.extend(transcription_warnings(text))
+                        if repaired_format:
+                            warnings.append({"code": "transcription_format_recovered", "message": "항목 제목·순서의 형식을 복구했어요. 전사 원문은 그대로 보존했습니다."})
+                        if not self.allow_missing_body and missing_question_stem(text):
+                            record["usable"] = False
+                            record["issues"].append("문제 본문이 누락되고 선택지만 인식되었습니다.")
+                            warnings.append({"code": "ocr_body_missing", "message": "문제 본문이 누락되고 선택지만 인식됐어요."})
+                    except ValueError as error:
+                        record["usable"] = False
+                        record["issues"].append(str(error))
+                attempts.append(dict(record))
+                remaining = self.deadline - monotonic() if self.deadline is not None else float("inf")
+                reserve = getattr(self, "format_retry_reserve", 0)
+                # One bounded reread of the image for malformed completed
+                # sections. Repetition/truncation goes to the other model.
+                if (record["usable"] or attempt or record["finish_reason"] != "stop"
+                        or not any(heading in record["text"] for heading in HEADINGS)
+                        or failure_category(record, sections) == "empty_body"
+                        or remaining <= reserve + 10 or sections is not None):
+                    break
+                if isinstance(backend, Backend):
+                    backend = replace(backend, timeout=max(1, min(backend.timeout, remaining - reserve)))
             issues.extend(record["issues"])
             issues.extend(warning["message"] for warning in warnings)
             record.update(id="problem", kind="text", bbox=None)
@@ -149,7 +223,10 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                 "uncovered_dark_pixels": 0, "regions": [record], "issues": issues,
                 "trained_transcription": {"schema_version": "trained-transcription-v1",
                                           "prompt_version": "m1-shared-v2", "raw_text": record["text"],
-                                          "sections": sections, "format_valid": sections is not None},
+                                          "sections": sections, "format_valid": sections is not None,
+                                          "format_recovered": repaired_format, "attempts": attempts,
+                                          "failure_category": None if record["usable"] else failure_category(record, sections),
+                                          "content_accuracy_verified": False},
                 "transcription_review_warnings": warnings,
             }
             yield {"type": "conditions_complete", "status": extraction["status"], "count": len(extraction["conditions"])}

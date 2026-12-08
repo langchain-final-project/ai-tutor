@@ -636,9 +636,8 @@ def create_submission_app(
 
         scope = dict(SCOPE)
         try:
-            text = latest["content_text"]
-            layout = (current.get("layout_detection") or {}).get("layout") or {}
-            has_visuals = any(region["kind"] in {"figure", "graph", "table"} for region in layout.get("regions", []))
+            from app.tutor.classification_input import classification_input, classification_input_metadata
+            text, has_visuals = classification_input(current)
             matcher = get_unit_matcher(type_bank)
 
             def reusable(value):
@@ -656,6 +655,7 @@ def create_submission_app(
                 result = classify_for_tutoring(
                     matcher, text, has_visuals=has_visuals,
                 )
+                result["input_context"] = classification_input_metadata(current)
         except Exception:
             logger.exception("내부 유형 분류 실패: submission_id=%s", submission_id)
             result = {

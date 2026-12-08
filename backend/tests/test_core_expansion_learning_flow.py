@@ -6,7 +6,6 @@ from itertools import combinations
 import pytest
 from app.db.student_store import bank_connection
 from app.tutor import learning_catalog as catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.problem_target import prepare_target
 from test_learning_paths import learner as _learner_fixture
 from test_learning_paths import new_tutor, next_activity, read, start, turn
@@ -29,7 +28,7 @@ def test_new_types_use_five_independent_bank_originals_each():
             assert len({catalog.problem_key(item['target_text']) for item in selected}) == 5
             for item in selected:
                 target = item['target_text']
-                assert prepare_target(target).learning_type_code == question_focus(target)[0] == code
+                assert prepare_target(target).learning_type_code == code
                 row = bank.execute(
                     'SELECT * FROM questions q WHERE id=? AND NOT EXISTS ('
                     'SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)',

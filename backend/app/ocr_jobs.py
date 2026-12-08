@@ -33,7 +33,7 @@ from app.ocr.retry import (
 )
 
 logger = logging.getLogger(__name__)
-HYBRID_PIPELINE_VERSION = "qwen-omniedu-v2-fallback"
+HYBRID_PIPELINE_VERSION = "qwen-omniedu-v4-structured-quality"
 
 
 def configured_qwen_model():
@@ -561,7 +561,7 @@ class OCRJobManager:
                 result = self._read_attempt(job_id, image, pipeline, number)
                 assessment = assess_result(result)
                 if not assessment["usable"]:
-                    result = {**result, "raw_text": result.get("text", ""), "text": "", "status": "failed"}
+                    result = {**result, "raw_text": result.get("raw_text", result.get("text", "")), "text": "", "status": "failed"}
                 result.update({
                     "attempt_number": number, "assessment": assessment,
                     "input_variant": variant, "max_tokens": tokens,

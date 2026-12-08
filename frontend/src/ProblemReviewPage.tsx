@@ -22,6 +22,7 @@ import type { PhotoRegion } from "./types/photoRegion"
 import { isFullPhotoRegion, createPhotoRegionPreviewUrl } from "./utils/photoRegion"
 import "./problem-review.css"
 import { ProblemConditions } from "./components/ProblemConditions"
+import { VisualConditionConfirmation } from "./components/VisualConditionConfirmation"
 import { DiagramPreview } from "./components/DiagramPreview"
 import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
@@ -31,7 +32,7 @@ import { OcrTrainingReview } from "./components/OcrTrainingReview"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
 import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
 import { VisualSourceComparison } from "./components/VisualSourceComparison"
-import { candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
+import { bodyCandidateText, candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
 import type { VisualSection, VisualSource, VisualSources } from "./types/problemCondition"
 
 function PartContent({ part }: { part: ContentPart }) {
@@ -196,6 +197,20 @@ function chooseVisualSource(section: VisualSection, source: VisualSource | null)
   const label = section === "table" ? "표" : "그림"
   setSaveNotice(source ? `${source === "qwen" ? "Qwen" : "OmniEdu"}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
     : `${label} 설명 선택을 해제했어요. 원본에서 직접 확인한 조건을 적고 변경 사항을 저장해 주세요.`)
+}
+
+function chooseBodySource(source: VisualSource) {
+  const latest = submission?.latest_input
+  const candidate = bodyCandidateText(submission, source)
+  if (!submission || !latest || locked || needsReload || candidate === null) return
+  const bodyEdited = serializeReviewContent(problem.draft) !== latest.content_text.split(visualNotesSeparator)[0]
+  if (bodyEdited && !window.confirm("현재 수정 중인 본문을 선택한 모델의 본문으로 교체할까요?")) return
+  setProblem(createReviewProblem({
+    ...submission, latest_input: { ...latest, content_text: candidate },
+  }, originalTextRef.current, problem.imageUrl))
+  setSelectedId(null)
+  setSaveError("")
+  setSaveNotice("선택한 본문을 원본과 비교한 뒤 저장·확인 완료해 주세요.")
 }
 
 async function refreshClassification() {
@@ -812,6 +827,14 @@ function applyMathEdit(latex: string) {
                         <pre className="review-candidate-text">{warning.first_text}</pre>
                         <p>{warning.second_label ?? "두 번째 인식"}</p>
                         <pre className="review-candidate-text">{warning.second_text}</pre>
+                        {warning.code === "hybrid_body_difference" && (
+                          <div className="review-actions">
+                            <button type="button" disabled={locked || needsReload || bodyCandidateText(submission, "qwen") === null}
+                              onClick={() => chooseBodySource("qwen")}>Qwen 본문 사용</button>
+                            <button type="button" disabled={locked || needsReload || bodyCandidateText(submission, "omniedu") === null}
+                              onClick={() => chooseBodySource("omniedu")}>OmniEdu 본문 사용</button>
+                          </div>
+                        )}
                       </details>
                     )}
                   </li>
@@ -872,10 +895,14 @@ function applyMathEdit(latex: string) {
         </section>
 
         {phase === "completed" && (
+          <>
           <ProblemConditions
             extraction={visibleExtraction}
             tableText={clearedTable ? undefined : visualPreview.tableText}
           />
+          <VisualConditionConfirmation submission={submission} choices={visualSources}
+            disabled={locked || needsReload} onConfirm={chooseVisualSource} />
+          </>
         )}
         {phase === "completed" && <details className="review-section">
           <summary>그림·그래프·표에서 확인한 조건 추가</summary>
@@ -913,7 +940,8 @@ function applyMathEdit(latex: string) {
               <>
                 <p className="review-help">
                   {typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
-                  {typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
+                  {typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
+                    : typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
                     : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."
                       : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
                 </p>

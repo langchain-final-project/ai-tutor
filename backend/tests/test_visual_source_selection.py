@@ -146,6 +146,30 @@ def test_invalid_sources_are_rejected_without_new_version(saved, choices):
         assert client.get(f"/submissions/{sid}", headers=HEADERS).json()["latest_input"]["version_number"] == 1
 
 
+def test_confirmed_selected_table_and_figure_reach_type_matcher(saved, monkeypatch):
+    path, sid, oid, original = saved
+    captured = []
+
+    def classify(_matcher, text, **kwargs):
+        captured.append((text, kwargs))
+        return {"status": "needs_review", "method": "retrieval", "scope": {},
+                "candidates": [], "selected_type": None}
+
+    monkeypatch.setattr("app.submission_api.classify_for_tutoring", classify)
+    with client_for(path) as client:
+        response = client.post(f"/submissions/{sid}/confirm", headers=HEADERS,
+                               json=payload(sources={"table": "qwen", "visual": "omniedu"}))
+        assert response.status_code == 200, response.text
+        assert captured
+        text, options = captured[-1]
+        assert BODY in text and QWEN_TABLE in text and OMNI_VISUAL in text
+        assert OMNI_TABLE not in text and QWEN_VISUAL not in text
+        assert options["has_visuals"] is True
+        assert response.json()["latest_input"]["content_text"] == BODY
+    with submission_connection(path) as connection:
+        assert connection.execute("SELECT raw_response_json FROM problem_ocr_results WHERE id=?", (oid,)).fetchone()[0] == original
+
+
 def test_failed_omniedu_cannot_be_chosen(saved):
     path, sid, oid, original = saved
     # Simulate a stored partial OCR run before a student chooses anything.
