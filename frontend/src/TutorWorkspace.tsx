@@ -7,6 +7,7 @@ import { tutorApi, tutorMessage } from "./api/tutorSession";
 import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
 import { MathFormula } from "./components/MathFormula";
 import { ProblemConditions } from "./components/ProblemConditions";
+import { TutorHandwritingPad } from "./components/TutorHandwritingPad";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
 import { LearningPathList, LearningPathPanel } from "./LearningPathPanel";
 import "./tutor-workspace.css";
@@ -520,7 +521,16 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {snapshot.target_selection?.status === "rational_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수, 분수 또는 소수로 답을 적어 주세요.</p>}
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
-            <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
+            <TutorHandwritingPad
+              key={`handwriting-${snapshot.id}`}
+              sessionId={snapshot.id}
+              loginUrl={loginUrl}
+              disabled={editingDisabled}
+              reviewing={photoSteps !== null}
+              onReading={setReadingPhoto}
+              onRead={setPhotoSteps}
+            />
+            <TutorWorkPhoto key={`work-photo-${snapshot.id}`} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled}
               reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps} />
             {photoSteps && <p className="solution-notice" role="status">사진과 대조해 사용하려는 줄을 확인해 주세요. ‘확인 필요’가 남아 있으면 풀이 판정을 보류해요.</p>}
             <form className="solution-form" onSubmit={(event) => { event.preventDefault(); void send("submit"); }}>
