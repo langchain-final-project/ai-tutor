@@ -39,7 +39,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v40"
+POLICY_VERSION = "didgo-tutor-policy-v42"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
@@ -900,6 +900,10 @@ def _policy(turn):
             else:
                 message = _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+    elif request["intent"] == "submit" and verification["judgement"] == "incorrect":
+        # Preserve verification/line evidence without generating or counting a hint.
+        action, reason, needs_model = "retry", "incorrect_work_without_hint", False
+        message = "다시 확인할 풀이가 있어요."
     elif assessment and request["intent"] == "submit":
         # 독립·복습 평가는 도움을 요청하기 전까지 모델이나 자동 힌트를 호출하지 않는다.
         needs_model = False
@@ -949,6 +953,13 @@ def _policy(turn):
         elif observed['order']:
             message = "문제에서 요구한 수의 비교와 답을 확인했어요."
         state.update(help_level=0, needs_independent_check=True)
+    elif (request["intent"] == "submit" and not concept_help_requested
+          and observed["tool_supported"] and verification["judgement"] == "correct" and active):
+        # Confirming correct work is not a request for the next mathematical operation.
+        # Do not call the model, show a scaffold, or mark this submission as assisted.
+        action, reason, needs_model = "continue", "correct_work_without_hint", False
+        message = "여기까지 입력한 풀이가 맞아요. 다음 풀이를 입력해 주세요."
+        state.update(consecutive_errors=0, last_error_signature=None)
     elif concept_help_requested:
         repeated_question = any(
             (event.get('response') or {}).get('reason') in _FOLLOW_UP_REASONS

@@ -1,0 +1,506 @@
+{
+  "version": "number-theory-adaptive-v2",
+  "concepts": [
+    {
+      "concept_id": "m1.s1.u01.c001",
+      "title": "소수"
+    },
+    {
+      "concept_id": "m1.s1.u01.c002",
+      "title": "합성수와 자연수의 분류"
+    },
+    {
+      "concept_id": "m1.s1.u01.c003",
+      "title": "약수와 배수의 관계"
+    },
+    {
+      "concept_id": "m1.s1.u01.c004",
+      "title": "거듭제곱의 뜻과 표현"
+    },
+    {
+      "concept_id": "m1.s1.u01.c005",
+      "title": "인수와 소인수"
+    },
+    {
+      "concept_id": "m1.s1.u01.c006",
+      "title": "소인수분해의 뜻과 방법"
+    },
+    {
+      "concept_id": "m1.s1.u01.c007",
+      "title": "약수 모두 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c008",
+      "title": "약수의 개수 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c009",
+      "title": "약수의 합 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c010",
+      "title": "제곱수의 뜻과 특징"
+    },
+    {
+      "concept_id": "m1.s1.u01.c011",
+      "title": "곱하여 제곱수 만들기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c012",
+      "title": "공약수와 최대공약수"
+    },
+    {
+      "concept_id": "m1.s1.u01.c013",
+      "title": "서로소"
+    },
+    {
+      "concept_id": "m1.s1.u01.c014",
+      "title": "소인수분해로 최대공약수 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c015",
+      "title": "공약수로 나누어 최대공약수 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c016",
+      "title": "공배수와 최소공배수의 성질"
+    },
+    {
+      "concept_id": "m1.s1.u01.c017",
+      "title": "소인수분해로 최소공배수 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c018",
+      "title": "공약수로 나누어 최소공배수 구하기"
+    },
+    {
+      "concept_id": "m1.s1.u01.c019",
+      "title": "두 자연수의 곱과 최대공약수·최소공배수"
+    },
+    {
+      "concept_id": "m1.s1.u01.c020",
+      "title": "최대공약수를 사용하는 문제"
+    },
+    {
+      "concept_id": "m1.s1.u01.c021",
+      "title": "최소공배수를 사용하는 문제"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m1.s1.u01.c001",
+      "to": "m1.s1.u01.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c001",
+      "to": "m1.s1.u01.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c003",
+      "to": "m1.s1.u01.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c004",
+      "to": "m1.s1.u01.c006",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c005",
+      "to": "m1.s1.u01.c006",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c006",
+      "to": "m1.s1.u01.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c006",
+      "to": "m1.s1.u01.c008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c007",
+      "to": "m1.s1.u01.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c006",
+      "to": "m1.s1.u01.c010",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c010",
+      "to": "m1.s1.u01.c011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c012",
+      "to": "m1.s1.u01.c014",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c012",
+      "to": "m1.s1.u01.c015",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c006",
+      "to": "m1.s1.u01.c014",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c013",
+      "to": "m1.s1.u01.c019",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c016",
+      "to": "m1.s1.u01.c017",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c016",
+      "to": "m1.s1.u01.c018",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c006",
+      "to": "m1.s1.u01.c017",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c014",
+      "to": "m1.s1.u01.c019",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c017",
+      "to": "m1.s1.u01.c019",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c012",
+      "to": "m1.s1.u01.c020",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u01.c016",
+      "to": "m1.s1.u01.c021",
+      "kind": "prerequisite"
+    }
+  ],
+  "types": {
+    "7101001": {
+      "concept_ids": [
+        "m1.s1.u01.c001",
+        "m1.s1.u01.c002"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101002": {
+      "concept_ids": [
+        "m1.s1.u01.c004"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101003": {
+      "concept_ids": [
+        "m1.s1.u01.c004"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101004": {
+      "concept_ids": [
+        "m1.s1.u01.c005",
+        "m1.s1.u01.c006"
+      ],
+      "template_ids": [
+        "NT-FACTOR"
+      ],
+      "delivery": "generated_with_db_fallback"
+    },
+    "7101005": {
+      "concept_ids": [
+        "m1.s1.u01.c005",
+        "m1.s1.u01.c006"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101006": {
+      "concept_ids": [
+        "m1.s1.u01.c006",
+        "m1.s1.u01.c004"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101007": {
+      "concept_ids": [
+        "m1.s1.u01.c010"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101008": {
+      "concept_ids": [
+        "m1.s1.u01.c011",
+        "m1.s1.u01.c010"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101009": {
+      "concept_ids": [
+        "m1.s1.u01.c007"
+      ],
+      "template_ids": [
+        "NT-DIVISORS"
+      ],
+      "delivery": "generated_with_db_fallback"
+    },
+    "7101010": {
+      "concept_ids": [
+        "m1.s1.u01.c008",
+        "m1.s1.u01.c007"
+      ],
+      "template_ids": [
+        "NT-DIVISOR-COUNT"
+      ],
+      "delivery": "generated_with_db_fallback"
+    },
+    "7101011": {
+      "concept_ids": [
+        "m1.s1.u01.c008",
+        "m1.s1.u01.c007"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101012": {
+      "concept_ids": [
+        "m1.s1.u01.c008",
+        "m1.s1.u01.c007"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101015": {
+      "concept_ids": [
+        "m1.s1.u01.c014",
+        "m1.s1.u01.c015"
+      ],
+      "template_ids": [
+        "NT-GCD"
+      ],
+      "delivery": "generated_with_db_fallback"
+    },
+    "7101016": {
+      "concept_ids": [
+        "m1.s1.u01.c012"
+      ],
+      "template_ids": [
+        "NT-COMMON-DIVISORS"
+      ],
+      "delivery": "generated_with_db_fallback"
+    },
+    "7101017": {
+      "concept_ids": [
+        "m1.s1.u01.c013"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101018": {
+      "concept_ids": [
+        "m1.s1.u01.c012",
+        "m1.s1.u01.c014"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101020": {
+      "concept_ids": [
+        "m1.s1.u01.c017",
+        "m1.s1.u01.c018"
+      ],
+      "template_ids": [
+        "NT-LCM"
+      ],
+      "delivery": "generated_with_db_fallback"
+    },
+    "7101022": {
+      "concept_ids": [
+        "m1.s1.u01.c016"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101023": {
+      "concept_ids": [
+        "m1.s1.u01.c019",
+        "m1.s1.u01.c014",
+        "m1.s1.u01.c017"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101024": {
+      "concept_ids": [
+        "m1.s1.u01.c017",
+        "m1.s1.u01.c018"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101025": {
+      "concept_ids": [
+        "m1.s1.u01.c012",
+        "m1.s1.u01.c016",
+        "m1.s1.u01.c019"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101027": {
+      "concept_ids": [
+        "m1.s1.u01.c020"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101028": {
+      "concept_ids": [
+        "m1.s1.u01.c020"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101029": {
+      "concept_ids": [
+        "m1.s1.u01.c020"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101030": {
+      "concept_ids": [
+        "m1.s1.u01.c020"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101031": {
+      "concept_ids": [
+        "m1.s1.u01.c021"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101032": {
+      "concept_ids": [
+        "m1.s1.u01.c021"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101033": {
+      "concept_ids": [
+        "m1.s1.u01.c021"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101034": {
+      "concept_ids": [
+        "m1.s1.u01.c021"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101035": {
+      "concept_ids": [
+        "m1.s1.u01.c021"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101036": {
+      "concept_ids": [
+        "m1.s1.u01.c016",
+        "m1.s1.u01.c012"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101037": {
+      "concept_ids": [
+        "m1.s1.u01.c012",
+        "m1.s1.u01.c016",
+        "m1.s1.u01.c014",
+        "m1.s1.u01.c015",
+        "m1.s1.u01.c017",
+        "m1.s1.u01.c018"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101038": {
+      "concept_ids": [
+        "m1.s1.u01.c019"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    },
+    "7101039": {
+      "concept_ids": [
+        "m1.s1.u01.c012",
+        "m1.s1.u01.c013",
+        "m1.s1.u01.c016"
+      ],
+      "template_ids": [],
+      "delivery": "existing_db"
+    }
+  },
+  "templates": {
+    "NT-FACTOR": {
+      "required_concept_ids": [
+        "m1.s1.u01.c005",
+        "m1.s1.u01.c006"
+      ]
+    },
+    "NT-GCD": {
+      "required_concept_ids": [
+        "m1.s1.u01.c014"
+      ]
+    },
+    "NT-DIVISORS": {
+      "required_concept_ids": [
+        "m1.s1.u01.c007"
+      ]
+    },
+    "NT-DIVISOR-COUNT": {
+      "required_concept_ids": [
+        "m1.s1.u01.c007",
+        "m1.s1.u01.c008"
+      ]
+    },
+    "NT-COMMON-DIVISORS": {
+      "required_concept_ids": [
+        "m1.s1.u01.c012"
+      ]
+    },
+    "NT-LCM": {
+      "required_concept_ids": [
+        "m1.s1.u01.c017"
+      ]
+    }
+  }
+}

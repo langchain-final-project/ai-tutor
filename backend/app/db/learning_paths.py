@@ -269,8 +269,70 @@ def _selection_context(connection, bank_database, owner_id):
     return selection, targets, None
 
 
+
+def _adaptive_history(connection, owner_id):
+    history = query_all(connection, '''SELECT t.target_text,t.problem_json FROM tutor_sessions t
+        JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY t.id''', (owner_id,))
+    return [_verified_learning_target(row['target_text'], json.loads(row['problem_json'])) for row in history]
+
+
+def _adaptive_candidate(connection, path, source, mode, owner_id, practice, adaptive_context=None):
+    """Preview is deterministic and read-only; the actual item is saved by advance."""
+    code = path['type_code']
+    info = catalog.TYPES.get(code)
+    if str(code).startswith('72') or info and info.unit[:2] == (1, 2):
+        return None  # 중1-2는 도형 생성 대신 기존 검수 DB 선택 경로를 유지한다.
+    from app.tutor import adaptive_linear, adaptive_number_theory, adaptive_m1_foundations, adaptive_coordinates, adaptive_proportions, adaptive_inequalities, adaptive_systems, adaptive_functions
+    adaptive = (adaptive_functions if code in adaptive_functions.SUPPORTED else
+                adaptive_systems if code in adaptive_systems.SUPPORTED else
+                adaptive_inequalities if code in adaptive_inequalities.SUPPORTED else
+                adaptive_proportions if code in adaptive_proportions.SUPPORTED else
+                adaptive_coordinates if code in adaptive_coordinates.SUPPORTED else
+                adaptive_number_theory if code in adaptive_number_theory.SUPPORTED else
+                adaptive_linear if code in adaptive_linear.SUPPORTED else adaptive_m1_foundations)
+    if code not in adaptive.SUPPORTED:
+        return None
+    target = _verified_learning_target(source['target_text'], {'input_kind': source['input_kind'], 'source_text': source['source_text']})
+    origin = adaptive.profile(target, code)
+    if origin is None:
+        return None
+    seen = [target, *(adaptive_context() if adaptive_context else _adaptive_history(connection, owner_id))]
+    previous_meta = ((practice or {}).get('learning_context') or {}).get('adaptive') or {}
+    previous = previous_meta.get('profile') or (adaptive.profile(practice['target_text'], code) if practice else None)
+    from app.tutor.learning_evidence import build_learning_evidence, performance_from_evidence
+    attempt = practice or source
+    attempt_code = (attempt.get('learning_context') or {}).get('type_code', code)
+    try:
+        graph = adaptive.load_graph()
+    except (OSError, ValueError, KeyError, ArithmeticError):
+        return None
+    concepts = graph['types'].get(attempt_code, {}).get('concept_ids', [])
+    evidence = build_learning_evidence(attempt, owner_id=owner_id, type_code=attempt_code,
+        concept_ids=concepts, mapping_source='validated_adaptive_graph')
+    result = performance_from_evidence(evidence)
+    focus = evidence['focus_concept_ids']
+    review_round = path.get('review_count', 0) + 1
+    seed = f"{adaptive.VERSION}:{owner_id}:{path.get('id', 'source-' + str(source['id']))}:{path.get('revision', source['revision'])}:{mode}:{review_round}"
+    try:
+        generated = adaptive.generate(code=code, origin=origin, previous=previous, result=result, mode=mode,
+            review_round=review_round, seen=seen, seed=seed, focus=focus)
+        if generated is not None:
+            # Already-hidden server metadata; never add this DTO to public responses.
+            generated['adaptive']['learning_evidence'] = evidence
+        return generated
+    except (OSError, ValueError, KeyError, ArithmeticError):
+        # Missing/invalid graph or unrepresentable candidates use the reviewed DB selector.
+        return None
+
 def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None, support=None,
-               prefer_prerequisite=False, require_fresh=False, selection_context=None):
+               prefer_prerequisite=False, require_fresh=False, selection_context=None, adaptive_context=None):
+    # Preserve explicit prerequisite remediation; generate only verified same-type work.
+    if not ((mode == 'practice' or prefer_prerequisite) and support and support.get('practice_type')):
+        generated = _adaptive_candidate(connection, path, source, mode, owner_id, practice, adaptive_context)
+        if generated is not None:
+            from app.tutor.adaptive_linear import REASONS
+            reason = generated['adaptive'].get('reason') or REASONS[generated['adaptive']['decision']]
+            return generated, True, reason, mode, None
     selection, targets, error = (selection_context() if selection_context else
                                  _selection_context(connection, bank_database, owner_id))
     if error:
@@ -404,7 +466,7 @@ def _prerequisite_type(session):
     return ((session or {}).get('learning_context') or {}).get('prerequisite_type')
 
 
-def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None):
+def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None, adaptive_context=None):
     mode = _next_mode(path, active)
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
@@ -429,7 +491,7 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
         item, fresh, reason, mode, prerequisite = _candidate(
             connection, path, source, mode, bank_database, owner_id, practice=None if replacing else active_session,
             support=support, prefer_prerequisite=prefer_prerequisite, require_fresh=replacing,
-            selection_context=selection_context)
+            selection_context=selection_context, adaptive_context=adaptive_context)
         labels = {'practice': '보충 확인 후 유사 문제 풀기', 'independent': '새 문제 도움 없이 풀기', 'review': '예약한 복습 시작'}
         label = '새 문항으로 같은 단계 다시 풀기' if replacing else labels[mode]
         next_action.update(label=label, reason=reason, available=item is not None)
@@ -442,7 +504,7 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
     return status, next_action, choice
 
 
-def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None, selection_context=None):
+def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None, selection_context=None, adaptive_context=None):
     path = _owned(connection, path_id, owner_id)
     source = _source(connection, path, owner_id)
     activities = _activities(connection, path_id)
@@ -453,7 +515,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     support = _path_support(connection, path, source, active, active_session, owner_id)
     status, next_action, _ = _next_activity(
         connection, path, source, active, active_session, bank_database, owner_id, now, support=support,
-        selection_context=selection_context)
+        selection_context=selection_context, adaptive_context=adaptive_context)
     history = [{
         'activity_id': item['id'], 'session_id': item['session_id'], 'mode': item['mode'],
         'status': item['status'], 'question_text': item['question_text'], 'target_text': item['target_text'],
@@ -583,8 +645,12 @@ def list_paths(connection, *, owner_id, bank_database=DEFAULT_BANK, limit=50, no
     def selection_context():
         return _selection_context(connection, bank_database, owner_id)
 
+    @lru_cache(maxsize=1)
+    def adaptive_context():
+        return _adaptive_history(connection, owner_id)
+
     return [snapshot(connection, path_id=row[0], owner_id=owner_id, bank_database=bank_database, now=now,
-                     selection_context=selection_context) for row in ids]
+                     selection_context=selection_context, adaptive_context=adaptive_context) for row in ids]
 
 
 def advance(connection, *, path_id, owner_id, expected_revision, bank_database=DEFAULT_BANK, now=None):
@@ -619,6 +685,8 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     confirm_input_version(connection, submission_id=submitted['submission_id'], owner_id=owner_id, expected_version_number=1)
     learning_context = {'path_id': path_id, 'activity_id': activity_id, 'mode': mode, 'catalog_item_id': item['id'],
                         'type_code': item['type_code'], 'type_name': item['type_name']}
+    if item.get('adaptive'):
+        learning_context['adaptive'] = item['adaptive']
     if prerequisite:
         learning_context['prerequisite_type'] = prerequisite
     session = tutor_sessions.create(connection, owner_id=owner_id, submission_id=submitted['submission_id'],
@@ -671,8 +739,9 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
     if outcome['verified_complete']:
         if activity['mode'] == 'practice':
             code, status = 'practice_complete', 'completed'
-        elif outcome['independent_verified']:
-            code, status, phase = ('review_pass' if activity['mode'] == 'review' else 'independent_pass'), 'completed', 'review_due'
+        elif activity['mode'] == 'review' or outcome['independent_verified']:
+            code, status, phase = (('review_pass' if outcome['independent_verified'] else 'review_assisted_complete')
+                                   if activity['mode'] == 'review' else 'independent_pass'), 'completed', 'review_due'
             reviews += int(activity['mode'] == 'review')
             due = (_stamp(instant + timedelta(days=REVIEW_INTERVALS[reviews]))
                    if reviews < len(REVIEW_INTERVALS) else None)

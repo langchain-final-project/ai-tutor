@@ -1,0 +1,4784 @@
+[
+  {
+    "id": "didgo-authored-8105001-51",
+    "type_code": "8105001",
+    "target_text": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y=2x+3 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+    "expected_answer": [
+      "각x에대응하는y는하나이다",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105001-52",
+    "type_code": "8105001",
+    "target_text": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y=1x+5 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+    "expected_answer": [
+      "각x에대응하는y는하나이다",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105001-53",
+    "type_code": "8105001",
+    "target_text": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y=6x+2 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+    "expected_answer": [
+      "각x에대응하는y는하나이다",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105001-54",
+    "type_code": "8105001",
+    "target_text": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y=3x+5 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+    "expected_answer": [
+      "각x에대응하는y는하나이다",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105001-55",
+    "type_code": "8105001",
+    "target_text": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y=5x+6 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+    "expected_answer": [
+      "각x에대응하는y는하나이다",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105001-56",
+    "type_code": "8105001",
+    "target_text": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y=5x+5 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+    "expected_answer": [
+      "각x에대응하는y는하나이다",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105003-51",
+    "type_code": "8105003",
+    "target_text": "함숫값 f(4)를 구하여라.\n조건 1: f(x)=2x+3.\n조건 2: 입력값은 4이다.",
+    "expected_answer": [
+      "y=(2)*(4)+(3)",
+      "11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105003-52",
+    "type_code": "8105003",
+    "target_text": "함숫값 f(3)를 구하여라.\n조건 1: f(x)=6x+3.\n조건 2: 입력값은 3이다.",
+    "expected_answer": [
+      "y=(6)*(3)+(3)",
+      "21"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105003-53",
+    "type_code": "8105003",
+    "target_text": "함숫값 f(4)를 구하여라.\n조건 1: f(x)=5x+3.\n조건 2: 입력값은 4이다.",
+    "expected_answer": [
+      "y=(5)*(4)+(3)",
+      "23"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105003-54",
+    "type_code": "8105003",
+    "target_text": "함숫값 f(3)를 구하여라.\n조건 1: f(x)=6x+4.\n조건 2: 입력값은 3이다.",
+    "expected_answer": [
+      "y=(6)*(3)+(4)",
+      "22"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105003-55",
+    "type_code": "8105003",
+    "target_text": "함숫값 f(6)를 구하여라.\n조건 1: f(x)=3x+1.\n조건 2: 입력값은 6이다.",
+    "expected_answer": [
+      "y=(3)*(6)+(1)",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105003-56",
+    "type_code": "8105003",
+    "target_text": "함숫값 f(5)를 구하여라.\n조건 1: f(x)=6x+5.\n조건 2: 입력값은 5이다.",
+    "expected_answer": [
+      "y=(6)*(5)+(5)",
+      "35"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105004-51",
+    "type_code": "8105004",
+    "target_text": "f(x)=11일 때 x를 구하여라.\n조건 1: f(x)=2x+3.\n조건 2: 출력값은 11이다.",
+    "expected_answer": [
+      "(2)x+(3)=11",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105004-52",
+    "type_code": "8105004",
+    "target_text": "f(x)=13일 때 x를 구하여라.\n조건 1: f(x)=4x+1.\n조건 2: 출력값은 13이다.",
+    "expected_answer": [
+      "(4)x+(1)=13",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105004-53",
+    "type_code": "8105004",
+    "target_text": "f(x)=16일 때 x를 구하여라.\n조건 1: f(x)=2x+6.\n조건 2: 출력값은 16이다.",
+    "expected_answer": [
+      "(2)x+(6)=16",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105004-54",
+    "type_code": "8105004",
+    "target_text": "f(x)=20일 때 x를 구하여라.\n조건 1: f(x)=1x+5.\n조건 2: 출력값은 20이다.",
+    "expected_answer": [
+      "(1)x+(5)=20",
+      "15"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105004-55",
+    "type_code": "8105004",
+    "target_text": "f(x)=18일 때 x를 구하여라.\n조건 1: f(x)=6x+6.\n조건 2: 출력값은 18이다.",
+    "expected_answer": [
+      "(6)x+(6)=18",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105004-56",
+    "type_code": "8105004",
+    "target_text": "f(x)=14일 때 x를 구하여라.\n조건 1: f(x)=1x+2.\n조건 2: 출력값은 14이다.",
+    "expected_answer": [
+      "(1)x+(2)=14",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105005-51",
+    "type_code": "8105005",
+    "target_text": "상수 a를 구하여라.\n조건 1: f(x)=ax+3.\n조건 2: f(2)=11.",
+    "expected_answer": [
+      "a*(2)+(3)=11",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105005-52",
+    "type_code": "8105005",
+    "target_text": "상수 a를 구하여라.\n조건 1: f(x)=ax+2.\n조건 2: f(1)=14.",
+    "expected_answer": [
+      "a*(1)+(2)=14",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105005-53",
+    "type_code": "8105005",
+    "target_text": "상수 a를 구하여라.\n조건 1: f(x)=ax+4.\n조건 2: f(2)=12.",
+    "expected_answer": [
+      "a*(2)+(4)=12",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105005-54",
+    "type_code": "8105005",
+    "target_text": "상수 a를 구하여라.\n조건 1: f(x)=ax+4.\n조건 2: f(3)=13.",
+    "expected_answer": [
+      "a*(3)+(4)=13",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105005-55",
+    "type_code": "8105005",
+    "target_text": "상수 a를 구하여라.\n조건 1: f(x)=ax+6.\n조건 2: f(2)=18.",
+    "expected_answer": [
+      "a*(2)+(6)=18",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105005-56",
+    "type_code": "8105005",
+    "target_text": "상수 a를 구하여라.\n조건 1: f(x)=ax+5.\n조건 2: f(5)=10.",
+    "expected_answer": [
+      "a*(5)+(5)=10",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105006-51",
+    "type_code": "8105006",
+    "target_text": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)=2x+1.\n조건 2: g(x)=-1x+7.",
+    "expected_answer": [
+      "(2)t+(1)=(-1)t+(7)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105006-52",
+    "type_code": "8105006",
+    "target_text": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)=2x+3.\n조건 2: g(x)=-3x+8.",
+    "expected_answer": [
+      "(2)t+(3)=(-3)t+(8)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105006-53",
+    "type_code": "8105006",
+    "target_text": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)=2x+1.\n조건 2: g(x)=-4x+7.",
+    "expected_answer": [
+      "(2)t+(1)=(-4)t+(7)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105006-54",
+    "type_code": "8105006",
+    "target_text": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)=3x+1.\n조건 2: g(x)=-2x+6.",
+    "expected_answer": [
+      "(3)t+(1)=(-2)t+(6)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105006-55",
+    "type_code": "8105006",
+    "target_text": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)=4x+2.\n조건 2: g(x)=-1x+7.",
+    "expected_answer": [
+      "(4)t+(2)=(-1)t+(7)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105006-56",
+    "type_code": "8105006",
+    "target_text": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)=1x+5.\n조건 2: g(x)=-3x+9.",
+    "expected_answer": [
+      "(1)t+(5)=(-3)t+(9)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105008-51",
+    "type_code": "8105008",
+    "target_text": "일차함수인 식의 번호를 적어라.\n조건 1: ① y=2x+3.\n조건 2: ② y=x^2+3.",
+    "expected_answer": [
+      "x의계수=2",
+      "x의차수=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105008-52",
+    "type_code": "8105008",
+    "target_text": "일차함수인 식의 번호를 적어라.\n조건 1: ① y=6x+5.\n조건 2: ② y=x^2+5.",
+    "expected_answer": [
+      "x의계수=6",
+      "x의차수=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105008-53",
+    "type_code": "8105008",
+    "target_text": "일차함수인 식의 번호를 적어라.\n조건 1: ① y=1x+3.\n조건 2: ② y=x^2+3.",
+    "expected_answer": [
+      "x의계수=1",
+      "x의차수=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105008-54",
+    "type_code": "8105008",
+    "target_text": "일차함수인 식의 번호를 적어라.\n조건 1: ① y=1x+4.\n조건 2: ② y=x^2+4.",
+    "expected_answer": [
+      "x의계수=1",
+      "x의차수=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105008-55",
+    "type_code": "8105008",
+    "target_text": "일차함수인 식의 번호를 적어라.\n조건 1: ① y=2x+6.\n조건 2: ② y=x^2+6.",
+    "expected_answer": [
+      "x의계수=2",
+      "x의차수=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105008-56",
+    "type_code": "8105008",
+    "target_text": "일차함수인 식의 번호를 적어라.\n조건 1: ① y=6x+1.\n조건 2: ② y=x^2+1.",
+    "expected_answer": [
+      "x의계수=6",
+      "x의차수=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105009-51",
+    "type_code": "8105009",
+    "target_text": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-(2))x+3.\n조건 2: x의 계수는 0이 아니어야 한다.",
+    "expected_answer": [
+      "a-(2)≠0",
+      "a≠2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105009-52",
+    "type_code": "8105009",
+    "target_text": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-(3))x+3.\n조건 2: x의 계수는 0이 아니어야 한다.",
+    "expected_answer": [
+      "a-(3)≠0",
+      "a≠3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105009-53",
+    "type_code": "8105009",
+    "target_text": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-(5))x+5.\n조건 2: x의 계수는 0이 아니어야 한다.",
+    "expected_answer": [
+      "a-(5)≠0",
+      "a≠5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105009-54",
+    "type_code": "8105009",
+    "target_text": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-(3))x+2.\n조건 2: x의 계수는 0이 아니어야 한다.",
+    "expected_answer": [
+      "a-(3)≠0",
+      "a≠3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105009-55",
+    "type_code": "8105009",
+    "target_text": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-(1))x+2.\n조건 2: x의 계수는 0이 아니어야 한다.",
+    "expected_answer": [
+      "a-(1)≠0",
+      "a≠1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105009-56",
+    "type_code": "8105009",
+    "target_text": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-(2))x+1.\n조건 2: x의 계수는 0이 아니어야 한다.",
+    "expected_answer": [
+      "a-(2)≠0",
+      "a≠2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105010-51",
+    "type_code": "8105010",
+    "target_text": "x=4일 때 y를 구하여라.\n조건 1: y=2x+3.\n조건 2: 입력값은 4이다.",
+    "expected_answer": [
+      "y=(2)*(4)+(3)",
+      "11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105010-52",
+    "type_code": "8105010",
+    "target_text": "x=8일 때 y를 구하여라.\n조건 1: y=5x+4.\n조건 2: 입력값은 8이다.",
+    "expected_answer": [
+      "y=(5)*(8)+(4)",
+      "44"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105010-53",
+    "type_code": "8105010",
+    "target_text": "x=5일 때 y를 구하여라.\n조건 1: y=6x+2.\n조건 2: 입력값은 5이다.",
+    "expected_answer": [
+      "y=(6)*(5)+(2)",
+      "32"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105010-54",
+    "type_code": "8105010",
+    "target_text": "x=6일 때 y를 구하여라.\n조건 1: y=3x+6.\n조건 2: 입력값은 6이다.",
+    "expected_answer": [
+      "y=(3)*(6)+(6)",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105010-55",
+    "type_code": "8105010",
+    "target_text": "x=1일 때 y를 구하여라.\n조건 1: y=6x+3.\n조건 2: 입력값은 1이다.",
+    "expected_answer": [
+      "y=(6)*(1)+(3)",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105010-56",
+    "type_code": "8105010",
+    "target_text": "x=7일 때 y를 구하여라.\n조건 1: y=3x+3.\n조건 2: 입력값은 7이다.",
+    "expected_answer": [
+      "y=(3)*(7)+(3)",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105011-51",
+    "type_code": "8105011",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+3.\n조건 2: 그래프 위에 (2,11)가 있다.",
+    "expected_answer": [
+      "a*(2)+(3)=11",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105011-52",
+    "type_code": "8105011",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+6.\n조건 2: 그래프 위에 (1,10)가 있다.",
+    "expected_answer": [
+      "a*(1)+(6)=10",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105011-53",
+    "type_code": "8105011",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+1.\n조건 2: 그래프 위에 (2,11)가 있다.",
+    "expected_answer": [
+      "a*(2)+(1)=11",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105011-54",
+    "type_code": "8105011",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+2.\n조건 2: 그래프 위에 (4,18)가 있다.",
+    "expected_answer": [
+      "a*(4)+(2)=18",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105011-55",
+    "type_code": "8105011",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+6.\n조건 2: 그래프 위에 (4,10)가 있다.",
+    "expected_answer": [
+      "a*(4)+(6)=10",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105011-56",
+    "type_code": "8105011",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+5.\n조건 2: 그래프 위에 (5,15)가 있다.",
+    "expected_answer": [
+      "a*(5)+(5)=15",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105013-51",
+    "type_code": "8105013",
+    "target_text": "정비례 직선을 좌표평면에 그려라.\n조건 1: y=2x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+    "expected_answer": [
+      "기울기=2,y절편=0",
+      "x=1,y=2",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"2\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105013-52",
+    "type_code": "8105013",
+    "target_text": "정비례 직선을 좌표평면에 그려라.\n조건 1: y=5x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+    "expected_answer": [
+      "기울기=5,y절편=0",
+      "x=1,y=5",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"5\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105013-53",
+    "type_code": "8105013",
+    "target_text": "정비례 직선을 좌표평면에 그려라.\n조건 1: y=1x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+    "expected_answer": [
+      "기울기=1,y절편=0",
+      "x=1,y=1",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105013-54",
+    "type_code": "8105013",
+    "target_text": "정비례 직선을 좌표평면에 그려라.\n조건 1: y=3x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+    "expected_answer": [
+      "기울기=3,y절편=0",
+      "x=1,y=3",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"3\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105013-55",
+    "type_code": "8105013",
+    "target_text": "정비례 직선을 좌표평면에 그려라.\n조건 1: y=4x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+    "expected_answer": [
+      "기울기=4,y절편=0",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105013-56",
+    "type_code": "8105013",
+    "target_text": "정비례 직선을 좌표평면에 그려라.\n조건 1: y=6x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+    "expected_answer": [
+      "기울기=6,y절편=0",
+      "x=1,y=6",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"6\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105014-51",
+    "type_code": "8105014",
+    "target_text": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y=2x+3.\n조건 2: 점 (4,11).",
+    "expected_answer": [
+      "(2)*(4)+(3)=11",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105014-52",
+    "type_code": "8105014",
+    "target_text": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y=2x+5.\n조건 2: 점 (8,21).",
+    "expected_answer": [
+      "(2)*(8)+(5)=21",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105014-53",
+    "type_code": "8105014",
+    "target_text": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y=2x+4.\n조건 2: 점 (6,16).",
+    "expected_answer": [
+      "(2)*(6)+(4)=16",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105014-54",
+    "type_code": "8105014",
+    "target_text": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y=3x+3.\n조건 2: 점 (4,15).",
+    "expected_answer": [
+      "(3)*(4)+(3)=15",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105014-55",
+    "type_code": "8105014",
+    "target_text": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y=4x+2.\n조건 2: 점 (2,10).",
+    "expected_answer": [
+      "(4)*(2)+(2)=10",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105014-56",
+    "type_code": "8105014",
+    "target_text": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y=2x+2.\n조건 2: 점 (7,16).",
+    "expected_answer": [
+      "(2)*(7)+(2)=16",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105015-51",
+    "type_code": "8105015",
+    "target_text": "점의 y좌표 a를 구하여라.\n조건 1: y=2x+3.\n조건 2: 그래프 위의 점은 (4,a)이다.",
+    "expected_answer": [
+      "y=(2)*(4)+(3)",
+      "11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105015-52",
+    "type_code": "8105015",
+    "target_text": "점의 y좌표 a를 구하여라.\n조건 1: y=4x+1.\n조건 2: 그래프 위의 점은 (5,a)이다.",
+    "expected_answer": [
+      "y=(4)*(5)+(1)",
+      "21"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105015-53",
+    "type_code": "8105015",
+    "target_text": "점의 y좌표 a를 구하여라.\n조건 1: y=4x+3.\n조건 2: 그래프 위의 점은 (1,a)이다.",
+    "expected_answer": [
+      "y=(4)*(1)+(3)",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105015-54",
+    "type_code": "8105015",
+    "target_text": "점의 y좌표 a를 구하여라.\n조건 1: y=5x+5.\n조건 2: 그래프 위의 점은 (6,a)이다.",
+    "expected_answer": [
+      "y=(5)*(6)+(5)",
+      "35"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105015-55",
+    "type_code": "8105015",
+    "target_text": "점의 y좌표 a를 구하여라.\n조건 1: y=3x+1.\n조건 2: 그래프 위의 점은 (6,a)이다.",
+    "expected_answer": [
+      "y=(3)*(6)+(1)",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105015-56",
+    "type_code": "8105015",
+    "target_text": "점의 y좌표 a를 구하여라.\n조건 1: y=5x+3.\n조건 2: 그래프 위의 점은 (4,a)이다.",
+    "expected_answer": [
+      "y=(5)*(4)+(3)",
+      "23"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105017-51",
+    "type_code": "8105017",
+    "target_text": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y=2x+1.\n조건 2: y축 방향으로 3만큼 평행이동한다.",
+    "expected_answer": [
+      "기울기=2,y절편=4",
+      "x=1,y=6",
+      "@drawing {\"points\": [[\"0\", \"4\"], [\"1\", \"6\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105017-52",
+    "type_code": "8105017",
+    "target_text": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y=2x+1.\n조건 2: y축 방향으로 1만큼 평행이동한다.",
+    "expected_answer": [
+      "기울기=2,y절편=2",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105017-53",
+    "type_code": "8105017",
+    "target_text": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y=6x+1.\n조건 2: y축 방향으로 1만큼 평행이동한다.",
+    "expected_answer": [
+      "기울기=6,y절편=2",
+      "x=1,y=8",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"8\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105017-54",
+    "type_code": "8105017",
+    "target_text": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y=6x+2.\n조건 2: y축 방향으로 4만큼 평행이동한다.",
+    "expected_answer": [
+      "기울기=6,y절편=6",
+      "x=1,y=12",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"12\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105017-55",
+    "type_code": "8105017",
+    "target_text": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y=6x+3.\n조건 2: y축 방향으로 1만큼 평행이동한다.",
+    "expected_answer": [
+      "기울기=6,y절편=4",
+      "x=1,y=10",
+      "@drawing {\"points\": [[\"0\", \"4\"], [\"1\", \"10\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105017-56",
+    "type_code": "8105017",
+    "target_text": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y=3x+2.\n조건 2: y축 방향으로 5만큼 평행이동한다.",
+    "expected_answer": [
+      "기울기=3,y절편=7",
+      "x=1,y=10",
+      "@drawing {\"points\": [[\"0\", \"7\"], [\"1\", \"10\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105018-51",
+    "type_code": "8105018",
+    "target_text": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y=2x+1.\n조건 2: x축 방향으로 3, y축 방향으로 4만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=-1",
+      "y=(2)x+(-1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105018-52",
+    "type_code": "8105018",
+    "target_text": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y=6x+4.\n조건 2: x축 방향으로 3, y축 방향으로 1만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=-13",
+      "y=(6)x+(-13)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105018-53",
+    "type_code": "8105018",
+    "target_text": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y=5x+3.\n조건 2: x축 방향으로 6, y축 방향으로 1만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=-26",
+      "y=(5)x+(-26)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105018-54",
+    "type_code": "8105018",
+    "target_text": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y=4x+2.\n조건 2: x축 방향으로 5, y축 방향으로 5만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=-13",
+      "y=(4)x+(-13)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105018-55",
+    "type_code": "8105018",
+    "target_text": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y=5x+2.\n조건 2: x축 방향으로 4, y축 방향으로 6만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=-12",
+      "y=(5)x+(-12)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105018-56",
+    "type_code": "8105018",
+    "target_text": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y=5x+5.\n조건 2: x축 방향으로 2, y축 방향으로 2만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=-3",
+      "y=(5)x+(-3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105019-51",
+    "type_code": "8105019",
+    "target_text": "평행이동한 그래프에서 x=4일 때 y를 구하여라.\n조건 1: 원래 식 y=2x+1.\n조건 2: y축 방향으로 3만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=4",
+      "y=(2)*(4)+(4)",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105019-52",
+    "type_code": "8105019",
+    "target_text": "평행이동한 그래프에서 x=3일 때 y를 구하여라.\n조건 1: 원래 식 y=6x+1.\n조건 2: y축 방향으로 2만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=3",
+      "y=(6)*(3)+(3)",
+      "21"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105019-53",
+    "type_code": "8105019",
+    "target_text": "평행이동한 그래프에서 x=6일 때 y를 구하여라.\n조건 1: 원래 식 y=6x+2.\n조건 2: y축 방향으로 4만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=6",
+      "y=(6)*(6)+(6)",
+      "42"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105019-54",
+    "type_code": "8105019",
+    "target_text": "평행이동한 그래프에서 x=3일 때 y를 구하여라.\n조건 1: 원래 식 y=2x+4.\n조건 2: y축 방향으로 4만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=8",
+      "y=(2)*(3)+(8)",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105019-55",
+    "type_code": "8105019",
+    "target_text": "평행이동한 그래프에서 x=6일 때 y를 구하여라.\n조건 1: 원래 식 y=2x+6.\n조건 2: y축 방향으로 1만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=7",
+      "y=(2)*(6)+(7)",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105019-56",
+    "type_code": "8105019",
+    "target_text": "평행이동한 그래프에서 x=7일 때 y를 구하여라.\n조건 1: 원래 식 y=4x+1.\n조건 2: y축 방향으로 2만큼 평행이동한다.",
+    "expected_answer": [
+      "새y절편=3",
+      "y=(4)*(7)+(3)",
+      "31"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105020-51",
+    "type_code": "8105020",
+    "target_text": "x절편과 y절편을 차례로 적어라.\n조건 1: y=2x+6.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+    "expected_answer": [
+      "0=(2)x+(6)",
+      "y=6",
+      "-3, 6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105020-52",
+    "type_code": "8105020",
+    "target_text": "x절편과 y절편을 차례로 적어라.\n조건 1: y=1x+6.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+    "expected_answer": [
+      "0=(1)x+(6)",
+      "y=6",
+      "-6, 6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105020-53",
+    "type_code": "8105020",
+    "target_text": "x절편과 y절편을 차례로 적어라.\n조건 1: y=1x+9.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+    "expected_answer": [
+      "0=(1)x+(9)",
+      "y=9",
+      "-9, 9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105020-54",
+    "type_code": "8105020",
+    "target_text": "x절편과 y절편을 차례로 적어라.\n조건 1: y=4x+4.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+    "expected_answer": [
+      "0=(4)x+(4)",
+      "y=4",
+      "-1, 4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105020-55",
+    "type_code": "8105020",
+    "target_text": "x절편과 y절편을 차례로 적어라.\n조건 1: y=1x+5.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+    "expected_answer": [
+      "0=(1)x+(5)",
+      "y=5",
+      "-5, 5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105020-56",
+    "type_code": "8105020",
+    "target_text": "x절편과 y절편을 차례로 적어라.\n조건 1: y=1x+1.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+    "expected_answer": [
+      "0=(1)x+(1)",
+      "y=1",
+      "-1, 1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105022-51",
+    "type_code": "8105022",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+6.\n조건 2: x절편은 -3이다.",
+    "expected_answer": [
+      "0=a*(-3)+(6)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105022-52",
+    "type_code": "8105022",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+4.\n조건 2: x절편은 -2이다.",
+    "expected_answer": [
+      "0=a*(-2)+(4)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105022-53",
+    "type_code": "8105022",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+2.\n조건 2: x절편은 -1이다.",
+    "expected_answer": [
+      "0=a*(-1)+(2)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105022-54",
+    "type_code": "8105022",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+3.\n조건 2: x절편은 -3이다.",
+    "expected_answer": [
+      "0=a*(-3)+(3)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105022-55",
+    "type_code": "8105022",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+5.\n조건 2: x절편은 -1이다.",
+    "expected_answer": [
+      "0=a*(-1)+(5)",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105022-56",
+    "type_code": "8105022",
+    "target_text": "상수 a를 구하여라.\n조건 1: y=ax+6.\n조건 2: x절편은 -6이다.",
+    "expected_answer": [
+      "0=a*(-6)+(6)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105024-51",
+    "type_code": "8105024",
+    "target_text": "기울기를 구하여라.\n조건 1: y=2x+3.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+    "expected_answer": [
+      "x가1증가할때y의증가량=2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105024-52",
+    "type_code": "8105024",
+    "target_text": "기울기를 구하여라.\n조건 1: y=4x+6.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+    "expected_answer": [
+      "x가1증가할때y의증가량=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105024-53",
+    "type_code": "8105024",
+    "target_text": "기울기를 구하여라.\n조건 1: y=6x+4.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+    "expected_answer": [
+      "x가1증가할때y의증가량=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105024-54",
+    "type_code": "8105024",
+    "target_text": "기울기를 구하여라.\n조건 1: y=1x+4.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+    "expected_answer": [
+      "x가1증가할때y의증가량=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105024-55",
+    "type_code": "8105024",
+    "target_text": "기울기를 구하여라.\n조건 1: y=6x+1.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+    "expected_answer": [
+      "x가1증가할때y의증가량=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105024-56",
+    "type_code": "8105024",
+    "target_text": "기울기를 구하여라.\n조건 1: y=6x+6.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+    "expected_answer": [
+      "x가1증가할때y의증가량=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105025-51",
+    "type_code": "8105025",
+    "target_text": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 (1,3).\n조건 2: 점 (3,7).",
+    "expected_answer": [
+      "m=(7-(3))/(3-(1))",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105025-52",
+    "type_code": "8105025",
+    "target_text": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 (3,2).\n조건 2: 점 (4,6).",
+    "expected_answer": [
+      "m=(6-(2))/(4-(3))",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105025-53",
+    "type_code": "8105025",
+    "target_text": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 (2,6).\n조건 2: 점 (5,9).",
+    "expected_answer": [
+      "m=(9-(6))/(5-(2))",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105025-54",
+    "type_code": "8105025",
+    "target_text": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 (4,2).\n조건 2: 점 (3,1).",
+    "expected_answer": [
+      "m=(1-(2))/(3-(4))",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105025-55",
+    "type_code": "8105025",
+    "target_text": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 (4,1).\n조건 2: 점 (5,5).",
+    "expected_answer": [
+      "m=(5-(1))/(5-(4))",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105025-56",
+    "type_code": "8105025",
+    "target_text": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 (2,1).\n조건 2: 점 (3,5).",
+    "expected_answer": [
+      "m=(5-(1))/(3-(2))",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105026-51",
+    "type_code": "8105026",
+    "target_text": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,1), (2,5).\n조건 2: 점 (3,k).",
+    "expected_answer": [
+      "m=(5-(1))/(2)",
+      "k=(2)*(3)+(1)",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105026-52",
+    "type_code": "8105026",
+    "target_text": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,4), (1,6).\n조건 2: 점 (5,k).",
+    "expected_answer": [
+      "m=(6-(4))/(1)",
+      "k=(2)*(5)+(4)",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105026-53",
+    "type_code": "8105026",
+    "target_text": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,3), (1,4).\n조건 2: 점 (4,k).",
+    "expected_answer": [
+      "m=(4-(3))/(1)",
+      "k=(1)*(4)+(3)",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105026-54",
+    "type_code": "8105026",
+    "target_text": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,4), (3,9).\n조건 2: 점 (3,k).",
+    "expected_answer": [
+      "m=(9-(4))/(3)",
+      "k=(5/3)*(3)+(4)",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105026-55",
+    "type_code": "8105026",
+    "target_text": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,2), (2,3).\n조건 2: 점 (2,k).",
+    "expected_answer": [
+      "m=(3-(2))/(2)",
+      "k=(1/2)*(2)+(2)",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105026-56",
+    "type_code": "8105026",
+    "target_text": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,3), (4,5).\n조건 2: 점 (6,k).",
+    "expected_answer": [
+      "m=(5-(3))/(4)",
+      "k=(1/2)*(6)+(3)",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105027-51",
+    "type_code": "8105027",
+    "target_text": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+1.\n조건 2: 양 끝점이 (2,5), (2,9)인 선분이며 m은 0이 아니다.",
+    "expected_answer": [
+      "5<=m*(2)+(1)<=9",
+      "2<=m<=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105027-52",
+    "type_code": "8105027",
+    "target_text": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+3.\n조건 2: 양 끝점이 (1,8), (1,9)인 선분이며 m은 0이 아니다.",
+    "expected_answer": [
+      "8<=m*(1)+(3)<=9",
+      "5<=m<=6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105027-53",
+    "type_code": "8105027",
+    "target_text": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+5.\n조건 2: 양 끝점이 (1,7), (1,8)인 선분이며 m은 0이 아니다.",
+    "expected_answer": [
+      "7<=m*(1)+(5)<=8",
+      "2<=m<=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105027-54",
+    "type_code": "8105027",
+    "target_text": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+1.\n조건 2: 양 끝점이 (1,5), (1,8)인 선분이며 m은 0이 아니다.",
+    "expected_answer": [
+      "5<=m*(1)+(1)<=8",
+      "4<=m<=7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105027-55",
+    "type_code": "8105027",
+    "target_text": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+3.\n조건 2: 양 끝점이 (1,7), (1,9)인 선분이며 m은 0이 아니다.",
+    "expected_answer": [
+      "7<=m*(1)+(3)<=9",
+      "4<=m<=6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105027-56",
+    "type_code": "8105027",
+    "target_text": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+2.\n조건 2: 양 끝점이 (1,4), (1,6)인 선분이며 m은 0이 아니다.",
+    "expected_answer": [
+      "4<=m*(1)+(2)<=6",
+      "2<=m<=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105028-51",
+    "type_code": "8105028",
+    "target_text": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 1<=x<=3, 2<=y<=6이다.",
+    "expected_answer": [
+      "최소기울기=2/3",
+      "최대기울기=6/1",
+      "2/3<=m<=6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105028-52",
+    "type_code": "8105028",
+    "target_text": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 3<=x<=5, 3<=y<=9이다.",
+    "expected_answer": [
+      "최소기울기=3/5",
+      "최대기울기=9/3",
+      "3/5<=m<=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105028-53",
+    "type_code": "8105028",
+    "target_text": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 1<=x<=6, 4<=y<=8이다.",
+    "expected_answer": [
+      "최소기울기=4/6",
+      "최대기울기=8/1",
+      "2/3<=m<=8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105028-54",
+    "type_code": "8105028",
+    "target_text": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 1<=x<=5, 2<=y<=7이다.",
+    "expected_answer": [
+      "최소기울기=2/5",
+      "최대기울기=7/1",
+      "2/5<=m<=7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105028-55",
+    "type_code": "8105028",
+    "target_text": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 4<=x<=5, 6<=y<=8이다.",
+    "expected_answer": [
+      "최소기울기=6/5",
+      "최대기울기=8/4",
+      "6/5<=m<=2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105028-56",
+    "type_code": "8105028",
+    "target_text": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 1<=x<=3, 1<=y<=4이다.",
+    "expected_answer": [
+      "최소기울기=1/3",
+      "최대기울기=4/1",
+      "1/3<=m<=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105029-51",
+    "type_code": "8105029",
+    "target_text": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y=2x+1.\n조건 2: ① y=2x+3, ② y=(2+1)x+3.",
+    "expected_answer": [
+      "평행한직선의기울기=2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105029-52",
+    "type_code": "8105029",
+    "target_text": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y=2x+5.\n조건 2: ① y=2x+1, ② y=(2+1)x+1.",
+    "expected_answer": [
+      "평행한직선의기울기=2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105029-53",
+    "type_code": "8105029",
+    "target_text": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y=1x+5.\n조건 2: ① y=1x+3, ② y=(1+1)x+3.",
+    "expected_answer": [
+      "평행한직선의기울기=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105029-54",
+    "type_code": "8105029",
+    "target_text": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y=4x+1.\n조건 2: ① y=4x+6, ② y=(4+1)x+6.",
+    "expected_answer": [
+      "평행한직선의기울기=4",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105029-55",
+    "type_code": "8105029",
+    "target_text": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y=6x+1.\n조건 2: ① y=6x+6, ② y=(6+1)x+6.",
+    "expected_answer": [
+      "평행한직선의기울기=6",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105029-56",
+    "type_code": "8105029",
+    "target_text": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y=5x+4.\n조건 2: ① y=5x+1, ② y=(5+1)x+1.",
+    "expected_answer": [
+      "평행한직선의기울기=5",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105030-51",
+    "type_code": "8105030",
+    "target_text": "평행한 두 직선에서 a를 구하여라.\n조건 1: y=2x+1.\n조건 2: y=(a-(3))x+4.",
+    "expected_answer": [
+      "a-(3)=2",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105030-52",
+    "type_code": "8105030",
+    "target_text": "평행한 두 직선에서 a를 구하여라.\n조건 1: y=6x+3.\n조건 2: y=(a-(2))x+8.",
+    "expected_answer": [
+      "a-(2)=6",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105030-53",
+    "type_code": "8105030",
+    "target_text": "평행한 두 직선에서 a를 구하여라.\n조건 1: y=1x+4.\n조건 2: y=(a-(4))x+3.",
+    "expected_answer": [
+      "a-(4)=1",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105030-54",
+    "type_code": "8105030",
+    "target_text": "평행한 두 직선에서 a를 구하여라.\n조건 1: y=5x+1.\n조건 2: y=(a-(3))x+8.",
+    "expected_answer": [
+      "a-(3)=5",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105030-55",
+    "type_code": "8105030",
+    "target_text": "평행한 두 직선에서 a를 구하여라.\n조건 1: y=4x+2.\n조건 2: y=(a-(1))x+5.",
+    "expected_answer": [
+      "a-(1)=4",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105030-56",
+    "type_code": "8105030",
+    "target_text": "평행한 두 직선에서 a를 구하여라.\n조건 1: y=3x+3.\n조건 2: y=(a-(4))x+4.",
+    "expected_answer": [
+      "a-(4)=3",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105031-51",
+    "type_code": "8105031",
+    "target_text": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y=2x+3.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=2",
+      "y절편=3",
+      "a=2, b=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105031-52",
+    "type_code": "8105031",
+    "target_text": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y=3x+3.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=3",
+      "y절편=3",
+      "a=3, b=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105031-53",
+    "type_code": "8105031",
+    "target_text": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y=5x+2.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=2",
+      "a=5, b=2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105031-54",
+    "type_code": "8105031",
+    "target_text": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y=3x+2.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=3",
+      "y절편=2",
+      "a=3, b=2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105031-55",
+    "type_code": "8105031",
+    "target_text": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y=2x+2.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=2",
+      "y절편=2",
+      "a=2, b=2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105031-56",
+    "type_code": "8105031",
+    "target_text": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y=5x+3.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=3",
+      "a=5, b=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105032-51",
+    "type_code": "8105032",
+    "target_text": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 2.\n조건 2: y절편 3.",
+    "expected_answer": [
+      "기울기=2,y절편=3",
+      "x=1,y=5",
+      "@drawing {\"points\": [[\"0\", \"3\"], [\"1\", \"5\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105032-52",
+    "type_code": "8105032",
+    "target_text": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 6.\n조건 2: y절편 4.",
+    "expected_answer": [
+      "기울기=6,y절편=4",
+      "x=1,y=10",
+      "@drawing {\"points\": [[\"0\", \"4\"], [\"1\", \"10\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105032-53",
+    "type_code": "8105032",
+    "target_text": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 3.\n조건 2: y절편 1.",
+    "expected_answer": [
+      "기울기=3,y절편=1",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105032-54",
+    "type_code": "8105032",
+    "target_text": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 3.\n조건 2: y절편 6.",
+    "expected_answer": [
+      "기울기=3,y절편=6",
+      "x=1,y=9",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"9\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105032-55",
+    "type_code": "8105032",
+    "target_text": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 1.\n조건 2: y절편 2.",
+    "expected_answer": [
+      "기울기=1,y절편=2",
+      "x=1,y=3",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"3\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105032-56",
+    "type_code": "8105032",
+    "target_text": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 6.\n조건 2: y절편 6.",
+    "expected_answer": [
+      "기울기=6,y절편=6",
+      "x=1,y=12",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"12\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105033-51",
+    "type_code": "8105033",
+    "target_text": "두 절편으로 직선을 그려라.\n조건 1: x절편 3.\n조건 2: y절편 6.",
+    "expected_answer": [
+      "기울기=-2,y절편=6",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105033-52",
+    "type_code": "8105033",
+    "target_text": "두 절편으로 직선을 그려라.\n조건 1: x절편 1.\n조건 2: y절편 9.",
+    "expected_answer": [
+      "기울기=-9,y절편=9",
+      "x=1,y=0",
+      "@drawing {\"points\": [[\"0\", \"9\"], [\"1\", \"0\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105033-53",
+    "type_code": "8105033",
+    "target_text": "두 절편으로 직선을 그려라.\n조건 1: x절편 6.\n조건 2: y절편 6.",
+    "expected_answer": [
+      "기울기=-1,y절편=6",
+      "x=1,y=5",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"5\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105033-54",
+    "type_code": "8105033",
+    "target_text": "두 절편으로 직선을 그려라.\n조건 1: x절편 1.\n조건 2: y절편 5.",
+    "expected_answer": [
+      "기울기=-5,y절편=5",
+      "x=1,y=0",
+      "@drawing {\"points\": [[\"0\", \"5\"], [\"1\", \"0\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105033-55",
+    "type_code": "8105033",
+    "target_text": "두 절편으로 직선을 그려라.\n조건 1: x절편 1.\n조건 2: y절편 8.",
+    "expected_answer": [
+      "기울기=-8,y절편=8",
+      "x=1,y=0",
+      "@drawing {\"points\": [[\"0\", \"8\"], [\"1\", \"0\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105033-56",
+    "type_code": "8105033",
+    "target_text": "두 절편으로 직선을 그려라.\n조건 1: x절편 1.\n조건 2: y절편 1.",
+    "expected_answer": [
+      "기울기=-1,y절편=1",
+      "x=1,y=0",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"0\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105034-51",
+    "type_code": "8105034",
+    "target_text": "두 점을 지나는 직선을 그려라.\n조건 1: 점 (1,3).\n조건 2: 점 (3,7).",
+    "expected_answer": [
+      "기울기=2,y절편=1",
+      "x=1,y=3",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"3\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105034-52",
+    "type_code": "8105034",
+    "target_text": "두 점을 지나는 직선을 그려라.\n조건 1: 점 (3,5).\n조건 2: 점 (2,4).",
+    "expected_answer": [
+      "기울기=1,y절편=2",
+      "x=1,y=3",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"3\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105034-53",
+    "type_code": "8105034",
+    "target_text": "두 점을 지나는 직선을 그려라.\n조건 1: 점 (5,6).\n조건 2: 점 (3,4).",
+    "expected_answer": [
+      "기울기=1,y절편=1",
+      "x=1,y=2",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"2\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105034-54",
+    "type_code": "8105034",
+    "target_text": "두 점을 지나는 직선을 그려라.\n조건 1: 점 (2,5).\n조건 2: 점 (6,9).",
+    "expected_answer": [
+      "기울기=1,y절편=3",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"3\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105034-55",
+    "type_code": "8105034",
+    "target_text": "두 점을 지나는 직선을 그려라.\n조건 1: 점 (2,6).\n조건 2: 점 (3,8).",
+    "expected_answer": [
+      "기울기=2,y절편=2",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105034-56",
+    "type_code": "8105034",
+    "target_text": "두 점을 지나는 직선을 그려라.\n조건 1: 점 (2,6).\n조건 2: 점 (4,8).",
+    "expected_answer": [
+      "기울기=1,y절편=4",
+      "x=1,y=5",
+      "@drawing {\"points\": [[\"0\", \"4\"], [\"1\", \"5\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105035-51",
+    "type_code": "8105035",
+    "target_text": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y=-2x+6.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+    "expected_answer": [
+      "x절편=3",
+      "y절편=6",
+      "넓이=abs((6)*(3))/2",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105035-52",
+    "type_code": "8105035",
+    "target_text": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y=-1x+4.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+    "expected_answer": [
+      "x절편=4",
+      "y절편=4",
+      "넓이=abs((4)*(4))/2",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105035-53",
+    "type_code": "8105035",
+    "target_text": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y=-1x+2.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+    "expected_answer": [
+      "x절편=2",
+      "y절편=2",
+      "넓이=abs((2)*(2))/2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105035-54",
+    "type_code": "8105035",
+    "target_text": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y=-1x+8.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+    "expected_answer": [
+      "x절편=8",
+      "y절편=8",
+      "넓이=abs((8)*(8))/2",
+      "32"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105035-55",
+    "type_code": "8105035",
+    "target_text": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y=-1x+6.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+    "expected_answer": [
+      "x절편=6",
+      "y절편=6",
+      "넓이=abs((6)*(6))/2",
+      "18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105035-56",
+    "type_code": "8105035",
+    "target_text": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y=-6x+6.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+    "expected_answer": [
+      "x절편=1",
+      "y절편=6",
+      "넓이=abs((6)*(1))/2",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105036-51",
+    "type_code": "8105036",
+    "target_text": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y=2x+6.\n조건 2: y=-3x+6.",
+    "expected_answer": [
+      "첫x절편=-3",
+      "둘째x절편=2",
+      "높이=abs(6)",
+      "15"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105036-52",
+    "type_code": "8105036",
+    "target_text": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y=2x+2.\n조건 2: y=-2x+2.",
+    "expected_answer": [
+      "첫x절편=-1",
+      "둘째x절편=1",
+      "높이=abs(2)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105036-53",
+    "type_code": "8105036",
+    "target_text": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y=2x+6.\n조건 2: y=-1x+6.",
+    "expected_answer": [
+      "첫x절편=-3",
+      "둘째x절편=6",
+      "높이=abs(6)",
+      "27"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105036-54",
+    "type_code": "8105036",
+    "target_text": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y=1x+6.\n조건 2: y=-2x+6.",
+    "expected_answer": [
+      "첫x절편=-6",
+      "둘째x절편=3",
+      "높이=abs(6)",
+      "27"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105036-55",
+    "type_code": "8105036",
+    "target_text": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y=3x+4.\n조건 2: y=-6x+4.",
+    "expected_answer": [
+      "첫x절편=-4/3",
+      "둘째x절편=2/3",
+      "높이=abs(4)",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105036-56",
+    "type_code": "8105036",
+    "target_text": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y=1x+2.\n조건 2: y=-2x+2.",
+    "expected_answer": [
+      "첫x절편=-2",
+      "둘째x절편=1",
+      "높이=abs(2)",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105037-51",
+    "type_code": "8105037",
+    "target_text": "사다리꼴의 넓이를 구하여라.\n조건 1: y=2x+1와 x=1, x=3, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+    "expected_answer": [
+      "왼쪽길이=3",
+      "오른쪽길이=7",
+      "두세로변사이거리=2",
+      "10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105037-52",
+    "type_code": "8105037",
+    "target_text": "사다리꼴의 넓이를 구하여라.\n조건 1: y=3x+3와 x=2, x=6, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+    "expected_answer": [
+      "왼쪽길이=9",
+      "오른쪽길이=21",
+      "두세로변사이거리=4",
+      "60"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105037-53",
+    "type_code": "8105037",
+    "target_text": "사다리꼴의 넓이를 구하여라.\n조건 1: y=4x+4와 x=2, x=6, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+    "expected_answer": [
+      "왼쪽길이=12",
+      "오른쪽길이=28",
+      "두세로변사이거리=4",
+      "80"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105037-54",
+    "type_code": "8105037",
+    "target_text": "사다리꼴의 넓이를 구하여라.\n조건 1: y=4x+3와 x=3, x=4, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+    "expected_answer": [
+      "왼쪽길이=15",
+      "오른쪽길이=19",
+      "두세로변사이거리=1",
+      "17"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105037-55",
+    "type_code": "8105037",
+    "target_text": "사다리꼴의 넓이를 구하여라.\n조건 1: y=6x+4와 x=1, x=2, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+    "expected_answer": [
+      "왼쪽길이=10",
+      "오른쪽길이=16",
+      "두세로변사이거리=1",
+      "13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105037-56",
+    "type_code": "8105037",
+    "target_text": "사다리꼴의 넓이를 구하여라.\n조건 1: y=4x+1와 x=1, x=6, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+    "expected_answer": [
+      "왼쪽길이=5",
+      "오른쪽길이=25",
+      "두세로변사이거리=5",
+      "75"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105038-51",
+    "type_code": "8105038",
+    "target_text": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y=-3.\n조건 2: x=1일 때 y=1.",
+    "expected_answer": [
+      "기울기=4",
+      "y절편=-3",
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105038-52",
+    "type_code": "8105038",
+    "target_text": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y=-1.\n조건 2: x=1일 때 y=5.",
+    "expected_answer": [
+      "기울기=6",
+      "y절편=-1",
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105038-53",
+    "type_code": "8105038",
+    "target_text": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y=-4.\n조건 2: x=1일 때 y=1.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=-4",
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105038-54",
+    "type_code": "8105038",
+    "target_text": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y=-2.\n조건 2: x=1일 때 y=4.",
+    "expected_answer": [
+      "기울기=6",
+      "y절편=-2",
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105038-55",
+    "type_code": "8105038",
+    "target_text": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y=-4.\n조건 2: x=1일 때 y=3.",
+    "expected_answer": [
+      "기울기=7",
+      "y절편=-4",
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105038-56",
+    "type_code": "8105038",
+    "target_text": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y=-2.\n조건 2: x=1일 때 y=2.",
+    "expected_answer": [
+      "기울기=4",
+      "y절편=-2",
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105039-51",
+    "type_code": "8105039",
+    "target_text": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y=2x+3.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=2",
+      "y절편=3",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105039-52",
+    "type_code": "8105039",
+    "target_text": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y=2x+2.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=2",
+      "y절편=2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105039-53",
+    "type_code": "8105039",
+    "target_text": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y=4x+4.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=4",
+      "y절편=4",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105039-54",
+    "type_code": "8105039",
+    "target_text": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y=5x+1.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105039-55",
+    "type_code": "8105039",
+    "target_text": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y=3x+1.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=3",
+      "y절편=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105039-56",
+    "type_code": "8105039",
+    "target_text": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y=6x+5.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=6",
+      "y절편=5",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105040-51",
+    "type_code": "8105040",
+    "target_text": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y=2x+3.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+    "expected_answer": [
+      "기울기=2",
+      "y절편=3",
+      "1, 2, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105040-52",
+    "type_code": "8105040",
+    "target_text": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y=5x+5.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=5",
+      "1, 2, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105040-53",
+    "type_code": "8105040",
+    "target_text": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y=4x+2.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+    "expected_answer": [
+      "기울기=4",
+      "y절편=2",
+      "1, 2, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105040-54",
+    "type_code": "8105040",
+    "target_text": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y=6x+1.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+    "expected_answer": [
+      "기울기=6",
+      "y절편=1",
+      "1, 2, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105040-55",
+    "type_code": "8105040",
+    "target_text": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y=4x+1.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+    "expected_answer": [
+      "기울기=4",
+      "y절편=1",
+      "1, 2, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105040-56",
+    "type_code": "8105040",
+    "target_text": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y=5x+1.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=1",
+      "1, 2, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105041-51",
+    "type_code": "8105041",
+    "target_text": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-(2))x+3.\n조건 2: x가 증가할수록 y는 감소한다.",
+    "expected_answer": [
+      "a-(2)<0",
+      "a<2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105041-52",
+    "type_code": "8105041",
+    "target_text": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-(2))x+6.\n조건 2: x가 증가할수록 y는 감소한다.",
+    "expected_answer": [
+      "a-(2)<0",
+      "a<2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105041-53",
+    "type_code": "8105041",
+    "target_text": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-(4))x+1.\n조건 2: x가 증가할수록 y는 감소한다.",
+    "expected_answer": [
+      "a-(4)<0",
+      "a<4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105041-54",
+    "type_code": "8105041",
+    "target_text": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-(4))x+3.\n조건 2: x가 증가할수록 y는 감소한다.",
+    "expected_answer": [
+      "a-(4)<0",
+      "a<4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105041-55",
+    "type_code": "8105041",
+    "target_text": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-(4))x+5.\n조건 2: x가 증가할수록 y는 감소한다.",
+    "expected_answer": [
+      "a-(4)<0",
+      "a<4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105041-56",
+    "type_code": "8105041",
+    "target_text": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-(2))x+5.\n조건 2: x가 증가할수록 y는 감소한다.",
+    "expected_answer": [
+      "a-(2)<0",
+      "a<2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105043-51",
+    "type_code": "8105043",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기 2.\n조건 2: y절편 3.",
+    "expected_answer": [
+      "m=2",
+      "b=3",
+      "y=(2)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105043-52",
+    "type_code": "8105043",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기 2.\n조건 2: y절편 1.",
+    "expected_answer": [
+      "m=2",
+      "b=1",
+      "y=(2)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105043-53",
+    "type_code": "8105043",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기 1.\n조건 2: y절편 1.",
+    "expected_answer": [
+      "m=1",
+      "b=1",
+      "y=(1)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105043-54",
+    "type_code": "8105043",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기 6.\n조건 2: y절편 6.",
+    "expected_answer": [
+      "m=6",
+      "b=6",
+      "y=(6)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105043-55",
+    "type_code": "8105043",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기 5.\n조건 2: y절편 2.",
+    "expected_answer": [
+      "m=5",
+      "b=2",
+      "y=(5)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105043-56",
+    "type_code": "8105043",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기 5.\n조건 2: y절편 3.",
+    "expected_answer": [
+      "m=5",
+      "b=3",
+      "y=(5)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105044-51",
+    "type_code": "8105044",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=2x+1와 서로 다르게 평행하다.\n조건 2: y절편은 3이다.",
+    "expected_answer": [
+      "m=2",
+      "b=3",
+      "y=(2)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105044-52",
+    "type_code": "8105044",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=4x+4와 서로 다르게 평행하다.\n조건 2: y절편은 6이다.",
+    "expected_answer": [
+      "m=4",
+      "b=6",
+      "y=(4)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105044-53",
+    "type_code": "8105044",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=5x+6와 서로 다르게 평행하다.\n조건 2: y절편은 2이다.",
+    "expected_answer": [
+      "m=5",
+      "b=2",
+      "y=(5)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105044-54",
+    "type_code": "8105044",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=2x+1와 서로 다르게 평행하다.\n조건 2: y절편은 6이다.",
+    "expected_answer": [
+      "m=2",
+      "b=6",
+      "y=(2)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105044-55",
+    "type_code": "8105044",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=1x+3와 서로 다르게 평행하다.\n조건 2: y절편은 2이다.",
+    "expected_answer": [
+      "m=1",
+      "b=2",
+      "y=(1)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105044-56",
+    "type_code": "8105044",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=3x+1와 서로 다르게 평행하다.\n조건 2: y절편은 4이다.",
+    "expected_answer": [
+      "m=3",
+      "b=4",
+      "y=(3)x+(4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105045-51",
+    "type_code": "8105045",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기는 2.\n조건 2: 점 (1,5)를 지난다.",
+    "expected_answer": [
+      "m=2",
+      "(5)=(2)*(1)+b",
+      "b=3",
+      "y=(2)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105045-52",
+    "type_code": "8105045",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기는 3.\n조건 2: 점 (2,9)를 지난다.",
+    "expected_answer": [
+      "m=3",
+      "(9)=(3)*(2)+b",
+      "b=3",
+      "y=(3)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105045-53",
+    "type_code": "8105045",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기는 2.\n조건 2: 점 (2,6)를 지난다.",
+    "expected_answer": [
+      "m=2",
+      "(6)=(2)*(2)+b",
+      "b=2",
+      "y=(2)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105045-54",
+    "type_code": "8105045",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기는 3.\n조건 2: 점 (1,6)를 지난다.",
+    "expected_answer": [
+      "m=3",
+      "(6)=(3)*(1)+b",
+      "b=3",
+      "y=(3)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105045-55",
+    "type_code": "8105045",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기는 1.\n조건 2: 점 (3,8)를 지난다.",
+    "expected_answer": [
+      "m=1",
+      "(8)=(1)*(3)+b",
+      "b=5",
+      "y=(1)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105045-56",
+    "type_code": "8105045",
+    "target_text": "직선의 식을 적어라.\n조건 1: 기울기는 1.\n조건 2: 점 (2,7)를 지난다.",
+    "expected_answer": [
+      "m=1",
+      "(7)=(1)*(2)+b",
+      "b=5",
+      "y=(1)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105046-51",
+    "type_code": "8105046",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=2x+1와 서로 다르게 평행하다.\n조건 2: 점 (3,9)를 지난다.",
+    "expected_answer": [
+      "m=2",
+      "(9)=(2)*(3)+b",
+      "b=3",
+      "y=(2)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105046-52",
+    "type_code": "8105046",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=2x+4와 서로 다르게 평행하다.\n조건 2: 점 (1,7)를 지난다.",
+    "expected_answer": [
+      "m=2",
+      "(7)=(2)*(1)+b",
+      "b=5",
+      "y=(2)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105046-53",
+    "type_code": "8105046",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=5x+1와 서로 다르게 평행하다.\n조건 2: 점 (1,9)를 지난다.",
+    "expected_answer": [
+      "m=5",
+      "(9)=(5)*(1)+b",
+      "b=4",
+      "y=(5)x+(4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105046-54",
+    "type_code": "8105046",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=2x+1와 서로 다르게 평행하다.\n조건 2: 점 (2,6)를 지난다.",
+    "expected_answer": [
+      "m=2",
+      "(6)=(2)*(2)+b",
+      "b=2",
+      "y=(2)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105046-55",
+    "type_code": "8105046",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=1x+5와 서로 다르게 평행하다.\n조건 2: 점 (5,7)를 지난다.",
+    "expected_answer": [
+      "m=1",
+      "(7)=(1)*(5)+b",
+      "b=2",
+      "y=(1)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105046-56",
+    "type_code": "8105046",
+    "target_text": "직선의 식을 적어라.\n조건 1: y=4x+1와 서로 다르게 평행하다.\n조건 2: 점 (1,9)를 지난다.",
+    "expected_answer": [
+      "m=4",
+      "(9)=(4)*(1)+b",
+      "b=5",
+      "y=(4)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105047-51",
+    "type_code": "8105047",
+    "target_text": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 (1,3).\n조건 2: 점 (3,7).",
+    "expected_answer": [
+      "m=(7-(3))/(3-(1))",
+      "b=1",
+      "y=(2)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105047-52",
+    "type_code": "8105047",
+    "target_text": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 (1,3).\n조건 2: 점 (3,5).",
+    "expected_answer": [
+      "m=(5-(3))/(3-(1))",
+      "b=2",
+      "y=(1)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105047-53",
+    "type_code": "8105047",
+    "target_text": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 (1,3).\n조건 2: 점 (4,6).",
+    "expected_answer": [
+      "m=(6-(3))/(4-(1))",
+      "b=2",
+      "y=(1)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105047-54",
+    "type_code": "8105047",
+    "target_text": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 (1,4).\n조건 2: 점 (2,6).",
+    "expected_answer": [
+      "m=(6-(4))/(2-(1))",
+      "b=2",
+      "y=(2)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105047-55",
+    "type_code": "8105047",
+    "target_text": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 (2,3).\n조건 2: 점 (1,2).",
+    "expected_answer": [
+      "m=(2-(3))/(1-(2))",
+      "b=1",
+      "y=(1)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105047-56",
+    "type_code": "8105047",
+    "target_text": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 (2,5).\n조건 2: 점 (3,7).",
+    "expected_answer": [
+      "m=(7-(5))/(3-(2))",
+      "b=1",
+      "y=(2)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105048-51",
+    "type_code": "8105048",
+    "target_text": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 (1,3)이다.\n조건 2: 둘째 표시점 좌표는 (3,7)이다.",
+    "expected_answer": [
+      "m=(7-(3))/(3-(1))",
+      "b=1",
+      "y=(2)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105048-52",
+    "type_code": "8105048",
+    "target_text": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 (1,4)이다.\n조건 2: 둘째 표시점 좌표는 (6,9)이다.",
+    "expected_answer": [
+      "m=(9-(4))/(6-(1))",
+      "b=3",
+      "y=(1)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105048-53",
+    "type_code": "8105048",
+    "target_text": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 (5,6)이다.\n조건 2: 둘째 표시점 좌표는 (2,3)이다.",
+    "expected_answer": [
+      "m=(3-(6))/(2-(5))",
+      "b=1",
+      "y=(1)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105048-54",
+    "type_code": "8105048",
+    "target_text": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 (3,5)이다.\n조건 2: 둘째 표시점 좌표는 (1,3)이다.",
+    "expected_answer": [
+      "m=(3-(5))/(1-(3))",
+      "b=2",
+      "y=(1)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105048-55",
+    "type_code": "8105048",
+    "target_text": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 (1,6)이다.\n조건 2: 둘째 표시점 좌표는 (3,8)이다.",
+    "expected_answer": [
+      "m=(8-(6))/(3-(1))",
+      "b=5",
+      "y=(1)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105048-56",
+    "type_code": "8105048",
+    "target_text": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 (1,4)이다.\n조건 2: 둘째 표시점 좌표는 (3,6)이다.",
+    "expected_answer": [
+      "m=(6-(4))/(3-(1))",
+      "b=3",
+      "y=(1)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105049-51",
+    "type_code": "8105049",
+    "target_text": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 (2,3)를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+    "expected_answer": [
+      "x절편>2",
+      "x절편은자연수이다",
+      "가능한y절편=9",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105049-52",
+    "type_code": "8105049",
+    "target_text": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 (4,6)를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+    "expected_answer": [
+      "x절편>4",
+      "x절편은자연수이다",
+      "가능한y절편=30",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105049-53",
+    "type_code": "8105049",
+    "target_text": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 (2,2)를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+    "expected_answer": [
+      "x절편>2",
+      "x절편은자연수이다",
+      "가능한y절편=6",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105049-54",
+    "type_code": "8105049",
+    "target_text": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 (5,4)를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+    "expected_answer": [
+      "x절편>5",
+      "x절편은자연수이다",
+      "가능한y절편=24",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105049-55",
+    "type_code": "8105049",
+    "target_text": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 (6,5)를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+    "expected_answer": [
+      "x절편>6",
+      "x절편은자연수이다",
+      "가능한y절편=35",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105049-56",
+    "type_code": "8105049",
+    "target_text": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 (1,4)를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+    "expected_answer": [
+      "x절편>1",
+      "x절편은자연수이다",
+      "가능한y절편=8",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105050-51",
+    "type_code": "8105050",
+    "target_text": "직선의 식을 적어라.\n조건 1: x절편 3.\n조건 2: y절편 6.",
+    "expected_answer": [
+      "m=(6)/(-(3))",
+      "b=6",
+      "y=(-2)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105050-52",
+    "type_code": "8105050",
+    "target_text": "직선의 식을 적어라.\n조건 1: x절편 4.\n조건 2: y절편 8.",
+    "expected_answer": [
+      "m=(8)/(-(4))",
+      "b=8",
+      "y=(-2)x+(8)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105050-53",
+    "type_code": "8105050",
+    "target_text": "직선의 식을 적어라.\n조건 1: x절편 4.\n조건 2: y절편 4.",
+    "expected_answer": [
+      "m=(4)/(-(4))",
+      "b=4",
+      "y=(-1)x+(4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105050-54",
+    "type_code": "8105050",
+    "target_text": "직선의 식을 적어라.\n조건 1: x절편 1.\n조건 2: y절편 9.",
+    "expected_answer": [
+      "m=(9)/(-(1))",
+      "b=9",
+      "y=(-9)x+(9)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105050-55",
+    "type_code": "8105050",
+    "target_text": "직선의 식을 적어라.\n조건 1: x절편 5.\n조건 2: y절편 5.",
+    "expected_answer": [
+      "m=(5)/(-(5))",
+      "b=5",
+      "y=(-1)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105050-56",
+    "type_code": "8105050",
+    "target_text": "직선의 식을 적어라.\n조건 1: x절편 1.\n조건 2: y절편 5.",
+    "expected_answer": [
+      "m=(5)/(-(1))",
+      "b=5",
+      "y=(-5)x+(5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105051-51",
+    "type_code": "8105051",
+    "target_text": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 (3,0)이다.\n조건 2: 그래프와 y축의 교점은 (0,6)이다.",
+    "expected_answer": [
+      "m=(6)/(-(3))",
+      "b=6",
+      "y=(-2)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105051-52",
+    "type_code": "8105051",
+    "target_text": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 (1,0)이다.\n조건 2: 그래프와 y축의 교점은 (0,1)이다.",
+    "expected_answer": [
+      "m=(1)/(-(1))",
+      "b=1",
+      "y=(-1)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105051-53",
+    "type_code": "8105051",
+    "target_text": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 (1,0)이다.\n조건 2: 그래프와 y축의 교점은 (0,6)이다.",
+    "expected_answer": [
+      "m=(6)/(-(1))",
+      "b=6",
+      "y=(-6)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105051-54",
+    "type_code": "8105051",
+    "target_text": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 (1,0)이다.\n조건 2: 그래프와 y축의 교점은 (0,7)이다.",
+    "expected_answer": [
+      "m=(7)/(-(1))",
+      "b=7",
+      "y=(-7)x+(7)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105051-55",
+    "type_code": "8105051",
+    "target_text": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 (2,0)이다.\n조건 2: 그래프와 y축의 교점은 (0,8)이다.",
+    "expected_answer": [
+      "m=(8)/(-(2))",
+      "b=8",
+      "y=(-4)x+(8)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105051-56",
+    "type_code": "8105051",
+    "target_text": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 (1,0)이다.\n조건 2: 그래프와 y축의 교점은 (0,4)이다.",
+    "expected_answer": [
+      "m=(4)/(-(1))",
+      "b=4",
+      "y=(-4)x+(4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105053-51",
+    "type_code": "8105053",
+    "target_text": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y=-6x+20이다.\n조건 2: 고도는 2km이다.",
+    "expected_answer": [
+      "y=(-6)*(2)+(20)",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105053-52",
+    "type_code": "8105053",
+    "target_text": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y=-3x+29이다.\n조건 2: 고도는 2km이다.",
+    "expected_answer": [
+      "y=(-3)*(2)+(29)",
+      "23"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105053-53",
+    "type_code": "8105053",
+    "target_text": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y=-3x+10이다.\n조건 2: 고도는 1km이다.",
+    "expected_answer": [
+      "y=(-3)*(1)+(10)",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105053-54",
+    "type_code": "8105053",
+    "target_text": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y=-7x+13이다.\n조건 2: 고도는 1km이다.",
+    "expected_answer": [
+      "y=(-7)*(1)+(13)",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105053-55",
+    "type_code": "8105053",
+    "target_text": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y=-3x+31이다.\n조건 2: 고도는 6km이다.",
+    "expected_answer": [
+      "y=(-3)*(6)+(31)",
+      "13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105053-56",
+    "type_code": "8105053",
+    "target_text": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y=-9x+19이다.\n조건 2: 고도는 2km이다.",
+    "expected_answer": [
+      "y=(-9)*(2)+(19)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105054-51",
+    "type_code": "8105054",
+    "target_text": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y=2x+10이다.\n조건 2: 추는 3개이다.",
+    "expected_answer": [
+      "y=(2)*(3)+(10)",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105054-52",
+    "type_code": "8105054",
+    "target_text": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y=3x+12이다.\n조건 2: 추는 4개이다.",
+    "expected_answer": [
+      "y=(3)*(4)+(12)",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105054-53",
+    "type_code": "8105054",
+    "target_text": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y=2x+20이다.\n조건 2: 추는 4개이다.",
+    "expected_answer": [
+      "y=(2)*(4)+(20)",
+      "28"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105054-54",
+    "type_code": "8105054",
+    "target_text": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y=4x+16이다.\n조건 2: 추는 5개이다.",
+    "expected_answer": [
+      "y=(4)*(5)+(16)",
+      "36"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105054-55",
+    "type_code": "8105054",
+    "target_text": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y=4x+20이다.\n조건 2: 추는 6개이다.",
+    "expected_answer": [
+      "y=(4)*(6)+(20)",
+      "44"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105054-56",
+    "type_code": "8105054",
+    "target_text": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y=5x+17이다.\n조건 2: 추는 4개이다.",
+    "expected_answer": [
+      "y=(5)*(4)+(17)",
+      "37"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105055-51",
+    "type_code": "8105055",
+    "target_text": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y=20-2x이다.\n조건 2: 시작 후 3분 지났다.",
+    "expected_answer": [
+      "y=20-(2)*(3)",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105055-52",
+    "type_code": "8105055",
+    "target_text": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y=36-5x이다.\n조건 2: 시작 후 4분 지났다.",
+    "expected_answer": [
+      "y=36-(5)*(4)",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105055-53",
+    "type_code": "8105055",
+    "target_text": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y=15-4x이다.\n조건 2: 시작 후 1분 지났다.",
+    "expected_answer": [
+      "y=15-(4)*(1)",
+      "11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105055-54",
+    "type_code": "8105055",
+    "target_text": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y=33-3x이다.\n조건 2: 시작 후 3분 지났다.",
+    "expected_answer": [
+      "y=33-(3)*(3)",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105055-55",
+    "type_code": "8105055",
+    "target_text": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y=37-4x이다.\n조건 2: 시작 후 3분 지났다.",
+    "expected_answer": [
+      "y=37-(4)*(3)",
+      "25"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105055-56",
+    "type_code": "8105055",
+    "target_text": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y=32-4x이다.\n조건 2: 시작 후 3분 지났다.",
+    "expected_answer": [
+      "y=32-(4)*(3)",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105056-51",
+    "type_code": "8105056",
+    "target_text": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y=3x+2이다.\n조건 2: 시작 후 4시간이다.",
+    "expected_answer": [
+      "y=(3)*(4)+(2)",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105056-52",
+    "type_code": "8105056",
+    "target_text": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y=5x+6이다.\n조건 2: 시작 후 5시간이다.",
+    "expected_answer": [
+      "y=(5)*(5)+(6)",
+      "31"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105056-53",
+    "type_code": "8105056",
+    "target_text": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y=1x+2이다.\n조건 2: 시작 후 5시간이다.",
+    "expected_answer": [
+      "y=(1)*(5)+(2)",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105056-54",
+    "type_code": "8105056",
+    "target_text": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y=1x+5이다.\n조건 2: 시작 후 2시간이다.",
+    "expected_answer": [
+      "y=(1)*(2)+(5)",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105056-55",
+    "type_code": "8105056",
+    "target_text": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y=4x+2이다.\n조건 2: 시작 후 4시간이다.",
+    "expected_answer": [
+      "y=(4)*(4)+(2)",
+      "18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105056-56",
+    "type_code": "8105056",
+    "target_text": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y=4x+2이다.\n조건 2: 시작 후 1시간이다.",
+    "expected_answer": [
+      "y=(4)*(1)+(2)",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105057-51",
+    "type_code": "8105057",
+    "target_text": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+2인 직사각형이다.\n조건 2: 가로는 3cm이다.",
+    "expected_answer": [
+      "세로=5",
+      "둘레=2*(3+(5))",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105057-52",
+    "type_code": "8105057",
+    "target_text": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+5인 직사각형이다.\n조건 2: 가로는 1cm이다.",
+    "expected_answer": [
+      "세로=6",
+      "둘레=2*(1+(6))",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105057-53",
+    "type_code": "8105057",
+    "target_text": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+2인 직사각형이다.\n조건 2: 가로는 6cm이다.",
+    "expected_answer": [
+      "세로=8",
+      "둘레=2*(6+(8))",
+      "28"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105057-54",
+    "type_code": "8105057",
+    "target_text": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+3인 직사각형이다.\n조건 2: 가로는 4cm이다.",
+    "expected_answer": [
+      "세로=7",
+      "둘레=2*(4+(7))",
+      "22"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105057-55",
+    "type_code": "8105057",
+    "target_text": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+6인 직사각형이다.\n조건 2: 가로는 4cm이다.",
+    "expected_answer": [
+      "세로=10",
+      "둘레=2*(4+(10))",
+      "28"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105057-56",
+    "type_code": "8105057",
+    "target_text": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+4인 직사각형이다.\n조건 2: 가로는 3cm이다.",
+    "expected_answer": [
+      "세로=7",
+      "둘레=2*(3+(7))",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105058-51",
+    "type_code": "8105058",
+    "target_text": "확인된 변화 그래프에서 x=2일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,2), (4,10)이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<=2<=4이다.",
+    "expected_answer": [
+      "기울기=(10-(2))/(4)",
+      "y=(2)*(2)+(2)",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105058-52",
+    "type_code": "8105058",
+    "target_text": "확인된 변화 그래프에서 x=2일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,1), (4,15)이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<=2<=4이다.",
+    "expected_answer": [
+      "기울기=(15-(1))/(4)",
+      "y=(7/2)*(2)+(1)",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105058-53",
+    "type_code": "8105058",
+    "target_text": "확인된 변화 그래프에서 x=4일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,2), (4,12)이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<=4<=4이다.",
+    "expected_answer": [
+      "기울기=(12-(2))/(4)",
+      "y=(5/2)*(4)+(2)",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105058-54",
+    "type_code": "8105058",
+    "target_text": "확인된 변화 그래프에서 x=3일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,5), (3,11)이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<=3<=3이다.",
+    "expected_answer": [
+      "기울기=(11-(5))/(3)",
+      "y=(2)*(3)+(5)",
+      "11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105058-55",
+    "type_code": "8105058",
+    "target_text": "확인된 변화 그래프에서 x=1일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,5), (1,10)이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<=1<=1이다.",
+    "expected_answer": [
+      "기울기=(10-(5))/(1)",
+      "y=(5)*(1)+(5)",
+      "10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105058-56",
+    "type_code": "8105058",
+    "target_text": "확인된 변화 그래프에서 x=1일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,2), (1,18)이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<=1<=1이다.",
+    "expected_answer": [
+      "기울기=(18-(2))/(1)",
+      "y=(16)*(1)+(2)",
+      "18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105059-51",
+    "type_code": "8105059",
+    "target_text": "총요금 y를 구하여라.\n조건 1: 기본요금 1000원에 이용시간 x분마다 200원이 더해진다.\n조건 2: 이용시간은 3분이다.",
+    "expected_answer": [
+      "요금=1000+(200)*(3)",
+      "1600"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105059-52",
+    "type_code": "8105059",
+    "target_text": "총요금 y를 구하여라.\n조건 1: 기본요금 1848원에 이용시간 x분마다 282원이 더해진다.\n조건 2: 이용시간은 6분이다.",
+    "expected_answer": [
+      "요금=1848+(282)*(6)",
+      "3540"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105059-53",
+    "type_code": "8105059",
+    "target_text": "총요금 y를 구하여라.\n조건 1: 기본요금 1990원에 이용시간 x분마다 254원이 더해진다.\n조건 2: 이용시간은 4분이다.",
+    "expected_answer": [
+      "요금=1990+(254)*(4)",
+      "3006"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105059-54",
+    "type_code": "8105059",
+    "target_text": "총요금 y를 구하여라.\n조건 1: 기본요금 1802원에 이용시간 x분마다 312원이 더해진다.\n조건 2: 이용시간은 2분이다.",
+    "expected_answer": [
+      "요금=1802+(312)*(2)",
+      "2426"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105059-55",
+    "type_code": "8105059",
+    "target_text": "총요금 y를 구하여라.\n조건 1: 기본요금 1894원에 이용시간 x분마다 211원이 더해진다.\n조건 2: 이용시간은 2분이다.",
+    "expected_answer": [
+      "요금=1894+(211)*(2)",
+      "2316"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105059-56",
+    "type_code": "8105059",
+    "target_text": "총요금 y를 구하여라.\n조건 1: 기본요금 1584원에 이용시간 x분마다 159원이 더해진다.\n조건 2: 이용시간은 3분이다.",
+    "expected_answer": [
+      "요금=1584+(159)*(3)",
+      "2061"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105061-51",
+    "type_code": "8105061",
+    "target_text": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: 2x+1y+(-3)=0.\n조건 2: y를 한쪽에 남긴다.",
+    "expected_answer": [
+      "(1)y=(-2)x+(3)",
+      "y=(-2)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105061-52",
+    "type_code": "8105061",
+    "target_text": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: 2x+2y+(-4)=0.\n조건 2: y를 한쪽에 남긴다.",
+    "expected_answer": [
+      "(2)y=(-2)x+(4)",
+      "y=(-1)x+(2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105061-53",
+    "type_code": "8105061",
+    "target_text": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: 6x+2y+(-6)=0.\n조건 2: y를 한쪽에 남긴다.",
+    "expected_answer": [
+      "(2)y=(-6)x+(6)",
+      "y=(-3)x+(3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105061-54",
+    "type_code": "8105061",
+    "target_text": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: 4x+1y+(-6)=0.\n조건 2: y를 한쪽에 남긴다.",
+    "expected_answer": [
+      "(1)y=(-4)x+(6)",
+      "y=(-4)x+(6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105061-55",
+    "type_code": "8105061",
+    "target_text": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: 5x+1y+(-1)=0.\n조건 2: y를 한쪽에 남긴다.",
+    "expected_answer": [
+      "(1)y=(-5)x+(1)",
+      "y=(-5)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105061-56",
+    "type_code": "8105061",
+    "target_text": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: 4x+2y+(-2)=0.\n조건 2: y를 한쪽에 남긴다.",
+    "expected_answer": [
+      "(2)y=(-4)x+(2)",
+      "y=(-2)x+(1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105062-51",
+    "type_code": "8105062",
+    "target_text": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: 2x+1y+(-6)=0.\n조건 2: 세 값을 순서대로 적는다.",
+    "expected_answer": [
+      "y=(-2)x+(6)",
+      "x절편=3",
+      "-2, 3, 6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105062-52",
+    "type_code": "8105062",
+    "target_text": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: 1x+1y+(-2)=0.\n조건 2: 세 값을 순서대로 적는다.",
+    "expected_answer": [
+      "y=(-1)x+(2)",
+      "x절편=2",
+      "-1, 2, 2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105062-53",
+    "type_code": "8105062",
+    "target_text": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: 3x+1y+(-3)=0.\n조건 2: 세 값을 순서대로 적는다.",
+    "expected_answer": [
+      "y=(-3)x+(3)",
+      "x절편=1",
+      "-3, 1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105062-54",
+    "type_code": "8105062",
+    "target_text": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: 1x+1y+(-5)=0.\n조건 2: 세 값을 순서대로 적는다.",
+    "expected_answer": [
+      "y=(-1)x+(5)",
+      "x절편=5",
+      "-1, 5, 5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105062-55",
+    "type_code": "8105062",
+    "target_text": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: 1x+1y+(-4)=0.\n조건 2: 세 값을 순서대로 적는다.",
+    "expected_answer": [
+      "y=(-1)x+(4)",
+      "x절편=4",
+      "-1, 4, 4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105062-56",
+    "type_code": "8105062",
+    "target_text": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: 2x+2y+(-4)=0.\n조건 2: 세 값을 순서대로 적는다.",
+    "expected_answer": [
+      "y=(-1)x+(2)",
+      "x절편=2",
+      "-1, 2, 2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105063-51",
+    "type_code": "8105063",
+    "target_text": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: 2x+1y+(-7)=0.\n조건 2: 순서쌍 (2,3).",
+    "expected_answer": [
+      "(2)*(2)+(1)*(3)+(-7)=0",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105063-52",
+    "type_code": "8105063",
+    "target_text": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: 1x+1y+(-8)=0.\n조건 2: 순서쌍 (5,3).",
+    "expected_answer": [
+      "(1)*(5)+(1)*(3)+(-8)=0",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105063-53",
+    "type_code": "8105063",
+    "target_text": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: 1x+3y+(-9)=0.\n조건 2: 순서쌍 (3,2).",
+    "expected_answer": [
+      "(1)*(3)+(3)*(2)+(-9)=0",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105063-54",
+    "type_code": "8105063",
+    "target_text": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: 1x+1y+(-5)=0.\n조건 2: 순서쌍 (4,1).",
+    "expected_answer": [
+      "(1)*(4)+(1)*(1)+(-5)=0",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105063-55",
+    "type_code": "8105063",
+    "target_text": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: 1x+1y+(-8)=0.\n조건 2: 순서쌍 (2,6).",
+    "expected_answer": [
+      "(1)*(2)+(1)*(6)+(-8)=0",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105063-56",
+    "type_code": "8105063",
+    "target_text": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: 5x+1y+(-8)=0.\n조건 2: 순서쌍 (1,3).",
+    "expected_answer": [
+      "(5)*(1)+(1)*(3)+(-8)=0",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105064-51",
+    "type_code": "8105064",
+    "target_text": "일차방정식의 직선을 그려라.\n조건 1: 2x+1y+(-3)=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+    "expected_answer": [
+      "기울기=-2,y절편=3",
+      "x=1,y=1",
+      "@drawing {\"points\": [[\"0\", \"3\"], [\"1\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105064-52",
+    "type_code": "8105064",
+    "target_text": "일차방정식의 직선을 그려라.\n조건 1: 2x+1y+(-6)=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+    "expected_answer": [
+      "기울기=-2,y절편=6",
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105064-53",
+    "type_code": "8105064",
+    "target_text": "일차방정식의 직선을 그려라.\n조건 1: 6x+3y+(-6)=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+    "expected_answer": [
+      "기울기=-2,y절편=2",
+      "x=1,y=0",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"0\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105064-54",
+    "type_code": "8105064",
+    "target_text": "일차방정식의 직선을 그려라.\n조건 1: 6x+6y+(-6)=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+    "expected_answer": [
+      "기울기=-1,y절편=1",
+      "x=1,y=0",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"0\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105064-55",
+    "type_code": "8105064",
+    "target_text": "일차방정식의 직선을 그려라.\n조건 1: 6x+2y+(-2)=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+    "expected_answer": [
+      "기울기=-3,y절편=1",
+      "x=1,y=-2",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"-2\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105064-56",
+    "type_code": "8105064",
+    "target_text": "일차방정식의 직선을 그려라.\n조건 1: 6x+2y+(-4)=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+    "expected_answer": [
+      "기울기=-3,y절편=2",
+      "x=1,y=-1",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"-1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105065-51",
+    "type_code": "8105065",
+    "target_text": "점의 y좌표를 구하여라.\n조건 1: 2x+1y+(-7)=0.\n조건 2: 점의 x좌표는 2이다.",
+    "expected_answer": [
+      "(2)*(2)+(1)y+(-7)=0",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105065-52",
+    "type_code": "8105065",
+    "target_text": "점의 y좌표를 구하여라.\n조건 1: 2x+2y+(-8)=0.\n조건 2: 점의 x좌표는 3이다.",
+    "expected_answer": [
+      "(2)*(3)+(2)y+(-8)=0",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105065-53",
+    "type_code": "8105065",
+    "target_text": "점의 y좌표를 구하여라.\n조건 1: 2x+1y+(-9)=0.\n조건 2: 점의 x좌표는 3이다.",
+    "expected_answer": [
+      "(2)*(3)+(1)y+(-9)=0",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105065-54",
+    "type_code": "8105065",
+    "target_text": "점의 y좌표를 구하여라.\n조건 1: 1x+1y+(-5)=0.\n조건 2: 점의 x좌표는 3이다.",
+    "expected_answer": [
+      "(1)*(3)+(1)y+(-5)=0",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105065-55",
+    "type_code": "8105065",
+    "target_text": "점의 y좌표를 구하여라.\n조건 1: 1x+1y+(-6)=0.\n조건 2: 점의 x좌표는 1이다.",
+    "expected_answer": [
+      "(1)*(1)+(1)y+(-6)=0",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105065-56",
+    "type_code": "8105065",
+    "target_text": "점의 y좌표를 구하여라.\n조건 1: 1x+1y+(-9)=0.\n조건 2: 점의 x좌표는 2이다.",
+    "expected_answer": [
+      "(1)*(2)+(1)y+(-9)=0",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105066-51",
+    "type_code": "8105066",
+    "target_text": "상수 a를 구하여라.\n조건 1: 2x+ay+(-7)=0.\n조건 2: 직선 위의 점은 (2,3)이다.",
+    "expected_answer": [
+      "(2)*(2)+a*(3)+(-7)=0",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105066-52",
+    "type_code": "8105066",
+    "target_text": "상수 a를 구하여라.\n조건 1: 1x+ay+(-8)=0.\n조건 2: 직선 위의 점은 (6,1)이다.",
+    "expected_answer": [
+      "(1)*(6)+a*(1)+(-8)=0",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105066-53",
+    "type_code": "8105066",
+    "target_text": "상수 a를 구하여라.\n조건 1: 2x+ay+(-5)=0.\n조건 2: 직선 위의 점은 (2,1)이다.",
+    "expected_answer": [
+      "(2)*(2)+a*(1)+(-5)=0",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105066-54",
+    "type_code": "8105066",
+    "target_text": "상수 a를 구하여라.\n조건 1: 1x+ay+(-2)=0.\n조건 2: 직선 위의 점은 (1,1)이다.",
+    "expected_answer": [
+      "(1)*(1)+a*(1)+(-2)=0",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105066-55",
+    "type_code": "8105066",
+    "target_text": "상수 a를 구하여라.\n조건 1: 2x+ay+(-7)=0.\n조건 2: 직선 위의 점은 (2,1)이다.",
+    "expected_answer": [
+      "(2)*(2)+a*(1)+(-7)=0",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105066-56",
+    "type_code": "8105066",
+    "target_text": "상수 a를 구하여라.\n조건 1: 2x+ay+(-9)=0.\n조건 2: 직선 위의 점은 (4,1)이다.",
+    "expected_answer": [
+      "(2)*(4)+a*(1)+(-9)=0",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105067-51",
+    "type_code": "8105067",
+    "target_text": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 3, y절편은 6이다.\n조건 2: c=-(2)이다.",
+    "expected_answer": [
+      "a=2/3",
+      "b=1/3",
+      "c=-2",
+      "양수, 양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105067-52",
+    "type_code": "8105067",
+    "target_text": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 1, y절편은 8이다.\n조건 2: c=-(2)이다.",
+    "expected_answer": [
+      "a=2",
+      "b=1/4",
+      "c=-2",
+      "양수, 양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105067-53",
+    "type_code": "8105067",
+    "target_text": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 2, y절편은 4이다.\n조건 2: c=-(3)이다.",
+    "expected_answer": [
+      "a=3/2",
+      "b=3/4",
+      "c=-3",
+      "양수, 양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105067-54",
+    "type_code": "8105067",
+    "target_text": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 1, y절편은 1이다.\n조건 2: c=-(1)이다.",
+    "expected_answer": [
+      "a=1",
+      "b=1",
+      "c=-1",
+      "양수, 양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105067-55",
+    "type_code": "8105067",
+    "target_text": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 1, y절편은 8이다.\n조건 2: c=-(5)이다.",
+    "expected_answer": [
+      "a=5",
+      "b=5/8",
+      "c=-5",
+      "양수, 양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105067-56",
+    "type_code": "8105067",
+    "target_text": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 5, y절편은 6이다.\n조건 2: c=-(2)이다.",
+    "expected_answer": [
+      "a=2/5",
+      "b=1/3",
+      "c=-2",
+      "양수, 양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105068-51",
+    "type_code": "8105068",
+    "target_text": "그래프 모양의 번호를 적어라.\n조건 1: 2x+1y+(3)=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=-2",
+      "y절편=-3",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105068-52",
+    "type_code": "8105068",
+    "target_text": "그래프 모양의 번호를 적어라.\n조건 1: 5x+4y+(4)=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=-5/4",
+      "y절편=-1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105068-53",
+    "type_code": "8105068",
+    "target_text": "그래프 모양의 번호를 적어라.\n조건 1: 2x+3y+(4)=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=-2/3",
+      "y절편=-4/3",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105068-54",
+    "type_code": "8105068",
+    "target_text": "그래프 모양의 번호를 적어라.\n조건 1: 1x+2y+(5)=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=-1/2",
+      "y절편=-5/2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105068-55",
+    "type_code": "8105068",
+    "target_text": "그래프 모양의 번호를 적어라.\n조건 1: 5x+3y+(3)=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=-5/3",
+      "y절편=-1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105068-56",
+    "type_code": "8105068",
+    "target_text": "그래프 모양의 번호를 적어라.\n조건 1: 3x+6y+(4)=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+    "expected_answer": [
+      "기울기=-1/2",
+      "y절편=-2/3",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105069-51",
+    "type_code": "8105069",
+    "target_text": "직선이 증가하는지 감소하는지 적어라.\n조건 1: 2x+1y+(3)=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+    "expected_answer": [
+      "기울기=-2",
+      "감소"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105069-52",
+    "type_code": "8105069",
+    "target_text": "직선이 증가하는지 감소하는지 적어라.\n조건 1: 6x+1y+(3)=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+    "expected_answer": [
+      "기울기=-6",
+      "감소"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105069-53",
+    "type_code": "8105069",
+    "target_text": "직선이 증가하는지 감소하는지 적어라.\n조건 1: 4x+4y+(6)=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+    "expected_answer": [
+      "기울기=-1",
+      "감소"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105069-54",
+    "type_code": "8105069",
+    "target_text": "직선이 증가하는지 감소하는지 적어라.\n조건 1: 6x+5y+(1)=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+    "expected_answer": [
+      "기울기=-6/5",
+      "감소"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105069-55",
+    "type_code": "8105069",
+    "target_text": "직선이 증가하는지 감소하는지 적어라.\n조건 1: 3x+5y+(2)=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+    "expected_answer": [
+      "기울기=-3/5",
+      "감소"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105069-56",
+    "type_code": "8105069",
+    "target_text": "직선이 증가하는지 감소하는지 적어라.\n조건 1: 1x+3y+(1)=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+    "expected_answer": [
+      "기울기=-1/3",
+      "감소"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105070-51",
+    "type_code": "8105070",
+    "target_text": "좌표축에 평행한 직선을 그려라.\n조건 1: 2x=6.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+    "expected_answer": [
+      "x=3",
+      "@drawing {\"points\": [[\"3\", \"0\"], [\"3\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105070-52",
+    "type_code": "8105070",
+    "target_text": "좌표축에 평행한 직선을 그려라.\n조건 1: 1x=9.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+    "expected_answer": [
+      "x=9",
+      "@drawing {\"points\": [[\"9\", \"0\"], [\"9\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105070-53",
+    "type_code": "8105070",
+    "target_text": "좌표축에 평행한 직선을 그려라.\n조건 1: 1x=5.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+    "expected_answer": [
+      "x=5",
+      "@drawing {\"points\": [[\"5\", \"0\"], [\"5\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105070-54",
+    "type_code": "8105070",
+    "target_text": "좌표축에 평행한 직선을 그려라.\n조건 1: 1x=4.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+    "expected_answer": [
+      "x=4",
+      "@drawing {\"points\": [[\"4\", \"0\"], [\"4\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105070-55",
+    "type_code": "8105070",
+    "target_text": "좌표축에 평행한 직선을 그려라.\n조건 1: 2x=2.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+    "expected_answer": [
+      "x=1",
+      "@drawing {\"points\": [[\"1\", \"0\"], [\"1\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105070-56",
+    "type_code": "8105070",
+    "target_text": "좌표축에 평행한 직선을 그려라.\n조건 1: 2x=4.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+    "expected_answer": [
+      "x=2",
+      "@drawing {\"points\": [[\"2\", \"0\"], [\"2\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105071-51",
+    "type_code": "8105071",
+    "target_text": "x가 일정한 직선을 그려라.\n조건 1: x=3.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "x=3",
+      "@drawing {\"points\": [[\"3\", \"0\"], [\"3\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105071-52",
+    "type_code": "8105071",
+    "target_text": "x가 일정한 직선을 그려라.\n조건 1: x=5.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "x=5",
+      "@drawing {\"points\": [[\"5\", \"0\"], [\"5\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105071-53",
+    "type_code": "8105071",
+    "target_text": "x가 일정한 직선을 그려라.\n조건 1: x=4.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "x=4",
+      "@drawing {\"points\": [[\"4\", \"0\"], [\"4\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105071-54",
+    "type_code": "8105071",
+    "target_text": "x가 일정한 직선을 그려라.\n조건 1: x=1.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "x=1",
+      "@drawing {\"points\": [[\"1\", \"0\"], [\"1\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105071-55",
+    "type_code": "8105071",
+    "target_text": "x가 일정한 직선을 그려라.\n조건 1: x=6.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "x=6",
+      "@drawing {\"points\": [[\"6\", \"0\"], [\"6\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105071-56",
+    "type_code": "8105071",
+    "target_text": "x가 일정한 직선을 그려라.\n조건 1: x=2.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "x=2",
+      "@drawing {\"points\": [[\"2\", \"0\"], [\"2\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105072-51",
+    "type_code": "8105072",
+    "target_text": "y가 일정한 직선을 그려라.\n조건 1: y=3.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "y=3",
+      "@drawing {\"points\": [[\"0\", \"3\"], [\"1\", \"3\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105072-52",
+    "type_code": "8105072",
+    "target_text": "y가 일정한 직선을 그려라.\n조건 1: y=1.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "y=1",
+      "@drawing {\"points\": [[\"0\", \"1\"], [\"1\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105072-53",
+    "type_code": "8105072",
+    "target_text": "y가 일정한 직선을 그려라.\n조건 1: y=2.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "y=2",
+      "@drawing {\"points\": [[\"0\", \"2\"], [\"1\", \"2\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105072-54",
+    "type_code": "8105072",
+    "target_text": "y가 일정한 직선을 그려라.\n조건 1: y=6.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "y=6",
+      "@drawing {\"points\": [[\"0\", \"6\"], [\"1\", \"6\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105072-55",
+    "type_code": "8105072",
+    "target_text": "y가 일정한 직선을 그려라.\n조건 1: y=4.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "y=4",
+      "@drawing {\"points\": [[\"0\", \"4\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105072-56",
+    "type_code": "8105072",
+    "target_text": "y가 일정한 직선을 그려라.\n조건 1: y=5.\n조건 2: 서로 다른 두 점을 표시한다.",
+    "expected_answer": [
+      "y=5",
+      "@drawing {\"points\": [[\"0\", \"5\"], [\"1\", \"5\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105073-51",
+    "type_code": "8105073",
+    "target_text": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 (3,4)를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+    "expected_answer": [
+      "y축과평행하므로x좌표는일정하다",
+      "x=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105073-52",
+    "type_code": "8105073",
+    "target_text": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 (2,6)를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+    "expected_answer": [
+      "y축과평행하므로x좌표는일정하다",
+      "x=2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105073-53",
+    "type_code": "8105073",
+    "target_text": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 (6,5)를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+    "expected_answer": [
+      "y축과평행하므로x좌표는일정하다",
+      "x=6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105073-54",
+    "type_code": "8105073",
+    "target_text": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 (4,6)를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+    "expected_answer": [
+      "y축과평행하므로x좌표는일정하다",
+      "x=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105073-55",
+    "type_code": "8105073",
+    "target_text": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 (5,3)를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+    "expected_answer": [
+      "y축과평행하므로x좌표는일정하다",
+      "x=5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105073-56",
+    "type_code": "8105073",
+    "target_text": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 (5,2)를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+    "expected_answer": [
+      "y축과평행하므로x좌표는일정하다",
+      "x=5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105074-51",
+    "type_code": "8105074",
+    "target_text": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x=1, x=4.\n조건 2: 두 가로선 y=2, y=6.",
+    "expected_answer": [
+      "가로=3",
+      "세로=4",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105074-52",
+    "type_code": "8105074",
+    "target_text": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x=6, x=7.\n조건 2: 두 가로선 y=3, y=4.",
+    "expected_answer": [
+      "가로=1",
+      "세로=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105074-53",
+    "type_code": "8105074",
+    "target_text": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x=2, x=7.\n조건 2: 두 가로선 y=4, y=8.",
+    "expected_answer": [
+      "가로=5",
+      "세로=4",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105074-54",
+    "type_code": "8105074",
+    "target_text": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x=1, x=7.\n조건 2: 두 가로선 y=3, y=4.",
+    "expected_answer": [
+      "가로=6",
+      "세로=1",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105074-55",
+    "type_code": "8105074",
+    "target_text": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x=4, x=6.\n조건 2: 두 가로선 y=1, y=5.",
+    "expected_answer": [
+      "가로=2",
+      "세로=4",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105074-56",
+    "type_code": "8105074",
+    "target_text": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x=4, x=6.\n조건 2: 두 가로선 y=3, y=6.",
+    "expected_answer": [
+      "가로=2",
+      "세로=3",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105076-51",
+    "type_code": "8105076",
+    "target_text": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y=2x+1, y=-1x+7이다.\n조건 2: 후보 좌표는 (2,5)이다.",
+    "expected_answer": [
+      "첫식의y=5",
+      "둘째식의y=5",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105076-52",
+    "type_code": "8105076",
+    "target_text": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y=1x+2, y=-4x+7이다.\n조건 2: 후보 좌표는 (1,3)이다.",
+    "expected_answer": [
+      "첫식의y=3",
+      "둘째식의y=3",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105076-53",
+    "type_code": "8105076",
+    "target_text": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y=2x+2, y=-1x+8이다.\n조건 2: 후보 좌표는 (2,6)이다.",
+    "expected_answer": [
+      "첫식의y=6",
+      "둘째식의y=6",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105076-54",
+    "type_code": "8105076",
+    "target_text": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y=1x+4, y=-1x+6이다.\n조건 2: 후보 좌표는 (1,5)이다.",
+    "expected_answer": [
+      "첫식의y=5",
+      "둘째식의y=5",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105076-55",
+    "type_code": "8105076",
+    "target_text": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y=6x+1, y=-2x+9이다.\n조건 2: 후보 좌표는 (1,7)이다.",
+    "expected_answer": [
+      "첫식의y=7",
+      "둘째식의y=7",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105076-56",
+    "type_code": "8105076",
+    "target_text": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y=3x+1, y=-3x+7이다.\n조건 2: 후보 좌표는 (1,4)이다.",
+    "expected_answer": [
+      "첫식의y=4",
+      "둘째식의y=4",
+      "참"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105077-51",
+    "type_code": "8105077",
+    "target_text": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y=2x+1.\n조건 2: y=-1x+7.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-1)x+(7)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "x=2, y=5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105077-52",
+    "type_code": "8105077",
+    "target_text": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y=1x+1.\n조건 2: y=-1x+7.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-1)x+(7)",
+      "(2)x=6",
+      "x=3",
+      "y=4",
+      "x=3, y=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105077-53",
+    "type_code": "8105077",
+    "target_text": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y=1x+1.\n조건 2: y=-5x+7.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-5)x+(7)",
+      "(6)x=6",
+      "x=1",
+      "y=2",
+      "x=1, y=2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105077-54",
+    "type_code": "8105077",
+    "target_text": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y=5x+2.\n조건 2: y=-1x+8.",
+    "expected_answer": [
+      "y=(5)x+(2)",
+      "y=(-1)x+(8)",
+      "(6)x=6",
+      "x=1",
+      "y=7",
+      "x=1, y=7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105077-55",
+    "type_code": "8105077",
+    "target_text": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y=4x+3.\n조건 2: y=-2x+9.",
+    "expected_answer": [
+      "y=(4)x+(3)",
+      "y=(-2)x+(9)",
+      "(6)x=6",
+      "x=1",
+      "y=7",
+      "x=1, y=7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105077-56",
+    "type_code": "8105077",
+    "target_text": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y=1x+2.\n조건 2: y=-6x+9.",
+    "expected_answer": [
+      "y=(1)x+(2)",
+      "y=(-6)x+(9)",
+      "(7)x=7",
+      "x=1",
+      "y=3",
+      "x=1, y=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105078-51",
+    "type_code": "8105078",
+    "target_text": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+1와 y=-1x+7의 교점은 (2,5)이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+    "expected_answer": [
+      "(5)=a*(2)+(1)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105078-52",
+    "type_code": "8105078",
+    "target_text": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+1와 y=-4x+9의 교점은 (1,5)이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+    "expected_answer": [
+      "(5)=a*(1)+(1)",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105078-53",
+    "type_code": "8105078",
+    "target_text": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+2와 y=-6x+9의 교점은 (1,3)이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+    "expected_answer": [
+      "(3)=a*(1)+(2)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105078-54",
+    "type_code": "8105078",
+    "target_text": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+3와 y=-2x+9의 교점은 (1,7)이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+    "expected_answer": [
+      "(7)=a*(1)+(3)",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105078-55",
+    "type_code": "8105078",
+    "target_text": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+1와 y=-4x+6의 교점은 (1,2)이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+    "expected_answer": [
+      "(2)=a*(1)+(1)",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105078-56",
+    "type_code": "8105078",
+    "target_text": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+1와 y=-5x+8의 교점은 (1,3)이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+    "expected_answer": [
+      "(3)=a*(1)+(1)",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105079-51",
+    "type_code": "8105079",
+    "target_text": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y=2x+1, y=-1x+7의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 3이다.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-1)x+(7)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "구할상수=-1",
+      "y=(3)x+(-1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105079-52",
+    "type_code": "8105079",
+    "target_text": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y=2x+1, y=-2x+7의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 6이다.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-2)x+(7)",
+      "(4)x=6",
+      "x=3/2",
+      "y=4",
+      "구할상수=-5",
+      "y=(6)x+(-5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105079-53",
+    "type_code": "8105079",
+    "target_text": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y=1x+2, y=-4x+9의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 6이다.",
+    "expected_answer": [
+      "y=(1)x+(2)",
+      "y=(-4)x+(9)",
+      "(5)x=7",
+      "x=7/5",
+      "y=17/5",
+      "구할상수=-5",
+      "y=(6)x+(-5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105079-54",
+    "type_code": "8105079",
+    "target_text": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y=1x+1, y=-2x+6의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 4이다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-2)x+(6)",
+      "(3)x=5",
+      "x=5/3",
+      "y=8/3",
+      "구할상수=-4",
+      "y=(4)x+(-4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105079-55",
+    "type_code": "8105079",
+    "target_text": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y=1x+1, y=-1x+9의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 6이다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-1)x+(9)",
+      "(2)x=8",
+      "x=4",
+      "y=5",
+      "구할상수=-19",
+      "y=(6)x+(-19)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105079-56",
+    "type_code": "8105079",
+    "target_text": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y=1x+1, y=-1x+5의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 4이다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-1)x+(5)",
+      "(2)x=4",
+      "x=2",
+      "y=3",
+      "구할상수=-5",
+      "y=(4)x+(-5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105080-51",
+    "type_code": "8105080",
+    "target_text": "세 직선의 공통 교점을 구하여라.\n조건 1: y=2x+1, y=-1x+7.\n조건 2: y=3x+-1도 같은 점을 지난다.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-1)x+(7)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "x=2, y=5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105080-52",
+    "type_code": "8105080",
+    "target_text": "세 직선의 공통 교점을 구하여라.\n조건 1: y=1x+1, y=-3x+9.\n조건 2: y=4x+-5도 같은 점을 지난다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-3)x+(9)",
+      "(4)x=8",
+      "x=2",
+      "y=3",
+      "x=2, y=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105080-53",
+    "type_code": "8105080",
+    "target_text": "세 직선의 공통 교점을 구하여라.\n조건 1: y=2x+1, y=-2x+9.\n조건 2: y=4x+-3도 같은 점을 지난다.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-2)x+(9)",
+      "(4)x=8",
+      "x=2",
+      "y=5",
+      "x=2, y=5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105080-54",
+    "type_code": "8105080",
+    "target_text": "세 직선의 공통 교점을 구하여라.\n조건 1: y=1x+3, y=-3x+7.\n조건 2: y=6x+-2도 같은 점을 지난다.",
+    "expected_answer": [
+      "y=(1)x+(3)",
+      "y=(-3)x+(7)",
+      "(4)x=4",
+      "x=1",
+      "y=4",
+      "x=1, y=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105080-55",
+    "type_code": "8105080",
+    "target_text": "세 직선의 공통 교점을 구하여라.\n조건 1: y=1x+1, y=-3x+9.\n조건 2: y=2x+-1도 같은 점을 지난다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-3)x+(9)",
+      "(4)x=8",
+      "x=2",
+      "y=3",
+      "x=2, y=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105080-56",
+    "type_code": "8105080",
+    "target_text": "세 직선의 공통 교점을 구하여라.\n조건 1: y=1x+2, y=-3x+6.\n조건 2: y=5x+-2도 같은 점을 지난다.",
+    "expected_answer": [
+      "y=(1)x+(2)",
+      "y=(-3)x+(6)",
+      "(4)x=4",
+      "x=1",
+      "y=3",
+      "x=1, y=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105081-51",
+    "type_code": "8105081",
+    "target_text": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y=1x+2, y=-1x+2.\n조건 2: 나머지 한 직선은 x축이다.",
+    "expected_answer": [
+      "y=(1)x+(2)",
+      "y=(-1)x+(2)",
+      "(2)x=0",
+      "x=0",
+      "y=2",
+      "첫x절편=-2",
+      "둘째x절편=2",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105081-52",
+    "type_code": "8105081",
+    "target_text": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y=4x+4, y=-1x+4.\n조건 2: 나머지 한 직선은 x축이다.",
+    "expected_answer": [
+      "y=(4)x+(4)",
+      "y=(-1)x+(4)",
+      "(5)x=0",
+      "x=0",
+      "y=4",
+      "첫x절편=-1",
+      "둘째x절편=4",
+      "10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105081-53",
+    "type_code": "8105081",
+    "target_text": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y=2x+3, y=-2x+1.\n조건 2: 나머지 한 직선은 x축이다.",
+    "expected_answer": [
+      "y=(2)x+(3)",
+      "y=(-2)x+(1)",
+      "(4)x=-2",
+      "x=-1/2",
+      "y=2",
+      "첫x절편=-3/2",
+      "둘째x절편=1/2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105081-54",
+    "type_code": "8105081",
+    "target_text": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y=1x+3, y=-1x+3.\n조건 2: 나머지 한 직선은 x축이다.",
+    "expected_answer": [
+      "y=(1)x+(3)",
+      "y=(-1)x+(3)",
+      "(2)x=0",
+      "x=0",
+      "y=3",
+      "첫x절편=-3",
+      "둘째x절편=3",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105081-55",
+    "type_code": "8105081",
+    "target_text": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y=4x+2, y=-2x+5.\n조건 2: 나머지 한 직선은 x축이다.",
+    "expected_answer": [
+      "y=(4)x+(2)",
+      "y=(-2)x+(5)",
+      "(6)x=3",
+      "x=1/2",
+      "y=4",
+      "첫x절편=-1/2",
+      "둘째x절편=5/2",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105081-56",
+    "type_code": "8105081",
+    "target_text": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y=1x+3, y=-3x+3.\n조건 2: 나머지 한 직선은 x축이다.",
+    "expected_answer": [
+      "y=(1)x+(3)",
+      "y=(-3)x+(3)",
+      "(4)x=0",
+      "x=0",
+      "y=3",
+      "첫x절편=-3",
+      "둘째x절편=1",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105082-51",
+    "type_code": "8105082",
+    "target_text": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P(4,0), Q(0,6)이다.\n조건 2: 구할 직선은 O를 지난다.",
+    "expected_answer": [
+      "중점=(2,3)",
+      "m=(3)/(2)",
+      "y=(3/2)x+(0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105082-52",
+    "type_code": "8105082",
+    "target_text": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P(6,0), Q(0,2)이다.\n조건 2: 구할 직선은 O를 지난다.",
+    "expected_answer": [
+      "중점=(3,1)",
+      "m=(1)/(3)",
+      "y=(1/3)x+(0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105082-53",
+    "type_code": "8105082",
+    "target_text": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P(6,0), Q(0,7)이다.\n조건 2: 구할 직선은 O를 지난다.",
+    "expected_answer": [
+      "중점=(3,7/2)",
+      "m=(7/2)/(3)",
+      "y=(7/6)x+(0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105082-54",
+    "type_code": "8105082",
+    "target_text": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P(7,0), Q(0,9)이다.\n조건 2: 구할 직선은 O를 지난다.",
+    "expected_answer": [
+      "중점=(7/2,9/2)",
+      "m=(9/2)/(7/2)",
+      "y=(9/7)x+(0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105082-55",
+    "type_code": "8105082",
+    "target_text": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P(8,0), Q(0,5)이다.\n조건 2: 구할 직선은 O를 지난다.",
+    "expected_answer": [
+      "중점=(4,5/2)",
+      "m=(5/2)/(4)",
+      "y=(5/8)x+(0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105082-56",
+    "type_code": "8105082",
+    "target_text": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P(4,0), Q(0,5)이다.\n조건 2: 구할 직선은 O를 지난다.",
+    "expected_answer": [
+      "중점=(2,5/2)",
+      "m=(5/2)/(2)",
+      "y=(5/4)x+(0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105083-51",
+    "type_code": "8105083",
+    "target_text": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y=2x+1, y=-1x+7.\n조건 2: 세 번째 직선은 y=3x+a이다.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-1)x+(7)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "구할상수=-1",
+      "-1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105083-52",
+    "type_code": "8105083",
+    "target_text": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y=1x+3, y=-2x+9.\n조건 2: 세 번째 직선은 y=6x+a이다.",
+    "expected_answer": [
+      "y=(1)x+(3)",
+      "y=(-2)x+(9)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "구할상수=-7",
+      "-7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105083-53",
+    "type_code": "8105083",
+    "target_text": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y=1x+3, y=-1x+9.\n조건 2: 세 번째 직선은 y=6x+a이다.",
+    "expected_answer": [
+      "y=(1)x+(3)",
+      "y=(-1)x+(9)",
+      "(2)x=6",
+      "x=3",
+      "y=6",
+      "구할상수=-12",
+      "-12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105083-54",
+    "type_code": "8105083",
+    "target_text": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y=2x+2, y=-5x+9.\n조건 2: 세 번째 직선은 y=5x+a이다.",
+    "expected_answer": [
+      "y=(2)x+(2)",
+      "y=(-5)x+(9)",
+      "(7)x=7",
+      "x=1",
+      "y=4",
+      "구할상수=-1",
+      "-1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105083-55",
+    "type_code": "8105083",
+    "target_text": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y=3x+2, y=-2x+7.\n조건 2: 세 번째 직선은 y=6x+a이다.",
+    "expected_answer": [
+      "y=(3)x+(2)",
+      "y=(-2)x+(7)",
+      "(5)x=5",
+      "x=1",
+      "y=5",
+      "구할상수=-1",
+      "-1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105083-56",
+    "type_code": "8105083",
+    "target_text": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y=1x+1, y=-4x+4.\n조건 2: 세 번째 직선은 y=6x+a이다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-4)x+(4)",
+      "(5)x=3",
+      "x=3/5",
+      "y=8/5",
+      "구할상수=-2",
+      "-2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105084-51",
+    "type_code": "8105084",
+    "target_text": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y=2x+1, y=ax+3이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+    "expected_answer": [
+      "a-(2)≠0",
+      "a≠2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105084-52",
+    "type_code": "8105084",
+    "target_text": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y=6x+3, y=ax+1이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+    "expected_answer": [
+      "a-(6)≠0",
+      "a≠6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105084-53",
+    "type_code": "8105084",
+    "target_text": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y=6x+2, y=ax+6이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+    "expected_answer": [
+      "a-(6)≠0",
+      "a≠6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105084-54",
+    "type_code": "8105084",
+    "target_text": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y=1x+5, y=ax+1이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+    "expected_answer": [
+      "a-(1)≠0",
+      "a≠1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105084-55",
+    "type_code": "8105084",
+    "target_text": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y=1x+4, y=ax+3이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+    "expected_answer": [
+      "a-(1)≠0",
+      "a≠1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105084-56",
+    "type_code": "8105084",
+    "target_text": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y=1x+3, y=ax+5이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+    "expected_answer": [
+      "a-(1)≠0",
+      "a≠1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105085-51",
+    "type_code": "8105085",
+    "target_text": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y=2x+1.\n조건 2: y=-1x+7.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-1)x+(7)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105085-52",
+    "type_code": "8105085",
+    "target_text": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y=2x+2.\n조건 2: y=-2x+5.",
+    "expected_answer": [
+      "y=(2)x+(2)",
+      "y=(-2)x+(5)",
+      "(4)x=3",
+      "x=3/4",
+      "y=7/2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105085-53",
+    "type_code": "8105085",
+    "target_text": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y=6x+2.\n조건 2: y=-6x+9.",
+    "expected_answer": [
+      "y=(6)x+(2)",
+      "y=(-6)x+(9)",
+      "(12)x=7",
+      "x=7/12",
+      "y=11/2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105085-54",
+    "type_code": "8105085",
+    "target_text": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y=1x+5.\n조건 2: y=-1x+9.",
+    "expected_answer": [
+      "y=(1)x+(5)",
+      "y=(-1)x+(9)",
+      "(2)x=4",
+      "x=2",
+      "y=7",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105085-55",
+    "type_code": "8105085",
+    "target_text": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y=6x+1.\n조건 2: y=-1x+3.",
+    "expected_answer": [
+      "y=(6)x+(1)",
+      "y=(-1)x+(3)",
+      "(7)x=2",
+      "x=2/7",
+      "y=19/7",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105085-56",
+    "type_code": "8105085",
+    "target_text": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y=5x+2.\n조건 2: y=-3x+5.",
+    "expected_answer": [
+      "y=(5)x+(2)",
+      "y=(-3)x+(5)",
+      "(8)x=3",
+      "x=3/8",
+      "y=31/8",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105086-51",
+    "type_code": "8105086",
+    "target_text": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=2x+1.\n조건 2: y=2x+3.",
+    "expected_answer": [
+      "두기울기=2",
+      "1≠3",
+      "해가 없다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105086-52",
+    "type_code": "8105086",
+    "target_text": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=3x+6.\n조건 2: y=3x+2.",
+    "expected_answer": [
+      "두기울기=3",
+      "6≠2",
+      "해가 없다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105086-53",
+    "type_code": "8105086",
+    "target_text": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=4x+5.\n조건 2: y=4x+6.",
+    "expected_answer": [
+      "두기울기=4",
+      "5≠6",
+      "해가 없다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105086-54",
+    "type_code": "8105086",
+    "target_text": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=1x+5.\n조건 2: y=1x+1.",
+    "expected_answer": [
+      "두기울기=1",
+      "5≠1",
+      "해가 없다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105086-55",
+    "type_code": "8105086",
+    "target_text": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=6x+2.\n조건 2: y=6x+1.",
+    "expected_answer": [
+      "두기울기=6",
+      "2≠1",
+      "해가 없다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105086-56",
+    "type_code": "8105086",
+    "target_text": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=3x+5.\n조건 2: y=3x+1.",
+    "expected_answer": [
+      "두기울기=3",
+      "5≠1",
+      "해가 없다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105087-51",
+    "type_code": "8105087",
+    "target_text": "해가 없도록 a를 구하여라.\n조건 1: y=2x+1.\n조건 2: y=ax+3.",
+    "expected_answer": [
+      "기울기가같아야하므로a=2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105087-52",
+    "type_code": "8105087",
+    "target_text": "해가 없도록 a를 구하여라.\n조건 1: y=3x+3.\n조건 2: y=ax+2.",
+    "expected_answer": [
+      "기울기가같아야하므로a=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105087-53",
+    "type_code": "8105087",
+    "target_text": "해가 없도록 a를 구하여라.\n조건 1: y=6x+3.\n조건 2: y=ax+2.",
+    "expected_answer": [
+      "기울기가같아야하므로a=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105087-54",
+    "type_code": "8105087",
+    "target_text": "해가 없도록 a를 구하여라.\n조건 1: y=4x+3.\n조건 2: y=ax+4.",
+    "expected_answer": [
+      "기울기가같아야하므로a=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105087-55",
+    "type_code": "8105087",
+    "target_text": "해가 없도록 a를 구하여라.\n조건 1: y=6x+5.\n조건 2: y=ax+3.",
+    "expected_answer": [
+      "기울기가같아야하므로a=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105087-56",
+    "type_code": "8105087",
+    "target_text": "해가 없도록 a를 구하여라.\n조건 1: y=1x+5.\n조건 2: y=ax+2.",
+    "expected_answer": [
+      "기울기가같아야하므로a=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105088-51",
+    "type_code": "8105088",
+    "target_text": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=2x+3.\n조건 2: y=2x+3.",
+    "expected_answer": [
+      "두기울기=2",
+      "두y절편=3",
+      "해가 무수히 많다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105088-52",
+    "type_code": "8105088",
+    "target_text": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=5x+2.\n조건 2: y=5x+2.",
+    "expected_answer": [
+      "두기울기=5",
+      "두y절편=2",
+      "해가 무수히 많다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105088-53",
+    "type_code": "8105088",
+    "target_text": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=3x+2.\n조건 2: y=3x+2.",
+    "expected_answer": [
+      "두기울기=3",
+      "두y절편=2",
+      "해가 무수히 많다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105088-54",
+    "type_code": "8105088",
+    "target_text": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=4x+6.\n조건 2: y=4x+6.",
+    "expected_answer": [
+      "두기울기=4",
+      "두y절편=6",
+      "해가 무수히 많다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105088-55",
+    "type_code": "8105088",
+    "target_text": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=3x+3.\n조건 2: y=3x+3.",
+    "expected_answer": [
+      "두기울기=3",
+      "두y절편=3",
+      "해가 무수히 많다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105088-56",
+    "type_code": "8105088",
+    "target_text": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y=5x+6.\n조건 2: y=5x+6.",
+    "expected_answer": [
+      "두기울기=5",
+      "두y절편=6",
+      "해가 무수히 많다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105089-51",
+    "type_code": "8105089",
+    "target_text": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y=2x+3.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=2",
+      "y절편=3",
+      "a=2, b=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105089-52",
+    "type_code": "8105089",
+    "target_text": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y=1x+5.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=1",
+      "y절편=5",
+      "a=1, b=5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105089-53",
+    "type_code": "8105089",
+    "target_text": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y=4x+1.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=4",
+      "y절편=1",
+      "a=4, b=1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105089-54",
+    "type_code": "8105089",
+    "target_text": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y=5x+3.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=5",
+      "y절편=3",
+      "a=5, b=3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105089-55",
+    "type_code": "8105089",
+    "target_text": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y=6x+4.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=6",
+      "y절편=4",
+      "a=6, b=4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105089-56",
+    "type_code": "8105089",
+    "target_text": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y=1x+6.\n조건 2: y=ax+b.",
+    "expected_answer": [
+      "기울기=1",
+      "y절편=6",
+      "a=1, b=6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105090-51",
+    "type_code": "8105090",
+    "target_text": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y=2x+1, y=-1x+7이다.\n조건 2: 시각과 위치의 단위는 같다.",
+    "expected_answer": [
+      "y=(2)x+(1)",
+      "y=(-1)x+(7)",
+      "(3)x=6",
+      "x=2",
+      "y=5",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105090-52",
+    "type_code": "8105090",
+    "target_text": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y=1x+6, y=-1x+8이다.\n조건 2: 시각과 위치의 단위는 같다.",
+    "expected_answer": [
+      "y=(1)x+(6)",
+      "y=(-1)x+(8)",
+      "(2)x=2",
+      "x=1",
+      "y=7",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105090-53",
+    "type_code": "8105090",
+    "target_text": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y=2x+2, y=-5x+9이다.\n조건 2: 시각과 위치의 단위는 같다.",
+    "expected_answer": [
+      "y=(2)x+(2)",
+      "y=(-5)x+(9)",
+      "(7)x=7",
+      "x=1",
+      "y=4",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105090-54",
+    "type_code": "8105090",
+    "target_text": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y=1x+1, y=-3x+9이다.\n조건 2: 시각과 위치의 단위는 같다.",
+    "expected_answer": [
+      "y=(1)x+(1)",
+      "y=(-3)x+(9)",
+      "(4)x=8",
+      "x=2",
+      "y=3",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105090-55",
+    "type_code": "8105090",
+    "target_text": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y=3x+1, y=-1x+9이다.\n조건 2: 시각과 위치의 단위는 같다.",
+    "expected_answer": [
+      "y=(3)x+(1)",
+      "y=(-1)x+(9)",
+      "(4)x=8",
+      "x=2",
+      "y=7",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8105090-56",
+    "type_code": "8105090",
+    "target_text": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y=5x+2, y=-2x+9이다.\n조건 2: 시각과 위치의 단위는 같다.",
+    "expected_answer": [
+      "y=(5)x+(2)",
+      "y=(-2)x+(9)",
+      "(7)x=7",
+      "x=1",
+      "y=7",
+      "1"
+    ]
+  }
+]

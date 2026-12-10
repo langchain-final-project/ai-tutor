@@ -1,0 +1,427 @@
+{
+  "version": "coordinates-adaptive-v1",
+  "scope": "m1-s1-u04-coordinates-only",
+  "concepts": [
+    {
+      "concept_id": "m1.s1.u04.c001",
+      "title": "수직선 위의 점의 좌표",
+      "role": "practice"
+    },
+    {
+      "concept_id": "m1.s1.u04.c002",
+      "title": "좌표평면 위의 점의 좌표",
+      "role": "practice"
+    },
+    {
+      "concept_id": "m1.s1.u04.c003",
+      "title": "좌표평면에서 사분면",
+      "role": "practice"
+    },
+    {
+      "concept_id": "m1.s1.u04.c004",
+      "title": "그래프의 정의",
+      "role": "foundation_explanation"
+    },
+    {
+      "concept_id": "m1.s1.u04.c005",
+      "title": "그래프의 해석",
+      "role": "foundation_explanation"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m1.s1.u04.c001",
+      "to": "m1.s1.u04.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c002",
+      "to": "m1.s1.u04.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c002",
+      "to": "m1.s1.u04.c004",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c004",
+      "to": "m1.s1.u04.c005",
+      "kind": "prerequisite"
+    }
+  ],
+  "types": {
+    "7104001": {
+      "concept_ids": [
+        "m1.s1.u04.c001"
+      ],
+      "template_ids": [
+        "CO-7104001-01",
+        "CO-7104001-02",
+        "CO-7104001-03"
+      ]
+    },
+    "7104002": {
+      "concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "template_ids": [
+        "CO-7104002-01",
+        "CO-7104002-02"
+      ]
+    },
+    "7104003": {
+      "concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "template_ids": [
+        "CO-7104003-01",
+        "CO-7104003-02"
+      ]
+    },
+    "7104004": {
+      "concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "template_ids": [
+        "CO-7104004-01",
+        "CO-7104004-02",
+        "CO-7104004-03"
+      ]
+    },
+    "7104005": {
+      "concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "template_ids": [
+        "CO-7104005-01",
+        "CO-7104005-02"
+      ]
+    },
+    "7104006": {
+      "concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "template_ids": [
+        "CO-7104006-01",
+        "CO-7104006-02"
+      ]
+    },
+    "7104007": {
+      "concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "template_ids": [
+        "CO-7104007-01",
+        "CO-7104007-02"
+      ]
+    },
+    "7104008": {
+      "concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "template_ids": [
+        "CO-7104008-01",
+        "CO-7104008-02"
+      ]
+    },
+    "7104009": {
+      "concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "template_ids": [
+        "CO-7104009-01",
+        "CO-7104009-02"
+      ]
+    },
+    "7104010": {
+      "concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "template_ids": [
+        "CO-7104010-01",
+        "CO-7104010-02"
+      ]
+    },
+    "7104011": {
+      "concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "template_ids": [
+        "CO-7104011-01",
+        "CO-7104011-02"
+      ]
+    },
+    "7104012": {
+      "concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "template_ids": [
+        "CO-7104012-01",
+        "CO-7104012-02"
+      ]
+    }
+  },
+  "templates": {
+    "CO-7104001-01": {
+      "type_code": "7104001",
+      "source_template": "수직선에서 기준점의 좌표는 {A}이고 한 칸의 간격은 {B}이다. 기준점에서 오른쪽으로 {C}칸 이동한 점의 좌표를 구하여라.",
+      "source_text": "수직선에서 기준점의 좌표는 2이고 한 칸의 간격은 3이다. 기준점에서 오른쪽으로 4칸 이동한 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c001"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104001-02": {
+      "type_code": "7104001",
+      "source_template": "수직선 이동표: 기준 좌표 {A} / 한 칸 간격 {B} / 오른쪽으로 {C}칸. 도착점의 좌표를 구하여라.",
+      "source_text": "수직선 이동표: 기준 좌표 2 / 한 칸 간격 3 / 오른쪽으로 4칸. 도착점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c001"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "CO-7104001-03": {
+      "type_code": "7104001",
+      "source_template": "수직선에서 기준점의 좌표는 {A}이고 한 칸의 간격은 {B}이다. 기준점에서 왼쪽으로 {C}칸 이동한 점의 좌표를 구하여라.",
+      "source_text": "수직선에서 기준점의 좌표는 2이고 한 칸의 간격은 3이다. 기준점에서 왼쪽으로 4칸 이동한 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c001"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104002-01": {
+      "type_code": "7104002",
+      "source_template": "순서쌍에서 첫 번째 수는 {A}, 두 번째 수는 {B}이다. 이 순서쌍을 적어라.",
+      "source_text": "순서쌍에서 첫 번째 수는 -3, 두 번째 수는 4이다. 이 순서쌍을 적어라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104002-02": {
+      "type_code": "7104002",
+      "source_template": "순서쌍 조건표: 첫째 성분 {A} / 둘째 성분 {B}. 순서쌍을 적어라.",
+      "source_text": "순서쌍 조건표: 첫째 성분 -3 / 둘째 성분 4. 순서쌍을 적어라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "CO-7104003-01": {
+      "type_code": "7104003",
+      "source_template": "좌표평면에서 x축의 한 칸은 {A}, y축의 한 칸은 {B}이다. 원점에서 오른쪽 {C}칸, 위쪽 {D}칸인 점의 좌표를 구하여라.",
+      "source_text": "좌표평면에서 x축의 한 칸은 2, y축의 한 칸은 3이다. 원점에서 오른쪽 4칸, 위쪽 2칸인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104003-02": {
+      "type_code": "7104003",
+      "source_template": "좌표 눈금표: x축 간격 {A} / y축 간격 {B} / 원점에서 오른쪽 {C}칸 / 위쪽 {D}칸. 점의 좌표를 구하여라.",
+      "source_text": "좌표 눈금표: x축 간격 2 / y축 간격 3 / 원점에서 오른쪽 4칸 / 위쪽 2칸. 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "CO-7104004-01": {
+      "type_code": "7104004",
+      "source_template": "x축 위에 있고 x좌표가 {A}인 점의 좌표를 구하여라.",
+      "source_text": "x축 위에 있고 x좌표가 -3인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104004-02": {
+      "type_code": "7104004",
+      "source_template": "좌표평면에서 x축 위에 있고 x좌표가 {A}인 점의 좌표를 구하여라.",
+      "source_text": "좌표평면에서 x축 위에 있고 x좌표가 -3인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104004-03": {
+      "type_code": "7104004",
+      "source_template": "y축 위에 있고 y좌표가 {A}인 점의 좌표를 구하여라.",
+      "source_text": "y축 위에 있고 y좌표가 -3인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104005-01": {
+      "type_code": "7104005",
+      "source_template": "점 찍기: 점 A({A}, {B})를 좌표평면에 직접 표시하여라.",
+      "source_text": "점 찍기: 점 A(-3, 4)를 좌표평면에 직접 표시하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104005-02": {
+      "type_code": "7104005",
+      "source_template": "좌표 표시표: A의 x좌표 {A} / y좌표 {B}. 좌표평면에 A를 직접 표시하여라.",
+      "source_text": "좌표 표시표: A의 x좌표 -3 / y좌표 4. 좌표평면에 A를 직접 표시하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "CO-7104006-01": {
+      "type_code": "7104006",
+      "source_template": "좌표평면에서 네 꼭짓점이 A({A}, {B}), B({C}, {B}), C({C}, {D}), D({A}, {D})인 직사각형의 넓이를 구하여라.",
+      "source_text": "좌표평면에서 네 꼭짓점이 A(-3, -2), B(4, -2), C(4, 3), D(-3, 3)인 직사각형의 넓이를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104006-02": {
+      "type_code": "7104006",
+      "source_template": "직사각형의 좌표 범위표: x좌표 {A}부터 {C}까지 / y좌표 {B}부터 {D}까지. 넓이를 구하여라.",
+      "source_text": "직사각형의 좌표 범위표: x좌표 -3부터 4까지 / y좌표 -2부터 3까지. 넓이를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "CO-7104007-01": {
+      "type_code": "7104007",
+      "source_template": "점 ({A}, {B})은 제 몇 사분면인지 구하여라.",
+      "source_text": "점 (-3, 4)은 제 몇 사분면인지 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104007-02": {
+      "type_code": "7104007",
+      "source_template": "좌표평면에서 점 ({A}, {B})은 어느 사분면에 속하는가?",
+      "source_text": "좌표평면에서 점 (-3, 4)은 어느 사분면에 속하는가?",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104008-01": {
+      "type_code": "7104008",
+      "source_template": "점 (a, b)가 제{Q}사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+      "source_text": "점 (a, b)가 제2사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104008-02": {
+      "type_code": "7104008",
+      "source_template": "좌표평면에서 점 (a, b)가 제{Q}사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+      "source_text": "좌표평면에서 점 (a, b)가 제2사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104009-01": {
+      "type_code": "7104009",
+      "source_template": "점 ({A}, {B})을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104009-02": {
+      "type_code": "7104009",
+      "source_template": "점 ({A}, {B})과 x축에 대하여 대칭인 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)과 x축에 대하여 대칭인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104010-01": {
+      "type_code": "7104010",
+      "source_template": "점 ({A}, {B})을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104010-02": {
+      "type_code": "7104010",
+      "source_template": "점 ({A}, {B})과 y축에 대하여 대칭인 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)과 y축에 대하여 대칭인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104011-01": {
+      "type_code": "7104011",
+      "source_template": "점 ({A}, {B})을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104011-02": {
+      "type_code": "7104011",
+      "source_template": "점 ({A}, {B})과 원점에 대하여 대칭인 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)과 원점에 대하여 대칭인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104012-01": {
+      "type_code": "7104012",
+      "source_template": "점 ({A}, {B})을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+      "source_text": "점 (-3, 4)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "CO-7104012-02": {
+      "type_code": "7104012",
+      "source_template": "대칭 이동표: 시작점 ({A}, {B}) / 첫 이동 x축 대칭 / 둘째 이동 y축 대칭. 마지막 점의 좌표를 구하여라.",
+      "source_text": "대칭 이동표: 시작점 (-3, 4) / 첫 이동 x축 대칭 / 둘째 이동 y축 대칭. 마지막 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c003"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    }
+  }
+}

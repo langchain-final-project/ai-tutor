@@ -15,6 +15,12 @@ from .concept_decisions import ConceptDecisionProblem, read_concept_decision
 from .coordinate_problem import CoordinateProblem, coordinate_scale_clarification
 from .core_207_text import Core207TextProblem, read_core_207_text
 from .core_m1 import CoreM1Problem, read_core_m1
+from .m1_unit2 import read_unit2
+from .m1_coordinates import read_coordinate_extension
+from .m1_proportions import read_proportion_extension
+from .m2_inequalities import read_inequality_extension
+from .m2_systems import read_system_extension
+from .m2_functions import read_function_extension
 from .core_m2 import CoreM2Problem, read_core_m2
 from .data_investigations import (
     ExperimentalProbability,
@@ -613,7 +619,7 @@ def read_structured_reasoning(text):
 
 
 def _read_text_reasoning(text):
-    return (read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
+    return (read_function_extension(text) or read_system_extension(text) or read_inequality_extension(text) or read_proportion_extension(text) or read_coordinate_extension(text) or read_unit2(text) or read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
             or read_data_investigation(text) or read_proportion_context(text)
             or read_curve_drawing(text) or read_graph_drawing(text) or read_statistics_drawing(text)
             or read_concept_decision(text) or read_basic_text(text) or read_core_207_text(text) or read_quadratic_kind(text)

@@ -190,8 +190,8 @@ def test_switching_hint_buttons_waits_for_new_work_after_one_scaffold(learner, m
         assert result['state']['attempts'] == 0
 
     progressed, _ = flows.turn(client, source['id'], lines=('2x=14',))
-    assert latest_response(progressed)['action'] == 'next_step'
-    assert progressed['state']['hint_count'] == 3
+    assert latest_response(progressed)['action'] == 'continue'
+    assert progressed['state']['hint_count'] == 2
     assert progressed['state']['attempts'] == 1
     assert model.actions == ['first_hint']
 

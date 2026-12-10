@@ -71,8 +71,9 @@ export function newQuestionAction(draft: QuestionDraft, snapshot: TutorSnapshot 
 
 export function guidanceKind(event: { intent: string; response: { action?: string; message: string; verification?: { judgement: string } | null } } | null | undefined): 'hint' | 'notice' | null {
   if (!event || event.intent === 'answer' || !event.response.message.trim()) return null;
+  if (event.intent === 'submit' && event.response.verification?.judgement === 'incorrect') return null;
   if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target'].includes(event.response.action ?? '')) return 'notice';
-  if (event.intent === 'hint' || event.intent === 'more_help' || event.response.action === 'error_hint' || event.response.verification?.judgement === 'incorrect') return 'hint';
+  if (event.intent === 'hint' || event.intent === 'more_help') return 'hint';
   if (event.response.verification?.judgement === 'correct') return null;
   return 'notice';
 }

@@ -442,10 +442,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       const current = writtenSteps[index];
       return saved.id === current.id && saved.text === current.text && saved.state === current.state;
     }) && lastSubmission.student_text.trim() === studentText.trim() ? lastSubmission.response.verification : null;
-  const drawingWrong = !!drawingStep && !independentAttempt && currentCheck?.first_error_step_id === drawingStep.id;
+  const drawingWrong = !!drawingStep && currentCheck?.first_error_step_id === drawingStep.id;
   const drawingUnresolved = !!drawingStep && currentCheck?.earliest_unresolved_step_id === drawingStep.id;
   const drawingFeedback = drawingWrong
-    ? currentCheck?.steps?.find((step) => step.step_id === drawingStep?.id)?.reason
+    ? '다시 확인해 주세요.'
     : drawingUnresolved ? lastSubmission?.response.message : undefined;
   const drawingProps = { text: drawingStep?.text ?? "", onChange: changeDrawing,
     disabled: submittingDisabled, feedback: drawingFeedback, wrong: drawingWrong };
@@ -582,7 +582,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           {answerOpen ? <div className="q-answer-body" aria-live="polite">{answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></> : last?.intent === "answer" ? <TutorText text={last.response.message} generated/> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}</div> : <>
             <ol className="q-work-lines">{visibleSteps.map(({step,index}) => {
               const checked = currentCheck?.steps?.find(value => value.step_id === step.id);
-              const wrong = !independentAttempt && currentCheck?.first_error_step_id === step.id;
+              const wrong = currentCheck?.first_error_step_id === step.id;
               const uncertain = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id || checked?.reason_code === "word_setup_unreadable";
               const supportsFinalAnswer = snapshot.target_selection?.supports_final_answer && step.state === "active";
               const finalAnswer = supportsFinalAnswer && finalAnswerPrefix.test(step.text);
