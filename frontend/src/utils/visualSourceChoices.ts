@@ -6,6 +6,8 @@ export type ComparisonWarning = NonNullable<Submission["ocr_review"]>["review_wa
 export const visualHeadings: Record<VisualSection, string> = {
   table: "[표]", visual: "[그림에 표시된 정보]",
 }
+export const visualSourceLabels: Record<VisualSource, string> = { qwen: "Qwen", omniedu: "OmniEdu", terra: "Terra" }
+const absentValues = new Set(["없음", "없음.", "해당 없음", "해당 없음."])
 
 export function comparisonSection(warning: ComparisonWarning): VisualSection | null {
   if (warning.code !== "hybrid_visual_difference") return null
@@ -17,7 +19,8 @@ export function comparisonSection(warning: ComparisonWarning): VisualSection | n
 
 export function candidateText(submission: Submission | null, section: VisualSection, source: VisualSource): string | null {
   const model = submission?.hybrid_transcription?.[source]
-  if (!model || (source === "omniedu" && submission?.hybrid_transcription?.omniedu?.status !== "needs_review")) return null
+  if (!model || (source !== "qwen" && model.status !== "needs_review")) return null
+  if (submission?.hybrid_transcription?.terra && source !== (section === "table" ? "qwen" : "terra")) return null
   if (model.status !== undefined && model.status !== "needs_review") return null
   if (model.transcription?.format_valid === false) return null
   const value = model.transcription?.sections?.[visualHeadings[section]]
@@ -30,7 +33,12 @@ export function sameVisualSources(first: VisualSources, second: VisualSources): 
 
 export function selectedVisualSource(submission: Submission | null, choices: VisualSources, section: VisualSection): VisualSource | null {
   const source = choices[section] ?? submission?.hybrid_transcription?.visual_sources?.[visualHeadings[section]]
-  return source === "qwen" || source === "qwen_fallback" ? "qwen" : source === "omniedu" ? "omniedu" : null
+  if (source === "qwen_fallback") return "qwen"
+  return source === "qwen" || source === "omniedu" || source === "terra" ? source : null
+}
+
+export function usableCandidate(text: string | null): boolean {
+  return text !== null && !absentValues.has(text.trim())
 }
 
 export function previewVisualSources(submission: Submission | null, choices: VisualSources): {
@@ -46,8 +54,8 @@ export function previewVisualSources(submission: Submission | null, choices: Vis
     if (value === null) continue
     const title = section === "table" ? "표" : "그림"
     const conditions = (extraction?.conditions ?? []).filter((condition) => !condition.label.startsWith(title))
-    if (!["없음", "없음.", "해당 없음", "해당 없음."].includes(value.trim())) {
-      conditions.push({ id: "selected-" + section, kind: "note", label: `${title} · ${source === "qwen" ? "Qwen" : "OmniEdu"} 선택`,
+    if (usableCandidate(value)) {
+      conditions.push({ id: "selected-" + section, kind: "note", label: `${title} · ${visualSourceLabels[source]} 선택`,
         value, value_format: "text", source_text: value })
     }
     extraction = { schema_version: "conditions-v1", status: "completed", conditions }

@@ -47,6 +47,7 @@ export type Submission = {
     visual_sources?: Record<string, string>
     qwen?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
     omniedu?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
+    terra?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
   } | null
   visual_selection?: {
     choices: VisualSources

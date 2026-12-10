@@ -204,6 +204,21 @@ class StepVerifierTests(unittest.TestCase):
         self.assertIsNone(result["first_error_step_id"])
         self.assertEqual(result["steps"][1]["reason_code"], "previous_equation_unconfirmed")
 
+    def test_supported_korean_variants_preserve_the_stated_math(self):
+        source = problem("2x+6=12")
+        valid = [
+            ("2x=6 (양변에서 6을 뺌)", "양쪽을 2로 나누니까 x=3"),
+            ("양변에서 6을 빼고 2로 나누면 x=3",),
+        ]
+        for lines in valid:
+            with self.subTest(lines=lines):
+                checked = verify(source, work(*lines))
+                self.assertEqual((checked["judgement"], checked["completion"]), ("correct", "complete"))
+                self.assertEqual([step["text"] for step in checked["steps"]], list(lines))
+        wrong = verify(source, work("양변에서 6을 빼고 2로 곱하면 x=3"))
+        self.assertEqual(wrong["judgement"], "incorrect")
+        self.assertEqual(wrong["steps"][0]["reason_code"], "stated_operation_mismatch")
+
     def test_empty_unreadable_regions_keep_their_location(self):
         for text, state, confirmed in [("", "uncertain", False), (" ", "active", False),
                                        ("", "active", True)]:

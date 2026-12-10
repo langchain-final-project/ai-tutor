@@ -18,7 +18,8 @@ def assess_result(result: dict) -> dict:
     usable = (
         result.get("status") == "needs_review"
         and bool(remaining)
-        and all(region.get("finish_reason") == "stop" for region in regions)
+        and all(region.get("finish_reason") == "stop" or region.get("validated_body_prefix") is True
+                for region in regions)
     )
     syntax = [issue for issue in text_issues(text) if "괄호" in issue]
     if (text.count(r"\(") != text.count(r"\)") or
@@ -32,7 +33,8 @@ def assess_result(result: dict) -> dict:
     ]
     missing = sorted(set(range(min(choices), max(choices) + 1)) - set(choices)) if choices else []
     reasons = []
-    finishes = {region.get("finish_reason") for region in regions}
+    finishes = {region.get("finish_reason") for region in regions
+                if region.get("validated_body_prefix") is not True}
     if "length" in finishes:
         reasons.append("output_truncated")
     if finishes & {"limit", "repetition", "incomplete"}:

@@ -39,7 +39,7 @@ from app.ocr_api import create_ocr_router
 from app.ocr_training_api import create_training_review_router, training_review_options
 from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
 from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
-from app.ocr.problem_package import package_archive, package_source, png_bytes
+from app.ocr.problem_package import package_archive, package_source, png_bytes, two_file_package_archive
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
@@ -58,6 +58,7 @@ from app.tutor.unit_type_matcher import (
     get_unit_matcher,
 )
 from app.tutor.problem_target import analyze_target
+from app.tutor.classification_input import classification_input
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from app.tutor.work_photo import read_student_work
 
@@ -71,7 +72,7 @@ class VisualSources(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     table: Literal["qwen", "omniedu"] | None = None
-    visual: Literal["qwen", "omniedu"] | None = None
+    visual: Literal["qwen", "omniedu", "terra"] | None = None
 
 
 class InputBody(BaseModel):
@@ -244,9 +245,12 @@ def create_submission_app(
 
     @asynccontextmanager
     async def lifespan(_app):
+        from app.db.photo_help import ensure_schema as ensure_photo_help_schema
+
         with submission_connection(database, write=True) as connection:
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
+            ensure_photo_help_schema(connection)
             recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)
@@ -496,6 +500,7 @@ def create_submission_app(
     def download_problem_package(
         submission_id: int,
         student_id: Annotated[str, Depends(current_owner)],
+        format: Literal["web", "handoff"] | None = None,
     ):
         with submission_connection(database) as connection:
             current = get_submission(connection, submission_id=submission_id, owner_id=student_id)
@@ -504,7 +509,10 @@ def create_submission_app(
                 raise HTTPException(409, "문제 자료가 준비되지 않았습니다. 사진 인식이 완료된 뒤 다시 시도해 주세요.")
             photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=student_id)
         try:
-            content = package_archive(read_photo_bytes(photo), package)
+            archive = (two_file_package_archive if format == "handoff" or (
+                format is None and package.get("ocr_pipeline") == "qwen-terra"
+            ) else package_archive)
+            content = archive(read_photo_bytes(photo), package)
         except ValueError as error:
             raise HTTPException(409, "문제 자료를 원본과 일치시킬 수 없습니다. 사진을 다시 인식해 주세요.") from error
         return Response(
@@ -520,7 +528,11 @@ def create_submission_app(
         response: Response,
         student_id: Annotated[str, Depends(current_owner)],
     ) -> VisualHelpResult:
-        with submission_connection(database) as connection:
+        from app.db import photo_help as history
+        from app.tutor.session_model import TutorModelError
+        from app.tutor.vision_model import generate_visual_help
+
+        with submission_connection(database, write=True) as connection:
             current = get_submission(connection, submission_id=submission_id, owner_id=student_id)
             _require_practice_photo(connection, current)
             revision = _visual_help_revision(current)
@@ -538,25 +550,43 @@ def create_submission_app(
                                if item["id"] == body.target_choice_id), "")
                 if not target:
                     raise HTTPException(422, "확인한 문제에서 소문항을 다시 선택해 주세요.")
-            photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=student_id)
+            elif latest.get("confirmed_at"):
+                target = latest["content_text"]
+            reservation, message = history.reserve(
+                connection, submission_id=submission_id, revision=revision, version=version,
+                choice=body.target_choice_id, mode=body.mode,
+            )
+            if reservation is None and message is None:
+                raise HTTPException(409, "같은 사진의 도움을 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.")
+            photo = (get_uploaded_photo(connection, submission_id=submission_id, owner_id=student_id)
+                     if reservation is not None and body.mode == "explain" else None)
 
-        from app.tutor.session_model import TutorModelError
-        from app.tutor.vision_model import generate_visual_help
-
-        content = read_photo_bytes(photo)
-        with package_source(content, current["selected_region"], current["image_rotation_ccw"]) as image:
-            image_png = png_bytes(image)
-        try:
-            message = generate_visual_help(image_png, target, mode=body.mode)
-        except TutorModelError as error:
-            logger.warning("사진 도움 생성 실패: submission=%s", submission_id)
-            raise HTTPException(503, "사진 도움을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") from error
-
-        with submission_connection(database) as connection:
-            updated = get_submission(connection, submission_id=submission_id, owner_id=student_id)
-            _require_practice_photo(connection, updated)
-            if _visual_help_revision(updated) != revision:
-                raise HTTPException(409, "도움을 기다리는 동안 문제가 바뀌었어요. 최신 문제로 다시 요청해 주세요.")
+        if reservation is not None:
+            saved = False
+            try:
+                if body.mode == "hint":
+                    # 사진 답을 검산하지 않은 상태에서는 생성 문장으로 답을 유출하지 않는다.
+                    message = "문제에서 구하라는 것과 그림에 적힌 조건을 하나씩 찾아볼까요?"
+                else:
+                    content = read_photo_bytes(photo)
+                    with package_source(content, current["selected_region"], current["image_rotation_ccw"]) as image:
+                        message = generate_visual_help(png_bytes(image), target, mode=body.mode)
+                with submission_connection(database, write=True) as connection:
+                    updated = get_submission(connection, submission_id=submission_id, owner_id=student_id)
+                    _require_practice_photo(connection, updated)
+                    if _visual_help_revision(updated) != revision or not history.finish(connection, reservation, message):
+                        raise HTTPException(409, "도움을 기다리는 동안 문제가 바뀌었어요. 최신 문제로 다시 요청해 주세요.")
+                saved = True
+            except TutorModelError as error:
+                logger.warning("사진 도움 생성 실패: submission=%s", submission_id)
+                raise HTTPException(503, "사진 도움을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") from error
+            finally:
+                if not saved:
+                    try:
+                        with submission_connection(database, write=True) as connection:
+                            history.release(connection, reservation)
+                    except sqlite3.Error:
+                        logger.exception("사진 도움 예약 해제 실패: submission=%s", submission_id)
 
         response.headers["Cache-Control"] = "no-store"
         return VisualHelpResult(mode=body.mode, message=message, input_version_number=version,
@@ -722,9 +752,7 @@ def create_submission_app(
 
         scope = dict(SCOPE)
         try:
-            text = latest["content_text"]
-            layout = (current.get("layout_detection") or {}).get("layout") or {}
-            has_visuals = any(region["kind"] in {"figure", "graph", "table"} for region in layout.get("regions", []))
+            text, has_visuals = classification_input(current)
             matcher = get_unit_matcher(type_bank)
 
             def reusable(value):

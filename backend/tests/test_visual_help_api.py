@@ -1,5 +1,8 @@
 """Test stored-photo help with synthetic images and a fake provider."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
 from fastapi.testclient import TestClient
 import pytest
 
@@ -65,6 +68,7 @@ def test_whole_photo_help_before_ocr_and_only_for_owner(database, monkeypatch, c
             'mode': 'explain', 'message': HELP, 'input_version_number': None,
             'target_choice_id': None, 'source': 'visual_reference',
         }
+        assert _ask(client, sid, expected_input_version_number=None).json() == response.json()
         image_response = client.get(f'/submissions/{sid}/photo?corrected=true&selected=true', headers=HEADERS)
         assert image_response.status_code == 200
         assert image_response.content == photo()
@@ -106,7 +110,8 @@ def test_invalid_choice_and_stale_expected_version_never_call_provider(database,
         assert response.status_code == 200, response.text
         assert response.json()['target_choice_id'] == 'subquestion-2'
         assert response.json()['input_version_number'] == version
-        assert calls == [(backend.calls[0][0], 'x+5=9', 'hint')]
+        assert '조건' in response.json()['message']
+        assert not calls
         assert client.get('/tutor-sessions', headers=HEADERS).json() == []
 
 
@@ -126,6 +131,8 @@ def test_discards_answer_when_source_changes_during_generation(database, monkeyp
         response = _ask(client, sid, expected_input_version_number=version)
         assert response.status_code == 409, response.text
         assert HELP not in response.text
+        with submission_connection(database) as connection:
+            assert connection.execute('SELECT COUNT(*) FROM problem_photo_help').fetchone()[0] == 0
 
 
 @pytest.mark.parametrize('mode', ['independent', 'review'])
@@ -160,9 +167,36 @@ def test_provider_message_is_not_forwarded_on_service_failure(database, monkeypa
 
     monkeypatch.setattr(vision_model, 'generate_visual_help', unavailable)
     with TestClient(app_for(database, monkeypatch, Backend())) as client:
-        response = _ask(client, _upload(client))
+        sid = _upload(client)
+        response = _ask(client, sid)
         assert response.status_code == 503
         assert 'private provider text' not in response.text
+        monkeypatch.setattr(vision_model, 'generate_visual_help', lambda *_args, **_kwargs: HELP)
+        assert _ask(client, sid).status_code == 200
+
+
+def test_concurrent_reference_request_does_not_call_model_twice(database, monkeypatch):
+    entered, release = Event(), Event()
+    calls = []
+
+    def generate(*_args, **_kwargs):
+        calls.append('explain')
+        entered.set()
+        assert release.wait(5)
+        return HELP
+
+    monkeypatch.setattr(vision_model, 'generate_visual_help', generate)
+    with TestClient(app_for(database, monkeypatch, Backend())) as client, ThreadPoolExecutor(1) as executor:
+        sid = _upload(client)
+        future = executor.submit(_ask, client, sid)
+        try:
+            assert entered.wait(5)
+            assert _ask(client, sid).status_code == 409
+        finally:
+            release.set()
+        assert future.result(timeout=5).status_code == 200
+        assert _ask(client, sid).status_code == 200
+        assert calls == ['explain']
 
 
 def test_photo_to_reference_to_recognized_and_checked_work(database, monkeypatch, calls):
@@ -195,6 +229,8 @@ def test_photo_to_reference_to_recognized_and_checked_work(database, monkeypatch
         assert started.status_code == 201, started.text
         session = started.json()
         assert not session['events']
+        assert session['state']['assisted']
+        assert session['state']['photo_explanations_viewed'] == 1
 
         recognized = client.post(f"/tutor-sessions/{session['id']}/work-photo", headers=HEADERS,
                                  files={'file': ('pad.png', photo(), 'image/png')})
@@ -209,6 +245,90 @@ def test_photo_to_reference_to_recognized_and_checked_work(database, monkeypatch
         assert completed.status_code == 200, completed.text
         snapshot = completed.json()
         assert snapshot['state']['solved']
+        assert snapshot['state']['learning_status'] == 'solved_with_help'
         checked = snapshot['events'][-1]['response']['verification']
         assert (checked['judgement'], checked['completion']) == ('correct', 'complete')
         assert checked['steps'][0]['skipped']
+        endpoint = f"/tutor-sessions/{session['id']}/learning-evidence"
+        assert client.get(endpoint).status_code == 401
+        page = client.get(endpoint, headers=HEADERS).json()
+        event, = page['events']
+        assert event['schema_version'] == 'learning_evidence.v1'
+        assert event['verification']['judgement'] == 'correct'
+        assert event['problem_ref']['input_version_number'] == version
+        assert event['help']['photo_explanations_viewed'] == 1
+        assert event['help']['assisted'] is True
+        assert not event['attempt']['independent_verified']
+        assert event['attempt']['first_submit_verified'] is True
+        assert 'student_text' not in event and 'steps' not in event
+        assert not client.get(endpoint, params={'after_turn_id': page['next_after_turn_id']}, headers=HEADERS).json()['events']
+    with TestClient(app_for(database, monkeypatch, Backend(), owner='other-student')) as other:
+        assert other.get(endpoint, headers=HEADERS).status_code == 404
+
+
+def test_pre_ocr_help_carries_into_confirmed_session(database, monkeypatch, calls):
+    body = '다음 방정식을 풀어라. 2x+6=12'
+    app = app_for(database, monkeypatch, Backend(body))
+    with TestClient(app) as client:
+        sid = _upload(client)
+        assert _ask(client, sid, expected_input_version_number=None).status_code == 200
+        region = {'coordinate_space': 'exif_transposed', 'image_size': [160, 120], 'bbox': [0, 0, 160, 120]}
+        assert client.post(f'/submissions/{sid}/ocr', headers=HEADERS, json={'region': region}).status_code == 202
+        app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+        saved = client.get(f'/submissions/{sid}', headers=HEADERS).json()
+        version = _confirm(client, sid, saved)
+        started = client.post(f'/submissions/{sid}/tutor-sessions', headers=HEADERS, json={
+            'expected_input_version_number': version, 'target_text': '2x+6=12', 'subject': 'mathematics',
+        })
+        assert started.status_code == 201, started.text
+        assert started.json()['state']['photo_explanations_viewed'] == 1
+
+
+def test_unverified_photo_does_not_export_incorrect_learning_evidence(database, monkeypatch, calls):
+    body = ('그림의 직사각형 ABCD에서 M은 CD의 중점이다. BM을 접는 선으로 하여 C가 E에 오도록 접었다. '
+            'E에서 AD에 내린 수선의 발이 F일 때 △DEF의 넓이를 구하여라.')
+    app = app_for(database, monkeypatch, Backend(body))
+    with TestClient(app) as client:
+        sid, saved = upload_and_read(client, app)
+        version = _confirm(client, sid, saved, body + '\n[사진에서 확인한 조건]\nBC=4, CD=6, BM=5, DM=MC, EF⊥AD.')
+        session = client.post(f'/submissions/{sid}/tutor-sessions', headers=HEADERS, json={
+            'expected_input_version_number': version, 'target_text': body,
+        }).json()
+        response = client.post(f"/tutor-sessions/{session['id']}/turns", headers=HEADERS, json={
+            'request_id': 'unsupported-photo-fold', 'expected_revision': session['revision'],
+            'intent': 'submit', 'steps': [{'id': 'first', 'text': '넓이=1944/625'}],
+        })
+        assert response.status_code == 200, response.text
+        event, = client.get(f"/tutor-sessions/{session['id']}/learning-evidence", headers=HEADERS).json()['events']
+        assert event['verification']['tool_supported'] is False
+        assert event['verification']['judgement'] == 'undetermined'
+        assert event['verification']['reason_code'] == 'unsupported_scope'
+        assert event['verification']['verified_error_code'] is None
+        assert not event['attempt']['independent_verified']
+        with submission_connection(database, write=True) as connection:
+            save_student_input_version(connection, submission_id=sid, owner_id='student-A',
+                                       content_text='수정한 문제 본문', expected_version_number=version)
+        assert client.get(f"/tutor-sessions/{session['id']}/learning-evidence", headers=HEADERS).status_code == 409
+
+
+def test_evidence_distinguishes_an_automatic_hint_from_a_request(database, monkeypatch):
+    body = '다음 방정식을 풀어라. 2x+6=12'
+    app = app_for(database, monkeypatch, Backend(body))
+    with TestClient(app) as client:
+        sid, saved = upload_and_read(client, app)
+        version = _confirm(client, sid, saved)
+        session = client.post(f'/submissions/{sid}/tutor-sessions', headers=HEADERS, json={
+            'expected_input_version_number': version, 'target_text': '2x+6=12',
+        }).json()
+        payload = {'request_id': 'first-verified-error', 'expected_revision': session['revision'],
+                   'intent': 'submit', 'steps': [{'id': 'first', 'text': '2x=8'}, {'id': 'second', 'text': 'x=4'}]}
+        endpoint = f"/tutor-sessions/{session['id']}"
+        for _ in range(2):
+            response = client.post(f'{endpoint}/turns', headers=HEADERS, json=payload)
+            assert response.status_code == 200, response.text
+        event, = client.get(f'{endpoint}/learning-evidence', headers=HEADERS).json()['events']
+        assert event['verification']['judgement'] == 'incorrect'
+        assert event['verification']['first_error_step_id'] == 'first'
+        assert event['help']['hint_requests'] == 0
+        assert event['help']['hints_delivered'] == 1
+        assert event['attempt']['submit_count'] == 1

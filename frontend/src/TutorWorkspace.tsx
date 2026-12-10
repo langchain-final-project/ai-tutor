@@ -609,7 +609,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               {drawing && <TutorVisualAnswer key={`${snapshot.id}-${drawing.kind}-${drawing.statistics?.mode ?? ""}`} drawing={drawing} {...drawingProps} />}
               <div className="q-entry-row"><button className="q-plus" type="button" aria-label="풀이 사진 첨부" disabled={submittingDisabled} onClick={() => openWorkInput("photo")}><StudentIcon name="plus"/></button>
                 <label className="q-entry-field"><span className="q-sr-only">다음 풀이 한 줄</span><input className="q-input" value={entry} maxLength={10000} disabled={submittingDisabled} placeholder="다음 풀이 한 줄을 입력해 주세요" onChange={event => setEntry(event.target.value)}/></label>
-                <button className="q-button" type="button" disabled={submittingDisabled} onClick={() => openWorkInput("handwriting")}>손글씨로 쓰기</button>
+                <button className="q-button" type="button" aria-haspopup="dialog" disabled={submittingDisabled} onClick={() => openWorkInput("handwriting")}>손글씨로 쓰기</button>
               </div>
               <div className="q-actions"><button className="q-button is-navy" disabled={submittingDisabled || !entry.trim() && !writtenSteps.some(s => s.state !== "deleted") && !studentText.trim()}>풀이 확인</button>
                 <button type="button" className="q-button is-yellow" disabled={submittingDisabled} onClick={() => void send("hint")}>{hint ? "다음 힌트 보기" : "힌트 보기"}</button>
@@ -676,13 +676,23 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
 </details>
       </div></div>
-      <QuestionDialog open={photoOpen} title={workInput === "handwriting" ? "손글씨로 풀이 쓰기" : "풀이 사진 첨부"} locked={readingPhoto} close={() => setPhotoOpen(false)}>
+      <QuestionDialog open={photoOpen} title={workInput === "handwriting" ? "손글씨로 풀이 쓰기" : "풀이 사진 첨부"}
+        className={workInput === "handwriting" ? "question-dialog--handwriting" : undefined}
+        locked={readingPhoto} close={() => setPhotoOpen(false)}>
         {photoError && <p className="q-dialog-error" role="alert">{photoError}</p>}
         <div hidden={workInput !== "photo"}>
           <p className="q-caption">손으로 쓴 풀이를 한 줄씩 읽어요. 원본과 비교하고 사용할 줄을 확인해 주세요.</p>
           <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled || workInput !== "photo"} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
         </div>
-        <div hidden={workInput !== "handwriting"}>
+        <div className="q-handwriting-workspace" hidden={workInput !== "handwriting"}>
+          {photoOpen && workInput === "handwriting" && <section className="q-handwriting-problem" aria-label="현재 문제">
+            <h3>문제</h3>
+            <TutorText text={snapshot.target_text}/>
+            {snapshot.geometry_image
+              ? <img src={`/api/tutor-sessions/${snapshot.id}/geometry-image`} alt="이번에 풀 문제의 원본 그림"/>
+              : snapshot.is_current && snapshot.input_kind === "photo" &&
+                <img src={`/api/submissions/${snapshot.submission_id}/photo?corrected=true&selected=true`} alt="등록한 문제 원본"/>}
+          </section>}
           <TutorHandwritingPad key={`${snapshot.id}:${inkReset}`} sessionId={snapshot.id} revision={snapshot.revision} loginUrl={loginUrl}
             disabled={editingDisabled || workInput !== "handwriting"} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
         </div>

@@ -63,6 +63,8 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
     def __init__(self, *args, allow_missing_body=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.allow_missing_body = allow_missing_body
+        self.training_token_limit = 768
+        self.training_prompt = TRAINING_PROMPT
 
     def complete_conditions(self, image, result):
         extraction = result["condition_extraction"]
@@ -124,7 +126,8 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                 content = output.getvalue()
             yield {"type": "stage", "stage": "qwen"}
             with self.paddle.connect() as client:
-                record = yield from _read(client, content, TRAINING_PROMPT, Region("problem"), "qwen", min(self.max_tokens, 768))
+                record = yield from _read(client, content, self.training_prompt, Region("problem"), "qwen",
+                                          min(self.max_tokens, self.training_token_limit))
             sections = None
             extraction = ConditionExtraction(status="failed").model_dump(mode="json")
             text = ""

@@ -63,6 +63,19 @@ class TutorPolicyTests(unittest.TestCase):
                     self.assertEqual(checked["steps"][0]["text"], original)
                     self.assertEqual(model.calls, 0)
 
+    def test_korean_equation_uses_the_same_verified_hint_without_a_model(self):
+        problem = dict(PROBLEM, target_text="2x+6=12")
+        for previous, wrong in (("2x=6", "x=5"),
+                                ("양변에서 6을 빼면 2x=6", "정답은 x=5입니다.")):
+            with self.subTest(previous=previous, wrong=wrong):
+                model = Model()
+                response = run_turn(problem, {}, [], request("submit", previous, wrong),
+                                    model_client=model)["response"]
+                self.assertEqual(response["verification"]["first_error_step_id"], "s2")
+                self.assertEqual(response["source"], "verified_error_hint")
+                self.assertIn("나눌 수는 2", response["message"])
+                self.assertEqual(model.calls, 0)
+
     def test_structured_verification_uses_the_same_geometry_as_the_session(self):
         body = '원 O에서 ∠AOB=120°이고 P는 큰 호 AB 위에 있다. ∠APB의 크기를 구하여라.'
         pasted = f'{body}\n{VISUAL_CONDITIONS_HEADING}\nP는 작은 호 AB 위에 있다.'

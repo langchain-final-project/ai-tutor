@@ -172,8 +172,10 @@ def _verified_error_hint(observed, *, show_calculation):
     preceding = correct_step["text"] if correct_step else source["equation"]
     error_text = error_step["text"]
     try:
-        before = guided_feedback._sides(preceding, variable)
-        after = guided_feedback._sides(error_text, variable)
+        previous_equation, _ = step_verifier.split_linear_work(preceding)
+        error_equation, _ = step_verifier.split_linear_work(error_text)
+        before = guided_feedback._sides(previous_equation, variable)
+        after = guided_feedback._sides(error_equation, variable)
     except ValueError:
         return None
 
@@ -183,7 +185,7 @@ def _verified_error_hint(observed, *, show_calculation):
             continue
         if constant and not after[other][0] and after[side] == (coefficient, 0):
             return _constant_removal_hint(constant, before[other][1], side, show_calculation=show_calculation)
-        if not constant and coefficient != 1 and step_verifier._equation(error_text, variable)["complete"]:
+        if not constant and coefficient != 1 and step_verifier._equation(error_equation, variable)["complete"]:
             # 검증기가 오답으로 확인한 학생 식을 그대로 인용한다.
             hint = (f"적은 식 ‘{error_text}’을 다시 볼까요? "
                     f"양변을 같은 수로 나눠 문자를 혼자 남겨 보세요. 나눌 수는 {coefficient}입니다.")
@@ -198,8 +200,8 @@ def _verified_error_hint(observed, *, show_calculation):
     if not before[side][0] or before[side][0] != after[side][0]:
         return None
     # 반대쪽과 문자항이 유지되고, 괄호 전개로 달라진 상수항만 확인한다.
-    before_text = preceding.replace("＝", "=").split("=")[side]
-    after_text = error_text.replace("＝", "=").split("=")[side]
+    before_text = previous_equation.split("=")[side]
+    after_text = error_equation.split("=")[side]
     product = guided_feedback.distribution_product(before_text, variable)
     if product is None or re.search(r"[()（）]", after_text):
         return None

@@ -14,6 +14,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from .images import open_image
 from .layout import ProblemLayout
 from .selection import crop_photo_region
+from .trained import ABSENT, HEADINGS
 
 
 SCHEMA = "web-problem-package-v1"
@@ -43,6 +44,9 @@ def build_problem_package(content, result, *, package_id):
     warnings = []
     assets, visuals, regions = [], [], []
     detection = result.get("layout_detection") or {}
+    hybrid = result.get("hybrid_transcription") or {}
+    terra = hybrid.get("terra") or {}
+    terra_regions = {record["id"]: record for record in terra.get("regions", [])}
     with package_source(content, selection, rotation) as source:
         def asset(asset_id, kind, bbox, path):
             with source.crop(bbox) as cropped:
@@ -64,16 +68,28 @@ def build_problem_package(content, result, *, package_id):
         else:
             regions = [r.model_dump(mode="json") for r in layout.regions]
             for region in sorted(layout.regions, key=lambda r: (r.reading_order, r.id)):
-                if region.kind not in VISUAL_KINDS:
+                if region.kind not in VISUAL_KINDS or (
+                    hybrid.get("pipeline") == "qwen-terra"
+                    and region.kind != "table" and region.id not in terra_regions
+                ):
                     continue
                 # File names are generated here; detector IDs never become ZIP paths.
                 asset_id = f"visual-{len(visuals) + 1:03d}"
                 path = f"images/regions/{asset_id}-{region.kind}.png"
-                assets.append(asset(asset_id, region.kind, region.bbox, path))
-                visuals.append({"id": region.id, "asset_id": asset_id, "kind": region.kind,
-                                "bbox": list(region.bbox), "description_generated": False})
+                recognition = terra_regions.get(region.id)
+                bbox = recognition["bbox"] if recognition is not None else list(region.bbox)
+                image_asset = asset(asset_id, region.kind, bbox, path)
+                visual = {"id": region.id, "asset_id": asset_id, "kind": region.kind,
+                          "bbox": bbox, "description_generated": bool(recognition and recognition["observations"])}
+                if recognition is not None:
+                    if recognition["crop_sha256"] and recognition["crop_sha256"] != image_asset["sha256"]:
+                        raise ValueError("Terra 판독에 사용한 그림과 패키지 이미지가 일치하지 않습니다.")
+                    visual["recognition"] = {key: value for key, value in recognition.items()
+                                             if key not in {"id", "kind", "bbox"}}
+                assets.append(image_asset)
+                visuals.append(visual)
         text = result["text"]
-        return {"schema_version": SCHEMA, "id": str(package_id), "status": "ready" if layout else "source_only",
+        package = {"schema_version": SCHEMA, "id": str(package_id), "status": "ready" if layout else "source_only",
                 "coordinate_space": {"name": "ocr_image", "image_size": list(source.size)},
                 "uploaded_image_sha256": sha256(content).hexdigest(), "selected_region": selection,
                 "rotation_ccw": rotation, "problem_text": text, "text_file": "problem.txt",
@@ -81,6 +97,10 @@ def build_problem_package(content, result, *, package_id):
                 "regions": regions, "visuals": visuals, "warnings": warnings,
                 "review_status": "needs_review", "training_eligible": False,
                 "vision_input_required": True}
+        if hybrid.get("pipeline") == "qwen-terra":
+            package.update(ocr_pipeline="qwen-terra", body_model_id=(hybrid.get("qwen") or {}).get("model"),
+                           qwen_table_text=(hybrid.get("merged_sections") or {}).get(HEADINGS[1], ""))
+        return package
 
 
 def with_latest_input(package, latest, review_status):
@@ -91,15 +111,21 @@ def with_latest_input(package, latest, review_status):
             "review_status": review_status, "training_eligible": False}
 
 
-def package_archive(content, package):
+@contextmanager
+def _verified_source(content, package):
     if package.get("schema_version") != SCHEMA or sha256(content).hexdigest() != package.get("uploaded_image_sha256"):
         raise ValueError("문제 자료와 원본 사진이 일치하지 않습니다.")
-    text = package["problem_text"]
-    if sha256(text.encode("utf-8")).hexdigest() != package["text_sha256"]:
+    if sha256(package["problem_text"].encode("utf-8")).hexdigest() != package["text_sha256"]:
         raise ValueError("문제 자료의 본문과 해시가 일치하지 않습니다.")
-    with BytesIO() as output, package_source(content, package["selected_region"], package["rotation_ccw"]) as source:
+    with package_source(content, package["selected_region"], package["rotation_ccw"]) as source:
         if list(source.size) != package["coordinate_space"]["image_size"]:
             raise ValueError("문제 자료와 원본 사진의 크기가 다릅니다.")
+        yield source
+
+
+def package_archive(content, package):
+    text = package["problem_text"]
+    with BytesIO() as output, _verified_source(content, package) as source:
         with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
             for index, asset in enumerate(package["assets"]):
                 expected_path = ("images/source.png" if index == 0 else
@@ -128,3 +154,55 @@ def package_archive(content, package):
                     f'<h2>원본과 그림·표</h2>{pictures}</html>')
             archive.writestr("review.html", page.encode("utf-8"))
         return output.getvalue()
+
+
+def two_file_package_archive(content, package):
+    """Export the portable source.png + problem.json contract from a Terra run."""
+    if package.get("ocr_pipeline") != "qwen-terra" or not package.get("input_version_number"):
+        raise ValueError("Terra 판독과 입력 버전이 있는 문제 자료가 필요합니다.")
+    with _verified_source(content, package) as source:
+        data = png_bytes(source)
+        digest = sha256(data).hexdigest()
+        if digest != package["assets"][0]["sha256"]:
+            raise ValueError("문제 자료의 원본 이미지가 저장 당시와 다릅니다.")
+        visuals = []
+        for item in package["visuals"]:
+            if item["kind"] not in {"figure", "graph"}:
+                continue
+            bbox, recognition = item["bbox"], item["recognition"]
+            left, top, right, bottom = bbox
+            if (any(type(v) is not int for v in bbox)
+                    or not 0 <= left < right <= source.width or not 0 <= top < bottom <= source.height):
+                raise ValueError("문제 자료의 이미지 좌표가 올바르지 않습니다.")
+            if recognition["crop_sha256"]:
+                with source.crop(tuple(bbox)) as crop:
+                    if sha256(png_bytes(crop)).hexdigest() != recognition["crop_sha256"]:
+                        raise ValueError("Terra 판독 이미지가 저장 당시와 다릅니다.")
+            visuals.append({
+                "id": item["id"], "kind": item["kind"], "source": "problem", "bbox_px": bbox,
+                "recognition": {key: value for key, value in recognition.items() if key != "usage"},
+            })
+
+        body = package["problem_text"]
+        confirmed = package.get("review_status") == "confirmed"
+        visual_selection = package.get("visual_selection") or {}
+        table = (visual_selection.get("sections") or {}).get(HEADINGS[1], "") if confirmed else package["qwen_table_text"]
+        if table and table not in ABSENT and table.strip() not in body and (
+            not confirmed or (visual_selection.get("choices") or {}).get("table") == "qwen"
+        ):
+            body += "\n\n" + HEADINGS[1] + "\n" + table
+
+        metadata = {
+            "schema_version": "didgo-ocr-package-v1", "problem_id": package["id"],
+            "input_version_number": package["input_version_number"], "task": "solve",
+            "problem_text": body, "body_model_id": package.get("body_model_id"),
+            "body_review_status": "confirmed" if confirmed else "needs_review",
+            "source_image": {"image_ref": "source.png", "mime_type": "image/png",
+                             "width_px": source.width, "height_px": source.height, "sha256": digest},
+            "visuals": visuals,
+        }
+        with BytesIO() as output:
+            with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+                archive.writestr("source.png", data)
+                archive.writestr("problem.json", json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8"))
+            return output.getvalue()

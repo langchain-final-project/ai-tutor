@@ -7,6 +7,7 @@ import sqlite3
 import time
 import uuid
 
+from app.db.photo_help import apply_assistance
 from app.db.solution_records import ConflictError
 from app.db.student_store import query_all, query_one
 from app.db.submissions import get_submission
@@ -261,6 +262,9 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         if learning_context:
             learning_context = {key: learning_context[key] for key in ('path_id', 'activity_id', 'mode')
                                 if key in learning_context}
+    state = read_state(row['state_json'])
+    if is_current:
+        state = apply_assistance(connection, problem, state)
     return {
         'id': row['id'], 'submission_id': row['submission_id'],
         'input_version_number': problem['input_version_number'],
@@ -272,7 +276,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'learning_context': learning_context,
         'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
         'visual_selection': problem.get('visual_selection'),
-        'revision': row['revision'], 'state': read_state(row['state_json']),
+        'revision': row['revision'], 'state': state,
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': pending,
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
@@ -356,7 +360,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                                   'source_topic_name': learning_context['type_name']},
                 'reasons': ['기존 문제은행 유형에 연결한 검수 문항입니다. 개념 숙달 판정은 아닙니다.'],
             }
-    state = initial_state()
+    state = apply_assistance(connection, problem, initial_state())
     selected_type = (problem['type_match'] or {}).get('selected_type') or {}
     if selected_type.get('source_topic_name'):
         state.update(goal_concept=selected_type['source_topic_name'], goal_concept_source='type_reference',
@@ -439,7 +443,9 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         connection.execute("UPDATE tutor_turns SET status='stale',error=? WHERE id=?",
                            ('응답을 기다리는 동안 문제가 바뀌어 이 도움은 공개하지 않았어요.', turn['id']))
         return False
-    if json.loads(row['problem_json']).get('learning_context'):
+    problem = json.loads(row['problem_json'])
+    result['state'] = apply_assistance(connection, problem, result['state'])
+    if problem.get('learning_context'):
         from app.db.learning_paths import record_tutor_result
         try:
             # 같은 트랜잭션에서 시도가 유효한지 확인하고 다음 학습 상태를 저장한다.

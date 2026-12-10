@@ -8,6 +8,20 @@ _VISUAL_REFERENCE = re.compile(r'(?:다음|아래|위|오른쪽|왼쪽)\s*(?:의
                                r'(그림|도형|그래프|수직선|표)\s*(?:에서|를\s*보고|와\s*같이)')
 
 
+def visual_region_kinds(submission):
+    hybrid = submission.get('hybrid_transcription') or {}
+    if hybrid.get('pipeline') == 'qwen-terra':
+        records = (hybrid.get('terra') or {}).get('regions', [])
+        kinds = {record['kind'] for record in records if record.get('kind') in {'figure', 'graph'}}
+        table = (hybrid.get('merged_sections') or {}).get('[표]', '').strip()
+        if table and table not in {'없음', '없음.', '해당 없음', '해당 없음.'}:
+            kinds.add('table')
+        return kinds
+    layout = (submission.get('layout_detection') or {}).get('layout') or {}
+    return {region['kind'] for region in layout.get('regions', [])
+            if isinstance(region, dict) and region.get('kind') in {'figure', 'graph', 'table'}}
+
+
 def visual_context(submission, text):
     if submission.get('input_kind') != 'photo':
         return None
@@ -22,10 +36,7 @@ def visual_context(submission, text):
             chosen.append(heading + '\n' + value)
     if chosen:
         notes = '\n\n'.join(([notes] if notes else []) + chosen)
-    detection = submission.get('layout_detection') or {}
-    layout = detection.get('layout') or {}
-    kinds = {region.get('kind') for region in layout.get('regions', []) if isinstance(region, dict)}
-    visual_kinds = kinds & {'figure', 'graph', 'table'}
+    visual_kinds = visual_region_kinds(submission)
     match = _VISUAL_REFERENCE.search(text)
     # 정제한 표가 본문에 있는 경우에는 본문이 바로 학생이 확인한 자료다.
     if not notes and re.search(r'<table\b[^>]*>.+?</table>', text, re.S | re.I):

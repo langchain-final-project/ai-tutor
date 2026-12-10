@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.db import tutor_sessions as records
+from app.db.learning_evidence import completed_events
 from app.db.solution_records import ConflictError, solution_connection
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.learning_catalog import type_options
@@ -140,6 +141,15 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             logger.warning('검수된 그림 조회 실패: session=%s, reason=%s', session_id, error)
             raise HTTPException(404, '검수한 문항 그림을 불러오지 못했어요.') from None
         return Response(content=content, media_type='image/png', headers={'Cache-Control': 'private, no-store'})
+
+    @router.get('/tutor-sessions/{session_id}/learning-evidence')
+    def learning_evidence(session_id: Annotated[int, Path(ge=1)], response: Response,
+                          owner_id: Annotated[str, Depends(current_owner)],
+                          after_turn_id: Annotated[int, Query(ge=0)] = 0,
+                          limit: Annotated[int, Query(ge=1, le=100)] = 100):
+        page = call(completed_events, owner_id, session_id=session_id, after_turn_id=after_turn_id, limit=limit)
+        response.headers['Cache-Control'] = 'private, no-store'
+        return page
 
     @router.post('/tutor-sessions/{session_id}/turns')
     def turn(session_id: Annotated[int, Path(ge=1)], body: TutorTurnBody, response: Response,

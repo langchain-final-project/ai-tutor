@@ -286,12 +286,22 @@ def normalize_linear_work(text):
     return normalize_math_text(math.translate(_LINEAR_WORK_GLYPHS))
 
 
+_BOTH_SIDES = r"(?:양변|양쪽)\s*(?:에서|에|을|를)\s*"
+_WORK_AMOUNT = rf"{_RATIONAL_ANSWER}\s*(?:으로|로|을|를)\s*"
+_WORK_VERBS = {"더하": "+", "더해": "+", "더함": "+", "빼": "-", "뺌": "-",
+               "곱하": "*", "곱해": "*", "곱함": "*", "나누": "/", "나눠": "/", "나눔": "/"}
+_WORK_VERB = r"(?:더하|더해|빼|곱하|곱해|나누|나눠)"
 _BOTH_SIDES_WORK = re.compile(
-    r"^(?:양변|양쪽)\s*(?:에서|에|을|를)\s*"
-    rf"(?P<amount>{_RATIONAL_ANSWER})\s*(?:으로|로|을|를)\s*"
-    r"(?P<verb>더하|더해|빼|곱하|곱해|나누|나눠)(?:면|서)\s*[,，]?\s*(?P<equation>.+)$"
+    rf"^{_BOTH_SIDES}(?P<operations>(?:{_WORK_AMOUNT}{_WORK_VERB}고\s*){{0,2}}"
+    rf"{_WORK_AMOUNT}{_WORK_VERB})(?:면|니까|서)\s*[,，]?\s*(?P<equation>.+)$"
 )
-_WORK_VERBS = {"더하": "+", "더해": "+", "빼": "-", "곱하": "*", "곱해": "*", "나누": "/", "나눠": "/"}
+_PARENTHETICAL_WORK = re.compile(
+    rf"^(?P<equation>.+?)\s*[（(]{_BOTH_SIDES}"
+    rf"(?P<operations>{_WORK_AMOUNT}(?:더함|뺌|곱함|나눔))[)）]\s*\.?$"
+)
+_WORK_OPERATION = re.compile(
+    rf"(?P<amount>{_RATIONAL_ANSWER})\s*(?:으로|로|을|를)\s*(?P<verb>{'|'.join(_WORK_VERBS)})"
+)
 
 
 def split_linear_work(text):
@@ -299,24 +309,27 @@ def split_linear_work(text):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
     normalized = text.strip().translate(_LINEAR_WORK_GLYPHS).translate(str.maketrans("−‒﹣－", "----"))
-    if match := _BOTH_SIDES_WORK.fullmatch(normalized):
-        return normalize_linear_work(match["equation"]), (_WORK_VERBS[match["verb"]], match["amount"])
+    if match := (_BOTH_SIDES_WORK.fullmatch(normalized) or _PARENTHETICAL_WORK.fullmatch(normalized)):
+        operations = tuple((_WORK_VERBS[item["verb"]], item["amount"])
+                           for item in _WORK_OPERATION.finditer(match["operations"]))
+        return normalize_linear_work(match["equation"]), operations
     return normalize_linear_work(text), None
 
 
-def _matches_stated_operation(before, after, operation):
+def _matches_stated_operation(before, after, operations):
     if before is None:
         raise _ExpressionIssue("previous_equation_unconfirmed", "먼저 바로 앞 등식을 확인해 주세요.")
-    operator, amount_text = operation
-    amount = expression_value(amount_text, "")[1]
-    if operator in "*/":
-        if amount == 0:
-            raise _ExpressionIssue("noninvertible_operation", "0을 곱하거나 0으로 나누면 같은 해를 확인할 수 없어요.")
-        factor = amount if operator == "*" else 1 / amount
-        expected = [(side.coefficient * factor, side.constant * factor) for side in before]
-    else:
-        shift = amount if operator == "+" else -amount
-        expected = [(side.coefficient, side.constant + shift) for side in before]
+    expected = [(side.coefficient, side.constant) for side in before]
+    for operator, amount_text in operations:
+        amount = expression_value(amount_text, "")[1]
+        if operator in "*/":
+            if amount == 0:
+                raise _ExpressionIssue("noninvertible_operation", "0을 곱하거나 0으로 나누면 같은 해를 확인할 수 없어요.")
+            factor = amount if operator == "*" else 1 / amount
+            expected = [(coefficient * factor, constant * factor) for coefficient, constant in expected]
+        else:
+            shift = amount if operator == "+" else -amount
+            expected = [(coefficient, constant + shift) for coefficient, constant in expected]
     return sorted(expected) == _relation_shape(after)
 
 

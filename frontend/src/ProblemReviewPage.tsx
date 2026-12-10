@@ -32,7 +32,7 @@ import { OcrTrainingReview } from "./components/OcrTrainingReview"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
 import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
 import { VisualSourceComparison } from "./components/VisualSourceComparison"
-import { candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
+import { candidateText, comparisonSection, previewVisualSources, sameVisualSources, usableCandidate, visualSourceLabels } from "./utils/visualSourceChoices"
 import type { VisualSection, VisualSource, VisualSources } from "./types/problemCondition"
 
 function PartContent({ part }: { part: ContentPart }) {
@@ -195,7 +195,7 @@ function chooseVisualSource(section: VisualSection, source: VisualSource | null)
   })
   setSaveError("")
   const label = section === "table" ? "표" : "그림"
-  setSaveNotice(source ? `${source === "qwen" ? "Qwen" : "OmniEdu"}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
+  setSaveNotice(source ? `${visualSourceLabels[source]}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
     : `${label} 설명 선택을 해제했어요. 원본에서 직접 확인한 조건을 적고 변경 사항을 저장해 주세요.`)
 }
 
@@ -805,6 +805,11 @@ function applyMathEdit(latex: string) {
                 : phaseMessage[phase]}
           </p>
           {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
+
+          {phase === "completed" && submission?.hybrid_transcription?.terra && (["table", "visual"] as const).map(section =>
+            usableCandidate(candidateText(submission, section, section === "table" ? "qwen" : "terra")) &&
+            <VisualSourceComparison key={section} section={section} submission={submission} choices={visualSources}
+              disabled={locked || needsReload} onChoose={chooseVisualSource} />)}
 
           {phase === "completed" && !!submission?.ocr_review?.review_warnings.length && (
             <div className="review-quality-warning" role="region" aria-labelledby="review-ocr-title">

@@ -35,9 +35,16 @@ function mark(context: CanvasRenderingContext2D, start: Point, end?: Point) {
   context.stroke();
 }
 
-function inkImage(canvas: HTMLCanvasElement, strokes: Point[][]): Promise<Blob> {
-  let left = canvas.width;
-  let top = canvas.height;
+function redrawInk(context: CanvasRenderingContext2D, strokes: Point[][]) {
+  for (const stroke of strokes) {
+    mark(context, stroke[0]);
+    for (let index = 1; index < stroke.length; index++) mark(context, stroke[index - 1], stroke[index]);
+  }
+}
+
+function inkImage(strokes: Point[][]): Promise<Blob> {
+  let left = width;
+  let top = height;
   let right = 0;
   let bottom = 0;
   for (const stroke of strokes) {
@@ -55,7 +62,8 @@ function inkImage(canvas: HTMLCanvasElement, strokes: Point[][]): Promise<Blob> 
   if (!context) throw new Error("필기 이미지를 만들지 못했어요.");
   context.fillStyle = "white";
   context.fillRect(0, 0, image.width, image.height);
-  context.drawImage(canvas, padding - left, padding - top);
+  context.translate(padding - left, padding - top);
+  redrawInk(context, strokes);
   return new Promise((resolve, reject) => {
     image.toBlob(value => value ? resolve(value) : reject(new Error("필기 이미지를 만들지 못했어요.")), "image/png");
   });
@@ -69,11 +77,42 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
   const currentRevision = useRef(revision);
   const [strokeCount, setStrokeCount] = useState(0);
   const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const locked = disabled || reviewing || reading;
+  const locked = disabled || reviewing || reading || saving;
 
   useLayoutEffect(() => { currentRevision.current = revision; }, [revision]);
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    const surface = canvas.current;
+    if (!surface || typeof ResizeObserver === "undefined") return;
+    let previousDisplayWidth = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const displayWidth = entry.contentRect.width;
+      // Hidden dialogs report zero width. Keep the logical strokes and last backing size.
+      if (displayWidth <= 0) return;
+      const pixels = Math.round(displayWidth * (window.devicePixelRatio || 1) / 2) * 2;
+      const backingWidth = Math.max(width, Math.min(width * 2, pixels));
+      if (displayWidth !== previousDisplayWidth || surface.width !== backingWidth) {
+        const activePointer = pointer.current;
+        pointer.current = null;
+        if (activePointer !== null && surface.hasPointerCapture(activePointer)) {
+          surface.releasePointerCapture(activePointer);
+        }
+      }
+      previousDisplayWidth = displayWidth;
+      if (surface.width === backingWidth) return;
+      surface.width = backingWidth;
+      surface.height = backingWidth * height / width;
+      const context = surface.getContext("2d");
+      if (!context) return;
+      const scale = backingWidth / width;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      redrawInk(context, strokes.current);
+    });
+    observer.observe(surface);
+    return () => observer.disconnect();
+  }, []);
 
   function position(event: PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -121,10 +160,7 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
     const context = canvas.current?.getContext("2d");
     if (context) {
       context.clearRect(0, 0, width, height);
-      for (const stroke of strokes.current) {
-        mark(context, stroke[0]);
-        for (let index = 1; index < stroke.length; index++) mark(context, stroke[index - 1], stroke[index]);
-      }
+      redrawInk(context, strokes.current);
     }
     setStrokeCount(strokes.current.length);
     setError("");
@@ -138,7 +174,7 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
     setError("");
     onReading(true);
     try {
-      const image = await inkImage(canvas.current, strokes.current);
+      const image = await inkImage(strokes.current);
       if (controller.signal.aborted) return;
       if (currentRevision.current !== revision) {
         setError("풀이 상태가 바뀌었어요. 필기를 다시 읽어 주세요.");
@@ -169,6 +205,25 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
     }
   }
 
+  async function savePng() {
+    if (locked || !strokes.current.length || pointer.current !== null) return;
+    setSaving(true);
+    setError("");
+    try {
+      const image = await inkImage(strokes.current);
+      const url = URL.createObjectURL(image);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "didgo-work.png";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setError("필기 PNG를 저장하지 못했어요.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return <section aria-label="손글씨 필기판">
     <p className="q-caption">펜, 손가락 또는 마우스로 수식과 풀이를 쓴 뒤 ‘풀이 읽기’를 눌러 주세요.</p>
     <canvas ref={canvas} width={width} height={height} tabIndex={0} aria-label="손글씨 수식 필기판"
@@ -180,11 +235,11 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
           erase(false);
         }
       }}
-      style={{ display: "block", width: "100%", height: "auto", border: "1px solid #e2e7f2", borderRadius: 13,
-        background: "white", touchAction: "none", cursor: locked ? "default" : "crosshair", marginBlock: 12 }} />
+      className="q-handwriting-canvas" aria-disabled={locked} />
     <div className="q-actions">
       <button type="button" className="q-button" disabled={locked || !strokeCount} onClick={() => erase(false)}>한 획 되돌리기</button>
       <button type="button" className="q-button" disabled={locked || !strokeCount} onClick={() => erase(true)}>전체 지우기</button>
+      <button type="button" className="q-button" disabled={locked || !strokeCount} onClick={() => void savePng()}>필기 PNG 저장</button>
       <button type="button" className="q-button is-yellow" disabled={locked || !strokeCount} onClick={() => void recognize()}>풀이 읽기</button>
     </div>
     {reading && <p className="q-caption" role="status">손글씨 풀이를 읽고 있어요.</p>}

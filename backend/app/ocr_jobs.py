@@ -26,8 +26,9 @@ from app.ocr.problem_package import build_problem_package
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
-# from app.ocr.layout_detector import get_layout_detector
+from app.ocr.layout_detector import get_layout_detector
 from app.ocr.selection import crop_photo_region, validate_photo_region
+from app.ocr.terra import MODEL_NAME as DEFAULT_TERRA_MODEL, QwenTerraOCRPipeline
 from app.ocr.verified_photo import verified_photo_result
 from app.tutor.unit_type_matcher import DEFAULT_BANK
 from app.ocr.retry import (
@@ -36,6 +37,7 @@ from app.ocr.retry import (
 
 logger = logging.getLogger(__name__)
 HYBRID_PIPELINE_VERSION = "qwen-omniedu-v2-fallback"
+TERRA_PIPELINE_VERSION = "qwen-doclayout-terra-v1"
 
 
 def configured_qwen_model():
@@ -46,8 +48,24 @@ def configured_omniedu_model():
     return os.getenv("DIDGO_OMNIEDU_MODEL", "").strip() or "omniedu-4b-ocr-lora"
 
 
+def configured_ocr_pipeline():
+    mode = os.getenv("DIDGO_OCR_PIPELINE", "qwen-omniedu").strip().lower()
+    if mode not in {"qwen-omniedu", "qwen-terra"}:
+        raise ValueError("DIDGO_OCR_PIPELINE은 qwen-omniedu 또는 qwen-terra여야 합니다.")
+    return mode
+
+
+def configured_terra_model():
+    return os.getenv("DIDGO_TERRA_MODEL", "").strip() or DEFAULT_TERRA_MODEL
+
+
+def configured_pipeline_version():
+    return TERRA_PIPELINE_VERSION if configured_ocr_pipeline() == "qwen-terra" else HYBRID_PIPELINE_VERSION
+
+
 def configured_ocr_models():
-    return configured_qwen_model() + "+" + configured_omniedu_model()
+    secondary = configured_terra_model() if configured_ocr_pipeline() == "qwen-terra" else configured_omniedu_model()
+    return configured_qwen_model() + "+" + secondary
 
 
 def build_qwen_backend() -> Backend:
@@ -61,8 +79,18 @@ def build_qwen_backend() -> Backend:
 
 
 def build_qwen_pipeline():
-    """Use Qwen body and OmniEdu visual candidates for every web/CLI request."""
+    """Construct the configured OCR pipeline for web and CLI requests."""
     backend = build_qwen_backend()
+    if configured_ocr_pipeline() == "qwen-terra":
+        timeout = float(os.getenv("DIDGO_TERRA_TIMEOUT", "35"))
+        if not 1 <= timeout <= OCR_BUDGET_SECONDS:
+            raise ValueError("DIDGO_TERRA_TIMEOUT은 1초 이상 전체 OCR 제한 시간 이하여야 합니다.")
+        return QwenTerraOCRPipeline(
+            backend, primary_engine="qwen",
+            orientation_detector=get_orientation_detector(), layout_detector=get_layout_detector(),
+            terra_model=configured_terra_model(), terra_timeout=timeout,
+            terra_api_key=os.getenv("DIDGO_TERRA_API_KEY", "").strip() or None,
+        )
     omni_backend = Backend(
         url=os.getenv("DIDGO_OMNIEDU_URL", backend.url),
         timeout=float(os.getenv("DIDGO_OMNIEDU_TIMEOUT", "180")),
@@ -72,7 +100,6 @@ def build_qwen_pipeline():
     return HybridOCRPipeline(
         backend, omni_backend, primary_engine="qwen",
         orientation_detector=get_orientation_detector(),
-        #layout_detector=get_layout_detector(),
     )
 
 
@@ -84,13 +111,13 @@ class OCRJobManager:
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version=HYBRID_PIPELINE_VERSION,
+        pipeline_version=None,
     ):
         self.database = database if is_postgres(database) else Path(database)
         self.pipeline_factory = pipeline_factory
         self.model_name = model_name if model_name is not None else configured_ocr_models()
         self.model_version = model_version
-        self.pipeline_version = pipeline_version
+        self.pipeline_version = pipeline_version if pipeline_version is not None else configured_pipeline_version()
         self.executor = None
 
     @contextmanager
@@ -494,7 +521,8 @@ class OCRJobManager:
         last_flush = monotonic()
         result = None
         try:
-            with closing(pipeline.stream(image)) as stream:
+            events = pipeline.stream_body(image) if isinstance(pipeline, QwenTerraOCRPipeline) else pipeline.stream(image)
+            with closing(events) as stream:
                 for event in stream:
                     if event["type"] == "result":
                         result = event["result"]
@@ -571,7 +599,8 @@ class OCRJobManager:
                 result = self._read_attempt(job_id, image, pipeline, number)
                 assessment = assess_result(result)
                 if not assessment["usable"]:
-                    result = {**result, "raw_text": result.get("text", ""), "text": "", "status": "failed"}
+                    result = {**result, "raw_text": result.get("raw_text") or result.get("text", ""),
+                              "text": "", "status": "failed"}
                 result.update({
                     "attempt_number": number, "assessment": assessment,
                     "input_variant": variant, "max_tokens": tokens,
@@ -620,10 +649,17 @@ class OCRJobManager:
             })
             result = {**results[selected], "retry_summary": summary, "issues": list(results[selected].get("issues", []))}
             result["issues"].extend(warning["message"] for warning in summary["review_warnings"])
-            if result["status"] == "needs_review" and condition_pipeline is not None and condition_pipeline.condition_extractor is not None:
-                with closing(condition_pipeline.complete_conditions(image, result)) as events:
-                    for event in events:
-                        self._publish(job_id, [event])
+            if result["status"] == "needs_review":
+                if isinstance(condition_pipeline, QwenTerraOCRPipeline):
+                    events = condition_pipeline.complete_visuals(image, result, deadline=deadline)
+                elif condition_pipeline is not None and condition_pipeline.condition_extractor is not None:
+                    events = condition_pipeline.complete_conditions(image, result)
+                else:
+                    events = None
+                if events is not None:
+                    with closing(events):
+                        for event in events:
+                            self._publish(job_id, [event])
             self._finish(job_id, result, result_ids[selected])
 
         except Exception as error:

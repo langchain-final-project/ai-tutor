@@ -223,7 +223,7 @@ class UnitTypeMatcher:
         return result
 
 
-AUTOMATIC_POLICY_VERSION = "tutoring-top1-v2-bank"
+AUTOMATIC_POLICY_VERSION = "tutoring-top1-v3-confirmed-visuals"
 
 
 def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:
