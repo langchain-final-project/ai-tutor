@@ -297,7 +297,7 @@ def test_default_factory_metadata_identifies_new_pipeline(monkeypatch, tmp_path)
     assert isinstance(pipeline, TextImageOCRPipeline)
     manager = OCRJobManager(tmp_path / "not-opened.sqlite3")
     assert manager.model_name == "qwen3vl-4b-ocr-lora"
-    assert manager.pipeline_version == "qwen-text-image-package-v2"
+    assert manager.pipeline_version == "qwen-layout-terra-package-v3"
 
 
 def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, monkeypatch):

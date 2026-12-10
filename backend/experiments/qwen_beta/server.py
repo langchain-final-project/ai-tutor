@@ -37,6 +37,9 @@ def latest_checkpoint(name="qwen"):
             result = data.read_json(result_path)
             if result.get("status") == "completed" and result.get("purpose") == "train":
                 return (path / Path(result["last_checkpoint"]).name).resolve()
+    deployed = data.ROOT / ".venv/ocr-deploy/hybrid-20261204-v1" / name / "checkpoint-000144"
+    if deployed.is_dir():
+        return deployed.resolve()
     raise FileNotFoundError(f"완료된 {name} 본 학습 체크포인트를 찾지 못했습니다.")
 
 
@@ -376,7 +379,9 @@ def main(argv=None):
         validate_listen_host(args.host, api_key)
     except ValueError as error:
         parser.error(str(error))
-    checkpoint = active_checkpoint("qwen") or (args.checkpoint.resolve() if args.checkpoint else latest_checkpoint())
+    configured_checkpoint = os.getenv("DIDGO_QWEN_CHECKPOINT", "").strip()
+    checkpoint = (args.checkpoint if args.checkpoint else Path(configured_checkpoint) if configured_checkpoint else latest_checkpoint())
+    checkpoint = (data.ROOT / checkpoint).resolve() if not checkpoint.is_absolute() else checkpoint.resolve()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
     omni_path, omni = None, None
