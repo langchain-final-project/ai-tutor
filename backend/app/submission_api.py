@@ -530,8 +530,9 @@ def create_submission_app(
     ) -> VisualHelpResult:
         from app.db import photo_help as history
         from app.tutor.session_model import TutorModelError
-        from app.tutor.vision_model import generate_visual_help
+        from app.tutor.vision_model import generate_visual_help, visual_help_model_settings
 
+        model_settings = visual_help_model_settings() if body.mode == "explain" else None
         with submission_connection(database, write=True) as connection:
             current = get_submission(connection, submission_id=submission_id, owner_id=student_id)
             _require_practice_photo(connection, current)
@@ -555,6 +556,7 @@ def create_submission_app(
             reservation, message = history.reserve(
                 connection, submission_id=submission_id, revision=revision, version=version,
                 choice=body.target_choice_id, mode=body.mode,
+                cache_variant=model_settings.explanation_cache_variant() if model_settings else None,
             )
             if reservation is None and message is None:
                 raise HTTPException(409, "같은 사진의 도움을 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.")
@@ -570,7 +572,7 @@ def create_submission_app(
                 else:
                     content = read_photo_bytes(photo)
                     with package_source(content, current["selected_region"], current["image_rotation_ccw"]) as image:
-                        message = generate_visual_help(png_bytes(image), target, mode=body.mode)
+                        message = generate_visual_help(png_bytes(image), target, mode=body.mode, settings=model_settings)
                 with submission_connection(database, write=True) as connection:
                     updated = get_submission(connection, submission_id=submission_id, owner_id=student_id)
                     _require_practice_photo(connection, updated)

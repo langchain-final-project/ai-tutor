@@ -334,17 +334,29 @@ def linear_answer_in_prose(text, solution, variable):
     values = rf'(?:{numerator_words})'
     if denominator != 1:
         denominator_words = _spoken_integer_pattern(denominator)
+        fraction_words = (rf'분자(?:가|는)\s*{values}\s*(?:이고|이며|,|과|와)?\s*'
+                          rf'분모(?:가|는)\s*(?:{denominator_words})\s*인\s*(?:값|수)')
+        divided_value = rf'{values}\s*(?:을|를)\s*(?:{denominator_words})\s*(?:으)?로\s*나눈\s*(?:값|수)'
         values = (rf'(?:{denominator_words})\s*분의\s*{values}|'
-                  rf'{numerator}\s*/\s*{denominator}')
+                  rf'{numerator}\s*/\s*{denominator}|{fraction_words}|{divided_value}')
     sign = r'(?:-|마이너스|음의)' if solution < 0 else r'\+?'
     value = rf'{sign}\s*(?:{values})(?![\d./])'
-    substituting = re.search(rf'(?<![\w./-]){value}\s*(?:을|를|부터|로)?\s*(?:대입|넣어|넣으면)', text)
+    insertion_context = r'(?:(?:먼저|그대로|한\s*번|(?:원래|처음)\s*(?:식|등식)에|양변에)\s*){0,3}'
+    substituting = re.search(rf'(?<![\w./-]){value}\s*(?:을|를|부터|로)?\s*'
+                             rf'{insertion_context}(?:대입|넣어|넣으면)', text)
     spoken_variable = {'x': '엑스', 'y': '와이', 'z': '제트'}.get(variable, '')
     variable_names = '|'.join(filter(None, (re.escape(variable), spoken_variable, '미지수', '문자')))
     # This value follows a Korean particle, so its leading boundary is supplied by the label.
     claiming = re.search(rf'(?:{variable_names})(?:의\s*값)?\s*(?:은|는|이|가)'
                          rf'\s*{value}\s*(?:입니다|이에요|예요|이죠|이다|이므로|이고|이야|[.!?]|$)', text)
-    return bool(substituting or claiming)
+    setting = re.search(rf'(?:{variable_names})(?:의\s*값)?\s*[을를]\s*{value}\s*(?:으)?로\s*(?:놓|두|둬|정하|잡)', text)
+    return bool(substituting or claiming or setting)
+
+
+def is_zero_form_of_solution(sides):
+    """A unit-coefficient term plus a constant set to zero gives away the isolated solution."""
+    return any(side.coefficient in (-1, 1) and not other.contains_variable and not other.constant
+               for side, other in (sides, sides[::-1]))
 
 
 _BOTH_SIDES = r'(?:양변|양쪽|등식의\s*두\s*변)\s*(?:에서|에)\s*'

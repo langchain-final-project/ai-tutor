@@ -27,8 +27,16 @@
 지식그래프 서비스는 서버 내부의 `app.db.learning_evidence.completed_graph_events`에서 `learning_evidence.v2`를 읽습니다. 사용자용 v1 API는 그대로 사용합니다.
 
 - v2의 `student_id`는 가명 ID입니다. `problem.id`는 학생 제출 ID이고, `problem.bank_question_id`와 `problem.subquestion_id`가 문제은행 문항과 소문항을 나타냅니다.
-- `verification`은 해당 제출의 판정입니다. `attempt_history`의 오류 횟수와 도움 횟수는 이 턴까지의 누적 값입니다. `event_id`로 재전송을 구분하고, 같은 세션과 문제 버전의 누적 값을 합산하지 않습니다. 다음 문제를 고를 때는 확인 가능한 제출을 기준으로 삼습니다.
+- 추천과 v2는 확인한 문제를 같은 유형 해석기로 읽습니다. `mapping.source`로 확인된 문제, 배정된 검수 문항, 참고 유형, 사용자가 선택한 연습 유형을 구분합니다. 연습 유형 선택은 확인된 개념으로 집계하지 않습니다.
+- `verification`은 해당 제출의 판정입니다. `attempt_history`의 오류 횟수와 도움 횟수는 이 턴까지의 누적 값입니다. `event_id`로 재전송을 구분하고, 같은 세션과 문제 버전의 누적 값을 합산하지 않습니다. 풀이를 수정하지 않은 재제출은 새 요청 ID로 들어와도 오류 횟수를 늘리지 않습니다. 다음 문제를 고를 때는 확인 가능한 제출을 기준으로 삼습니다.
+- `provenance`는 정책·검산기 버전, 응답 출처, 판정 입력의 지문을 담습니다. 모델의 참고 설명과 서버가 확인한 판정을 구분하고, 문제 버전과 함께 결정 근거를 추적할 수 있습니다.
 - `self_corrected`는 확인된 오류 뒤에 정답까지 검산을 마쳤고 서버에 도움 기록이 없다는 뜻입니다. 독립 풀이 단계 여부는 `activity.mode`, 공식 독립 통과는 `attempt_history.independent_verified`로 확인합니다. 오류 코드와 개념의 대응을 확인하기 전에는 `error_attribution_status`가 `unknown`입니다.
 - 서버 힌트 응답과 학생 화면에 표시된 횟수를 구분합니다. 사진 참고 해설은 도움 이력에 포함되고, 다음 튜터 턴의 스냅샷에 반영됩니다. 화면 표시와 실제 풀이 시간 계측 전에는 `hint_display_count`와 `active_solve_seconds`가 `null`입니다.
+
+## 튜터 안내와 사진 참고 해설
+
+새 튜터 응답의 `guidance`는 웹과 Android가 함께 사용합니다. `kind`로 안내의 표시 유형을, `next_hint_intent`로 다음 요청의 종류를 받습니다. 값이 `null`이면 해당 안내나 다음 힌트 버튼을 제공하지 않습니다. 이전 저장 응답은 기존 화면 규칙으로 표시합니다.
+
+사진 참고 해설의 재사용은 동일한 문제 버전·소문항·모델과 프롬프트 설정에 한정합니다. 모델 설정이 달라지면 새 해설을 만들되, 같은 원문의 같은 소문항에서 도움을 받은 기록은 한 번만 집계합니다.
 
 오프라인 검증은 `python -m pytest backend/tests/test_terra_crop_ocr.py backend/tests/test_web_problem_package.py backend/tests/test_visual_help_api.py`로 실행한다.

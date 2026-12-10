@@ -1,7 +1,6 @@
 """원본 튜터와 새 문항의 연습·독립 풀이·지연 복습 시도를 따로 보관한다."""
 
 import json
-import re
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -15,6 +14,7 @@ from app.tutor.expression_recovery import RECOVERY_TYPES
 from app.tutor.geometry_problem import read_geometry
 from app.tutor.geometry_trig import TRIG_APPLICATION, TRIG_FROM_RATIO, TRIG_GIVEN_RATIO, TRIG_RATIO, TRIG_SPECIAL_LENGTH
 from app.tutor.guided_feedback import negative_distribution_error
+from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.learning_state import has_received_help
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
@@ -25,28 +25,17 @@ from app.tutor.probability import (
     INDEPENDENT_EVENTS,
     ORDERED_COUNT,
 )
-from app.tutor.problem_target import (
-    EQUALITY_PROPERTY_HEADER,
-    EQUALITY_PROPERTY_TYPE,
-    expression_type,
-    prepare_session_target,
-)
+from app.tutor.problem_target import prepare_session_target
 from app.tutor.quadratic import (
     QUADRATIC_FACTOR_ERROR,
     QUADRATIC_FACTOR_TYPE,
     QUADRATIC_SOLVE_TYPE,
 )
 from app.tutor.radical_practice import ROOTS
-from app.tutor.step_verifier import _equation
-from app.tutor.substitution_problem import (
-    MIDDLE_2_SUBSTITUTION_TYPE,
-    SUBSTITUTION_TYPES,
-)
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
-from app.tutor.unit_type_matcher import DEFAULT_BANK, equation_focus
+from app.tutor.unit_type_matcher import DEFAULT_BANK
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 
-_NO_LEARNING_PATH = '이 문제에서 이어서 풀 수 있는 학습 경로를 찾지 못했어요.'
 REVIEW_INTERVALS = (1, 3, 7)
 
 _REPEATED_REMEDIATION = {
@@ -501,48 +490,8 @@ def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_B
 def _new_path_type(connection, source, owner_id):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
-    if source['subject'] != 'mathematics':
-        raise ValueError(_NO_LEARNING_PATH)
-    target = source['target_text']
-    reference = source.get('type_match') or {}
-    selected = reference.get('selected_type') or {}
-    selected_code = selected.get('source_topic_code') if reference.get('method') != 'manual' else None
     problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
-    prepared = prepare_session_target(problem)
-    if prepared.clarification:
-        raise ValueError(prepared.clarification)
-    if (prepared.learning_type_code in SUBSTITUTION_TYPES
-            and selected.get('source_topic_code') == MIDDLE_2_SUBSTITUTION_TYPE):
-        return MIDDLE_2_SUBSTITUTION_TYPE
-    if (code := prepared.learning_type_code) and code in catalog.TYPES:
-        return code
-    target_info = prepared.analysis
-    if target_info['status'] == 'linear_expression':
-        if selected_code in catalog.EXPRESSION_TYPES and (reference.get('status') == 'curated_reference' or reference.get('is_provisional') is False):
-            return selected_code
-        return expression_type(target_info['normalized_text'])
-    if target_info['status'] == 'single_equation' and (
-            selected.get('source_topic_code') == EQUALITY_PROPERTY_TYPE
-            or EQUALITY_PROPERTY_HEADER.match(source['source_text'])):
-        return EQUALITY_PROPERTY_TYPE
-    equation = (target_info['normalized_text'] or target) if target_info['status'] == 'single_equation' else target
-    letters = set(re.findall(r'[A-Za-z]', equation))
-    if len(letters) != 1:
-        raise ValueError(_NO_LEARNING_PATH)
-    try:
-        if _equation(equation, next(iter(letters)))['root'] is None:
-            raise ValueError
-    except ValueError:
-        raise ValueError('검수한 유일해 일차방정식에서만 학습 경로를 시작할 수 있어요.') from None
-    # 본문 전체의 잠정 참고 유형 대신 학생이 확인한 단일 등식을 기존 분류 규칙에 전달한다.
-    # 원래 제출의 유형 저장값은 그대로 두고 이번 학습 목표만 정한다.
-    # (x+1)/2처럼 분자가 묶인 평문도 수 분모가 있는 방정식이다.
-    code = equation_focus('방정식 ' + equation + ' 풀어라')[0] or selected_code
-    if '/' in equation:
-        code = '7103051' if code in {'7103049', '7103051'} else '7103050'
-    if code not in catalog.TYPES:
-        raise ValueError('이 풀이 유형의 추가 학습 문항은 아직 준비되지 않았어요.')
-    return code
+    return resolve_learning_profile(problem).type_code
 
 
 def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK):

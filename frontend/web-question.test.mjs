@@ -152,6 +152,13 @@ test('verified incomplete work shows the next action and subsequent hints escala
   assert.equal(nextHintIntent(turn('more_help', 'scaffold', 'verified_concept_follow_up')), 'more_help');
 });
 
+test('web uses the server guidance contract when available', () => {
+  const guidance = { kind: 'notice', next_hint_intent: null };
+  const turn = { intent: 'submit', response: { action: 'next_step', message: '안내', guidance } };
+  assert.equal(guidanceKind(turn), 'notice');
+  assert.equal(nextHintIntent(turn), null);
+});
+
 test('the latest matching correct response clears stale hints',()=>{
  const wrong=event('submit',{response:{action:'error_hint',message:'다시 생각해요',verification:{judgement:'incorrect'}}});
  const correct=event('submit');

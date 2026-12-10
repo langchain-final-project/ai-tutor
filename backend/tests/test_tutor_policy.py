@@ -701,6 +701,29 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertFalse(result["state"]["answer_revealed"])
                 self.assertEqual(model.calls, 0)
 
+    def test_grouped_fraction_first_hint_uses_the_verified_next_action_without_a_model(self):
+        problem = dict(PROBLEM, target_text="x+(x+x/2)/2=6x-4")
+        model = Model("17분의 16을 먼저 대입해 볼까요?")
+        result = run_turn(problem, {}, [], request("hint"), model_client=model)
+        self.assertEqual(result["response"]["action"], "first_hint")
+        self.assertEqual(result["response"]["source"], "verified_first_hint")
+        self.assertIn("분모를 없애려면", result["response"]["message"])
+        self.assertEqual(result["response"]["guidance"], {"kind": "hint", "next_hint_intent": "more_help"})
+        self.assertEqual(result["state"]["hint_count"], 1)
+        self.assertFalse(result["state"]["answer_revealed"])
+        self.assertEqual(model.calls, 0)
+
+    def test_confirmed_photo_equation_reuses_verified_explanation_on_answer_request(self):
+        target = "08 다음 방정식을 풀어라.\nx+(x+x/2)/2=6x-4"
+        problem = dict(PROBLEM, input_kind="photo", source_text=target, target_text=target)
+        model = Model()
+        result = run_turn(problem, {}, [], request("answer"), model_client=model)
+        self.assertEqual(result["response"]["source"], "verified_answer")
+        self.assertEqual(result["response"]["action"], "answer")
+        self.assertIsNone(result["response"]["guidance"]["kind"])
+        self.assertTrue(result["state"]["answer_revealed"])
+        self.assertEqual(model.calls, 0)
+
     def test_distribution_error_gets_verified_hint_and_additional_help(self):
         cases = (
             (PROBLEM["target_text"], "2x+2=3x-3", "왼쪽", "(2) × (2)"),

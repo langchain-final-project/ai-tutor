@@ -8,6 +8,7 @@ from app.db.solution_records import ConflictError
 from app.db.student_store import query_all, query_one
 from app.db.tutor_sessions import _current, _session
 from app.tutor.learning_catalog import concept_cards
+from app.tutor.learning_profile import resolve_learning_profile
 
 
 def _identifier(value):
@@ -65,10 +66,23 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
     reference = problem.get('type_match') or {}
     selected = reference.get('selected_type') or {}
     type_code = context.get('type_code') or selected.get('source_topic_code')
+    confirmed_type = bool(context.get('type_code') or reference.get('is_provisional') is False)
+    if graph:
+        try:
+            profile = resolve_learning_profile(problem)
+        except ValueError:
+            confirmed_type = False
+            mapping_source = 'reference' if type_code else None
+        else:
+            type_code = profile.type_code
+            confirmed_type = profile.source != 'practice_focus'
+            mapping_source = profile.source
     concepts = [card['concept_id'] for card in concept_cards(type_code)] if type_code else []
-    status = ('confirmed' if concepts and (context.get('type_code') or reference.get('is_provisional') is False)
+    status = ('confirmed' if concepts and confirmed_type
               else 'provisional' if type_code else 'unknown')
     mapping = {'status': status, 'type_code': type_code, 'concept_ids': concepts, 'difficulty': None}
+    if graph:
+        mapping['source'] = mapping_source
     bank_item = query_one(connection, '''SELECT id,path_id,source_question_id,is_new_question
         FROM learning_activities WHERE session_id=?''', (session_id,))
     graph_history = _GraphHistory(_review_round(connection, bank_item, mode), bank_item) if graph else None
@@ -111,7 +125,7 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
                         'independent_verified': bool(state.get('independent_verified')), 'active_elapsed_ms': None},
         }
         if graph_history is not None:
-            event = graph_history.project(event, solved=state.get('solved') is True)
+            event = graph_history.project(event, response=response, solved=state.get('solved') is True)
         if turn['id'] > after_turn_id:
             events.append(event)
             next_after_turn_id = turn['id']
@@ -134,8 +148,9 @@ class _GraphHistory:
         self.verified_error_count = 0
         self.error_codes = set()
         self.first_evaluable_submit = None
+        self.last_counted_error_attempt = 0
 
-    def project(self, event, *, solved):
+    def project(self, event, *, response, solved):
         verification = event['verification'] or {}
         supported = verification.get('tool_supported') is True
         verified_error = (supported and verification.get('judgement') == 'incorrect'
@@ -145,8 +160,11 @@ class _GraphHistory:
                              and verification.get('completion') in {'incomplete', 'complete'}
                              and not verification.get('earliest_unresolved_step_id'))
         verified_complete = (verified_progress and verification['completion'] == 'complete' and solved)
-        if verified_error:
+        submit_count = event['attempt']['submit_count']
+        # Unchanged work keeps its attempt number even when submitted with a new request ID.
+        if verified_error and submit_count > self.last_counted_error_attempt:
             self.verified_error_count += 1
+            self.last_counted_error_attempt = submit_count
             if code := verification.get('verified_error_code'):
                 self.error_codes.add(code)
         if self.first_evaluable_submit is None and (verified_error or verified_progress):
@@ -171,6 +189,7 @@ class _GraphHistory:
             performance = 'assisted' if assisted else 'unknown'
 
         problem = event['problem_ref']
+        proof = response.get('verification') if verification else None
         return {
             'schema_version': 'learning_evidence.v2',
             'event_id': event['event_id'], 'occurred_at': event['occurred_at'],
@@ -186,9 +205,15 @@ class _GraphHistory:
                 'is_new_question': self.is_new_question,
             },
             'verification': {**verification, 'verified_complete': verified_complete} if verification else None,
+            'provenance': {
+                'policy_version': _identifier(response.get('policy_version')),
+                'response_source': _identifier(response.get('source')),
+                'verifier_version': _identifier(proof.get('verifier_version')) if proof else None,
+                'input_fingerprint': _identifier(proof.get('input_fingerprint')) if proof else None,
+            },
             'attempt_history': {
                 'verified_error_count': self.verified_error_count, 'error_codes': sorted(self.error_codes),
-                'error_attribution_status': 'unknown', 'submit_count': event['attempt']['submit_count'],
+                'error_attribution_status': 'unknown', 'submit_count': submit_count,
                 'first_evaluable_submit': self.first_evaluable_submit,
                 'independent_verified': event['attempt']['independent_verified'],
             },

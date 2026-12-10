@@ -26,8 +26,15 @@ def guard(target, message, action='first_hint'):
 @pytest.mark.parametrize('message', [
     '십칠 분의 십육을 대입해 볼까요?',
     '먼저 열일곱 분의 열여섯을 넣어 보세요.',
+    '17분의 16을 먼저 대입해 볼까요?',
+    '십칠 분의 십육을 원래 식에 넣어 볼까요?',
     '미지수의 값은 17분의 16이에요.',
     '엑스는 십칠분의 십육이에요.',
+    'x를 16/17로 놓으면 어떨까요?',
+    '분자가 16이고 분모가 17인 수를 넣어 보세요.',
+    '미지수에 16을 17로 나눈 값을 넣어 보세요.',
+    'x-16/17=0이 되도록 정리해 보세요.',
+    '0=16/17-x가 되도록 정리해 보세요.',
 ])
 def test_first_hint_does_not_reveal_spoken_solution(message):
     result = guard('x+(x+x/2)/2=6x-4', message)
@@ -38,6 +45,13 @@ def test_first_hint_does_not_reveal_spoken_solution(message):
 def test_intermediate_number_can_still_be_used_as_an_operation():
     message = '양변에서 3을 빼면 어떻게 될까요?'
     assert guard('2x+3=9', message)['message'] == message
+
+
+def test_solution_guard_preserves_intermediate_equation_and_original_zero_form():
+    intermediate = '문자항을 모으면 17x=16이 돼요. 양변에 어떤 계산을 해야 할까요?'
+    assert guard('x+(x+x/2)/2=6x-4', intermediate)['message'] == intermediate
+    original = '주어진 x-3=0에서 양변에 같은 수를 더해 볼까요?'
+    assert guard('x-3=0', original)['message'] == original
 
 
 @pytest.mark.parametrize(('check', 'correct'), [

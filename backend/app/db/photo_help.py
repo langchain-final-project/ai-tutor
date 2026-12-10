@@ -26,10 +26,11 @@ def ensure_schema(connection):
         pass
 
 
-def reserve(connection, *, submission_id, revision, version, choice, mode):
+def reserve(connection, *, submission_id, revision, version, choice, mode, cache_variant=None):
     """The caller authorizes the source and holds the existing record write lock."""
-    digest = sha256(json.dumps(revision, sort_keys=True, default=str).encode()).hexdigest()
-    key = (submission_id, digest, choice or '', mode)
+    source_digest = sha256(json.dumps(revision, sort_keys=True, default=str).encode()).hexdigest()
+    revision_key = f'{source_digest}:{cache_variant}' if cache_variant else source_digest
+    key = (submission_id, revision_key, choice or '', mode)
     previous = query_one(connection, '''SELECT message,lease_expires_at FROM problem_photo_help
         WHERE submission_id=? AND revision_key=? AND target_choice_id=? AND mode=?''', key)
     now = int(time.time())
@@ -68,9 +69,11 @@ def apply_assistance(connection, problem, state):
     if problem.get('input_kind') != 'photo' or problem.get('attempt_mode', 'practice') != 'practice':
         return state
     number = problem['input_version_number']
+    # Every variant shares the original 64-character source digest. A regenerated
+    # explanation for the same source and choice must not increment assistance.
     counts = query_one(connection, '''SELECT
         COUNT(CASE WHEN mode='hint' THEN 1 END) AS hints,
-        COUNT(CASE WHEN mode='explain' THEN 1 END) AS explanations
+        COUNT(DISTINCT CASE WHEN mode='explain' THEN SUBSTR(revision_key, 1, 64) || ':' || target_choice_id END) AS explanations
         FROM problem_photo_help WHERE submission_id=? AND message IS NOT NULL
         AND ((target_choice_id='' AND input_version_number<=?)
           OR (target_choice_id=? AND input_version_number=?))''',

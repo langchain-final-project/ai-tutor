@@ -26,7 +26,8 @@ from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYP
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
 from .reciprocal_problem import ReciprocalPointProblem
 from .response_math import (
-    additive_transition_mismatch, conflicting_conclusions, linear_answer_in_prose, output_notation, preliminary_question,
+    additive_transition_mismatch, conflicting_conclusions, is_zero_form_of_solution, linear_answer_in_prose,
+    output_notation, preliminary_question,
     read_output_math, scaling_checks,
     substitution_claims, substitution_mismatch, terminal_answer_claim,
 )
@@ -40,7 +41,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v41"
+POLICY_VERSION = "didgo-tutor-policy-v42"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
@@ -143,13 +144,18 @@ def _constant_removal_hint(constant, other_value, side, *, show_calculation=Fals
 
 
 def _verified_first_hint(observed):
-    """이미 전개된 분수 계수 방정식에서 상수항 제거 방향을 식으로 결정한다."""
+    """검산된 분수 계수 방정식에서 먼저 할 연산 하나를 정한다."""
     source = observed["source"]
     if not observed["tool_supported"] or source is None:
         return None
     equation, variable = source["equation"], source["variable"]
+    grouped_fraction = (observed['target_analysis']['status'] == 'single_equation'
+                        and re.search(r'\)\s*/\s*\d+', equation))
     # 문자항이 괄호 안에 있는 식에는 먼저 전개할 기회를 남긴다.
     if re.search(rf"\([^=]*{variable}[^=]*\)", equation):
+        if grouped_fraction and any(term.denominator > 1 for side in guided_feedback._sides(equation, variable)
+                                    for term in side):
+            return "분모를 없애려면 양변에 어떤 같은 수를 곱하면 좋을까요?"
         return None
     sides = guided_feedback._sides(equation, variable)
     for side, (coefficient, constant) in enumerate(sides):
@@ -866,6 +872,10 @@ def _policy(turn):
         elif word_problem:
             message = f"문장의 관계를 식으로 쓰면 {observed['source']['equation']}이에요. " + _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+        elif (turn['problem'].get('input_kind') == 'photo' and observed['solution'] is not None
+              and observed['target_analysis']['status'] == 'single_equation'):
+            message = _verified_answer(observed)
+            needs_model, response_source = False, 'verified_answer'
         elif inequality:
             step = inequality.original
             isolated = _linear_text(step.coefficient, 0, inequality.variable)
@@ -1270,11 +1280,11 @@ def _guard_output(response, observed, *, target_text=None):
     equation_text, substitution = (substitution_claims(output_text)
                                    if supported and showing_answer else (output_text, []))
     equations, claims, expansions = read_output_math(equation_text, given_target=given_target)
-    verified_final, verified_work, mismatch = False, False, False
+    verified_final, verified_work, mismatch, rearranged_solution = False, False, False, False
     if supported:
         source = observed["source"]
         variable = source["variable"]
-        original = step_verifier._tokens(source["equation"], variable) if showing_answer else None
+        original = step_verifier._tokens(source["equation"], variable)
         for before, after in expansions:
             try:
                 mismatch = mismatch or step_verifier.expression_value(before, variable) != step_verifier.expression_value(after, variable)
@@ -1282,13 +1292,16 @@ def _guard_output(response, observed, *, target_text=None):
                 mismatch = True
         for text in equations:
             try:
-                parsed = step_verifier._equation(text, variable)
+                sides = step_verifier._equation_sides(text, variable)
+                parsed = step_verifier._equation_result(*sides)
                 valid = (parsed["root"] == observed["solution"] if parsed["coefficient"]
                          else parsed["constant"] == 0)
                 mismatch = mismatch or not valid
                 verified_final = verified_final or (valid and parsed["complete"])
                 if showing_answer and valid and parsed["coefficient"] and not parsed["complete"]:
                     verified_work = verified_work or step_verifier._tokens(text, variable) != original
+                if not showing_answer and valid and is_zero_form_of_solution(sides):
+                    rearranged_solution |= step_verifier._tokens(text, variable) != original
             except ValueError:
                 mismatch = True
         for label, value in claims:
@@ -1335,7 +1348,8 @@ def _guard_output(response, observed, *, target_text=None):
             output_text, target_text, include_unlabeled=not observed['problem_supported'],
         )
         if supported:
-            terminal = terminal or linear_answer_in_prose(output_text, observed['solution'], observed['source']['variable'])
+            terminal = terminal or rearranged_solution or linear_answer_in_prose(
+                output_text, observed['solution'], observed['source']['variable'])
         if observed['inequality']:
             terminal = terminal or inequality_answer_exposed(output_text, observed['inequality'])
         for text in equations:
@@ -1368,6 +1382,26 @@ def _without_repeated_hint(turn, response):
                             source="policy", output_guard="repeated_hint_replaced")
             response.pop("output_verification", None)
     return response
+
+
+def _guidance(intent, response):
+    """Describe final server guidance so both clients route the same next help action."""
+    action, reason = response['action'], response['reason']
+    proof = response.get('verification') or {}
+    if intent == 'answer' or not response['message'].strip():
+        kind = None
+    elif action in {'ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target'}:
+        kind = 'notice'
+    elif intent in {'hint', 'more_help'} or action == 'error_hint' or proof.get('judgement') == 'incorrect':
+        kind = 'hint'
+    elif proof.get('judgement') == 'correct':
+        incomplete_kinds = {'next_step': 'hint', 'continue': 'notice'}
+        kind = incomplete_kinds.get(action) if proof.get('completion') == 'incomplete' else None
+    else:
+        kind = 'notice'
+    if reason == 'scaffold_already_shown' or (action == 'scaffold' and reason not in _FOLLOW_UP_REASONS):
+        return {'kind': kind, 'next_hint_intent': None}
+    return {'kind': kind, 'next_hint_intent': 'more_help' if kind == 'hint' else 'hint'}
 
 
 def _generate(turn):
@@ -1466,6 +1500,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
                              "events": deepcopy(events), "request": deepcopy(request), "model_client": model_client})
     response = result["response"]
+    response['guidance'] = _guidance(request['intent'], response)
     state = record_response(result["state"], action=response["action"], submitted_work=result["submitted_work"],
                             attempt_mode=problem.get("attempt_mode", "practice"), previously_solved=current["solved"])
     return {"response": response, "state": state}

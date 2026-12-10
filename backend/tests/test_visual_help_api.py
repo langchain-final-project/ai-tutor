@@ -28,7 +28,7 @@ def database(tmp_path):
 def calls(monkeypatch):
     records = []
 
-    def generate(image, problem_text, *, mode):
+    def generate(image, problem_text, *, mode, settings):
         records.append((image, problem_text, mode))
         return HELP
 
@@ -121,7 +121,7 @@ def test_discards_answer_when_source_changes_during_generation(database, monkeyp
         sid, saved = upload_and_read(client, app)
         version = saved['latest_input']['version_number']
 
-        def generate(image, problem_text, *, mode):
+        def generate(image, problem_text, *, mode, settings):
             with submission_connection(database, write=True) as connection:
                 save_student_input_version(connection, submission_id=sid, owner_id='student-A',
                                            content_text='이전과 다른 사진 본문', expected_version_number=version)
@@ -185,6 +185,7 @@ def test_concurrent_reference_request_does_not_call_model_twice(database, monkey
         assert release.wait(5)
         return HELP
 
+    monkeypatch.setenv('DIDGO_VISION_PROVIDER', 'openai')
     monkeypatch.setattr(vision_model, 'generate_visual_help', generate)
     with TestClient(app_for(database, monkeypatch, Backend())) as client, ThreadPoolExecutor(1) as executor:
         sid = _upload(client)
@@ -197,6 +198,66 @@ def test_concurrent_reference_request_does_not_call_model_twice(database, monkey
         assert future.result(timeout=5).status_code == 200
         assert _ask(client, sid).status_code == 200
         assert calls == ['explain']
+
+
+def test_explanation_cache_changes_with_model_provider_and_prompt_but_not_help_history(database, monkeypatch):
+    body = '다음 방정식을 풀어라. 2x+6=12'
+    generated = []
+
+    def generate(_image, _text, *, mode, settings):
+        generated.append((mode, settings.provider, settings.model))
+        return f'사진 참고 풀이 {len(generated)}'
+
+    monkeypatch.setattr(vision_model, 'generate_visual_help', generate)
+    monkeypatch.delenv('DIDGO_VISION_URL', raising=False)
+    monkeypatch.delenv('DIDGO_VISION_MODEL', raising=False)
+    monkeypatch.delenv('DIDGO_VISION_PROVIDER', raising=False)
+    with TestClient(app_for(database, monkeypatch, Backend(body))) as client:
+        sid, saved = upload_and_read(client, client.app)
+        version = _confirm(client, sid, saved)
+        payload = {'expected_input_version_number': version}
+        legacy = _ask(client, sid, **payload)
+        assert legacy.status_code == 200, legacy.text
+        hint = _ask(client, sid, mode='hint', **payload)
+        assert hint.status_code == 200, hint.text
+
+        monkeypatch.setenv('DIDGO_VISION_PROVIDER', 'openai')
+        current = _ask(client, sid, **payload)
+        assert current.status_code == 200, current.text
+        assert current.json()['message'] != legacy.json()['message']
+        monkeypatch.setenv('DIDGO_VISION_MODEL', 'gpt-6.2-sol')
+        assert _ask(client, sid, **payload).json() == current.json()
+
+        monkeypatch.setenv('DIDGO_VISION_MODEL', 'other-model')
+        changed_model = _ask(client, sid, **payload)
+        assert changed_model.status_code == 200, changed_model.text
+        assert changed_model.json()['message'] != current.json()['message']
+
+        monkeypatch.setenv('DIDGO_VISION_PROVIDER', 'anthropic')
+        changed_provider = _ask(client, sid, **payload)
+        assert changed_provider.status_code == 200, changed_provider.text
+        assert changed_provider.json()['message'] != changed_model.json()['message']
+
+        monkeypatch.setattr(vision_model, '_REFERENCE_PROMPT', '수정된 안내 문구')
+        changed_prompt = _ask(client, sid, **payload)
+        assert changed_prompt.status_code == 200, changed_prompt.text
+        assert changed_prompt.json()['message'] != changed_provider.json()['message']
+        assert _ask(client, sid, **payload).json() == changed_prompt.json()
+        assert _ask(client, sid, mode='hint', **payload).json() == hint.json()
+
+        started = client.post(f'/submissions/{sid}/tutor-sessions', headers=HEADERS, json={
+            **payload, 'target_text': '2x+6=12',
+        })
+        assert started.status_code == 201, started.text
+        assert started.json()['state']['photo_explanations_viewed'] == 1
+        assert started.json()['state']['photo_hint_count'] == 1
+        assert started.json()['state']['assisted'] is True
+
+    assert generated == [
+        ('explain', '', ''), ('explain', 'openai', 'gpt-6.2-sol'),
+        ('explain', 'openai', 'other-model'), ('explain', 'anthropic', 'other-model'),
+        ('explain', 'anthropic', 'other-model'),
+    ]
 
 
 def test_photo_to_reference_to_recognized_and_checked_work(database, monkeypatch, calls):

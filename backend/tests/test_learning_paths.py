@@ -21,6 +21,7 @@ from app.student_api import create_student_app
 from app.tutor import learning_catalog
 from app.tutor.coordinate_problem import COORDINATE_TYPES, QUADRANT_TYPE
 from app.tutor.frequency_relative import RELATIVE_FREQUENCY_TYPE, RelativeFrequencyProblem
+from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.line_reasoning import (
     CONCURRENT_LINES, LINE_FEATURES, LINE_REWRITE, LINE_THROUGH_INTERSECTION,
     ExtendedLineProblem, _line_answer,
@@ -653,6 +654,27 @@ def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner, li
     assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is False
     assert '지연 복습' in path['history'][-1]['selection_reason']
     assert path['history'][-1]['session_id'] != path['history'][0]['session_id']
+
+
+def test_confirmed_problem_resolves_instead_of_provisional_matcher_hint():
+    for body, reference_code, expected in (
+        ('08 다음 방정식을 풀어라.\nx+(x+x/2)/2=6x-4', '7103042', '7103050'),
+        ('$x=-3$일 때, $2x+5$의 값을 구하여라.', '8102043', '7103016'),
+    ):
+        profile = resolve_learning_profile({
+            'source_text': body, 'target_text': body, 'input_kind': 'photo',
+            'type_match': {'method': 'matcher', 'is_provisional': True,
+                           'selected_type': {'source_topic_code': reference_code}},
+        })
+        assert (profile.type_code, profile.source) == (expected, 'confirmed_problem')
+
+
+def test_explicit_equality_property_prompt_keeps_its_practice_type(learner):
+    _, _, client, _, _ = learner
+    source = new_tutor(client, '등식의 성질을 이용하여 다음 방정식을 풀어라. 3x-7=20',
+                       grade=1, semester=1, unit_code='03', topic_code='7103050')
+    assert source['type_match']['selected_type']['source_topic_code'] == '7103050'
+    assert start(client, source)['type']['code'] == '7103042'
 
 
 def test_fraction_uses_bank_questions_and_concept_cards(learner):
