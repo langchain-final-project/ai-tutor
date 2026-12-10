@@ -24,7 +24,10 @@ SIDE_HINTS = {
 def verified_hint_steps(result):
     """풀이의 확인된 구간과 처음 수정할 줄을 찾는다."""
     rows = {row['step_id']: row for row in result['steps']}
-    return rows.get(result.get('valid_prefix_until_step_id')), rows.get(result.get('first_error_step_id'))
+    preceding = rows.get(result.get('valid_prefix_until_step_id'))
+    while preceding and preceding['reason_code'] == 'verified_auxiliary_calculation':
+        preceding = rows.get(preceding['previous_step_id'])
+    return preceding, rows.get(result.get('first_error_step_id'))
 
 
 def _validate_pair(problem, work, result):
@@ -168,8 +171,13 @@ def error_evidence(problem: dict, work: dict, result: dict) -> dict:
             continue
         if step["id"] == result["first_error_step_id"]:
             if row["judgement"] == "incorrect" and step["confirmed"] is True and step["state"] == "active":
+                if row["reason_code"] == "auxiliary_calculation_mismatch":
+                    evidence["reason_code"] = row["reason_code"]
+                    return evidence
                 current = step
             break
+        if row["reason_code"] == "verified_auxiliary_calculation":
+            continue
         if (row["judgement"] != "correct" or step["confirmed"] is not True
                 or step["state"] != "active"):
             evidence["reason_code"] = "previous_observation_unresolved"

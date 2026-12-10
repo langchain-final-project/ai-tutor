@@ -9,7 +9,7 @@ import { MathText } from '../question/MathText';
 import { pickPhoto, ProblemPhoto } from '../question/Photo';
 import { WorkPhotoModal } from '../question/WorkPhotoModal';
 import { questionMessage } from '../question/api';
-import { currentVerification, emptyDraft, sameWork, solvedCurrent, guidanceKind } from '../question/state';
+import { currentVerification, emptyDraft, sameWork, solvedCurrent, guidanceKind, nextHintIntent } from '../question/state';
 import { questionApi, useQuestionFlow } from '../question/useQuestionFlow';
 import { newQuestionAction, type QuestionDraft } from '../question/state';
 import type { TutorSnapshot } from '../question/types';
@@ -90,8 +90,10 @@ export function QuestionScreen() {
   const currentResponse = last && sameWork(last.steps, draft.steps) ? last : null;
   const answer = [...(snapshot?.events ?? [])].reverse().find(e => e.intent === 'answer' && e.response.action === 'answer');
   const latestGuidance = [...(snapshot?.events ?? [])].reverse().find(e => e.intent !== 'answer' && sameWork(e.steps, draft.steps));
-  const hint = guidanceKind(latestGuidance) === 'hint' ? latestGuidance : null;
-  const notice = guidanceKind(latestGuidance) === 'notice' ? latestGuidance : null;
+  const guidance = guidanceKind(latestGuidance);
+  const hint = guidance === 'hint' ? latestGuidance : null;
+  const notice = guidance === 'notice' ? latestGuidance : null;
+  const hintIntent = nextHintIntent(latestGuidance);
   const solving = draft.stage === 'solve';
   const today = solving && draft.origin === 'today';
   const path = flow.path;
@@ -174,9 +176,13 @@ export function QuestionScreen() {
               <View style={styles.entryRow}><Pressable accessibilityRole="button" accessibilityLabel="풀이 사진 첨부" disabled={locked} onPress={() => setPhotoModal(true)} hitSlop={6} style={[styles.plus, locked && styles.disabled]}><Icon name="plus" size={20} color={colors.white} /></Pressable>
                 <TextInput testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
               </View>
-              <View style={styles.row}><Button label="풀이 확인" navy disabled={locked || !draft.entry.trim() && !steps.length} onPress={() => { void flow.send('submit'); }} /><Button label={hint ? '다음 힌트 보기' : '힌트 보기'} yellow disabled={locked} onPress={() => { void flow.send('hint'); }} /><Button outline label="힌트 더 보기" disabled={locked || !hint} onPress={() => { void flow.send('more_help'); }} /></View>
+              {!!draft.entry.trim() && <Text style={styles.caption}>입력 중인 줄을 힌트에 반영하려면 먼저 풀이 확인을 눌러 주세요.</Text>}
+              <View style={styles.row}>
+                <Button label="풀이 확인" navy disabled={locked || !draft.entry.trim() && !steps.length} onPress={() => { void flow.send('submit'); }} />
+                <Button label={hintIntent === 'hint' ? '힌트 보기' : '다음 힌트 보기'} yellow disabled={locked || !hintIntent} onPress={() => { if (hintIntent) void flow.send(hintIntent); }} />
+              </View>
               {!!notice && <View style={styles.mathBox}><Text style={styles.cardTitle}>풀이 확인 안내</Text><MathText text={notice.response.message} /></View>}
-              {!!hint && <View style={styles.hint}><Text style={styles.cardTitle}>{hint.response.action === 'error_hint' || hint.response.verification?.judgement === 'incorrect' ? '다시 생각해 볼까요?' : hint.response.action === 'scaffold' ? '힌트를 조금 더 살펴봐요' : `${teacherName} 선생님의 힌트`}</Text><MathText text={hint.response.message} /></View>}
+              {!!hint && <View style={styles.hint}><Text style={styles.cardTitle}>{hint.response.action === 'next_step' ? '다음 풀이 안내' : hint.response.action === 'error_hint' || hint.response.verification?.judgement === 'incorrect' ? '다시 생각해 볼까요?' : hint.response.action === 'scaffold' ? '힌트를 조금 더 살펴봐요' : `${teacherName} 선생님의 힌트`}</Text><MathText text={hint.response.message} /></View>}
               {snapshot.state.answer_revealed && <Text style={styles.caption}>정답을 확인한 문제예요. 도움 없이 푼 기록과 구분해서 저장해요.</Text>}
             </>}
           </Card>

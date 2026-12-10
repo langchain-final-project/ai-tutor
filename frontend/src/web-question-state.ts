@@ -35,10 +35,27 @@ export function savedWebAnswer(snapshot: Pick<TutorSnapshot,"events"> | null) {
   return [...(snapshot?.events ?? [])].reverse().find(event => event.intent === "answer" && event.response.action === "answer" && !!event.response.message.trim());
 }
 
-export function guidanceKind(event: { intent: string; response: { action?: string; message: string; verification?: { judgement: string } | null } } | null | undefined): 'hint' | 'notice' | null {
+type GuidanceEvent = {
+  intent: string;
+  response: { action?: string; reason?: string; message: string; verification?: { judgement: string; completion?: string } | null };
+};
+
+export function guidanceKind(event: GuidanceEvent | null | undefined): 'hint' | 'notice' | null {
   if (!event || event.intent === 'answer' || !event.response.message.trim()) return null;
   if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target'].includes(event.response.action ?? '')) return 'notice';
   if (event.intent === 'hint' || event.intent === 'more_help' || event.response.action === 'error_hint' || event.response.verification?.judgement === 'incorrect') return 'hint';
-  if (event.response.verification?.judgement === 'correct') return null;
+  const { action, verification } = event.response;
+  if (verification?.judgement === 'correct') {
+    if (verification.completion === 'incomplete' && action === 'next_step') return 'hint';
+    if (verification.completion === 'incomplete' && action === 'continue') return 'notice';
+    return null;
+  }
   return 'notice';
+}
+
+export function nextHintIntent(event: GuidanceEvent | null | undefined): 'hint' | 'more_help' | null {
+  const response = event?.response;
+  if (response?.reason === 'scaffold_already_shown') return null;
+  if (response?.action === 'scaffold' && response.reason !== 'student_follow_up' && response.reason !== 'verified_concept_follow_up') return null;
+  return guidanceKind(event) === 'hint' ? 'more_help' : 'hint';
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind, orderDrawingWork } from './src/web-question-state.ts';
+import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent, orderDrawingWork } from './src/web-question-state.ts';
 const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
 const {createWebLearningFlow,learningPathApi,tutorApi,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const step=(id,text,state='active')=>({id,text,state});
@@ -132,6 +132,24 @@ test('hints appear only for requested help or wrong work; normal feedback stays 
   assert.equal(result('submit','undetermined','unsupported'),'notice');
   assert.equal(result('answer','correct','answer'),null);
   assert.equal(guidanceKind(null),null);
+});
+
+test('verified incomplete work shows the next action and subsequent hints escalate once', () => {
+  const turn = (intent, action, reason, verification) => ({
+    intent, response: { action, reason, verification, message: '다음 안내를 확인해요.' }
+  });
+  const partial = { judgement: 'correct', completion: 'incomplete' };
+  const step = turn('submit', 'next_step', 'correct_incomplete_work', partial);
+  assert.equal(guidanceKind(step), 'hint');
+  assert.equal(nextHintIntent(step), 'more_help');
+  const assessment = turn('submit', 'continue', 'assessment_incomplete_without_hint', partial);
+  assert.equal(guidanceKind(assessment), 'notice');
+  assert.equal(nextHintIntent(assessment), 'hint');
+  assert.equal(nextHintIntent(null), 'hint');
+  assert.equal(nextHintIntent(turn('hint', 'first_hint', 'no_work')), 'more_help');
+  assert.equal(nextHintIntent(turn('more_help', 'scaffold', 'verified_one_step_scaffold')), null);
+  assert.equal(nextHintIntent(turn('more_help', 'request_attempt', 'scaffold_already_shown')), null);
+  assert.equal(nextHintIntent(turn('more_help', 'scaffold', 'verified_concept_follow_up')), 'more_help');
 });
 
 test('the latest matching correct response clears stale hints',()=>{

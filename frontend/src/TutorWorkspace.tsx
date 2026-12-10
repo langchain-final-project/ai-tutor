@@ -20,7 +20,7 @@ import { MathPad } from "./components/MathPad";
 import { StudentIcon } from "./StudentIcon";
 import { ProblemReviewPage } from "./ProblemReviewPage";
 import { QuestionDialog } from "./QuestionDialog";
-import { prepareWebTurn, matchingResponse, verifiedWebWork, readQuestionEntry, savedWebAnswer, guidanceKind, writtenWork, orderDrawingWork, sameWork } from "./web-question-state";
+import { prepareWebTurn, matchingResponse, verifiedWebWork, readQuestionEntry, savedWebAnswer, guidanceKind, nextHintIntent, writtenWork, orderDrawingWork, sameWork } from "./web-question-state";
 import { studyTutorHref, studyListHref, type StudyOrigin } from "./web-study-navigation";
 import "./web-study.css";
 import { homeApi } from "./student-home-api";
@@ -464,9 +464,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     setNotice(next.some(s => s.state === "uncertain") ? "원본과 비교해 확인이 필요한 줄을 수정해 주세요." : "읽어온 풀이를 추가했어요. 풀이 확인을 눌러 주세요.");
   }
   const response = snapshot ? matchingResponse(snapshot, steps, studentText) : null;
-  const hint = guidanceKind(response) === 'hint' ? response : null;
-  const guidanceNotice = guidanceKind(response) === 'notice' ? response : null;
+  const guidance = guidanceKind(response);
+  const hint = guidance === 'hint' ? response : null;
+  const guidanceNotice = guidance === 'notice' ? response : null;
+  const hintIntent = nextHintIntent(response);
   const answer = savedWebAnswer(snapshot);
+  const photoReferenceLink = snapshot?.input_kind === "photo" && snapshot.is_current && !independentAttempt && !requiresTarget
+    ? <a className="q-text-button" href={`/review?submission=${snapshot.submission_id}`} target="_blank" rel="noopener">사진 참고 풀이 화면 열기 →</a>
+    : null;
   const verified = !!snapshot && verifiedWebWork(snapshot, steps, entry, studentText);
   const visibleSteps = workSteps.map((step,index) => ({step,index})).filter(({step}) => step.state !== "deleted" && (step.text.trim() || step.state === "uncertain"));
   const answerControl = <button type="button" className="q-answer" disabled={!answer && submittingDisabled} onClick={() => {
@@ -585,7 +590,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         </details>
       </section><div className="q-work-column">
         <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : "한 단계씩 풀어봐요"}</h3>{answerControl}</div>
-          {answerOpen ? <div className="q-answer-body" aria-live="polite">{answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></> : last?.intent === "answer" ? <TutorText text={last.response.message} generated/> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}</div> : <>
+          {answerOpen ? <div className="q-answer-body" aria-live="polite">
+            {answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></>
+              : last?.intent === "answer" ? <><TutorText text={last.response.message} generated/>
+                {last.response.reason === "visual_conditions_missing" && photoReferenceLink}
+              </> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}
+          </div> : <>
             <ol className="q-work-lines">{visibleSteps.map(({step,index}) => {
               const checked = currentCheck?.steps?.find(value => value.step_id === step.id);
               const wrong = !independentAttempt && currentCheck?.first_error_step_id === step.id;
@@ -603,19 +613,25 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 {lineMessage && <p className="q-line-note" id={lineMessageId}>{lineMessage}</p>}
               </li>;
             })}</ol>
-            {hint && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
-            {guidanceNotice && <div className="q-notice" aria-live="polite"><h4>풀이 확인 안내</h4><TutorText text={guidanceNotice.response.message} generated/></div>}
+            {hint && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.action === "next_step" ? "다음 풀이 안내" : hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
+            {guidanceNotice && <div className="q-notice" aria-live="polite"><h4>풀이 확인 안내</h4><TutorText text={guidanceNotice.response.message} generated/>
+              {guidanceNotice.response.reason === "visual_conditions_missing" && photoReferenceLink}
+            </div>}
             <form onSubmit={event => {event.preventDefault();void send("submit");}} className="q-work-form">
               {drawing && <TutorVisualAnswer key={`${snapshot.id}-${drawing.kind}-${drawing.statistics?.mode ?? ""}`} drawing={drawing} {...drawingProps} />}
               <div className="q-entry-row"><button className="q-plus" type="button" aria-label="풀이 사진 첨부" disabled={submittingDisabled} onClick={() => openWorkInput("photo")}><StudentIcon name="plus"/></button>
                 <label className="q-entry-field"><span className="q-sr-only">다음 풀이 한 줄</span><input className="q-input" value={entry} maxLength={10000} disabled={submittingDisabled} placeholder="다음 풀이 한 줄을 입력해 주세요" onChange={event => setEntry(event.target.value)}/></label>
                 <button className="q-button" type="button" aria-haspopup="dialog" disabled={submittingDisabled} onClick={() => openWorkInput("handwriting")}>손글씨로 쓰기</button>
               </div>
+              {entry.trim() && <p className="q-caption">입력 중인 줄을 힌트에 반영하려면 먼저 풀이 확인을 눌러 주세요.</p>}
               <div className="q-actions"><button className="q-button is-navy" disabled={submittingDisabled || !entry.trim() && !writtenSteps.some(s => s.state !== "deleted") && !studentText.trim()}>풀이 확인</button>
-                <button type="button" className="q-button is-yellow" disabled={submittingDisabled} onClick={() => void send("hint")}>{hint ? "다음 힌트 보기" : "힌트 보기"}</button>
-                <button type="button" className="q-button is-outline" disabled={submittingDisabled || !hint && !studentText.trim()} onClick={() => void send("more_help")}>질문·추가 도움</button>
+                <button type="button" className="q-button is-yellow" disabled={submittingDisabled || !hintIntent} onClick={() => { if (hintIntent) void send(hintIntent); }}>{hintIntent === "hint" ? "힌트 보기" : "다음 힌트 보기"}</button>
               </div>
-              <details className="q-extra"><summary>궁금한 점과 생각도 함께 적기</summary><textarea className="q-input" aria-label="궁금한 점과 내 생각" rows={3} maxLength={10000} value={studentText} disabled={editingDisabled} onChange={event => setStudentText(event.target.value)}/></details>
+              <details className="q-extra"><summary>궁금한 점 적기</summary>
+                <p className="q-caption">검산받을 식이나 최종 답은 풀이란에 적어 주세요.</p>
+                <textarea className="q-input" aria-label="궁금한 점" rows={3} maxLength={10000} value={studentText} disabled={editingDisabled} onChange={event => setStudentText(event.target.value)}/>
+                <button type="button" className="q-button is-outline" disabled={submittingDisabled || !studentText.trim()} onClick={() => void send("more_help")}>질문 보내기</button>
+              </details>
             </form>
             {photoSteps && <div className="q-notice">읽어온 풀이가 있어요. <button className="q-text-button" type="button" onClick={() => setPhotoOpen(true)}>읽어온 풀이 확인</button></div>}
 

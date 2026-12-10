@@ -23,6 +23,23 @@ def guard(target, message, action='first_hint'):
     return _guard_output({'message': message, 'action': action, 'source': 'model'}, observation, target_text=target)
 
 
+@pytest.mark.parametrize('message', [
+    '십칠 분의 십육을 대입해 볼까요?',
+    '먼저 열일곱 분의 열여섯을 넣어 보세요.',
+    '미지수의 값은 17분의 16이에요.',
+    '엑스는 십칠분의 십육이에요.',
+])
+def test_first_hint_does_not_reveal_spoken_solution(message):
+    result = guard('x+(x+x/2)/2=6x-4', message)
+    assert result['output_guard'] == 'terminal_answer_removed'
+    assert result['message'] != message
+
+
+def test_intermediate_number_can_still_be_used_as_an_operation():
+    message = '양변에서 3을 빼면 어떻게 될까요?'
+    assert guard('2x+3=9', message)['message'] == message
+
+
 @pytest.mark.parametrize(('check', 'correct'), [
     ('검산하면 좌변은 18이고 우변은 100입니다.', False),
     ('검산하면 좌변과 우변은 각각 18과 100입니다.', False),

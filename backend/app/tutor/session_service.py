@@ -26,7 +26,8 @@ from .linear_transform import INEQUALITY_TRANSFORM_TYPES, PROPORTIONAL_POINT_TYP
 from .rational_order import INTEGER_COUNT_TYPES, NUMBER_ORDER_HELP, PAIR_TYPE, RANGE_TYPE
 from .reciprocal_problem import ReciprocalPointProblem
 from .response_math import (
-    additive_transition_mismatch, conflicting_conclusions, output_notation, preliminary_question, read_output_math, scaling_checks,
+    additive_transition_mismatch, conflicting_conclusions, linear_answer_in_prose, output_notation, preliminary_question,
+    read_output_math, scaling_checks,
     substitution_claims, substitution_mismatch, terminal_answer_claim,
 )
 from .visual_context import visual_confirmation_question
@@ -39,7 +40,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v40"
+POLICY_VERSION = "didgo-tutor-policy-v41"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
@@ -167,7 +168,8 @@ def _verified_error_hint(observed, *, show_calculation):
     correct_step, error_step = guided_feedback.verified_hint_steps(result)
     if error_step is None:
         return None
-    if error_step["reason_code"] in {"stated_operation_mismatch", "noninvertible_operation"}:
+    if error_step["reason_code"] in {"stated_operation_mismatch", "noninvertible_operation",
+                                     "auxiliary_calculation_mismatch"}:
         return error_step["reason"]
     preceding = correct_step["text"] if correct_step else source["equation"]
     error_text = error_step["text"]
@@ -1332,6 +1334,8 @@ def _guard_output(response, observed, *, target_text=None):
         terminal = bool(claims) or terminal_answer_claim(
             output_text, target_text, include_unlabeled=not observed['problem_supported'],
         )
+        if supported:
+            terminal = terminal or linear_answer_in_prose(output_text, observed['solution'], observed['source']['variable'])
         if observed['inequality']:
             terminal = terminal or inequality_answer_exposed(output_text, observed['inequality'])
         for text in equations:
@@ -1387,6 +1391,12 @@ def _generate(turn):
         if response["reason"] == "answer_not_verified":
             response.update(action="request_attempt", message=f"{_ANSWER_NOT_VERIFIED} {_UNCONFIRMED_WORK_PROMPT}")
             return {"response": response}
+        if response['action'] in {'first_hint', 'error_hint'} and observed['tool_supported']:
+            hint = _replacement_hint(observed)
+            if hint == _UNCONFIRMED_WORK_PROMPT:
+                response.update(action='request_attempt')
+            response.update(message=hint, source='policy', reason='model_hint_unavailable')
+            return {"response": _without_repeated_hint(turn, response)}
         if response["reason"] != "student_follow_up" or not observed["problem_supported"]:
             raise
         response.update(

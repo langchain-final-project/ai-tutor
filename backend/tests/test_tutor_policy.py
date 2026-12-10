@@ -76,6 +76,19 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertIn("나눌 수는 2", response["message"])
                 self.assertEqual(model.calls, 0)
 
+    def test_auxiliary_calculation_uses_the_same_verified_line_for_feedback(self):
+        source = dict(PROBLEM, target_text="2x+6=12")
+        model = Model()
+        checked = run_turn(source, {}, [], request("submit", "2x=6", "6÷2=3", "∴ x=3"), model_client=model)
+        self.assertTrue(checked["state"]["solved"])
+        self.assertEqual(model.calls, 0)
+        wrong = run_turn(source, {}, [], request("submit", "2x=6", "6÷2=4", "x=3"), model_client=model)
+        self.assertEqual(wrong["response"]["verification"]["first_error_step_id"], "s2")
+        self.assertEqual(wrong["response"]["source"], "verified_error_hint")
+        self.assertIn("등호 양쪽", wrong["response"]["message"])
+        self.assertFalse(wrong["state"]["solved"])
+        self.assertEqual(model.calls, 0)
+
     def test_structured_verification_uses_the_same_geometry_as_the_session(self):
         body = '원 O에서 ∠AOB=120°이고 P는 큰 호 AB 위에 있다. ∠APB의 크기를 구하여라.'
         pasted = f'{body}\n{VISUAL_CONDITIONS_HEADING}\nP는 작은 호 AB 위에 있다.'
@@ -1384,8 +1397,10 @@ class TutorPolicyTests(unittest.TestCase):
             def generate(self, *args):
                 raise TutorModelError("테스트 실패")
         state = initial_state()
-        with self.assertRaises(TutorModelError):
-            run_turn(PROBLEM, state, [], request("hint"), model_client=Broken())
+        result = run_turn(PROBLEM, state, [], request("hint"), model_client=Broken())
+        self.assertEqual(result["response"]["reason"], "model_hint_unavailable")
+        self.assertTrue(result["response"]["message"])
+        self.assertFalse(result["state"]["answer_revealed"])
         self.assertEqual(state, initial_state())
 
     def test_private_reasoning_is_not_student_message(self):

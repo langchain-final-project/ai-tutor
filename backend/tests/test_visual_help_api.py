@@ -284,6 +284,45 @@ def test_pre_ocr_help_carries_into_confirmed_session(database, monkeypatch, call
         assert started.json()['state']['photo_explanations_viewed'] == 1
 
 
+def test_photo_equation_accepts_ocr_problem_number_without_punctuation(database, monkeypatch):
+    from app.tutor import session_service
+
+    class Guide:
+        def generate(self, *_):
+            return {'message': '왼쪽의 문자항을 빠뜨리지 않았는지 확인해 볼까요?'}
+
+    monkeypatch.setattr(session_service, 'create_tutor_client', Guide)
+    body = '08 다음 방정식을 풀어라.\nx + (x + x/2) / 2 = 6x - 4'
+    app = app_for(database, monkeypatch, Backend(body))
+    with TestClient(app) as client:
+        sid, saved = upload_and_read(client, app)
+        version = _confirm(client, sid, saved)
+        started = client.post(f'/submissions/{sid}/tutor-sessions', headers=HEADERS, json={
+            'expected_input_version_number': version, 'target_text': body,
+        })
+        assert started.status_code == 201, started.text
+        session = started.json()
+        endpoint = f"/tutor-sessions/{session['id']}/turns"
+        first_line = {'id': 'first', 'text': '2x + x + x/2 = 12x - 8'}
+        wrong = client.post(endpoint, headers=HEADERS, json={
+            'request_id': 'numbered-equation-wrong', 'expected_revision': session['revision'], 'intent': 'submit',
+            'steps': [first_line, {'id': 'second', 'text': '8 = 9x'}],
+        })
+        assert wrong.status_code == 200, wrong.text
+        snapshot = wrong.json()
+        outcome = snapshot['events'][-1]['response']
+        assert outcome['action'] == 'error_hint'
+        assert outcome['verification']['steps'][0]['judgement'] == 'correct'
+        assert outcome['verification']['first_error_step_id'] == 'second'
+
+        fixed = client.post(endpoint, headers=HEADERS, json={
+            'request_id': 'numbered-equation-fixed', 'expected_revision': snapshot['revision'], 'intent': 'submit',
+            'steps': [first_line, {'id': 'second', 'text': '8 = (17/2)x'}, {'id': 'answer', 'text': 'x = 16/17'}],
+        })
+        assert fixed.status_code == 200, fixed.text
+        assert fixed.json()['events'][-1]['response']['action'] == 'complete'
+
+
 def test_unverified_photo_does_not_export_incorrect_learning_evidence(database, monkeypatch, calls):
     body = ('그림의 직사각형 ABCD에서 M은 CD의 중점이다. BM을 접는 선으로 하여 C가 E에 오도록 접었다. '
             'E에서 AD에 내린 수선의 발이 F일 때 △DEF의 넓이를 구하여라.')

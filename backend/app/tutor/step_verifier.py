@@ -267,7 +267,7 @@ _LINEAR_WORK_GLYPHS = {
     ord(symbol) + 0xFEE0: symbol for symbol in ascii_letters + digits + "+*/."
 }
 _LINEAR_WORK_GLYPHS.update(str.maketrans({"·": "*", "⋅": "*", "⁄": "/"}))
-_ANSWER_PREFIX = re.compile(r"^(?:따라서\s+|(?:정답|답)\s*(?:은|는|[:：])\s*)")
+_ANSWER_PREFIX = re.compile(r"^(?:따라서\s+|∴\s*|(?:정답|답)\s*(?:은|는|[:：])\s*)")
 _ANSWER_SUFFIX = re.compile(r"\s*(?:입니다|이에요|예요|이다)\s*\.?$")
 
 
@@ -293,7 +293,8 @@ _WORK_VERBS = {"더하": "+", "더해": "+", "더함": "+", "빼": "-", "뺌": "
 _WORK_VERB = r"(?:더하|더해|빼|곱하|곱해|나누|나눠)"
 _BOTH_SIDES_WORK = re.compile(
     rf"^{_BOTH_SIDES}(?P<operations>(?:{_WORK_AMOUNT}{_WORK_VERB}고\s*){{0,2}}"
-    rf"{_WORK_AMOUNT}{_WORK_VERB})(?:면|니까|서)\s*[,，]?\s*(?P<equation>.+)$"
+    rf"{_WORK_AMOUNT}{_WORK_VERB})(?:면|니까|서)\s*[,，]?\s*"
+    rf"(?:분모를\s*없애(?:면|서)\s*[,，]?\s*)?(?P<equation>.+)$"
 )
 _PARENTHETICAL_WORK = re.compile(
     rf"^(?P<equation>.+?)\s*[（(]{_BOTH_SIDES}"
@@ -802,7 +803,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
     for index, step in enumerate(work["steps"]):
         row = {"step_id": step["id"], "text": step["text"], "state": step["state"],
                "previous_step_id": previous, "judgement": "undetermined", "skipped": False}
-        complete = False
+        complete = auxiliary = False
         if step["state"] == "deleted" and step["confirmed"]:
             row.update(skipped=True, reason_code="deleted", reason="삭제한 것으로 확인된 줄은 검증 대상에서 제외합니다.")
             result["steps"].append(row)
@@ -873,7 +874,15 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                         reasoning_seen, proof_open = _worked_expression(
                             parts, problem["equation"], simplified, variable, proof_open)
                 else:
-                    if operation is not None:
+                    # 숫자만으로 한 계산은 바로 앞 방정식을 바꾸지 않는다.
+                    auxiliary = (linear and operation is None and "=" in line_text
+                                 and not re.search(r"[A-Za-z]", line_text)
+                                 and re.search(r"[\d)]\s*[-+*/]", line_text) is not None
+                                 and not _WORK_ARROW.search(line_text))
+                    if auxiliary:
+                        parts = _numeric_parts(line_text, "")
+                        matches = all(part_value == parts[0][1] for _, part_value in parts[1:])
+                    elif operation is not None:
                         sides = _equation_sides(line_text, variable)
                         parsed = _equation_result(*sides)
                         matches = _matches_stated_operation(previous_linear_sides, sides, operation)
@@ -890,7 +899,8 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                         sides = _equation_sides(line_text, variable)
                         parsed = _equation_result(*sides)
                         matches, complete = parsed["root"] == original, parsed["complete"]
-                    previous_linear_sides = sides if matches else None
+                    if not auxiliary:
+                        previous_linear_sides = sides if matches else None
                 if transform is not None:
                     if code == 'transform_show_setup':
                         reason = '해가 맞아요. 원래 조건을 등식으로 옮긴 풀이도 보여 주세요.'
@@ -921,7 +931,12 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                     code, reason = (("equivalent_expression", "원래 식과 문자항의 계수와 상수항이 같아요.") if matches else
                                     ("linear_expression_changed", "이 줄에서 원래 식과 값이 다른 식이 나왔어요."))
                 elif linear:
-                    if operation is not None:
+                    if auxiliary:
+                        code, reason = (
+                            ("verified_auxiliary_calculation", "이 줄의 보조 계산이 맞아요.") if matches
+                            else ("auxiliary_calculation_mismatch", "이 줄의 등호 양쪽을 각각 계산해 같은 값인지 확인해 보세요.")
+                        )
+                    elif operation is not None:
                         code, reason = (
                             ("verified_stated_operation", "적은 연산을 양변에 적용한 결과가 이 식과 같아요.") if matches
                             else ("stated_operation_mismatch", "앞 식의 양변에 적은 연산을 각각 적용해서 나온 결과와 비교해 보세요.")
@@ -938,7 +953,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                 row.update(reason_code=error.code, reason=str(error))
                 if error.code in {"division_by_zero", "inequality_variable_cancelled", "noninvertible_operation"}:
                     row["judgement"] = "incorrect"
-        if row["judgement"] != "correct":
+        if row["judgement"] != "correct" and not auxiliary:
             previous_linear_sides = None
         if row["judgement"] == "incorrect" and first_error_index is None:
             first_error_index = index
@@ -950,7 +965,8 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             result["valid_prefix_until_step_id"] = step["id"]
         else:
             prefix_open = False
-        final_correct = complete and row["judgement"] == "correct"
+        if not auxiliary or row["judgement"] != "correct":
+            final_correct = complete and row["judgement"] == "correct"
         result["steps"].append(row)
 
     if active_count == 0:

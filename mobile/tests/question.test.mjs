@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApi, ApiError } from '../src/api/client.ts';
 import { createQuestionApi, photoBody } from '../src/question/api.ts';
-import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, sameWork, reviewedPhotoLines } from '../src/question/state.ts';
+import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, nextHintIntent, sameWork, reviewedPhotoLines } from '../src/question/state.ts';
 import { mathContent, mathHtml } from '../src/question/math-html.ts';
 
 const step = { id: 'line-original', text: 'x = 4', state: 'active' };
@@ -152,6 +152,24 @@ test('hints appear only for requested help or wrong work; normal feedback stays 
   assert.equal(result('submit','undetermined','unsupported'),'notice');
   assert.equal(result('answer','correct','answer'),null);
   assert.equal(guidanceKind(null),null);
+});
+
+test('verified incomplete work shows the next action and subsequent hints escalate once', () => {
+  const turn = (intent, action, reason, verification) => ({
+    intent, response: { action, reason, verification, message: '다음 안내를 확인해요.' }
+  });
+  const partial = { judgement: 'correct', completion: 'incomplete' };
+  const step = turn('submit', 'next_step', 'correct_incomplete_work', partial);
+  assert.equal(guidanceKind(step), 'hint');
+  assert.equal(nextHintIntent(step), 'more_help');
+  const assessment = turn('submit', 'continue', 'assessment_incomplete_without_hint', partial);
+  assert.equal(guidanceKind(assessment), 'notice');
+  assert.equal(nextHintIntent(assessment), 'hint');
+  assert.equal(nextHintIntent(null), 'hint');
+  assert.equal(nextHintIntent(turn('hint', 'first_hint', 'no_work')), 'more_help');
+  assert.equal(nextHintIntent(turn('more_help', 'scaffold', 'verified_one_step_scaffold')), null);
+  assert.equal(nextHintIntent(turn('more_help', 'request_attempt', 'scaffold_already_shown')), null);
+  assert.equal(nextHintIntent(turn('more_help', 'scaffold', 'verified_concept_follow_up')), 'more_help');
 });
 
 test('a newer correct submission clears an older hint for the same work',()=>{
