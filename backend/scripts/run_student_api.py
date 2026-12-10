@@ -25,7 +25,6 @@ def main():
     defaults = {
         "DIDGO_QWEN_URL": "http://127.0.0.1:8091/v1",
         "DIDGO_QWEN_MODEL": "qwen3vl-4b-ocr-lora",
-        "DIDGO_OMNIEDU_MODEL": "omniedu-4b-ocr-lora",
         "DIDGO_OCR_TIMEOUT": "300",
         "DIDGO_TUTOR_PROVIDER": "openai-compatible",
         "DIDGO_TUTOR_URL": "http://127.0.0.1:8091/v1",

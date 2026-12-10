@@ -1,0 +1,34 @@
+.tutor-handwriting-pad .handwriting-toolbar,
+.tutor-handwriting-pad .handwriting-actions,
+.tutor-handwriting-pad .handwriting-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.tutor-handwriting-pad .handwriting-toolbar,
+.tutor-handwriting-pad .handwriting-actions { margin-block: .75rem; }
+.handwriting-page-picker { display: flex; align-items: center; gap: .4rem; }
+.handwriting-page-picker select {
+  max-width: 100%;
+  padding: .45rem .6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
+.handwriting-modes button[aria-pressed="true"] { border-color: #315b92; background: #e8f0fc; }
+.handwriting-help { margin-block: .5rem; }
+.handwriting-viewport {
+  width: 100%;
+  height: clamp(360px, 52vh, 640px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+}
+.handwriting-viewport canvas { display: block; width: 100%; height: auto; background: #fff; }

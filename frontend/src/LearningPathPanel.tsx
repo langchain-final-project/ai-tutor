@@ -8,6 +8,7 @@ import { studyDateLabel } from "./student-home-model";
 import { studyTutorHref, studyListHref, type StudyOrigin } from "./web-study-navigation";
 import { webLearningFlow } from "./web-learning-flow";
 import { tutorConceptHref } from "./conceptLinks";
+import { TutorText } from "./components/TutorText";
 
 const phaseLabels: Record<string, string> = {
   remediation: "개념 보충", practice: "유사 문제 연습", independent: "독립 풀이", review_due: "복습 대기", review: "복습",
@@ -89,6 +90,23 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
     }
   }
 
+  async function openBank(questionId: string) {
+    if (busy.current || disabled || !snapshot.is_current) return;
+    busy.current = true; setPending(true); setError("");
+    const controller = new AbortController();
+    mutation.current = controller;
+    try {
+      const opened = await learningPathApi.openBankRecommendation(snapshot.id, questionId, controller.signal);
+      if (alive.current) location.assign(`/review?submission=${opened.submission_id}`);
+    } catch (reason) {
+      if (alive.current && !needsLogin(reason, loginUrl)) setError(learningPathMessage(reason));
+    } finally {
+      busy.current = false;
+      if (alive.current) setPending(false);
+      if (mutation.current === controller) mutation.current = null;
+    }
+  }
+
   const eligible = verified;
   const blocked = disabled || loading || pending || !snapshot.is_current;
   const dueAt = path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at;
@@ -141,7 +159,17 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
           <p>{item.question_text}</p>{item.selection_reason && <p className="solution-help">{item.selection_reason}</p>}
         </li>)}</ol></details>}
       <p className="solution-help">독립 풀이와 복습은 이번 문제에서의 수행 기록이에요. 개념 전체의 숙달 여부는 더 많은 학습으로 확인해요.</p>
-    </> : !loading && availability && (availability.remediation_suggestion ? <>
+    </> : !loading && availability && (availability.bank_recommendations?.items.length ? <>
+      <h3>비슷한 유형의 문제</h3>
+      <p className="solution-help">{availability.bank_recommendations.type_name} · 문제은행의 같은 유형으로 연습을 이어가요.</p>
+      <ol className="tutor-path-history">{availability.bank_recommendations.items.slice(0, 1).map(item => <li key={item.question_id}>
+        <TutorText text={item.question_text} />
+        <button type="button" className="solution-button is-secondary" disabled={blocked} onClick={() => void openBank(item.question_id)}>
+          {pending ? "문제를 준비하고 있어요…" : "원본 확인하고 풀기"}
+        </button>
+      </li>)}</ol>
+      <p className="solution-help">원본 이미지와 본문을 확인한 뒤 새 튜터에서 풀어요. 독립 풀이·숙달 판정과는 별개인 추가 연습이에요.</p>
+    </> : availability.remediation_suggestion ? <>
       <p className="solution-notice" role="status">{availability.remediation_suggestion}</p>
       <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>
         {pending ? "학습을 준비하고 있어요…" : "보충 학습 보기"}

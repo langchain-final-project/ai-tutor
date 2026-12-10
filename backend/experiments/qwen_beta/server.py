@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from m1_shared_ocr import data, runtime, training
+from .neon_auto_training import NeonAutoTrainer, active_checkpoint
 
 
 OCR_MODEL = "qwen3vl-4b-ocr-lora"
@@ -25,6 +26,9 @@ MAX_BODY = 42 * 1024 * 1024
 
 
 def latest_checkpoint(name="qwen"):
+    active = active_checkpoint(name)
+    if active is not None:
+        return active
     paths = sorted((data.ROOT / ".venv/finetune-runs").glob(f"m1_shared_{name}_train_*"),
                    key=lambda p: p.stat().st_mtime, reverse=True)
     for path in paths:
@@ -107,7 +111,7 @@ def validate_listen_host(host, api_key):
 
 
 class Inference:
-    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=True, omniedu_checkpoint=None):
+    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=False, omniedu_checkpoint=None):
         self.checkpoint = Path(checkpoint).resolve()
         config = data.read_json(self.checkpoint.parent / "run_config.json")
         info, _ = training.checkpoint_info(self.checkpoint, "qwen", config["manifest_sha256"], require_training=True)
@@ -117,7 +121,10 @@ class Inference:
         omni_identity = None
         if enable_omniedu:
             omni_path = Path(omniedu_checkpoint).resolve() if omniedu_checkpoint else latest_checkpoint("omniedu")
-            omni_info, omni_config = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
+            omni_config = data.read_json(omni_path.parent / "run_config.json")
+            omni_info, _ = training.checkpoint_info(omni_path, "omniedu", omni_config["manifest_sha256"], require_training=True)
+            if omni_config.get("shared_manifest_sha256", omni_config["manifest_sha256"]) != config.get("shared_manifest_sha256", config["manifest_sha256"]):
+                raise ValueError("두 모델의 검수 데이터 분할이 다릅니다.")
             self.configs["omniedu"], self.checkpoints["omniedu"] = omni_config, omni_path
             self.model_names.append(OMNI_MODEL)
             omni_identity = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
@@ -251,6 +258,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response(500, {"error": {"message": "로컬 모델 요청에 실패했습니다. 서버 로그를 확인하세요."}})
         finally:
             if acquired:
+                if hasattr(self.server, "trainer"):
+                    self.server.trainer.last_request = time.monotonic()
                 inference.lock.release()
 
     def generate(self, payload, name, limit, inputs):
@@ -353,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR + 기본 튜터 로컬 서버")
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--enable-omniedu", action="store_true", default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--enable-omniedu", action="store_true", default=False, help="Explicit legacy OmniEdu experiment")
     parser.add_argument("--omniedu-checkpoint", type=Path)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8091)
@@ -367,29 +376,42 @@ def main(argv=None):
         validate_listen_host(args.host, api_key)
     except ValueError as error:
         parser.error(str(error))
-    checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
+    checkpoint = active_checkpoint("qwen") or (args.checkpoint.resolve() if args.checkpoint else latest_checkpoint())
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
-    omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
-    omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
-    omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
+    omni_path, omni = None, None
+    if args.enable_omniedu:
+        omni_path = active_checkpoint("omniedu") or (args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu"))
+        omni_config = data.read_json(omni_path.parent / "run_config.json")
+        omni_info, _ = training.checkpoint_info(omni_path, "omniedu", omni_config["manifest_sha256"], require_training=True)
+        if omni_config.get("shared_manifest_sha256", omni_config["manifest_sha256"]) != config.get("shared_manifest_sha256", config["manifest_sha256"]):
+            raise ValueError("두 모델의 검수 데이터 분할이 다릅니다.")
+        omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
     if args.check_only:
         print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
                           "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
                           "model_loaded": False}, ensure_ascii=False, indent=2))
         return
     inference = Inference(checkpoint, deadline=args.deadline, enable_omniedu=args.enable_omniedu,
-                          omniedu_checkpoint=args.omniedu_checkpoint)
+                          omniedu_checkpoint=omni_path)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.inference = inference
     server.api_key = api_key
+    server.trainer = NeonAutoTrainer(inference)
+    # The existing automatic trainer requires BOTH model checkpoints.
+    # Keep it available for explicit legacy hybrid serving, not crop-only OCR.
+    if args.enable_omniedu:
+        server.trainer.start()
+    else:
+        print("AUTO_TRAIN_DISABLED: legacy dual-model trainer requires --enable-omniedu", flush=True)
     print(json.dumps({**inference.identity, "url": f"http://{args.host}:{args.port}/v1"}, ensure_ascii=False), flush=True)
     try:
         server.serve_forever(poll_interval=.25)
     except KeyboardInterrupt:
         pass
     finally:
+        server.trainer.stop()
         server.server_close()
 
 

@@ -1,0 +1,14 @@
+{
+  "problem_id": "similarity-004",
+  "task": "solve",
+  "problem_text": "오른쪽 그림과 같은 직사각형 ABCD를 선분 CD의 중점 M에 대하여 선분 BM을 접는 선으로 하여 점 C가 점 E에 오도록 접었다. 점 E에서 선분 AD에 내린 수선의 발을 F라 할 때, △DEF의 넓이를 구하여라.",
+  "visuals": [
+    {
+      "id": "figure-1",
+      "kind": "figure",
+      "source": "problem",
+      "image_ref": "figure-1.png",
+      "mime_type": "image/png"
+    }
+  ]
+}

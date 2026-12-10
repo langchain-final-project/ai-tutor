@@ -14,7 +14,7 @@ from .coordinate_problem import CoordinateProblem
 from .expression_recovery import RECOVERY_STATUS
 from .frequency_problem import FrequencyTableTotal
 from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage
-from .learning_state import HINT_ACTIONS, has_received_help, record_response
+from .learning_state import HINT_ACTIONS, error_help_action, has_received_help, initial_help_action, record_response
 from .linear_function import GRAPH_STATUS, LINEAR_FUNCTION_TYPE, SLOPE_TYPE, graph_follow_up, graph_help, slope_progress
 from .linear_system import EqualAxisTriangleIntersection
 from .linear_transform import TRANSFORM_STATUS
@@ -1014,12 +1014,12 @@ def _policy(turn):
             state["consecutive_errors"] = state["consecutive_errors"] + 1 if signature == state.get("last_error_signature") else 1
             state["last_error_signature"] = signature
         repeated = state["consecutive_errors"] >= 2
-        action, reason, message, needs_model = ("scaffold" if repeated else "error_hint"), "verified_error", "", True
+        action, reason, message, needs_model = error_help_action(repeated), "verified_error", "", True
     elif verification["judgement"] == "correct" and active:
         action, reason, message, needs_model = "next_step", "correct_incomplete_work", "", True
         state.update(consecutive_errors=0, last_error_signature=None)
     else:
-        action = "first_hint" if not active and not observed["student_text"] else "guide"
+        action = initial_help_action(bool(active or observed["student_text"]))
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
     use_work_scaffold = needs_model and not fresh_follow_up
     if use_work_scaffold and (type_hint := _verified_type_hint(observed, action)) is not None:
@@ -1433,12 +1433,15 @@ def _graph():
     return graph.compile()
 
 
-def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None) -> dict:
+def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None, visual_client=None) -> dict:
     """호출 실패 시 상태를 저장하지 않도록 복사본에서 한 교육 행동만 실행한다."""
     if request.get("intent") not in {"hint", "submit", "more_help", "answer"}:
         raise ValueError("지원하지 않는 튜터 요청입니다.")
     if not isinstance(problem.get("target_text"), str) or not problem["target_text"].strip():
         raise ValueError("튜터와 풀 문제를 먼저 확인해 주세요.")
+    if problem.get("visual_problem_package"):
+        from .visual_service import run_visual_turn
+        return run_visual_turn(problem, state, events, request, client=visual_client)
     current = initial_state()
     current.update(deepcopy(state))
     current["assisted"] = has_received_help(current)

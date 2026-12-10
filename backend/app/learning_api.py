@@ -56,6 +56,72 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
     def listing(owner_id: Annotated[str, Depends(current_owner)], limit: Annotated[int, Query(ge=1, le=100)] = 50):
         return call(records.list_paths, owner_id, limit=limit)
 
+    @router.post('/tutor-sessions/{session_id}/bank-recommendations/{question_id}/open')
+    def open_bank_recommendation(session_id: Annotated[int, Path(ge=1)], question_id: str,
+                                 body: StartLearningBody, owner_id: Annotated[str, Depends(current_owner)]):
+        from app.db import tutor_sessions
+        from app.db.submissions import (create_photo_submission, create_initial_input_version,
+                                        record_ocr_attempt)
+        from app.ocr.problem_package import build_problem_package
+        from app.student_photo_r2 import R2PhotoStore, PhotoStorageError
+        from app.tutor import bank_recommendations as bank
+        from app.tutor.bank_assets import QUESTION_ID, question_image
+        from zipfile import BadZipFile
+
+        def context(connection):
+            source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+            problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
+            if not bank.completed_visual_source(source, problem):
+                raise ConflictError('현재 문제의 튜터링을 마친 뒤 추천 문제를 열어 주세요.')
+            return source, problem
+
+        if not QUESTION_ID.fullmatch(question_id):
+            raise HTTPException(422, '추천 문제 번호를 확인해 주세요.')
+        try:
+            with solution_connection(database) as connection:
+                source, problem = context(connection)
+                prior = bank.prior_opening(connection, owner_id, session_id, question_id)
+                if prior:
+                    return prior
+                recommended = bank.recommendations(connection, source, problem, owner_id, bank_database)
+                item = next((item for item in (recommended or {}).get('items', []) if item['question_id'] == question_id), None)
+                if item is None:
+                    raise ValueError('현재 추천 목록에 없는 문제예요. 추천 목록을 다시 확인해 주세요.')
+            # Archive and optional R2 I/O happen outside the student DB transaction.
+            content = question_image(question_id)
+            store = R2PhotoStore.from_env()
+            r2_asset = store.put(content, 'image/png') if store else None
+            result = {'status': 'needs_review', 'text': item['question_text'], 'rotation_ccw': 0, 'issues': [],
+                      'bank_reference': {'source_session_id': session_id, 'question_id': question_id,
+                                         'type_code': item['type_code'], 'source': 'problem_bank_label'}}
+            package = build_problem_package(content, result, package_id=f'bank-{question_id}')
+            package.update(origin='problem_bank', bank_reference=result['bank_reference'])
+            result['problem_package'] = package
+            with solution_connection(database, write=True) as connection:
+                context(connection)  # Recheck source ownership and version after external I/O.
+                prior = bank.prior_opening(connection, owner_id, session_id, question_id)
+                if prior:
+                    return prior
+                ids = create_photo_submission(connection, owner_id=owner_id,
+                    original_filename=bank.filename(session_id, question_id), mime_type='image/png',
+                    image_content=content, r2_asset=r2_asset)
+                ocr_id = record_ocr_attempt(connection, submission_id=ids['submission_id'], owner_id=owner_id,
+                    model_name='problem-bank-labels', pipeline_version='bank-recommendation-v1', result=result)
+                create_initial_input_version(connection, submission_id=ids['submission_id'], owner_id=owner_id,
+                                             ocr_result_id=ocr_id)
+                # Keep the original label as a candidate; the student confirms it before tutoring.
+                return {'submission_id': ids['submission_id']}
+        except ConflictError as error:
+            raise HTTPException(409, str(error)) from None
+        except LookupError:
+            raise HTTPException(404, '문제 또는 튜터 기록에 접근할 수 없습니다.') from None
+        except (ValueError, KeyError, FileNotFoundError) as error:
+            raise HTTPException(422, '추천 문제의 원문·이미지를 확인하지 못했어요. 추천 목록을 다시 확인해 주세요.') from None
+        except PhotoStorageError:
+            raise HTTPException(503, '추천 문제 이미지를 저장하지 못했어요. 다시 시도해 주세요.') from None
+        except (OSError, BadZipFile):
+            raise HTTPException(503, '추천 문제의 원본 파일을 읽지 못했어요. 잠시 후 다시 시도해 주세요.') from None
+
     @router.get('/learning-paths/{path_id}')
     def read(path_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
         return call(records.snapshot, owner_id, path_id=path_id)

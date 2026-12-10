@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind } from './src/web-question-state.ts';
+import { prepareWebTurn, sameWork, verifiedWebWork, reviewedWebCompletion, matchingResponse, readQuestionEntry, guidanceKind } from './src/web-question-state.ts';
 const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
 const {createWebLearningFlow,learningPathApi,tutorApi,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const step=(id,text,state='active')=>({id,text,state});
@@ -44,6 +44,19 @@ test('an answer response or an older successful submission cannot establish curr
   assert.equal(verifiedWebWork(snapshot([event('answer')],{state:{solved:true}}),work,'',''),false);
   const later=event('submit',{id:2,response:{verification:{judgement:'incorrect',completion:'incomplete'}}});
   assert.equal(verifiedWebWork(snapshot([event(),later],{state:{solved:true}}),work,'',''),false);
+});
+test('AI tutoring completion stays separate from verified work and is invalidated by edits',()=>{
+  const completion={status:'completed',source:'ai_review',verified:false};
+  const done=event('submit',{response:{action:'tutor_complete',message:'이번 문제를 마쳤어요.',visual_tutoring:completion}});
+  const saved=snapshot([done],{state:{solved:false,visual_tutoring:completion}});
+  assert.equal(reviewedWebCompletion(saved,work,'',''),true);
+  assert.equal(verifiedWebWork(saved,work,'',''),false);
+  assert.equal(reviewedWebCompletion(saved,[step('a','2x=9')],'',''),false);
+  assert.equal(reviewedWebCompletion(saved,work,'x=4',''),false);
+  assert.equal(reviewedWebCompletion(saved,work,'','새 질문'),false);
+  assert.equal(reviewedWebCompletion({...saved,is_current:false},work,'',''),false);
+  assert.equal(reviewedWebCompletion(snapshot([event('answer')],{state:saved.state}),work,'',''),false);
+  assert.equal(guidanceKind(done),'notice');
 });
 test('hints match the current work and answers stay separate',()=>{
   const first=event('hint'),answer=event('answer',{id:2});
@@ -94,6 +107,20 @@ test('existing tutor turn and mobile completion API contracts keep credentials a
   } finally {globalThis.fetch=original;}
 });
 
+test('bank practice opens an owned review submission without calling mastery or review completion',async()=>{
+  const original=globalThis.fetch,calls=[];
+  globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({submission_id:42}),{status:200});};
+  try {
+    const opened=await learningPathApi.openBankRecommendation(22,'M3_1_04_00043_65655.png');
+    assert.equal(opened.submission_id,42);
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].url,'/api/tutor-sessions/22/bank-recommendations/M3_1_04_00043_65655.png/open');
+    assert.equal(calls[0].options.credentials,'same-origin');
+    assert.equal(calls[0].options.method,'POST');
+    assert.deepEqual(JSON.parse(calls[0].options.body),{});
+  } finally {globalThis.fetch=original;}
+});
+
 test('a server without the new policy endpoint keeps the existing web learning flow',async()=>{
   const api=port({adopt:async()=>{throw new ApiError(404,'Not Found');}});
   const result=await createWebLearningFlow(api).advance(10,null,false);
@@ -111,6 +138,8 @@ test('hints appear only for requested help or wrong work; normal feedback stays 
   assert.equal(result('submit','correct'),null);
   assert.equal(result('submit','incorrect'),'hint');
   assert.equal(result('submit','undetermined','error_hint'),'hint');
+  assert.equal(result('submit','undetermined','check_understanding'),'hint');
+  assert.equal(result('submit','undetermined','next_step'),'hint');
   assert.equal(result('hint','correct'),'hint');
   assert.equal(result('more_help','undetermined','scaffold'),'hint');
   assert.equal(result('submit','undetermined','ask_confirmation'),'notice');

@@ -36,6 +36,11 @@ REFERENCE_CONCEPTS = {
     "distinct_roots": re.compile(r"서로\s*다른\s*두\s*(?:실)?근|두\s*(?:실)?근.{0,12}서로\s*다른"),
     "word_comparison": re.compile(r"(?:무게|길이|금액|가격).{0,120}보다\s*(?:더\s*)?(?:작|크|무겁|가볍)", re.S),
     "simultaneous_solutions": re.compile(r"(?:연립(?:일차)?방정식|방정식.{0,120}(?:모두|동시에)).{0,120}(?:해|순서쌍).{0,80}개수", re.S),
+    "fractional_part": re.compile(r"(?:정수|소수)\s*부[분分]"),
+    "quadrant": re.compile(r"사분면"),
+    "inverse_proportion": re.compile(r"반비례|y\s*=.{0,40}/\s*(?:\(?x\)?)"),
+    "cuboid_surface_path": re.compile(r"직육면체.{0,300}(?:최단|최소).{0,12}(?:거리|길이)", re.S),
+    "capacity_system": re.compile(r"책꽂이|서로다른.*두께|두께.*책"),
 }
 
 
@@ -104,7 +109,7 @@ def analyze_question(text):
         target = "각도"
     if re.search(r"(?<![A-Z])[A-Z]{2}(?:[+\-][A-Z]{2})+(?:의)?값(?:을|은|이|는)?(?:구|얼마|[?？])", body):
         target = "길이"
-    if re.search(r"(?:값의|거리의|길이의)?범위를구|최대.*몇|최소.*몇", body):
+    if re.search(r"(?:값의|거리의|길이의)?범위를구|최대(?!공약수).*몇|최소(?!공배수).*몇", body):
         task = "find_range"
     if re.search(r"증명하|증명하여|증명하는방법|증명방법", body):
         task = "prove"
@@ -129,14 +134,22 @@ def analyze_question(text):
         add((1, 1, "02"), "두 수의 역수 관계를 판별하는 조건입니다.")
     if "이차방정식" in body and re.search(r"서로다른두.{0,8}(?:근|가질|갖)", body):
         concepts.add("distinct_roots")
+    if "부등식" in body and re.search(r"(?:자연수|정수)(?:인해|해|가|는|의해).*?(?:\d+개|개수)|해의개수가", body):
+        concepts.add("integer_solution_count")
     if re.search(r"옳은|옳지않은|바른|틀린", body) and task is None:
         task = "judge_statement"
+    if re.search(r"(?:사용한|사용하여|관한|대한)?식으로나타|등식으로나타", body):
+        task = "represent_equality" if "등식으로나타" in body else "represent_expression"
+        concepts.add(task)
+    if re.search(r"넓이.*(?:몇배|넓이의비|넓이비)", body):
+        target = "넓이비"
+        concepts.add("area_ratio")
     if forms:
         concepts.add("statistics")
         add(STATISTICS, "본문 또는 확인된 조건의 통계 자료 형태를 확인했습니다.")
 
-    geometry = bool(re.search(r"삼각형|사각형|다각형|직육면체|원기둥|정사각형|정삼각형|△|∠|접선|외접원|내접원|현의", context))
-    circle = bool(re.search(r"외접원|내접원|원[OＯ]|원에|원과|원의|두원|지름|접선|현의", context))
+    geometry = bool(re.search(r"삼각형|사각형|다각형|직육면체|원기둥|각뿔|각기둥|정사각형|정삼각형|△|∠|접선|외접원|내접원|현의|단면이호|거울", context))
+    circle = bool(re.search(r"외접원|내접원|원[OＯ]|원에|원과|원의|원이|원은|원을|두원|지름|접선|현의|단면이호", context))
     trig = "삼각비" in body or has_trig_functions(main)
     primary_function = bool(re.search(r"일차함수|이차함수", body))
     if trig and task != "probability" and re.search(
@@ -149,7 +162,8 @@ def analyze_question(text):
                            and re.search(r"보다(?:더)?(?:작|크|무겁|가볍)|합은.{0,36}보다", body)
                            and target != "확률" and not primary_function)
     formula_body = re.sub(r"(?<=\d)(?:cm|mm|km|kg|ml|m|g)(?:\^[23])?", "", body)
-    polynomial = bool(re.search(r"(?<![A-Za-z0-9])[a-z]\^(?:\{?[2-9]|[1-9]\d)|(?<![A-Za-z0-9])[a-z]\*?[a-z](?![A-Za-z])", formula_body))
+    product_body = re.sub(r"sqrt|sin|cos|tan", "", formula_body)
+    polynomial = bool(re.search(r"(?<![A-Za-z0-9])[a-z]\^(?:\{?[2-9]|[1-9]\d)|(?<![A-Za-z0-9])[a-z]{2,3}(?![A-Za-z])|(?<![A-Za-z0-9])[a-z]\*[a-z](?![A-Za-z])", product_body))
     inequalities = bool(re.search(r"부등식|부등호", body))
     transformed_comparison = bool(
         not geometry and not trig and not primary_function and re.search(r"[<>≤≥]", full)
@@ -178,6 +192,60 @@ def analyze_question(text):
         concepts.add("inequality")
         add(INEQUALITIES, "응용 조건이 등식의 값 하나가 아닌 범위를 제한합니다.")
 
+    # A coefficient/product/range in the premises must not replace the task.
+    # Preserve explicit composite tasks, such as inequalities in square roots.
+    explicit_other = bool(re.search(r"이차방정식|함수|연립|삼각비|부등식|인수분해|곱셈공식|지수법칙", body)) or trig
+    if not explicit_other and not geometry and not forms:
+        strong_scope = None
+        if re.search(r"공약수|공배수|합성수|소수는(?:모두)?몇|소수인것", body):
+            concepts.add("number_theory")
+            strong_scope = (1, 1, "01")
+        elif "사분면" in body and "점" in body and re.search(r"사분면(?:에있는점|에속|인가|인지)|어느사분면|제몇사분면", body):
+            concepts.add("quadrant")
+            strong_scope = (1, 1, "04")
+        elif "일차방정식" in body and re.search(r"되기|되는|되도록", body):
+            concepts.add("linear_equation_condition")
+            strong_scope = (1, 1, "03")
+        elif task in {"represent_expression", "represent_equality"} and not polynomial and not re.search(r"[A-Z]\([^()]*\)|새로운|기호|약속|정의", main):
+            concepts.add("elementary_representation")
+            strong_scope = (1, 1, "03")
+        elif re.search(r"제곱근|무리수|sqrt|루트", context) and "방정식" not in body:
+            concepts.add("radical")
+            strong_scope = (3, 1, "01")
+        if strong_scope:
+            scopes.clear()
+            reasons.clear()
+            concepts.difference_update({"inequality", "inequality_properties", "multiple_bounds"})
+            add(strong_scope, "질문에서 다루는 명시적인 수학 대상을 우선 비교합니다.")
+    if re.search(r"(?:정수|소수)부분", body):
+        concepts.add("fractional_part")
+    if "반비례" in body:
+        concepts.add("inverse_proportion")
+    elif "정비례" in body:
+        concepts.add("direct_proportion")
+    if "radical" in concepts and not re.search(r"/|frac", body):
+        concepts.add("no_denominator")
+    if "외접원" in context:
+        concepts.add("circumcircle")
+    if "내접원" in context:
+        concepts.add("incircle")
+    if re.search(r"시속|속력", body) and re.search(r"왕복|같은길|올라.*내려", body) and not explicit_other:
+        concepts.add("round_trip")
+        add((1, 1, "03"), "왕복의 거리·속력·전체 시간 관계를 비교합니다.")
+    if re.search(r"교점|교선", body) and re.search(r"개수", body) and re.search(r"각뿔|각기둥|입체도형", body):
+        concepts.add("spatial_incidence")
+        add((1, 2, "05"), "입체도형의 교점·교선 개수를 묻는 질문입니다.")
+    if geometry and "직육면체" in body and re.search(r"최단|최소거리|최소길이", body):
+        concepts.add("cuboid_surface_path")
+        task, target = "optimize", "길이"
+        add(PYTHAGORAS, "직육면체 겉면의 최단거리를 전개도에서 비교합니다.")
+    assignments = re.findall(r"(?<![A-Za-z])([a-z])=([+-]?\d+(?:\.\d+)?)(?![\d./])(?=$|[,，가-힣])", body)
+    if len(assignments) >= 2 and not re.search(r"/|frac", body):
+        concepts.add("numeric_assignments_without_fractions")
+    if re.search(r"(?:[a-z]|\d+)\^\d+.*(?:다른모양|몇번|나타나는|나타난다)", body):
+        concepts.add("exponents")
+        add(POLYNOMIALS, "거듭제곱의 밑과 지수 표현을 비교합니다.")
+
     # Monetary/rate applications require at least two named unknowns and
     # repeated numerical observations, not merely the phrase 'a, b의 값'.
     named_pair = re.search(r"[abxy](?:원|명|개)?[,，와과][abxy](?:원|명|개)?", body)
@@ -185,21 +253,44 @@ def analyze_question(text):
         not geometry and named_pair and re.search(r"요금|가격|농도|소금물|무게|학생수", body)
         and len(re.findall(r"\d+(?:\.\d+)?(?:원|명|개|g|kg|m\^?3|%)", body)) >= 2
     )
-    if "연립방정식" in body or "연립일차방정식" in body or rate_application:
+    capacity_system = bool(re.search(r"책꽂이|용량", body) and len(re.findall(r"[A-Z]권", main)) >= 4
+                           and re.search(r"가득|같은양|같은용량", body))
+    tiled_system = geometry and "타일" in body and "둘레" in body and target == "넓이"
+    if "연립방정식" in body or "연립일차방정식" in body or rate_application or capacity_system or tiled_system:
         concepts.add("linear_system")
         add(SYSTEMS, "두 미지수와 여러 관측 조건을 함께 사용하는 구조입니다.")
         if rate_application:
             concepts.add("rate_application")
+        if capacity_system:
+            concepts.add("capacity_system")
+            if (1, 1, "03") in scopes:
+                scopes.remove((1, 1, "03"))
 
     if geometry:
         concepts.add("geometry")
+        if "닮음" in context or "닮은" in context:
+            concepts.add("explicit_similarity")
+        if re.search(r"삼각형|△", context) and re.search(r"하나로정해|작도.*조건", body):
+            concepts.add("triangle_determination")
+            task, target = "determine_triangle", None
+            add((1, 2, "05"), "삼각형이 하나로 정해지는 조건을 비교합니다.")
         for cue, pattern in (("centroid", r"무게중심"), ("midpoint", r"중점"),
                              ("parallel", r"평행|∥")):
             if re.search(pattern, context):
                 concepts.add(cue)
+        if re.search(r"이등변|정삼각형|([A-Z])[A-Z]=\1[A-Z]|[A-Z]([A-Z])=[A-Z]\2", context):
+            concepts.add("equal_sides")
+        if re.search(r"사각형|□", context):
+            concepts.add("quadrilateral")
+        if re.search(r"높이가같|높이는같|높이.*서로같", context):
+            concepts.add("equal_heights")
+        if re.search(r"각.{0,24}(?:비는|비가|비율)|\d+:\d+", context):
+            concepts.add("angle_ratio")
     if trig:
         concepts.add("trigonometry")
         add(TRIGONOMETRY, "삼각비 또는 삼각함수 기호를 본문에서 확인했습니다.")
+        if not re.search(r"방정식|함수|확률", body) and re.search(r"(?:sin|cos|tan).*의값", body):
+            target = "삼각비의값"
     if circle and geometry and not forms:
         concepts.add("circle")
         if re.search(r"부채꼴|호의길이|중심각", body) and not re.search(r"원주각|접선|접점|현|외접", body):
@@ -209,7 +300,7 @@ def analyze_question(text):
             add(CIRCLES, "원과 접선 성질을 함께 비교합니다.")
         else:
             add(CIRCLES, "원의 접선·현·외접 관계를 확인했습니다.")
-    if geometry and re.search(r"닮음|(?:[2-9]|이|삼|사|오|육)등분|중선|무게중심|평행.*(?:넓이|길이).*비", context):
+    if geometry and re.search(r"닮음|(?:[2-9]|이|삼|사|오|육)등분|중선|무게중심|(?:평행|∥).*(?:넓이|길이).*(?:비|몇배)", context):
         concepts.add("similarity")
         add(SIMILARITY, "삼각형의 중선·분할·닮음 관계를 확인했습니다.")
     if geometry and re.search(r"삼각형|△", context) and len(re.findall(r"(?<![A-Z])[A-Z]{2}=\d", context)) >= 3:
@@ -217,9 +308,24 @@ def analyze_question(text):
     if geometry and "중점" in context and re.search(r"/|비|∥|평행", context):
         concepts.add("similarity")
         add(SIMILARITY, "중점과 선분의 비를 함께 사용하는 조건입니다.")
+    if geometry and (("중점" in context and "대각선" in context)
+                     or (re.search(r"평행|∥", context) and target in {"길이", "넓이", "넓이비"})):
+        concepts.add("similarity")
+        add(SIMILARITY, "중점 연결 또는 평행선의 선분·넓이 관계를 비교합니다.")
     if geometry and re.search(r"삼각형|△", context) and "내접" in context and re.search(r"정사각형|직사각형", context):
         concepts.add("similarity")
         add(SIMILARITY, "삼각형에 내접한 사각형과 선분 길이 관계를 함께 비교합니다.")
+    if geometry and "거울" in body:
+        concepts.add("similarity")
+        add(SIMILARITY, "거울의 상과 관찰점을 잇는 닮음 관계를 비교합니다.")
+    if geometry and target == "넓이비":
+        concepts.add("similarity")
+        add(SIMILARITY, "도형의 넓이 비와 변의 변화 관계를 비교합니다.")
+        if "%" in body:
+            concepts.add("side_percent_change")
+    if geometry and "수선의발" in body and target == "각도":
+        concepts.add("cyclic_feet")
+        add(CIRCLES, "수선의 발과 원주각을 이용하는 각도 관계도 비교합니다.")
     if geometry and "area_optimization" in concepts:
         add(QUADRATIC_FUNCTIONS, "도형의 넓이를 최대로 또는 최소로 만드는 함수 활용 후보도 비교합니다.")
     if geometry and re.search(r"피타고라스|직각(?:이등변)?삼각형|∠[A-Z]+=(?:90|90°)", context):
@@ -236,7 +342,7 @@ def analyze_question(text):
         add(FACTORIZATION, "인수·곱셈 공식의 관계를 확인했습니다.")
     elif (not geometry and polynomial
           and not re.search(r"함수|그래프|y=|이차방정식|차수|동류항|계수의뜻|상수항", body)
-          and not concepts.intersection({"linear_system", "inequality"})
+          and not concepts.intersection({"linear_system", "inequality", "number_theory", "quadrant", "radical", "linear_equation_condition", "elementary_representation"})
           and not ("절댓값" in body and not re.search(r"[a-z]\^[2-9]", body))):
         concepts.add("polynomial")
         add(POLYNOMIALS, "다항식 계산·대입 구조를 확인했습니다.")
@@ -280,6 +386,69 @@ def topic_evidence(profile, name, scope=None):
     """Compatibility and an ordinal priority; neither is a correctness chance."""
     name = normalize_search(name)
     reasons, priority = [], 0
+    if "triangle_determination" in profile.concepts and re.search(r"삼각형이하나로|삼각형이정해", name):
+        priority += 4
+    if "inverse_proportion" in profile.concepts:
+        if re.search(r"정비례|y=ax", name):
+            return False, -1, ["반비례 조건과 정비례 유형을 구분합니다."]
+        if re.search(r"반비례|y=a/x", name):
+            priority += 3
+    if "direct_proportion" in profile.concepts and re.search(r"반비례|y=a/x", name):
+        return False, -1, ["정비례 조건과 반비례 유형을 구분합니다."]
+    if "quadrant" in profile.concepts:
+        if "사분면" in name:
+            priority += 3
+        elif re.search(r"그래프|대칭", name):
+            return False, -1, ["사분면 판별과 함수 그래프·대칭을 구분합니다."]
+    if "number_theory" in profile.concepts and re.search(r"공약수|공배수", name):
+        priority += 2
+    if "linear_equation_condition" in profile.concepts and re.search(r"일차방정식.*(?:조건|되기|되는)", name):
+        priority += 3
+    if "numeric_assignments_without_fractions" in profile.concepts and re.search(r"주어진값이분수", name):
+        return False, -1, ["주어진 문자 값에 없는 분수 조건을 추가하지 않습니다."]
+    if "integer_solution_count" in profile.concepts:
+        if re.search(r"해의개수.*주어진|자연수인해의개수", name):
+            priority += 4
+        elif re.search(r"계수가.*(?:분수|소수)|괄호가있는|간단한일차부등식", name):
+            return False, -1, ["해의 개수 조건을 단순한 계수별 부등식 풀이로 대체하지 않습니다."]
+    if "fractional_part" in profile.concepts and re.search(r"(?:정수|정부|소수)부분", name):
+        priority += 4
+    if "no_denominator" in profile.concepts and re.search(r"분모|유리화", name):
+        return False, -1, ["분모가 없는 근호 계산을 분모의 유리화로 분류하지 않습니다."]
+    if "elementary_representation" in profile.concepts:
+        if profile.task == "represent_equality" and re.search(r"등식|방정식세우기", name):
+            priority += 4
+        elif profile.task == "represent_expression" and re.search(r"수량을식으로|문자.*식으로|문자를사용", name):
+            priority += 4
+        else:
+            return False, -1, ["수량을 식·등식으로 나타내는 질문과 식을 풀거나 값을 구하는 질문을 구분합니다."]
+    if "round_trip" in profile.concepts and re.search(r"속력|거리|왕복", name):
+        priority += 3
+    if "spatial_incidence" in profile.concepts and re.search(r"교점|교선|점,?선,?면", name):
+        priority += 4
+    if "cuboid_surface_path" in profile.concepts:
+        if re.search(r"회전체|원기둥|원뿔|구의", name):
+            return False, -1, ["직육면체의 겉면과 회전체를 구분합니다."]
+        if re.search(r"직육면체|최단거리|최단길이", name):
+            priority += 3
+    if "circumcircle" in profile.concepts and "incircle" not in profile.concepts and re.search(r"내접원|내심", name):
+        return False, -1, ["외접원과 내접원은 서로 다른 조건입니다."]
+    if "circumcircle" in profile.concepts and "quadrilateral" not in profile.concepts and "사각형" in name:
+        return False, -1, ["삼각형의 외접원과 원에 접하는 사각형을 구분합니다."]
+    if "geometry" in profile.concepts and "centroid" not in profile.concepts and "무게중심" in name:
+        return False, -1, ["문제에서 확인되지 않은 무게중심을 가정하지 않습니다."]
+    if "cyclic_feet" in profile.concepts and re.search(r"원주각|한원|내접.*각", name):
+        priority += 3
+    if profile.target == "넓이비" and re.search(r"넓이.*비|닮음비", name):
+        priority += 4
+        if "삼각형" in name and "사각형" not in name:
+            priority += 1
+        if "quadrilateral" not in profile.concepts and "사각형내" in name:
+            return False, -1, ["삼각형의 변 변화에 사각형 내부 조건을 가정하지 않습니다."]
+    if profile.target in {"넓이", "넓이비"} and re.search(r"길이구하기|반지름구하기", name):
+        return False, -1, ["주어진 길이와 최종 질문의 넓이를 구분합니다."]
+    if "geometry" in profile.concepts and "circle" not in profile.concepts and re.search(r"원과접선|원의|원주각|중심각|히포크라테스|반원", name):
+        return False, -1, ["확인되지 않은 원·접선 조건을 도형에 추가하지 않습니다."]
     if profile.task != "prove" and profile.target and re.fullmatch(r"(?:피타고라스|바스카라|유클리드)의방법|.*정리의증명", name):
         return False, -1, ["값을 계산하는 문제와 정리의 증명 방법을 구분합니다."]
     if "reciprocal" in profile.concepts and not re.search(r"역수|나눗셈|곱셈", name):
@@ -419,3 +588,26 @@ def reference_label_issues(row):
         elif len(source_forms) > 1:
             issues.append("mixed_representations")
     return issues
+
+
+def unestablished_type_conditions(profile, name):
+    """Reasons to keep a related type provisional, not to assume its premises.
+
+    A property might follow from the diagram. Until the supplied context or a
+    verifier establishes it, lexical similarity alone cannot establish it.
+    """
+    name = normalize_search(name)
+    missing = []
+    if "geometry" in profile.concepts:
+        for pattern, required, label in (
+            (r"비가주어진경우", {"angle_ratio"}, "각의 비"),
+            (r"이등변삼각형", {"equal_sides"}, "이등변 조건"),
+            (r"높이가같은", {"equal_heights", "parallel"}, "같은 높이 조건"),
+            (r"평행사변형|마름모|정사각형이되는", {"quadrilateral"}, "사각형 조건"),
+            (r"중선|중점", {"midpoint", "centroid"}, "중점·중선 조건"),
+        ):
+            if re.search(pattern, name) and not profile.concepts.intersection(required):
+                missing.append(label)
+        if "side_percent_change" in profile.concepts and "explicit_similarity" not in profile.concepts and re.search(r"닮은|닮음비", name):
+            missing.append("두 변이 서로 다른 비율로 변할 때 닮음이 성립하는 근거")
+    return missing

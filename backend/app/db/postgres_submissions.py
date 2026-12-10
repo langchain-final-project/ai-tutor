@@ -101,6 +101,13 @@ def create_r2_photo_submission(
             },
         ).scalar_one()
 
+        connection.execute(
+            text('''INSERT INTO didgo_app.problem_bank_candidates (submission_id, created_at)
+                SELECT id, created_at FROM didgo_app.problem_submissions WHERE id = :id
+                ON CONFLICT (submission_id) DO NOTHING'''),
+            {'id': submission_id},
+        )
+
     return {
         "submission_id": submission_id,
         "uploaded_problem_id": uploaded_problem_id,

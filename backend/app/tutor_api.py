@@ -163,6 +163,10 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         started = monotonic()
         try:
             # 외부 모델 응답을 기다리는 동안 DB 연결·쓰기 잠금을 보유하지 않는다.
+            if reservation['problem'].get('visual_problem_package'):
+                from app.tutor.visual_input import load_visual_images
+                reservation['problem']['_visual_images'] = load_visual_images(
+                    database, owner_id=owner_id, problem=reservation['problem'])
             result = (runner or run_turn)(reservation['problem'],
                                           reservation['state'], reservation['events'], payload)
             # 모델 요청 시간과 도구·정책을 포함한 전체 턴 시간을 덮어쓰지 않고 구분한다.
@@ -187,5 +191,22 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         if not saved:
             raise HTTPException(409, '문제나 요청 상태가 바뀌어 이전 응답을 공개하지 않았어요. 최신 기록을 확인해 주세요.')
         return call(records.snapshot, owner_id, session_id=session_id)
+
+    @router.get('/tutor-sessions/{session_id}/visuals/{asset_id}')
+    def problem_visual(session_id: Annotated[int, Path(ge=1)],
+                       asset_id: Annotated[str, Path(pattern=r'^[A-Za-z0-9_-]{1,80}$')],
+                       owner_id: Annotated[str, Depends(current_owner)]):
+        problem = call(records.saved_problem, owner_id, session_id=session_id)
+        if not problem.get('visual_problem_package'):
+            raise HTTPException(404, '문제에 연결된 원본 그림이 없습니다.')
+        from app.tutor.visual_input import load_visual_images
+        try:
+            images = load_visual_images(database, owner_id=owner_id, problem=problem)
+        except (OSError, ValueError, RuntimeError):
+            raise HTTPException(503, '문제 그림을 불러오지 못했습니다.') from None
+        image = next((item for item in images if item['id'] == asset_id), None)
+        if image is None:
+            raise HTTPException(404, '문제에 연결된 그림이 없습니다.')
+        return Response(content=image['data'], media_type='image/png', headers={'Cache-Control': 'private, no-store'})
 
     return router
