@@ -28,3 +28,7 @@ raw_problem_data.md
 docs/
 DATABASE.md
 omniedu_local_comparison_2026-11-25.md
+
+# Generated OCR packages and credentials for private model distribution.
+outputs/
+team-download-*.json

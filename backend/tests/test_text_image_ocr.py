@@ -120,5 +120,3 @@ def test_successful_detection_with_no_visuals_is_distinct_from_unavailable_detec
     assert package["status"] == "ready"
     assert package["visuals"] == []
     assert package["warnings"] == []
-
-
