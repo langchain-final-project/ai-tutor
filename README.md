@@ -39,74 +39,40 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 .\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
 ```
 
-이 브랜치의 웹·CLI OCR은 Qwen·OmniEdu 하이브리드 하나로 고정합니다.
-두 모델이 같은 전체 문제 사진을 읽고, 본문·선택지·본문 수식은 Qwen,
-표·도형·수직선·그래프 설명은 OmniEdu의 판독을 우선 사용합니다.
-모델 간 차이와 판독 불가는 원문·출처와 함께 보존합니다. 설명을 검증된 수학 조건으로 자동 확정하지 않습니다.
-`DIDGO_QWEN_OCR_MODE` 선택은 제거했으며 예전 터미널에 해당 변수가 남아 있어도 OCR 방식은 바뀌지 않습니다.
+현재 기본 OCR은 **Qwen 본문·수식·선택지·표 + DocLayout 크롭 + Terra 도형·그래프 판독**이다.
+기존 Qwen 설치와 R2의 추가학습 체크포인트를 재사용한다. Qwen 재설치·새 학습은 필요하지 않다.
+도형·그래프는 Qwen 입력에서 가리고 표는 보존한다. 선택된 Qwen 결과에 대해 Terra를 그림당 한 번 호출한다.
+Terra 조건은 검증 전 후보로 저장하며 원본 이미지를 대체하지 않는다. 실패·판독 불가·본문 충돌은 검토 상태로 남긴다.
 
-첫 번째 터미널에서 모델 서버를 실행합니다. Qwen과 OmniEdu의 공통 학습 체크포인트를 함께 확인하고,
-요청에 따라 GPU 모델을 하나씩 순서대로 로딩합니다. `--check-only`를 추가하면 모델을 로딩하지 않고 체크포인트만 확인합니다.
+결과는 **`problem.json` + `figure-1.png`, `figure-2.png`, …** ZIP이다.
+JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 조건과 조건 근거 좌표가 들어간다.
+원본 크롭과 텍스트 수정·확인은 유지하며, 크롭 갤러리·다운로드 버튼·수동 조건 입력·수집 현황은 OCR 화면에서 숨긴다.
+인증된 `GET /submissions/{id}/package` API와 CLI의 `--package-output`으로 패키지를 받을 수 있다.
+
+**팀원 실행 순서·기존 모델/R2 체크포인트 경로·환경변수·오프라인 검사·실행 명령은
+[OCR 팀 실행 안내](backend/OCR_TEAM_SETUP.md)를 따른다.**
+실제 API 키, R2 서명 URL, 모델 가중치, 사진 결과물은 Git에 포함하지 않는다.
+각 PC에서 기존 `.env`에 `OPENAI_API_KEY`와 모델 경로를 설정해야 한다.
 
 ```powershell
+# 설정 검사: 네트워크·모델 로딩·추가학습·유료 호출 없음
+.\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen
+
+# 터미널 1: 기존 Qwen + R2 추가학습 체크포인트
 .\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
-```
 
-체크포인트는 OCR 서버를 실행하는 PC에만 필요합니다. 팀원과 공유하는 방법과 LAN 바인딩·인증 설정은
-[하이브리드 OCR 실행 안내](backend/experiments/qwen_beta/HYBRID_OCR.txt)를 참고하세요.
-
-두 번째 터미널에서 기존 8000번 로그인 API와 8001번 OCR API를 종료한 뒤 통합 학생 API를 실행합니다.
-
-```powershell
+# 터미널 2: 기존 Neon/R2 설정으로 학생 API 실행
 .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
-```
 
-학생 API는 `127.0.0.1:8000`에서 로그인 세션 쿠키를 사용하며, 웹의 모든 요청은 Vite `/api` 프록시를 통합니다.
-기존 `.env`의 `DATABASE_URL`과 `DIDGO_STUDENT_R2_ENDPOINT_URL`을 그대로 지원합니다.
-별도로 지정한 `NEON_DATABASE_URL` 또는 `DIDGO_DATABASE`가 있으면 해당 학생 DB를 우선합니다.
-튜터 기본 연결은 같은 로컬 모델 서버의 `qwen3vl-4b-base-tutor`이며 OCR LoRA는 튜터에 적용하지 않습니다.
-
-세 번째 터미널에서 프론트엔드를 실행하고 `http://localhost:5173/home`에 접속합니다.
-
-```powershell
+# 터미널 3: 프론트엔드
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-로그인 후 홈에서 사진 문제를 등록하면 인식·확인·유형분류·풀이·튜터로 이어집니다.
-사진 인식 화면의 직접 주소는 `/review`이며 `/review-preview`도 로그인 후 같은 화면으로 연결됩니다.
-`/health`의 `database`가 `postgresql`인지 확인한 뒤 새 사진으로 테스트합니다.
-`run_review_api.py`는 독립 OCR API를 점검하기 위한 예전 8001번 진입점으로만 유지합니다.
-
-관리자 화면에서 OCR 원문과 학생이 확인한 내용을 비교하고 별도의 관리자 수정본을 저장할 수 있습니다.
-Neon에 OCR 학습 자료용 마이그레이션을 적용한 환경에서는 검수본도 저장할 수 있습니다.
-검수본 저장으로 모델 학습이 시작되지는 않습니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
-
-원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지 다운로드도 유지합니다.
-한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 같은 하이브리드를 사용합니다.
-Qwen 단독, 영역별 FormulaNet 조합, 그림 이미지만 보존하는 OCR, TikZ 도형 재생성 실험은
-로컬 보존 브랜치 `backup/didgo-ocr-all-methods-20261204`에 저장했습니다.
-공통 Qwen·OmniEdu 학습/서빙 코드와 검수 정답은 유지합니다. `.venv`의 모델·학습 결과는 Git 밖에서 그대로 보관합니다.
-
-팀 내부 실험 및 검증 진행할 때 공통된 환경에서 진행하기 위해 Docker Compose 로 진행 
-저장소 루트에서 다음 명령을 실행하면 API와 SQLite를 사용 가능 (로컬 개발 환경에서 검증 후 PostgreSQL로 전환 가능 compose.postgres.yaml)
-
-```bash
-docker compose up --build --wait
-curl --fail http://localhost:8000/health
-docker compose run --rm --no-deps api pytest -q
-docker compose down
-```
-
-`/health` 응답은 API와 실제 DB 연결을 확인하며, API 문서는 `http://localhost:8000/docs`
-기본 포트가 사용 중이면 `.env.example`을 `.env`로 복사하고 `API_PORT`를 변경
-Docker가 빌드 경로에 대해 `fs.read` 권한 오류를 표시하면 이미지를 직접 빌드한 뒤 Compose로 실행
-
-```bash
-docker build -f backend/Dockerfile -t ai-tutor-api .
-docker compose -p ai-tutor up --no-build --wait
-```
-
-같은 이미지를 PostgreSQL 검증에 쓸 때도 아래 시작 명령의 `--build`를 `--no-build`로 바꾸면 됩니다.
+`http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
+실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
+모델이 같은 이름이어도 실제 추가학습 파일은 `--check-only`와 `/health`의 `adapter_sha256`으로 확인한다.
+이번 커밋은 OCR 실행·JSON+PNG 계약·OCR 화면을 대상으로 하며 기존 튜터·분류·학습 기능은 유지한다.
+예전 OmniEdu 실험 코드와 체크포인트 배포 도구는 보존하고, 명시적 `--enable-omniedu` 실행에서만 사용한다.
 
 ## PostgreSQL 통합 환경
 

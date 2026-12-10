@@ -865,3 +865,5 @@
   .review-math-keyboard { grid-column: 2; grid-row: 1 / 3; align-self: center; min-width: 0; }
   .review-math-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.review-original-figure img { display: block; max-width: 100%; max-height: min(65svh, 680px); margin-inline: auto; object-fit: contain; }
