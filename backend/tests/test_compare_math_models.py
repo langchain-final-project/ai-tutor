@@ -62,6 +62,45 @@ def test_default_run_is_offline(dataset, tmp_path, monkeypatch, capsys):
     assert not output.exists()
 
 
+def test_interpret_work_replays_literal_quotes_without_sending_problem(dataset, tmp_path, monkeypatch):
+    manifest, _, _ = dataset
+    original = json.loads(manifest.read_text())
+    work = '계산해 보니 x=4입니다.'
+    original['cases'][0]['problem_text'] = '2x=8'
+    original['cases'][0]['handwriting_text'] = work
+    manifest.write_text(json.dumps(original))
+    output = tmp_path / 'interpretation.jsonl'
+
+    def fake_model(**kwargs):
+        assert kwargs['text'] == work
+        return vision_model.ModelReply(json.dumps({
+            'rows': [{'line': 1, 'source': work, 'equation': 'x=4', 'operation': None}],
+            'uncertain': [],
+        }), {})
+
+    monkeypatch.setenv('OPENAI_API_KEY', 'test-only')
+    monkeypatch.setattr(vision_model, 'generate_response', fake_model)
+    assert compare.main([str(manifest), '--run', '--model', 'sol', '--task', 'interpret_work', '--output', str(output)]) == 0
+    replay = json.loads(output.read_text())['verifier_replay']
+    assert replay['accepted_lines'] == [1]
+    assert replay['always']['judgement'] == 'correct'
+    if replay['baseline']['reason_code'] == 'unsupported_observation':
+        assert replay['selective'] == replay['always']
+    else:
+        assert replay['selective'] == replay['baseline']
+
+
+def test_replay_does_not_drop_negation_or_substitute_the_correct_answer():
+    work = 'x=4가 아니고 x=5입니다.'
+    request = compare.Request('example', 'interpret_work', work, confirmed_problem='2x=8')
+    replay = compare.replay_interpretation(request, json.dumps({
+        'rows': [{'line': 1, 'source': work, 'equation': 'x=4', 'operation': None}],
+        'uncertain': [],
+    }))
+    assert replay['accepted_lines'] == []
+    assert replay['baseline'] == replay['always'] == replay['selective']
+
+
 def test_runner_comparison_pairs_keep_bytes_and_holdout_separate(dataset, tmp_path, monkeypatch):
     manifest, photo, handwriting = dataset
     output = tmp_path / "result.jsonl"

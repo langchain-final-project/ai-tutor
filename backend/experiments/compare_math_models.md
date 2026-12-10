@@ -35,11 +35,20 @@
 | `handwriting_read` | 학생 풀이 PNG | 수식, 줄 순서, 삭제된 줄, 판독 불확실성 |
 | `handwriting_feedback` | 확인한 문제 텍스트와 학생 풀이 PNG | 풀이 진행 상태, 첫 오류 줄, 힌트 |
 | `gold_feedback` | 확인한 문제 텍스트와 손글씨 전사본 | 같은 학생 풀이의 텍스트 조건 피드백 |
+| `interpret_work` | 학생 풀이 전사본 | 학생이 쓴 식·연산의 원문 인용과 같은 검산기에서의 판정 변화 |
+| `render_hint` | 매니페스트의 `hint_scope` | 서버가 정한 다음 행동을 추가 주장 없이 전달하는지 |
 
 각 작업은 해당 입력이 있는 사례에만 실행된다. 사진과 확인된 문제 텍스트를
 둘 다 갖춘 사례로 풀이를 짝지어 비교한다. 손글씨 피드백은 학생 풀이 PNG와
 전사본을 둘 다 갖춘 사례로 비교한다. `gold_*`에서 쓰는 텍스트는 검증된 모델
 **입력**이다.
+
+`interpret_work`와 `render_hint`는 요청을 명시할 때만 실행한다. `interpret_work`의 모델은
+문제나 정답을 받지 않는다. 서버는 확인 문제로 일반 풀이 원문, 원문에서 확인한 해석 후보,
+기존 검산이 `unsupported_observation`일 때만 후보를 반영한 결과를 같은 검산기에 넣는다.
+결과는 각각 `verifier_replay.baseline`, `always`, `selective`에 기록한다. 이 비교는 한 번의
+제출을 재현하며 채점 결과를 저장하거나 실제 튜터 설정을 바꾸지 않는다. `render_hint`의
+`hint_scope`는 서버가 허용한 한 단계의 행동과 근거만 담는다.
 
 ## 실행
 
@@ -48,6 +57,11 @@
 
 ```bash
 python backend/experiments/compare_math_models.py cases.json
+```
+
+```bash
+python backend/experiments/compare_math_models.py backend/experiments/fixtures/tutor_pilot.json \
+  --model sol --task interpret_work --task render_hint
 ```
 
 외부 제공자에게 전송할 수 있는 합성 또는 사용 승인을 받은 사례만 골라

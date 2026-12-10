@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -56,6 +57,16 @@ TASKS = {
     "handwriting_feedback": FEEDBACK_INSTRUCTION,
     "gold_feedback": FEEDBACK_INSTRUCTION,
 }
+OPT_IN_TASKS = {
+    "interpret_work": """학생의 평문 풀이에서 원문 근거만 옮기세요. 정답이나 힌트, 정오 판정을 쓰지 마세요.
+각 줄에 line (1부터 시작), source (해당 줄 전체를 그대로 인용), equation (학생이 실제 쓴 식을 그대로 인용하거나 null),
+operation (학생이 한글로 주장한 연산을 그대로 인용하거나 null)을 담은 rows 배열을 JSON 객체로 반환하세요.
+문제가 모호하면 해당 줄의 equation을 null로 두고 uncertain 배열에 이유를 쓰세요. 비어 있는 풀이를 만들어 내지 마세요.""",
+    "render_hint": """서버가 결정한 다음 행동만 한국어 질문 한 문장으로 표현하세요.
+허용된 근거에 없는 값이나 식, 학생에 대한 판정, 최종 정답을 추가하지 마세요.
+hint 문자열을 가진 JSON 객체로 답하세요.""",
+}
+TASK_INSTRUCTIONS = TASKS | OPT_IN_TASKS
 
 
 @dataclass(frozen=True)
@@ -71,6 +82,7 @@ class Case:
     problem_text: str
     handwriting_png: ImageInput | None
     handwriting_text: str
+    hint_scope: str
 
 
 @dataclass(frozen=True)
@@ -88,6 +100,7 @@ class Request:
     task: str
     text: str
     image: ImageInput | None = None
+    confirmed_problem: str = ""
 
 
 def read_optional_text(case, field, case_id):
@@ -135,6 +148,7 @@ def load_cases(manifest):
                     read_optional_text(case, "handwriting_png", case_id), manifest.parent, images
                 ),
                 handwriting_text=read_optional_text(case, "handwriting_text", case_id),
+                hint_scope=read_optional_text(case, "hint_scope", case_id),
             )
         )
     return cases
@@ -154,6 +168,10 @@ def build_requests(case):
         yield Request(case.id, "handwriting_feedback", problem, case.handwriting_png)
     if case.handwriting_text.strip():
         yield Request(case.id, "gold_feedback", f"{problem}\n{case.handwriting_text}")
+        # 해석에는 학생 풀이만 사용해 모델이 문제를 대신 풀어 빈 줄을 채울 가능성을 줄인다.
+        yield Request(case.id, "interpret_work", case.handwriting_text, confirmed_problem=case.problem_text)
+    if case.hint_scope.strip():
+        yield Request(case.id, "render_hint", case.hint_scope)
 
 
 def selected_models(args, parser):
@@ -181,6 +199,67 @@ def provider_keys(models, parser):
     return keys
 
 
+def _replay_verification(problem_text, lines):
+    from app.tutor.session_service import run_turn
+
+    class FixedGuide:
+        def generate(self, *_):
+            return {"message": "어느 줄부터 확인해 볼까요?"}
+
+    steps = [{"id": f"line-{index}", "text": line, "state": "active"}
+             for index, line in enumerate(lines, 1) if line.strip()]
+    response = run_turn({"target_text": problem_text, "target_confirmed": True}, {}, [],
+                        {"intent": "submit", "steps": steps}, model_client=FixedGuide())["response"]
+    proof = response["verification"]
+    return {field: proof[field] for field in ("judgement", "completion", "reason_code", "first_error_step_id")}
+
+
+def replay_interpretation(request, reply_text):
+    """Compare the same verifier on source lines and literal model excerpts, for review only."""
+    lines = request.text.splitlines()
+    baseline = _replay_verification(request.confirmed_problem, lines)
+    result = {"baseline": baseline, "always": baseline, "selective": baseline, "accepted_lines": []}
+    try:
+        payload = json.loads(reply_text)
+    except ValueError:
+        return result
+    if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or payload.get("uncertain") != []:
+        return result
+
+    candidate = list(lines)
+    accepted = set()
+    for row in payload["rows"]:
+        if not isinstance(row, dict) or type(row.get("line")) is not int:
+            continue
+        index, equation, operation = row["line"], row.get("equation"), row.get("operation")
+        if not 1 <= index <= len(lines) or index in accepted or row.get("source") != lines[index - 1]:
+            continue
+        if not isinstance(equation, str) or not re.fullmatch(r"[0-9A-Za-z \t=+*/().×÷−－（）＝\-]+", equation):
+            continue
+        if not any(symbol in equation for symbol in "=＝") or equation not in lines[index - 1]:
+            continue
+        # Only strip common reporting words. Unrecognized claims, alternative answers and negation stay in the original line.
+        prefix, _, suffix = lines[index - 1].partition(equation)
+        if operation is not None:
+            if (not isinstance(operation, str) or not operation.strip()
+                    or operation.strip() != prefix.strip().rstrip(',:：').strip()):
+                continue
+            prefix = ""
+        if not re.fullmatch(r"\s*(?:(?:따라서|그러므로|정리하면|계산해\s*보니|답은|정답은|∴)\s*)*", prefix):
+            continue
+        if not re.fullmatch(r"\s*(?:이\s*돼요|입니다|이에요|예요|이다|이\s*됩니다)?[.。\s]*", suffix):
+            continue
+        candidate[index - 1] = f"{operation} {equation}" if operation else equation
+        if candidate[index - 1] != lines[index - 1]:
+            accepted.add(index)
+    if accepted:
+        result["always"] = _replay_verification(request.confirmed_problem, candidate)
+        if baseline["reason_code"] == "unsupported_observation":
+            result["selective"] = result["always"]
+        result["accepted_lines"] = sorted(accepted)
+    return result
+
+
 def run_requests(requests, models, keys, args, output, generate, model_error):
     failure_count = 0
     for request in requests:
@@ -202,7 +281,7 @@ def run_requests(requests, models, keys, args, output, generate, model_error):
                 reply = generate(
                     provider=model.provider,
                     model=model.model_id,
-                    instruction=f"{INPUT_CONTEXT}\n\n{TASKS[request.task]}",
+                    instruction=f"{INPUT_CONTEXT}\n\n{TASK_INSTRUCTIONS[request.task]}",
                     text=request.text,
                     images=(request.image.data,) if request.image else (),
                     url=model.url,
@@ -212,6 +291,8 @@ def run_requests(requests, models, keys, args, output, generate, model_error):
                     effort=effort,
                 )
                 row.update(status="ok", raw_text=reply.text, usage=reply.usage)
+                if request.task == "interpret_work":
+                    row["verifier_replay"] = replay_interpretation(request, reply.text)
             except model_error as error:
                 row.update(status="error", error_type=type(error).__name__)
                 failure_count += 1
@@ -226,7 +307,7 @@ def main(argv=None):
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--run", action="store_true", help="Enable actual model requests")
     parser.add_argument("--model", choices=[*PRESETS, "local"], action="append")
-    parser.add_argument("--task", choices=TASKS, action="append")
+    parser.add_argument("--task", choices=TASK_INSTRUCTIONS, action="append")
     parser.add_argument("--output", type=Path, help="New JSONL file for actual responses")
     parser.add_argument("--local-model", help="Model ID reported by the local OpenAI-compatible server")
     parser.add_argument("--local-url", default="http://127.0.0.1:18191/v1")
