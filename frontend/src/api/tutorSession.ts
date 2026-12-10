@@ -25,6 +25,8 @@ export type TutorState = {
   independent_verified?: boolean;
   needs_independent_check?: boolean;
   learning_status?: string;
+  visual_tutoring?: { status: "in_progress" | "completed"; input_key: string; work_fingerprint: string;
+    source: "ai_review"; verified: false };
 };
 export type TutorVerification = {
   judgement: "correct" | "incorrect" | "undetermined";
@@ -57,6 +59,37 @@ export type TutorResponse = {
   usage: Record<string, unknown>;
   output_verification?: { scope: string; status: string; prose_verified: false };
   output_guard?: string;
+  visual_tutoring?: TutorState["visual_tutoring"];
+  visual_answer_review?: { step_id: string; judgement: "correct" | "incorrect" | "undetermined"; verified: false };
+  visual_diagnosis?: {
+    verified: false;
+    error_kind: "none" | "visual_reading" | "calculation" | "concept_application" | "insufficient_evidence";
+    step_id: string | null;
+    concept_name: string | null;
+    reason: string;
+    student_interpretation: string | null;
+    conditions: { id: string; statement: string; source: "text" | "image"; image_id: string | null;
+      evidence: string; bbox: number[] | null; uncertain: boolean; status: "model_read" | "uncertain" }[];
+  };
+  visual_understanding?: { name: string; status: "needs_check" | "recheck_needed" | "provisional_progress";
+    observation_count: number; check_count: number; verified: false }[];
+  visual_check?: { judgement: "correct" | "incorrect" | "undetermined"; verified: false };
+  numeric_checks?: { step_id: string | null; judgement: "correct" | "incorrect";
+    scope: "numeric_equality_only"; verified: true }[];
+  visual_review?: {
+    schema_version: "visual-work-review-v1";
+    verified: false;
+    judgement: "correct" | "incorrect" | "undetermined";
+    completion: "complete" | "incomplete" | "unknown" | "no_work";
+    current_goal_id: string | null;
+    next_goal_id: string | null;
+    first_error_step_id: string | null;
+    current_judgement?: "correct" | "incorrect" | "undetermined";
+    current_completion?: string;
+    current_first_error_step_id?: string | null;
+    steps: { step_id: string; judgement: string; reason: string; image_ids: string[]; condition_ids?: string[];
+      role?: "work" | "question" | "final_answer"; superseded_by_step_id?: string | null }[];
+  };
 };
 export type TutorEvent = {
   id: number;
@@ -96,6 +129,7 @@ export type TutorSnapshot = {
   target_text: string;
   input_kind: "photo" | "text";
   geometry_image?: { subquestion: number | null };
+  problem_visuals?: { id: string; kind: "figure" | "graph" | "table" | "source" }[];
   type_match?: TypeMatch | null;
   condition_extraction?: ConditionExtraction | null;
   revision: number;

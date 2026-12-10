@@ -23,6 +23,7 @@ from app.cloud_submissions import create_cloud_photo_submission
 from app.db.auth import STUDENT_ROLE, users
 from app.db.postgres_inputs import save_student_input
 from app.db.postgres_queries import get_postgres_submission
+from app.db.problem_bank_candidates import prepare_engine_candidates
 from app.ocr.images import open_image
 from app.ocr.problem_package import package_archive
 from app.ocr.quality import check_photo_quality, requires_photo_retake
@@ -64,7 +65,7 @@ def create_postgres_submission_app(
 
     @asynccontextmanager
     async def lifespan(_app):
-        # 테이블 생성이나 기존 SQLite 데이터 복사는 실행하지 않는다.
+        # 기존 저장 구조를 확인한 뒤 업로드 후보 저장소만 추가한다.
         with engine.connect() as connection:
             for statement in (
                 "SELECT id, r2_bucket, r2_key FROM didgo_app.uploaded_problems LIMIT 0",
@@ -76,6 +77,7 @@ def create_postgres_submission_app(
                 "SELECT input_version_id, result_json FROM didgo_app.problem_input_type_matches LIMIT 0",
             ):
                 connection.execute(text(statement))
+        await run_in_threadpool(prepare_engine_candidates, engine)
         await run_in_threadpool(manager.start)
         try:
             yield

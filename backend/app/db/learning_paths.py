@@ -550,11 +550,23 @@ def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK
     try:
         code = _new_path_type(connection, source, owner_id)
     except (ValueError, ConflictError) as error:
+        from app.tutor.bank_recommendations import recommendations
+        problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+        fallback = recommendations(connection, source, problem, owner_id, bank_database)
+        if fallback and fallback['items']:
+            return {'available': False, 'reason': '같은 유형의 문제은행 문항으로 연습을 이어갈 수 있어요.',
+                    'bank_recommendations': fallback}
         return {'available': False, 'reason': str(error)}
     support = _source_support(connection, source, owner_id, code)
     item, _, reason, _, _ = _candidate(
         connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support)
     result = {'available': item is not None, 'reason': reason}
+    if item is None:
+        from app.tutor.bank_recommendations import recommendations
+        problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+        fallback = recommendations(connection, source, problem, owner_id, bank_database)
+        if fallback and fallback['items']:
+            result.update(reason='같은 유형의 문제은행 문항으로 연습을 이어갈 수 있어요.', bank_recommendations=fallback)
     if support:
         result['remediation_suggestion'] = support['prompt']
     return result

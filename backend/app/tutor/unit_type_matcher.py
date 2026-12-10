@@ -18,7 +18,7 @@ import unicodedata
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BANK = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 SCOPE = {"grade": 1, "semester": 1, "unit_code": "03", "unit_name": "문자와 식"}
-VERSION = "problem-bank-retrieval-v9-task-evidence"
+VERSION = "problem-bank-retrieval-v10-cumulative-evidence"
 SEARCH_SCOPE = {"grade": None, "semester": None, "unit_code": "all", "unit_name": "문제은행 전체"}
 MIN_SIMILARITY = 0.10
 _MATCHER_LOCK = RLock()
@@ -244,7 +244,7 @@ class UnitTypeMatcher:
         return result
 
 
-AUTOMATIC_POLICY_VERSION = "tutoring-top1-v4-task-evidence"
+AUTOMATIC_POLICY_VERSION = "tutoring-top1-v5-cumulative-evidence"
 
 
 def classify_for_tutoring(matcher, text: str, *, has_visuals=False) -> dict:

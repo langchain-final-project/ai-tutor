@@ -12,6 +12,8 @@ from app.db.submissions import get_uploaded_photo
 _REVIEW_QUERY = """
 WITH versions AS (
     SELECT s.id, s.owner_id, s.created_at, p.original_filename, student.name AS student_name,
+           candidate.classification_status AS candidate_status,
+           type_match.result_json AS type_match_json,
            original.content_text AS recognized_equation,
            current.content_text AS confirmed_equation,
            current.version_number, current.confirmed_at,
@@ -34,6 +36,7 @@ WITH versions AS (
            ) THEN 1 ELSE 0 END AS has_student_edit
     FROM problem_submissions s
     JOIN uploaded_problems p ON p.id = s.uploaded_problem_id
+    LEFT JOIN problem_bank_candidates candidate ON candidate.submission_id = s.id
     LEFT JOIN users student ON student.id = s.owner_id
     LEFT JOIN problem_ocr_results latest_ocr ON latest_ocr.id = (
         SELECT MAX(attempt.id) FROM problem_ocr_results attempt WHERE attempt.uploaded_problem_id = p.id
@@ -44,6 +47,9 @@ WITH versions AS (
         AND current.version_number = (
             SELECT MAX(v.version_number) FROM problem_input_versions v WHERE v.submission_id = s.id
         )
+    LEFT JOIN problem_input_type_matches type_match ON type_match.id = (
+        SELECT MAX(m.id) FROM problem_input_type_matches m WHERE m.input_version_id = current.id
+    )
     LEFT JOIN admin_ocr_corrections correction ON correction.submission_id = s.id
         AND correction.revision = (
             SELECT MAX(c.revision) FROM admin_ocr_corrections c WHERE c.submission_id = s.id
@@ -56,6 +62,10 @@ WITH versions AS (
 
 def _review(row):
     result = dict(row)
+    stored_match = result.pop('type_match_json', None)
+    result['type_match'] = (
+        json.loads(stored_match) if isinstance(stored_match, str) else stored_match
+    ) if result['confirmed_at'] else None
     result['review_id'] = str(result.pop('id'))
     result['is_modified'] = None if result['is_modified'] is None else bool(result['is_modified'])
     result['has_student_edit'] = bool(result['has_student_edit'])
@@ -78,8 +88,11 @@ def _read_rows(connection, sql, parameters):
 
 
 def list_ocr_reviews(connection, *, modified=None, cursor=None, page_size, status=None,
-                     q='', date_from=None, date_until=None, sort='newest'):
+                     q='', date_from=None, date_until=None, sort='newest', candidate_status=None):
     conditions, parameters = [], []
+    if candidate_status is not None:
+        conditions.append('candidate_status = ?')
+        parameters.append(candidate_status)
     if status is not None:
         conditions.append('status = ?')
         parameters.append(status)

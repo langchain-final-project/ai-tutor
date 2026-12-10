@@ -47,7 +47,10 @@ from .question_intent import (
     compatible_relation_type, intent_scope, question_parts, relation_choice_kind, requested_target, target_priority,
 )
 from .classification_math import normalize_search
-from .classification_semantics import analyze_question, topic_evidence, reference_label_issues, REFERENCE_CONCEPTS
+from .classification_semantics import (
+    analyze_question, topic_evidence, reference_label_issues, REFERENCE_CONCEPTS,
+    unestablished_type_conditions,
+)
 from app.ocr.body_quality import missing_question_stem
 from .unit_type_matcher import (
     MIN_SIMILARITY,
@@ -311,9 +314,22 @@ class BankTypeMatcher:
             return result
         profile = analyze_question(text)
         result["question_profile"] = profile.as_dict()
+        main, _ = question_parts(text)
+        primary = re.sub(r"^\s*\d{1,3}(?:[.)][ \t]+|\s*\n+)", "", main)
+        empty_choices = bool(re.search(r"[①②③④⑤]", text) and
+                             not re.search(r"[^\s①②③④⑤.,]", re.split(r"[①②③④⑤]", text, maxsplit=1)[1]))
+        missing_choice_figures = empty_choices and bool(re.search(r"도형|다각형|그림|그래프|표", primary))
+        missing_expression = (bool(re.search(r"계산하|계산하여|계산해", primary)) and
+                              not re.search(r"[0-9A-Za-z]|sqrt|√", primary))
+        missing_equations = bool(re.search(r"다음\s*(?:연립|이차|일차)?방정식", primary) and "=" not in canonical(primary))
+        if (empty_choices and not missing_choice_figures) or missing_expression or missing_equations:
+            result["input_quality"] = {"status": "incomplete", "reason": "missing_choices" if empty_choices else "missing_equations" if missing_equations else "missing_expression"}
+            result["reasons"] = ["선택지 또는 계산할 식이 빠져 있어 문제 내용을 먼저 확인해야 합니다."]
+            return result
         result["score_interpretation"] = "문자·수식 유사도이며 유형 정답 확률이 아닙니다."
         exact = [index for index in self.exact.get(canonical(text), []) if template(self.rows[index]["question_text"]) not in excluded_templates]
-        proportion = read_proportion_focus(text)
+        proportion = (None if profile.task in {"represent_expression", "represent_equality"}
+                      else read_proportion_focus(text))
         label_conflict = bool(proportion and proportion.type_code and exact and any(
             self.rows[index]["source_topic_code"] != proportion.type_code for index in exact))
         if label_conflict:
@@ -393,6 +409,8 @@ class BankTypeMatcher:
             candidate["reasons"] = candidate["semantic_reasons"] + candidate["reasons"]
             required_goals = profile.concepts.intersection({
                 "reciprocal", "area_optimization", "probability_target", "solution_count", "distinct_roots", "word_comparison", "simultaneous_solutions",
+                "fractional_part", "quadrant", "inverse_proportion", "cuboid_surface_path",
+                "capacity_system",
             })
             # Topic-wide support alone can rank a type whose nearest references
             # ask a different question. Check the references actually displayed.
@@ -479,9 +497,13 @@ class BankTypeMatcher:
             unsupported_goals = sorted(set(first["task_evidence"]["required"]) - set(first["task_evidence"]["supported"]))
             result["coverage"]["missing_task_reference_concepts"] = unsupported_goals
             hold = None
+            unestablished = unestablished_type_conditions(profile, first["source_topic_name"])
+            first["unestablished_conditions"] = unestablished
             if not first["semantic_compatible"]:
                 hold = "추천 유형이 문제의 대상·질문 목적과 일치하지 않습니다."
-            elif profile.missing_visuals:
+            elif unestablished:
+                hold = "세부 유형의 필수 조건(" + ", ".join(unestablished) + ")을 확인하지 못해 자동 선택을 보류했습니다."
+            elif profile.missing_visuals or missing_choice_figures:
                 hold = "본문만으로 필요한 그림 조건을 구분하기 어려워, 선택한 그림·표 조건 확인이 필요합니다."
             elif profile.ambiguous_math_layout:
                 hold = "배열형 수식이 여러 줄의 텍스트로 읽혔어요. 수식의 행·열 관계를 확인해 주세요."

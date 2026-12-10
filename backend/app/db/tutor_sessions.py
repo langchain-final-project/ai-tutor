@@ -31,6 +31,8 @@ from app.tutor.unit_type_matcher import (
     get_unit_matcher,
 )
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING, visual_context
+from app.tutor.visual_input import attach_visual_package
+from app.tutor.visual_service import public_state
 
 _VERIFIED_DRAWING_TYPES = CONSTRUCTION_TYPES | RADICAL_POSITION_TYPES | CURVE_TYPES
 _VERIFIED_DATA_TYPES = DATA_INVESTIGATION_TYPES | STATISTICS_DRAWING_TYPES | INQUIRY_TYPES
@@ -98,6 +100,14 @@ def _current(connection, row, owner_id):
 
 def saved_problem(connection, *, session_id, owner_id):
     return json.loads(_session(connection, session_id, owner_id)['problem_json'])
+
+
+def _problem_visual_assets(problem):
+    package = problem.get('visual_problem_package')
+    if not package:
+        return []
+    from app.ocr.problem_package import solver_image_assets
+    return solver_image_assets(package)
 
 
 def _target_info(text, subject='mathematics'):
@@ -202,7 +212,9 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     problem = json.loads(row['problem_json'])
     assessment = problem.get('attempt_mode') in {'independent', 'review'}
     hide_diagnostics = assessment and not include_diagnostics
-    read_state = _assessment_state if hide_diagnostics else json.loads
+    def read_state(value):
+        state = _assessment_state(value) if hide_diagnostics else json.loads(value)
+        return state if include_diagnostics else public_state(state)
     turns = query_all(connection, 'SELECT * FROM tutor_turns WHERE session_id=? ORDER BY id', (session_id,))
     events, pending = [], None
     running, failed = [], []
@@ -272,6 +284,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'learning_context': learning_context,
         'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
         'visual_selection': problem.get('visual_selection'),
+        'problem_visuals': [{"id": item["id"], "kind": item["kind"]} for item in _problem_visual_assets(problem)],
         'revision': row['revision'], 'state': read_state(row['state_json']),
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': pending,
@@ -323,6 +336,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'visual_selection': source.get('visual_selection'),
         'visual_context': visual_context(source, latest['content_text']),
     }
+    attach_visual_package(problem, source)
     if target_choice_id:
         problem['target_choice_id'] = target_choice_id
     original_target = source_target['normalized_text'] or source_body.strip()
@@ -394,6 +408,12 @@ def reserve(connection, *, owner_id, session_id, request):
     problem = json.loads(row['problem_json'])
     if not _bound_saved_target(problem):
         raise ConflictError('확인한 원문과 이 풀이 대상이 달라요. 원래 문제에서 튜터를 다시 시작해 주세요.')
+    if problem.get('input_kind') == 'photo':
+        # Upgrade earlier sessions using the same confirmed input version.
+        source = get_submission(connection, submission_id=row['submission_id'], owner_id=owner_id)
+        attach_visual_package(problem, source)
+        if problem != json.loads(row['problem_json']):
+            connection.execute('UPDATE tutor_sessions SET problem_json=? WHERE id=?', (_json(problem), session_id))
     if problem.get('learning_context'):
         from app.db.learning_paths import require_active_attempt
         require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
@@ -411,6 +431,9 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ConflictError('진행 중인 도움 요청이 있습니다. 완료 후 다시 요청해 주세요.')
     lease = uuid.uuid4().hex
     timeout = min(300, max(10, float(os.getenv('DIDGO_TUTOR_TIMEOUT', '90'))))
+    if problem.get('visual_problem_package'):
+        # Image loading plus token preflight and generation must share one lease.
+        timeout = max(timeout, 390)
     if prior:
         if prior['status'] == 'stale':
             raise ConflictError('이 요청은 이전 문제 상태에 속합니다. 최신 기록을 확인해 주세요.')

@@ -6,9 +6,10 @@ import type { Step, Submission } from "./api/solutionFlow";
 import { tutorApi, tutorMessage } from "./api/tutorSession";
 import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
 import { MathFormula } from "./components/MathFormula";
+import { TutorText } from "./components/TutorText";
+import { VisualDiagnosisDetails } from "./components/VisualDiagnosisDetails";
 import { ProblemConditions } from "./components/ProblemConditions";
 import { TutorVisualAnswer } from "./components/TutorVisualAnswer";
-import { DiagramPreview } from "./components/DiagramPreview";
 import { TutorHandwritingPad } from "./components/TutorHandwritingPad";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
 import { drawingSummary, isDrawingStep } from "./tutor-drawing";
@@ -19,7 +20,7 @@ import { MathPad } from "./components/MathPad";
 import { StudentIcon } from "./StudentIcon";
 import { ProblemReviewPage } from "./ProblemReviewPage";
 import { QuestionDialog } from "./QuestionDialog";
-import { prepareWebTurn, matchingResponse, verifiedWebWork, readQuestionEntry, savedWebAnswer, guidanceKind, writtenWork } from "./web-question-state";
+import { prepareWebTurn, matchingResponse, verifiedWebWork, reviewedWebCompletion, readQuestionEntry, savedWebAnswer, guidanceKind, writtenWork } from "./web-question-state";
 import { studyTutorHref, studyListHref, type StudyOrigin } from "./web-study-navigation";
 import "./web-study.css";
 import { homeApi } from "./student-home-api";
@@ -48,15 +49,6 @@ function store(key: string, value: unknown) {
 function timeLabel(value: string) {
   const date = new Date(value.includes("T") ? value : `${value.replace(" ", "T")}Z`);
   return Number.isNaN(date.getTime()) ? "저장된 기록" : date.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-}
-function TutorText({ text, generated = false, inline = false }: { text: string; generated?: boolean; inline?: boolean }) {
-  // 모델이 중복 이스케이프한 인라인 구분자만 표시할 때 정리하며 저장 원문은 보존한다.
-  const display = generated ? text.replace(/\\{2,}([()])/g, "\\$1") : text;
-  const Tag = inline ? "span" : "div";
-  return <Tag className="tutor-message">{display.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$)/g).map((part, index) => {
-    const delimiter = part.startsWith("$$") || part.startsWith("\\[") || part.startsWith("\\(") ? 2 : part.startsWith("$") ? 1 : 0;
-    return delimiter ? <MathFormula key={index} latex={part.slice(delimiter, -delimiter)} /> : <span key={index}>{part}</span>;
-  })}</Tag>;
 }
 function TypeReference({ match }: { match?: TypeMatch | null }) {
   if (!match) return null;
@@ -144,6 +136,7 @@ function verdict(event: TutorEvent, assessmentSubmission: boolean) {
   if (event.response.reason === "assessment_requires_submission") return { label: "", tone: "" };
   if (event.response.action === "select_target") return { label: "풀 소문항을 선택해 주세요", tone: "is-warning" };
   if (event.response.action === "ask_confirmation" || value?.action === "ask_confirmation") return { label: "입력 확인 필요", tone: "is-warning" };
+  if (event.response.visual_review) return { label: "AI 풀이 검토 · 자동 검증과 구분", tone: "is-warning" };
   if (!value || value.action === "unsupported") return {
     label: event.response.model && event.response.action !== "request_attempt" ? "판정 보류 · 모델 안내" : "판정 보류", tone: "is-warning",
   };
@@ -163,8 +156,11 @@ function verdict(event: TutorEvent, assessmentSubmission: boolean) {
 
 // 풀이 판정과 별도로, 당시 튜터가 실제로 제공한 응답을 표시한다.
 const responseLabels: Record<string, string> = {
+  tutor_complete: "이번 문제 튜터링 완료",
+  check_understanding: "개념 확인 질문",
   first_hint: "풀이 시작 힌트", scaffold: "추가 도움", error_hint: "오류를 고치는 힌트",
   next_step: "다음 풀이 안내", guide: "풀이 안내", answer: "답과 해설", request_attempt: "다음 시도",
+  ai_review: "AI 풀이 검토",
 };
 
 export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId, origin, freshStart = false }: Props) {
@@ -200,7 +196,9 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const [readingPhoto, setReadingPhoto] = useState(false);
   const [studentText, setStudentText] = useState("");
   const [retry, setRetry] = useState<Pending | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(sessionId !== null || sourceSubmissionId !== null || !!savedEntry.sourceId);
+  const [recordsLoading, setRecordsLoading] = useState(id === null);
+  const [recordsError, setRecordsError] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -212,6 +210,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const hydrated = useRef(false);
   const responseAnchor = useRef<HTMLLIElement | null>(null);
   const sourceRequest = useRef(0);
+  const recordsRequest = useRef(0);
 
   function fail(reason: unknown) {
     if (!alive.current || reason instanceof Error && reason.name === "AbortError") return;
@@ -250,6 +249,22 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       setEntry(draft?.entry ?? "");
     }
   }
+  async function loadRecords(signal = controller.current?.signal) {
+    const request = ++recordsRequest.current;
+    const current = () => alive.current && !signal?.aborted && request === recordsRequest.current;
+    setRecordsLoading(true); setRecordsError("");
+    try {
+      const [records, submissions] = await Promise.all([homeApi.records(signal), solutionApi.list(signal)]);
+      if (!current()) return;
+      setSessions(records.sessions); setQuestions(submissions); setLimitedRecords(records.limited);
+    } catch (reason) {
+      if (!current()) return;
+      if (reason instanceof ApiError && reason.status === 401) { fail(reason); return; }
+      setRecordsError("저장된 기록을 불러오지 못했어요. 새 문제는 계속 입력할 수 있어요.");
+    } finally {
+      if (current()) setRecordsLoading(false);
+    }
+  }
   async function load(keepDraft = true) {
     const signal = controller.current?.signal;
     try {
@@ -259,10 +274,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         if (alive.current) apply(value, keepDraft);
       }
       else {
-        const [records, submissions] = await Promise.all([homeApi.records(signal), solutionApi.list(signal)]);
-        const saved = records.sessions;
-        if (!alive.current) return;
-        setSessions(saved); setQuestions(submissions); setLimitedRecords(records.limited);
+        // 새 문제 입력과 선택한 원문 복원은 기록 목록을 기다리지 않는다.
+        void loadRecords(signal);
         if (sourceSubmissionId !== null || savedEntry.sourceId) {
           const restoredSourceId = sourceSubmissionId !== null ? sourceId : savedEntry.sourceId ?? null;
           if (restoredSourceId === null) throw new ApiError(404, null);
@@ -463,6 +476,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const guidanceNotice = guidanceKind(response) === 'notice' ? response : null;
   const answer = savedWebAnswer(snapshot);
   const verified = !!snapshot && verifiedWebWork(snapshot, steps, entry, studentText);
+  const reviewedComplete = !!snapshot && reviewedWebCompletion(snapshot, steps, entry, studentText);
+  const tutoringFinished = verified || reviewedComplete;
   const visibleSteps = workSteps.map((step,index) => ({step,index})).filter(({step}) => step.state !== "deleted" && (step.text.trim() || step.state === "uncertain"));
   const answerControl = <button type="button" className="q-answer" disabled={!answer && submittingDisabled} onClick={() => {
     if (answerOpen) { setAnswerOpen(false); return; }
@@ -470,8 +485,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   }}>{answerOpen ? "풀이 입력으로" : "정답 보기"}</button>;
   return <div className="question-flow solution-workspace tutor-workspace" aria-busy={disabled}>
     <div className="q-heading"><div className="q-return-links"><a href={studyListHref(origin)}>{origin === "today" ? "← 오늘 할 학습으로" : origin === "continue" ? "← 이어서 풀기 목록으로" : origin === "learning" ? "← 내 학습으로" : "← 홈으로"}</a>{id && <a href="#tutor/new">새 문제 질문하기</a>}</div>
-      <p className="q-eyebrow">{snapshot ? origin === "today" ? "오늘의 복습 · 새 문제" : `${teacherName} 선생님 · ${verified ? "풀이 확인" : "학습 중"}` : "문제 등록"}</p>
-      <h2>{snapshot ? origin === "today" ? "배운 내용을 복습해봅시다" : snapshot.attempt_mode === "review" ? "배운 내용을 다시 풀어봐요" : snapshot.attempt_mode === "independent" ? "이번에는 혼자 풀어봐요" : "한 단계씩 풀어봐요" : reviewingInput ? "문제 내용 확인" : "어떤 문제를 풀어볼까요?"}</h2>
+      <p className="q-eyebrow">{snapshot ? origin === "today" ? "오늘의 복습 · 새 문제" : `${teacherName} 선생님 · ${tutoringFinished ? "튜터링 완료" : "학습 중"}` : "문제 등록"}</p>
+      <h2>{snapshot ? tutoringFinished ? "이번 문제를 마쳤어요" : origin === "today" ? "배운 내용을 복습해봅시다" : snapshot.attempt_mode === "review" ? "배운 내용을 다시 풀어봐요" : snapshot.attempt_mode === "independent" ? "이번에는 혼자 풀어봐요" : "한 단계씩 풀어봐요" : reviewingInput ? "문제 내용 확인" : "어떤 문제를 풀어볼까요?"}</h2>
     </div>
     {error && <div className="q-error" role="alert"><p>{error}</p><button type="button" className="q-button" disabled={disabled} onClick={() => void (id === null && selectedSource ? chooseSource(selectedSource) : load(true))}>저장 상태 다시 확인</button></div>}
     {notice && <p className="q-notice" role="status">{notice}</p>}
@@ -548,9 +563,11 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         <button className="q-text-button" type="button" disabled={disabled} onClick={() => { setReviewingInput(false); if (mode === "text") { setQuestion(source?.latest_input?.content_text ?? question); void chooseSource(""); } }}>← 입력으로 돌아가기</button>
       </section>}
       <details className="q-card q-saved"><summary>풀던 문제 이어서 풀기</summary>
-        <label className="q-label">저장한 문제 선택<select className="q-input" value={selectedSource} disabled={disabled} onChange={event => void chooseSource(event.target.value)}><option value="">문제를 선택하세요</option>{questions.map(item => <option value={item.id} key={item.id}>{item.latest_input?.content_text.slice(0,55) ?? item.original_filename ?? "사진 인식 대기"}</option>)}</select></label>
+        {recordsLoading && <p className="q-caption" role="status">저장된 기록을 불러오고 있어요…</p>}
+        {recordsError && <div role="alert"><p className="q-caption">{recordsError}</p><button type="button" className="q-text-button" disabled={recordsLoading} onClick={() => void loadRecords()}>기록 다시 불러오기</button></div>}
+        <label className="q-label">저장한 문제 선택<select className="q-input" value={selectedSource} disabled={disabled || recordsLoading} onChange={event => void chooseSource(event.target.value)}><option value="">문제를 선택하세요</option>{questions.map(item => <option value={item.id} key={item.id}>{item.latest_input?.content_text.slice(0,55) ?? item.original_filename ?? "사진 인식 대기"}</option>)}</select></label>
         {limitedRecords && <p className="q-caption">서버가 제공하는 최근 100개 기록을 표시해요.</p>}<ul className="q-saved-list">{sessions.map(item => <li key={item.id}><a href={`#tutor/${item.id}`}><span>{item.target_text}</span><small>{item.state.solved ? "풀이 확인" : "학습 중"} · {timeLabel(item.created_at)}</small></a></li>)}</ul>
-        {!sessions.length && <p className="q-caption">아직 저장된 풀이가 없어요.</p>}
+        {!recordsLoading && !recordsError && !sessions.length && <p className="q-caption">아직 저장된 풀이가 없어요.</p>}
         <a className="q-text-button" href="#history/solutions">기존 사진·수식 풀이 기록 보기 →</a>
       </details>
     </>}
@@ -572,14 +589,19 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           {snapshot.geometry_image.subquestion !== null && <p className="q-caption">원본 그림에서 ({snapshot.geometry_image.subquestion})번을 풀어요.</p>}
           <img className="tutor-source-photo" src={`/api/tutor-sessions/${snapshot.id}/geometry-image`} alt="이번에 풀 문제의 원본 그림" />
         </>}
-        {!independentAttempt && !drawing && <DiagramPreview key={snapshot.id} sourceText={snapshot.target_text} />}
+        {snapshot.problem_visuals?.map((visual, index) => <figure key={visual.id}>
+          <img className="tutor-source-photo" src={`/api/tutor-sessions/${snapshot.id}/visuals/${encodeURIComponent(visual.id)}`} alt={`문제에 연결된 원본 그림 ${index + 1}`} />
+          <figcaption className="q-caption">{visual.kind === "source" ? "원본 문제 이미지" : `문제 그림 ${index + 1}`}</figcaption>
+        </figure>)}
+        {snapshot.input_kind === "photo" && !snapshot.problem_visuals?.length && <img className="tutor-source-photo" src={`/api/submissions/${snapshot.submission_id}/photo`} alt="업로드한 원본 문제 사진" />}
         <details className="q-origin"><summary>원본 문제와 입력 내용 확인 →</summary><TutorText text={snapshot.source_text}/>
-          {snapshot.input_kind === "photo" && <><img className="tutor-source-photo" src={`/api/submissions/${snapshot.submission_id}/photo?corrected=true&selected=true`} alt="등록한 문제 원본"/><a href={`/review?submission=${snapshot.submission_id}`}>문제 내용 수정하기 →</a></>}
+          {snapshot.input_kind === "photo" && <a href={`/review?submission=${snapshot.submission_id}`}>문제 내용 수정하기 →</a>}
           {snapshot.condition_extraction && <ProblemConditions extraction={snapshot.condition_extraction}/>}
           {!independentAttempt && <TypeReference match={snapshot.type_match}/>}
         </details>
       </section><div className="q-work-column">
-        <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : "한 단계씩 풀어봐요"}</h3>{answerControl}</div>
+        <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : tutoringFinished ? "풀이 확인 완료" : "한 단계씩 풀어봐요"}</h3>{answerControl}</div>
+          {!!snapshot.problem_visuals?.length && <p className="q-caption">본문과 원본 그림을 함께 보고 안내해요. AI 풀이 검토는 자동 검증에 의한 정오 판정과 구분해요.</p>}
           <TutorHandwritingPad
             key={`handwriting-${snapshot.id}`}
             sessionId={snapshot.id}
@@ -607,16 +629,16 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 {lineMessage && <p className="q-line-note" id={lineMessageId}>{lineMessage}</p>}
               </li>;
             })}</ol>
-            {hint && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
+            {hint && !tutoringFinished && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.visual_answer_review?.judgement === "correct" ? "최종 답은 맞아요 · 풀이 과정 확인" : hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
             {guidanceNotice && <div className="q-notice" aria-live="polite"><h4>풀이 확인 안내</h4><TutorText text={guidanceNotice.response.message} generated/></div>}
             <form onSubmit={event => {event.preventDefault();void send("submit");}} className="q-work-form">
               {drawing && <TutorVisualAnswer key={`${snapshot.id}-${drawing.kind}-${drawing.statistics?.mode ?? ""}`} drawing={drawing} {...drawingProps} />}
               <div className="q-entry-row"><button className="q-plus" type="button" aria-label="풀이 사진 첨부" disabled={editingDisabled} onClick={() => {setPhotoError("");setPhotoOpen(true);}}><StudentIcon name="plus"/></button>
                 <label className="q-entry-field"><span className="q-sr-only">다음 풀이 한 줄</span><input className="q-input" value={entry} maxLength={10000} disabled={submittingDisabled} placeholder="다음 풀이 한 줄을 입력해 주세요" onChange={event => setEntry(event.target.value)}/></label>
               </div>
-              <div className="q-actions"><button className="q-button is-navy" disabled={submittingDisabled || !entry.trim() && !writtenSteps.some(s => s.state !== "deleted") && !studentText.trim()}>풀이 확인</button>
-                <button type="button" className="q-button is-yellow" disabled={submittingDisabled} onClick={() => void send("hint")}>{hint ? "다음 힌트 보기" : "힌트 보기"}</button>
-                <button type="button" className="q-button is-outline" disabled={submittingDisabled || !hint && !studentText.trim()} onClick={() => void send("more_help")}>질문·추가 도움</button>
+              <div className="q-actions"><button className="q-button is-navy" disabled={submittingDisabled || tutoringFinished || !entry.trim() && !writtenSteps.some(s => s.state !== "deleted") && !studentText.trim()}>풀이 확인</button>
+                <button type="button" className="q-button is-yellow" disabled={submittingDisabled || tutoringFinished} onClick={() => void send("hint")}>{hint ? "다음 힌트 보기" : "힌트 보기"}</button>
+                <button type="button" className="q-button is-outline" disabled={submittingDisabled || tutoringFinished || !hint && !studentText.trim()} onClick={() => void send("more_help")}>질문·추가 도움</button>
               </div>
               <details className="q-extra"><summary>궁금한 점과 생각도 함께 적기</summary><textarea className="q-input" aria-label="궁금한 점과 내 생각" rows={3} maxLength={10000} value={studentText} disabled={editingDisabled} onChange={event => setStudentText(event.target.value)}/></details>
             </form>
@@ -626,7 +648,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           </>}
         </section>
         {verified && <p className="q-notice">{solvedWithHelp ? "도움을 받아 현재 문제를 해결했어요." : "현재 문제의 풀이를 확인했어요."}</p>}
-        {(!independentAttempt || !canSubmit || verified) && <details className="q-next-learning" open={verified || !canSubmit}><summary>개념 보충과 다음 학습</summary><LearningPathPanel snapshot={snapshot} verified={verified} disabled={disabled || requiresTarget || !!retry || readingPhoto || !!photoSteps} loginUrl={loginUrl} origin={origin}/></details>}
+        {reviewedComplete && <section className="q-notice" aria-live="polite"><h3>이번 문제의 튜터링을 마쳤어요</h3>
+          <p>최종 답과 수정된 풀이를 AI 검토 기준으로 확인했어요. 독립 풀이·숙달 판정과는 구분해요.</p>
+          <a href="#tutor/new" className="q-text-button">새 문제 풀기</a>
+          <p className="q-caption">풀이를 수정하면 다시 확인할 수 있어요. 정답과 해설, 이전 풀이 기록도 계속 볼 수 있어요.</p>
+        </section>}
+        {(!independentAttempt || !canSubmit || verified) && <details className="q-next-learning" open={verified || reviewedComplete || !canSubmit}><summary>개념 보충과 다음 학습</summary><LearningPathPanel snapshot={snapshot} verified={verified} disabled={disabled || requiresTarget || !!retry || readingPhoto || !!photoSteps} loginUrl={loginUrl} origin={origin}/></details>}
         {retry && !pending && <section className="q-card"><h3>{running ? "선생님이 확인하고 있어요" : "이전 요청을 확인해 주세요"}</h3><p className="q-caption">입력한 풀이와 요청은 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</p><div className="q-actions"><button className="q-button" type="button" onClick={() => void load(true)}>저장 상태 확인</button>{!running && <button className="q-button is-yellow" type="button" disabled={!canSubmit} onClick={() => void send(retry.body.intent,retry)}>같은 요청 다시 시도</button>}</div>
           {snapshot.pending_request?.status === "failed" && !running && <button className="q-text-button" type="button" disabled={!canSubmit} onClick={() => {setSteps(retry.body.steps.length ? retry.body.steps : [newStep()]);setStudentText(retry.body.student_text);store(`${storagePrefix}:ignored`,retry.body.request_id);store(`${storagePrefix}:pending`,null);setRetry(null);setError("");}}>입력 수정하기</button>}
         </section>}
@@ -643,12 +670,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 {event.response && <>
                   <p className={`tutor-verdict ${summary.tone}`}>{title}</p>
                   <TutorText text={event.response.message} generated />
+                  <VisualDiagnosisDetails event={event} />
                   {event.response.output_verification && <p className="solution-help">{
                     event.response.output_verification.scope === "unsupported" && event.response.output_verification.status === "replaced"
                       ? "답 공개를 제한하는 기준에 따라 안내를 바꿨어요. 이 문제는 자동 판정 범위 밖이에요." :
                     event.response.output_verification.status === "checked" ? "표시된 지원 수식·답을 계산 근거와 대조했어요. 문장 설명은 함께 확인해 주세요." :
                     event.response.output_verification.status === "replaced" ? "확인 기준에 맞지 않은 출력을 계산 근거에 따라 바꿨어요." :
-                    event.response.output_verification.status === "not_verified" ? "모델 안내의 수학 내용은 도구로 검증하지 못했어요." : "대조할 수식·답이 없는 안내예요."
+                    event.response.output_verification.status === "not_verified" ? "모델 안내의 수학 내용은 도구로 검증하지 못했어요." :
+                    event.response.output_verification.status === "ai_review" ? "그림 조건·풀이 검토는 AI 의견이며, 지원하는 숫자 계산만 별도로 확인해요." : "대조할 수식·답이 없는 안내예요."
                   }</p>}
                   {(event.response.model || metrics.length > 0) && <details className="tutor-details tutor-metrics"><summary>응답 정보</summary>{event.response.model && <p>모델: {event.response.model}</p>}
                     {metrics.map(([key, value]) => <p key={key}>{metricLabels[key] ?? key}: {typeof value === "number" ? Number(value.toFixed(3)) : String(value)}</p>)}</details>}</>}

@@ -1,6 +1,9 @@
 import { ApiError } from "../auth";
 
-export type LearningAvailability = { available: boolean; reason: string; remediation_suggestion?: string };
+export type LearningAvailability = { available: boolean; reason: string; remediation_suggestion?: string;
+  bank_recommendations?: { type_code: string; type_name: string; source: "problem_bank";
+    type_is_provisional: boolean; mastery_claim: false; requires_input_confirmation: true;
+    items: { question_id: string; question_text: string; type_code: string; type_name: string; selection_reason: string }[] } };
 
 export type LearningPath = {
   id: number;
@@ -55,6 +58,8 @@ export const learningPathApi = {
   forSession: (sessionId: number, signal?: AbortSignal) => request(`/tutor-sessions/${sessionId}/learning-path`, signal),
   availability: (sessionId: number, signal?: AbortSignal) =>
     request<LearningAvailability>(`/tutor-sessions/${sessionId}/learning-availability`, signal),
+  openBankRecommendation: (sessionId: number, questionId: string, signal?: AbortSignal) =>
+    request<{submission_id: number}>(`/tutor-sessions/${sessionId}/bank-recommendations/${encodeURIComponent(questionId)}/open`, signal, {}),
   start: (sessionId: number, signal?: AbortSignal) => request(`/tutor-sessions/${sessionId}/learning-path`, signal, {}),
   adopt: (id: number, signal?: AbortSignal) => request(`/mobile/learning-paths/${id}/adopt`, signal, {}),
   complete: (id: number, revision: number, sessionId: number, signal?: AbortSignal) => request(`/mobile/learning-paths/${id}/complete`, signal, {expected_revision:revision, expected_session_id:sessionId}),
