@@ -22,6 +22,13 @@
 
 ## 학습 근거 전달
 
-인증된 `GET /tutor-sessions/{id}/learning-evidence`는 현재 문제 버전의 완료된 튜터 이벤트를 `learning_evidence.v1`로 반환한다. `after_turn_id`와 응답의 `next_after_turn_id`를 사용해 다음 페이지를 요청한다. 그래프에서 `event_id`로 중복을 제거하며 검산 지원 여부, 첫 오류, 힌트 요청과 실제 표시 횟수, 도움 여부를 사용한다. 판정 보류는 개념 오답으로 집계하지 않는다. 사진 힌트와 해설 기록은 같은 문제 버전 및 소문항의 후속 학습 이력과 연결된다.
+인증된 `GET /tutor-sessions/{id}/learning-evidence`는 현재 문제 버전의 완료된 튜터 이벤트를 `learning_evidence.v1`로 반환한다. `after_turn_id`와 응답의 `next_after_turn_id`를 사용해 다음 페이지를 요청한다. 그래프에서 `event_id`로 중복을 제거하며 검산 지원 여부, 첫 오류, 힌트 요청과 서버 응답 횟수, 도움 여부를 사용한다. 판정 보류는 개념 오답으로 집계하지 않는다. 사진 힌트와 해설 기록은 같은 문제 버전 및 소문항의 후속 학습 이력과 연결된다.
+
+지식그래프 서비스는 서버 내부의 `app.db.learning_evidence.completed_graph_events`에서 `learning_evidence.v2`를 읽습니다. 사용자용 v1 API는 그대로 사용합니다.
+
+- v2의 `student_id`는 가명 ID입니다. `problem.id`는 학생 제출 ID이고, `problem.bank_question_id`와 `problem.subquestion_id`가 문제은행 문항과 소문항을 나타냅니다.
+- `verification`은 해당 제출의 판정입니다. `attempt_history`의 오류 횟수와 도움 횟수는 이 턴까지의 누적 값입니다. `event_id`로 재전송을 구분하고, 같은 세션과 문제 버전의 누적 값을 합산하지 않습니다. 다음 문제를 고를 때는 확인 가능한 제출을 기준으로 삼습니다.
+- `self_corrected`는 확인된 오류 뒤에 정답까지 검산을 마쳤고 서버에 도움 기록이 없다는 뜻입니다. 독립 풀이 단계 여부는 `activity.mode`, 공식 독립 통과는 `attempt_history.independent_verified`로 확인합니다. 오류 코드와 개념의 대응을 확인하기 전에는 `error_attribution_status`가 `unknown`입니다.
+- 서버 힌트 응답과 학생 화면에 표시된 횟수를 구분합니다. 사진 참고 해설은 도움 이력에 포함되고, 다음 튜터 턴의 스냅샷에 반영됩니다. 화면 표시와 실제 풀이 시간 계측 전에는 `hint_display_count`와 `active_solve_seconds`가 `null`입니다.
 
 오프라인 검증은 `python -m pytest backend/tests/test_terra_crop_ocr.py backend/tests/test_web_problem_package.py backend/tests/test_visual_help_api.py`로 실행한다.

@@ -39,7 +39,22 @@ def _verified_outcome(response, *, expose_diagnostics):
 
 
 def completed_events(connection, *, session_id, owner_id, after_turn_id=0, limit=100, expose_assessment_diagnostics=False):
-    """Return an owner-scoped cursor page. Internal graph callers may use diagnostics."""
+    """Return the owner-scoped v1 cursor page."""
+    return _completed_events(
+        connection, session_id=session_id, owner_id=owner_id, after_turn_id=after_turn_id, limit=limit,
+        expose_assessment_diagnostics=expose_assessment_diagnostics,
+    )
+
+
+def completed_graph_events(connection, *, session_id, owner_id, after_turn_id=0, limit=100):
+    """Return a graph v2 cursor page for trusted server-side callers."""
+    return _completed_events(
+        connection, session_id=session_id, owner_id=owner_id, after_turn_id=after_turn_id, limit=limit,
+        expose_assessment_diagnostics=True, graph=True,
+    )
+
+
+def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit, expose_assessment_diagnostics, graph=False):
     session = _session(connection, session_id, owner_id)
     if not _current(connection, session, owner_id):
         raise ConflictError('문제 입력이 변경되어 이전 풀이의 학습 근거를 내보낼 수 없어요.')
@@ -54,7 +69,9 @@ def completed_events(connection, *, session_id, owner_id, after_turn_id=0, limit
     status = ('confirmed' if concepts and (context.get('type_code') or reference.get('is_provisional') is False)
               else 'provisional' if type_code else 'unknown')
     mapping = {'status': status, 'type_code': type_code, 'concept_ids': concepts, 'difficulty': None}
-    bank_item = query_one(connection, 'SELECT source_question_id FROM learning_activities WHERE session_id=?', (session_id,))
+    bank_item = query_one(connection, '''SELECT id,path_id,source_question_id,is_new_question
+        FROM learning_activities WHERE session_id=?''', (session_id,))
+    graph_history = _GraphHistory(_review_round(connection, bank_item, mode), bank_item) if graph else None
     problem_ref = {'submission_id': session['submission_id'], 'input_version_number': problem['input_version_number'],
                    'target_choice_id': problem.get('target_choice_id'), 'source_family_id': None,
                    'bank_question_id': bank_item['source_question_id'] if bank_item else None}
@@ -79,19 +96,108 @@ def completed_events(connection, *, session_id, owner_id, after_turn_id=0, limit
         if intent == 'submit' and state.get('attempts', 0) > 0 and first_submit_verified is None:
             first_submit_verified = bool(verification and verification['judgement'] == 'correct'
                                          and verification['completion'] == 'complete')
-        if turn['id'] <= after_turn_id:
+        if not graph and turn['id'] <= after_turn_id:
             continue
         help_history = {'hint_requests': hint_requests, 'more_help_requests': more_help_requests,
                         'hints_delivered': state.get('hint_count', 0),
                         'photo_explanations_viewed': state.get('photo_explanations_viewed', 0),
                         'answer_revealed': bool(state.get('answer_revealed')), 'assisted': bool(state.get('assisted'))}
-        events.append({
+        event = {
             'schema_version': 'learning_evidence.v1', 'event_id': f"tutor-turn:{turn['id']}", 'occurred_at': turn['completed_at'],
             'learner_id': learner_id, 'session_id': session_id, 'session_revision': turn['expected_revision'] + 1,
             'problem_ref': problem_ref, 'attempt_mode': mode, 'intent': intent, 'concept_mapping': mapping,
             'verification': verification, 'help': help_history,
             'attempt': {'submit_count': state.get('attempts', 0), 'first_submit_verified': first_submit_verified,
                         'independent_verified': bool(state.get('independent_verified')), 'active_elapsed_ms': None},
-        })
-        next_after_turn_id = turn['id']
+        }
+        if graph_history is not None:
+            event = graph_history.project(event, solved=state.get('solved') is True)
+        if turn['id'] > after_turn_id:
+            events.append(event)
+            next_after_turn_id = turn['id']
     return {'events': events, 'next_after_turn_id': next_after_turn_id, 'has_more': has_more}
+
+
+def _review_round(connection, activity, mode):
+    if mode != 'review' or activity is None:
+        return None
+    earlier = query_all(connection, """SELECT outcome_json FROM learning_activities
+        WHERE path_id=? AND id<? AND mode='review' AND status='completed'""",
+        (activity['path_id'], activity['id']))
+    return 1 + sum(json.loads(item['outcome_json']).get('code') == 'review_pass' for item in earlier)
+
+
+class _GraphHistory:
+    def __init__(self, review_round, activity):
+        self.review_round = review_round
+        self.is_new_question = bool(activity['is_new_question']) if activity else None
+        self.verified_error_count = 0
+        self.error_codes = set()
+        self.first_evaluable_submit = None
+
+    def project(self, event, *, solved):
+        verification = event['verification'] or {}
+        supported = verification.get('tool_supported') is True
+        verified_error = (supported and verification.get('judgement') == 'incorrect'
+                          and bool(verification.get('first_error_step_id'))
+                          and not verification.get('earliest_unresolved_step_id'))
+        verified_progress = (supported and verification.get('judgement') == 'correct'
+                             and verification.get('completion') in {'incomplete', 'complete'}
+                             and not verification.get('earliest_unresolved_step_id'))
+        verified_complete = (verified_progress and verification['completion'] == 'complete' and solved)
+        if verified_error:
+            self.verified_error_count += 1
+            if code := verification.get('verified_error_code'):
+                self.error_codes.add(code)
+        if self.first_evaluable_submit is None and (verified_error or verified_progress):
+            self.first_evaluable_submit = {
+                'event_id': event['event_id'], 'judgement': verification['judgement'],
+                'completion': verification['completion'],
+            }
+
+        help_history = event['help']
+        assisted = bool(help_history['assisted'] or help_history['answer_revealed']
+                        or help_history['hints_delivered'] or help_history['photo_explanations_viewed'])
+        if help_history['answer_revealed']:
+            performance = 'answer_seen'
+        elif verified_complete:
+            if assisted:
+                performance = 'assisted'
+            else:
+                performance = 'self_corrected' if self.verified_error_count else 'independent'
+        elif verified_error and self.verified_error_count >= 2:
+            performance = 'repeated_error'
+        else:
+            performance = 'assisted' if assisted else 'unknown'
+
+        problem = event['problem_ref']
+        return {
+            'schema_version': 'learning_evidence.v2',
+            'event_id': event['event_id'], 'occurred_at': event['occurred_at'],
+            'student_id': event['learner_id'], 'session_id': str(event['session_id']),
+            'session_revision': event['session_revision'], 'intent': event['intent'],
+            'problem': {
+                'id': str(problem['submission_id']), 'input_version': problem['input_version_number'],
+                'subquestion_id': problem['target_choice_id'], 'bank_question_id': problem['bank_question_id'],
+            },
+            'mapping': event['concept_mapping'],
+            'activity': {
+                'mode': event['attempt_mode'], 'review_round': self.review_round,
+                'is_new_question': self.is_new_question,
+            },
+            'verification': {**verification, 'verified_complete': verified_complete} if verification else None,
+            'attempt_history': {
+                'verified_error_count': self.verified_error_count, 'error_codes': sorted(self.error_codes),
+                'error_attribution_status': 'unknown', 'submit_count': event['attempt']['submit_count'],
+                'first_evaluable_submit': self.first_evaluable_submit,
+                'independent_verified': event['attempt']['independent_verified'],
+            },
+            'help': {
+                'hint_request_count': help_history['hint_requests'],
+                'more_help_request_count': help_history['more_help_requests'],
+                'hint_response_count': help_history['hints_delivered'], 'hint_display_count': None,
+                'photo_explanations_viewed': help_history['photo_explanations_viewed'],
+                'answer_revealed': help_history['answer_revealed'], 'assisted': assisted,
+            },
+            'performance': performance, 'active_solve_seconds': None,
+        }
