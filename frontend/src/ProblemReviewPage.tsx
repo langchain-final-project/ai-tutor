@@ -17,6 +17,7 @@ import {
 import type { OcrPhase, PhotoQuality, Submission } from "./api/problemOcr"
 import { MathPad } from "./components/MathPad"
 import { PhotoPicker } from "./components/PhotoPicker"
+import { PhotoVisualHelp } from "./components/PhotoVisualHelp"
 import { PhotoRegionSelector } from "./components/PhotoRegionSelector"
 import type { PhotoRegion } from "./types/photoRegion"
 import { isFullPhotoRegion, createPhotoRegionPreviewUrl } from "./utils/photoRegion"
@@ -398,6 +399,7 @@ async function recognizeUploadedPhoto(
   } catch (error) {
     if (ocrControllerRef.current !== controller) return
     timing.mark(controller.signal.aborted ? "cancelled" : "failed")
+    setSubmission(uploaded)
     setPhase("failed")
     setOcrError(
       controller.signal.aborted
@@ -762,6 +764,16 @@ function applyMathEdit(latex: string) {
             <p className="review-error" role="status">
               사진 방향을 확인해주세요. 인식된 내용과 맞으면 그대로 진행하세요.
             </p>
+          )}
+          {submission && (phase === "completed" || phase === "failed") && (
+            <PhotoVisualHelp
+              key={submission.id + ":" + (submission.latest_input?.version_number ?? 0) + ":" + confirmed}
+              submissionId={submission.id}
+              version={submission.latest_input?.version_number ?? null}
+              confirmed={confirmed}
+              disabled={locked || (!!submission.latest_input && (hasEdits || needsReload))}
+              wholeOriginal={phase === "failed"}
+            />
           )}
           {!showComparison && (
             <div className="review-photo-status">

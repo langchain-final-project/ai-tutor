@@ -1059,6 +1059,13 @@ def _optional_manifests(paths):
             logger.warning('추천 검수 목록을 읽지 못했습니다. %s', path.name)
 
 
+@lru_cache(maxsize=1)
+def reviewed_photo_hashes():
+    """Recognize eligible file hashes before opening the question bank."""
+    return frozenset(entry["image_sha256"] for _, _, entry in _optional_manifests(FIGURE_CURATED_DATA)
+                     if isinstance(entry, dict) and isinstance(entry.get("image_sha256"), str))
+
+
 def _bank_rows(connection, entries):
     """원본은 묶어 조회하고, 출제 순서는 검수 목록으로 정한다."""
     ids = list(dict.fromkeys(
@@ -1358,6 +1365,7 @@ class CatalogIndex:
 
     def __init__(self, items):
         self.keys = {}
+        self.by_image_sha = defaultdict(list)
         candidates = []
         self.by_body, self.by_target = defaultdict(set), defaultdict(set)
         self.by_signature, self.by_type = defaultdict(set), defaultdict(list)
@@ -1368,6 +1376,9 @@ class CatalogIndex:
             candidate = _Candidate(item, signature)
             candidates.append(candidate)
             self.by_id[item['id']] = candidate
+            diagram = item.get("geometry_image") or {}
+            if digest := diagram.get("sha256"):
+                self.by_image_sha[digest].append(candidate)
             self.by_body[canonical(item['source_question_text'])].add(index)
             self.by_target[canonical(target)].add(index)
             self.by_type[item['type_code']].append(index)

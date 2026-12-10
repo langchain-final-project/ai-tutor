@@ -13,11 +13,12 @@ from fractions import Fraction
 import hashlib
 import json
 import re
+from string import ascii_letters, digits
 
 from .formula_text import top_level_separators, unwrap_parentheses
 
 
-VERIFIER_VERSION = "linear-equation-v1.0.3"
+VERIFIER_VERSION = "linear-equation-v1.0.5"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
@@ -262,6 +263,63 @@ def normalize_math_text(text):
     return text.strip()
 
 
+_LINEAR_WORK_GLYPHS = {
+    ord(symbol) + 0xFEE0: symbol for symbol in ascii_letters + digits + "+*/."
+}
+_LINEAR_WORK_GLYPHS.update(str.maketrans({"·": "*", "⋅": "*", "⁄": "/"}))
+_ANSWER_PREFIX = re.compile(r"^(?:따라서\s+|(?:정답|답)\s*(?:은|는|[:：])\s*)")
+_ANSWER_SUFFIX = re.compile(r"\s*(?:입니다|이에요|예요|이다)\s*\.?$")
+
+
+def normalize_linear_work(text):
+    """확인할 식의 표기만 통일한다. 단계에 포함된 연산 설명은 별도 해석이 필요하다."""
+    if len(text) > MAX_TEXT:
+        raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
+    math = _ANSWER_SUFFIX.sub("", _ANSWER_PREFIX.sub("", text.strip())).strip()
+    for opening, closing in (("$$", "$$"), ("$", "$"), (r"\(", r"\)"), (r"\[", r"\]")):
+        if math.startswith(opening) and math.endswith(closing):
+            math = math[len(opening):-len(closing)].strip()
+            break
+    # 중간 구분자를 지우면 독립된 숫자나 수식이 붙을 수 있다.
+    if re.search(r"\\[()\[\]]|\$", math):
+        raise _ExpressionIssue("unsupported_notation", "수식의 범위를 한 줄로 확인해 주세요.")
+    return normalize_math_text(math.translate(_LINEAR_WORK_GLYPHS))
+
+
+_BOTH_SIDES_WORK = re.compile(
+    r"^(?:양변|양쪽)\s*(?:에서|에|을|를)\s*"
+    rf"(?P<amount>{_RATIONAL_ANSWER})\s*(?:으로|로|을|를)\s*"
+    r"(?P<verb>더하|더해|빼|곱하|곱해|나누|나눠)(?:면|서)\s*[,，]?\s*(?P<equation>.+)$"
+)
+_WORK_VERBS = {"더하": "+", "더해": "+", "빼": "-", "곱하": "*", "곱해": "*", "나누": "/", "나눠": "/"}
+
+
+def split_linear_work(text):
+    """명시한 양변 연산을 실제로 적은 등식과 분리한다."""
+    if len(text) > MAX_TEXT:
+        raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
+    normalized = text.strip().translate(_LINEAR_WORK_GLYPHS).translate(str.maketrans("−‒﹣－", "----"))
+    if match := _BOTH_SIDES_WORK.fullmatch(normalized):
+        return normalize_linear_work(match["equation"]), (_WORK_VERBS[match["verb"]], match["amount"])
+    return normalize_linear_work(text), None
+
+
+def _matches_stated_operation(before, after, operation):
+    if before is None:
+        raise _ExpressionIssue("previous_equation_unconfirmed", "먼저 바로 앞 등식을 확인해 주세요.")
+    operator, amount_text = operation
+    amount = expression_value(amount_text, "")[1]
+    if operator in "*/":
+        if amount == 0:
+            raise _ExpressionIssue("noninvertible_operation", "0을 곱하거나 0으로 나누면 같은 해를 확인할 수 없어요.")
+        factor = amount if operator == "*" else 1 / amount
+        expected = [(side.coefficient * factor, side.constant * factor) for side in before]
+    else:
+        shift = amount if operator == "+" else -amount
+        expected = [(side.coefficient, side.constant + shift) for side in before]
+    return sorted(expected) == _relation_shape(after)
+
+
 def expression_notation(text):
     """종류가 맞는 괄호를 확인한 뒤 같은 계산 기호로 읽는다."""
     text = text.translate(str.maketrans({"（": "(", "）": ")"}))
@@ -404,14 +462,14 @@ def _equation_calculation(text, variable, root, source, original_sides, proof_op
         parsed = _equation_result(*sides)
         if parsed['root'] != root or any(
                 expression_value(value, '')[1] != sides[1].constant for value in parts[2:]):
-            return False, parsed['complete'], False, proof_open
+            return False, parsed['complete'], False, proof_open, sides
         if len(parts) > 2 and sides[1].contains_variable:
             raise _ExpressionIssue('invalid_syntax', '수만 계산하는 등호는 한 줄에 이어 쓸 수 있어요.')
         isolated = _isolated_side(sides)
         if collect_proof and not grounded:
             grounded = _worked_relation(source, relation, original_sides, sides, variable, isolated, proof_open)
         proof_open = proof_open and isolated is None
-    return True, parsed['complete'], grounded, proof_open
+    return True, parsed['complete'], grounded, proof_open, sides
 
 
 def _without_neutral_operations(text, variable):
@@ -726,6 +784,8 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
     applying = False
     setup_checked = False
     resolved = set()
+    linear = profile == "linear-equation-v1" and frequency_total is None
+    previous_linear_sides = original_sides if linear else None
     for index, step in enumerate(work["steps"]):
         row = {"step_id": step["id"], "text": step["text"], "state": step["state"],
                "previous_step_id": previous, "judgement": "undetermined", "skipped": False}
@@ -741,6 +801,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
+                line_text, operation = split_linear_work(step["text"]) if linear else (step["text"], None)
                 if graph is not None:
                     matches, complete, code, reason = check_graph_step(graph, step['text'], resolved)
                 elif number_theory is not None:
@@ -798,15 +859,25 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                     if require_reasoning and reasoning_required and matches and not reasoning_seen:
                         reasoning_seen, proof_open = _worked_expression(
                             parts, problem["equation"], simplified, variable, proof_open)
-                elif frequency_total is None and ((require_reasoning and reasoning_required)
-                        or _WORK_ARROW.search(step["text"]) or step["text"].replace('＝', '=').count('=') > 1):
-                    matches, complete, grounded, proof_open = _equation_calculation(
-                        step["text"], variable, original, problem["equation"], original_sides, proof_open,
-                        collect_proof=require_reasoning and reasoning_required and not reasoning_seen)
-                    reasoning_seen |= grounded
                 else:
-                    parsed = _equation(step["text"], variable)
-                    matches, complete = parsed["root"] == original, parsed["complete"]
+                    if operation is not None:
+                        sides = _equation_sides(line_text, variable)
+                        parsed = _equation_result(*sides)
+                        matches = _matches_stated_operation(previous_linear_sides, sides, operation)
+                        complete = parsed["complete"]
+                        if matches and proof_open:
+                            reasoning_seen |= _relation_shape(previous_linear_sides) != _relation_shape(sides)
+                        proof_open = proof_open and _isolated_side(sides) is None
+                    elif (require_reasoning and reasoning_required) or _WORK_ARROW.search(line_text) or line_text.count("=") > 1:
+                        matches, complete, grounded, proof_open, sides = _equation_calculation(
+                            line_text, variable, original, problem["equation"], original_sides, proof_open,
+                            collect_proof=require_reasoning and reasoning_required and not reasoning_seen)
+                        reasoning_seen |= grounded
+                    else:
+                        sides = _equation_sides(line_text, variable)
+                        parsed = _equation_result(*sides)
+                        matches, complete = parsed["root"] == original, parsed["complete"]
+                    previous_linear_sides = sides if matches else None
                 if transform is not None:
                     if code == 'transform_show_setup':
                         reason = '해가 맞아요. 원래 조건을 등식으로 옮긴 풀이도 보여 주세요.'
@@ -836,8 +907,13 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                 elif expression:
                     code, reason = (("equivalent_expression", "원래 식과 문자항의 계수와 상수항이 같아요.") if matches else
                                     ("linear_expression_changed", "이 줄에서 원래 식과 값이 다른 식이 나왔어요."))
-                elif profile == "linear-equation-v1" and frequency_total is None:
-                    if matches:
+                elif linear:
+                    if operation is not None:
+                        code, reason = (
+                            ("verified_stated_operation", "적은 연산을 양변에 적용한 결과가 이 식과 같아요.") if matches
+                            else ("stated_operation_mismatch", "앞 식의 양변에 적은 연산을 각각 적용해서 나온 결과와 비교해 보세요.")
+                        )
+                    elif matches:
                         code = "equivalent_solution_set"
                         reason = "지원 범위에서 확인된 원래 식과 같은 해집합을 유지합니다. 생략한 연산은 추측하지 않습니다."
                     else:
@@ -847,8 +923,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                     row["recovery_stage"] = "apply" if applying else "inverse"
             except _ExpressionIssue as error:
                 row.update(reason_code=error.code, reason=str(error))
-                if error.code in {"division_by_zero", "inequality_variable_cancelled"}:
+                if error.code in {"division_by_zero", "inequality_variable_cancelled", "noninvertible_operation"}:
                     row["judgement"] = "incorrect"
+        if row["judgement"] != "correct":
+            previous_linear_sides = None
         if row["judgement"] == "incorrect" and first_error_index is None:
             first_error_index = index
             result["first_observed_error_step_id"] = step["id"]

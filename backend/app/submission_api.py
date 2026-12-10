@@ -33,21 +33,19 @@ from app.db.submissions import (
 )
 from app.db import tutor_sessions
 from app.db.legacy_mobile_reviews import recover_verified_submissions
-from app.db.student_store import is_postgres, configured_student_database
+from app.db.student_store import PostgresStore, configured_student_database, is_postgres, query_one
 from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
 from app.ocr_training_api import create_training_review_router, training_review_options
 from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
 from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
-from app.ocr.problem_package import package_archive
+from app.ocr.problem_package import package_archive, package_source, png_bytes
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
 from app.learning_api import create_learning_router
 from app.mobile_learning_api import create_mobile_learning_router
-from app.ocr.images import open_image
 from app.ocr.llama import OCRError
-from app.ocr.selection import crop_photo_region
 from app.ocr.quality import check_photo_quality, requires_photo_retake
 from app.db.type_matches import ensure_type_match_schema, load_type_match, save_type_match
 from app.db.visual_choices import ensure_schema as ensure_visual_choice_schema
@@ -59,6 +57,8 @@ from app.tutor.unit_type_matcher import (
     classify_for_tutoring,
     get_unit_matcher,
 )
+from app.tutor.problem_target import analyze_target
+from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from app.tutor.work_photo import read_student_work
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,6 +100,46 @@ class EquationSubmissionBody(InputBody):
 class TypeMatchBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_version_number: int = Field(ge=1, strict=True)
+
+
+class VisualHelpBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["hint", "explain"]
+    expected_input_version_number: int | None = Field(default=None, ge=1, strict=True)
+    target_choice_id: str | None = Field(default=None, pattern=r"^subquestion-[1-9][0-9]?$")
+
+
+class VisualHelpResult(BaseModel):
+    mode: Literal["hint", "explain"]
+    message: str
+    input_version_number: int | None
+    target_choice_id: str | None
+    source: Literal["visual_reference"] = "visual_reference"
+
+
+def _visual_help_revision(submission):
+    latest = submission["latest_input"] or {}
+    return (
+        latest.get("id"), latest.get("confirmed_at"), latest.get("source_ocr_result_id"),
+        submission["selected_region"], submission["image_rotation_ccw"],
+    )
+
+
+def _require_practice_photo(connection, submission):
+    # 초기 사진 접수 스키마에는 아직 학습 경로가 없을 수 있다.
+    activities_table = isinstance(connection, PostgresStore) or query_one(
+        connection, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_activities'",
+    )
+    if activities_table and query_one(connection, """
+        SELECT 1 FROM learning_activities a
+        JOIN tutor_sessions t ON t.id = a.session_id
+        WHERE t.submission_id = ? AND a.mode IN ('independent', 'review')
+        LIMIT 1
+    """, (submission["id"],)):
+        raise HTTPException(409, "독립 풀이와 복습 평가에서는 사진 도움을 사용할 수 없어요.")
+    if submission["input_kind"] != "photo":
+        raise HTTPException(422, "사진으로 접수한 문제에서 이 도움을 사용할 수 있어요.")
 
 
 def validate_photo(content: bytes) -> str:
@@ -473,6 +513,55 @@ def create_submission_app(
                      "Cache-Control": "no-store"},
         )
 
+    @app.post("/submissions/{submission_id}/visual-help")
+    def visual_help(
+        submission_id: int,
+        body: VisualHelpBody,
+        response: Response,
+        student_id: Annotated[str, Depends(current_owner)],
+    ) -> VisualHelpResult:
+        with submission_connection(database) as connection:
+            current = get_submission(connection, submission_id=submission_id, owner_id=student_id)
+            _require_practice_photo(connection, current)
+            revision = _visual_help_revision(current)
+            latest = current["latest_input"] or {}
+            version = latest.get("version_number")
+            if ("expected_input_version_number" in body.model_fields_set
+                    and body.expected_input_version_number != version):
+                raise HTTPException(409, "문제가 바뀌었어요. 최신 사진과 소문항을 다시 확인해 주세요.")
+            target = ""
+            if body.target_choice_id is not None:
+                if not latest.get("confirmed_at") or body.expected_input_version_number is None:
+                    raise HTTPException(409, "최신 문제 내용을 확인한 뒤 소문항을 선택해 주세요.")
+                stem = latest["content_text"].partition(VISUAL_CONDITIONS_HEADING)[0]
+                target = next((item["target_text"] for item in analyze_target(stem)["choices"]
+                               if item["id"] == body.target_choice_id), "")
+                if not target:
+                    raise HTTPException(422, "확인한 문제에서 소문항을 다시 선택해 주세요.")
+            photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=student_id)
+
+        from app.tutor.session_model import TutorModelError
+        from app.tutor.vision_model import generate_visual_help
+
+        content = read_photo_bytes(photo)
+        with package_source(content, current["selected_region"], current["image_rotation_ccw"]) as image:
+            image_png = png_bytes(image)
+        try:
+            message = generate_visual_help(image_png, target, mode=body.mode)
+        except TutorModelError as error:
+            logger.warning("사진 도움 생성 실패: submission=%s", submission_id)
+            raise HTTPException(503, "사진 도움을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") from error
+
+        with submission_connection(database) as connection:
+            updated = get_submission(connection, submission_id=submission_id, owner_id=student_id)
+            _require_practice_photo(connection, updated)
+            if _visual_help_revision(updated) != revision:
+                raise HTTPException(409, "도움을 기다리는 동안 문제가 바뀌었어요. 최신 문제로 다시 요청해 주세요.")
+
+        response.headers["Cache-Control"] = "no-store"
+        return VisualHelpResult(mode=body.mode, message=message, input_version_number=version,
+                                target_choice_id=body.target_choice_id)
+
     @app.get("/submissions/{submission_id}/photo")
     def read_photo(
         submission_id: int,
@@ -500,15 +589,12 @@ def create_submission_app(
 
         photo["image_content"] = read_photo_bytes(photo)
         if corrected or selected:
-            content = crop_photo_region(photo["image_content"], region) if region else photo["image_content"]
-            with open_image(content) as image:
-                with image.rotate(rotation, expand=True) as upright:
-                    output = BytesIO()
-                    upright.save(output, format="PNG")
+            with package_source(photo["image_content"], region, rotation) as image:
+                content = png_bytes(image)
             suffix = "-selected" if region else ""
             filename = Path(photo["original_filename"]).stem + suffix + "-upright.png"
             return Response(
-                content=output.getvalue(),
+                content=content,
                 media_type="image/png",
                 headers={"Content-Disposition": "inline; filename*=UTF-8''" + quote(filename)},
             )

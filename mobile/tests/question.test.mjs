@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApi, ApiError } from '../src/api/client.ts';
 import { createQuestionApi, photoBody } from '../src/question/api.ts';
-import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, sameWork } from '../src/question/state.ts';
+import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, sameWork, reviewedPhotoLines } from '../src/question/state.ts';
 import { mathContent, mathHtml } from '../src/question/math-html.ts';
 
 const step = { id: 'line-original', text: 'x = 4', state: 'active' };
@@ -70,6 +70,19 @@ test('native multipart uses files for the problem and file for written work, wit
   assert.equal(f.calls[1].init.body.entries[0][0], 'files');
   assert.equal(f.calls[2].init.body.entries[0][0], 'file');
   assert.ok(f.calls.slice(1).every(x => x.init.headers.Cookie === 'didgo_session=qa-session-token'));
+});
+test('photo review waits for uncertain lines and excludes crossed-out and blank work', () => {
+  const first = { text: '2x=8', state: 'active' };
+  const crossedOut = { text: 'x=5', state: 'deleted' };
+  const uncertain = { text: 'x=?', state: 'uncertain' };
+  const blank = { text: ' ', state: 'active' };
+  const confirmed = { text: 'x=4', state: 'active' };
+  assert.equal(reviewedPhotoLines([first, crossedOut, uncertain]), null);
+  assert.equal(reviewedPhotoLines([first, { ...uncertain, text: confirmed.text }]), null);
+  assert.equal(reviewedPhotoLines([crossedOut, blank]), null);
+  assert.deepEqual(reviewedPhotoLines([first, crossedOut, confirmed, blank]), [first, confirmed]);
+  assert.deepEqual(reviewedPhotoLines([first, crossedOut]), [first]);
+  assert.equal(crossedOut.state, 'deleted');
 });
 test('photo retrieval uses authentication and session expiry still signs out', async () => {
   let expired = false;

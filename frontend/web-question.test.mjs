@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind } from './src/web-question-state.ts';
+import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind, orderDrawingWork } from './src/web-question-state.ts';
 const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
 const {createWebLearningFlow,learningPathApi,tutorApi,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const step=(id,text,state='active')=>({id,text,state});
@@ -16,13 +16,27 @@ test('only submit appends the next line; drafts and deleted lines remain intact'
   assert.deepEqual(body.steps,[...steps,step('entry','x=4')]);assert.equal(body.student_text,'생각');assert.equal(body.expected_revision,3);assert.equal(body.request_id,'request');assert.equal(steps.length,2);
   for(const intent of ['hint','more_help','answer'])assert.deepEqual(prepareWebTurn(snapshot(),steps,'x=4','',intent,'request','entry').steps,steps);
 });
-test('structured drawing work survives a typed addition and edits invalidate the old verification',()=>{
-  const drawing=step('figure','@drawing {"points":[["2","3"]]}');
-  const submitted=prepareWebTurn(snapshot(),[drawing],'점의 좌표를 표시했어요.','','submit','request','entry');
-  assert.deepEqual(submitted.steps,[drawing,step('entry','점의 좌표를 표시했어요.')]);
+test('a typed graph calculation reaches the verifier before the active drawing',()=>{
+  const drawing=step('figure','@drawing {"points":[["0","0"],["2/3","-2"]]}');
+  const evidence=step('entry','x=1일 때 y=-3*1');
+  const submitted=prepareWebTurn(snapshot(),[drawing],evidence.text,'','submit','request',evidence.id,drawing.id);
+  assert.deepEqual(submitted.steps,[evidence,drawing]);
   const solved=snapshot([event('submit',{steps:submitted.steps})],{state:{solved:true}});
   assert.equal(verifiedWebWork(solved,submitted.steps,'',''),true);
-  assert.equal(verifiedWebWork(solved,[{...drawing,text:'@drawing {"points":[["2","4"]]}'},submitted.steps[1]],'',''),false);
+  assert.equal(verifiedWebWork(solved,[evidence,{...drawing,text:'@drawing {"points":[["2","4"]]}'}],'',''),false);
+});
+test('handwritten evidence keeps original row states and order ahead of the active drawing',()=>{
+  const drawing=step('figure','@drawing {"endpoint":"-2","closed":false,"direction":"right"}');
+  const erased=step('erased',drawing.text,'deleted');
+  const confirmed=step('ocr1','-2x<4');
+  const uncertain=step('ocr2','x>?','uncertain');
+  const rows=[erased,drawing,confirmed,uncertain];
+  const ordered=[erased,confirmed,uncertain,drawing];
+  assert.deepEqual(orderDrawingWork(rows,drawing.id),ordered);
+  assert.deepEqual(prepareWebTurn(snapshot(),rows,'','','hint','request','entry',drawing.id).steps,ordered);
+  assert.deepEqual(rows,[erased,drawing,confirmed,uncertain]);
+  assert.equal(orderDrawingWork(rows,erased.id),rows);
+  assert.equal(orderDrawingWork(rows),rows);
 });
 test('empty/deleted-only work cannot be silently treated as a submitted solution',()=>{
   assert.throws(()=>prepareWebTurn(snapshot(),[step('a','x=4','deleted')],'','','submit','request','entry'),/풀이 한 줄/);

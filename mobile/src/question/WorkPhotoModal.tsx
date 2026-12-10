@@ -4,12 +4,14 @@ import { colors, fonts } from '../theme';
 import { pickPhoto, ProblemPhoto } from './Photo';
 import { questionApi } from './useQuestionFlow';
 import { questionMessage, type PhotoAsset } from './api';
+import { reviewedPhotoLines } from './state';
 import type { Step } from './types';
 
 export function WorkPhotoModal({ sessionId, close, apply }: { sessionId: number; close(): void; apply(lines: Pick<Step, 'text' | 'state'>[]): Promise<void> }) {
   const [asset, setAsset] = useState<PhotoAsset | null>(null); const [lines, setLines] = useState<Pick<Step, 'text' | 'state'>[] | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const lock = useRef(false);
   const controller = useRef<AbortController | null>(null);
+  const readyLines = lines && reviewedPhotoLines(lines);
   useEffect(() => () => controller.current?.abort(), []);
   async function select(camera: boolean) {
     if (lock.current) return; lock.current = true; setBusy(true); setError('');
@@ -25,8 +27,8 @@ export function WorkPhotoModal({ sessionId, close, apply }: { sessionId: number;
     finally { lock.current = false; setBusy(false); }
   }
   async function accept() {
-    if (!lines || lock.current) return; lock.current = true; setBusy(true); setError('');
-    try { await apply(lines.map(line => ({ ...line, state: 'active' }))); close(); }
+    if (!readyLines || lock.current) return; lock.current = true; setBusy(true); setError('');
+    try { await apply(readyLines); close(); }
     catch (e) { setError(questionMessage(e)); lock.current = false; setBusy(false); }
   }
   return <Modal transparent animationType="fade" onRequestClose={() => { if (!busy) close(); }}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.shade}>
@@ -35,13 +37,20 @@ export function WorkPhotoModal({ sessionId, close, apply }: { sessionId: number;
       <Text style={styles.body}>직접 쓴 풀이를 올려 주세요.{`\n`}문제 사진이 아닌, 풀이가 적힌 사진이에요.</Text>
       {asset && <ProblemPhoto uri={asset.uri} />}
       <View style={styles.row}><Button label="사진 선택" disabled={busy} onPress={() => { void select(false); }} /><Button label="사진 촬영" disabled={busy} onPress={() => { void select(true); }} /></View>
-      {lines && <View style={{ gap: 12 }}><Text style={styles.title}>읽어온 풀이 확인</Text><Text style={styles.body}>잘못 읽은 부분을 고쳐 주세요. 확인한 줄만 풀이에 추가해요.</Text>
-        {lines.map((line, i) => <View key={i} style={{ gap: 4 }}><Text style={styles.body}>{i + 1}번째 줄{line.state === 'uncertain' ? ' · 읽기 확인 필요' : ''}</Text><TextInput accessibilityLabel={`${i + 1}번째 인식된 풀이`} multiline value={line.text} editable={!busy} maxLength={10000}
-          onChangeText={text => setLines(current => current!.map((s, n) => n === i ? { text, state: 'active' } : s))} style={styles.input} />
-          <Pressable accessibilityRole="button" onPress={() => setLines(current => current!.filter((_, n) => n !== i))} disabled={busy} style={styles.remove}><Text style={styles.body}>이 줄 제외하기</Text></Pressable></View>)}
+      {lines && <View style={{ gap: 12 }}><Text style={styles.title}>읽어온 풀이 확인</Text><Text style={styles.body}>원본과 비교해 확인이 필요한 줄을 고친 뒤 ‘이 줄 사용하기’를 눌러 주세요. 풀이에 쓰지 않을 줄은 제외해 주세요.</Text>
+        {lines.map((line, i) => <View key={i} style={{ gap: 4 }}>
+          <Text style={styles.body}>{i + 1}번째 줄{line.state === 'uncertain' ? ' · 읽기 확인 필요' : line.state === 'deleted' ? ' · 지운 줄' : ''}</Text>
+          <TextInput accessibilityLabel={`${i + 1}번째 인식된 풀이`} multiline value={line.text} editable={!busy} maxLength={10000}
+            onChangeText={text => setLines(current => current && current.map((s, n) => n === i ? { ...s, text } : s))} style={styles.input} />
+          <View style={styles.row}>
+            {line.state !== 'active' && <Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 줄 사용하기`} disabled={busy || !line.text.trim()} style={styles.remove}
+              onPress={() => setLines(current => current && current.map((s, n) => n === i && s.text.trim() ? { ...s, state: 'active' } : s))}><Text style={styles.body}>이 줄 사용하기</Text></Pressable>}
+            <Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 줄 제외하기`} onPress={() => setLines(current => current && current.filter((_, n) => n !== i))} disabled={busy} style={styles.remove}><Text style={styles.body}>이 줄 제외하기</Text></Pressable>
+          </View>
+        </View>)}
       </View>}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {busy ? <View style={styles.row}><ActivityIndicator color={colors.navy} /><Text style={styles.body}>사진을 처리하고 있어요…</Text></View> : lines ? <Button yellow label="확인한 풀이 추가하기" disabled={!lines.some(l => l.text.trim())} onPress={() => { void accept(); }} /> : <Button yellow label="풀이 읽어오기" disabled={!asset} onPress={() => { void recognize(); }} />}
+      {busy ? <View style={styles.row}><ActivityIndicator color={colors.navy} /><Text style={styles.body}>사진을 처리하고 있어요…</Text></View> : lines ? <Button yellow label="확인한 풀이 추가하기" disabled={!readyLines} onPress={() => { void accept(); }} /> : <Button yellow label="풀이 읽어오기" disabled={!asset} onPress={() => { void recognize(); }} />}
       <Button label="취소" disabled={busy} onPress={close} />
     </ScrollView></View>
   </KeyboardAvoidingView></Modal>;

@@ -167,6 +167,8 @@ def _verified_error_hint(observed, *, show_calculation):
     correct_step, error_step = guided_feedback.verified_hint_steps(result)
     if error_step is None:
         return None
+    if error_step["reason_code"] in {"stated_operation_mismatch", "noninvertible_operation"}:
+        return error_step["reason"]
     preceding = correct_step["text"] if correct_step else source["equation"]
     error_text = error_step["text"]
     try:
@@ -237,8 +239,14 @@ def _evidence(turn):
     word_problem = parsed_problem if target_analysis["status"] == "word_problem" else None
     consecutive = isinstance(word_problem, ConsecutiveSum)
     # 확인한 원문은 보존하고 평문 풀이만 관찰 줄로 옮긴다.
-    inline_work = (expression or numeric or "=" in student_text or "＝" in student_text) and re.fullmatch(
-        r"[\dA-Za-z\s+*/()=\.\-−‒﹣－×÷（）＝\[\]{}]+" if expression or numeric else r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝]+", student_text,
+    inline_text = student_text
+    if target_analysis["status"] == "single_equation" and not steps and request["intent"] == "submit":
+        try:
+            inline_text, _ = step_verifier.split_linear_work(student_text)
+        except step_verifier._ExpressionIssue:
+            pass
+    inline_work = (expression or numeric or "=" in inline_text or "＝" in inline_text) and re.fullmatch(
+        r"[\dA-Za-z\s+*/()=\.\-−‒﹣－×÷（）＝\[\]{}]+" if expression or numeric else r"[\dA-Za-z\s+*/()=\.\-−×÷（）＝]+", inline_text,
     )
     if consecutive and integer_answer(student_text) is not None:
         inline_work = True
@@ -1110,7 +1118,8 @@ def _policy(turn):
         if preceding or first_error:
             context["verified_work_reference"] = {"last_correct_step": preceding, "first_error_step": first_error}
         if action == 'next_step' and preceding and observed['target_analysis']['status'] == 'single_equation':
-            context['grounded_next_operation'] = equation_step(preceding['text'], observed['source']['variable'])
+            preceding_equation, _ = step_verifier.split_linear_work(preceding['text'])
+            context['grounded_next_operation'] = equation_step(preceding_equation, observed['source']['variable'])
     if observed['problem_supported'] and observed["target_analysis"]["status"] == "single_equation":
         context["normalized_target_text"] = observed["target_analysis"]["normalized_text"]
     if action == "next_step":

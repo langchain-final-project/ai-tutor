@@ -28,6 +28,8 @@ from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
 # from app.ocr.layout_detector import get_layout_detector
 from app.ocr.selection import crop_photo_region, validate_photo_region
+from app.ocr.verified_photo import verified_photo_result
+from app.tutor.unit_type_matcher import DEFAULT_BANK
 from app.ocr.retry import (
     MAX_ATTEMPTS, OCR_BUDGET_SECONDS, assess_result, critical_signature, select_result,
 )
@@ -395,9 +397,11 @@ class OCRJobManager:
                     read_photo_bytes(photo), result, package_id=job_id,
                 )
             if ocr_id is None:
+                from_bank = bool(result.get("verified_reference"))
                 ocr_id = record_ocr_attempt(
                     connection, submission_id=job["submission_id"], owner_id=job["owner_id"],
-                    model_name=self.model_name, model_version=self.model_version,
+                    model_name="verified-problem-bank" if from_bank else self.model_name,
+                    model_version=None if from_bank else self.model_version,
                     pipeline_version=self.pipeline_version, result=result,
                 )
             else:
@@ -521,6 +525,12 @@ class OCRJobManager:
                 return
 
             image, selected_region = job_input
+            if self.pipeline_factory is build_qwen_pipeline:
+                bank = os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))
+                reference = verified_photo_result(image, selected_region, bank)
+                if reference is not None:
+                    self._finish(job_id, reference)
+                    return
             if selected_region is not None:
                 # 먼저 원본 좌표로 정확히 자른 뒤, 선택된 문제에 방향 보정·OCR을 적용한다.
                 image = crop_photo_region(image, selected_region)

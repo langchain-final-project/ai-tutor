@@ -38,6 +38,31 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_linear_step_and_free_text_use_the_same_equation_notation(self):
+        problem = dict(PROBLEM, target_text="2x+6=12")
+        original = r"정답은 \(x=\frac{6}{2}\)입니다."
+        for work in (request("submit", original), dict(request("submit"), student_text=original)):
+            with self.subTest(work=work):
+                model = Model()
+                result = run_turn(problem, {}, [], work, model_client=model)
+                checked = result["response"]["verification"]
+                self.assertEqual((checked["judgement"], checked["completion"]), ("correct", "complete"))
+                self.assertEqual(checked["steps"][0]["text"], original)
+                self.assertEqual(model.calls, 0)
+
+    def test_korean_step_and_free_text_keep_the_same_student_claim(self):
+        problem = dict(PROBLEM, target_text="2x+6=12")
+        for equation, judgement in (("x+3=6", "correct"), ("x+6=6", "incorrect")):
+            original = f"양변을 2로 나누면 {equation}"
+            for work in (request("submit", original), dict(request("submit"), student_text=original)):
+                with self.subTest(work=work):
+                    model = Model()
+                    result = run_turn(problem, {}, [], work, model_client=model)
+                    checked = result["response"]["verification"]
+                    self.assertEqual((checked["judgement"], checked["completion"]), (judgement, "incomplete"))
+                    self.assertEqual(checked["steps"][0]["text"], original)
+                    self.assertEqual(model.calls, 0)
+
     def test_structured_verification_uses_the_same_geometry_as_the_session(self):
         body = '원 O에서 ∠AOB=120°이고 P는 큰 호 AB 위에 있다. ∠APB의 크기를 구하여라.'
         pasted = f'{body}\n{VISUAL_CONDITIONS_HEADING}\nP는 작은 호 AB 위에 있다.'

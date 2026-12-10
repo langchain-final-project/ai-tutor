@@ -181,6 +181,26 @@ async function request<T>(
   return payload as T
 }
 
+export type VisualHelpMode = "hint" | "explain"
+
+export function requestVisualHelp(
+  submissionId: number,
+  version: number | null,
+  choiceId: string | null,
+  mode: VisualHelpMode,
+  signal: AbortSignal,
+) {
+  return request<{ message: string; mode: VisualHelpMode; source: "visual_reference" }>(
+    "/submissions/" + submissionId + "/visual-help",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, expected_input_version_number: version, target_choice_id: choiceId }),
+      signal,
+    },
+  )
+}
+
 export function saveReview(
   submissionId: number,
   contentText: string,

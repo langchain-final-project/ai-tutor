@@ -120,6 +120,28 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 
 두 환경은 DB 연결 설정만 다르게 사용합니다. PostgreSQL은 Compose 내부에서 접속하며 로컬 검증용 계정을 사용합니다. 현재 단계의 검증 대상은 API 기동과 DB 연결입니다. 문항·세션 테이블과 마이그레이션은 첫 저장 기능과 함께 추가합니다.
 
+### 사진 참고 풀이와 웹 필기판
+
+사진 검토 화면의 **사진으로 첫 힌트**와 **사진 참고 풀이 보기**는 OCR과 별도로 저장된
+문제 사진을 읽습니다. 정식 제출의 검산과 학습 기록은 기존 튜터에서 처리합니다.
+
+로컬 멀티모달 서버를 사용하려면 백엔드의 환경에 아래 값을 설정합니다.
+모델과 포트는 현재 실행 중인 이미지 지원 서버의 값으로 바꿉니다.
+
+```ini
+DIDGO_VISION_PROVIDER=openai-compatible
+DIDGO_VISION_URL=http://127.0.0.1:18191/v1
+DIDGO_VISION_MODEL=qwen3vl-4b-ocr-lora
+```
+
+OpenAI Responses는 `DIDGO_VISION_PROVIDER=openai`와 `OPENAI_API_KEY`로,
+Anthropic Messages는 `DIDGO_VISION_PROVIDER=anthropic`과 `ANTHROPIC_API_KEY`로 설정합니다.
+서버에 키를 설정하고 백엔드를 다시 시작합니다. 초기 비교에는 합성·비식별 사진을 사용합니다.
+
+웹 튜터의 필기판에서 **풀이 읽기**를 누르고, 인식한 줄을 확인한 후 **풀이 확인**을 누르세요.
+그래프·표·작도는 문제에서 지원하는 기존 답안 도구로 함께 제출할 수 있습니다.
+모델을 비교할 때는 [사진·손글씨 비교 실행기](backend/experiments/compare_math_models.md)를 사용합니다.
+
 ## 폴더 역할
 
 | 위치 | 역할 |
