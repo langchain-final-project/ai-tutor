@@ -23,17 +23,20 @@ from app.db.submissions import (
 from app.ocr import Backend
 from app.ocr.pipeline import OCRPipeline
 from app.ocr.problem_package import build_problem_package
-from app.ocr.hybrid import HybridOCRPipeline
+from app.ocr.visual_pipeline import read_problem_visuals
+# Historical hybrid classes are retained for old results and explicit experiments.
+from app.ocr.trained import TextImageOCRPipeline
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
-# from app.ocr.layout_detector import get_layout_detector
+from app.ocr.layout_detector import get_layout_detector
 from app.ocr.selection import crop_photo_region, validate_photo_region
 from app.ocr.retry import (
     MAX_ATTEMPTS, OCR_BUDGET_SECONDS, assess_result, critical_signature, select_result,
 )
 
 logger = logging.getLogger(__name__)
-HYBRID_PIPELINE_VERSION = "qwen-omniedu-v4-structured-quality"
+OCR_PIPELINE_VERSION = "qwen-layout-terra-package-v3"
+HYBRID_PIPELINE_VERSION = OCR_PIPELINE_VERSION  # Compatibility import for older callers.
 
 
 def configured_qwen_model():
@@ -45,7 +48,7 @@ def configured_omniedu_model():
 
 
 def configured_ocr_models():
-    return configured_qwen_model() + "+" + configured_omniedu_model()
+    return configured_qwen_model()
 
 
 def build_qwen_backend() -> Backend:
@@ -59,18 +62,10 @@ def build_qwen_backend() -> Backend:
 
 
 def build_qwen_pipeline():
-    """Use Qwen body and OmniEdu visual candidates for every web/CLI request."""
-    backend = build_qwen_backend()
-    omni_backend = Backend(
-        url=os.getenv("DIDGO_OMNIEDU_URL", backend.url),
-        timeout=float(os.getenv("DIDGO_OMNIEDU_TIMEOUT", "180")),
-        model_name=configured_omniedu_model(),
-        api_key=os.getenv("DIDGO_MODEL_SERVER_API_KEY", "").strip() or None,
-    )
-    return HybridOCRPipeline(
-        backend, omni_backend, primary_engine="qwen",
-        orientation_detector=get_orientation_detector(),
-        #layout_detector=get_layout_detector(),
+    """Read body/formulas with Qwen; retain original visual crops for the solver."""
+    return TextImageOCRPipeline(
+        build_qwen_backend(), primary_engine="qwen",
+        orientation_detector=get_orientation_detector(), layout_detector=get_layout_detector(),
     )
 
 
@@ -614,6 +609,11 @@ class OCRJobManager:
                 with closing(condition_pipeline.complete_conditions(image, result)) as events:
                     for event in events:
                         self._publish(job_id, [event])
+            # Extract diagram observations once, after the final Qwen attempt is selected.
+            # The original crops remain part of the package; observations never replace them.
+            if result["status"] == "needs_review":
+                result = read_problem_visuals(image, result, package_id=job_id,
+                    on_asset=lambda asset_id: self._publish(job_id, [{"type": "stage", "stage": "terra", "asset_id": asset_id}]))
             self._finish(job_id, result, result_ids[selected])
 
         except Exception as error:

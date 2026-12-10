@@ -93,14 +93,13 @@ def test_pipeline_and_metadata_use_same_configured_model(monkeypatch, tmp_path, 
     expected = MODEL if configured == MODEL else "qwen3vl-4b-ocr-lora"
     assert pipeline.paddle.model_name == expected
     assert pipeline.paddle.url == "http://127.0.0.1:11434/v1"
-    assert pipeline.paddle.api_key == pipeline.omni_backend.api_key == "shared-test-key"
+    assert pipeline.paddle.api_key == "shared-test-key"
     assert pipeline.condition_extractor is None
-    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
-    assert pipeline.omni_backend.url == pipeline.paddle.url
-    assert manager.model_name == expected + "+omniedu-4b-ocr-lora"
+    assert not hasattr(pipeline, "omni_backend")
+    assert manager.model_name == expected
     assert pipeline.primary_engine == "qwen"
     assert pipeline.orientation_detector is not None
-    assert pipeline.layout_detector is None
+    assert pipeline.layout_detector is not None
 
 
 def test_explicit_metadata_model_overrides_environment(monkeypatch, tmp_path):
@@ -164,7 +163,7 @@ def test_live_check_cli_selects_hybrid_endpoints_without_running_models(monkeypa
         command.main()
     assert captured[0].paddle.model_name == "environment-model"
     assert captured[0].paddle.url == "http://127.0.0.1:11434/v1"
-    assert captured[0].omni_backend.url == "http://127.0.0.1:8091/v1"
+    assert not hasattr(captured[0], "omni_backend")
 
 
 def test_live_check_rejects_retired_local_gguf_flags(monkeypatch):

@@ -33,6 +33,9 @@ def latest_checkpoint(name="qwen"):
             result = data.read_json(result_path)
             if result.get("status") == "completed" and result.get("purpose") == "train":
                 return (path / Path(result["last_checkpoint"]).name).resolve()
+    deployed = data.ROOT / ".venv/ocr-deploy/hybrid-20261204-v1" / name / "checkpoint-000144"
+    if deployed.is_dir():
+        return deployed.resolve()
     raise FileNotFoundError(f"완료된 {name} 본 학습 체크포인트를 찾지 못했습니다.")
 
 
@@ -107,7 +110,7 @@ def validate_listen_host(host, api_key):
 
 
 class Inference:
-    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=True, omniedu_checkpoint=None):
+    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=False, omniedu_checkpoint=None):
         self.checkpoint = Path(checkpoint).resolve()
         config = data.read_json(self.checkpoint.parent / "run_config.json")
         info, _ = training.checkpoint_info(self.checkpoint, "qwen", config["manifest_sha256"], require_training=True)
@@ -353,7 +356,7 @@ class Handler(BaseHTTPRequestHandler):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR + 기본 튜터 로컬 서버")
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--enable-omniedu", action="store_true", default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--enable-omniedu", action="store_true", default=False, help="Enable the historical OmniEdu experiment")
     parser.add_argument("--omniedu-checkpoint", type=Path)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8091)
@@ -367,19 +370,23 @@ def main(argv=None):
         validate_listen_host(args.host, api_key)
     except ValueError as error:
         parser.error(str(error))
-    checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
+    configured_checkpoint = os.getenv("DIDGO_QWEN_CHECKPOINT", "").strip()
+    checkpoint = (args.checkpoint if args.checkpoint else Path(configured_checkpoint) if configured_checkpoint else latest_checkpoint())
+    checkpoint = (data.ROOT / checkpoint).resolve() if not checkpoint.is_absolute() else checkpoint.resolve()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
-    omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
-    omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
-    omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
+    omni_path, omni = None, None
+    if args.enable_omniedu:
+        omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
+        omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
+        omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
     if args.check_only:
         print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
                           "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
                           "model_loaded": False}, ensure_ascii=False, indent=2))
         return
     inference = Inference(checkpoint, deadline=args.deadline, enable_omniedu=args.enable_omniedu,
-                          omniedu_checkpoint=args.omniedu_checkpoint)
+                          omniedu_checkpoint=omni_path)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.inference = inference

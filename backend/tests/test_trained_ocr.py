@@ -99,16 +99,16 @@ def test_truncated_output_is_not_accepted_even_when_headers_are_present():
 
 
 @pytest.mark.parametrize("obsolete_mode", ["training", "legacy", "text_images"])
-def test_obsolete_environment_modes_cannot_switch_away_from_hybrid(monkeypatch, obsolete_mode):
-    from app.ocr.hybrid import HybridOCRPipeline
+def test_obsolete_modes_cannot_switch_away_from_body_only_qwen(monkeypatch, obsolete_mode):
+    from app.ocr.trained import TextImageOCRPipeline
     monkeypatch.setenv("DIDGO_QWEN_MODEL", "qwen3vl-4b-ocr-lora")
     monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", obsolete_mode)
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, HybridOCRPipeline)
+    assert isinstance(pipeline, TextImageOCRPipeline)
     assert pipeline.condition_extractor is None
     assert pipeline.formula is None
     assert pipeline.paddle.model_name == "qwen3vl-4b-ocr-lora"
-    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
+    assert not hasattr(pipeline, "omni_backend")
 
 
 def test_four_sections_survive_web_job_save_and_reload(tmp_path, monkeypatch):

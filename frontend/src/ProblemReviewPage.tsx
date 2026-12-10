@@ -23,12 +23,9 @@ import { isFullPhotoRegion, createPhotoRegionPreviewUrl } from "./utils/photoReg
 import "./problem-review.css"
 import { ProblemConditions } from "./components/ProblemConditions"
 import { VisualConditionConfirmation } from "./components/VisualConditionConfirmation"
-import { DiagramPreview } from "./components/DiagramPreview"
 import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
-import { OcrTrainingReview } from "./components/OcrTrainingReview"
-//import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
 import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
 import { VisualSourceComparison } from "./components/VisualSourceComparison"
@@ -904,27 +901,12 @@ function applyMathEdit(latex: string) {
             disabled={locked || needsReload} onConfirm={chooseVisualSource} />
           </>
         )}
-        {phase === "completed" && <details className="review-section">
-          <summary>그림·그래프·표에서 확인한 조건 추가</summary>
-          <label htmlFor="visual-notes">원본 사진에서 확인한 조건</label>
-          <p id="visual-notes-help" className="review-help">
-            그림의 각도·길이와 그래프의 축 눈금을 표시 이름과 함께 적어 주세요.
-            직각·평행은 원본에서 보이는 표식과 위치를 확인한 뒤 적어 주세요.
-          </p>
-          <p id="visual-notes-statistics-help" className="review-help">
-            통계 그림은 맨 위에 그림 이름을 쓰고 한 행씩 적어 주세요.
-            줄기와 잎은 <code>2 | 3 5 5</code>처럼 적고, 실제 값을 구하는 문제는 줄기의 단위도 써 주세요.
-            도수분포표·히스토그램·도수분포다각형은 <code>5~10 | 3</code>처럼 계급과 도수를 적어요.
-            상대도수 그래프는 <code>계급 | A반 | B반</code>처럼 범례의 이름을 쓰고 <code>5~10 | 0.2 | 0.3</code>처럼 두 값을 나란히 적어요.
-          </p>
-          <textarea id="visual-notes" aria-describedby="visual-notes-help visual-notes-statistics-help" rows={3} maxLength={2000} disabled={locked || needsReload}
-            value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
-        </details>}
-        {phase === "completed" && !draftError && <DiagramPreview
-          key={submission?.id}
-          sourceText={draftText}
-          extraction={submission?.condition_extraction}
-        />}
+        {phase === "completed" && submission && (
+          <section className="review-section review-original-figure" aria-labelledby="review-original-figure-title">
+            <h2 id="review-original-figure-title">원본 사진</h2>
+            <img src={`/api/submissions/${submission.id}/photo`} alt="업로드한 원본 문제 사진" />
+          </section>
+        )}
         {phase === "completed" && typeMatch && (
           <section className="review-section" aria-labelledby="review-type-title">
             <div className="review-section-heading">
@@ -975,11 +957,6 @@ function applyMathEdit(latex: string) {
           </div>
         </section>}
 
-        {submission?.latest_input && submission.training_collection_available !== false && <OcrTrainingReview
-          key={`${submission.id}:${submission.latest_input.version_number}`}
-          submissionId={submission.id} version={submission.latest_input.version_number}
-          confirmed={!!confirmed} blocked={locked || hasEdits || !confirmed || needsReload}
-        />}
         {submission?.latest_input && (
           <section className="review-completion" aria-label="수정본 저장과 확인 완료" aria-busy={saving !== null}>
             <p className="review-help">
