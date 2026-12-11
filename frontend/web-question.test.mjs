@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent, orderDrawingWork } from './src/web-question-state.ts';
+import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent, orderDrawingWork, reviewedWebPhotoLines } from './src/web-question-state.ts';
 const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
 const {createWebLearningFlow,learningPathApi,tutorApi,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const step=(id,text,state='active')=>({id,text,state});
@@ -9,6 +9,29 @@ const work=[step('a','2x=8')];
 const snapshot=(events=[],extra={})=>({id:10,revision:3,state:{solved:false},events,...extra});
 const event=(intent='submit',extra={})=>({id:1,intent,steps:work,student_text:'',response:{action:'next_step',message:'양변을 2로 나누어 보세요.',verification:{judgement:'correct',completion:'complete'}},...extra});
 const path=(extra={})=>({id:1,revision:7,phase:'independent',...extra});
+
+test('photo transcription is scoped to the displayed tutor revision',async t=>{
+  const controller = new AbortController();
+  const result = {lines: [{text:'x=3',state:'active'}],recognition_seconds:0,session_revision:3};
+  const request = t.mock.method(globalThis,'fetch',async (url, init)=>{
+    assert.equal(url,'/api/tutor-sessions/10/work-photo?expected_revision=3');
+    assert.equal(init.credentials,'same-origin');
+    assert.equal(init.signal,controller.signal);
+    assert.equal(init.body.get('file').name,'work.png');
+    return Response.json(result);
+  });
+  assert.deepEqual(await tutorApi.workPhoto(10,new File(['ink'],'work.png',{type:'image/png'}),3,controller.signal),result);
+  assert.equal(request.mock.callCount(),1);
+});
+
+test('photo review needs confirmed work and preserves skipped line states',()=>{
+  const first = step('first','2x=6');
+  const erased = step('erased','x=5','deleted');
+  const uncertain = step('uncertain','x=?','uncertain');
+  assert.equal(reviewedWebPhotoLines([first,erased,uncertain]),null);
+  assert.equal(reviewedWebPhotoLines([erased,step('blank',' ') ]),null);
+  assert.deepEqual(reviewedWebPhotoLines([first,erased]),[first,erased]);
+});
 
 test('only submit appends the next line; drafts and deleted lines remain intact',()=>{
   const steps=[...work,step('b','x=5','deleted')];

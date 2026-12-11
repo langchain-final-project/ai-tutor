@@ -14,6 +14,7 @@ export type TutorTurn = {
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
+  session_revision?: number;
 };
 export type TutorState = {
   attempts?: number;
@@ -142,10 +143,10 @@ export const tutorApi = {
     }),
   turn: (id: number, body: TutorTurn, signal?: AbortSignal) =>
     request<TutorSnapshot>(`/tutor-sessions/${id}/turns`, signal, body),
-  async workPhoto(id: number, file: File, signal: AbortSignal): Promise<TutorWorkPhoto> {
+  async workPhoto(id: number, file: File, revision: number, signal: AbortSignal): Promise<TutorWorkPhoto> {
     const body = new FormData();
     body.append("file", file);
-    const response = await fetch(`/api/tutor-sessions/${id}/work-photo`, {
+    const response = await fetch(`/api/tutor-sessions/${id}/work-photo?expected_revision=${revision}`, {
       method: "POST", credentials: "same-origin", body, signal,
     });
     const payload = await response.json().catch(() => null);

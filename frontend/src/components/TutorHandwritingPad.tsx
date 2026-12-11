@@ -1,18 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { ApiError } from "../auth";
-import { tutorApi } from "../api/tutorSession";
-import type { Step } from "../api/solutionFlow";
+import { useWorkPhotoRead, type WorkPhotoReaderProps } from "./useWorkPhotoRead";
 
 type Point = { x: number; y: number };
-type Props = {
-  sessionId: number;
-  revision: number;
-  loginUrl: string;
+type Props = WorkPhotoReaderProps & {
   disabled: boolean;
   reviewing: boolean;
-  onReading: (reading: boolean) => void;
-  onRead: (steps: Step[]) => void;
+  onDirectEntry: () => void;
 };
 
 const width = 1200;
@@ -69,20 +63,15 @@ function inkImage(strokes: Point[][]): Promise<Blob> {
   });
 }
 
-export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, reviewing, onReading, onRead }: Props) {
+export function TutorHandwritingPad({ disabled, reviewing, onDirectEntry, ...reader }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Point[][]>([]);
   const pointer = useRef<number | null>(null);
-  const request = useRef<AbortController | null>(null);
-  const currentRevision = useRef(revision);
   const [strokeCount, setStrokeCount] = useState(0);
-  const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const { read, cancel, reading, error, setError } = useWorkPhotoRead(reader);
   const locked = disabled || reviewing || reading || saving;
 
-  useLayoutEffect(() => { currentRevision.current = revision; }, [revision]);
-  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     const surface = canvas.current;
     if (!surface || typeof ResizeObserver === "undefined") return;
@@ -166,43 +155,9 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
     setError("");
   }
 
-  async function recognize() {
-    if (!canvas.current || locked || request.current || !strokes.current.length || pointer.current !== null) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setReading(true);
-    setError("");
-    onReading(true);
-    try {
-      const image = await inkImage(strokes.current);
-      if (controller.signal.aborted) return;
-      if (currentRevision.current !== revision) {
-        setError("풀이 상태가 바뀌었어요. 필기를 다시 읽어 주세요.");
-        return;
-      }
-      const file = new File([image], "handwriting.png", { type: "image/png" });
-      const result = await tutorApi.workPhoto(sessionId, file, controller.signal);
-      if (controller.signal.aborted) return;
-      if (currentRevision.current !== revision) {
-        setError("풀이 상태가 바뀌었어요. 필기를 다시 읽어 주세요.");
-        return;
-      }
-      onRead(result.lines.map(line => ({ ...line, id: crypto.randomUUID() })));
-    } catch (reason) {
-      if (controller.signal.aborted) return;
-      if (reason instanceof ApiError && reason.status === 401) {
-        location.replace(loginUrl);
-        return;
-      }
-      setError(reason instanceof ApiError && typeof reason.detail === "string"
-        ? reason.detail : "필기를 읽지 못했어요. 다시 시도하거나 직접 입력해 주세요.");
-    } finally {
-      if (!controller.signal.aborted) {
-        request.current = null;
-        setReading(false);
-        onReading(false);
-      }
-    }
+  function recognize() {
+    if (!canvas.current || locked || !strokes.current.length || pointer.current !== null) return;
+    void read(async () => new File([await inkImage(strokes.current)], "handwriting.png", { type: "image/png" }));
   }
 
   async function savePng() {
@@ -240,7 +195,9 @@ export function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled, r
       <button type="button" className="q-button" disabled={locked || !strokeCount} onClick={() => erase(false)}>한 획 되돌리기</button>
       <button type="button" className="q-button" disabled={locked || !strokeCount} onClick={() => erase(true)}>전체 지우기</button>
       <button type="button" className="q-button" disabled={locked || !strokeCount} onClick={() => void savePng()}>필기 PNG 저장</button>
-      <button type="button" className="q-button is-yellow" disabled={locked || !strokeCount} onClick={() => void recognize()}>풀이 읽기</button>
+      <button type="button" className="q-button is-yellow" disabled={locked || !strokeCount} onClick={recognize}>풀이 읽기</button>
+      {reading && <button type="button" className="q-button" onClick={() => cancel()}>읽기 중단</button>}
+      {!reviewing && <button type="button" className="q-button" onClick={() => { cancel(); onDirectEntry(); }}>직접 입력하기</button>}
     </div>
     {reading && <p className="q-caption" role="status">손글씨 풀이를 읽고 있어요.</p>}
     {error && <p className="q-dialog-error" role="alert">{error}</p>}

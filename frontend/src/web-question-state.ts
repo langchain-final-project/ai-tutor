@@ -2,6 +2,11 @@ import type { Step } from "./api/solutionFlow";
 import type { TutorIntent, TutorResponse, TutorSnapshot, TutorTurn } from "./api/tutorSession";
 
 export const writtenWork = (steps: Step[]) => steps.filter(s => s.text.trim() || s.state === "uncertain");
+export function reviewedWebPhotoLines(lines: Step[]) {
+  if (lines.some(line => line.state === "uncertain")) return null;
+  const written = writtenWork(lines);
+  return written.some(line => line.state === "active") ? written : null;
+}
 export function orderDrawingWork(steps: Step[], drawingStepId?: string) {
   const drawing = steps.find(step => step.id === drawingStepId && step.state === "active");
   return !drawing || steps.at(-1) === drawing ? steps : [...steps.filter(step => step !== drawing), drawing];

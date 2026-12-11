@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ export function QuestionScreen() {
   const answerOpen = !!snapshot && answerSession === snapshot.id;
   const historyOpen = !!snapshot && historySession === snapshot.id;
   const setPhotoModal = (open: boolean) => setPhotoSession(open ? snapshot?.id ?? null : null);
+  const workEntry = useRef<ComponentRef<typeof TextInput>>(null);
   const setAnswerOpen = (open: boolean) => setAnswerSession(open ? snapshot?.id ?? null : null);
   const [resumeManual, setResumeManual] = useState(false);
   const resumeOpen = resumeManual || params.resume === '1';
@@ -174,7 +175,7 @@ export function QuestionScreen() {
               })}
               {!check && snapshot.events.some(e => e.intent === 'submit') && <Text style={styles.body}>풀이가 바뀌었어요. ‘풀이 확인’을 눌러 다시 확인해 주세요.</Text>}
               <View style={styles.entryRow}><Pressable accessibilityRole="button" accessibilityLabel="풀이 사진 첨부" disabled={locked} onPress={() => setPhotoModal(true)} hitSlop={6} style={[styles.plus, locked && styles.disabled]}><Icon name="plus" size={20} color={colors.white} /></Pressable>
-                <TextInput testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
+                <TextInput ref={workEntry} testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
               </View>
               {!!draft.entry.trim() && <Text style={styles.caption}>입력 중인 줄을 힌트에 반영하려면 먼저 풀이 확인을 눌러 주세요.</Text>}
               <View style={styles.row}>
@@ -208,7 +209,9 @@ export function QuestionScreen() {
       </ScrollView>
     </KeyboardAvoidingView>
     {photoSourceOpen && <Sheet title="문제 사진 올리기" close={() => setPhotoSourceOpen(false)}><Button label="사진 선택" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(); }} /><Button label="사진 촬영" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(true); }} /></Sheet>}
-    {photoModal && snapshot && <WorkPhotoModal sessionId={snapshot.id} close={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />}
+    {photoModal && snapshot && <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision}
+      close={() => setPhotoModal(false)} onConflict={() => { void flow.refresh(); }} apply={flow.addPhotoSteps}
+      onDirectEntry={() => { setPhotoModal(false); requestAnimationFrame(() => workEntry.current?.focus()); }} />}
     {original && snapshot && <Sheet title="원본 문제와 입력 내용" close={() => setOriginal(false)}>{snapshot.input_kind === 'photo' && <ProblemPhoto id={snapshot.submission_id} />}<MathText text={snapshot.source_text} /><Text style={styles.caption}>이번에 풀 문제</Text><MathText text={snapshot.target_text} /></Sheet>}
     {resumeOpen && <Sheet title="이어서 풀기" close={() => setResumeOpen(false)}>{resumeLoading ? <ActivityIndicator color={colors.navy} /> : resumeError ? <Text style={styles.error}>{resumeError}</Text> : !sessions.length ? <Text style={styles.body}>아직 풀던 문제가 없어요. 새 문제를 질문해 보세요.</Text> : sessions.map(s => <Pressable key={s.id} accessibilityRole="button" disabled={!!busy} style={styles.choice} onPress={() => { setResumeOpen(false); void flow.openSession(s.id); }}><Text style={styles.caption}>{s.attempt_mode === 'review' ? '복습' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '학습 중'}</Text><MathText text={s.target_text} /><Text style={styles.linkText}>이어서 풀기 →</Text></Pressable>)}</Sheet>}
   </View>;

@@ -12,7 +12,7 @@ from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 import warnings
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from PIL import Image, UnidentifiedImageError
@@ -429,21 +429,27 @@ def create_submission_app(
         finally:
             upload.file.close()
 
-    @app.post("/tutor-sessions/{session_id}/work-photo")
-    def recognize_work_photo(
-        session_id: int,
-        file: Annotated[UploadFile, File()],
-        student_id: Annotated[str, Depends(current_owner)],
-    ):
+    def work_photo_revision(session_id: int, student_id: str, expected_revision: int | None) -> int:
         try:
             with submission_connection(database) as connection:
                 session = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=student_id)
         except LookupError as error:
             raise HTTPException(404, "튜터 기록을 찾을 수 없어요.") from error
+        if expected_revision is not None and session["revision"] != expected_revision:
+            raise HTTPException(409, "풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.")
         if not session["can_submit"] or (session["pending_request"] or {}).get("status") == "running":
             raise HTTPException(409, "현재 풀이를 확인한 뒤 사진을 올려 주세요.")
+        return session["revision"]
 
+    @app.post("/tutor-sessions/{session_id}/work-photo")
+    def recognize_work_photo(
+        session_id: int,
+        file: Annotated[UploadFile, File()],
+        student_id: Annotated[str, Depends(current_owner)],
+        expected_revision: Annotated[int | None, Query(ge=0)] = None,
+    ):
         try:
+            revision = work_photo_revision(session_id, student_id, expected_revision)
             content = file.file.read(MAX_IMAGE_BYTES + 1)
         finally:
             file.file.close()
@@ -454,11 +460,13 @@ def create_submission_app(
         except (OCRError, ValueError) as error:
             logger.warning("풀이 사진 인식 실패: session=%s, reason=%s", session_id, error)
             raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
+        recognition_seconds = round(monotonic() - started, 3)
+        work_photo_revision(session_id, student_id, revision)
         if not lines:
             raise HTTPException(422, "읽을 풀이를 찾지 못했어요. 풀이가 잘 보이는 사진으로 다시 올려 주세요.")
 
         # 사진은 저장하지 않고, 학생이 확인한 줄을 기존 튜터 제출에서 저장한다.
-        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3)}
+        return {"lines": lines, "recognition_seconds": recognition_seconds, "session_revision": revision}
 
     @app.post("/submissions/{submission_id}/equation", status_code=201)
     def submit_photo_equation(

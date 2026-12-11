@@ -17,7 +17,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 function authenticated(handler) {
   const calls = []; let saved = JSON.stringify({ token: 'qa-session-token', expiresAt: Date.now() + 120000 });
   const api = createApi('https://didgo.example.test', { read: async () => saved, save: async s => { saved = s; }, clear: async () => { saved = null; } }, async (url, init) => {
-    calls.push({ path: new URL(url).pathname, init });
+    calls.push({ path: new URL(url).pathname, query: new URL(url).searchParams, init });
     return url.endsWith('/me') ? json({ user_id: 'qa-user' }) : handler(new URL(url).pathname, init);
   });
   return { api, q: createQuestionApi(api), calls, saved: () => saved };
@@ -64,11 +64,13 @@ test('native multipart uses files for the problem and file for written work, wit
   t.mock.property(globalThis, 'FormData', NativeForm);
   const asset = { uri: 'file:///cache/chosen.jpg', fileName: 'chosen.jpg', mimeType: 'image/jpeg', width: 500, height: 300 };
   assert.deepEqual(photoBody(asset, 'files').entries[0], ['files', { uri: asset.uri, name: 'chosen.jpg', type: 'image/jpeg' }]);
-  const f = authenticated((_path, init) => { assert.equal(init.headers['Content-Type'], undefined); return json({ id: 13, lines: [{ text: '2x=8', state: 'uncertain' }] }); });
-  await f.api.restore(); await f.q.upload(asset); const work = await f.q.workPhoto(7, asset);
+  const f = authenticated((_path, init) => { assert.equal(init.headers['Content-Type'], undefined); return json({ id: 13, session_revision: 3, lines: [{ text: '2x=8', state: 'uncertain' }] }); });
+  await f.api.restore(); await f.q.upload(asset); const work = await f.q.workPhoto(7, asset, 3);
   assert.equal(work.lines[0].state, 'uncertain');
   assert.equal(f.calls[1].init.body.entries[0][0], 'files');
   assert.equal(f.calls[2].init.body.entries[0][0], 'file');
+  assert.equal(f.calls[2].query.get('expected_revision'), '3');
+  await assert.rejects(f.q.workPhoto(7, asset, 4), error => error instanceof ApiError && error.status === 409);
   assert.ok(f.calls.slice(1).every(x => x.init.headers.Cookie === 'didgo_session=qa-session-token'));
 });
 test('photo review waits for uncertain lines and excludes crossed-out and blank work', () => {
