@@ -42,6 +42,7 @@ export function updateOcrProgress(
 }
 
 const stageLabels: Record<string, string> = {
+  visual_routing: "보기·선택지의 글과 그림을 구분하고 있어요.",
   terra: "잘라낸 도형·그래프·표에서 조건을 읽어 문제 자료에 저장하고 있어요.",
   queued: "문제를 읽을 순서를 기다리고 있어요.",
   running: "문제 인식을 시작하고 있어요.",
@@ -64,6 +65,35 @@ export function ocrProgressMessage(progress: OcrProgress): string {
   if (progress.connection === "reconnecting") return "진행 상황을 다시 연결하고 있어요."
   if (progress.connection === "polling") return "진행 상태를 확인하고 있어요. 완료되면 결과를 보여드릴게요."
   return stageLabels[progress.stage] ?? "문제 인식을 진행하고 있어요."
+}
+
+// Filter only the student preview. Raw streaming text and unreadable diagnostics stay intact.
+export function studentOcrPreviewText(raw: string): string {
+  const headings = ["[본문과선택지]", "[표]", "[그림에표시된정보]", "[그림에서읽은조건]", "[판독불가]"]
+  const normalized = raw.replace(/\r\n?/g, "\n")
+  const lastLine = normalized.lastIndexOf("\n") + 1
+  const tail = normalized.slice(lastLine).trim().replace(/\s/g, "")
+  // A heading can arrive across multiple deltas. Wait until its closing bracket arrives.
+  const text = tail.startsWith("[") && !tail.includes("]") && headings.some(heading => heading.startsWith(tail))
+    ? normalized.slice(0, lastLine) : normalized
+  const marker = /(?:^|\n)[\t ]*\[(본문\s*과\s*선택지|표|그림(?:에\s*표시된\s*정보|에서\s*읽은\s*조건)|판독\s*불가)\][\t ]*/g
+  const matches = [...text.matchAll(marker)]
+  if (!matches.length) return text.trim()
+  const visible = [text.slice(0, matches[0].index).trim()]
+  for (let index = 0; index < matches.length; index++) {
+    const match = matches[index]
+    const heading = match[1].replace(/\s/g, "")
+    const value = text.slice(match.index! + match[0].length, matches[index + 1]?.index ?? text.length).trim()
+    if (heading === "본문과선택지") visible.push(value)
+    if (heading === "표") {
+      const plain = value.replace(/[*_`]/g, "").trim()
+      const placeholder = plain.replace(/[\s.!。]/g, "").toLowerCase()
+      const pendingEmpty = ["없음", "없습니다", "없다", "해당없음", "해당사항없음", "표가없습니다", "표는없음", "n/a", "none"].some(value => value.startsWith(placeholder))
+      const empty = !plain || pendingEmpty || /^[\s\-–—]+$/.test(plain) || /^(?:(?:해당\s*사항|해당|표가|표는)\s*)?(?:없음|없습니다|없다|N\/A|none)[.!。]?$/i.test(plain)
+      if (!empty) visible.push(`[표]\n${value}`)
+    }
+  }
+  return visible.filter(Boolean).join("\n\n")
 }
 
 // 아직 닫히지 않은 수식 구분 기호는 다음 토큰을 기다립니다.

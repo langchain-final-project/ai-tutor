@@ -58,22 +58,22 @@ def result(context, *, message="그림의 직각 표시와 주어진 길이를 �
     return {
         "solution": {"status": "ready", "problem_summary": "직사각형의 변 길이 문제",
                      "solution_summary": "주어진 길이와 직사각형의 성질로 AB=12를 얻습니다.",
-                     "conditions": [{"id": "c1", "statement": "CD = 6", "source": "image", "image_id": "visual-001",
+                     "conditions": [{"id": "c1", "statement": "CD = 6", "source": "image", "image_id": "source",
                                      "evidence": "CD 전체에 붙은 치수선의 6", "bbox": [0.1, 0.1, 0.9, 0.9], "uncertain": False},
                                     {"id": "c2", "statement": "M은 CD의 중점", "source": "text", "image_id": None,
                                      "evidence": "본문의 중점 조건", "bbox": None, "uncertain": False}],
                      "derived_conditions": [{"id": "d1", "statement": "DM = 3", "depends_on": ["c1", "c2"]}],
                      "final_answer": "AB=12", "uncertain": [], "goals": [
                          {"id": "g1", "goal": "주어진 길이 확인", "hint": "같은 길이 표시를 찾아보세요.",
-                          "explanation": "AB의 길이는 12입니다.", "image_ids": ["visual-001"], "condition_ids": ["c1"]},
+                          "explanation": "AB의 길이는 12입니다.", "image_ids": ["source"], "condition_ids": ["c1"]},
                          {"id": "g2", "goal": "관계 적용", "hint": "변 사이의 관계를 식으로 써 보세요.",
-                          "explanation": "직사각형의 마주 보는 변을 비교합니다.", "image_ids": ["visual-002"], "condition_ids": ["d1"]},
+                          "explanation": "직사각형의 마주 보는 변을 비교합니다.", "image_ids": ["source"], "condition_ids": ["d1"]},
                      ]},
         "review": {"judgement": "correct" if context["has_work"] else "undetermined",
                    "completion": "incomplete" if context["has_work"] else "no_work",
                    "current_goal_id": "g1", "next_goal_id": "g2", "first_error_step_id": None,
                    "steps": [{"step_id": step["id"], "judgement": "correct", "reason": "그림 조건과 비교한 AI 의견입니다.",
-                              "image_ids": ["visual-001"], "condition_ids": ["c1"],
+                              "image_ids": ["source"], "condition_ids": ["c1"],
                               "role": "work", "superseded_by_step_id": None} for step in active]},
         "diagnosis": {"error_kind": "none", "step_id": None, "condition_ids": [], "student_interpretation": None,
                       "concept_id": None, "concept_name": None, "reason": "개념 이해를 단정할 근거가 없습니다.",
@@ -102,13 +102,14 @@ def test_flat_package_preserves_text_and_actual_crop_pixels_without_visual_trans
     package = build_problem_package(photo(), ocr_result(), package_id="test")
     assert "visual_facts" not in package and "visual_readings" not in package
     with ZipFile(BytesIO(package_archive(photo(), package))) as archive:
-        assert set(archive.namelist()) == {"problem.json", "figure-1.png", "figure-2.png"}
+        assert set(archive.namelist()) == {"problem.json", "figure-1.png"}
         contract = json.loads(archive.read("problem.json"))
         assert contract["problem_text"] == TEXT
-        assert [item["image_ref"] for item in contract["visuals"]] == ["figure-1.png", "figure-2.png"]
-        for index, color in ((1, (255, 0, 0)), (2, (0, 0, 255))):
-            with Image.open(BytesIO(archive.read(f"figure-{index}.png"))) as crop:
-                assert crop.size == (100, 160) and crop.getpixel((20, 20)) == color
+        assert [item["image_ref"] for item in contract["visuals"]] == ["figure-1.png"]
+        with Image.open(BytesIO(archive.read('figure-1.png'))) as crop:
+            assert crop.size == (200, 160)
+            assert crop.getpixel((20, 20)) == (255, 0, 0)
+            assert crop.getpixel((120, 20)) == (0, 0, 255)
 
 
 @pytest.mark.parametrize("label", ["number_line", "construction"])
@@ -153,14 +154,16 @@ def test_visual_request_contains_confirmed_text_all_images_and_structured_result
 
     problem_value = problem()
     problem_value["visual_problem_package"]["visual_conditions"] = [{
-        "id": "condition-001", "image_id": "visual-001", "image_ref": "figure-1.png",
+        "id": "condition-001", "image_id": "source", "image_ref": "figure-1.png",
         "kind": "segment_length", "target": "CD", "value": "6", "status": "candidate", "content_accuracy_verified": False}]
     generated = TerraVisualSolver(Transport()).generate(problem_value, context)
     assert generated["result"]["solution"]["final_answer"] == "AB=12"
     payload, = captured
     parts = payload["input"][0]["content"]
     assert TEXT in parts[0]["text"]
-    assert len([part for part in parts if part["type"] == "input_image"]) == 2
+    assert len([part for part in parts if part["type"] == "input_image"]) == 1
+    overview = json.loads(parts[1]['text'])
+    assert overview['view_role'] == 'overview' and overview['bbox_in_overview'] == [0, 0, 1, 1]
     assert payload["text"]["format"]["strict"] is True and payload["store"] is False
     assert "visual_facts" not in parts[0]["text"]
     metadata = json.loads(parts[0]["text"])
@@ -192,7 +195,7 @@ def test_followup_reuses_solution_and_accepts_explicit_plan_corrections(update):
     assert payload["text"]["format"]["name"] == "visual_tutor_followup"
     assert payload["text"]["verbosity"] == "low"
     assert payload["reasoning"]["effort"] == "medium"
-    assert len([part for part in payload["input"][0]["content"] if part["type"] == "input_image"]) == 2
+    assert len([part for part in payload["input"][0]["content"] if part["type"] == "input_image"]) == 1
     assert context["previous_solution"] == base["solution"]
 
 
@@ -694,10 +697,11 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
         "expected_input_version_number": confirmed.json()["latest_input"]["version_number"], "target_text": TEXT})
     assert started.status_code == 201, started.text
     session = started.json()
-    assert len(session["problem_visuals"]) == 2
+    assert session["problem_visuals"] == [{'id': 'source', 'kind': 'source'}]
     endpoint = f'/tutor-sessions/{session["id"]}'
     visual_url = endpoint + "/visuals/visual-001"
     assert client.get(visual_url).status_code == 200
+    assert client.get(endpoint + '/visuals/source').status_code == 200
     with TestClient(app) as other:
         assert other.get(visual_url).status_code == 401
         login(other, "visual-other@example.com")
@@ -712,8 +716,8 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
     assert "visual_solution" not in public["state"]
     assert "visual_solution" not in public["events"][0]["state_after"]
     assert "AB=12" not in json.dumps(public, ensure_ascii=False)
-    assert len(solver.contexts) == 1 and len(solver.problems[0]["_visual_images"]) == 2
-    assert len(solver.problems[0]["visual_problem_package"]["visual_conditions"]) == 2
+    assert len(solver.contexts) == 1 and len(solver.problems[0]["_visual_images"]) == 1
+    assert len(solver.problems[0]["visual_problem_package"]["visual_conditions"]) == 1
     assert client.post(endpoint + "/turns", json=body).status_code == 200
     assert len(solver.contexts) == 1
     with submission_connection(database) as connection:
@@ -730,6 +734,17 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
     assert saved["events"][-1]["response"]["visual_review"]["current_judgement"] == "correct"
     assert saved["events"][-1]["steps"] == RECTANGLE_STEPS
     assert "visual_learning" not in saved["state"] and "visual_solution" not in saved["state"]
+    evidence = client.get(endpoint + "/learning-evidence")
+    assert evidence.status_code == 200, evidence.text
+    observation = evidence.json()["events"][-1]
+    assert observation["visual_observation"]["tutoring_completed"] is True
+    assert observation["visual_observation"]["verified"] is False
+    assert len(observation["visual_observation"]["corrections"]) == 2
+    assert observation["verification"]["tool_supported"] is False
+    assert observation["verification"]["judgement"] == "undetermined"
+    assert observation["attempt"]["independent_verified"] is False
+    assert "visual_solution" not in json.dumps(observation)
+    assert saved["events"][-1]["response"]["guidance"]["next_hint_intent"] is None
     assert client.post(endpoint + "/turns", json=completion_body).status_code == 200
     assert len(solver.contexts) == 1
     after = client.post(endpoint + "/turns", json={"request_id": "visual-request-003", "expected_revision": 2,

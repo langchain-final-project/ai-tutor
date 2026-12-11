@@ -26,6 +26,7 @@ from app.ocr.problem_package import build_problem_package
 from app.ocr.visual_pipeline import read_problem_visuals
 # Historical hybrid classes are retained for old results and explicit experiments.
 from app.ocr.trained import TextImageOCRPipeline
+from app.ocr.visual_routing import VisualRegionRouter
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
 from app.ocr.layout_detector import get_layout_detector
@@ -35,7 +36,7 @@ from app.ocr.retry import (
 )
 
 logger = logging.getLogger(__name__)
-OCR_PIPELINE_VERSION = "qwen-layout-terra-package-v3"
+OCR_PIPELINE_VERSION = "qwen-full-problem-terra-overview-v4"
 HYBRID_PIPELINE_VERSION = OCR_PIPELINE_VERSION  # Compatibility import for older callers.
 
 
@@ -66,6 +67,7 @@ def build_qwen_pipeline():
     return TextImageOCRPipeline(
         build_qwen_backend(), primary_engine="qwen",
         orientation_detector=get_orientation_detector(), layout_detector=get_layout_detector(),
+        visual_router=VisualRegionRouter(),
     )
 
 
@@ -416,6 +418,8 @@ class OCRJobManager:
             status = "completed" if succeeded else "failed"
 
             error_message = None if succeeded else (
+                "도형 선택지 인식을 완료하지 못했어요. 저장된 사진으로 다시 인식해 주세요."
+                if 'diagram_codegen' in assess_result(result)['retry_reasons'] else
                 "인식 서버의 연결·설정을 확인한 뒤 다시 시도해 주세요."
                 if result.get("retryable_error") is False or any(
                     region.get("retryable_error") is False for region in result.get("regions", [])
@@ -502,6 +506,9 @@ class OCRJobManager:
                 "error_kind": "transport" if isinstance(error, OCRError) else "configuration",
                 "retryable_error": isinstance(error, OCRError) and getattr(error, "retryable", True),
             }
+            router = getattr(pipeline, 'visual_router', None)
+            if router is not None and router.last_failure is not None:
+                result.update(visual_routing=router.last_failure, retry_exhausted=True)
         self._publish(job_id, pending)
         return result if result is not None else {
             "status": "failed", "text": "", "issues": ["OCR 최종 결과를 받지 못했습니다."],
@@ -523,6 +530,7 @@ class OCRJobManager:
             results, result_ids = [], []
             deadline = monotonic() + OCR_BUDGET_SECONDS
             condition_pipeline = None
+            visual_router = None
             skipped = None
             for number in range(1, MAX_ATTEMPTS + 1):
                 remaining = deadline - monotonic()
@@ -530,7 +538,15 @@ class OCRJobManager:
                     skipped = "time_budget"
                     break
                 pipeline = copy(self.pipeline_factory())
+                if isinstance(pipeline, TextImageOCRPipeline) and pipeline.visual_router is not None:
+                    # One routing request per selected, upright photo, even on OCR retry.
+                    if visual_router is None:
+                        visual_router = pipeline.visual_router
+                    else:
+                        pipeline.visual_router = visual_router
                 reasons = results[-1]["assessment"]["retry_reasons"] if results else []
+                if number > 1 and isinstance(pipeline, TextImageOCRPipeline):
+                    pipeline.prepare_retry(reasons)
                 variant = "original"
                 tokens = 2048 if number > 1 and "output_truncated" in reasons else 1024
                 if isinstance(pipeline, OCRPipeline):
@@ -570,7 +586,8 @@ class OCRJobManager:
                     "retry_reasons": assessment["retry_reasons"],
                 }])
                 if result.get("retry_exhausted"):
-                    skipped = "hybrid_fallback_finished"
+                    skipped = ('visual_routing_unresolved' if result.get('visual_routing', {}).get('status') == 'needs_review'
+                               else "hybrid_fallback_finished")
                     break
                 if not assessment["retry_reasons"]:
                     break

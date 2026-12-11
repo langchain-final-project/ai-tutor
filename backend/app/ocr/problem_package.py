@@ -72,6 +72,26 @@ def build_problem_package(content, result, *, package_id):
                 assets.append(asset(asset_id, region.kind, region.bbox, path))
                 visuals.append({"id": region.id, "asset_id": asset_id, "kind": region.kind,
                                 "bbox": list(region.bbox), "description_generated": False})
+        routing = result.get('visual_routing')
+        detected_visuals = list(visuals)
+        if routing is not None:
+            from .visual_routing import validate_routing
+            validate_routing(routing, image_size=source.size, source_sha256=assets[0]['sha256'])
+            # Keep old detector assets readable, but use semantic containers for new requests.
+            visuals = [v for v in visuals if v['kind'] == 'table']
+            for group in routing['groups']:
+                kind = 'graph' if group['kind'] == 'graph' else 'figure'
+                asset_id = group['id']
+                path = f'images/regions/visual-{len(assets):03d}-{kind}.png'
+                entry = asset(asset_id, kind, group['bbox'], path)
+                entry.update(routing_group=group['kind'], routing_content=group['content'], label=group['label'])
+                assets.append(entry)
+                visuals.append({'id': asset_id, 'asset_id': asset_id, 'kind': kind,
+                                'bbox': group['bbox'], 'routing_group': group['kind'],
+                                'description_generated': False})
+            if len(routing['groups']) > 7:
+                warnings.append({'code': 'routing_detail_limit',
+                                 'message': '그림 묶음이 7개를 초과해 일부는 전체 원본에서 함께 확인합니다. 모든 크롭은 보존됩니다.'})
         text = result["text"]
         package = {"schema_version": SCHEMA, "id": str(package_id), "status": "ready" if layout else "source_only",
                 "coordinate_space": {"name": "ocr_image", "image_size": list(source.size)},
@@ -81,8 +101,15 @@ def build_problem_package(content, result, *, package_id):
                 "regions": regions, "visuals": visuals, "warnings": warnings,
                 "review_status": "needs_review", "training_eligible": False,
                 "vision_input_required": True}
+        if routing is not None:
+            package.update(visual_routing=routing, detected_visuals=detected_visuals)
         if "visual_readings" in result:
             package["visual_readings"] = result["visual_readings"]
+        from .text_structure import read_text_structure
+        package['text_structure'] = result.get('text_structure') or read_text_structure(text)
+        package['text_transcription_uncertain'] = bool(
+            any(w.get('code') in {'trained_unreadable', 'body_unreadable', 'step_reference_unresolved', 'math_syntax'}
+                for w in result.get('transcription_review_warnings', [])))
         # Observations supplement the original visual pixels; they never replace them.
         if "visual_readings" in package:
             from .visual_pipeline import assemble_visual_package
@@ -93,11 +120,13 @@ def build_problem_package(content, result, *, package_id):
 
 
 def with_latest_input(package, latest, review_status):
+    from .text_structure import read_text_structure
     updated = {**package, "problem_text": latest["content_text"],
             "text_sha256": sha256(latest["content_text"].encode("utf-8")).hexdigest(),
             "input_version_number": latest["version_number"],
             "source_ocr_result_id": latest["source_ocr_result_id"],
             "review_status": review_status, "training_eligible": False}
+    updated['text_structure'] = read_text_structure(latest['content_text'], source='current_input')
     if "visual_readings" in updated:
         from .visual_pipeline import assemble_visual_package
         updated = assemble_visual_package(updated)
@@ -127,19 +156,70 @@ def package_visual_image(content, package, asset_id):
     return result
 
 
-def solver_image_assets(package):
-    """Original crops, or the retained problem image when no crop was found."""
+def visual_image_assets(package):
+    """All original detections, retained for OCR evidence and historical links."""
     visuals = {item["asset_id"] for item in package.get("visuals", [])}
     assets = [item for item in package["assets"] if item["id"] in visuals and item["kind"] in VISUAL_KINDS]
     return assets or [item for item in package["assets"] if item["id"] == "source"]
 
 
-def solver_images(content, package):
+def _contains(outer, inner):
+    return (outer[0] <= inner[0] < inner[2] <= outer[2]
+            and outer[1] <= inner[1] < inner[3] <= outer[3])
+
+
+def _area(box):
+    return (box[2] - box[0]) * (box[3] - box[1])
+
+
+def display_image_assets(package):
+    """Keep the entire selected, upright problem, including body and choices.
+
+    Containing all detected diagrams does not establish that a crop also contains
+    the question, choice numbers, inline drawings or construction instructions.
+    """
+    return [asset for asset in package['assets'] if asset['id'] == 'source']
+
+
+def solver_image_assets(package):
+    """Overview first, with nonredundant details only for large original images.
+
+    2048px is a size heuristic for possible downscaling, not a claim to detect
+    unreadable characters. Keep native pixels; upscaling cannot recover detail.
+    """
+    overview, = display_image_assets(package)
+    if package.get('visual_routing', {}).get('status') == 'ready':
+        # Small choices and inline diagrams also need their numbered full containers.
+        crops = [a for a in package['assets'] if a.get('routing_group')]
+        return [overview, *crops[:7]]
+    box = overview['bbox']
+    edge = max(box[2] - box[0], box[3] - box[1])
+    if edge <= 2048:
+        return [overview]
+    candidates = [asset for asset in visual_image_assets(package)
+                  if asset['id'] != overview['id'] and _contains(box, asset['bbox'])
+                  and max(asset['bbox'][2] - asset['bbox'][0],
+                          asset['bbox'][3] - asset['bbox'][1]) <= edge * .75]
+    details = []
+    for asset in sorted(candidates, key=lambda asset: (-_area(asset['bbox']), asset['id'])):
+        if not any(_contains(other['bbox'], asset['bbox']) for other in details):
+            details.append(asset)
+    # At most eight problem images, leaving room for five student notebook pages.
+    return [overview, *details[:7]]
+
+
+def solver_images(content, package, *, asset_id=None):
     """Resolve trusted metadata to bytes; never interpret paths supplied by clients."""
     if sha256(content).hexdigest() != package.get("uploaded_image_sha256"):
         raise ValueError("문제 자료와 원본 사진이 일치하지 않습니다.")
     images = []
-    for asset in solver_image_assets(package):
+    selected = solver_image_assets(package)
+    if asset_id is not None:
+        # Owner-bound image endpoints also keep historical individual crops readable.
+        selected = [asset for asset in package['assets'] if asset['id'] == asset_id
+                    and asset['kind'] in VISUAL_KINDS | {'source'}]
+    overview, = display_image_assets(package)
+    for asset in selected:
         if asset["id"] == "source":
             with package_source(content, package["selected_region"], package["rotation_ccw"]) as source:
                 if list(source.size) != package["coordinate_space"]["image_size"]:
@@ -150,7 +230,10 @@ def solver_images(content, package):
         else:
             data = package_visual_image(content, package, asset["id"])
         images.append({"id": asset["id"], "kind": asset["kind"], "source": "problem",
-                       "mime_type": "image/png", "sha256": asset["sha256"], "data": data})
+                       "mime_type": "image/png", "sha256": asset["sha256"], "data": data,
+                       "view_role": "overview" if asset['id'] == overview['id'] else "detail",
+                       "overview_image_id": overview['id'],
+                       "bbox_in_overview": _relative_box(asset['bbox'], overview['bbox'])})
     return images
 
 
@@ -162,7 +245,8 @@ def problem_input(package):
     if (not isinstance(size, (list, tuple)) or len(size) != 2
             or not all(type(v) is int and v > 0 for v in size) or source is None):
         raise ValueError("JSON 내보내기에는 기준 이미지와 픽셀 크기가 필요합니다.")
-    for asset in assets:
+    # Non-exported historical crops can still ground conditions; validate them too.
+    for asset in package['assets']:
         box = asset.get("bbox")
         if (not isinstance(box, (list, tuple)) or len(box) != 4
                 or any(type(v) is not int for v in box)
@@ -179,10 +263,17 @@ def problem_input(package):
                              "image_ref": next((f"figure-{i}.png" for i, a in enumerate(assets, 1)
                                                 if a["id"] == "source"), None)},
             "visual_conditions": conditions, "visual_condition_extraction": extraction,
+            "text_structure": package.get('text_structure'),
+            "visual_content_assessment": package.get('visual_content_assessment'),
             "visuals": [{"id": asset["id"], "kind": asset["kind"], "source": "problem",
+                         "view_role": "overview" if index == 1 else "detail",
+                         "overview_image_id": assets[0]['id'],
+                         "bbox_in_overview": _relative_box(asset['bbox'], assets[0]['bbox']),
                          "image_ref": f"figure-{index}.png", "mime_type": "image/png",
                          "sha256": asset["sha256"], "source_image_id": "source",
                          "bbox_px": list(asset["bbox"]),
+                         **({'container_kind': asset['routing_group'], 'container_content': asset['routing_content'],
+                             'label': asset['label']} if asset.get('routing_group') else {}),
                          "size_px": [asset["bbox"][2] - asset["bbox"][0], asset["bbox"][3] - asset["bbox"][1]]}
                         for index, asset in enumerate(assets, 1)]}
 
@@ -210,14 +301,59 @@ def _condition_region(fact, prepared, asset_id):
             "bbox_px": pixels, "origin": "top_left", "bbox_format": "xyxy"}
 
 
+def _relative_box(box, reference):
+    left, top, right, bottom = reference
+    return [(box[0] - left) / (right - left), (box[1] - top) / (bottom - top),
+            (box[2] - left) / (right - left), (box[3] - top) / (bottom - top)]
+
+
+def bind_visual_conditions(package, conditions):
+    """Rebind old crop evidence to actual solver images without inventing pixels."""
+    selected = solver_image_assets(package)
+    assets = {asset['id']: asset for asset in package['assets']}
+    refs = {asset['id']: f'figure-{index}.png' for index, asset in enumerate(selected, 1)}
+    output = []
+    for condition in conditions:
+        original_id = condition['image_id']
+        original = assets.get(original_id)
+        if original is None:
+            continue
+        targets = [asset for asset in selected if _contains(asset['bbox'], original['bbox'])]
+        if not targets:
+            continue
+        target = min(targets, key=lambda asset: (_area(asset['bbox']), asset['id']))
+        item = {**condition, 'image_id': target['id'], 'image_ref': refs[target['id']]}
+        if original_id != target['id']:
+            item['source_visual_id'] = original_id
+            region = condition.get('evidence_region')
+            if region is not None:
+                left, top, right, bottom = original['bbox']
+                normalized = region['bbox']
+                source_box = [left + normalized[0] * (right - left),
+                              top + normalized[1] * (bottom - top),
+                              left + normalized[2] * (right - left),
+                              top + normalized[3] * (bottom - top)]
+                bbox = _relative_box(source_box, target['bbox'])
+                tl, tt, tr, tb = target['bbox']
+                item['evidence_region'] = {**region, 'image_id': target['id'], 'bbox': bbox,
+                                          'bbox_px': [bbox[0] * (tr-tl), bbox[1] * (tb-tt),
+                                                      bbox[2] * (tr-tl), bbox[3] * (tb-tt)]}
+        output.append(item)
+    return output
+
+
 def visual_conditions(package):
     """Portable candidate observations, bound to flat PNG names with no raw provider output."""
     from .visual_validation import parse_reading
 
-    refs = {asset["id"]: f"figure-{index}.png" for index, asset in enumerate(solver_image_assets(package), 1)}
+    # Read all historical evidence before rebinding to the selected overview/details.
+    refs = {asset["id"]: f"figure-{index}.png" for index, asset in enumerate(package['assets'], 1)}
     historical = {r.get("asset_id") for r in package.get("visual_readings", [])}
     required = {item["asset_id"] for item in package.get("visuals", [])
                 if item["kind"] in {"figure", "graph"} or item["asset_id"] in historical}
+    if any(r.get('scope') == 'problem_overview' for r in package.get('visual_readings', [])):
+        # The single overview reading covers all nested/inline visual regions.
+        required = {'source'}
     conditions, completed, models = [], set(), set()
     for reading in package.get("visual_readings", []):
         asset_id = reading.get("asset_id")
@@ -256,6 +392,7 @@ def visual_conditions(package):
         status = "not_extracted"
     else:
         status = "completed" if required <= completed else "partial" if completed else "failed"
+    conditions = bind_visual_conditions(package, conditions)
     return conditions, {"schema_version": "visual-condition-extraction-v1", "status": status,
                         "models": sorted(models), "condition_count": len(conditions),
                         "review_status": "not_applicable" if status == "not_applicable" else "needs_review",

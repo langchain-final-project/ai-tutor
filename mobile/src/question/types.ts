@@ -48,6 +48,7 @@ export type TutorResponse = {
   reason: string;
   policy_version: string;
   message: string;
+  guidance?: { kind: "hint" | "notice" | null; next_hint_intent: "hint" | "more_help" | null };
   verification: TutorVerification | null;
   model: string | null;
   usage: Record<string, unknown>;

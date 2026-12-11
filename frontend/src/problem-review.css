@@ -772,7 +772,6 @@
 .review-source-option button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 .review-ocr-table-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
-.review-original-figure img { display: block; max-width: 100%; max-height: min(65svh, 680px); margin-inline: auto; object-fit: contain; }
 .review-ocr-table-scroll { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); }
 .review-ocr-table-scroll:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .review-ocr-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 16px; line-height: 1.7; }

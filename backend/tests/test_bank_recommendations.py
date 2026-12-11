@@ -100,23 +100,97 @@ def test_open_recommendation_preserves_photo_requires_confirmation_and_reuses_re
     assert started.json()['problem_visuals'] == [{'id': 'source', 'kind': 'source'}]
 
 
-def test_recommendations_enforce_owner_current_version_and_completed_work(bank_source):
+@pytest.mark.parametrize('body', [{}, {'start_tutor': True}])
+def test_recommendations_enforce_owner_current_version_and_completed_work(bank_source, body):
     database, app, client, _, session_id, submission_id = bank_source
     url = f'/tutor-sessions/{session_id}/bank-recommendations/{IDS[0]}/open'
     with TestClient(app) as other:
-        assert other.post(url, json={}).status_code == 401
+        assert other.post(url, json=body).status_code == 401
         login(other, 'bank-other@example.com')
-        assert other.post(url, json={}).status_code == 404
-    assert client.post(f'/tutor-sessions/{session_id}/bank-recommendations/M3_1_04_99999_99999.png/open', json={}).status_code == 422
+        assert other.post(url, json=body).status_code == 404
+    assert client.post(f'/tutor-sessions/{session_id}/bank-recommendations/M3_1_04_99999_99999.png/open', json=body).status_code == 422
     with submission_connection(database, write=True) as connection:
         state = json.loads(connection.execute('SELECT state_json FROM tutor_sessions WHERE id=?', (session_id,)).fetchone()[0])
         state['visual_tutoring']['status'] = 'in_progress'
         connection.execute('UPDATE tutor_sessions SET state_json=? WHERE id=?', (json.dumps(state), session_id))
     assert 'bank_recommendations' not in client.get(f'/tutor-sessions/{session_id}/learning-availability').json()
-    assert client.post(url, json={}).status_code == 409
+    assert client.post(url, json=body).status_code == 409
     assert client.post(f'/submissions/{submission_id}/confirm', json={
         'content_text': SOURCE + ' 추가 조건', 'expected_version_number': 1}).status_code == 200
-    assert client.post(url, json={}).status_code == 409
+    assert client.post(url, json=body).status_code == 409
+
+
+@pytest.mark.parametrize('previously_opened', [False, True])
+def test_direct_practice_starts_once_with_original_pixels_and_no_ocr_or_tutor_call(bank_source, monkeypatch, previously_opened):
+    database, _, client, _, session_id, _ = bank_source
+    ident = client.get(f'/tutor-sessions/{session_id}/learning-availability').json()['bank_recommendations']['items'][0]['question_id']
+    url = f'/tutor-sessions/{session_id}/bank-recommendations/{ident}/open'
+    if previously_opened:
+        pending = client.post(url, json={})
+        assert pending.status_code == 200
+    with submission_connection(database) as connection:
+        jobs_before = connection.execute('SELECT COUNT(*) FROM problem_ocr_jobs').fetchone()[0]
+    def unexpected(*args, **kwargs):
+        raise AssertionError('Opening bank practice must not run OCR or model inference')
+    monkeypatch.setattr('app.ocr_jobs.OCRJobManager.start', unexpected)
+    opened = client.post(url, json={'start_tutor': True})
+    assert opened.status_code == 200, opened.text
+    result = opened.json()
+    assert result['review_required'] is False
+    if previously_opened:
+        assert result['submission_id'] == pending.json()['submission_id']
+    assert client.post(url, json={'start_tutor': True}).json() == result
+    target = client.get(f'/tutor-sessions/{result["session_id"]}').json()
+    assert target['submission_id'] == result['submission_id']
+    assert target['problem_visuals'] == [{'id': 'source', 'kind': 'source'}]
+    assert target['type_match']['method'] == 'problem_bank_label'
+    assert target['type_match']['selected_type']['source_topic_code'] == '9104052'
+    assert target['attempt_mode'] == 'practice' and target['state']['hint_count'] == 0
+    assert not target['state']['solved'] and not target['state']['independent_verified']
+    assert target['events'] == []
+    assert client.get(f'/tutor-sessions/{result["session_id"]}/visuals/source').content == photo()
+    with submission_connection(database) as connection:
+        assert connection.execute('SELECT COUNT(*) FROM problem_ocr_jobs').fetchone()[0] == jobs_before
+        saved = json.loads(connection.execute('SELECT problem_json FROM tutor_sessions WHERE id=?', (result['session_id'],)).fetchone()[0])
+        assert saved['input_confirmation_source'] == 'problem_bank'
+        assert saved['bank_reference']['question_id'] == ident
+        assert 'learning_context' not in saved
+        assert connection.execute('SELECT COUNT(*) FROM tutor_sessions WHERE submission_id=?', (result['submission_id'],)).fetchone()[0] == 1
+
+
+def test_direct_practice_does_not_accept_unconfirmed_student_edits(bank_source):
+    _, _, client, _, session_id, _ = bank_source
+    url = f'/tutor-sessions/{session_id}/bank-recommendations/{IDS[0]}/open'
+    opened = client.post(url, json={})
+    assert opened.status_code == 200, opened.text
+    submission_id = opened.json()['submission_id']
+    source = client.get(f'/submissions/{submission_id}').json()
+    changed = client.patch(f'/submissions/{submission_id}/input', json={
+        'content_text': source['latest_input']['content_text'] + ' 추가한 조건', 'expected_version_number': 1,
+    })
+    assert changed.status_code == 200, changed.text
+    result = client.post(url, json={'start_tutor': True})
+    assert result.status_code == 200, result.text
+    assert result.json() == {'submission_id': submission_id, 'review_required': True}
+    source = client.get(f'/submissions/{submission_id}').json()
+    assert not source['latest_input']['confirmed_at'] and source['latest_input']['version_number'] == 2
+
+
+def test_direct_practice_preserves_target_selection_for_multi_question_bank_items(bank_source, tmp_path):
+    _, _, client, _, session_id, _ = bank_source
+    with sqlite3.connect(tmp_path / 'bank.sqlite3') as connection:
+        connection.execute('DELETE FROM questions WHERE id<>?', (IDS[0],))
+        connection.execute('UPDATE questions SET question_text=? WHERE id=?', (
+            '공통 그림을 보고 답하시오.\n6\n선분의 길이를 구하시오.\n7\n도형의 넓이를 구하시오.', IDS[0]))
+    url = f'/tutor-sessions/{session_id}/bank-recommendations/{IDS[0]}/open'
+    opened = client.post(url, json={'start_tutor': True})
+    assert opened.status_code == 200, opened.text
+    result = opened.json()
+    assert result['review_required'] is True and 'session_id' not in result
+    source = client.get(f'/submissions/{result["submission_id"]}').json()
+    assert not source['latest_input']['confirmed_at']
+    choices = client.get(f'/submissions/{result["submission_id"]}/tutor-targets').json()
+    assert choices['status'] == 'selection_required' and len(choices['choices']) == 2
 
 
 def test_missing_original_images_are_not_offered(bank_source, monkeypatch):

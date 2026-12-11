@@ -21,12 +21,27 @@ def completed_visual_source(source, problem):
                 and completion.get('work_fingerprint') == source['state'].get('last_work_fingerprint'))
 
 
+def completed_source(source, problem):
+    from .completion import tutoring_status
+    return bool(source.get('is_current') and source.get('subject') == 'mathematics' and (
+        tutoring_status(source['state'], source.get('events', []))['status'] == 'completed'
+        or completed_visual_source(source, problem)))
+
+
 def recommendations(connection, source, problem, owner_id, bank_database, *, limit=1):
-    if not completed_visual_source(source, problem):
+    if not completed_source(source, problem):
         return None
-    reference = source.get('type_match') or {}
+    reference = source.get('type_match') or problem.get('type_match') or {}
     selected = reference.get('selected_type') or {}
     code = selected.get('source_topic_code')
+    if not code:
+        from .learning_profile import resolve_learning_profile
+        from .learning_catalog import TYPES
+        try:
+            code = resolve_learning_profile(problem).type_code
+            selected = {'source_topic_code': code, 'source_topic_name': TYPES[code].name}
+        except (ValueError, KeyError):
+            return None
     if not isinstance(code, str) or not re.fullmatch(r'[0-9]{7}', code):
         return None
     with bank_connection(bank_database) as bank:
@@ -63,6 +78,34 @@ def prior_opening(connection, owner_id, source_session_id, question_id):
         JOIN uploaded_problems u ON u.id=s.uploaded_problem_id
         WHERE s.owner_id=? AND u.original_filename=? ORDER BY s.id LIMIT 1''',
         (owner_id, filename(source_session_id, question_id)))
+
+
+def start_opened_practice(connection, *, owner_id, source_session_id, question_id, submission_id, bank_database):
+    """Accept a stored bank item and bind its original image to a new tutor; no OCR/model call."""
+    from app.db import tutor_sessions
+    from app.db.submissions import confirm_input_version, get_submission
+    from .problem_target import analyze_target
+
+    source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
+    package = source.get('problem_package') or {}
+    reference = package.get('bank_reference') or {}
+    if (package.get('origin') != 'problem_bank' or reference.get('source_session_id') != source_session_id
+            or reference.get('question_id') != question_id):
+        raise ValueError('추천 문제의 출처를 확인할 수 없습니다.')
+    latest = source.get('latest_input')
+    if not latest:
+        raise ValueError('추천 문제의 본문을 확인할 수 없습니다.')
+    # User edits still require review. A bank page containing several questions
+    # must retain the existing target picker instead of choosing one silently.
+    if ((latest['origin'] != 'ocr' and not latest['confirmed_at'])
+            or analyze_target(latest['content_text'])['status'] == 'selection_required'):
+        return {'submission_id': submission_id, 'review_required': True}
+    confirm_input_version(connection, submission_id=submission_id, owner_id=owner_id,
+                          expected_version_number=latest['version_number'])
+    session = tutor_sessions.create(connection, owner_id=owner_id, submission_id=submission_id,
+        expected_input_version_number=latest['version_number'], target_text=latest['content_text'],
+        bank_database=bank_database, bank_practice=True)
+    return {'submission_id': submission_id, 'session_id': session['id'], 'review_required': False}
 
 
 def filename(source_session_id, question_id):

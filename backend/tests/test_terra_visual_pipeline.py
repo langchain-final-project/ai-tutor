@@ -43,18 +43,19 @@ class Client:
         return {"model": MODEL, "status": "completed", "text": json.dumps(self.reading, ensure_ascii=False)}
 
 
-def test_only_visual_crops_sent_raw_preserved_conflicts_saved_in_one_json():
+def test_one_overview_call_preserves_raw_observations_and_conflicts_in_one_json():
     client = Client()
     original = result()
     enriched = read_problem_visuals(photo(), original, package_id="one", client_factory=lambda: client)
-    assert len(client.bundles) == 2  # Qwen owns the table; Terra reads only figure and graph.
-    assert all(b.manifest["source_image_size"] == [50, 100] for b in client.bundles)
+    assert len(client.bundles) == 1  # No repeated calls for overlapping crops.
+    assert client.bundles[0].manifest['source_image_size'] == [200, 100]
+    assert len(client.bundles[0].images) == 1
     assert all(original["text"] not in b.prompt for b in client.bundles)
     package = build_problem_package(photo(), enriched, package_id="one")
     assert package["problem_text"] == original["text"]
     assert package["question"]["text"] in original["text"]
-    assert len(package["visual_facts"]) == 2
-    assert [f["asset_id"] for f in package["visual_facts"]] == ["visual-001", "visual-002"]
+    assert len(package["visual_facts"]) == 1
+    assert [f["asset_id"] for f in package["visual_facts"]] == ["source"]
     assert json.loads(package["visual_readings"][0]["raw_response"]["text"]) == client.reading
     codes = {i["code"] for i in package["validation"]["issues"]}
     assert {"formula_conflict", "unreadable_information"} <= codes
@@ -63,7 +64,7 @@ def test_only_visual_crops_sent_raw_preserved_conflicts_saved_in_one_json():
     with ZipFile(BytesIO(package_archive(photo(), package))) as z:
         saved = json.loads(z.read("problem.json"))
         assert saved["problem_text"] == package["problem_text"]
-        assert len(saved["visual_conditions"]) == 2
+        assert len(saved["visual_conditions"]) == 1
         assert all(fact["status"] == "uncertain" for fact in saved["visual_conditions"])
         assert all(fact["image_ref"] in z.namelist() for fact in saved["visual_conditions"])
         assert saved["visual_condition_extraction"]["content_accuracy_verified"] is False
@@ -104,27 +105,28 @@ def test_visual_failure_keeps_successful_body(error):
 
 def test_detail_evidence_is_bound_to_the_exported_crop_not_an_unexported_detail_image():
     output = BytesIO()
-    with Image.new("RGB", (1000, 1000), "blue") as image:
+    with Image.new("RGB", (3000, 1500), "blue") as image:
         image.save(output, "PNG")
     content = output.getvalue()
     reading = {"body_facts": [], "question_target": None, "unreadable": [], "visual_facts": [{
         "asset_id": "figure-1", "kind": "segment_length", "target": "CD", "value": "6", "unit": None,
         "status": "candidate", "evidence": "CD 전체 치수선의 6",
-        "evidence_region": {"image_id": "figure-1-detail-2", "bbox": [0, 0, 1000, 1000]}}]}
+        "evidence_region": {"image_id": "figure-1-detail-1", "bbox": [0, 0, 1000, 1000]}}]}
     value = {**result(("figure",)), "text": "도형에서 길이를 구하여라.", "layout_detection": {
-        "status": "detected", "layout": {"image_size": [1000, 1000], "regions": [
-            {"id": "drawing", "kind": "figure", "bbox": [0, 0, 1000, 1000], "reading_order": 0}]}}}
+        "status": "detected", "layout": {"image_size": [3000, 1500], "regions": [
+            {"id": "drawing", "kind": "figure", "bbox": [1200, 0, 3000, 900], "reading_order": 0}]}}}
     client = Client(reading)
     enriched = read_problem_visuals(content, value, package_id="detail", client_factory=lambda: client)
     pack = build_problem_package(content, enriched, package_id="detail")
     with ZipFile(BytesIO(package_archive(content, pack))) as archive:
         saved = json.loads(archive.read("problem.json"))
         condition, = saved["visual_conditions"]
-        assert condition["image_id"] == "visual-001" and condition["image_ref"] == "figure-1.png"
+        assert condition["image_id"] == "source" and condition["image_ref"] == "figure-1.png"
         assert condition["target"] == "CD" and condition["value"] == "6"
         assert condition["evidence_region"]["bbox"] == pytest.approx([.4, 0, 1, .6])
         assert condition["evidence_region"]["coordinate_space"] == "normalized_crop_0_1"
-        assert set(archive.namelist()) == {"problem.json", "figure-1.png"}
+        assert set(archive.namelist()) == {"problem.json", "figure-1.png", 'figure-2.png'}
+    assert len(client.bundles) == 1 and len(client.bundles[0].images) == 2
 
 
 @pytest.mark.parametrize(("text", "kind", "task"), [("수직선의 점을 구하여라.", "figure", "number_line"),

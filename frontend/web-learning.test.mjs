@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createRequire} from 'node:module';
 import {build} from 'esbuild';
+import * as mathlive from 'mathlive/ssr';
 
 const apiBundle=await build({stdin:{contents:'export {createLearningApi,learningAnswerKey,readLearningAnswer} from "./src/web-learning-api";export * from "./src/web-learning-model";export * from "./src/web-learning-navigation";export * from "./src/web-study-navigation";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'esm',platform:'node'});
 const {createLearningApi,learningAnswerKey,readLearningAnswer,semesterOf,scopeLabel,notes,performance,independentSuccess,completedActivities,growthCards,recommendation,storedSolution,dateKey,weekDays,readLearningLocation,noteHref,notesHref,recordBackHref,growthHref,studyOrigin,studyTutorHref,studyListHref}=await import('data:text/javascript;base64,'+Buffer.from(apiBundle.outputFiles[0].text).toString('base64'));
 const viewBundle=await build({stdin:{contents:'export {LearningAnalysis,LearningNotes,LearningGrowth} from "./src/WebLearningViews";export {LearningRecordBody} from "./src/LearningRecord";export {LearningMath} from "./src/LearningMath";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty'}});
 const compiled={exports:{}};const require=createRequire(import.meta.url);
-new Function('require','module','exports',viewBundle.outputFiles[0].text)(id=>id.endsWith('.css')?{}:require(id),compiled,compiled.exports);
+new Function('require','module','exports',viewBundle.outputFiles[0].text)(id=>id==='mathlive/ssr'?mathlive:id.endsWith('.css')?{}:require(id),compiled,compiled.exports);
 const {LearningAnalysis,LearningNotes,LearningGrowth,LearningRecordBody,LearningMath,createElement,renderToStaticMarkup}=compiled.exports;
 const render=(view,props)=>renderToStaticMarkup(createElement(view,props));
 const now=Date.parse('2026-12-07T12:00:00+09:00');
