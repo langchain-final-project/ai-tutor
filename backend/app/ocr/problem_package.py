@@ -6,6 +6,7 @@ that metadata on download, without running models or storing public photo paths.
 
 from contextlib import contextmanager
 from hashlib import sha256
+from html import escape
 from io import BytesIO
 import json
 import math

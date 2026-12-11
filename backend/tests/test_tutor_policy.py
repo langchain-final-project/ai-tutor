@@ -69,7 +69,10 @@ class TutorPolicyTests(unittest.TestCase):
                                 ("양변에서 6을 빼면 2x=6", "정답은 x=5입니다.")):
             with self.subTest(previous=previous, wrong=wrong):
                 model = Model()
-                response = run_turn(problem, {}, [], request("submit", previous, wrong),
+                submitted = run_turn(problem, {}, [], request("submit", previous, wrong), model_client=model)
+                self.assertEqual(submitted["response"]["action"], "retry")
+                self.assertEqual(submitted["state"]["hint_count"], 0)
+                response = run_turn(problem, submitted["state"], [], request("hint", previous, wrong),
                                     model_client=model)["response"]
                 self.assertEqual(response["verification"]["first_error_step_id"], "s2")
                 self.assertEqual(response["source"], "verified_error_hint")
@@ -84,8 +87,10 @@ class TutorPolicyTests(unittest.TestCase):
         self.assertEqual(model.calls, 0)
         wrong = run_turn(source, {}, [], request("submit", "2x=6", "6÷2=4", "x=3"), model_client=model)
         self.assertEqual(wrong["response"]["verification"]["first_error_step_id"], "s2")
-        self.assertEqual(wrong["response"]["source"], "verified_error_hint")
-        self.assertIn("등호 양쪽", wrong["response"]["message"])
+        self.assertEqual(wrong["state"]["hint_count"], 0)
+        hint = run_turn(source, wrong["state"], [], request("hint", "2x=6", "6÷2=4", "x=3"), model_client=model)
+        self.assertEqual(hint["response"]["source"], "verified_error_hint")
+        self.assertIn("등호 양쪽", hint["response"]["message"])
         self.assertFalse(wrong["state"]["solved"])
         self.assertEqual(model.calls, 0)
 

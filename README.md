@@ -39,14 +39,14 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 .\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
 ```
 
-웹·앱·CLI의 기본 문제 OCR은 `DIDGO_OCR_PIPELINE=qwen-omniedu`입니다.
+기존 Compose와 `.env.example`을 사용하는 환경의 문제 OCR은 `DIDGO_OCR_PIPELINE=qwen-omniedu`입니다.
 두 모델이 같은 전체 문제 사진을 읽습니다. 본문·선택지·본문 수식은 Qwen,
 표·도형·수직선·그래프 설명은 OmniEdu의 판독을 우선 사용합니다.
 모델 간 차이와 판독 불가는 원문·출처와 함께 보존합니다. 설명을 검증된 수학 조건으로 자동 확정하지 않습니다.
 기본 학생 API Compose 구성은 `qwen-omniedu`를 사용합니다. 로컬 Python으로 직접 실행하는 경우에는 `.env`의 OCR 설정이 적용됩니다.
 Terra로 도형과 그래프를 따로 읽는 실험은 [Terra 설정](backend/WEB_PROBLEM_PACKAGE.md#모델-설정)에 따라 명시적으로 실행합니다.
 
-`DIDGO_OCR_PIPELINE=qwen-visual`은 Qwen 본문과 DocLayout, Terra 그림 판독을 사용하는 추가 모드입니다.
+`DIDGO_OCR_PIPELINE=qwen-visual`은 Qwen 본문과 DocLayout, Terra 그림 판독을 사용합니다. 로컬에서 환경변수를 설정하지 않은 경우 이 모드를 사용합니다.
 
 결과는 **`problem.json` + `figure-1.png`, `figure-2.png`, …** ZIP이다.
 JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 조건과 조건 근거 좌표가 들어간다.

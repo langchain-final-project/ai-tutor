@@ -54,7 +54,7 @@ def configured_omniedu_model():
 
 
 def configured_ocr_pipeline():
-    mode = os.getenv("DIDGO_OCR_PIPELINE", "qwen-omniedu").strip().lower()
+    mode = os.getenv("DIDGO_OCR_PIPELINE", "qwen-visual").strip().lower()
     if mode not in {"qwen-omniedu", "qwen-terra", "qwen-visual"}:
         raise ValueError("DIDGO_OCR_PIPELINE은 qwen-omniedu, qwen-terra 또는 qwen-visual이어야 합니다.")
     return mode

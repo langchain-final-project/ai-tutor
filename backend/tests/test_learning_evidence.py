@@ -220,7 +220,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.db.learning_evidence import _GraphHistory, _visual_observation
-from test_tutor_api import login as photo_login, problem as photo_problem, start as photo_start, tutor as photo_tutor, turn as photo_turn
+from test_tutor_api import login as photo_login, problem as photo_problem, start as photo_start, tutor, turn as photo_turn
 from test_visual_tutor import RECTANGLE_STEPS, RepairSolver, Solver, problem as visual_problem, request as visual_request
 from app.tutor.session_service import run_turn
 
