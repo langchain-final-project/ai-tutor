@@ -39,11 +39,12 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 .\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
 ```
 
-이 브랜치의 웹·CLI OCR은 Qwen·OmniEdu 하이브리드 하나로 고정합니다.
-두 모델이 같은 전체 문제 사진을 읽고, 본문·선택지·본문 수식은 Qwen,
+웹·앱·CLI의 기본 문제 OCR은 `DIDGO_OCR_PIPELINE=qwen-omniedu`입니다.
+두 모델이 같은 전체 문제 사진을 읽습니다. 본문·선택지·본문 수식은 Qwen,
 표·도형·수직선·그래프 설명은 OmniEdu의 판독을 우선 사용합니다.
 모델 간 차이와 판독 불가는 원문·출처와 함께 보존합니다. 설명을 검증된 수학 조건으로 자동 확정하지 않습니다.
-`DIDGO_QWEN_OCR_MODE` 선택은 제거했으며 예전 터미널에 해당 변수가 남아 있어도 OCR 방식은 바뀌지 않습니다.
+기본 학생 API Compose 구성은 `qwen-omniedu`를 사용합니다. 로컬 Python으로 직접 실행하는 경우에는 `.env`의 OCR 설정이 적용됩니다.
+Terra로 도형과 그래프를 따로 읽는 실험은 [Terra 설정](backend/WEB_PROBLEM_PACKAGE.md#모델-설정)에 따라 명시적으로 실행합니다.
 
 첫 번째 터미널에서 모델 서버를 실행합니다. Qwen과 OmniEdu의 공통 학습 체크포인트를 함께 확인하고,
 요청에 따라 GPU 모델을 하나씩 순서대로 로딩합니다. `--check-only`를 추가하면 모델을 로딩하지 않고 체크포인트만 확인합니다.
@@ -81,8 +82,8 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 Neon에 OCR 학습 자료용 마이그레이션을 적용한 환경에서는 검수본도 저장할 수 있습니다.
 검수본 저장으로 모델 학습이 시작되지는 않습니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
 
-원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지 다운로드도 유지합니다.
-한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 같은 하이브리드를 사용합니다.
+원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지도 다운로드할 수 있습니다.
+한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 설정한 OCR을 사용합니다.
 Qwen 단독, 영역별 FormulaNet 조합, 그림 이미지만 보존하는 OCR, TikZ 도형 재생성 실험은
 로컬 보존 브랜치 `backup/didgo-ocr-all-methods-20261204`에 저장했습니다.
 공통 Qwen·OmniEdu 학습/서빙 코드와 검수 정답은 유지합니다. `.venv`의 모델·학습 결과는 Git 밖에서 그대로 보관합니다.
@@ -123,7 +124,8 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 ### 사진 참고 풀이와 웹 필기판
 
 사진 검토 화면의 **사진으로 첫 힌트**와 **사진 참고 풀이 보기**는 OCR과 별도로 저장된
-문제 사진을 읽습니다. 정식 제출의 검산과 학습 기록은 기존 튜터에서 처리합니다.
+문제 사진을 읽습니다. 웹 필기판과 앱 풀이 사진의 줄 전사에는 Qwen 설정을 사용합니다.
+확인한 줄을 튜터에 제출하면 검산과 학습 기록 저장이 이루어집니다.
 
 로컬 멀티모달 서버를 사용하려면 백엔드의 환경에 아래 값을 설정합니다.
 모델과 포트는 현재 실행 중인 이미지 지원 서버의 값으로 바꿉니다.
@@ -225,3 +227,11 @@ npm.cmd --prefix mobile run lint
 npm.cmd --prefix mobile test
 docker compose -f compose.yaml -f compose.solution-flow.yaml run --rm --no-deps api python -m pytest -q tests/test_account_settings.py tests/test_mobile_learning_records.py tests/test_mobile_reviews.py
 ```
+
+### 발표 전 리허설
+
+1. 발표 빌드의 커밋을 기록하고 웹과 Android에서 같은 테스트 학생 API를 지정합니다. 실행 중인 컨테이너에서 `docker compose -f compose.yaml -f compose.solution-flow.yaml exec api python -B scripts/run_student_api.py --check-only`로 OCR 프로필과 모델명, DB와 사진 저장소 설정을 확인합니다. 이 출력은 설정 확인입니다. 실기기 로그인과 실제 사진 업로드로 모델 호출, Neon 기록 저장, R2 원본 조회까지 확인합니다.
+2. 합성 또는 비식별 사진을 올리고 조건을 확정합니다. 학생의 `GET /submissions/{id}/ocr/history`에 `model_name`이 `verified-problem-bank`로 표시되면 저장된 검수본으로 처리된 경우입니다. 모델을 시연할 때는 실제 인식 경로를 타는 사진을 하나 더 확인합니다.
+3. 예제 `2x+6=12`에서 `2x=6`, `x=5`를 필기나 풀이 사진으로 넣습니다. 원래 작성한 줄이 그대로 전사되고 마지막 줄이 첫 오류로 표시되는지 봅니다. 자동으로 제공된 첫 힌트 뒤에 추가 도움을 요청하고 `x=3`으로 고칩니다. 실제 배정된 유사 문제를 푼 다음, 다른 원문에서 중간식과 최종 답을 도움 없이 제출합니다. 같은 요청을 재전송해도 첫 복습이 성공 후 24시간 뒤에 한 번만 예약되고 완료 회차가 0인지 확인합니다. 재로그인 후 웹·앱에서 같은 문제 버전, 학습 경로, 복습 시간을 대조합니다.
+4. 두 테스트 계정에 박물관 입장료 문제를 줍니다. 공통 단가는 어른 1,000원, 어린이 500원입니다. A는 인원 합계를 잘못 세우고, B는 식 두 개를 바르게 세운 뒤 `x=0`을 적습니다. `15명·8,500원` 문항을 다시 제출해도 다른 원문에서 반복한 오류로 누적되지 않아야 합니다. `17명·9,500원` 문항에서 각각 같은 오류를 확인하면 A는 식 세우기, B는 가감법 보충으로 이어져야 합니다.
+5. 테스트 환경에서 모델 응답을 지연시키거나 흐린 풀이 사진을 올립니다. 학생이 확인한 입력을 보존한 채 인식 취소·재시도·직접 입력으로 이어지는지, 받지 못한 힌트나 판독 보류가 오답·도움 기록에 들어가지 않는지 확인합니다. 관리자 교정 뒤에도 학생이 실제 제출에 사용한 문제 버전과 풀이가 유지되는지 대조합니다. 정상·실패 경로의 화면과 로그는 테스트 데이터만 사용해 기록합니다.
