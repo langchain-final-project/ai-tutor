@@ -1,0 +1,195 @@
+.level-layout {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 980px;
+  margin: 18px 0 24px;
+  color: var(--navy);
+}
+
+.level-layout h2 { font-size: clamp(19px, 3vw, 24px); line-height: 1.4; }
+.level-layout h3 { margin: 0; font-size: 16px; }
+.level-layout p { line-height: 1.65; }
+.level-layout .student-icon { width: 19px; height: 19px; flex: none; }
+
+.level-banner,
+.level-card {
+  min-width: 0;
+  padding: clamp(17px, 4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: white;
+}
+.level-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #f8f9ff;
+}
+.level-banner h2 { margin: 5px 0 9px; }
+.level-banner p:not(.level-caption), .level-start p, .level-round-header p { color: var(--muted); }
+.level-caption { color: var(--blue); font-size: 13px; font-weight: 700; }
+.level-banner-icon {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 17px;
+  color: var(--navy);
+  background: var(--pale-yellow);
+}
+.level-banner-icon .student-icon { width: 27px; height: 27px; }
+.level-start { display: grid; justify-items: start; gap: 17px; }
+
+.level-button, .level-text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: white;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+.level-button:hover, .level-button:focus-visible { border-color: var(--blue); text-decoration: none; }
+.level-button.is-primary { background: var(--yellow); border-color: #edd057; }
+.level-button.is-primary:not(:disabled):hover { background: #ffdb48; }
+.level-button:disabled { opacity: .58; cursor: default; }
+.level-text-link { justify-self: start; padding-inline: 0; border: 0; background: none; color: var(--blue); }
+.level-text-link:hover { text-decoration: underline; }
+
+.level-field {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  max-width: 540px;
+  font-weight: 700;
+}
+.level-field select, .level-field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 500;
+}
+.level-field input:focus, .level-field select:focus { border-color: var(--blue); }
+
+.level-round-header, .level-row, .level-dialog-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.level-progress { display: grid; gap: 6px; min-width: 140px; }
+.level-progress progress { width: 100%; height: 8px; appearance: none; border: 0; border-radius: 10px; background: var(--tint); color: var(--blue); }
+.level-progress progress::-webkit-progress-bar { border-radius: 10px; background: var(--tint); }
+.level-progress progress::-webkit-progress-value { border-radius: 10px; background: var(--blue); }
+.level-progress progress::-moz-progress-bar { border-radius: 10px; background: var(--blue); }
+.level-question-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(195px, 235px); align-items: start; gap: 16px; }
+.level-question, .level-question-nav { display: grid; gap: 15px; }
+.level-question-nav h2 { font-size: 17px; }
+.level-question-nav ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.level-question-nav ol button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--navy);
+  background: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.level-question-nav ol button.has-answer { background: var(--tint); }
+.level-question-nav ol button[aria-current="step"] { background: var(--blue); color: white; border-color: var(--blue); }
+.level-question-nav ol button:disabled { cursor: default; opacity: .65; }
+.level-prompt { padding: 15px; border-radius: 13px; background: #f8f9ff; overflow-wrap: anywhere; line-height: 1.75; }
+.level-prompt img { display: block; max-width: 100%; max-height: 48vh; object-fit: contain; margin: 12px auto 0; }
+.level-prompt .learning-math { min-width: 0; }
+.level-save-state { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; color: var(--muted); font-size: 13px; }
+.level-save-state .is-error { color: #9a2834; }
+.level-notice { color: var(--muted); font-size: 14px; }
+.level-error { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: #9a2834; padding: 14px; background: #fff3f3; border-radius: 14px; }
+.level-dialog-buttons { margin-top: 12px; justify-content: flex-end; }
+
+.level-result-header .level-score { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 14px; }
+.level-score strong { color: var(--navy); font-size: 42px; line-height: 1.1; }
+.level-score-list { display: flex; flex-wrap: wrap; gap: 7px 16px; width: 100%; padding: 0; margin: 0; list-style: none; color: var(--muted); font-size: 14px; }
+.level-score-list strong { color: var(--navy); }
+.level-results, .level-result-detail { display: grid; gap: 12px; }
+.level-result-item { padding: 0; overflow: hidden; }
+.level-result-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 55px;
+  gap: 9px;
+  padding: 11px 15px;
+  border: none;
+  background: white;
+  color: var(--navy);
+  text-align: left;
+  cursor: pointer;
+}
+.level-result-toggle:focus-visible { outline-offset: -3px; }
+.level-result-toggle:hover { background: #f8f9ff; }
+.level-result-toggle > span:first-child { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.level-result-toggle[aria-expanded="true"] > .student-icon { transform: rotate(90deg); }
+.level-pill { flex: none; padding: 4px 8px; border-radius: 8px; color: var(--blue); background: var(--tint); font-size: 12px; font-weight: 700; }
+.level-pill.is-correct { color: #196143; background: #e7f6ee; }
+.level-pill.is-incorrect { color: #922c39; background: #fff0f1; }
+.level-pill.is-unanswered, .level-pill.is-pending { color: #755310; background: #fff5d9; }
+.level-result-detail { padding: 0 15px 17px; }
+.level-result-detail[hidden] { display: none; }
+.level-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.level-answers > div { padding: 11px; border: 1px solid var(--border); border-radius: 10px; }
+.level-answers dt { margin-bottom: 5px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.level-answers dd { margin: 0; overflow-wrap: anywhere; }
+.level-explanation { padding: 6px 0; }
+.level-explanation ol { display: grid; gap: 9px; margin: 7px 0 0; padding-left: 25px; line-height: 1.65; overflow-wrap: anywhere; }
+.level-concept { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: 13px; background: var(--tint); }
+.level-concept > div { flex: 1 1 250px; min-width: 0; display: grid; gap: 5px; }
+.level-concept .level-button { justify-self: start; }
+
+.level-history-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.level-history-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px; font-weight: 500; color: var(--navy); }
+.level-history-link:hover { border-color: var(--blue); text-decoration: none; }
+.level-history-link p, .level-history-link time { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.level-history-link > div:first-child { flex: 1; }
+.level-history-link > div:nth-child(2) { text-align: right; }
+.level-empty { display: grid; justify-items: center; gap: 7px; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .level-question-layout { grid-template-columns: minmax(0, 1fr); }
+  .level-question-nav { gap: 10px; }
+  .level-question-nav ol { grid-template-columns: repeat(5, minmax(44px, 1fr)); }
+  .level-question-nav h2 { font-size: 15px; }
+}
+@media (max-width: 375px) {
+  .level-banner-icon { display: none; }
+  .level-question-nav ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .level-history-link > .student-icon { display: none; }
+}

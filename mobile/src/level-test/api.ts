@@ -1,0 +1,55 @@
+import { api } from '../api';
+import { ApiError, ConnectionError } from '../api/client';
+
+export type LevelScore = { correct: number; incorrect: number; unanswered: number; pending: number; total: number };
+export type LevelSummary = {
+  id: string;
+  number: number;
+  state: 'in_progress' | 'submitted';
+  unit_id: string;
+  scope_label: string;
+  answered_count: number;
+  created_at: string;
+  submitted_at: string | null;
+  score: LevelScore | null;
+};
+export type LevelConcept = { concept_id: string; title: string; definition: string; rules: string[] };
+export type LevelItem = {
+  id: string;
+  question_text: string;
+  image_url?: string | null;
+  answer: string;
+  version: number;
+  type_name?: string | null;
+  judgement?: 'correct' | 'incorrect' | 'unanswered' | 'pending';
+  expected_answer?: string;
+  solution_steps?: string[];
+  concepts?: LevelConcept[];
+  reason?: string;
+};
+export type LevelRound = LevelSummary & { items: LevelItem[] };
+export type LevelOverview = {
+  scope_options: { id: string; label: string; grade: number; semester: number; available: boolean }[];
+  current_unit_id: string | null;
+  active_round: LevelSummary | null;
+  results: LevelSummary[];
+};
+type AnswerChange = { item_id: string; answer: string; expected_version: number };
+
+const roundPath = (id: string) => `/level-tests/${encodeURIComponent(id)}`;
+export const levelApi = {
+  overview: (signal?: AbortSignal) => api.get<LevelOverview>('/level-tests', signal),
+  get: (id: string, signal?: AbortSignal) => api.get<LevelRound>(roundPath(id), signal),
+  start: (unit_id: string, request_id: string) => api.post<LevelRound>('/level-tests', { unit_id, request_id }),
+  save: (id: string, change: AnswerChange) => api.patch<LevelRound>(`${roundPath(id)}/answers`, change),
+  submit: (id: string, request_id: string, answers: AnswerChange[]) =>
+    api.post<LevelRound>(`${roundPath(id)}/submit`, { request_id, answers }),
+  next: (id: string, request_id: string) => api.post<LevelRound>(`${roundPath(id)}/next`, { request_id }),
+  image: (path: string, signal?: AbortSignal) => api.photo(path, signal),
+};
+
+export function levelError(error: unknown) {
+  if (error instanceof ApiError && typeof error.detail === 'string') return error.detail;
+  if (error instanceof ConnectionError) return error.message;
+  return '레벨테스트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+}

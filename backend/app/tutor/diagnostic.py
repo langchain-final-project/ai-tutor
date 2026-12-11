@@ -78,12 +78,12 @@ def module_for(code):
 
 
 def fingerprint(item):
-    key = catalog.problem_key(item['target_text'])
+    key = catalog._catalog_problem_key(item['target_text'])
     return hashlib.sha256(repr(key if key is not None else
         re.sub(r'\s+', '', item['target_text'])).encode()).hexdigest()
 
 
-def supply(origin, level, used, seed, bank_database):
+def supply(origin, level, used, seed, bank_database, *, allow_bank_fallback=True):
     """Reversible profile ladder from diagnostic baseline, no shared policy edits."""
     code = origin['type_code']
     module = module_for(code)
@@ -121,6 +121,8 @@ def supply(origin, level, used, seed, bank_database):
                         return item
         except (OSError, ValueError, ArithmeticError, KeyError, TypeError):
             pass
+    if not allow_bank_fallback:
+        return None
     index, error = catalog.recommendation_index(bank_database)
     if error:
         return None

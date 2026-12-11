@@ -47,6 +47,8 @@ from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
 from app.learning_api import create_learning_router
 from app.diagnostic_api import create_diagnostic_router
+from app.db.level_tests import migrate as ensure_level_test_schema
+from app.level_test_api import create_level_test_router
 from app.mobile_learning_api import create_mobile_learning_router
 from app.ocr.llama import OCRError
 from app.ocr.quality import check_photo_quality, requires_photo_retake
@@ -255,6 +257,7 @@ def create_submission_app(
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
             ensure_photo_help_schema(connection)
+            ensure_level_test_schema(connection)
             recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)
@@ -846,6 +849,7 @@ def create_submission_app(
     if not is_postgres(database):
         app.include_router(create_training_review_router(database, current_owner))
     app.include_router(create_diagnostic_router(database, current_owner, bank_database=type_bank))
+    app.include_router(create_level_test_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_mobile_learning_router(database, current_owner, bank_database=type_bank))
 
     return app

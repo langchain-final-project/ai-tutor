@@ -147,10 +147,12 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
     if state.get('current') or state['phase'] != 'remediation':
         return _public(state)
     candidates = sorted((n for n in state['types'].values() if not n['completed']), key=lambda n: n['answered'])
+    from app.db.level_tests import exposed_items
+    other = query_all(connection, 'SELECT state_json FROM diagnostic_assessments WHERE owner_id=? AND id<>?',
+                      (owner_id, assessment_id))
+    used = state['used'] + [i for row in other for i in json.loads(row['state_json'])['used']]
+    used += exposed_items(connection, owner_id)
     for node in candidates:
-        # Account-wide diagnostic history excludes prior diagnoses and remediation.
-        other = query_all(connection, 'SELECT state_json FROM diagnostic_assessments WHERE owner_id=? AND id<>?', (owner_id, assessment_id))
-        used = state['used'] + [i for row in other for i in json.loads(row['state_json'])['used']]
         item = policy.supply(node['origin'], node['level'], used,
             f"{assessment_id}:{node['code']}:{node['answered']}", bank_database)
         if item:

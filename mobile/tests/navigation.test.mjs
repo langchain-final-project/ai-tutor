@@ -14,12 +14,12 @@ const module={exports:{}};const mobileRequire=createRequire(new URL('../package.
 new Function('require','module','exports',result.outputFiles[0].text)(mobileRequire,module,module.exports);
 const {TabLayout,Home,calls}=module.exports;
 const screens=TabLayout().props.children;
-const auxiliary=['today','continue','settings','account-password','account-inquiry','account-inquiry-detail','learning-record','learning-growth'];
+const auxiliary=['today','continue','settings','account-password','account-inquiry','account-inquiry-detail','learning-record','learning-growth','level-test'];
 test('auxiliary pages remain routable while their tab buttons and layout items are hidden',()=>{
   for(const name of auxiliary){const screen=screens.find(s=>s.props.name===name);assert.ok(screen,name);const options=screen.props.options;assert.notEqual(options.href,null,name);assert.notEqual(options.hidden,true,name);assert.equal(options.tabBarButton(),null,name);assert.equal(options.tabBarItemStyle.display,'none',name);assert.ok(existsSync(new URL(`../src/app/(tabs)/${name}.tsx`,import.meta.url)));}
 });
-test('only the four main destinations appear as bottom tab buttons',()=>{
-  assert.deepEqual(screens.filter(s=>!s.props.options.tabBarButton).map(s=>s.props.name),['index','question','practice','learning']);
+test('only the existing main destinations appear as bottom tab buttons',()=>{
+  assert.deepEqual(screens.filter(s=>!s.props.options.tabBarButton).map(s=>s.props.name),['index','question','practice','diagnostic','learning']);
 });
 test('Home study shortcuts target their real pages inside the authenticated tab group',()=>{
   const home=Home();home.props.open('오늘 할 학습');home.props.open('이어서 풀기');home.props.open('단원 연습');
@@ -30,4 +30,9 @@ test('Home question shortcut requests fresh input and clears resume/session rout
  calls.length=0;
  Home().props.open('질문하기');
  assert.deepEqual(calls,[{pathname:'/(tabs)/question',params:{fresh:'1',session:'',resume:'',origin:'question'}}]);
+});
+test('Home level test opens the student entry without retaining an old result route',()=>{
+  calls.length=0;
+  Home().props.open('레벨테스트');
+  assert.deepEqual(calls,[{pathname:'/(tabs)/level-test',params:{round:'',from:'home'}}]);
 });

@@ -18,8 +18,8 @@
 .student-category-links > a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 74px; padding: 20px; background: white; border: 1px solid #E2E7F2; border-radius: 18px; color: #182C50; font-size: 15px; font-weight: 700; }
 .student-category-links > a:hover { text-decoration: none; border-color: #AAB8D4; }
 .student-category-links .student-icon { width: 17px; height: 17px; }
-.student-tabs { grid-area: navigation; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); background: white; border-top: 1px solid #E2E7F2; }
-.student-tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 58px; gap: 5px; border-radius: 10px; color: #73809A; font-size: 10px; font-weight: 400; }
+.student-tabs { grid-area: navigation; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); background: white; border-top: 1px solid #E2E7F2; }
+.student-tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 58px; gap: 5px; border-radius: 10px; color: #73809A; font-size: 10px; font-weight: 400; white-space: nowrap; }
 .student-tabs a:hover { text-decoration: none; background: #F8F9FF; }
 .student-tabs a[aria-current] { color: #12254C; font-weight: 700; }
 .student-content .practice-choices { display: grid; gap: 16px; }
