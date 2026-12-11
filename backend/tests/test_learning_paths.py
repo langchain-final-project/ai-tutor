@@ -89,6 +89,17 @@ def new_tutor(client, text, **selection):
 
 @pytest.fixture
 def learner(tmp_path, monkeypatch):
+    # These regressions intentionally assert reviewed bank IDs/answers and fallback exhaustion.
+    # Generated-question lifecycles run with generation enabled in test_adaptive_linear.py.
+    from app.tutor import adaptive_linear, adaptive_number_theory, adaptive_m1_foundations, adaptive_coordinates, adaptive_proportions, adaptive_inequalities, adaptive_systems, adaptive_functions
+    monkeypatch.setattr(adaptive_linear, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_number_theory, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_m1_foundations, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_coordinates, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_proportions, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_inequalities, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_systems, 'generate', lambda **kwargs: None)
+    monkeypatch.setattr(adaptive_functions, 'generate', lambda **kwargs: None)
     database = tmp_path / 'learning.sqlite3'
     setup.prepare(database, create_empty=True)
     engine = build_engine(f'sqlite:///{database}')
@@ -144,6 +155,11 @@ def equation_work(target, answer):
     coefficient = left.coefficient - right.coefficient
     numerator = right.constant - left.constant
     if coefficient == 1 and left.constant:
+        if right.coefficient:
+            # Show the cancellation when both sides contain x; x=D-B alone is
+            # only the final answer and cannot establish independent reasoning.
+            return (f'({left.coefficient})*x=({right.coefficient})*x+({numerator})',
+                    f'x=({right.constant})-({left.constant})', f'x={answer}')
         return f'x=({right.constant})-({left.constant})', f'x={answer}'
     return f'({coefficient})*x={numerator}', f'x=({numerator})/({coefficient})', f'x={answer}'
 
@@ -176,6 +192,7 @@ def test_substitution_links_checked_work_to_distinct_learning_activities(learner
     unresolved, _ = turn(client, source['id'], lines=('?+2',))
     assert unresolved['events'][-1]['response']['verification']['earliest_unresolved_step_id'] == 'line-1'
     incorrect, _ = turn(client, source['id'], lines=(wrong,))
+    incorrect, _ = turn(client, source['id'], intent='hint')
     response = incorrect['events'][-1]['response']
     error = response['verification']['steps'][0]
     assert response['action'] == 'error_hint' and not incorrect['state']['answer_revealed']
@@ -235,6 +252,7 @@ def test_rational_order_feedback_and_learning_cycle(learner, code, text, wrong, 
     invalid, _ = turn(client, source['id'], lines=('?',))
     assert invalid['events'][-1]['response']['verification']['earliest_unresolved_step_id'] == 'line-1'
     incorrect, _ = turn(client, source['id'], lines=(wrong,))
+    incorrect, _ = turn(client, source['id'], intent='hint')
     response = incorrect['events'][-1]['response']
     assert response['action'] == 'error_hint' and response['model'] is None
     assert not incorrect['state']['answer_revealed']
@@ -379,7 +397,7 @@ def test_expression_uses_equation_error_for_remediation_and_completes_learning_c
     database, _, client, _, clock = learner
     first = new_tutor(client, '-2(x-3)=8')
     wrong, _ = turn(client, first['id'], '-2x-6=8')
-    assert wrong['events'][-1]['response']['action'] == 'error_hint'
+    assert wrong['events'][-1]['response']['action'] == 'retry'
 
     expression = new_tutor(client, '-3(x-2)+4x')
     wrong, _ = turn(client, expression['id'], '-3x-6+4x')
@@ -441,6 +459,7 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
     assert matched['method'] in {'retrieval', 'hybrid', 'exact_match'}
     assert source['target_selection']['arithmetic_type_code'] == type_code
     wrong_turn, _ = turn(client, source['id'], wrong)
+    wrong_turn, _ = turn(client, source['id'], intent='hint')
     feedback = wrong_turn['events'][-1]['response']
     assert feedback['verification']['first_error_step_id'] == 'response'
     assert feedback['action'] == 'error_hint'
@@ -803,6 +822,7 @@ def test_expression_recovery_uses_observed_stage_in_next_learning(learner, text,
     assert source['target_text'] == text
     assert source['target_selection']['recovery_type_code'] == code
     error, _ = turn(client, source['id'], lines=wrong)
+    error, _ = turn(client, source['id'], intent='hint')
     response = error['events'][-1]['response']
     assert response['action'] == 'error_hint' and response['model'] is None
     assert response['verification']['first_error_step_id'] == f'line-{len(wrong)}'
@@ -859,12 +879,14 @@ def test_linear_transform_reuses_setup_for_learning_cycle(learner, text, code, w
     source = new_tutor(client, text)
     assert source['target_text'] == text and source['target_selection']['transform_type_code'] == code
     wrong, _ = turn(client, source['id'], lines=(wrong_setup,))
+    wrong, _ = turn(client, source['id'], intent='hint')
     response = wrong['events'][-1]['response']
     assert response['action'] == 'error_hint' and response['model'] is None
     assert response['verification']['first_error_step_id'] == 'line-1'
     assert response['evidence']['reason_code'] == 'transform_setup'
     assert hint in response['message'] and not wrong['state']['answer_revealed']
     correct_setup, _ = turn(client, source['id'], lines=(setup, wrong_answer))
+    correct_setup, _ = turn(client, source['id'], intent='hint')
     second = correct_setup['events'][-1]['response']
     assert second['verification']['first_error_step_id'] == 'line-2'
     assert second['evidence']['reason_code'] == 'transform_solve' and '양변' in second['message']
@@ -918,6 +940,8 @@ def test_inequality_feedback_transfers_to_new_type_and_review(learner):
         response = snapshot['events'][-1]['response']
         assert response['verification']['first_error_step_id'] == 'line-2'
         assert response['evidence']['concept_error'] == expected and response['model'] is None
+    snapshot, _ = turn(client, source['id'], intent='hint')
+    response = snapshot['events'][-1]['response']
     assert '음수' in response['message'] and not snapshot['state']['answer_revealed']
     scaffold, _ = turn(client, source['id'], intent='more_help')
     assert '반대 방향' in scaffold['events'][-1]['response']['message']
@@ -975,7 +999,7 @@ def test_linear_function_learns_in_the_requested_direction(learner, text, wrong_
     assert response['verification']['steps'][0]['reason_code'] == reason and response['model'] is None
     assert not wrong['state']['solved']
     fixed, _ = turn(client, source['id'], lines=right_lines)
-    assert fixed['state']['learning_status'] == 'solved_with_help'
+    assert fixed['state']['learning_status'] == 'solved_without_recorded_help'
     path = start(client, source)
     assert path['type']['code'] == LINEAR_FUNCTION_TYPE
 
@@ -1012,6 +1036,7 @@ def test_graph_help_and_learning_path(learner):
     assert not client.get(url).json().get('remediation_suggestion')
     source = new_tutor(client, '두 점 (3,4),(7,12)을 지나는 직선의 기울기를 구하여라.')
     wrong, _ = turn(client, source['id'], lines=('(12-4)/(3-7)', '2'))
+    wrong, _ = turn(client, source['id'], intent='hint')
     response = wrong['events'][-1]['response']
     assert response['verification']['first_error_step_id'] == 'line-1'
     assert response['evidence']['concept_error'] == 'slope_point_order'
@@ -1074,6 +1099,7 @@ def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
     source = new_tutor(client, text)
     assert 'y를 x의 식' in source['target_selection']['work_instruction']
     wrong, _ = turn(client, source['id'], lines=wrong_lines)
+    wrong, _ = turn(client, source['id'], intent='hint')
     response = wrong['events'][-1]['response']
     verification = response['verification']
     assert response['action'] == 'error_hint' and response['model'] is None
@@ -1081,8 +1107,8 @@ def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
     assert code_of_error in {row['reason_code'] for row in verification['steps']}
 
     partial, _ = turn(client, source['id'], lines=partial_lines)
-    assert partial['events'][-1]['response']['action'] == 'next_step'
-    assert '구한 상수항' in partial['events'][-1]['response']['message']
+    assert partial['events'][-1]['response']['action'] == 'continue'
+    assert '다음 풀이를 입력' in partial['events'][-1]['response']['message']
     assert not partial['state']['solved']
     fixed, _ = turn(client, source['id'], lines=(*partial_lines, final))
     assert fixed['state']['learning_status'] == 'solved_with_help'
@@ -1116,7 +1142,7 @@ def test_coordinate_learning_reuses_current_path_and_text_answer(learner):
     wrong, _ = turn(client, source['id'], '제4사분면')
     assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'response'
     fixed, _ = turn(client, source['id'], lines=('x<0', 'y>0', '제2사분면'))
-    assert fixed['state']['learning_status'] == 'solved_with_help'
+    assert fixed['state']['learning_status'] == 'solved_without_recorded_help'
     path = start(client, source)
     assert path['type']['code'] == QUADRANT_TYPE
     for mode in ('practice', 'independent'):
@@ -1270,7 +1296,7 @@ def test_new_range_count_learning_cycle(learner, monkeypatch):
     wrong, _ = turn(client, source['id'], lines=('7개',))
     assert wrong['events'][-1]['response']['verification']['judgement'] == 'incorrect'
     corrected, _ = turn(client, source['id'], lines=('-3.7<x<2.5', '6개'))
-    assert corrected['state']['learning_status'] == 'solved_with_help'
+    assert corrected['state']['learning_status'] == 'solved_without_recorded_help'
     path = start(client, source)
     original = learning_paths._candidate
     selections = []
@@ -1313,7 +1339,7 @@ def test_system_practice_accepts_elimination_and_reserves_review_for_two_verifie
     assert partial['state']['solved'] is False
     assert partial['events'][-1]['response']['verification']['judgement'] == 'correct'
     fixed, _ = turn(client, source['id'], lines=('2x=14', 'x=7', 'y=4'))
-    assert fixed['state']['learning_status'] == 'solved_with_help'
+    assert fixed['state']['learning_status'] == 'solved_without_recorded_help'
     path = start(client, source)
     ids = set()
     for mode in ('practice', 'independent', 'review'):
@@ -1347,12 +1373,14 @@ def test_weighted_count_setup_and_arithmetic_stay_in_shared_learning_cycle(learn
     assert problem.equations[0] not in source['target_text']
 
     bad_setup, _ = turn(client, source['id'], lines=(f"x+y={problem.rows[0][2] + 1}",))
+    bad_setup, _ = turn(client, source['id'], intent='hint')
     setup_reply = bad_setup['events'][-1]['response']
     assert setup_reply['verification']['first_error_step_id'] == 'line-1'
     assert setup_reply['verification']['steps'][0]['reason_code'] == 'weighted_setup_count'
     assert '개수' in setup_reply['message'] and not bad_setup['state']['answer_revealed']
 
     bad_calculation, _ = turn(client, source['id'], lines=(*problem.equations, 'x=0'))
+    bad_calculation, _ = turn(client, source['id'], intent='hint')
     reply = bad_calculation['events'][-1]['response']
     assert reply['verification']['first_error_step_id'] == 'line-3'
     assert reply['verification']['steps'][-1]['reason_code'] == 'weighted_calculation'
@@ -1406,14 +1434,14 @@ def test_system_setup_only_uses_shared_learning_cycle_without_solving(learner):
     source = new_tutor(client, text)
     assert source['target_text'] == text
     partial, _ = turn(client, source['id'], lines=('x+y=9',))
-    assert partial['events'][-1]['response']['action'] == 'next_step'
-    assert '금액' in partial['events'][-1]['response']['message'] and not partial['state']['solved']
+    assert partial['events'][-1]['response']['action'] == 'continue'
+    assert '다음 풀이를 입력' in partial['events'][-1]['response']['message'] and not partial['state']['solved']
     wrong, _ = turn(client, source['id'], lines=('x+y=9', '500x+600y=5000'))
     response = wrong['events'][-1]['response']
     assert response['verification']['first_error_step_id'] == 'line-2'
     assert response['verification']['steps'][0]['judgement'] == 'correct'
     fixed, _ = turn(client, source['id'], lines=('x+y=9', '500x+600y=4900'))
-    assert fixed['state']['learning_status'] == 'solved_with_help'
+    assert fixed['state']['learning_status'] == 'solved_without_recorded_help'
     assert not fixed['state']['answer_revealed']
 
     path = start(client, source)
@@ -1526,7 +1554,22 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    assert len(items) == 1684
+    # 1689 existing reviewed items plus 312 exact, explicitly authored u03 reserves.
+    from app.tutor.m1_unit2 import UNIT2_TYPES
+    from app.tutor.m1_coordinates import SUPPORTED as COORDINATE_ADAPTIVE_TYPES
+    from app.tutor.m1_proportions import SUPPORTED as PROPORTION_ADAPTIVE_TYPES
+    from app.tutor.m2_inequalities import SUPPORTED as INEQUALITY_ADAPTIVE_TYPES
+    from app.tutor.m2_systems import SUPPORTED as SYSTEM_ADAPTIVE_TYPES
+    from app.tutor.m2_functions import SUPPORTED as FUNCTION_ADAPTIVE_TYPES
+    original_manifests=learning_catalog.AUTHORED_EXPANSIONS
+    with monkeypatch.context() as baseline:
+        baseline.setattr(learning_catalog, 'AUTHORED_EXPANSIONS', tuple(p for p in original_manifests if p.stem not in {'learning_authored_m1_coordinates','learning_authored_m1_proportions','learning_authored_m2_inequalities','learning_authored_m2_systems','learning_authored_m2_functions'}))
+        original_items, original_error=learning_catalog.load_catalog()
+    assert original_error is None and len(original_items)==2001
+    current_items={item['id']:item for item in items}
+    assert all(item['id'] in current_items and current_items[item['id']]['target_text']==item['target_text'] for item in original_items)
+    assert len([item for item in items if item['type_code'] in UNIT2_TYPES])==312
+    assert len(items)>2001
     assert len({item['unit'] for item in items}) == 24
     for code in new_codes:
         assert len({item['source_id'] for item in items if item['type_code'] == code}) >= 3
@@ -1537,10 +1580,12 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         assert len({item['source_id'] for item in selected_items}) >= 3
         assert all(prepare_target(item['target_text']).learning_type_code == code for item in selected_items)
     purchases = [item for item in items if item['type_code'] == '8104032']
-    assert len({item['source_id'] for item in purchases}) == 6
-    assert len({learning_catalog.problem_key(item['target_text']) for item in purchases}) == 6
+    assert len({item['source_id'] for item in original_items if item['type_code']=='8104032'}) == 6
+    assert len({item['source_id'] for item in purchases}) == 12
+    assert len({learning_catalog.problem_key(item['target_text']) for item in purchases}) == 12
     assert learning_catalog._verified_equation({'equation_latex': '2+3', 'answer': '5'}) is None
     assert {item['type_code'] for item in items} == {
+        *UNIT2_TYPES, *COORDINATE_ADAPTIVE_TYPES, *PROPORTION_ADAPTIVE_TYPES, *INEQUALITY_ADAPTIVE_TYPES, *SYSTEM_ADAPTIVE_TYPES, *FUNCTION_ADAPTIVE_TYPES,
         '7102013', '7102014', '7102015', '7102018', '7102020', '7102022', '7102023', '7102026', '7102027', '7102029', '7102030',
         '7102035', '7102042', '7103016', '7103017', '7103018', '7103024', '7103025', '7103028', '7103029', '7103030',
         '7103032', '7103033', '7103042', '7103047', '7103048', '7103049', '7103050', '7103051', '7103052', '7103057', '7103058',
@@ -1571,7 +1616,8 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
         ('7102018', 5), ('7102022', 5),
     }
     assert sum(item['type_code'] == '7103064' for item in items) == 6
-    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [8, 5, 5, 5, 5]
+    assert [sum(item['type_code'] == code for item in original_items) for code in INEQUALITY_TYPES] == [8, 5, 5, 5, 5]
+    assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [14, 11, 11, 11, 11]
     assert all('answer' not in item for item in items)
     # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',
@@ -1750,7 +1796,7 @@ def test_new_types_use_shared_tutor_and_recommendations(learner, code, text, wro
         partial, _ = turn(client, ident, lines=correct[:2])
         response = partial['events'][-1]['response']
         assert response['verification']['completion'] != 'complete'
-        assert '대입' in response['message'] and 'a=8' not in response['message']
+        assert response['action'] == 'continue' and 'a=8' not in response['message']
     if code == '8105047':
         for unsupported in ('3xy=11', '3x+y=11+(x-x)*y'):
             hold, _ = turn(client, ident, lines=(unsupported,))
@@ -1758,7 +1804,7 @@ def test_new_types_use_shared_tutor_and_recommendations(learner, code, text, wro
         partial, _ = turn(client, ident, lines=correct[:-1])
         assert partial['events'][-1]['response']['verification']['completion'] != 'complete'
     solved, _ = turn(client, ident, lines=correct)
-    assert solved['state']['solved'] and solved['state']['assisted']
+    assert solved['state']['solved'] and not solved['state']['assisted']
     path = start(client, source)
     assert path['type']['code'] == code and path['next_action']['available']
     items, error = learning_catalog.load_catalog()
@@ -1782,6 +1828,7 @@ def test_linear_types_follow_curated_paths(learner, code, text, wrong, correct):
     _, _, client, _, clock = learner
     source = new_tutor(client, text)
     miss, _ = turn(client, source['id'], wrong)
+    miss, _ = turn(client, source['id'], intent='hint')
     feedback = miss['events'][-1]['response']
     assert feedback['action'] == 'error_hint'
     assert feedback['verification']['first_error_step_id'] == 'response'
@@ -2049,17 +2096,10 @@ def test_review_uses_recent_weighted_work_to_choose_follow_up(learner, recovery)
         assert path['status'] == 'review_scheduled' and path['review_count'] == 1
         return
     assert not checked['state']['independent_verified']
-    assert path['phase'] == 'remediation' and path['review_due_at'] is None
-    if recovery == 'assisted_calculation':
-        assert path['remediation']['concept_cards'][0]['concept_id'] == 'm2.s1.u04.c003'
-        assert '최근 확인한 풀이' in path['next_action']['reason']
-        path = next_activity(client, path)
-        assert prepare_target(path['history'][-1]['target_text']).learning_type_code == ELIMINATION_SYSTEM
-        assert '최근 확인한 풀이' in path['history'][-1]['selection_reason']
-    else:
-        assert path['remediation']['title'] == path['type']['name'] + ' 다시 보기'
-        path = next_activity(client, path)
-        assert prepare_target(path['history'][-1]['target_text']).learning_type_code == '8104032'
+    assert path['phase'] == 'review_due' and path['review_count'] == 1
+    assert path['status'] == 'review_scheduled'
+    assert path['history'][-1]['outcome']['code'] == 'review_assisted_complete'
+
 
 
 @pytest.mark.parametrize(('code', 'text', 'bad', 'good'), (

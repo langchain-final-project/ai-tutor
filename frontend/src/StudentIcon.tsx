@@ -1,4 +1,5 @@
 const paths = {
+  diagnostic: <><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></>,
   plus: <path d="M5 12h14M12 5v14"/>,
   minus: <path d="M5 12h14"/>,
   'image-plus': <><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M3 17l6-6 5 5 3-3 4 4M19 1v6m-3-3h6"/><circle cx="8" cy="7" r="1"/></>,

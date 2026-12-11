@@ -253,6 +253,8 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         # 학생이 자료를 자유롭게 정하던 이전 독립 과제는 새 문항으로 교체한다.
         can_submit = False
     learning_context = problem.get('learning_context')
+    if learning_context and not include_diagnostics:
+        learning_context = {key: value for key, value in learning_context.items() if key != 'adaptive'}
     if hide_diagnostics:
         target_selection = {key: value for key, value in target_selection.items() if key in (
             'status', 'choices', 'normalized_text', 'drawing', 'supports_final_answer',
@@ -282,6 +284,13 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
            if (diagram := problem.get('geometry_image')) else {}),
     }
+
+
+def learning_evidence(connection, *, session_id, owner_id):
+    """Read actual completed turns with ownership enforced; no public diagnostics."""
+    from app.tutor.learning_evidence import build_learning_evidence
+    session = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+    return build_learning_evidence(session, owner_id=owner_id)
 
 
 def create(connection, *, owner_id, submission_id, expected_input_version_number, target_text,
@@ -358,7 +367,8 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                 'status': 'curated_reference', 'is_provisional': True,
                 'selected_type': {'source_topic_code': learning_context['type_code'],
                                   'source_topic_name': learning_context['type_name']},
-                'reasons': ['기존 문제은행 유형에 연결한 검수 문항입니다. 개념 숙달 판정은 아닙니다.'],
+                'reasons': [('개념 연결과 출제 규칙에 따라 생성하고 계산으로 검증한 문항입니다. 개념 숙달 판정은 아닙니다.'
+                             if learning_context.get('adaptive') else '기존 문제은행 유형에 연결한 검수 문항입니다. 개념 숙달 판정은 아닙니다.')],
             }
     state = apply_assistance(connection, problem, initial_state())
     selected_type = (problem['type_match'] or {}).get('selected_type') or {}

@@ -143,11 +143,11 @@ test('adoption authorization and missing-owned-resource errors are not treated a
   }
 });
 
-test('hints appear only for requested help or wrong work; normal feedback stays out of hints',()=>{
+test('hints appear only for requested help; normal feedback stays out of hints',()=>{
   const result=(intent,judgement,action='continue')=>guidanceKind({intent,response:{message:'선생님의 응답',action,verification:{judgement}}});
   assert.equal(result('submit','correct'),null);
-  assert.equal(result('submit','incorrect'),'hint');
-  assert.equal(result('submit','undetermined','error_hint'),'hint');
+  assert.equal(result('submit','incorrect'),null);
+  assert.equal(result('submit','undetermined','error_hint'),'notice');
   assert.equal(result('hint','correct'),'hint');
   assert.equal(result('more_help','undetermined','scaffold'),'hint');
   assert.equal(result('submit','undetermined','ask_confirmation'),'notice');
@@ -186,7 +186,7 @@ test('the latest matching correct response clears stale hints',()=>{
  const wrong=event('submit',{response:{action:'error_hint',message:'다시 생각해요',verification:{judgement:'incorrect'}}});
  const correct=event('submit');
  assert.equal(guidanceKind(matchingResponse(snapshot([wrong,correct]),work,'')),null);
- assert.equal(guidanceKind(matchingResponse(snapshot([correct,wrong]),work,'')),'hint');
+ assert.equal(guidanceKind(matchingResponse(snapshot([correct,wrong]),work,'')),null);
 });
 
 test('explicit fresh Home entry ignores old input while Continue can still restore it',()=>{

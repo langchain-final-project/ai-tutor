@@ -100,7 +100,7 @@ export function QuestionScreen() {
   const path = flow.path;
   const completedSession = !!snapshot && (path?.mobile_review?.last_completed_session_id === snapshot.id ||
     path?.history.some(item => item.session_id === snapshot.id && item.status === 'completed' &&
-      (item.outcome.code === 'independent_pass' || item.outcome.code === 'review_pass')));
+      (item.outcome.code === 'independent_pass' || item.outcome.code === 'review_pass' || item.outcome.code === 'review_assisted_complete')));
   const completedReviews = path?.mobile_review?.review_count ?? path?.review_count ?? 0;
   const reviewRound = Math.max(1, Math.min(3, completedReviews + (completedSession ? 0 : 1)));
   const nextReview = formatStudyDate(path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at);

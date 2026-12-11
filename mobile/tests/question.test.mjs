@@ -142,11 +142,11 @@ test('native math keeps radicals/fractions and escapes model HTML without remote
   assert.equal((bundled.match(/url\(data:font\/woff2;base64,/g) ?? []).length, 20);
 });
 
-test('hints appear only for requested help or wrong work; normal feedback stays out of hints',()=>{
+test('hints appear only for requested help; normal feedback stays out of hints',()=>{
   const result=(intent,judgement,action='continue')=>guidanceKind({intent,response:{message:'선생님의 응답',action,verification:{judgement}}});
   assert.equal(result('submit','correct'),null);
-  assert.equal(result('submit','incorrect'),'hint');
-  assert.equal(result('submit','undetermined','error_hint'),'hint');
+  assert.equal(result('submit','incorrect'),null);
+  assert.equal(result('submit','undetermined','error_hint'),'notice');
   assert.equal(result('hint','correct'),'hint');
   assert.equal(result('more_help','undetermined','scaffold'),'hint');
   assert.equal(result('submit','undetermined','ask_confirmation'),'notice');

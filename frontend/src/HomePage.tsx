@@ -5,6 +5,7 @@ import { AccountSettings } from "./AccountSettings";
 import { SolutionWorkspace } from "./SolutionWorkspace";
 import { TutorWorkspace } from "./TutorWorkspace";
 import { PracticeArea } from "./PracticeArea";
+import { DiagnosticLearning } from "./DiagnosticLearning";
 import { WebLearning } from "./WebLearning";
 import logo from "./assets/didgo.svg";
 import "./home.css";
@@ -15,7 +16,7 @@ import { studyOrigin } from "./web-study-navigation";
 import { StudentHome, type HomeView } from "./StudentHome";
 
 type Category = {
-  id: "home" | "tutor" | "practice" | "history" | "settings";
+  id: "home" | "tutor" | "practice" | "history" | "settings" | "diagnostic";
   label: string;
   title?: string;
   children?: readonly { id: string; label: string }[];
@@ -36,6 +37,7 @@ const categories: readonly Category[] = [
       { id: "notes", label: "복습 노트" },
     ],
   },
+  { id: "diagnostic", label: "진단 보충", title: "진단평가 보충 학습" },
   { id: "settings", label: "설정" },
 ];
 
@@ -185,6 +187,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
                 ))}
               </nav>
             )}
+            {category.id === "diagnostic" && <DiagnosticLearning key={profile.user_id} />}
             {category.id === "home" && <StudentHome key={`${profile.user_id}:${selection.homeView}`} view={selection.homeView} typeCode={selection.homeType} loginUrl={loginUrl} userId={profile.user_id} />}
             {workspaceView && <SolutionWorkspace
               key={`${profile.user_id}:${workspaceView}:${selection.submissionId ?? "list"}:${selection.sourcePhotoId ?? ""}`}
