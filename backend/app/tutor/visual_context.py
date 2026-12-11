@@ -38,6 +38,21 @@ def visual_context(submission, text):
         notes = '\n\n'.join(([notes] if notes else []) + chosen)
     visual_kinds = visual_region_kinds(submission)
     match = _VISUAL_REFERENCE.search(text)
+    # A detector's formula-box candidate is not a geometric premise. Respect
+    # semantic OCR evidence without dropping explicit references or reviewed notes.
+    package = submission.get('problem_package') or {}
+    assessment = package.get('visual_content_assessment') or {}
+    routing = package.get('visual_routing') or {}
+    text_only = (assessment.get('content_type') == 'text_only'
+                 and assessment.get('vision_input_required') is False
+                 and package.get('vision_input_required') is False)
+    text_only = text_only or (routing.get('status') == 'ready'
+                              and routing.get('method') == 'terra_container_routing'
+                              and routing.get('groups') == [])
+    if routing.get('status') == 'ready' and routing.get('groups'):
+        text_only = False  # Conflicting observations cannot discard known visual groups.
+    if not notes and not match and text_only:
+        return None
     # 정제한 표가 본문에 있는 경우에는 본문이 바로 학생이 확인한 자료다.
     if not notes and re.search(r'<table\b[^>]*>.+?</table>', text, re.S | re.I):
         return None

@@ -6,6 +6,7 @@ import os
 import sqlite3
 import time
 import uuid
+from datetime import datetime, timezone
 
 from app.db.photo_help import apply_assistance
 from app.db.solution_records import ConflictError
@@ -32,6 +33,8 @@ from app.tutor.unit_type_matcher import (
     get_unit_matcher,
 )
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING, visual_context
+from app.tutor.visual_input import attach_visual_package
+from app.tutor.visual_service import public_state
 
 _VERIFIED_DRAWING_TYPES = CONSTRUCTION_TYPES | RADICAL_POSITION_TYPES | CURVE_TYPES
 _VERIFIED_DATA_TYPES = DATA_INVESTIGATION_TYPES | STATISTICS_DRAWING_TYPES | INQUIRY_TYPES
@@ -101,6 +104,14 @@ def saved_problem(connection, *, session_id, owner_id):
     return json.loads(_session(connection, session_id, owner_id)['problem_json'])
 
 
+def _problem_visual_assets(problem):
+    package = problem.get('visual_problem_package')
+    if not package:
+        return []
+    from app.ocr.problem_package import display_image_assets
+    return display_image_assets(package)
+
+
 def _target_info(text, subject='mathematics'):
     if subject == 'mathematics':
         return analyze_target(text)
@@ -137,6 +148,15 @@ def _bound_saved_target(problem):
     except ValueError:
         return False
     return target in (expected, analysis['normalized_text'])
+
+
+def preview_target_options(connection, *, owner_id, submission_id, content_text, expected_input_version_number):
+    source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
+    latest = source['latest_input']
+    if not latest or latest['version_number'] != expected_input_version_number:
+        raise ConflictError('문제 내용이 변경되었습니다. 최신 내용을 불러와 주세요.')
+    return {'submission_id': submission_id, 'input_version_number': latest['version_number'],
+            'input_confirmed': False, 'saved_sessions': [], **analyze_target(content_text)}
 
 
 def target_options(connection, *, owner_id, submission_id):
@@ -203,7 +223,9 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     problem = json.loads(row['problem_json'])
     assessment = problem.get('attempt_mode') in {'independent', 'review'}
     hide_diagnostics = assessment and not include_diagnostics
-    read_state = _assessment_state if hide_diagnostics else json.loads
+    def read_state(value):
+        state = _assessment_state(value) if hide_diagnostics else json.loads(value)
+        return state if include_diagnostics else public_state(state)
     turns = query_all(connection, 'SELECT * FROM tutor_turns WHERE session_id=? ORDER BY id', (session_id,))
     events, pending = [], None
     running, failed = [], []
@@ -224,6 +246,16 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
                     'error': turn['error'], 'expected_revision': turn['expected_revision'],
                     'intent': request['intent'], 'student_text': request['student_text'],
                     'steps': request['steps'], 'lease_expires_at': turn['lease_expires_at']}
+            if request.get('notebook'):
+                item['notebook'] = request['notebook']
+            if request.get('notebook_ref'):
+                item['notebook_ref'] = request['notebook_ref']
+            if request.get('notebook_reset'):
+                item['notebook_reset'] = True
+            if request.get('work_input_mode'):
+                item['work_input_mode'] = request['work_input_mode']
+            if request.get('schedule_review'):
+                item['schedule_review'] = True
             if turn['status'] == 'running':
                 running.append(item)
             elif turn['expected_revision'] == row['revision']:
@@ -234,7 +266,8 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     target = prepare_session_target(problem)
     target_selection = target.analysis
     type_match = None if hide_diagnostics else _prepared_type_reference(target, problem)
-    can_submit = is_current and _bound_saved_target(problem)
+    ended = (json.loads(row['state_json']).get('session_end') or {}).get('reason') == 'student'
+    can_submit = is_current and _bound_saved_target(problem) and not ended
     if problem.get('learning_context'):
         activity = query_one(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
             original.submission_id,original.input_version_id
@@ -267,6 +300,8 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     state = read_state(row['state_json'])
     if is_current:
         state = apply_assistance(connection, problem, state)
+
+    from app.tutor.completion import tutoring_status
     return {
         'id': row['id'], 'submission_id': row['submission_id'],
         'input_version_number': problem['input_version_number'],
@@ -276,11 +311,14 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'target_input_text': problem.get('target_input_text', row['target_text']),
         'attempt_mode': problem.get('attempt_mode', 'practice'),
         'learning_context': learning_context,
+        'review_goal': (problem.get('learning_context') or {}).get('review_goal'),
         'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
         'visual_selection': problem.get('visual_selection'),
+        'problem_visuals': [{"id": item["id"], "kind": item["kind"]} for item in _problem_visual_assets(problem)],
         'revision': row['revision'], 'state': state,
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
-        'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': pending,
+        'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': None if ended else pending,
+        'tutoring_status': tutoring_status(json.loads(row['state_json']), events),
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
            if (diagram := problem.get('geometry_image')) else {}),
     }
@@ -295,7 +333,7 @@ def learning_evidence(connection, *, session_id, owner_id):
 
 def create(connection, *, owner_id, submission_id, expected_input_version_number, target_text,
            subject='mathematics', learning_context=None, manual_type=None, target_choice_id=None,
-           geometry_image=None, bank_database=DEFAULT_BANK):
+           geometry_image=None, bank_database=DEFAULT_BANK, bank_practice=False):
     from app.tutor.session_service import initial_state
 
     source = get_submission(connection, submission_id=submission_id, owner_id=owner_id)
@@ -336,6 +374,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         'visual_selection': source.get('visual_selection'),
         'visual_context': visual_context(source, latest['content_text']),
     }
+    attach_visual_package(problem, source)
     if target_choice_id:
         problem['target_choice_id'] = target_choice_id
     original_target = source_target['normalized_text'] or source_body.strip()
@@ -370,6 +409,19 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                 'reasons': [('개념 연결과 출제 규칙에 따라 생성하고 계산으로 검증한 문항입니다. 개념 숙달 판정은 아닙니다.'
                              if learning_context.get('adaptive') else '기존 문제은행 유형에 연결한 검수 문항입니다. 개념 숙달 판정은 아닙니다.')],
             }
+    if bank_practice:
+        package = source.get('problem_package') or {}
+        if package.get('origin') != 'problem_bank' or not isinstance(package.get('bank_reference'), dict):
+            raise ValueError('문제은행 자료의 출처를 확인해 주세요.')
+        reference = package['bank_reference']
+        problem['input_confirmation_source'] = 'problem_bank' if latest['origin'] == 'ocr' else 'student_review'
+        problem['bank_reference'] = dict(reference)
+        code = reference.get('type_code')
+        if latest['origin'] == 'ocr' and isinstance(code, str) and len(code) == 7 and code.isascii() and code.isdigit():
+            problem['type_match'] = {'status': 'classified', 'method': 'problem_bank_label', 'is_provisional': True,
+                'selected_type': {'source_topic_code': code,
+                                  'source_topic_name': reference.get('type_name') or '문제은행의 같은 유형'},
+                'reasons': ['문제은행에 저장된 유형을 추가 연습의 참고 정보로 사용합니다.']}
     state = apply_assistance(connection, problem, initial_state())
     selected_type = (problem['type_match'] or {}).get('selected_type') or {}
     if selected_type.get('source_topic_name'):
@@ -395,6 +447,16 @@ def reserve(connection, *, owner_id, session_id, request):
     row = _session(connection, session_id, owner_id)
     if not _current(connection, row, owner_id):
         raise ConflictError('원본 문제가 바뀌었습니다. 확인한 최신 문제에서 새 튜터를 시작해 주세요.')
+    from app.tutor.notebook_input import resolve_notebook
+    notebook, notebook_source_id = resolve_notebook(connection, session_id=session_id, request=request)
+    request = dict(request)
+    request['steps'] = list(request['steps'])
+    for index, page in enumerate(notebook):
+        identifier = 'ink-image-' + page['id']
+        if page['has_diagram'] and not any(step['id'] == identifier for step in request['steps']):
+            request['steps'].append({'id': identifier, 'state': 'active', 'text': f'학생 필기 {index + 1}페이지의 도형·그래프'})
+    if len(request['steps']) > 100:
+        raise ValueError('풀이를 100단계 이내로 나누어 확인해 주세요.')
     payload = _json(request)
     digest = hashlib.sha256(payload.encode()).hexdigest()
     prior = query_one(connection, 'SELECT * FROM tutor_turns WHERE session_id=? AND request_id=?',
@@ -403,11 +465,19 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ConflictError('같은 요청 번호로 다른 내용을 전송할 수 없습니다.')
     if prior and prior['status'] == 'completed':
         return None, snapshot(connection, session_id=session_id, owner_id=owner_id)
+    if (json.loads(row['state_json']).get('session_end') or {}).get('reason') == 'student':
+        raise ConflictError('학생이 종료한 튜터링이에요. 저장된 풀이를 확인하거나 비슷한 문제를 풀어 주세요.')
     if _target_info(row['target_text'], row['subject'])['status'] == 'selection_required':
         raise ConflictError('여러 소문항이 함께 있어요. 이번에 풀 소문항을 선택한 뒤 새 튜터로 이어가 주세요.')
     problem = json.loads(row['problem_json'])
     if not _bound_saved_target(problem):
         raise ConflictError('확인한 원문과 이 풀이 대상이 달라요. 원래 문제에서 튜터를 다시 시작해 주세요.')
+    if problem.get('input_kind') == 'photo':
+        # Upgrade earlier sessions using the same confirmed input version.
+        source = get_submission(connection, submission_id=row['submission_id'], owner_id=owner_id)
+        attach_visual_package(problem, source)
+        if problem != json.loads(row['problem_json']):
+            connection.execute('UPDATE tutor_sessions SET problem_json=? WHERE id=?', (_json(problem), session_id))
     if problem.get('learning_context'):
         from app.db.learning_paths import require_active_attempt
         require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
@@ -425,6 +495,9 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ConflictError('진행 중인 도움 요청이 있습니다. 완료 후 다시 요청해 주세요.')
     lease = uuid.uuid4().hex
     timeout = min(300, max(10, float(os.getenv('DIDGO_TUTOR_TIMEOUT', '90'))))
+    if problem.get('visual_problem_package') or any(page['has_diagram'] for page in notebook):
+        # Image loading plus token preflight and generation must share one lease.
+        timeout = max(timeout, 390)
     if prior:
         if prior['status'] == 'stale':
             raise ConflictError('이 요청은 이전 문제 상태에 속합니다. 최신 기록을 확인해 주세요.')
@@ -440,7 +513,8 @@ def reserve(connection, *, owner_id, session_id, request):
         cursor.close()
     context = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     return {'turn_id': turn_id, 'lease': lease, 'revision': row['revision'],
-            'problem': problem, 'state': context['state'], 'events': context['events']}, None
+            'problem': problem, 'state': context['state'], 'events': context['events'],
+            'notebook': notebook, 'notebook_source_id': notebook_source_id, 'request': request}, None
 
 
 def finish(connection, *, owner_id, session_id, reservation, result):
@@ -453,7 +527,14 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         connection.execute("UPDATE tutor_turns SET status='stale',error=? WHERE id=?",
                            ('응답을 기다리는 동안 문제가 바뀌어 이 도움은 공개하지 않았어요.', turn['id']))
         return False
+    request = json.loads(turn['request_json'])
     problem = json.loads(row['problem_json'])
+    from app.tutor.review_planner import POLICY, record_help
+    if request.get('schedule_review') or result['state'].get('review_enabled') or (problem.get('learning_context') or {}).get('review_policy') == POLICY:
+        from .help_reviews import type_reference
+        result['state']['review_enabled'] = True
+        code, _ = type_reference({'type_match': problem.get('type_match')}, problem)
+        record_help(json.loads(row['state_json']), result['state'], request, result['response'], code)
     result['state'] = apply_assistance(connection, problem, result['state'])
     if problem.get('learning_context'):
         from app.db.learning_paths import record_tutor_result
@@ -471,6 +552,9 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         (_json(result['response']), _json(result['state']), turn['id']))
     connection.execute('''UPDATE tutor_sessions SET state_json=?,revision=revision+1,
         updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?''', (_json(result['state']), session_id))
+    if request['intent'] == 'submit' and result['state'].get('review_enabled'):
+        from .help_reviews import on_session_saved
+        on_session_saved(connection, session_id=session_id, owner_id=owner_id)
     return True
 
 
@@ -479,3 +563,48 @@ def fail(connection, *, session_id, reservation):
         WHERE id=? AND session_id=? AND lease_token=? AND status='running' ''',
         ('도움을 생성하지 못했어요. 입력을 보존했으니 같은 요청으로 다시 시도해 주세요.',
          reservation['turn_id'], session_id, reservation['lease']))
+
+
+def end_session(connection, *, owner_id, session_id, request):
+    """Save unreviewed work and close atomically, without OCR or a tutor call."""
+    from app.tutor.notebook_input import manifest, resolve_notebook
+    row = _session(connection, session_id, owner_id)
+    state = json.loads(row['state_json'])
+    payload_hash = hashlib.sha256(_json(request).encode()).hexdigest()
+    previous = state.get('_session_end')
+    if previous:
+        if previous['request']['request_id'] == request['request_id'] and previous['request_sha256'] != payload_hash:
+            raise ConflictError('같은 종료 요청 번호로 다른 내용을 저장할 수 없습니다.')
+        return snapshot(connection, session_id=session_id, owner_id=owner_id)
+    if not _current(connection, row, owner_id) or row['revision'] != request['expected_revision']:
+        raise ConflictError('튜터 기록이 변경됐어요. 최신 기록을 확인한 뒤 종료해 주세요.')
+    pages, _ = resolve_notebook(connection, session_id=session_id, request=request)
+    saved = dict(request, notebook=pages)
+    state['_session_end'] = {'request': saved, 'request_sha256': payload_hash}
+    ended_at = datetime.now(timezone.utc).isoformat()
+    state.update(session_end={'reason': 'student', 'ended_at': ended_at,
+                              'request_id': request['request_id'], 'work_reviewed': False,
+                              'work_input_mode': request.get('work_input_mode', 'keyboard')},
+                 last_steps=request['steps'], last_student_text=request['student_text'],
+                 solved=False, independent_verified=False)
+    from app.tutor.review_planner import POLICY as REVIEW_POLICY
+    if (request.get('schedule_review') or state.get('review_enabled')
+            or (json.loads(row['problem_json']).get('learning_context') or {}).get('review_policy') == REVIEW_POLICY):
+        state['review_enabled'] = True
+    state.pop('visual_tutoring', None)
+    if pages:
+        state['last_notebook'] = manifest(pages, request['request_id'], session_id)
+    elif request.get('notebook_reset'):
+        state.pop('last_notebook', None)
+    updated = connection.execute('''UPDATE tutor_sessions SET state_json=?,revision=revision+1,
+        updated_at=? WHERE id=? AND revision=?''',
+        (_json(state), ended_at, session_id, row['revision']))
+    if updated.rowcount != 1:
+        raise ConflictError('튜터 기록이 변경됐어요. 최신 기록을 확인한 뒤 종료해 주세요.')
+    connection.execute("""UPDATE tutor_turns SET status='stale',error=?
+        WHERE session_id=? AND status IN ('running','failed')""",
+        ('학생이 튜터링을 종료해 이전 요청을 중단했어요.', session_id))
+    if state.get('review_enabled'):
+        from .help_reviews import on_student_end
+        on_student_end(connection, session_id=session_id, owner_id=owner_id)
+    return snapshot(connection, session_id=session_id, owner_id=owner_id)

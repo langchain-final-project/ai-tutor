@@ -46,30 +46,29 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 기본 학생 API Compose 구성은 `qwen-omniedu`를 사용합니다. 로컬 Python으로 직접 실행하는 경우에는 `.env`의 OCR 설정이 적용됩니다.
 Terra로 도형과 그래프를 따로 읽는 실험은 [Terra 설정](backend/WEB_PROBLEM_PACKAGE.md#모델-설정)에 따라 명시적으로 실행합니다.
 
-첫 번째 터미널에서 모델 서버를 실행합니다. Qwen과 OmniEdu의 공통 학습 체크포인트를 함께 확인하고,
-요청에 따라 GPU 모델을 하나씩 순서대로 로딩합니다. `--check-only`를 추가하면 모델을 로딩하지 않고 체크포인트만 확인합니다.
+`DIDGO_OCR_PIPELINE=qwen-visual`은 Qwen 본문과 DocLayout, Terra 그림 판독을 사용하는 추가 모드입니다.
+
+결과는 **`problem.json` + `figure-1.png`, `figure-2.png`, …** ZIP이다.
+JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 조건과 조건 근거 좌표가 들어간다.
+원본 크롭과 텍스트 수정·확인은 유지하며, 크롭 갤러리·다운로드 버튼·수동 조건 입력·수집 현황은 OCR 화면에서 숨긴다.
+인증된 `GET /submissions/{id}/package` API와 CLI의 `--package-output`으로 패키지를 받을 수 있다.
+
+**팀원 실행 순서·기존 모델/R2 체크포인트 경로·환경변수·오프라인 검사·실행 명령은
+[OCR 팀 실행 안내](backend/OCR_TEAM_SETUP.md)를 따른다.**
+실제 API 키, R2 서명 URL, 모델 가중치, 사진 결과물은 Git에 포함하지 않는다.
+각 PC에서 기존 `.env`에 `OPENAI_API_KEY`와 모델 경로를 설정해야 한다.
 
 ```powershell
+# 설정 검사: 네트워크·모델 로딩·추가학습·유료 호출 없음
+.\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen
+
+# 터미널 1: 기존 Qwen + R2 추가학습 체크포인트
 .\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
-```
 
-체크포인트는 OCR 서버를 실행하는 PC에만 필요합니다. 팀원과 공유하는 방법과 LAN 바인딩·인증 설정은
-[하이브리드 OCR 실행 안내](backend/experiments/qwen_beta/HYBRID_OCR.txt)를 참고하세요.
-
-두 번째 터미널에서 기존 8000번 로그인 API와 8001번 OCR API를 종료한 뒤 통합 학생 API를 실행합니다.
-
-```powershell
+# 터미널 2: 기존 Neon/R2 설정으로 학생 API 실행
 .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
-```
 
-학생 API는 `127.0.0.1:8000`에서 로그인 세션 쿠키를 사용하며, 웹의 모든 요청은 Vite `/api` 프록시를 통합니다.
-기존 `.env`의 `DATABASE_URL`과 `DIDGO_STUDENT_R2_ENDPOINT_URL`을 그대로 지원합니다.
-별도로 지정한 `NEON_DATABASE_URL` 또는 `DIDGO_DATABASE`가 있으면 해당 학생 DB를 우선합니다.
-튜터 기본 연결은 같은 로컬 모델 서버의 `qwen3vl-4b-base-tutor`이며 OCR LoRA는 튜터에 적용하지 않습니다.
-
-세 번째 터미널에서 프론트엔드를 실행하고 `http://localhost:5173/home`에 접속합니다.
-
-```powershell
+# 터미널 3: 프론트엔드
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
@@ -108,6 +107,12 @@ docker compose -p ai-tutor up --no-build --wait
 ```
 
 같은 이미지를 PostgreSQL 검증에 쓸 때도 아래 시작 명령의 `--build`를 `--no-build`로 바꾸면 됩니다.
+
+`http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
+실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
+모델이 같은 이름이어도 실제 추가학습 파일은 `--check-only`와 `/health`의 `adapter_sha256`으로 확인한다.
+이번 커밋은 OCR 실행·JSON+PNG 계약·OCR 화면을 대상으로 하며 기존 튜터·분류·학습 기능은 유지한다.
+예전 OmniEdu 실험 코드와 체크포인트 배포 도구는 보존하고, 명시적 `--enable-omniedu` 실행에서만 사용한다.
 
 ## PostgreSQL 통합 환경
 

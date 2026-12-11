@@ -23,7 +23,11 @@ from app.db.submissions import (
 from app.ocr import Backend
 from app.ocr.pipeline import OCRPipeline
 from app.ocr.problem_package import build_problem_package
+from app.ocr.visual_pipeline import read_problem_visuals
+# Historical hybrid classes are retained for old results and explicit experiments.
 from app.ocr.hybrid import HybridOCRPipeline
+from app.ocr.trained import TextImageOCRPipeline
+from app.ocr.visual_routing import VisualRegionRouter
 from app.ocr.llama import OCRError
 from app.ocr.orientation import get_orientation_detector
 from app.ocr.layout_detector import get_layout_detector
@@ -38,6 +42,7 @@ from app.ocr.retry import (
 logger = logging.getLogger(__name__)
 HYBRID_PIPELINE_VERSION = "qwen-omniedu-v2-fallback"
 TERRA_PIPELINE_VERSION = "qwen-doclayout-terra-v1"
+OCR_PIPELINE_VERSION = "qwen-full-problem-terra-overview-v4"
 
 
 def configured_qwen_model():
@@ -50,8 +55,8 @@ def configured_omniedu_model():
 
 def configured_ocr_pipeline():
     mode = os.getenv("DIDGO_OCR_PIPELINE", "qwen-omniedu").strip().lower()
-    if mode not in {"qwen-omniedu", "qwen-terra"}:
-        raise ValueError("DIDGO_OCR_PIPELINE은 qwen-omniedu 또는 qwen-terra여야 합니다.")
+    if mode not in {"qwen-omniedu", "qwen-terra", "qwen-visual"}:
+        raise ValueError("DIDGO_OCR_PIPELINE은 qwen-omniedu, qwen-terra 또는 qwen-visual이어야 합니다.")
     return mode
 
 
@@ -60,10 +65,13 @@ def configured_terra_model():
 
 
 def configured_pipeline_version():
-    return TERRA_PIPELINE_VERSION if configured_ocr_pipeline() == "qwen-terra" else HYBRID_PIPELINE_VERSION
+    return {"qwen-omniedu": HYBRID_PIPELINE_VERSION, "qwen-terra": TERRA_PIPELINE_VERSION,
+            "qwen-visual": OCR_PIPELINE_VERSION}[configured_ocr_pipeline()]
 
 
 def configured_ocr_models():
+    if configured_ocr_pipeline() == "qwen-visual":
+        return configured_qwen_model()
     secondary = configured_terra_model() if configured_ocr_pipeline() == "qwen-terra" else configured_omniedu_model()
     return configured_qwen_model() + "+" + secondary
 
@@ -81,6 +89,11 @@ def build_qwen_backend() -> Backend:
 def build_qwen_pipeline():
     """Construct the configured OCR pipeline for web and CLI requests."""
     backend = build_qwen_backend()
+    if configured_ocr_pipeline() == "qwen-visual":
+        return TextImageOCRPipeline(
+            backend, primary_engine="qwen", orientation_detector=get_orientation_detector(),
+            layout_detector=get_layout_detector(), visual_router=VisualRegionRouter(),
+        )
     if configured_ocr_pipeline() == "qwen-terra":
         timeout = float(os.getenv("DIDGO_TERRA_TIMEOUT", "35"))
         if not 1 <= timeout <= OCR_BUDGET_SECONDS:
@@ -452,6 +465,8 @@ class OCRJobManager:
             status = "completed" if succeeded else "failed"
 
             error_message = None if succeeded else (
+                "도형 선택지 인식을 완료하지 못했어요. 저장된 사진으로 다시 인식해 주세요."
+                if 'diagram_codegen' in assess_result(result)['retry_reasons'] else
                 "인식 서버의 연결·설정을 확인한 뒤 다시 시도해 주세요."
                 if result.get("retryable_error") is False or any(
                     region.get("retryable_error") is False for region in result.get("regions", [])
@@ -539,6 +554,9 @@ class OCRJobManager:
                 "error_kind": "transport" if isinstance(error, OCRError) else "configuration",
                 "retryable_error": isinstance(error, OCRError) and getattr(error, "retryable", True),
             }
+            router = getattr(pipeline, 'visual_router', None)
+            if router is not None and router.last_failure is not None:
+                result.update(visual_routing=router.last_failure, retry_exhausted=True)
         self._publish(job_id, pending)
         return result if result is not None else {
             "status": "failed", "text": "", "issues": ["OCR 최종 결과를 받지 못했습니다."],
@@ -566,6 +584,7 @@ class OCRJobManager:
             results, result_ids = [], []
             deadline = monotonic() + OCR_BUDGET_SECONDS
             condition_pipeline = None
+            visual_router = None
             skipped = None
             for number in range(1, MAX_ATTEMPTS + 1):
                 remaining = deadline - monotonic()
@@ -573,7 +592,15 @@ class OCRJobManager:
                     skipped = "time_budget"
                     break
                 pipeline = copy(self.pipeline_factory())
+                if isinstance(pipeline, TextImageOCRPipeline) and pipeline.visual_router is not None:
+                    # One routing request per selected, upright photo, even on OCR retry.
+                    if visual_router is None:
+                        visual_router = pipeline.visual_router
+                    else:
+                        pipeline.visual_router = visual_router
                 reasons = results[-1]["assessment"]["retry_reasons"] if results else []
+                if number > 1 and isinstance(pipeline, TextImageOCRPipeline):
+                    pipeline.prepare_retry(reasons)
                 variant = "original"
                 tokens = 2048 if number > 1 and "output_truncated" in reasons else 1024
                 if isinstance(pipeline, OCRPipeline):
@@ -614,7 +641,8 @@ class OCRJobManager:
                     "retry_reasons": assessment["retry_reasons"],
                 }])
                 if result.get("retry_exhausted"):
-                    skipped = "hybrid_fallback_finished"
+                    skipped = ('visual_routing_unresolved' if result.get('visual_routing', {}).get('status') == 'needs_review'
+                               else "hybrid_fallback_finished")
                     break
                 if not assessment["retry_reasons"]:
                     break
@@ -660,6 +688,11 @@ class OCRJobManager:
                     with closing(events):
                         for event in events:
                             self._publish(job_id, [event])
+            # Extract diagram observations once, after the final Qwen attempt is selected.
+            # The original crops remain part of the package; observations never replace them.
+            if result["status"] == "needs_review" and isinstance(condition_pipeline, TextImageOCRPipeline):
+                result = read_problem_visuals(image, result, package_id=job_id,
+                    on_asset=lambda asset_id: self._publish(job_id, [{"type": "stage", "stage": "terra", "asset_id": asset_id}]))
             self._finish(job_id, result, result_ids[selected])
 
         except Exception as error:

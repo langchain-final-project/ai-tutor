@@ -86,12 +86,14 @@ def classify_postgres_submission(
             if _reusable(cached, matcher.data_version):
                 result = cached
             else:
-                problem_text, has_visuals = classification_input(current)
+                content, has_visuals = classification_input(current)
                 result = classify_for_tutoring(
                     matcher,
-                    problem_text,
+                    content,
                     has_visuals=has_visuals,
                 )
+                from app.tutor.classification_input import classification_input_metadata
+                result["input_context"] = classification_input_metadata(current)
 
     except Exception:
         logger.exception(

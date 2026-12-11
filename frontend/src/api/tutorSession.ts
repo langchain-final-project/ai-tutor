@@ -4,19 +4,34 @@ import type { Step } from "./solutionFlow";
 import type { ConditionExtraction } from "../types/problemCondition";
 
 export type TutorIntent = "hint" | "submit" | "more_help" | "answer";
+export type ReviewGoal = { focus: string; title: string; description: string; round: number; mastery_claim: false };
+export type NotebookPage = { id: string; sha256: string; data_url: string; has_diagram: boolean };
+export type NotebookSummary = { request_id: string; pages: { id: string; sha256: string; has_diagram: boolean; image_url?: string }[] };
 export type TutorTurn = {
   request_id: string;
   expected_revision: number;
   intent: TutorIntent;
   student_text: string;
   steps: Step[];
+  notebook?: NotebookPage[];
+  notebook_ref?: string;
+  notebook_reset?: boolean;
+  work_input_mode?: "handwriting" | "keyboard";
+  schedule_review?: boolean;
 };
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
   session_revision?: number;
+  image_sha256?: string;
 };
 export type TutorState = {
+  review_enabled?: boolean;
+  help_summary?: { type_code?: string; counts: Record<string, number>; hint_count: number; outcome: string; solved_after_help: boolean; answer_revealed: boolean };
+  review_plan?: { policy_version?: string; path_id?: number; status: string; due_at?: string | null; goal?: ReviewGoal | null; reason?: string };
+  session_end?: { reason: "student"; ended_at: string; request_id: string; work_reviewed: false; work_input_mode?: "handwriting" | "keyboard" };
+  last_steps?: Step[];
+  last_student_text?: string;
   attempts?: number;
   help_level?: number;
   hint_count?: number;
@@ -26,6 +41,10 @@ export type TutorState = {
   independent_verified?: boolean;
   needs_independent_check?: boolean;
   learning_status?: string;
+  last_notebook?: NotebookSummary;
+  visual_tutoring?: { status: "in_progress" | "completed"; input_key: string; work_fingerprint: string;
+    source: "ai_review"; verified: false;
+    outcome?: "completed_with_help" | "completed_without_recorded_help"; hints_delivered?: number };
 };
 export type TutorVerification = {
   judgement: "correct" | "incorrect" | "undetermined";
@@ -59,6 +78,40 @@ export type TutorResponse = {
   usage: Record<string, unknown>;
   output_verification?: { scope: string; status: string; prose_verified: false };
   output_guard?: string;
+  visual_tutoring?: TutorState["visual_tutoring"];
+  visual_answer_review?: { step_id: string; judgement: "correct" | "incorrect" | "undetermined"; verified: false };
+  visual_diagnosis?: {
+    verified: false;
+    error_kind: "none" | "visual_reading" | "calculation" | "concept_application" | "insufficient_evidence";
+    step_id: string | null;
+    concept_name: string | null;
+    reason: string;
+    student_interpretation: string | null;
+    conditions: { id: string; statement: string; source: "text" | "image"; image_id: string | null;
+      evidence: string; bbox: number[] | null; uncertain: boolean; status: "model_read" | "uncertain" }[];
+  };
+  visual_understanding?: { name: string; status: "needs_check" | "recheck_needed" | "provisional_progress";
+    observation_count: number; check_count: number; verified: false }[];
+  visual_check?: { judgement: "correct" | "incorrect" | "undetermined"; verified: false };
+  visual_learning_support?: { id: string; kind: "formula_recall"; name: string; source: "student_report";
+    verified: false; status: "help_received" | "applied_with_help"; support_received: boolean;
+    independent_recall: "not_checked"; application_source: "ai_review" | null }[];
+  numeric_checks?: { step_id: string | null; judgement: "correct" | "incorrect";
+    scope: "numeric_equality_only"; verified: true }[];
+  visual_review?: {
+    schema_version: "visual-work-review-v1";
+    verified: false;
+    judgement: "correct" | "incorrect" | "undetermined";
+    completion: "complete" | "incomplete" | "unknown" | "no_work";
+    current_goal_id: string | null;
+    next_goal_id: string | null;
+    first_error_step_id: string | null;
+    current_judgement?: "correct" | "incorrect" | "undetermined";
+    current_completion?: string;
+    current_first_error_step_id?: string | null;
+    steps: { step_id: string; judgement: string; reason: string; image_ids: string[]; condition_ids?: string[];
+      role?: "work" | "question" | "final_answer" | "ocr_candidate"; superseded_by_step_id?: string | null }[];
+  };
 };
 export type TutorEvent = {
   id: number;
@@ -94,10 +147,12 @@ export type TutorSnapshot = {
   subject: string;
   attempt_mode?: "practice" | "independent" | "review";
   learning_context?: Record<string, unknown> | null;
+  review_goal?: ReviewGoal | null;
   source_text: string;
   target_text: string;
   input_kind: "photo" | "text";
   geometry_image?: { subquestion: number | null };
+  problem_visuals?: { id: string; kind: "figure" | "graph" | "table" | "source" }[];
   type_match?: TypeMatch | null;
   condition_extraction?: ConditionExtraction | null;
   revision: number;
@@ -105,12 +160,15 @@ export type TutorSnapshot = {
   can_submit?: boolean;
   target_selection?: TutorTargetSelection;
   created_at: string;
+  tutoring_status?: { status: "in_progress" | "completed"; reason: "student" | "solved" | null; ended_at: string | null };
   state: TutorState;
   events: TutorEvent[];
   pending_request?: {
     request_id: string; status: string; error?: string | null;
     expected_revision?: number; intent?: TutorIntent; student_text?: string;
     steps?: Step[]; lease_expires_at?: number;
+    notebook?: NotebookPage[]; notebook_ref?: string; notebook_reset?: boolean; work_input_mode?: "handwriting" | "keyboard";
+    schedule_review?: boolean;
   } | null;
 };
 
@@ -133,6 +191,10 @@ export const tutorApi = {
   get: (id: number, signal?: AbortSignal) => request<TutorSnapshot>(`/tutor-sessions/${id}`, signal),
   types: (signal?: AbortSignal) => request<TutorTypeOption[]>("/tutor-types", signal),
   targets: (submissionId: number, signal?: AbortSignal) => request<TutorTargetPreview>(`/submissions/${submissionId}/tutor-targets`, signal),
+  previewTargets: (submissionId: number, version: number, content: string, signal?: AbortSignal) =>
+    request<TutorTargetPreview>(`/submissions/${submissionId}/tutor-targets`, signal, {
+      expected_input_version_number: version, content_text: content,
+    }),
   start: (submissionId: number, version: number, target: string, signal?: AbortSignal,
     options?: { type?: TutorTypeOption | null; choiceId?: string | null }) =>
     request<TutorSnapshot>(`/submissions/${submissionId}/tutor-sessions`, signal, {
@@ -143,15 +205,30 @@ export const tutorApi = {
     }),
   turn: (id: number, body: TutorTurn, signal?: AbortSignal) =>
     request<TutorSnapshot>(`/tutor-sessions/${id}/turns`, signal, body),
-  async workPhoto(id: number, file: File, revision: number, signal: AbortSignal): Promise<TutorWorkPhoto> {
+  end: (id: number, body: Omit<TutorTurn, "intent">, signal?: AbortSignal) =>
+    request<TutorSnapshot>(`/tutor-sessions/${id}/end`, signal, body),
+  async voiceQuestion(id: number, audio: Blob, signal: AbortSignal): Promise<{text: string; model: string}> {
+    const body = new FormData();
+    const extension = audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm";
+    body.append("file", audio, `question.${extension}`);
+    const response = await fetch(`/api/tutor-sessions/${id}/voice-question`, {
+      method: "POST", credentials: "same-origin", body, signal,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) throw new ApiError(response.status, payload?.detail);
+    if (typeof payload?.text !== "string" || !payload.text.trim()) throw new Error("질문을 알아듣지 못했어요. 다시 말해 주세요.");
+    return payload;
+  },
+  async workPhoto(id: number, file: File, revision: number, signal: AbortSignal, visualWork = false): Promise<TutorWorkPhoto> {
     const body = new FormData();
     body.append("file", file);
+    if (visualWork) body.append("visual_work", "true");
     const response = await fetch(`/api/tutor-sessions/${id}/work-photo?expected_revision=${revision}`, {
       method: "POST", credentials: "same-origin", body, signal,
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(response.status, payload?.detail);
-    if (!payload?.lines?.length) throw new Error("인식한 풀이를 읽을 수 없어요.");
+    if (!Array.isArray(payload?.lines) || !visualWork && !payload.lines.length) throw new Error("인식한 풀이를 읽을 수 없어요.");
     return payload as TutorWorkPhoto;
   },
 };

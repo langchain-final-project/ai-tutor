@@ -47,6 +47,36 @@ def completed_events(connection, *, session_id, owner_id, after_turn_id=0, limit
     )
 
 
+def _visual_observation(response):
+    """Export only public AI observations, never cached solutions or mastery claims."""
+    review = response.get('visual_review')
+    if not isinstance(review, dict):
+        return None
+    diagnosis = response.get('visual_diagnosis') or {}
+    return {
+        'source': 'ai_review', 'verified': False,
+        'judgement': review.get('current_judgement', review.get('judgement')),
+        'completion': review.get('current_completion', review.get('completion')),
+        'error_kind': diagnosis.get('error_kind'), 'concept_name': diagnosis.get('concept_name'),
+        'check_judgement': (response.get('visual_check') or {}).get('judgement'),
+        'tutoring_completed': (response.get('visual_tutoring') or {}).get('status') == 'completed',
+        'completion_outcome': (response.get('visual_tutoring') or {}).get('outcome'),
+        'support_needs': [
+            {key: need.get(key) for key in ('kind', 'name', 'source', 'verified', 'status',
+                                           'support_received', 'independent_recall', 'application_source')}
+            for need in response.get('visual_learning_support', [])
+        ],
+        'corrections': [
+            {'step_id': _identifier(step.get('step_id')),
+             'superseded_by_step_id': _identifier(step['superseded_by_step_id'])}
+            for step in review.get('steps', []) if step.get('superseded_by_step_id')
+        ] + [{'step_id': _identifier(item.get('step_id')),
+              'superseded_by_step_id': _identifier(item.get('replacement_step_id')),
+              'previous_work_fingerprint': _identifier(item.get('previous_work_fingerprint'))}
+             for item in response.get('visual_revision_corrections', [])],
+    }
+
+
 def completed_graph_events(connection, *, session_id, owner_id, after_turn_id=0, limit=100):
     """Return a graph v2 cursor page for trusted server-side callers."""
     return _completed_events(
@@ -124,6 +154,8 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
             'attempt': {'submit_count': state.get('attempts', 0), 'first_submit_verified': first_submit_verified,
                         'independent_verified': bool(state.get('independent_verified')), 'active_elapsed_ms': None},
         }
+        if expose_diagnostics and (visual := _visual_observation(response)) is not None:
+            event['visual_observation'] = visual
         if graph_history is not None:
             event = graph_history.project(event, response=response, solved=state.get('solved') is True)
         if turn['id'] > after_turn_id:
@@ -225,4 +257,5 @@ class _GraphHistory:
                 'answer_revealed': help_history['answer_revealed'], 'assisted': assisted,
             },
             'performance': performance, 'active_solve_seconds': None,
+            **({'visual_observation': event['visual_observation']} if 'visual_observation' in event else {}),
         }

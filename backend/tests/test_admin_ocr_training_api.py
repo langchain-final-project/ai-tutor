@@ -112,7 +112,7 @@ SECTIONS = {"body": "본문 $x^2$\n① 26°", "table": "| x | y |\n| 1 | 2 |",
 
 @pytest.mark.parametrize(("action", "storage", "status"), [
     ("training-samples", "add_training_sample", "queued"),
-    ("reviewed-sections", "save_reviewed_sections", "draft"),
+    ("reviewed-sections", "save_reviewed_sections", "queued"),
 ])
 def test_full_review_is_forwarded_without_changing_any_section(review_clients, monkeypatch, action, storage, status):
     admin, student, _ = review_clients

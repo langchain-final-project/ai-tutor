@@ -146,7 +146,9 @@ def add_training_sample(
                 "문제 내용이 변경되었습니다. 최신 내용을 다시 검수해 주세요."
             )
 
-        if queue and not source["confirmed_at"]:
+        # A complete administrator review is authoritative even when the student
+        # could not finish confirming the OCR text.
+        if queue and sections is None and not source["confirmed_at"]:
             raise ValueError("학생의 문제 내용 확인 완료가 필요합니다.")
 
         if source["ocr_status"] != "completed":
@@ -336,4 +338,4 @@ def add_training_sample(
 
 
 def save_reviewed_sections(engine, **values):
-    return add_training_sample(engine, queue=False, **values)
+    return add_training_sample(engine, queue=True, **values)

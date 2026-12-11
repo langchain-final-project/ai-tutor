@@ -16,6 +16,7 @@ from app.tutor.geometry_trig import TRIG_APPLICATION, TRIG_FROM_RATIO, TRIG_GIVE
 from app.tutor.guided_feedback import negative_distribution_error
 from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.learning_state import has_received_help
+from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
 from app.tutor.linear_system import ELIMINATION_SYSTEM
@@ -495,6 +496,9 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
 
 def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None, selection_context=None, adaptive_context=None):
     path = _owned(connection, path_id, owner_id)
+    from . import help_reviews
+    if help_reviews.is_help_path(path):
+        return help_reviews.snapshot(connection, path, owner_id=owner_id, bank_database=bank_database, now=now)
     source = _source(connection, path, owner_id)
     activities = _activities(connection, path_id)
     active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
@@ -558,14 +562,35 @@ def _new_path_type(connection, source, owner_id):
 
 def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK):
     source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+    if ((source['state'].get('session_end') or {}).get('reason') == 'student'
+            or (source['state'].get('review_plan') or {}).get('policy_version') == 'help-review-1-3-7-v1'):
+        from app.tutor.bank_recommendations import recommendations
+        problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
+        suggestions = recommendations(connection, source, problem, owner_id, bank_database)
+        return {'available': False,
+                'reason': '같은 유형의 새 문제를 풀어볼 수 있어요.' if suggestions and suggestions['items']
+                          else '지금은 추천할 수 있는 같은 유형의 문제가 없어요. 새 문제를 질문해 주세요.',
+                **({'bank_recommendations': suggestions} if suggestions and suggestions['items'] else {})}
     try:
         code = _new_path_type(connection, source, owner_id)
     except (ValueError, ConflictError) as error:
+        from app.tutor.bank_recommendations import recommendations
+        problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+        fallback = recommendations(connection, source, problem, owner_id, bank_database)
+        if fallback and fallback['items']:
+            return {'available': False, 'reason': '같은 유형의 문제은행 문항으로 연습을 이어갈 수 있어요.',
+                    'bank_recommendations': fallback}
         return {'available': False, 'reason': str(error)}
     support = _source_support(connection, source, owner_id, code)
     item, _, reason, _, _ = _candidate(
         connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support)
     result = {'available': item is not None, 'reason': reason}
+    if item is None:
+        from app.tutor.bank_recommendations import recommendations
+        problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+        fallback = recommendations(connection, source, problem, owner_id, bank_database)
+        if fallback and fallback['items']:
+            result.update(reason='같은 유형의 문제은행 문항으로 연습을 이어갈 수 있어요.', bank_recommendations=fallback)
     if support:
         result['remediation_suggestion'] = support['prompt']
     return result
@@ -669,6 +694,9 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
         return
     activity, path = attempt
     state, response = result['state'], result['response']
+    from . import help_reviews
+    if help_reviews.is_help_path(path):
+        return help_reviews.record_result(connection, activity, path, owner_id=owner_id, state=state, response=response, intent=intent, now=now)
     verification = response.get('verification') or {}
     complete = (intent == 'submit' and state.get('solved') is True and response.get('tool_supported') is True
                 and verification.get('judgement') == 'correct' and verification.get('completion') == 'complete')

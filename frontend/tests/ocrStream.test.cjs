@@ -22,7 +22,7 @@ function load(relative) {
 }
 
 const { readEventStream, connectOcrStream } = load("api/ocrStream.ts")
-const { initialOcrProgress, updateOcrProgress, completeMathPrefix } = load("utils/ocrProgress.ts")
+const { initialOcrProgress, updateOcrProgress, completeMathPrefix, studentOcrPreviewText } = load("utils/ocrProgress.ts")
 const { recognizeSubmission } = load("api/problemOcr.ts")
 const encoder = new TextEncoder()
 const region = { coordinate_space: "exif_transposed", image_size: [100, 100], bbox: [0, 0, 100, 100] }
@@ -93,6 +93,31 @@ test("incomplete formulas are buffered without exposing partial LaTeX", () => {
   }
   for (const value of ["앞 " + slash + "(" + slash + "frac{1}{2}" + slash + ") 뒤", "$$x^2$$", slash + "frac{1+" + slash + "sqrt{x}}{2}", "가격 100" + slash + "$"]) {
     assert.equal(completeMathPrefix(value), value)
+  }
+})
+
+test("student preview hides internal visual and unreadable sections without changing raw progress", () => {
+  const raw = "[본문과 선택지]\n길이를 구하여라. $x=3$\n[표]\n없음\n[그림에 표시된 정보]\nAB=6\n[판독 불가]\n점 이름 확인 필요"
+  const progress = updateOcrProgress(initialOcrProgress(), "delta", { text: raw, region_id: "problem" })
+  assert.equal(studentOcrPreviewText(progress.text), "길이를 구하여라. $x=3$")
+  assert.equal(progress.text, raw)
+  assert.equal(studentOcrPreviewText("[본문과 선택지]\n본문\n[그림에서 읽은 조건]\n각도\n[판독불가]\n미확정"), "본문")
+})
+
+test("student preview keeps populated tables and suppresses empty table placeholders", () => {
+  const table = "| 점수 | 도수 |\n| 10 | 3 |"
+  assert.equal(studentOcrPreviewText(`[본문과 선택지]\n평균을 구하여라.\n[표]\n${table}\n[판독 불가]\n없음`), `평균을 구하여라.\n\n[표]\n${table}`)
+  for (const value of ["", "없", "없음", "해당", "해당 없음.", "**없음**", "표가 없습니다.", "-"]) {
+    assert.equal(studentOcrPreviewText(`[본문과 선택지]\n본문\n[표]\n${value}`), "본문")
+  }
+})
+
+test("split section headings do not leak diagnostics while streaming", () => {
+  const raw = "[본문과 선택지]\n본문\n[그림에서 읽은 조건]\nAB=6\n[판독불가]\n확인 필요"
+  for (let length = 1; length <= raw.length; length++) {
+    const visible = studentOcrPreviewText(raw.slice(0, length))
+    assert.ok(!visible.includes("AB=6") && !visible.includes("확인 필요"))
+    assert.ok(!visible.includes("[그림") && !visible.includes("[판독"))
   }
 })
 

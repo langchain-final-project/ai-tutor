@@ -179,7 +179,7 @@ def test_prose_coverage_and_recovered_assembly_affect_selection():
 
 def test_hybrid_factory_has_no_standalone_formula_stage():
     assert build_qwen_pipeline().formula is None
-    assert build_qwen_pipeline().omni_backend.model_name == "omniedu-4b-ocr-lora"
+    assert not hasattr(build_qwen_pipeline(), "omni_backend")
 
 
 def test_assembly_coordinates_and_results_survive_student_edit_and_reload(tmp_path):

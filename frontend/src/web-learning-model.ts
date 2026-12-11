@@ -2,6 +2,7 @@
 import type { LearningPath } from './api/learningPath';
 import type { TutorEvent, TutorSnapshot } from './api/tutorSession';
 import { continueStudy, todayStudy, studyTimestamp, studyDateLabel, type HomeStudyItem as StudyItem } from './student-home-model';
+import { tutoringStatus } from './tutoring-status';
 export const dateKey=(value:string|number)=>{const at=typeof value==='number'?value:studyTimestamp(value);return Number.isFinite(at)?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(at):'';};
 const formatStudyDate=studyDateLabel;
 const isReviewFinished=(p:LearningPath)=>p.status==='completed'||p.mobile_review?.status==='completed'||(!p.mobile_review&&(p.review_count??0)>=3);
@@ -52,6 +53,14 @@ function reviewCompleted(path: LearningPath | undefined, activity: Activity | un
 }
 export function originalSessions(sessions: TutorSnapshot[]) {
   return sessions.filter(s => !s.learning_context && (!s.attempt_mode || s.attempt_mode === 'practice')).sort((a,b) => time(b.created_at)-time(a.created_at) || b.id-a.id);
+}
+export function questionHistory(sessions: TutorSnapshot[]) {
+  return originalSessions(sessions).map(session => {
+    const completion = tutoringStatus(session);
+    return { session, status: completion.status === 'completed' ? '완료' : '진행중',
+      explanation: completion.reason === 'student' ? '학생이 직접 종료' : completion.reason === 'solved' ? '풀이 확인 완료'
+        : session.is_current ? '튜터링을 이어서 할 수 있어요' : '이전 버전의 문제 기록' };
+  });
 }
 export function semesterOf(s: TutorSnapshot): SemesterFilter {
   const scope = s.type_match?.scope;

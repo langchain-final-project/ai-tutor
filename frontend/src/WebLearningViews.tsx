@@ -65,7 +65,7 @@ export function LearningGrowth({data,route,onEvidence}:{data:HomeRecords;route:L
   const independent=sessions.filter(s=>independentSuccess(s,paths)), growth=growthCards(sessions,paths);
   const selected=frequency.find(t=>t.code===route.type);
   return <>
-    <a className="learning-back" href="#history/analysis">← 학습 분석</a>
+    <a className="learning-back" href="#history/analysis">← 학습 기록</a>
     <section className="learning-card"><LearningPill text="풀이 기록"/><div className="learning-row"><h2>질문한 유형</h2><span>총 {total}문제</span></div><p className="learning-caption">직접 질문한 문제 수예요. 질문 횟수만으로 취약한 유형을 판단하지 않아요.</p>
       {!frequency.length?<p className="learning-caption">아직 질문한 문제 기록이 없어요.</p>:<div className="learning-chart">{frequency.map(t=><a key={t.code} className={`learning-bar-row${selected?.code===t.code?' is-selected':''}`} href={growthHref(selected?.code===t.code?undefined:t.code)} aria-label={`${t.title}, ${t.count}문제, 관련 문제 보기`} aria-current={selected?.code===t.code?'true':undefined}>
         <span>{t.title}</span><span className="learning-bar-track" aria-hidden="true"><span style={{width:`${t.count/max*100}%`}}/></span><strong>{t.count}<small>문제</small></strong>

@@ -42,6 +42,16 @@ test('legacy missing candidate metadata is not replaced by another candidate uni
   assert.ok(html.includes('이 후보의 소속 단원 정보가 없습니다.'));
 });
 
+test('candidate explains mathematical evidence without presenting a similarity as probability', () => {
+  const html = renderToStaticMarkup(React.createElement(TypeCandidateList, { candidates: [
+    { source_topic_code: '7208020', source_topic_name: '히스토그램의 이해 종합', score: 0.32,
+      semantic_reasons: ['문제에 명시된 통계 자료 형태가 일치합니다.', '<script>임의 지시문</script>'] }
+  ] }));
+  assert.ok(html.includes('통계 자료 형태가 일치합니다.'));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('32%'));
+});
+
 test('refresh uses saved input version and session without starting OCR', async () => {
   const previous = global.fetch;
   const calls = [];

@@ -81,6 +81,11 @@ def store(monkeypatch):
                     CREATE TEMP TABLE problem_input_versions(id BIGINT PRIMARY KEY, submission_id BIGINT,
                         version_number INTEGER, confirmed_at TEXT, content_text TEXT, source_ocr_result_id BIGINT, origin TEXT);
                 '''))
+                candidate_schema = (ROOT / 'backend/migrations/013_problem_bank_candidates.sql').read_text(encoding='utf-8')
+                connection.execute(text(candidate_schema.replace('CREATE TABLE IF NOT EXISTS', 'CREATE TEMP TABLE')))
+                connection.execute(text('''CREATE TEMP TABLE problem_input_type_matches (
+                    id BIGINT PRIMARY KEY, input_version_id BIGINT REFERENCES problem_input_versions(id),
+                    result_json TEXT NOT NULL)'''))
                 v1 = (ROOT / 'backend/migrations/admin_ocr_training.sql').read_text(encoding='utf-8')
                 v2 = (ROOT / 'backend/migrations/admin_ocr_training_sections.sql').read_text(encoding='utf-8')
                 v1 = v1.replace('CREATE TABLE IF NOT EXISTS didgo_app.', 'CREATE TEMP TABLE pg_temp.').replace('didgo_app.', 'pg_temp.')
@@ -89,6 +94,7 @@ def store(monkeypatch):
                 connection.execute(text("INSERT INTO pg_temp.users VALUES ('admin', 'admin', '검수자'), ('student', 'student', '학생')"))
                 connection.execute(text("INSERT INTO pg_temp.uploaded_problems VALUES (1, '새문제.jpg', :hash)"), {'hash': 'a' * 64})
                 connection.execute(text("INSERT INTO pg_temp.problem_submissions VALUES (1, 'student', 'photo', 1, '2026-12-04T00:00:00Z')"))
+                connection.execute(text("INSERT INTO pg_temp.problem_bank_candidates (submission_id, created_at) VALUES (1, '2026-12-04T00:00:00Z')"))
                 raw = json.dumps({'rotation_ccw': 90, 'selected_region': {'bbox': [10, 20, 200, 300], 'image_size': [500, 500]},
                     'hybrid_transcription': {'merged_sections': {'[표]': '없음', '[그림에 표시된 정보]': '원래 OCR 조건', '[판독 불가]': '없음'}}})
                 connection.execute(text("INSERT INTO pg_temp.problem_ocr_results VALUES (1, 1, 'completed', :raw)"), {'raw': raw})
@@ -114,7 +120,7 @@ def test_full_review_roundtrip_and_immutable_originals(store):
     engine, connection = store
     before = connection.execute(text('SELECT raw_response_json FROM pg_temp.problem_ocr_results')).scalar_one()
     result = save(engine)
-    assert result['status'] == 'draft' and result['training_started'] is False
+    assert result['status'] == 'queued' and result['training_started'] is False
     snapshot = connection.execute(text('SELECT * FROM pg_temp.ocr_training_samples')).mappings().one()
     assert snapshot['reviewed_sections'] == SECTIONS
     assert snapshot['final_text'] == ReviewedSections(**SECTIONS).transcription()
@@ -122,12 +128,13 @@ def test_full_review_roundtrip_and_immutable_originals(store):
     detail = get_ocr_review_detail(TemporaryReader(connection), 1)
     assert detail['reviewed_sections'] == SECTIONS
     assert detail['reviewed_sample']['sample_id'] == result['sample_id']
+    assert detail['candidate_status'] == 'unclassified'
     assert detail['recognized_sections']['visual'] == '원래 OCR 조건'
     assert detail['confirmed_equation'] == '학생 확정 본문'
     assert connection.execute(text('SELECT raw_response_json FROM pg_temp.problem_ocr_results')).scalar_one() == before
 
 
-def test_duplicate_draft_and_promotion_do_not_duplicate_rows(store):
+def test_duplicate_save_and_queue_do_not_duplicate_rows(store):
     engine, connection = store
     first = save(engine)
     assert save(engine)['created'] is False  # Idempotent retry after a lost response.
@@ -143,12 +150,12 @@ def test_visual_only_edit_supersedes_old_queue_and_stale_admin_is_rejected(store
     corrected = {**SECTIONS, 'visual': '각 x: 꼭짓점 C, 두 변 CA·CD'}
     fresh = save(engine, corrected, expected_review_sample_id=old['sample_id'])
     rows = connection.execute(text('SELECT id, status FROM pg_temp.ocr_training_samples ORDER BY id')).all()
-    assert [row.status for row in rows] == ['withdrawn', 'draft']
+    assert [row.status for row in rows] == ['withdrawn', 'queued']
     with pytest.raises(ReviewConflict):
         save(engine, {**SECTIONS, 'table': '1행 2열'}, expected_review_sample_id=old['sample_id'])
     assert get_ocr_review_detail(TemporaryReader(connection), 1)['reviewed_sections'] == corrected
     reverted = save(engine, expected_review_sample_id=fresh['sample_id'])
-    assert reverted['sample_id'] == old['sample_id'] and reverted['status'] == 'draft'
+    assert reverted['sample_id'] == old['sample_id'] and reverted['status'] == 'queued'
     assert get_ocr_review_detail(TemporaryReader(connection), 1)['reviewed_sections'] == SECTIONS
 
 
@@ -156,18 +163,17 @@ def test_reserved_evaluation_can_be_reviewed_but_never_queued(store, monkeypatch
     engine, connection = store
     monkeypatch.setattr('app.db.admin_ocr_training.manifest_samples', lambda _: [
         {'image_sha256': 'a' * 64, 'label': 'eval.txt', 'split': 'test', 'group_id': 'eval-1'}])
-    draft = save(engine)
-    with pytest.raises(ValueError, match='시험'):
-        approve(engine, expected_review_sample_id=draft['sample_id'])
-    assert connection.execute(text('SELECT status FROM pg_temp.ocr_training_samples')).scalar_one() == 'draft'
+    with pytest.raises(ValueError):
+        save(engine)
+    assert connection.execute(text('SELECT count(*) FROM pg_temp.ocr_training_samples')).scalar_one() == 0
 
 
-def test_unconfirmed_student_can_have_admin_draft_but_no_training_approval(store):
+def test_unconfirmed_student_can_have_admin_full_review_queued(store):
     engine, connection = store
     connection.execute(text('UPDATE pg_temp.problem_input_versions SET confirmed_at=NULL'))
-    draft = save(engine)
-    with pytest.raises(ValueError, match='확인 완료'):
-        approve(engine, expected_review_sample_id=draft['sample_id'])
+    queued = save(engine)
+    assert queued['status'] == 'queued'
+    assert approve(engine, expected_review_sample_id=queued['sample_id'])['created'] is False
 
 
 def test_stale_student_version_and_non_admin_cannot_save(store):

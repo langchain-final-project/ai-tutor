@@ -124,7 +124,7 @@ def test_layout_failure_still_returns_the_same_primary_ocr(failure, tmp_path):
 
 
 def test_web_hybrid_and_direct_callers_can_run_without_layout():
-    assert build_qwen_pipeline().layout_detector is None
+    assert build_qwen_pipeline().layout_detector is not None
     result = OCRPipeline(TextBackend(), primary_engine="qwen").recognize(photo_bytes())
     assert result["layout_detection"] is None
     assert result["text"] == TEXT

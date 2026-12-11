@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 from io import BytesIO
+from hashlib import sha256
 import logging
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 import warnings
 
-from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from PIL import Image, UnidentifiedImageError
@@ -40,6 +41,7 @@ from app.ocr_training_api import create_training_review_router, training_review_
 from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
 from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
 from app.ocr.problem_package import package_archive, package_source, png_bytes, two_file_package_archive
+from app.db.problem_bank_candidates import ensure_candidate_schema
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
@@ -59,7 +61,7 @@ from app.tutor.unit_type_matcher import (
     get_unit_matcher,
 )
 from app.tutor.problem_target import analyze_target
-from app.tutor.classification_input import classification_input
+from app.tutor.classification_input import classification_input, classification_input_metadata
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from app.tutor.work_photo import read_student_work
 
@@ -249,6 +251,7 @@ def create_submission_app(
         from app.db.photo_help import ensure_schema as ensure_photo_help_schema
 
         with submission_connection(database, write=True) as connection:
+            ensure_candidate_schema(connection)
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
             ensure_photo_help_schema(connection)
@@ -448,6 +451,7 @@ def create_submission_app(
         file: Annotated[UploadFile, File()],
         student_id: Annotated[str, Depends(current_owner)],
         expected_revision: Annotated[int | None, Query(ge=0)] = None,
+        visual_work: Annotated[bool, Form()] = False,
     ):
         try:
             revision = work_photo_revision(session_id, student_id, expected_revision)
@@ -457,17 +461,20 @@ def create_submission_app(
         validate_photo(content)
         started = monotonic()
         try:
-            lines = read_student_work(build_qwen_backend(), content)
+            lines = (read_student_work(build_qwen_backend(), content, visual_work=True) if visual_work
+                     else read_student_work(build_qwen_backend(), content))
         except (OCRError, ValueError) as error:
             logger.warning("풀이 사진 인식 실패: session=%s, reason=%s", session_id, error)
-            raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
-        recognition_seconds = round(monotonic() - started, 3)
+            if not visual_work:
+                raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
+            lines = []
         work_photo_revision(session_id, student_id, revision)
-        if not lines:
+        if not lines and not visual_work:
             raise HTTPException(422, "읽을 풀이를 찾지 못했어요. 풀이가 잘 보이는 사진으로 다시 올려 주세요.")
 
-        # 사진은 저장하지 않고, 학생이 확인한 줄을 기존 튜터 제출에서 저장한다.
-        return {"lines": lines, "recognition_seconds": recognition_seconds, "session_revision": revision}
+        # Recognition alone saves no turn; notebook submissions retain the original separately.
+        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3),
+                "image_sha256": sha256(content).hexdigest(), "session_revision": revision}
 
     @app.post("/submissions/{submission_id}/equation", status_code=201)
     def submit_photo_equation(
@@ -781,6 +788,7 @@ def create_submission_app(
                 result = classify_for_tutoring(
                     matcher, text, has_visuals=has_visuals,
                 )
+                result["input_context"] = classification_input_metadata(current)
         except Exception:
             logger.exception("내부 유형 분류 실패: submission_id=%s", submission_id)
             result = {
@@ -832,11 +840,11 @@ def create_submission_app(
         )
 
     app.include_router(create_ocr_router(manager, current_owner))
-    if not is_postgres(database):
-        app.include_router(create_training_review_router(database, current_owner))
     app.include_router(create_solution_router(database, current_owner))
     app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
+    if not is_postgres(database):
+        app.include_router(create_training_review_router(database, current_owner))
     app.include_router(create_diagnostic_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_mobile_learning_router(database, current_owner, bank_database=type_bank))
 

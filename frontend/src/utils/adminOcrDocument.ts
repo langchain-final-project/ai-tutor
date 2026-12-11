@@ -1,4 +1,4 @@
-import type { OcrCorrectionDocument, OcrDocumentBlock } from "../types/adminOcrDocument";
+import type { OcrCorrectionDocument } from "../types/adminOcrDocument";
 
 export function cloneOcrDocument(document: OcrCorrectionDocument): OcrCorrectionDocument {
   return structuredClone(document);
@@ -42,12 +42,6 @@ export function readEditableRows(text: string): string[][] | null {
 export function tableText(rows: string[][]): string {
   if (rows[0]?.length === 1 || rows.some((row) => row.some((cell) => /[\t\r\n|]/.test(cell)))) return JSON.stringify(rows, null, 2);
   return rows.map((row) => row.join("\t")).join("\n");
-}
-
-export function diagramConditions(block: OcrDocumentBlock): string {
-  // Descriptions may contain several questions/uncertainties. Preview only the
-  // administrator's explicit drawing fields, not guessed natural-language data.
-  return [...block.conditions, ...block.formulas].join("\n");
 }
 
 export function modelTranscriptions(rawText: string | null): { label: string; text: string }[] {

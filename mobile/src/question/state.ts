@@ -85,7 +85,7 @@ export function guidanceKind(event: GuidanceEvent | null | undefined): 'hint' | 
   if (!event || event.intent === 'answer' || !event.response.message.trim()) return null;
   if (event.response.guidance) return event.response.guidance.kind;
   if (event.intent === 'submit' && event.response.verification?.judgement === 'incorrect') return null;
-  if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target'].includes(event.response.action ?? '')) return 'notice';
+  if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target', 'tutor_complete'].includes(event.response.action ?? '')) return 'notice';
   if (event.intent === 'hint' || event.intent === 'more_help') return 'hint';
   const { action, verification } = event.response;
   if (verification?.judgement === 'correct') {
@@ -99,6 +99,7 @@ export function guidanceKind(event: GuidanceEvent | null | undefined): 'hint' | 
 export function nextHintIntent(event: GuidanceEvent | null | undefined): 'hint' | 'more_help' | null {
   const response = event?.response;
   if (response?.guidance) return response.guidance.next_hint_intent;
+  if (['complete', 'tutor_complete'].includes(response?.action ?? '')) return null;
   if (response?.reason === 'scaffold_already_shown') return null;
   if (response?.action === 'scaffold' && response.reason !== 'student_follow_up' && response.reason !== 'verified_concept_follow_up') return null;
   return guidanceKind(event) === 'hint' ? 'more_help' : 'hint';

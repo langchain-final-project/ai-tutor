@@ -14,7 +14,7 @@ from .coordinate_problem import CoordinateProblem
 from .expression_recovery import RECOVERY_STATUS
 from .frequency_problem import FrequencyTableTotal
 from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage
-from .learning_state import HINT_ACTIONS, has_received_help, record_response
+from .learning_state import HINT_ACTIONS, error_help_action, has_received_help, initial_help_action, record_response
 from .linear_function import GRAPH_STATUS, LINEAR_FUNCTION_TYPE, SLOPE_TYPE, graph_follow_up, graph_help, slope_progress
 from .linear_system import EqualAxisTriangleIntersection
 from .linear_transform import TRANSFORM_STATUS
@@ -32,6 +32,7 @@ from .response_math import (
     substitution_claims, substitution_mismatch, terminal_answer_claim,
 )
 from .visual_context import visual_confirmation_question
+from .guidance import response_guidance
 from .visual_problem import axis_triangle_has_reasoning
 from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
@@ -200,6 +201,25 @@ def _verified_error_hint(observed, *, show_calculation):
             if show_calculation:
                 hint += f" 문자항이 없는 쪽은 {before[other][1]} ÷ ({coefficient})로 계산해 보세요."
             return hint
+
+    if error_step['reason_code'] == 'solution_set_changed':
+        for anchor in (0, 1):
+            other = 1 - anchor
+            if not before[anchor][0]:
+                continue
+            factor = after[anchor][0] / before[anchor][0]
+            # Compare observed coefficients and constants exactly. Do not claim
+            # to know which operation the student intended or supply the answer.
+            if (factor not in (0, 1)
+                    and after[anchor][1] == factor * before[anchor][1]
+                    and after[other][0] == factor * before[other][0]
+                    and after[other][1] != factor * before[other][1]):
+                label = '왼쪽' if other == 0 else '오른쪽'
+                hint = (f'처음 틀린 줄을 앞줄과 비교해 보세요. 문자항의 계수는 {factor}배로 바뀌었어요. '
+                        f'{label} 상수항에도 같은 배수가 적용됐는지 확인해 볼까요?')
+                if show_calculation:
+                    hint += f' {label} 상수항은 ({before[other][1]}) × ({factor})로 계산해 보세요.'
+                return hint
 
     side_name = observed["evidence"].get("target_side")
     if side_name not in {"lhs", "rhs"}:
@@ -872,6 +892,10 @@ def _policy(turn):
         elif word_problem:
             message = f"문장의 관계를 식으로 쓰면 {observed['source']['equation']}이에요. " + _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+        elif (not table and turn['problem'].get('input_kind') == 'photo' and observed['solution'] is not None
+              and observed['target_analysis']['status'] == 'single_equation'):
+            message = _verified_answer(observed)
+            needs_model, response_source = False, 'verified_answer'
         elif inequality:
             step = inequality.original
             isolated = _linear_text(step.coefficient, 0, inequality.variable)
@@ -1043,12 +1067,12 @@ def _policy(turn):
             state["consecutive_errors"] = state["consecutive_errors"] + 1 if signature == state.get("last_error_signature") else 1
             state["last_error_signature"] = signature
         repeated = state["consecutive_errors"] >= 2
-        action, reason, message, needs_model = ("scaffold" if repeated else "error_hint"), "verified_error", "", True
+        action, reason, message, needs_model = error_help_action(repeated), "verified_error", "", True
     elif verification["judgement"] == "correct" and active:
         action, reason, message, needs_model = "next_step", "correct_incomplete_work", "", True
         state.update(consecutive_errors=0, last_error_signature=None)
     else:
-        action = "first_hint" if not active and not observed["student_text"] else "guide"
+        action = initial_help_action(bool(active or observed["student_text"]))
         reason, message, needs_model = ("no_work" if action == "first_hint" else "model_guidance_without_tool_proof"), "", True
     use_work_scaffold = needs_model and not fresh_follow_up
     if use_work_scaffold and (type_hint := _verified_type_hint(observed, action)) is not None:
@@ -1499,19 +1523,40 @@ def _graph():
     return graph.compile()
 
 
-def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None) -> dict:
+def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None, visual_client=None) -> dict:
     """호출 실패 시 상태를 저장하지 않도록 복사본에서 한 교육 행동만 실행한다."""
     if request.get("intent") not in {"hint", "submit", "more_help", "answer"}:
         raise ValueError("지원하지 않는 튜터 요청입니다.")
     if not isinstance(problem.get("target_text"), str) or not problem["target_text"].strip():
         raise ValueError("튜터와 풀 문제를 먼저 확인해 주세요.")
+    if problem.get("visual_problem_package") or any(page['has_diagram'] for page in request.get('notebook', [])):
+        from .visual_service import run_visual_turn
+        from .notebook_input import notebook_images
+        visual_problem = deepcopy(problem)
+        known_images = {image['id'] for image in visual_problem.get('_visual_images', [])}
+        visual_problem['_visual_images'] = [*visual_problem.get('_visual_images', []),
+            *[image for image in notebook_images(request.get('notebook', [])) if image['id'] not in known_images]]
+        return run_visual_turn(visual_problem, state, events, request, client=visual_client)
     current = initial_state()
     current.update(deepcopy(state))
     current["assisted"] = has_received_help(current)
+    if request.get('notebook_reset'):
+        current.update(last_steps=[], last_student_text='', solved=False, independent_verified=False)
+        current.pop('last_notebook', None)
+        current.pop('visual_tutoring', None)
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
-                             "events": deepcopy(events), "request": deepcopy(request), "model_client": model_client})
+                             "events": deepcopy(events),
+                             "request": deepcopy({key: value for key, value in request.items()
+                                                  if key not in {'notebook', 'notebook_ref', 'notebook_source_id', 'notebook_reset'}}),
+                             "model_client": model_client})
     response = result["response"]
-    response['guidance'] = _guidance(request['intent'], response)
+    response['guidance'] = response_guidance(request['intent'], response)
     state = record_response(result["state"], action=response["action"], submitted_work=result["submitted_work"],
                             attempt_mode=problem.get("attempt_mode", "practice"), previously_solved=current["solved"])
+    if request.get('notebook'):
+        from .notebook_input import manifest
+        state['last_notebook'] = manifest(request['notebook'], request.get('notebook_source_id') or request.get('request_id'),
+                                          problem.get('session_id'))
+    elif request.get('notebook_reset'):
+        state.pop('last_notebook', None)
     return {"response": response, "state": state}

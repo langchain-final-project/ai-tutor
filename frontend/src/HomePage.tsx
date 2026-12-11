@@ -33,7 +33,7 @@ const categories: readonly Category[] = [
   },
   {
     id: "history", label: "내 학습", children: [
-      { id: "analysis", label: "학습 분석" },
+      { id: "analysis", label: "학습 기록" },
       { id: "notes", label: "복습 노트" },
     ],
   },

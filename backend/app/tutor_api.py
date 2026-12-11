@@ -5,7 +5,7 @@ import logging
 import sqlite3
 from time import monotonic
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.db import tutor_sessions as records
@@ -14,6 +14,7 @@ from app.db.solution_records import ConflictError, solution_connection
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.learning_catalog import type_options
 from app.tutor.unit_type_matcher import DEFAULT_BANK
+from app.tutor.notebook_input import NotebookPage, image_bytes, resolve_notebook
 
 
 logger = logging.getLogger(__name__)
@@ -63,16 +64,37 @@ class TutorTurnBody(BaseModel):
     intent: Literal['hint', 'submit', 'more_help', 'answer']
     student_text: str = Field(default='', max_length=10000, strict=True)
     steps: list[TutorStepBody] = Field(default_factory=list, max_length=100)
+    notebook: list[NotebookPage] | None = Field(default=None, min_length=1, max_length=5)
+    notebook_ref: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_-]{8,100}$', strict=True)
+    notebook_reset: bool = Field(default=False, strict=True)
+    work_input_mode: Literal['handwriting', 'keyboard'] | None = None
+    schedule_review: bool = Field(default=False, strict=True)
 
     @model_validator(mode='after')
     def valid_work(self):
         if len({step.id for step in self.steps}) != len(self.steps) or any(not step.id.strip() for step in self.steps):
             raise ValueError('풀이 줄에는 서로 다른 ID가 필요합니다.')
-        if self.intent == 'submit' and not self.student_text.strip() and not self.steps:
+        if sum((bool(self.notebook), bool(self.notebook_ref), self.notebook_reset)) > 1:
+            raise ValueError('필기 이미지 또는 저장된 필기 참조 중 하나만 보내 주세요.')
+        if self.notebook and (len({page.id for page in self.notebook}) != len(self.notebook)
+                              or sum(len(page.data_url) for page in self.notebook) > 4_000_000):
+            raise ValueError('필기 페이지 번호가 중복되었거나 이미지가 너무 큽니다.')
+        if self.intent == 'submit' and not self.student_text.strip() and not self.steps and not self.notebook and not self.notebook_ref:
             raise ValueError('풀이 또는 답변을 입력해 주세요.')
         if sum(len(step.text) for step in self.steps) + len(self.student_text) > 24000:
             raise ValueError('한 번의 풀이·답변은 24000자 이내로 입력해 주세요.')
         return self
+
+
+class PreviewTutorTargetBody(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    content_text: str = Field(min_length=1, max_length=24000, strict=True)
+    expected_input_version_number: int = Field(ge=1, strict=True)
+
+
+class EndTutorBody(TutorTurnBody):
+    # Reuse image/size/ID validation while allowing an entirely empty draft.
+    intent: Literal['end'] = 'end'
 
 
 def create_tutor_router(database, current_owner, *, runner=None, bank_database=DEFAULT_BANK):
@@ -91,6 +113,26 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         except sqlite3.Error:
             raise HTTPException(503, '튜터 저장 구조를 준비한 뒤 다시 시도해 주세요.') from None
 
+    @router.post('/tutor-sessions/{session_id}/voice-question')
+    def transcribe_question(response: Response, session_id: Annotated[int, Path(ge=1)], file: Annotated[UploadFile, File()],
+                            owner_id: Annotated[str, Depends(current_owner)]):
+        from app.tutor.speech_input import MAX_AUDIO_BYTES, SpeechInputError, SpeechTranscriber, validate_audio
+        response.headers['Cache-Control'] = 'private, no-store'
+        try:
+            session = call(records.snapshot, owner_id, session_id=session_id)
+            if not session['can_submit'] or (session.get('pending_request') or {}).get('status') == 'running':
+                raise HTTPException(409, '현재 요청이 끝난 뒤 음성 질문을 해 주세요.')
+            content = file.file.read(MAX_AUDIO_BYTES + 1)
+            mime = validate_audio(content, file.content_type)
+            # Read ownership/state before the remote request; hold no DB transaction during it.
+            return SpeechTranscriber.from_env().transcribe(content, mime)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        except SpeechInputError as error:
+            raise HTTPException(503, str(error)) from None
+        finally:
+            file.file.close()
+
     @router.get('/tutor-types')
     def types(_owner_id: Annotated[str, Depends(current_owner)]):
         try:
@@ -102,6 +144,12 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.get('/submissions/{submission_id}/tutor-targets')
     def targets(submission_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
         return call(records.target_options, owner_id, submission_id=submission_id)
+
+    @router.post('/submissions/{submission_id}/tutor-targets')
+    def preview_targets(submission_id: Annotated[int, Path(ge=1)], body: PreviewTutorTargetBody,
+                        owner_id: Annotated[str, Depends(current_owner)]):
+        return call(records.preview_target_options, owner_id, submission_id=submission_id,
+                    content_text=body.content_text, expected_input_version_number=body.expected_input_version_number)
 
     @router.post('/submissions/{submission_id}/tutor-sessions', status_code=201)
     def start(submission_id: Annotated[int, Path(ge=1)], body: StartTutorBody,
@@ -129,6 +177,14 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     def read(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
         return call(records.snapshot, owner_id, session_id=session_id)
 
+    @router.post('/tutor-sessions/{session_id}/end')
+    def end_tutoring(session_id: Annotated[int, Path(ge=1)], body: EndTutorBody,
+                     owner_id: Annotated[str, Depends(current_owner)]):
+        payload = body.model_dump(exclude={'schedule_review'})
+        if body.schedule_review:
+            payload['schedule_review'] = True
+        return call(records.end_session, owner_id, write=True, session_id=session_id, request=payload)
+
     @router.get('/tutor-sessions/{session_id}/geometry-image')
     def diagram(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
         problem = call(records.saved_problem, owner_id, session_id=session_id)
@@ -154,7 +210,18 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.post('/tutor-sessions/{session_id}/turns')
     def turn(session_id: Annotated[int, Path(ge=1)], body: TutorTurnBody, response: Response,
              owner_id: Annotated[str, Depends(current_owner)]):
-        payload = body.model_dump()
+        # Keep the digest of older text-only retries unchanged.
+        payload = body.model_dump(exclude={'notebook', 'notebook_ref', 'notebook_reset', 'work_input_mode', 'schedule_review'})
+        if body.notebook is not None:
+            payload['notebook'] = [page.model_dump() for page in body.notebook]
+        if body.notebook_ref is not None:
+            payload['notebook_ref'] = body.notebook_ref
+        if body.notebook_reset:
+            payload['notebook_reset'] = True
+        if body.work_input_mode is not None:
+            payload['work_input_mode'] = body.work_input_mode
+        if body.schedule_review:
+            payload['schedule_review'] = True
         reservation, cached = call(records.reserve, owner_id, write=True, session_id=session_id, request=payload)
         if cached is not None:
             if (cached.get('pending_request') or {}).get('status') == 'running':
@@ -173,8 +240,26 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         started = monotonic()
         try:
             # 외부 모델 응답을 기다리는 동안 DB 연결·쓰기 잠금을 보유하지 않는다.
+            reservation['problem']['session_id'] = session_id
+            if reservation['problem'].get('visual_problem_package'):
+                from app.tutor.visual_input import load_visual_images
+                reservation['problem']['_visual_images'] = load_visual_images(
+                    database, owner_id=owner_id, problem=reservation['problem'])
+            working_payload = dict(reservation.get('request', payload))
+            if reservation.get('notebook'):
+                working_payload.update(notebook=reservation['notebook'], notebook_source_id=reservation['notebook_source_id'])
+            if reservation.get('notebook'):
+                from app.tutor.notebook_input import notebook_images
+                reservation['problem']['_visual_images'] = [*reservation['problem'].get('_visual_images', []),
+                                                             *notebook_images(reservation['notebook'])]
+                diagram = reservation['problem'].get('geometry_image')
+                if (diagram and not reservation['problem'].get('visual_problem_package')
+                        and any(page['has_diagram'] for page in reservation['notebook'])):
+                    content = geometry_image(diagram['question_id'], diagram['sha256'])
+                    reservation['problem']['_visual_images'].insert(0, {'id': 'geometry-source', 'kind': 'figure',
+                        'source': 'curated_problem_image', 'sha256': diagram['sha256'], 'data': content})
             result = (runner or run_turn)(reservation['problem'],
-                                          reservation['state'], reservation['events'], payload)
+                                          reservation['state'], reservation['events'], working_payload)
             # 모델 요청 시간과 도구·정책을 포함한 전체 턴 시간을 덮어쓰지 않고 구분한다.
             result['response'].setdefault('usage', {})['turn_wall_seconds'] = round(monotonic() - started, 4)
         except Exception as error:
@@ -197,5 +282,40 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         if not saved:
             raise HTTPException(409, '문제나 요청 상태가 바뀌어 이전 응답을 공개하지 않았어요. 최신 기록을 확인해 주세요.')
         return call(records.snapshot, owner_id, session_id=session_id)
+
+    @router.get('/tutor-sessions/{session_id}/notebook-images/{request_id}/{page_id}')
+    def notebook_image(session_id: Annotated[int, Path(ge=1)],
+                       request_id: Annotated[str, Path(pattern=r'^[A-Za-z0-9_-]{8,100}$')],
+                       page_id: Annotated[str, Path(pattern=r'^[A-Za-z0-9_-]{1,60}$')],
+                       owner_id: Annotated[str, Depends(current_owner)]):
+        try:
+            with solution_connection(database) as connection:
+                records.saved_problem(connection, session_id=session_id, owner_id=owner_id)
+                pages, _ = resolve_notebook(connection, session_id=session_id,
+                                             request={'notebook_ref': request_id})
+                page = next((page for page in pages if page['id'] == page_id), None)
+                if page is None:
+                    raise LookupError()
+                content = image_bytes(page)
+        except (LookupError, ValueError):
+            raise HTTPException(404, '저장된 필기 이미지를 찾을 수 없어요.') from None
+        return Response(content=content, media_type='image/png', headers={'Cache-Control': 'private, no-store'})
+
+    @router.get('/tutor-sessions/{session_id}/visuals/{asset_id}')
+    def problem_visual(session_id: Annotated[int, Path(ge=1)],
+                       asset_id: Annotated[str, Path(pattern=r'^[A-Za-z0-9_-]{1,80}$')],
+                       owner_id: Annotated[str, Depends(current_owner)]):
+        problem = call(records.saved_problem, owner_id, session_id=session_id)
+        if not problem.get('visual_problem_package'):
+            raise HTTPException(404, '문제에 연결된 원본 그림이 없습니다.')
+        from app.tutor.visual_input import load_visual_images
+        try:
+            images = load_visual_images(database, owner_id=owner_id, problem=problem, asset_id=asset_id)
+        except (OSError, ValueError, RuntimeError):
+            raise HTTPException(503, '문제 그림을 불러오지 못했습니다.') from None
+        image = next((item for item in images if item['id'] == asset_id), None)
+        if image is None:
+            raise HTTPException(404, '문제에 연결된 그림이 없습니다.')
+        return Response(content=image['data'], media_type='image/png', headers={'Cache-Control': 'private, no-store'})
 
     return router
