@@ -26,6 +26,7 @@ from app.tutor import learning_catalog
 from app.tutor.frequency_percentage import FREQUENCY_PERCENTAGE_TYPE, FrequencyTablePercentage
 from app.tutor.frequency_problem import FREQUENCY_TOTAL_TYPE, FrequencyTableTotal
 from app.tutor.linear_system import LINE_INTERSECTION
+from app.tutor.m2_functions import FunctionTask
 from app.tutor.problem_target import prepare_target
 from app.tutor.reciprocal_problem import RECIPROCAL_POINT_TYPE, ReciprocalPointProblem
 from app.tutor.session_service import run_turn
@@ -462,10 +463,11 @@ def test_confirmed_photo_problem_reuses_verifier_through_student_api(
         wrong_range, revision = take_turn(session, revision, 'submit', ('구간=50~60,60~70,70~80',))
         assert wrong_range['verification']['first_error_step_id'] == 's1'
         assert wrong_range['verification']['steps'][0]['reason_code'] == 'frequency_range_mismatch'
-        assert '범위' in wrong_range['message'] and answer_term not in wrong_range['message']
+        assert wrong_range['action'] == 'retry' and answer_term not in wrong_range['message']
 
     error, revision = take_turn(session, revision, 'submit', (*work, incorrect))
-    assert error['action'] == 'error_hint'
+    assert error['action'] == 'retry'
+    assert error['guidance']['kind'] == 'notice'
     assert error['verification']['first_error_step_id'] == f's{len(work) + 1}'
     assert all(row['judgement'] == 'correct' for row in error['verification']['steps'][:-1])
     if type_code == FREQUENCY_PERCENTAGE_TYPE:
@@ -525,6 +527,11 @@ def test_confirmed_photo_problem_reuses_verifier_through_student_api(
             lines = (product,) if problem.other_x is None else (
                 product, f'({problem.other_x})*b={problem.variable_value}', bare,
             )
+        elif isinstance(prepared.problem, FunctionTask):
+            from app.tutor.adaptive_m1_proofs import checked_solution
+            lines = checked_solution(attempt['target_text'], type_code)
+            assert lines
+            bare = lines[-1]
         else:
             x, y = prepared.problem.answers
             bare = f'({x},{y})'

@@ -282,7 +282,8 @@ def _adaptive_candidate(connection, path, source, mode, owner_id, practice, adap
                 adaptive_linear if code in adaptive_linear.SUPPORTED else adaptive_m1_foundations)
     if code not in adaptive.SUPPORTED:
         return None
-    target = _verified_learning_target(source['target_text'], {'input_kind': source['input_kind'], 'source_text': source['source_text']})
+    problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
+    target = _verified_learning_target(source['target_text'], problem)
     origin = adaptive.profile(target, code)
     if origin is None:
         return None
