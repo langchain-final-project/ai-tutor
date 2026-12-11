@@ -872,10 +872,6 @@ def _policy(turn):
         elif word_problem:
             message = f"문장의 관계를 식으로 쓰면 {observed['source']['equation']}이에요. " + _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
-        elif (turn['problem'].get('input_kind') == 'photo' and observed['solution'] is not None
-              and observed['target_analysis']['status'] == 'single_equation'):
-            message = _verified_answer(observed)
-            needs_model, response_source = False, 'verified_answer'
         elif inequality:
             step = inequality.original
             isolated = _linear_text(step.coefficient, 0, inequality.variable)
@@ -1061,6 +1057,10 @@ def _policy(turn):
         else:
             message = "양변에 같은 계산을 했는지 확인해 보세요. 미지수를 혼자 남기려면 어떤 연산을 할까요?"
         needs_model, response_source = False, "verified_error_hint" if verification["judgement"] == "incorrect" else "verified_scaffold"
+    elif (use_work_scaffold and action == 'answer' and turn['problem'].get('input_kind') == 'photo'
+          and observed['target_analysis']['status'] == 'single_equation' and observed['solution'] is not None):
+        message = _verified_answer(observed)
+        needs_model, response_source = False, 'verified_answer'
     elif use_work_scaffold and action == "first_hint":
         verified_hint = _verified_first_hint(observed)
         if verified_hint is not None:

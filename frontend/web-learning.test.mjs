@@ -46,7 +46,10 @@ test('first correct submission, self correction, hints and answer viewing remain
   assert.equal(performance(session(10,{events:[event()]})),'첫 시도 정답');
   assert.equal(performance(session(10,{events:[{...wrong,response:{...wrong.response,action:'verification'}},correction]})),'제출 뒤 직접 수정');
   assert.equal(performance(session(10,{events:[wrong,correction]})),'힌트 받고 해결');
-  assert.equal(performance(session(10,{events:[event({intent:'answer',state_after:{solved:false}}),correction]})),'정답 확인 후 해결');
+  const answer=event({intent:'answer',response:{action:'answer',message:'정답이에요.'},state_after:{solved:false}});
+  assert.equal(performance(session(10,{events:[answer,correction]})),'정답 확인 후 해결');
+  assert.equal(performance(session(10,{events:[event({state_after:{solved:true,hint_count:1}})]})),'힌트 받고 해결');
+  assert.equal(performance(session(10,{events:[event({state_after:{solved:true,assisted:true}})]})),'도움 받고 해결');
 });
 
 test('independent success requires a new independent problem and first-submit verification without help',()=>{
@@ -56,7 +59,40 @@ test('independent success requires a new independent problem and first-submit ve
   assert.equal(independentSuccess({...success,attempt_mode:'practice'},[p]),false);
   assert.equal(independentSuccess(success,[path({history:[{session_id:22,is_new_question:false}]})]),false);
   assert.equal(independentSuccess({...success,events:[event({state_after:{solved:true,independent_verified:true,answer_revealed:true}})]},[p]),false);
-  assert.equal(independentSuccess({...success,events:[event({id:0,intent:'hint',state_after:{solved:false}}),success.events[0]]},[p]),false);
+  const hint=event({id:0,intent:'hint',response:{action:'first_hint',message:'한 줄 더 쓰세요.'},state_after:{solved:false}});
+  assert.equal(independentSuccess({...success,events:[hint,success.events[0]]},[p]),false);
+});
+
+test('a blocked help or answer request leaves the first independent success eligible',()=>{
+  const success=event({id:2,state_after:{solved:true,independent_verified:true,assisted:false,hint_count:0}});
+  const history=[{session_id:22,mode:'independent',status:'completed',is_new_question:true,outcome:{code:'independent_pass',independent_verified:true}}];
+  for (const intent of ['hint','answer']) {
+    const blocked=event({id:1,intent,response:{action:'request_attempt',message:'먼저 풀이를 제출하세요.'},state_after:{solved:false,assisted:false,hint_count:0}});
+    const solved=session(22,{attempt_mode:'independent',events:[blocked,success]});
+    assert.equal(performance(solved),'첫 시도 정답');
+    assert.ok(independentSuccess(solved,[path({history})]));
+    assert.equal(completedActivities([solved],[path({history})])[0].kind,'독립 풀이');
+  }
+});
+
+test('unaided self-correction and aided completion get different activity labels',()=>{
+  const wrong=event({id:1,response:{action:'retry',message:'풀이를 다시 확인하세요.',verification:{judgement:'incorrect',completion:'incomplete'}},state_after:{solved:false}});
+  const success=event({id:3,state_after:{solved:true,independent_verified:true}});
+  const solved=session(22,{attempt_mode:'independent',events:[wrong,success]});
+  const entry={session_id:22,mode:'independent',status:'completed',is_new_question:true,outcome:{code:'independent_pass',independent_verified:true}};
+  const learningPath=path({history:[entry]});
+  assert.equal(independentSuccess(solved,[learningPath]),false);
+  assert.equal(completedActivities([solved],[learningPath])[0].kind,'무힌트 자력 수정');
+  assert.ok(growthCards([session(),solved],[learningPath])[0].evidence.some(e=>e.title==='새 문제 무힌트 자력 수정'));
+  const hint=event({id:2,intent:'more_help',response:{action:'scaffold',message:'부호를 확인하세요.'},state_after:{solved:false}});
+  const aided={...solved,events:[wrong,hint,success]};
+  const remediation=path({history:[{...entry,status:'needs_support',outcome:{code:'assisted_complete',assisted:true}}]});
+  assert.equal(completedActivities([aided],[remediation])[0].kind,'힌트 받고 해결');
+  assert.deepEqual(growthCards([session(),aided],[remediation]),[]);
+  const incomplete={...wrong,response:{action:'continue',verification:{judgement:'correct',completion:'incomplete'}}};
+  const continued={...solved,events:[incomplete,success]};
+  assert.equal(independentSuccess(continued,[learningPath]),false);
+  assert.equal(completedActivities([continued],[learningPath])[0].kind,'제출 뒤 혼자 해결');
 });
 
 test('weekly review footprints require the explicit completion acknowledgement',()=>{
@@ -89,6 +125,18 @@ test('recommendations prioritize due reviews without opening an old independent 
   assert.equal(next.button,'오늘 복습 1문제');assert.equal(next.item.sessionId,undefined);assert.equal(next.item.pathId,1);
   const future=recommendation([session()],[path({review_due_at:'2026-12-10T00:00:00Z'})],'today',now);
   assert.equal(future.item,undefined);
+});
+
+test('recommendations skip invalidated future reviews and expose practice reasons only',()=>{
+  const due='2026-12-10T00:00:00Z';
+  const prior=path({status:'source_changed',review_due_at:due});
+  const changed=path({status:'activity_changed',review_due_at:due});
+  assert.equal(recommendation([], [prior,changed], 'next', now).next,'첫 풀이 다음 학습 추천으로 이어져요');
+  const p=path({phase:'practice',status:'in_progress',active_session_id:22,
+    history:[{session_id:22,mode:'practice',status:'active',selection_reason:'식을 세우는 연습을 골랐어요.'}]});
+  assert.equal(recommendation([], [p], 'next', now).reason,'식을 세우는 연습을 골랐어요.');
+  const independent={...p,phase:'independent',history:[{...p.history[0],mode:'independent'}]};
+  assert.equal(recommendation([], [independent], 'next', now).reason,undefined);
 });
 
 test('record links preserve semester and growth context, and reject invalid destinations',()=>{
@@ -154,7 +202,7 @@ test('pending answer storage is account scoped and validates damaged data',()=>{
 
 test('analysis view displays real footprints and one primary learning action',()=>{
   const html=render(LearningAnalysis,{data:data([session(10,{events:[event()]})],[path()]),route,now,day:dateKey(now),onDay(){},onEvidence(){},onOpen(){},opening:false,openError:''});
-  for(const title of ['오늘의 한 문제','이번 주 발자국','성장 발자국','이번 주에 혼자 해결한 새 문제 0개','오늘 복습 1문제'])assert.ok(html.includes(title));
+  for(const title of ['오늘의 한 문제','이번 주 발자국','성장 발자국','이번 주 새 문제 무힌트 첫 제출 성공 0개','오늘 복습 1문제'])assert.ok(html.includes(title));
   assert.equal((html.match(/<button[^>]*class="learning-day/g)||[]).length,7);
   assert.equal((html.match(/class="learning-button"/g)||[]).length,1);
   assert.ok(html.includes('aria-label="학습 안내 선택"'));
