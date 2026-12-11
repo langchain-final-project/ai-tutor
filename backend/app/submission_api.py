@@ -44,6 +44,7 @@ from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
 from app.learning_api import create_learning_router
+from app.diagnostic_api import create_diagnostic_router
 from app.mobile_learning_api import create_mobile_learning_router
 from app.ocr.images import open_image
 from app.ocr.llama import OCRError
@@ -712,6 +713,7 @@ def create_submission_app(
     app.include_router(create_solution_router(database, current_owner))
     app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
+    app.include_router(create_diagnostic_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_mobile_learning_router(database, current_owner, bank_database=type_bank))
 
     return app
