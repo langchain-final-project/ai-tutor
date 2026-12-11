@@ -46,7 +46,7 @@ def test_text_formulas_are_preserved_without_generated_visual_conditions():
     assert result["text"] == BODY
     assert result["condition_extraction"]["conditions"] == []
     assert "hybrid_transcription" not in result
-    assert result["trained_transcription"]["prompt_version"] == "qwen-body-tables-v2"
+    assert result["trained_transcription"]["prompt_version"] == "qwen-full-content-v6"
     assert tuple(result["trained_transcription"]["sections"]) == HEADINGS
     assert len(backend.calls) == 1
     assert backend.calls[0][1:] == (TEXT_IMAGE_PROMPT, 2048)
@@ -69,22 +69,92 @@ def test_unreadable_body_remains_a_review_warning():
     assert result["condition_extraction"]["conditions"] == []
 
 
-@pytest.mark.parametrize("response", ["본문만", RESPONSE.replace(BODY, "없음"), RESPONSE.replace("[판독 불가]", "[표]"), RESPONSE + "\n[본문과 선택지]\n중복"])
+@pytest.mark.parametrize("response", [
+    "본문만", RESPONSE.replace(BODY, "없음"),
+    RESPONSE.replace(BODY, ""),
+    RESPONSE + "\n[본문과 선택지]\n중복",
+    RESPONSE + "\n[판독 불가]\n중복",
+    RESPONSE + "\n[표]\n순서가 잘못된 표",
+])
 def test_invalid_or_empty_body_is_not_saved_as_success(response):
     result = TextImageOCRPipeline(Backend(response)).recognize(photo())
     assert result["status"] == "failed"
     assert not result["text"]
 
 
-def test_truncated_body_fails_without_omniedu_fallback():
-    backend = Backend(finish="length")
+@pytest.mark.parametrize("suffix", [
+    "",
+    "\n[표]\n없음",
+    "\n[표]\n",
+    "\n[판독 불가]\n",
+    "\n[표]\n[판독 불가]\n",
+    "\n[표]\n[그림에 표시된 정보]\n[판독 불가]\n",
+    "\n[표]\n| 점수 | 도수 |\n| 60~80 | 10 |",
+    # Regression: the failed 10–11 OCR output omitted only the last heading.
+    "\n[표]\n없음\n[그림에 표시된 정보]\n없음",
+])
+def test_optional_sections_do_not_require_a_reread_or_claim_verified_accuracy(suffix):
+    response = f"[본문과 선택지]\n{BODY}{suffix}"
+    backend = Backend(response)
+    result = TextImageOCRPipeline(backend).recognize(photo())
+    assert result["status"] == "needs_review"
+    expected = BODY + "\n\n" + suffix.lstrip("\n") if "| 점수 |" in suffix else BODY
+    assert result["text"] == expected
+    assert result["raw_text"] == response
+    assert result["trained_transcription"]["content_accuracy_verified"] is False
+    assert result["condition_extraction"]["conditions"] == []
+    assert not any(w["code"] in {"trained_unreadable", "transcription_format_recovered"}
+                   for w in result["transcription_review_warnings"])
+    assert len(backend.calls) == 1
+
+
+def test_optional_table_and_unreadable_notes_are_both_preserved():
+    table = "| 점수 | 도수 |\n| 60~80 | [판독 불가] |"
+    response = f"[본문과 선택지]\n{BODY}\n[표]\n{table}\n[판독 불가]\n도수 한 칸 확인 필요"
+    result = TextImageOCRPipeline(Backend(response)).recognize(photo())
+    assert result["status"] == "needs_review"
+    assert result["text"] == BODY + "\n\n[표]\n" + table
+    assert result["trained_transcription"]["sections"][HEADINGS[3]] == "도수 한 칸 확인 필요"
+    assert any(w["code"] == "trained_unreadable" for w in result["transcription_review_warnings"])
+
+
+def test_empty_optional_table_still_warns_when_layout_detected_a_table():
+    class Layout:
+        def detect(self, image):
+            return {"status": "detected", "layout": {
+                "image_size": [100, 80], "regions": [
+                    {"id": "table", "kind": "table", "bbox": [10, 10, 90, 70], "reading_order": 0},
+                ],
+            }}
+    response = f"[본문과 선택지]\n{BODY}\n[표]\n[판독 불가]\n"
+    result = TextImageOCRPipeline(Backend(response), layout_detector=Layout()).recognize(photo())
+    assert result["status"] == "needs_review"
+    assert result["raw_text"] == response
+    assert any(w["code"] == "qwen_table_missing" for w in result["transcription_review_warnings"])
+
+
+@pytest.mark.parametrize("response", [
+    f"### [본문과 선택지]\n{BODY}",
+    f"```text\n[본문과 선택지]\n{BODY}\n```",
+])
+def test_optional_sections_allow_cosmetic_header_recovery(response):
+    result = TextImageOCRPipeline(Backend(response)).recognize(photo())
+    assert result["status"] == "needs_review"
+    assert result["text"] == BODY
+    assert result["raw_text"] == response
+    assert result["trained_transcription"]["format_recovered"] is True
+
+
+@pytest.mark.parametrize("response", [RESPONSE, f"[본문과 선택지]\n{BODY}\n[표]\n[판독 불가]\n"])
+def test_truncated_body_fails_without_omniedu_fallback(response):
+    backend = Backend(response, finish="length")
     events = list(TextImageOCRPipeline(backend).stream(photo()))
     assert events[-1]["result"]["status"] == "failed"
     assert not any("omniedu" in str(event.get("stage", "")) for event in events)
     assert len(backend.calls) == 1
 
 
-def test_visuals_are_masked_only_for_qwen_and_original_crops_keep_their_pixels():
+def test_layout_boxes_never_mask_text_or_drawings_for_qwen_or_the_package():
     class Layout:
         def detect(self, image):
             return {"status": "detected", "layout": {
@@ -99,7 +169,7 @@ def test_visuals_are_masked_only_for_qwen_and_original_crops_keep_their_pixels()
     backend = Backend()
     result = TextImageOCRPipeline(backend, layout_detector=Layout()).recognize(original)
     with Image.open(BytesIO(backend.calls[0][0])) as model_input:
-        assert model_input.getpixel((60, 20)) == (255, 255, 255)
+        assert model_input.getpixel((60, 20)) == (255, 0, 0)
         assert model_input.getpixel((10, 20)) == (255, 0, 0)
     from app.ocr.problem_package import package_archive
     from zipfile import ZipFile
@@ -120,3 +190,16 @@ def test_successful_detection_with_no_visuals_is_distinct_from_unavailable_detec
     assert package["status"] == "ready"
     assert package["visuals"] == []
     assert package["warnings"] == []
+
+
+@pytest.mark.parametrize('finish', ['stop', 'repetition', 'length'])
+def test_generated_drawing_code_is_never_accepted_as_printed_math(finish):
+    from app.ocr.retry import assess_result
+    response = '[본문과 선택지]\n다각형이 아닌 것은?\n① \\begin{tikzpicture}\n\\draw (0,0) circle (1);'
+    backend = Backend(response, finish=finish)
+    result = TextImageOCRPipeline(backend).recognize(photo())
+    assert result['status'] == 'failed' and result['text'] == ''
+    assert result['raw_text'] == response
+    assert result['trained_transcription']['failure_category'] == 'diagram_codegen'
+    assert 'diagram_codegen' in assess_result(result)['retry_reasons']
+    assert len(backend.calls) == 1  # The outer retry owns the one corrective reread.

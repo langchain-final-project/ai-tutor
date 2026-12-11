@@ -19,7 +19,8 @@ def missing_question_stem(body: str) -> bool:
     prefix = re.sub(r"^\s*\d{1,3}[.)]?(?=\s|$)", "", prefix).strip()
     prefix = re.sub(r"[\(（]?\s*정답\s*\d+\s*개\s*[\)）]?", "", prefix)
     prefix = re.sub(r"\[(?:UNREADABLE|판독\s*불가)\]", "", prefix, flags=re.I)
-    return not prefix.strip(" \n\r\t.:?$\\()[]{}")
+    prefix = prefix.strip(" \n\r\t.:：?$\\()[]{}")
+    return not prefix or bool(re.fullmatch(r'(?:문제|본문|문제\s*본문)(?:\s*[:：]?\s*\d{1,3})?', prefix))
 
 
 def transcription_warnings(body):

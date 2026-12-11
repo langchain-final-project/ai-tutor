@@ -162,8 +162,10 @@ def validate_visual_reading(problem, reading=None, *, image_manifest=None):
     if reading is not None:
         if value.get("body_facts") != [] or value.get("question_target", "missing") is not None:
             issue("crop_scope_violation", "그림 단독 판독에 본문 또는 질문 조건이 섞였습니다.", severity="error")
-    if not facts:
+    if not facts and value.get('content_type') != 'text_only':
         issue("no_visual_facts", "그림 조건이 없습니다. 조건 누락 여부를 확인하세요.")
+    if value.get('content_type') == 'text_only' and facts:
+        issue('content_type_conflict', '글만 있는 영역이라는 판독과 그림 조건이 서로 다릅니다.', severity='error')
     if value.get("unreadable") or value.get("visual_reading_uncertainties"):
         issue("unreadable_information", "모델이 읽지 못하거나 확정하지 못한 정보가 있습니다.")
     body = problem.get("body_facts", []) if isinstance(problem, dict) else []

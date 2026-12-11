@@ -3,6 +3,7 @@
 import re
 
 from .checks import text_issues
+from .diagram_codegen import has_drawing_code
 
 
 UNREADABLE = re.compile(r"\[UNREADABLE\]|\[판독\s*불가\]", re.IGNORECASE)
@@ -20,6 +21,9 @@ def assess_result(result: dict) -> dict:
         and bool(remaining)
         and all(region.get("finish_reason") == "stop" for region in regions)
     )
+    diagram_codegen = has_drawing_code(result.get('raw_text') or text)
+    if diagram_codegen:
+        usable = False
     syntax = [issue for issue in text_issues(text) if "괄호" in issue]
     if (text.count(r"\(") != text.count(r"\)") or
             text.count(r"\[") != text.count(r"\]") or
@@ -32,6 +36,8 @@ def assess_result(result: dict) -> dict:
     ]
     missing = sorted(set(range(min(choices), max(choices) + 1)) - set(choices)) if choices else []
     reasons = []
+    if diagram_codegen:
+        reasons.append('diagram_codegen')
     finishes = {region.get("finish_reason") for region in regions}
     if "length" in finishes:
         reasons.append("output_truncated")

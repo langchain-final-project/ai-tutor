@@ -113,6 +113,48 @@ def prepare_pdf_visual(path, *, page_number, bbox, task="geometry", dpi=300, det
                                         "bbox_pdf_points_top_left": list(bbox), "dpi": dpi})
 
 
+def prepare_problem_visual(content, package, *, task):
+    """Use the solver's overview/details in ONE OCR observation request.
+
+    Unlike the standalone experiment helper, do not automatically tile every
+    900px crop. Existing detections supply details only for large originals.
+    """
+    from .problem_package import solver_images
+    from .visual_prompts import problem_overview_prompt
+
+    images = solver_images(content, package)
+    width, height = package['coordinate_space']['image_size']
+    records, contents = [], []
+    for index, image in enumerate(images):
+        box = image['bbox_in_overview']
+        source_box = [round(box[0]*width), round(box[1]*height),
+                      round(box[2]*width), round(box[3]*height)]
+        image_id = 'figure-1' if index == 0 else f'figure-1-detail-{index}'
+        records.append({'image_id': image_id, 'path': f'images/{image_id}.png',
+                        'source_bbox': source_box, 'image_size': [source_box[2]-source_box[0], source_box[3]-source_box[1]],
+                        'sha256': image['sha256'], 'upscaled': False})
+        contents.append(image['data'])
+    manifest = {'schema_version': 'prepared-visual-v1', 'task': task,
+                'source': {'kind': 'problem_overview', 'sha256': package['assets'][0]['sha256']},
+                'source_image_size': [width, height], 'coordinate_space': 'source_crop_pixels_top_left',
+                'images': records, 'warnings': [], 'api_calls': 0, 'content_accuracy_verified': False}
+    if min(width, height) < 200:
+        manifest['warnings'].append({'code': 'small_source',
+            'message': '작은 원본입니다. 단순 확대는 세부 정보를 복원하지 않습니다. 원본에서 확인하세요.'})
+    prompt = problem_overview_prompt(task, [r['image_id'] for r in records])
+    routing = package.get('visual_routing')
+    if routing is not None:
+        groups = {g['id']: g for g in routing['groups']}
+        containers = [{'image_id': records[i]['image_id'], 'kind': groups[image['id']]['kind'],
+                       'label': groups[image['id']]['label'], 'content': groups[image['id']]['content']}
+                      for i, image in enumerate(images) if image['id'] in groups]
+        manifest['routing_groups'] = containers
+        prompt += '\n다음 세부 이미지는 원본의 보기/선택지/도형 묶음 전체입니다: ' + json.dumps(containers, ensure_ascii=False)
+        prompt += ('\nㄱ·ㄴ·선택지 번호와 해당 그림의 대응을 유지하세요. 혼합 보기의 글·수식은 그림과의 연결을'
+                   ' 확인하는 문맥이며 Qwen 본문을 덮어쓰지 마세요. 도형 내부의 치수·단위·점선·축 눈금은 생략하지 마세요.')
+    return PreparedVisual(manifest, tuple(contents), prompt)
+
+
 def write_prepared_visual(bundle, output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)

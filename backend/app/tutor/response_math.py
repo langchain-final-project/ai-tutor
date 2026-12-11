@@ -302,6 +302,63 @@ def terminal_answer_claim(text, target=None, *, include_unlabeled=False):
     return any(_UNLABELED_ANSWER.fullmatch(sentence) for sentence in _OUTPUT_SENTENCE.split(text))
 
 
+_SINO_DIGITS = '영일이삼사오육칠팔구'
+_NATIVE_DIGITS = ('', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉')
+_NATIVE_TENS = ('', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔')
+
+
+def _spoken_integer(value):
+    spellings = [str(value)]
+    if value == 0:
+        return [*spellings, '영', '공']
+    if value < 10000:
+        sino = []
+        for digit, unit in zip(map(int, str(value).zfill(4)), ('천', '백', '십', '')):
+            if digit:
+                sino.append(unit if digit == 1 and unit else _SINO_DIGITS[digit] + unit)
+        spellings.append(''.join(sino))
+    if value < 100:
+        tens, ones = divmod(value, 10)
+        spellings.append(_NATIVE_TENS[tens] + _NATIVE_DIGITS[ones])
+    return spellings
+
+
+def _spoken_integer_pattern(value):
+    return '|'.join(word if word.isdecimal() else r'\s*'.join(word) for word in _spoken_integer(value))
+
+
+def linear_answer_in_prose(text, solution, variable):
+    """Recognize the known solution when it is asserted or supplied for substitution."""
+    numerator, denominator = abs(solution.numerator), solution.denominator
+    numerator_words = _spoken_integer_pattern(numerator)
+    values = rf'(?:{numerator_words})'
+    if denominator != 1:
+        denominator_words = _spoken_integer_pattern(denominator)
+        fraction_words = (rf'분자(?:가|는)\s*{values}\s*(?:이고|이며|,|과|와)?\s*'
+                          rf'분모(?:가|는)\s*(?:{denominator_words})\s*인\s*(?:값|수)')
+        divided_value = rf'{values}\s*(?:을|를)\s*(?:{denominator_words})\s*(?:으)?로\s*나눈\s*(?:값|수)'
+        values = (rf'(?:{denominator_words})\s*분의\s*{values}|'
+                  rf'{numerator}\s*/\s*{denominator}|{fraction_words}|{divided_value}')
+    sign = r'(?:-|마이너스|음의)' if solution < 0 else r'\+?'
+    value = rf'{sign}\s*(?:{values})(?![\d./])'
+    insertion_context = r'(?:(?:먼저|그대로|한\s*번|(?:원래|처음)\s*(?:식|등식)에|양변에)\s*){0,3}'
+    substituting = re.search(rf'(?<![\w./-]){value}\s*(?:을|를|부터|로)?\s*'
+                             rf'{insertion_context}(?:대입|넣어|넣으면)', text)
+    spoken_variable = {'x': '엑스', 'y': '와이', 'z': '제트'}.get(variable, '')
+    variable_names = '|'.join(filter(None, (re.escape(variable), spoken_variable, '미지수', '문자')))
+    # This value follows a Korean particle, so its leading boundary is supplied by the label.
+    claiming = re.search(rf'(?:{variable_names})(?:의\s*값)?\s*(?:은|는|이|가)'
+                         rf'\s*{value}\s*(?:입니다|이에요|예요|이죠|이다|이므로|이고|이야|[.!?]|$)', text)
+    setting = re.search(rf'(?:{variable_names})(?:의\s*값)?\s*[을를]\s*{value}\s*(?:으)?로\s*(?:놓|두|둬|정하|잡)', text)
+    return bool(substituting or claiming or setting)
+
+
+def is_zero_form_of_solution(sides):
+    """A unit-coefficient term plus a constant set to zero gives away the isolated solution."""
+    return any(side.coefficient in (-1, 1) and not other.contains_variable and not other.constant
+               for side, other in (sides, sides[::-1]))
+
+
 _BOTH_SIDES = r'(?:양변|양쪽|등식의\s*두\s*변)\s*(?:에서|에)\s*'
 _ADDEND = r'(?P<term>[A-Za-z0-9.(+*/-][A-Za-z0-9.()=+*/ \t-]{0,119}?)\s*[을를]\s*'
 _ADDITIVE_VERB = r'(?P<verb>더(?:하|해|합|했)|빼|뺍|뺐)'

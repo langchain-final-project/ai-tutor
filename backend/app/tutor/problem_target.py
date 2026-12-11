@@ -159,6 +159,7 @@ from .statistics_visual import (
     read_statistics_visual,
 )
 from .step_verifier import (
+    MAX_DEPTH,
     MAX_NUMBER_DIGITS,
     MAX_TEXT,
     _equation,
@@ -180,11 +181,11 @@ STRUCTURED_REASONING_STATUS = 'structured_reasoning'
 _NUMBER = r'[+-]?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})'
 _FRACTION = re.compile(
     r'\\(?:dfrac|tfrac|frac)\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
-    r'\s*\{\s*(' + _NUMBER + r')\s*\}'
+    r'\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
 )
 _MARKER = re.compile(r'(?<![A-Za-z0-9\\])\(([1-9]\d?)\)')
 _HEADER = re.compile(
-    r'\s*(?:\d{1,3}[.)]\s*)?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
+    r'\s*(?:\d{1,3}(?:[.)]\s*|\s+))?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
     r'(?:을\s*풀(?:어라|어보세요|어보자|으시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
 )
 EQUALITY_PROPERTY_TYPE = '7103042'
@@ -229,6 +230,41 @@ def _subquestion(number, display, target):
     return {'id': f'subquestion-{number}', 'label': f'({number})', 'display_text': display, 'target_text': target}
 
 
+def _numbered_questions(text):
+    """Separate numbered question blocks while retaining their shared introduction/table."""
+    marker = re.compile(r'(?m)^[ \t]*(?:\(([1-9]\d?)\)|([1-9]\d?)(?:[.)]|번)?)(?:[ \t]+(?=[가-힣])|[ \t]*(?=\n))')
+    markers = list(marker.finditer(text))
+    if len(markers) < 2:
+        return None
+    question = re.compile(r'[?？]|구하|구하여|구해|얼마|몇|고르|옳|바른|알맞|나타내|증명하|풀어|계산하')
+    blocks = []
+    for index, match in enumerate(markers):
+        end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
+        body = text[match.end():end].strip()
+        if question.search(body):
+            blocks.append((int(match[1] or match[2]), match))
+    numbers = [number for number, _ in blocks]
+    if len(blocks) < 2 or len(set(numbers)) != len(numbers) or numbers != sorted(numbers):
+        return None
+    if len(blocks) > MAX_CHOICES:
+        return _selection([], '문항이 너무 많아요. 필요한 공통 자료와 풀 문제들이 포함되도록 사진 범위를 줄여 주세요.')
+    shared = text[:blocks[0][1].start()].strip()
+    if re.search(r'다음\s*중|고르(?:시오|세요|면)|옳(?:은|지\s*않은).*?(?:것|설명)|바른.*?(?:것|설명)', shared):
+        # Numeric answer options are not independent questions.
+        if not re.search(r'\[\s*\d+\s*[~～\-–]\s*\d+\s*\]', shared):
+            return None
+    choices = []
+    for index, (number, match) in enumerate(blocks):
+        end = blocks[index + 1][1].start() if index + 1 < len(blocks) else len(text)
+        body = text[match.end():end].strip()
+        if not body or len(body) > MAX_CHOICE_TEXT:
+            return None
+        # Include only the chosen question after the common material, never its neighbour.
+        target = '\n\n'.join(part for part in (shared, f'{number}\n{body}') if part)
+        choices.append({**_subquestion(number, body, target), 'label': f'{number}번'})
+    return _selection(choices, '함께 사용하는 표·그림·공통 조건을 유지하고, 이번에 풀 문제를 선택해 주세요.')
+
+
 def _notation(text, *, expression=False, preserve_division=False):
     """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
     if len(text) > MAX_CHOICE_TEXT:
@@ -246,17 +282,13 @@ def _notation(text, *, expression=False, preserve_division=False):
     value = re.sub(r'\\(?:displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', value)
     value = re.sub(r'\\(?:cdot|times)\b', '*', value)
     value = re.sub(r'\\div\b', '/', value)
-    # 숫자 바로 뒤 분수는 대분수인지 곱셈인지 확인 없이 정하지 않는다.
-    for match in _FRACTION.finditer(value):
-        before = value[:match.start()].rstrip()
-        if before and (before[-1].isdigit() or before[-1] == '.'):
-            return None
-
     def fraction(match):
         numerator, denominator = match.groups()
         if not re.fullmatch(_NUMBER, numerator):
             # 분자 전체를 묶어 x+1/2와 (x+1)/2를 구분한다.
             numerator = '(' + numerator + ')'
+        if not re.fullmatch(_NUMBER, denominator):
+            denominator = '(' + denominator + ')'
         before, after = value[:match.start()].rstrip(), value[match.end():].lstrip()
         grouped = '(' + numerator + '/' + denominator + ')'
         # LaTeX의 분수 계수만 명시 곱셈으로 옮긴다. 평문 4/3x는 그대로 보류한다.
@@ -266,7 +298,20 @@ def _notation(text, *, expression=False, preserve_division=False):
             return numerator + '/' + denominator
         return grouped
 
-    value = _FRACTION.sub(fraction, value)
+    # Reduce innermost fraction notation first, then its containing fraction.
+    # This changes representation only; the verifier still rejects variable
+    # denominators, division by zero and expressions outside its supported scope.
+    for _ in range(MAX_DEPTH):
+        for match in _FRACTION.finditer(value):
+            before = value[:match.start()].rstrip()
+            if before and (before[-1].isdigit() or before[-1] == '.'):
+                return None  # A mixed numeral must never become a product.
+        converted = _FRACTION.sub(fraction, value)
+        if converted == value:
+            break
+        value = converted
+    if re.search(r'\\(?:dfrac|tfrac|frac)\b', value):
+        return None  # Unbalanced or over-nested notation is not a valid target.
     value = expression_notation(value) if expression else value.translate(str.maketrans({'[': '(', ']': ')', '{': '(', '}': ')'}))
     value = value.strip()
     if not value or len(value) > MAX_TEXT:
@@ -631,6 +676,8 @@ def _analyze_target(text, *, confirmed_conditions=''):
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
+    if choices := _numbered_questions(original):
+        return choices
     if structured := _read_text_reasoning(original):
         analysis = _instruction_analysis(STRUCTURED_REASONING_STATUS, structured.instruction)
         if isinstance(structured, DrawingProblem):

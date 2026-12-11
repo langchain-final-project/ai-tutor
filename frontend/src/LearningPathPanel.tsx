@@ -47,8 +47,25 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(""); setAvailability(null);
-    learningPathApi.forSession(snapshot.id, controller.signal).then((value) => {
+    if (snapshot.state.session_end?.reason === "student") {
+      setPath(null);
+      Promise.all([learningPathApi.availability(snapshot.id, controller.signal),
+        learningPathApi.forSession(snapshot.id, controller.signal).catch(reason => {
+          if (reason instanceof ApiError && reason.status === 404) return null;
+          throw reason;
+        })]).then(([value, scheduled]) => {
+        if (!controller.signal.aborted) { setAvailability(value); if (scheduled?.policy_version === "help-review-1-3-7-v1") setPath(scheduled); }
+      }).catch(reason => {
+        if (!controller.signal.aborted && !needsLogin(reason, loginUrl)) setError(learningPathMessage(reason));
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      return () => controller.abort();
+    }
+    learningPathApi.forSession(snapshot.id, controller.signal).then(async (value) => {
       if (!controller.signal.aborted) setPath(value);
+      if (value.policy_version === "help-review-1-3-7-v1") {
+        const available = await learningPathApi.availability(snapshot.id, controller.signal);
+        if (!controller.signal.aborted) setAvailability(available);
+      }
     }).catch(async (reason) => {
       if (needsLogin(reason, loginUrl) || controller.signal.aborted) return;
       if (!(reason instanceof ApiError) || reason.status !== 404) {
@@ -96,8 +113,12 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
     const controller = new AbortController();
     mutation.current = controller;
     try {
-      const opened = await learningPathApi.openBankRecommendation(snapshot.id, questionId, controller.signal);
-      if (alive.current) location.assign(`/review?submission=${opened.submission_id}`);
+      const opened = await learningPathApi.openBankRecommendation(snapshot.id, questionId, controller.signal, true);
+      if (alive.current) {
+        if (opened.session_id) location.hash = studyTutorHref(opened.session_id, origin);
+        else if (opened.review_required) location.assign(`/review?submission=${opened.submission_id}`);
+        else throw new Error("다음 문제를 준비하지 못했어요. 다시 시도해 주세요.");
+      }
     } catch (reason) {
       if (alive.current && !needsLogin(reason, loginUrl)) setError(learningPathMessage(reason));
     } finally {
@@ -114,6 +135,24 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
     path?.history.some(item => item.session_id === snapshot.id && item.status === "completed" &&
       (item.outcome.code === "independent_pass" || item.outcome.code === "review_pass"));
+  if (path?.policy_version === "help-review-1-3-7-v1") {
+    const completed = (path.review_count ?? 0) >= 3;
+    return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>
+      <h2>{completed ? "세 번의 복습을 마쳤어요" : "다음 학습"}</h2>
+      <p className="solution-help">복습 {path.review_count}/3회 완료</p>
+      {due && <p>다음 복습 예정 · {due}</p>}
+      {path.review_goal && <div className="q-notice"><strong>{path.review_goal.round}차 복습 목표 · {path.review_goal.title}</strong><p>{path.review_goal.description}</p></div>}
+      {snapshot.attempt_mode !== "review" && !!availability?.bank_recommendations?.items.length && <>
+        <p className="solution-help">지금 비슷한 유형의 문제를 한 번 더 풀어볼 수도 있어요.</p>
+        <button type="button" className="solution-button" disabled={blocked} onClick={() => void openBank(availability.bank_recommendations!.items[0].question_id)}>{pending ? "문제를 준비하고 있어요…" : "비슷한 문제 풀기"}</button>
+      </>}
+      {!completed && <p className="solution-help">{path.next_action.reason}</p>}
+      {!completed && path.next_action.available && <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>예약한 복습 시작하기</button>}
+      {path.active_session_id && path.active_session_id !== snapshot.id && <a className="solution-button" href={studyTutorHref(path.active_session_id, origin)}>복습 이어서 풀기</a>}
+      {error && <p role="alert">{error}</p>}
+      {information && <p role="status">{information}</p>}
+    </section>;
+  }
   if (!loading && path && finishedHere) {
     const review = snapshot.attempt_mode === "review";
     const count = path.mobile_review?.review_count ?? path.review_count ?? 0;
@@ -129,7 +168,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   }
   return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>
     <h2>{path?.mobile_review?.status === "completed" ? "복습을 모두 마쳤어요" : "다음 학습"}</h2>
-    <p className="solution-help">개념 보충 → 유사 문제 → 독립 풀이 → 복습을 작은 학습 경로로 이어가요.</p>
+    {path && <p className="solution-help">개념 보충 → 유사 문제 → 독립 풀이 → 복습을 작은 학습 경로로 이어가요.</p>}
     {loading && <p role="status">저장된 학습 경로를 확인하고 있어요…</p>}
     {error && <div className="solution-notice is-error" role="alert"><p>{error}</p>
       <button type="button" className="solution-button is-secondary" disabled={pending} onClick={() => setRefresh((value) => value + 1)}>학습 경로 다시 확인</button></div>}
@@ -156,19 +195,15 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
       {!!path.history.length && <details className="tutor-details"><summary>학습 경로와 풀이 이력</summary>
         <ol className="tutor-path-history">{path.history.map((item) => <li key={item.session_id}>
           <a href={studyTutorHref(item.session_id,origin)}>{phaseLabels[item.mode] ?? "학습"} · {outcomeLabels[item.outcome.code] ?? "학습 결과 확인"}</a>
-          <p>{item.question_text}</p>{item.selection_reason && <p className="solution-help">{item.selection_reason}</p>}
+          <TutorText text={item.question_text} />{item.selection_reason && <p className="solution-help">{item.selection_reason}</p>}
         </li>)}</ol></details>}
       <p className="solution-help">독립 풀이와 복습은 이번 문제에서의 수행 기록이에요. 개념 전체의 숙달 여부는 더 많은 학습으로 확인해요.</p>
     </> : !loading && availability && (availability.bank_recommendations?.items.length ? <>
-      <h3>비슷한 유형의 문제</h3>
-      <p className="solution-help">{availability.bank_recommendations.type_name} · 문제은행의 같은 유형으로 연습을 이어가요.</p>
-      <ol className="tutor-path-history">{availability.bank_recommendations.items.slice(0, 1).map(item => <li key={item.question_id}>
-        <TutorText text={item.question_text} />
-        <button type="button" className="solution-button is-secondary" disabled={blocked} onClick={() => void openBank(item.question_id)}>
-          {pending ? "문제를 준비하고 있어요…" : "원본 확인하고 풀기"}
-        </button>
-      </li>)}</ol>
-      <p className="solution-help">원본 이미지와 본문을 확인한 뒤 새 튜터에서 풀어요. 독립 풀이·숙달 판정과는 별개인 추가 연습이에요.</p>
+      <p className="solution-help">비슷한 유형의 문제를 한 번 더 풀어볼까요?</p>
+      <button type="button" className="solution-button" disabled={blocked}
+        onClick={() => void openBank(availability.bank_recommendations!.items[0].question_id)}>
+        {pending ? "문제를 준비하고 있어요…" : "비슷한 문제 풀기"}
+      </button>
     </> : availability.remediation_suggestion ? <>
       <p className="solution-notice" role="status">{availability.remediation_suggestion}</p>
       <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>

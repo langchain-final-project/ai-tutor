@@ -48,7 +48,7 @@ export function StudentHome({ view, typeCode, loginUrl, userId }: { view: HomeVi
       if (item.localDraft) { location.hash = "tutor/new?origin=continue"; return; }
       const sessionId = item.pathId ? await homeApi.openPath(item.pathId, controller.signal, view === "today") : item.sessionId;
       if (!sessionId) throw new Error("문제를 찾을 수 없어요. 목록을 다시 확인해 주세요.");
-      if (!controller.signal.aborted) location.hash = studyTutorHref(sessionId,view === "today" ? "today" : "continue");
+      if (!controller.signal.aborted) location.hash = studyTutorHref(sessionId,view === "today" || today.some(review => review.key === item.key) ? "today" : "continue");
     } catch (e) {
       if (controller.signal.aborted) return;
       if (e instanceof ApiError && e.status === 401) location.replace(loginUrl);
@@ -67,7 +67,15 @@ export function StudentHome({ view, typeCode, loginUrl, userId }: { view: HomeVi
   if (view === "today" || view === "continue") return <WebStudyList kind={view} items={items} loading={loading} error={error} limited={data?.limited} opening={opening} openError={openError} onRefresh={load} onOpen={item => {void open(item);}}/>;
   const refresh = <button className="dashboard-refresh" type="button" onClick={load} disabled={loading}>{loading ? "불러오는 중" : "새로고침"}</button>;
 
-  if (view === "overview") return <div className="student-dashboard">
+  if (view === "overview") return <div className={`student-dashboard${!loading && !error && today.length > 0 ? " has-review" : ""}`}>
+    {!loading && !error && today.length > 0 && <section className="dashboard-review" aria-label="오늘의 복습 추천">
+      <div className="dashboard-heading"><h2>오늘의 복습</h2><a href="#home/today">전체 보기 · {today.length}개</a></div>
+      <div className="dashboard-frequency-card"><h3>{today[0].title}</h3><p>{today[0].reviewGoal || "같은 유형의 새 문제로 배운 내용을 확인해요."}</p>
+        {today[0].disabled && <p>{today[0].reason}</p>}
+        <button type="button" className="dashboard-start" disabled={!!opening || today[0].disabled} onClick={() => void open(today[0])}>{opening ? "복습을 준비하고 있어요…" : "복습 문제 풀기"}</button>
+        {openError && <p role="alert">{openError}</p>}
+      </div>
+    </section>}
     <section className="dashboard-problem" aria-labelledby="dashboard-problem-title"><h2 id="dashboard-problem-title">문제 풀기</h2><BookWriting/><a className="dashboard-start" href="#tutor/new?fresh=1">사진 선택 · 수식 입력</a></section>
     <nav className="dashboard-shortcuts" aria-label="홈 학습 바로가기">
       <a className="dashboard-shortcut is-today" href="#home/today"><span className="dashboard-shortcut-icon"><Icon name="calendar"/></span><strong>오늘 할 학습</strong>{data && !error && !loading && today.length > 0 && <span className="dashboard-count">복습 {today.length}개</span>}<Icon name="arrow"/></a>

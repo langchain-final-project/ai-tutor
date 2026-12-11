@@ -4,6 +4,7 @@ from PIL import Image
 from app.ocr.trained import TextImageOCRPipeline
 from app.ocr.visual_pipeline import read_problem_visuals
 from app.ocr.problem_package import build_problem_package, problem_input
+from app.ocr.visual_routing import VisualRegionRouter
 
 
 def test_qwen_sees_table_pixels_and_keeps_cells_in_text_and_json():
@@ -25,7 +26,16 @@ def test_qwen_sees_table_pixels_and_keeps_cells_in_text_and_json():
             yield {"type":"complete", "finish_reason":"stop", "text":
                 "[본문과 선택지]\n표를 보고 값을 구하여라.\n[표]\n항목 | 값\nA | 12\nB | [빈칸]\n"
                 "[그림에 표시된 정보]\n임의의 각도\n[판독 불가]\n없음"}
-    result=TextImageOCRPipeline(Backend(),layout_detector=Layout()).recognize(content)
+    class RoutingClient:
+        def analyze(self, _):
+            import json
+            from app.ocr.terra import MODEL
+            return {'model': MODEL, 'status': 'completed', 'text': json.dumps({
+                'status': 'ready', 'groups': [{'kind': 'example', 'content': 'mixed', 'label': '표와 그림',
+                    'bbox': [0, 0, 1000, 1000], 'mask_boxes': [[500, 0, 1000, 1000]],
+                    'preserve_boxes': [[0, 0, 500, 1000]]}], 'issues': []})}
+    result=TextImageOCRPipeline(Backend(),layout_detector=Layout(),
+                               visual_router=VisualRegionRouter(RoutingClient)).recognize(content)
     assert result["status"] == "needs_review"
     assert "A | 12" in result["text"] and "B | [빈칸]" in result["text"]
     assert "임의의 각도" not in result["text"]

@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 from io import BytesIO
+from hashlib import sha256
 import logging
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 import warnings
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from PIL import Image, UnidentifiedImageError
@@ -383,6 +384,7 @@ def create_submission_app(
         session_id: int,
         file: Annotated[UploadFile, File()],
         student_id: Annotated[str, Depends(current_owner)],
+        visual_work: Annotated[bool, Form()] = False,
     ):
         try:
             with submission_connection(database) as connection:
@@ -399,15 +401,19 @@ def create_submission_app(
         validate_photo(content)
         started = monotonic()
         try:
-            lines = read_student_work(build_qwen_backend(), content)
+            lines = (read_student_work(build_qwen_backend(), content, visual_work=True) if visual_work
+                     else read_student_work(build_qwen_backend(), content))
         except (OCRError, ValueError) as error:
             logger.warning("풀이 사진 인식 실패: session=%s, reason=%s", session_id, error)
-            raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
-        if not lines:
+            if not visual_work:
+                raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
+            lines = []
+        if not lines and not visual_work:
             raise HTTPException(422, "읽을 풀이를 찾지 못했어요. 풀이가 잘 보이는 사진으로 다시 올려 주세요.")
 
-        # 사진은 저장하지 않고, 학생이 확인한 줄을 기존 튜터 제출에서 저장한다.
-        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3)}
+        # Recognition alone saves no turn; notebook submissions retain the original separately.
+        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3),
+                "image_sha256": sha256(content).hexdigest()}
 
     @app.post("/submissions/{submission_id}/equation", status_code=201)
     def submit_photo_equation(

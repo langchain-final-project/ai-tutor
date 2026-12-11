@@ -71,3 +71,22 @@ def visual_prompt(task: str, image_ids=("figure-1",)) -> str:
     if task not in TASKS:
         raise ValueError("지원하는 도형·그래프·표·수직선·작도 유형을 선택하세요.")
     return COMMON + "\n" + SPECIFIC[task] + "\n입력 이미지 순서: " + ", ".join(image_ids)
+
+
+def problem_overview_prompt(task, image_ids):
+    """One full problem can contain text boxes, inline drawings and visual choices."""
+    prompt = visual_prompt(task, image_ids)
+    prompt = prompt.replace('본문은 제공되지 않았습니다. body_facts=[], question_target=null을 유지하세요.',
+        '이미지는 본문·보기·선택지를 포함한 문제 전체입니다. 본문 전사는 Qwen이 담당합니다. body_facts=[], question_target=null을 유지하세요.')
+    return prompt + '''
+상자 테두리만 보고 그림·도형으로 분류하지 마세요. 글·수식·작도 절차만 들어 있는 상자는 텍스트입니다.
+최상위 content_type을 text_only, visual, mixed, uncertain 중 하나로 추가하세요.
+text_only는 공간 배치나 그림을 해석하지 않고 글·수식만으로 내용이 완전히 표현되는 경우에만 쓰세요.
+text_only이면 visual_facts=[]입니다. 읽기 어렵거나 도형 여부가 불분명하면 uncertain입니다.
+일반 본문·번호 선택지를 visual_facts로 다시 전사하지 마세요. 도형 옆 ㄱ·ㄴ·선택지 번호는 해당 그림과 연결하세요.
+본문 중간의 작은 입체도형·격자·정면도·측면도도 시각 자료입니다. 오른쪽 큰 그림만 보고 생략하지 마세요.
+서로 비교하는 작도 그림은 점 이름·선분·원호·화살표를 함께 보고 연결 관계를 유지하세요.
+식의 (가)·(나) 연결이 보이면 kind=step_reference로 두 식의 순번 또는 인쇄된 식을 연결해 기록하세요. 적용된 법칙이나 답은 구하지 마세요.
+의도적인 □·빈칸은 kind=intentional_blank로 기록하고 판독 불가나 추론한 답으로 바꾸지 마세요.
+도형이 없는 문장 조건이나 계산식을 기하 관계로 추측하지 마세요.
+'''

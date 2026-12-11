@@ -41,6 +41,12 @@ def adopt(connection, *, path_id, owner_id, bank_database):
 
 def finish(connection, *, path_id, owner_id, expected_revision, expected_session_id, bank_database):
     path = paths.snapshot(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database)
+    from app.tutor.review_planner import POLICY
+    if path['policy_version'] == POLICY and expected_revision <= path['revision'] and any(
+        item['session_id'] == expected_session_id and item['status'] == 'completed' and item['outcome'].get('review_passed') is True
+        for item in path['history']
+    ):
+        return path  # Acknowledge the saved completion; never advance a second time.
     if expected_revision <= path['revision'] and any(
         item['session_id'] == expected_session_id and _verified(item) for item in path['history']
     ):

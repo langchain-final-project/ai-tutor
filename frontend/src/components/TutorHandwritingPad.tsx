@@ -1,26 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { ApiError } from "../auth";
 import { tutorApi } from "../api/tutorSession";
+import type { NotebookPage, NotebookSummary } from "../api/tutorSession";
+import { alignNotebookLines } from "../notebook-work";
 import type { Step } from "../api/solutionFlow";
+import { StudentIcon } from "../StudentIcon";
+import { findStrokeHit } from "../notebook-strokes";
+import type { InkPoint as Point, InkStroke as Stroke } from "../notebook-strokes";
 import "../tutor-handwriting-pad.css";
 
-type Point = { x: number; y: number };
-type Stroke = { points: Point[]; width: number };
-type NotePage = { strokes: Stroke[]; scrollTop: number };
-type ActivePointer = { id: number; moving: boolean; clientY: number; scrollTop: number };
+type NotePage = { id: string; strokes: Stroke[]; scrollTop: number; hasDiagram: boolean; imageUrl?: string };
+type ActivePointer = { id: number; moving: boolean; erasing: boolean; changed: boolean; lastPoint: Point; clientY: number; scrollTop: number };
+type NotebookEdit = { pages: NotePage[]; currentPage: number };
 
 // 화면 배율이 바뀌어도 저장 좌표와 페이지별 인식 이미지의 크기는 유지한다.
 const PAGE_WIDTH = 1000;
 const PAGE_HEIGHT = 1600;
-const newPage = (): NotePage => ({ strokes: [], scrollTop: 0 });
+const newPage = (): NotePage => ({ id: crypto.randomUUID(), strokes: [], scrollTop: 0, hasDiagram: false });
 
-function paintPage(canvas: HTMLCanvasElement, strokes: Stroke[]) {
+function paintPage(canvas: HTMLCanvasElement, strokes: Stroke[], background?: HTMLImageElement) {
   const context = canvas.getContext("2d");
   if (!context) return;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
+  if (background) context.drawImage(background, 0, 0, canvas.width, canvas.height);
   context.setTransform(canvas.width / PAGE_WIDTH, 0, 0, canvas.height / PAGE_HEIGHT, 0, 0);
   context.strokeStyle = "#172554";
   context.fillStyle = "#172554";
@@ -29,6 +34,8 @@ function paintPage(canvas: HTMLCanvasElement, strokes: Stroke[]) {
   for (const stroke of strokes) {
     const first = stroke.points[0];
     if (!first) continue;
+    context.strokeStyle = stroke.tool === "eraser" ? "#ffffff" : "#172554";
+    context.fillStyle = context.strokeStyle;
     context.lineWidth = stroke.width;
     context.beginPath();
     context.arc(first.x, first.y, stroke.width / 2, 0, Math.PI * 2);
@@ -47,31 +54,104 @@ type Props = {
   disabled?: boolean;
   reviewing: boolean;
   onReading: (reading: boolean) => void;
-  onRead: (steps: Step[]) => void;
+  onRead?: (steps: Step[]) => void;
+  expanded?: boolean;
+  storageKey?: string;
+  initialNotebook?: NotebookSummary;
+  previousSteps?: Step[];
+  onDirtyChange?: (dirty: boolean) => void;
+  checking?: boolean;
 };
 
-export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, reviewing, onReading, onRead }: Props) {
+export type NotebookReading = { steps: Step[]; notebook: NotebookPage[] };
+export type TutorHandwritingPadHandle = { read: () => Promise<NotebookReading | null>; capture: () => Promise<NotebookPage[]>; hasInk: () => boolean; markReviewed: (requestId?: string) => void };
+
+export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, reviewing, onReading, onRead,
+  expanded = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
+  const padRef = useRef<HTMLDivElement>(null);
+  const pageMenuRef = useRef<HTMLDetailsElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pages = useRef<NotePage[]>([newPage()]);
+  const backgrounds = useRef(new Map<string, HTMLImageElement>());
+  const initialized = useRef(false);
+  const dirty = useRef(false);
+  const reviewedRequest = useRef<string | undefined>(initialNotebook?.request_id);
+  const cached = useRef<NotebookReading | null>(null);
+  const history = useRef<{past: NotebookEdit[]; future: NotebookEdit[]}>({past: [], future: []});
+  if (!initialized.current) {
+    initialized.current = true;
+    let restored = false;
+    try {
+      const saved = storageKey ? JSON.parse(localStorage.getItem(storageKey) ?? "null") : null;
+      if (saved?.version === 1 && (saved.dirty || saved.reviewedRequest === initialNotebook?.request_id) &&
+          Array.isArray(saved.pages) && saved.pages.length > 0 && saved.pages.length <= 5 &&
+          saved.pages.every((page: NotePage) => typeof page.id === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(page.id) &&
+            typeof page.hasDiagram === "boolean" && Array.isArray(page.strokes) && page.strokes.length <= 10000 &&
+            (!page.imageUrl || page.imageUrl.length < 1400000 && (page.imageUrl.startsWith(`/api/tutor-sessions/${sessionId}/notebook-images/`) || page.imageUrl.startsWith("data:image/png;base64,"))) &&
+            page.strokes.every(stroke => (stroke.tool === undefined || stroke.tool === "pen" || stroke.tool === "eraser") &&
+              Number.isFinite(stroke.width) && stroke.width > 0 && stroke.width < 100 &&
+              Array.isArray(stroke.points) && stroke.points.length <= 50000 && stroke.points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))))) {
+        pages.current = saved.pages; dirty.current = !!saved.dirty; reviewedRequest.current = saved.reviewedRequest; restored = true;
+      }
+    } catch { /* A malformed browser draft never replaces the server notebook. */ }
+    if (!restored && initialNotebook?.pages.length) pages.current = initialNotebook.pages.map(page => ({
+      id: page.id, imageUrl: page.image_url, strokes: [], scrollTop: 0, hasDiagram: page.has_diagram,
+    }));
+  }
   const currentPage = useRef(0);
   const activePointer = useRef<ActivePointer | null>(null);
   const request = useRef<AbortController | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(expanded);
   const [pageIndex, setPageIndex] = useState(0);
-  const [pageCount, setPageCount] = useState(1);
-  const [moving, setMoving] = useState(false);
-  const [strokeCount, setStrokeCount] = useState(0);
+  const [pageCount, setPageCount] = useState(pages.current.length);
+  const [tool, setTool] = useState<"pen" | "eraser" | "scroll">("pen");
+  const [strokeCount, setStrokeCount] = useState(pages.current[0].strokes.length);
+  const [hasDiagram, setHasDiagram] = useState(pages.current[0].hasDiagram);
   const [recognizing, setRecognizing] = useState(false);
   const [error, setError] = useState("");
+  const [editNotice, setEditNotice] = useState("");
+  const [canUndo, setCanUndo] = useState(pages.current[0].strokes.length > 0);
+  const [canRedo, setCanRedo] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(!!storageKey && dirty.current);
+  const [large, setLarge] = useState(false);
 
   const locked = disabled || recognizing || reviewing;
-  const hasInk = strokeCount > 0;
+  const hasInk = strokeCount > 0 || !!pages.current[currentPage.current].imageUrl;
+
+  function persist() {
+    if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify({version: 1, pages: pages.current, dirty: dirty.current, reviewedRequest: reviewedRequest.current})); setDraftSaved(true); }
+    catch { setDraftSaved(false); setError("작성 중인 필기를 브라우저에 보관하지 못했어요. 화면을 닫기 전에 풀이를 확인해 주세요."); }
+  }
+  function markDirty() { dirty.current = true; cached.current = null; onDirtyChange?.(true); persist(); }
+
+  useImperativeHandle(ref, () => ({ read: readNotebook, capture: captureNotebook,
+    hasInk: () => pages.current.some(page => page.strokes.length > 0 || !!page.imageUrl),
+    markReviewed: requestId => { dirty.current = false; reviewedRequest.current = requestId; onDirtyChange?.(false); persist(); },
+  }));
+  useEffect(() => { onDirtyChange?.(dirty.current); }, []);
+  useEffect(() => {
+    for (const page of pages.current) if (page.imageUrl && !backgrounds.current.has(page.id)) {
+      const image = new Image();
+      image.onload = () => { backgrounds.current.set(page.id, image); redrawCanvas(); };
+      image.onerror = () => setError("저장된 필기를 불러오지 못했어요. 새로고침 후 다시 확인해 주세요.");
+      image.src = page.imageUrl;
+    }
+  }, []);
 
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    const change = () => { setLarge(document.fullscreenElement === padRef.current); finishStroke(); };
+    const outside = (event: globalThis.PointerEvent) => {
+      if (pageMenuRef.current && !pageMenuRef.current.contains(event.target as Node)) pageMenuRef.current.open = false;
+    };
+    document.addEventListener("fullscreenchange", change);
+    document.addEventListener("pointerdown", outside);
+    return () => { document.removeEventListener("fullscreenchange", change); document.removeEventListener("pointerdown", outside); };
+  }, []);
 
   function redrawCanvas() {
-    if (canvasRef.current) paintPage(canvasRef.current, pages.current[currentPage.current].strokes);
+    if (canvasRef.current) { const page = pages.current[currentPage.current]; paintPage(canvasRef.current, page.strokes, page.imageUrl ? backgrounds.current.get(page.id) : undefined); }
   }
 
   function finishStroke() {
@@ -80,7 +160,68 @@ export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, rev
     if (pointer && canvasRef.current?.hasPointerCapture(pointer.id)) {
       canvasRef.current.releasePointerCapture(pointer.id);
     }
+    if (pointer?.changed) { redrawCanvas(); markDirty(); updateHistoryButtons(); }
   }
+
+  function copyEdit(): NotebookEdit {
+    // Completed strokes are immutable; share point arrays instead of copying
+    // every coordinate on each edit. The next stroke is always a new object.
+    return {pages: pages.current.map(page => ({...page, strokes: [...page.strokes]})), currentPage: currentPage.current};
+  }
+
+  function updateHistoryButtons() {
+    if (history.current.past.length > 50) history.current.past.shift();
+    if (history.current.future.length > 50) history.current.future.shift();
+    setCanUndo(history.current.past.length > 0 || pages.current[currentPage.current].strokes.length > 0);
+    setCanRedo(history.current.future.length > 0);
+  }
+
+  function rememberEdit() {
+    history.current.past.push(copyEdit());
+    if (history.current.past.length > 50) history.current.past.shift();
+    history.current.future = [];
+    updateHistoryButtons();
+  }
+
+  function refreshPage() {
+    const page = pages.current[currentPage.current];
+    setPageIndex(currentPage.current); setPageCount(pages.current.length);
+    setStrokeCount(page.strokes.length); setHasDiagram(page.hasDiagram);
+    setError(""); redrawCanvas(); restoreScroll(); updateHistoryButtons();
+  }
+
+  function closePageMenu() { if (pageMenuRef.current) pageMenuRef.current.open = false; }
+
+  function undoEdit() {
+    if (locked || activePointer.current || !canUndo) return;
+    saveScroll();
+    history.current.future.push(copyEdit());
+    const previous = history.current.past.pop();
+    if (previous) {
+      pages.current = previous.pages.map(page => ({...page, strokes: [...page.strokes]}));
+      currentPage.current = previous.currentPage;
+    } else pages.current[currentPage.current].strokes.pop(); // Existing browser drafts.
+    refreshPage(); markDirty(); setEditNotice("되돌렸어요. 다시 실행할 수 있어요.");
+  }
+
+  function redoEdit() {
+    if (locked || activePointer.current || !history.current.future.length) return;
+    saveScroll(); history.current.past.push(copyEdit());
+    const next = history.current.future.pop()!;
+    pages.current = next.pages.map(page => ({...page, strokes: [...page.strokes]}));
+    currentPage.current = next.currentPage;
+    refreshPage(); markDirty(); setEditNotice("다시 실행했어요.");
+  }
+
+  async function toggleLarge() {
+    finishStroke(); closePageMenu();
+    try {
+      if (document.fullscreenElement === padRef.current) await document.exitFullscreen();
+      else await padRef.current?.requestFullscreen();
+    } catch { setError("화면을 크게 열지 못했어요. 브라우저의 전체 화면 설정을 확인해 주세요."); }
+  }
+
+  function chooseTool(value: typeof tool) { finishStroke(); setTool(value); setEditNotice(""); }
 
   function saveScroll() {
     const surface = surfaceRef.current;
@@ -131,59 +272,62 @@ export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, rev
     currentPage.current = index;
     setPageIndex(index);
     setStrokeCount(pages.current[index].strokes.length);
+    setHasDiagram(pages.current[index].hasDiagram);
     setError("");
     redrawCanvas();
     restoreScroll();
+    updateHistoryButtons();
+    closePageMenu();
   }
 
   function addPage() {
-    if (locked) return;
+    if (locked || pages.current.length >= 5) return;
+    finishStroke(); saveScroll(); rememberEdit();
     pages.current.push(newPage());
     setPageCount(pages.current.length);
     showPage(pages.current.length - 1);
+    markDirty(); setEditNotice("새 페이지를 추가했어요.");
   }
 
   function clearPage() {
     if (locked) return;
-    finishStroke();
+    finishStroke(); saveScroll(); rememberEdit();
     pages.current[currentPage.current].strokes = [];
-    setStrokeCount(0);
-    setError("");
-    redrawCanvas();
+    delete pages.current[currentPage.current].imageUrl;
+    // Keep loaded originals in memory so clearing a restored PNG is reversible.
+    pages.current[currentPage.current].hasDiagram = false;
+    refreshPage(); closePageMenu(); markDirty(); setEditNotice("이 페이지를 비웠어요. 되돌리기로 복구할 수 있어요.");
   }
 
   function clearNotebook() {
     if (locked) return;
-    finishStroke();
+    finishStroke(); saveScroll(); rememberEdit();
     pages.current = [newPage()];
     currentPage.current = 0;
-    setPageIndex(0);
-    setPageCount(1);
-    setStrokeCount(0);
-    setError("");
-    redrawCanvas();
-    restoreScroll();
+    refreshPage(); closePageMenu(); markDirty(); setEditNotice("모든 페이지를 비웠어요. 되돌리기로 복구할 수 있어요.");
   }
 
-  function undoStroke() {
-    const strokes = pages.current[currentPage.current].strokes;
-    if (locked || activePointer.current || !strokes.length) return;
-    strokes.pop();
-    setStrokeCount(strokes.length);
-    setError("");
-    redrawCanvas();
+  function deletePage() {
+    if (locked || pages.current.length <= 1) return;
+    finishStroke(); saveScroll(); rememberEdit();
+    pages.current.splice(currentPage.current, 1);
+    currentPage.current = Math.min(currentPage.current, pages.current.length - 1);
+    refreshPage(); closePageMenu(); markDirty(); setEditNotice("페이지를 삭제했어요. 되돌리기로 복구할 수 있어요.");
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!open || locked || event.defaultPrevented || event.altKey || event.shiftKey ||
-        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z" ||
-        activePointer.current || !pages.current[currentPage.current].strokes.length) return;
+    if (event.key === "Escape" && pageMenuRef.current?.open) {
+      pageMenuRef.current.open = false; pageMenuRef.current.querySelector('summary')?.focus();
+      event.preventDefault(); return;
+    }
+    if (!open || locked || event.defaultPrevented || event.altKey ||
+        !(event.ctrlKey || event.metaKey) || !["z", "y"].includes(event.key.toLowerCase()) || activePointer.current) return;
     if (event.target instanceof HTMLElement && event.target.closest(
       'input, textarea, select, [contenteditable]:not([contenteditable="false"]), math-field',
     )) return;
     event.preventDefault();
     event.stopPropagation();
-    undoStroke();
+    if (event.shiftKey || event.key.toLowerCase() === "y") redoEdit(); else undoEdit();
   }
 
   function position(event: PointerEvent<HTMLCanvasElement>): Point {
@@ -194,28 +338,49 @@ export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, rev
     };
   }
 
+  function eraseStroke(from: Point, to: Point, pointer: ActivePointer) {
+    const page = pages.current[currentPage.current];
+    const width = canvasRef.current?.getBoundingClientRect().width ?? PAGE_WIDTH;
+    const hit = findStrokeHit(page.strokes, from, to, 7 * PAGE_WIDTH / width);
+    if (hit < 0) {
+      if (page.imageUrl && !pointer.changed)
+        setEditNotice("이미지로 불러온 이전 필기는 획 정보가 없어요. 이 기기에 남아 있는 획만 지울 수 있어요.");
+      return;
+    }
+    if (!pointer.changed) { rememberEdit(); pointer.changed = true; }
+    // Removing the stroke object deletes the entire gesture, never a white patch.
+    page.strokes.splice(hit, 1);
+    setStrokeCount(page.strokes.length); setEditNotice(""); redrawCanvas();
+  }
+
   function startDrawing(event: PointerEvent<HTMLCanvasElement>) {
-    if (locked || event.button !== 0 || activePointer.current) return;
+    const penEraser = event.pointerType === "pen" && event.button === 5;
+    if (locked || event.button !== 0 && !penEraser || activePointer.current) return;
     // 이동 모드의 손가락 제스처는 브라우저의 자연스러운 스크롤을 사용한다.
-    if (moving && event.pointerType === "touch") return;
+    if (tool === "scroll" && event.pointerType === "touch") return;
+    if ((tool === "eraser" || penEraser) && !hasInk) return;
     const canvas = event.currentTarget;
     const context = canvas.getContext("2d");
     if (!context) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(event.pointerId);
-    activePointer.current = { id: event.pointerId, moving, clientY: event.clientY,
-      scrollTop: surfaceRef.current?.scrollTop ?? 0 };
-    if (moving) return;
-    setError("");
     const point = position(event);
-    const width = 3 * PAGE_WIDTH / canvas.getBoundingClientRect().width;
+    activePointer.current = { id: event.pointerId, moving: tool === "scroll", erasing: tool === "eraser" || penEraser,
+      changed: false, lastPoint: point, clientY: event.clientY,
+      scrollTop: surfaceRef.current?.scrollTop ?? 0 };
+    if (tool === "scroll") return;
+    setError("");
+    setEditNotice("");
+    if (activePointer.current.erasing) { eraseStroke(point, point, activePointer.current); return; }
+    rememberEdit(); activePointer.current.changed = true;
+    const width = Math.min(90, 3 * PAGE_WIDTH / canvas.getBoundingClientRect().width);
     const strokes = pages.current[currentPage.current].strokes;
-    strokes.push({ points: [point], width });
+    strokes.push({ points: [point], width, tool: "pen" });
     setStrokeCount(strokes.length);
     context.setTransform(canvas.width / PAGE_WIDTH, 0, 0, canvas.height / PAGE_HEIGHT, 0, 0);
     context.strokeStyle = "#172554";
-    context.fillStyle = "#172554";
+    context.fillStyle = context.strokeStyle;
     context.lineWidth = width;
     context.lineCap = "round";
     context.lineJoin = "round";
@@ -237,6 +402,7 @@ export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, rev
     const context = event.currentTarget.getContext("2d");
     if (!context) return;
     const point = position(event);
+    if (pointer.erasing) { eraseStroke(pointer.lastPoint, point, pointer); pointer.lastPoint = point; return; }
     pages.current[currentPage.current].strokes.at(-1)!.points.push(point);
     context.lineTo(point.x, point.y);
     context.stroke();
@@ -246,32 +412,64 @@ export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, rev
     if (activePointer.current?.id === event.pointerId) finishStroke();
   }
 
-  async function recognize() {
-    if (!canvasRef.current || !hasInk || locked || request.current || activePointer.current) return;
+  async function captureNotebook(): Promise<NotebookPage[]> {
+    finishStroke();
+    const notebook: NotebookPage[] = [];
+    for (const page of pages.current.filter(page => page.strokes.length || page.imageUrl)) {
+      if (page.imageUrl && !backgrounds.current.has(page.id)) throw new Error("저장된 필기를 불러오는 중이에요. 잠시 후 다시 종료해 주세요.");
+      const canvas = document.createElement("canvas");
+      canvas.width = PAGE_WIDTH; canvas.height = PAGE_HEIGHT;
+      paintPage(canvas, page.strokes, page.imageUrl ? backgrounds.current.get(page.id) : undefined);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("필기를 저장하지 못했어요.")), "image/png"));
+      const bytes = await blob.arrayBuffer();
+      const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
+      const data_url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader(); reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("필기를 저장하지 못했어요.")); reader.readAsDataURL(blob);
+      });
+      notebook.push({ id: page.id, sha256, data_url, has_diagram: page.hasDiagram });
+    }
+    return notebook;
+  }
+
+  async function readNotebook(): Promise<NotebookReading | null> {
+    if (cached.current) return cached.current;
+    if (!canvasRef.current || !pages.current.some(page => page.strokes.length || page.imageUrl) || locked || request.current || activePointer.current) return null;
     const controller = new AbortController();
     request.current = controller;
     setRecognizing(true);
     setError("");
     onReading(true);
     try {
-      // 스크롤 위치와 다른 페이지에 관계없이 선택한 페이지 전체만 내보낸다.
-      const output = document.createElement("canvas");
-      output.width = PAGE_WIDTH;
-      output.height = PAGE_HEIGHT;
-      paintPage(output, pages.current[currentPage.current].strokes);
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        output.toBlob(value => value ? resolve(value) : reject(new Error("필기 이미지를 만들지 못했어요.")), "image/png");
-      });
-      if (controller.signal.aborted) return;
-      const file = new File([blob], `handwriting-page-${pageIndex + 1}.png`, { type: "image/png" });
-      const result = await tutorApi.workPhoto(sessionId, file, controller.signal);
-      if (controller.signal.aborted) return;
-      onRead(result.lines.map(line => ({ ...line, id: crypto.randomUUID() })));
+      const steps: Step[] = [], notebook: NotebookPage[] = [];
+      for (const page of pages.current.filter(page => page.strokes.length || page.imageUrl)) {
+        if (page.imageUrl && !backgrounds.current.has(page.id)) throw new Error("저장된 필기를 불러오는 중이에요. 잠시 후 다시 확인해 주세요.");
+        const output = document.createElement("canvas");
+        output.width = PAGE_WIDTH; output.height = PAGE_HEIGHT;
+        paintPage(output, page.strokes, page.imageUrl ? backgrounds.current.get(page.id) : undefined);
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          output.toBlob(value => value ? resolve(value) : reject(new Error("필기 이미지를 만들지 못했어요.")), "image/png");
+        });
+        if (controller.signal.aborted) return null;
+        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), controller.signal, page.hasDiagram);
+        if (controller.signal.aborted) return null;
+        if (!result.image_sha256) throw new Error("필기 자료를 준비하지 못했어요. 새로고침 후 다시 시도해 주세요.");
+        const data_url = await new Promise<string>((resolve,reject) => {
+          const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("필기 이미지를 읽지 못했어요.")); reader.readAsDataURL(blob);
+        });
+        notebook.push({id:page.id,sha256:result.image_sha256,data_url,has_diagram:page.hasDiagram});
+        steps.push(...alignNotebookLines(previousSteps, result.lines, page.id));
+        if (page.hasDiagram) steps.push({id:`ink-image-${page.id}`,text:`학생 필기 ${notebook.length}페이지의 도형·그래프`,state:"active"});
+      }
+      if (steps.length > 100 || steps.reduce((sum,step)=>sum+step.text.length,0)>24000) throw new Error("풀이가 너무 길어요. 100줄 이내로 나누어 확인해 주세요.");
+      cached.current = {steps, notebook};
+      return cached.current;
     } catch (reason) {
-      if (controller.signal.aborted) return;
-      if (reason instanceof ApiError && reason.status === 401) { location.replace(loginUrl); return; }
+      if (controller.signal.aborted) return null;
+      if (reason instanceof ApiError && reason.status === 401) { location.replace(loginUrl); return null; }
       setError(reason instanceof ApiError && typeof reason.detail === "string"
-        ? reason.detail : "필기를 읽지 못했어요. 다시 시도하거나 직접 입력해 주세요.");
+        ? reason.detail : reason instanceof Error ? reason.message : "필기를 읽지 못했어요. 다시 시도하거나 직접 입력해 주세요.");
+      return null;
     } finally {
       if (!controller.signal.aborted) {
         request.current = null;
@@ -281,42 +479,60 @@ export function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, rev
     }
   }
 
-  return <div className="tutor-handwriting-pad" onKeyDown={handleKeyDown}>
-    <button type="button" className="solution-button is-secondary" disabled={locked}
-      aria-expanded={open} onClick={toggleOpen}>{open ? "필기판 닫기" : "손글씨로 입력"}</button>
-    <div hidden={!open}>
-      <div className="handwriting-toolbar">
-        <label className="handwriting-page-picker">페이지
+  return <div ref={padRef} className="tutor-handwriting-pad" onKeyDown={handleKeyDown}>
+    {!expanded && <button type="button" className="solution-button is-secondary" disabled={locked}
+      aria-expanded={open} onClick={toggleOpen}>{open ? "필기판 닫기" : "손글씨로 입력"}</button>}
+    <div className="handwriting-content" hidden={!open}>
+      <div className="handwriting-heading">
+        {pageCount === 1 ? <span className="handwriting-page-label">1페이지</span> : <label className="handwriting-page-picker">
           <select aria-label="필기 페이지 선택" value={pageIndex} disabled={locked}
             onChange={event => showPage(Number(event.target.value))}>
             {Array.from({ length: pageCount }, (_, index) => <option key={index} value={index}>{index + 1} / {pageCount}페이지</option>)}
           </select>
-        </label>
-        <button type="button" className="solution-button is-secondary" disabled={locked} onClick={addPage}>+ 페이지 추가</button>
-        <div className="handwriting-modes" role="group" aria-label="필기판 사용 모드">
-          <button type="button" className="solution-button is-secondary" aria-pressed={!moving} disabled={locked}
-            onClick={() => { finishStroke(); setMoving(false); }}>필기</button>
-          <button type="button" className="solution-button is-secondary" aria-pressed={moving} disabled={locked}
-            onClick={() => { finishStroke(); setMoving(true); }}>이동</button>
+        </label>}
+        <div className="handwriting-page-actions">
+          {document.fullscreenEnabled && <button type="button" className="handwriting-text-button" onClick={() => void toggleLarge()}
+            aria-pressed={large} title="필기판을 화면 가득 열기"><StudentIcon name="expand"/>{large ? "원래 크기로" : "크게 보기"}</button>}
+          <details className="handwriting-page-menu" ref={pageMenuRef}>
+            <summary aria-disabled={locked} onClick={event => { if (locked) event.preventDefault(); }}>페이지 관리 <span aria-hidden="true">⌄</span></summary>
+            <div className="handwriting-page-options">
+              <span className="handwriting-menu-note">최대 5페이지 · 삭제도 되돌릴 수 있어요</span>
+              <button type="button" disabled={locked || pageCount >= 5} onClick={addPage}>+ 페이지 추가</button>
+              <button type="button" disabled={locked || !hasInk} onClick={clearPage}>이 페이지 비우기</button>
+              <button type="button" disabled={locked || pageCount === 1} onClick={deletePage}>이 페이지 삭제</button>
+              {pageCount > 1 && <button type="button" className="handwriting-danger" disabled={locked} onClick={clearNotebook}>모든 페이지 비우기</button>}
+            </div>
+          </details>
         </div>
       </div>
-      <p className="solution-help handwriting-help">이동 모드에서 아래로 스크롤해 이어 쓰세요. 인식은 선택한 페이지 전체에만 적용됩니다.</p>
+      <div className="handwriting-toolbar" role="group" aria-label="필기 도구">
+        <div className="handwriting-modes">
+          <button type="button" className="handwriting-tool" aria-pressed={tool === "pen"} disabled={locked} onClick={() => chooseTool("pen")}><StudentIcon name="pen"/></button>
+          <button type="button" className="handwriting-tool" aria-pressed={tool === "eraser"} disabled={locked} onClick={() => chooseTool("eraser")}><StudentIcon name="eraser"/></button>
+          <button type="button" className="handwriting-tool" aria-pressed={tool === "scroll"} disabled={locked} onClick={() => chooseTool("scroll")} title="필기를 남기지 않고 위아래로 이동"><StudentIcon name="hand"/></button>
+        </div>
+        <div className="handwriting-history-tools">
+          <button type="button" className="handwriting-tool" disabled={locked || !canUndo} onClick={undoEdit} title="마지막 작업 되돌리기 (Ctrl+Z / ⌘Z)"><StudentIcon name="undo"/></button>
+          <button type="button" className="handwriting-tool" disabled={locked || !canRedo} onClick={redoEdit} title="취소한 작업 다시 실행 (Ctrl+Shift+Z / Ctrl+Y)"><StudentIcon name="redo"/></button>
+        </div>
+      </div>
       <div ref={surfaceRef} className="handwriting-viewport" onScroll={() => { if (open) saveScroll(); }}>
         <canvas ref={canvasRef} width={PAGE_WIDTH} height={PAGE_HEIGHT} aria-label={`${pageIndex + 1}페이지 손글씨 필기판`} tabIndex={0}
           onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={stopDrawing}
           onPointerCancel={stopDrawing} onLostPointerCapture={stopDrawing}
-          style={{ touchAction: moving ? "pan-y" : "none", cursor: locked ? "not-allowed" : moving ? "grab" : "crosshair" }} />
+          style={{ touchAction: tool === "scroll" ? "pan-y" : "none", cursor: locked ? "not-allowed" : tool === "scroll" ? "grab" : tool === "eraser" ? "cell" : "crosshair" }} />
       </div>
+      <div className="handwriting-footer">
+        <label className="handwriting-visual-toggle" title="현재 페이지에 직접 그린 도형·그래프가 있을 때 선택하세요"><input type="checkbox" checked={hasDiagram} disabled={locked}
+          onChange={event => { rememberEdit(); pages.current[currentPage.current].hasDiagram = event.target.checked; setHasDiagram(event.target.checked); markDirty(); }} /> 직접 그린 도형·그래프도 확인</label>
+        <span className="handwriting-save-state" role="status">{recognizing ? "필기 읽는 중…" : checking ? "풀이 검토 중…" : draftSaved ? "기기에 임시 저장됨" : initialNotebook ? "저장된 필기" : ""}</span>
+      </div>
+      {editNotice && <p className="handwriting-edit-notice" role="status">{editNotice}</p>}
       <div className="handwriting-actions">
-        <button type="button" className="solution-button is-secondary" disabled={locked || !hasInk}
-          onClick={undoStroke} title="마지막 한 획 취소 (Ctrl+Z / ⌘Z)">한 획 되돌리기</button>
-        <button type="button" className="solution-button is-secondary" disabled={locked || !hasInk} onClick={clearPage}>이 페이지 지우기</button>
-        {pageCount > 1 && <button type="button" className="solution-button is-secondary" disabled={locked} onClick={clearNotebook}>모든 페이지 지우기</button>}
-        <button type="button" className="solution-button" disabled={locked || !hasInk}
-          onClick={() => void recognize()}>{recognizing ? `${pageIndex + 1}페이지 인식 중…` : `현재 페이지 인식 (${pageIndex + 1})`}</button>
+        {!expanded && <button type="button" className="solution-button" disabled={locked || !hasInk}
+          onClick={() => void readNotebook().then(value => { if(value) onRead?.(value.steps); })}>{recognizing ? "필기 인식 중…" : "필기 인식"}</button>}
       </div>
-      {recognizing && <p className="solution-help" role="status">{pageIndex + 1}페이지의 손글씨를 읽고 있어요. 잠시 기다려 주세요.</p>}
       {error && <p className="solution-error" role="alert">{error}</p>}
     </div>
   </div>;
-}
+});

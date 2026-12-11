@@ -61,7 +61,7 @@ class StepReview(Contract):
     reason: str = Field(max_length=1000)
     image_ids: list[str] = Field(max_length=8)
     condition_ids: list[str] = Field(max_length=40)
-    role: Literal["work", "question", "final_answer"]
+    role: Literal["work", "question", "final_answer", "ocr_candidate"]
     superseded_by_step_id: str | None
 
 
@@ -133,6 +133,7 @@ image 조건은 image_id와 해당 크롭 기준 0~1 정규화 bbox [left,top,ri
 목표·학생 줄 검토·diagnosis에는 사용한 condition_ids를 연결하세요. conditions는 확인된 정답이 아닌 모델 판독 기록입니다.
 diagnosis는 그림 오독(visual_reading), 수 계산 오류(calculation), 개념 적용 오류 후보(concept_application), 근거 부족을 구분하세요.
 학생의 실제 표현을 student_interpretation에 기록하고, 한 번의 오답으로 개념 미이해를 확정하지 마세요. 없으면 concept_id/concept_name은 null입니다.
+공식이 기억나지 않아 도움을 요청한 질문은 그 자체로 개념 적용 오류가 아닙니다. 공식을 안내받아 올바르게 적용했으면 현재 오류로 남기지 마세요.
 확인이 필요하면 정답을 포함하지 않는 짧은 check_question을 제안하세요. concept_id는 midpoint처럼 안정적인 영문 소문자 식별자입니다.
 pending_check가 있고 현재 학생 제출이 그 질문의 답이면 그 id를 check_id에 복사하고 check_judgement로 검토하세요. 제출이 없거나 관계없는 답이면 not_answered입니다.
 numeric_checks는 서버가 현재 학생 줄의 숫자 등식만 정확히 계산한 결과입니다. 이를 그림 판독이나 개념 이해의 검증으로 확대하지 마세요.
@@ -155,6 +156,16 @@ review.steps에는 활성 줄만 한 번씩 기록하고, 모르는 줄은 undet
 단순히 마지막 답이 같다고 모든 과정을 수정 처리하지 마세요. 같은 계산·조건·결론을 실제로 바로잡은 관계만 연결하세요.
 수정한 줄은 뒤에 있어야 하며 correct여야 합니다. 삭제된 줄은 참조하지 마세요. 현재 풀이 또는 질문의 superseded_by_step_id는 null입니다.
 review.judgement와 completion은 수정된 오류와 질문을 제외한 현재 풀이를 기준으로 쓰세요. 최종 답과 현재 풀이가 모두 맞을 때만 correct/complete입니다.
+source=student_handwriting인 이미지는 학생의 풀이이며 문제에서 주어진 조건이 아닙니다. 학생 그림의 표시를 solution.conditions나 목표의 근거로 옮기지 마세요.
+view_role=overview는 전체 그림입니다. detail은 overview_image_id의 일부를 같은 원본에서 잘라낸 확대 보기이며 별도의 도형이나 조건이 아닙니다. bbox_in_overview는 전체 그림 안에서 그 영역의 위치입니다. 선택지 번호·회전축·화살표는 전체 그림과 대조하고 연결 관계를 유지하세요.
+학생 필기 이미지를 읽을 때 Qwen 텍스트는 판독 후보입니다. 원본과 다른 OCR 글자를 학생의 수학 오류로 지적하지 마세요. 판독이 불확실하면 확인을 요청하세요.
+OCR 후보가 실제 필기와 다르면 해당 후보의 role=ocr_candidate, judgement=undetermined로 기록하고 image_ids에 대조한 학생 이미지 ID를 넣으세요. 실제 필기의 풀이·답은 ink-image- 표식에서 검토하세요. 이 역할은 직접 입력한 글이나 문제 조건에는 사용할 수 없습니다.
+student_text_source=keyboard이면 학생이 직접 입력·수정한 풀이입니다. 그림과 다르다는 이유로 그 글을 OCR 오류로 제외하지 마세요.
+id가 ink-image-로 시작하는 학생 줄은 해당 페이지의 그림을 검토하기 위한 표식입니다. 그 문구 자체를 학생의 주장으로 평가하지 말고 첨부된 학생 그림을 검토하세요.
+그림이 답인 문제는 완성된 그림을 final_answer로 검토할 수 있습니다. 풀이 과정이 필요한데 필기에 답만 있으면 completion=incomplete로 두세요.
+최종 답 뒤에 올바른 공식이나 설명을 추가해도 완료입니다. 한 줄에 계산 과정과 최종 답을 함께 쓴 것도 풀이 근거로 인정하세요.
+답만 맞고 근거가 없는 경우는 완료로 단정하지 마세요. 문제에서 요구한 풀이와 답을 완성했다면 추가 증명·공식 유도·심화 설명을 완료 조건으로 요구하지 마세요.
+도움을 받은 이력은 독립 풀이와 구분하는 기록이며, 현재 문제의 완료를 막거나 추가 확인 질문을 강제하는 이유가 아닙니다.
 과거 오류를 뒤에서 고쳤다면 diagnosis에서 현재 오류·개념 부족으로 다시 지적하지 마세요.
 서버가 선택한 안내·확인 질문만 화면에 표시합니다. selected_action과 help_level을 지키세요.
 answer일 때만 최종 답을 먼저 제시하고 핵심 풀이를 설명하세요.
@@ -166,17 +177,23 @@ assessment_submission=true이면 message는 풀이 검토 여부만 안내하고
 
 
 def input_key(problem):
-    package = problem["visual_problem_package"]
+    from app.ocr.problem_package import solver_image_assets
+    package = problem.get("visual_problem_package") or {}
     value = {"target": problem.get("target_input_text", problem["target_text"]),
              "source_text": problem.get("source_text"), "version": problem.get("input_version_number"),
-             "photo": package["uploaded_image_sha256"], "assets": package["assets"],
+             "photo": package.get("uploaded_image_sha256"), "assets": package.get("assets", []),
              "ocr_visual_conditions": package.get("visual_conditions", []),
              "ocr_extraction": package.get("visual_condition_extraction"),
              "selection": package.get("selected_region"), "rotation": package.get("rotation_ccw")}
+    if package:
+        # Never reuse a plan whose image IDs belonged to the previous crop policy.
+        value['image_selection'] = [asset['id'] for asset in solver_image_assets(package)]
+    if not package and problem.get('geometry_image'):
+        value['geometry'] = problem['geometry_image']
     return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def validate_result(value, *, image_ids, active_steps, has_work, step_order=None, checked_steps=()):
+def validate_result(value, *, image_ids, active_steps, has_work, step_order=None, checked_steps=(), student_image_ids=(), allow_ocr_candidates=True):
     result = VisualTutorResult.model_validate(value)
     known = set()
     for condition in result.solution.conditions:
@@ -184,6 +201,8 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
             raise ValueError("조건 ID가 중복되었습니다.")
         known.add(condition.id)
         if condition.source == "image":
+            if condition.image_id in student_image_ids:
+                raise ValueError("학생 그림을 문제의 주어진 조건으로 사용할 수 없습니다.")
             if condition.image_id not in image_ids:
                 raise ValueError("조건이 알 수 없는 이미지를 참조합니다.")
             if condition.bbox is None and not condition.uncertain:
@@ -210,6 +229,9 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
         if goal is not None and goal not in goals:
             raise ValueError("검토 결과가 알 수 없는 풀이 단계를 참조합니다.")
     step_ids = [step.step_id for step in review.steps]
+    for step in review.steps:
+        if step.role == 'ocr_candidate' and (not allow_ocr_candidates or not set(step.image_ids) & set(student_image_ids)):
+            raise ValueError('OCR 판독 차이를 확인할 학생 필기 원본이 없습니다.')
     if len(set(step_ids)) != len(step_ids) or any(item not in active_steps for item in step_ids):
         raise ValueError("검토 결과가 현재 활성 풀이 줄과 일치하지 않습니다.")
     if review.first_error_step_id is not None and review.first_error_step_id not in active_steps:
@@ -231,7 +253,7 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
             step.superseded_by_step_id = None
     incomplete_review = bool(active_steps - set(step_ids))
     conflicting_review = review.judgement == "correct" and any(
-        step.judgement != "correct" and step.role != "question" and step.superseded_by_step_id is None
+        step.judgement != "correct" and step.role not in {"question", "ocr_candidate"} and step.superseded_by_step_id is None
         for step in review.steps)
     if incomplete_review or conflicting_review:
         # Missing model opinions are not a transport failure or evidence of student error.
@@ -246,6 +268,8 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
                                      reason="일부 풀이 줄의 AI 검토가 누락되거나 전체 판정과 달라 전체 정오·개념 진단을 보류했어요.",
                                      check_question=None, check_id=None, check_judgement="not_answered")
     for item in [*result.solution.goals, *review.steps]:
+        if item in result.solution.goals and set(item.image_ids) & set(student_image_ids):
+            raise ValueError("학생 그림을 문제 풀이 목표의 주어진 근거로 사용할 수 없습니다.")
         if not set(item.image_ids) <= image_ids:
             raise ValueError("풀이 근거가 알 수 없는 이미지를 참조합니다.")
         if not set(item.condition_ids) <= known:
@@ -268,20 +292,23 @@ class TerraVisualSolver:
 
     def generate(self, problem, context):
         images = problem.get("_visual_images") or []
-        if not 1 <= len(images) <= 8:
-            raise TutorModelError("문제풀이에 사용할 원본 이미지 1~8개가 필요합니다.")
+        if not 1 <= len(images) <= 13:
+            raise TutorModelError("문제풀이에 사용할 문제·필기 이미지를 확인해 주세요.")
+        package = problem.get('visual_problem_package') or {}
         metadata = {"problem_text": problem.get("source_text", problem["target_text"]),
                     "target_text": problem.get("target_input_text", problem["target_text"]),
                     "input_version_number": problem.get("input_version_number"),
-                    "ocr_visual_conditions": problem["visual_problem_package"].get("visual_conditions", []),
-                    "ocr_visual_condition_extraction": problem["visual_problem_package"].get("visual_condition_extraction"), **context}
+                    "ocr_visual_conditions": package.get("visual_conditions", []),
+                    "ocr_visual_condition_extraction": package.get("visual_condition_extraction"), **context}
+        metadata['ocr_text_structure'] = package.get('text_structure')
         content = [{"type": "input_text", "text": json.dumps(metadata, ensure_ascii=False, allow_nan=False)}]
         for image in images:
             data = image["data"]
             if not isinstance(data, bytes) or sha256(data).hexdigest() != image["sha256"]:
                 raise TutorModelError("저장된 문제 이미지와 풀이 입력이 일치하지 않습니다.")
             content.extend([
-                {"type": "input_text", "text": json.dumps({key: image[key] for key in ("id", "kind", "source")}, ensure_ascii=False)},
+                {"type": "input_text", "text": json.dumps({key: image[key] for key in (
+                    "id", "kind", "source", "view_role", "overview_image_id", "bbox_in_overview") if key in image}, ensure_ascii=False)},
                 {"type": "input_image", "image_url": "data:image/png;base64," + base64.b64encode(data).decode("ascii"),
                  "detail": "high"},
             ])
@@ -308,6 +335,8 @@ class TerraVisualSolver:
                           **partial.model_dump(exclude={"solution_update"})}
             active = {step["id"] for step in context["steps"] if step["state"] == "active" and step["text"].strip()}
             result = validate_result(parsed, image_ids={image["id"] for image in images},
+                                     student_image_ids={image['id'] for image in images if image['kind'] == 'student_work'},
+                                     allow_ocr_candidates=context.get('student_text_source') != 'keyboard',
                                      active_steps=active, has_work=context["has_work"],
                                      step_order=[step["id"] for step in context["steps"] if step["id"] in active],
                                      checked_steps=context.get("numeric_checks", []))

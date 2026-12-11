@@ -31,10 +31,10 @@ def test_export_coordinates_use_selected_rotated_image_and_match_actual_png():
         assert source["coordinate_space"] == "ocr_image"
         assert source["origin"] == "top_left" and source["right_bottom_exclusive"] is True
         assert source["sha256"] == package["assets"][0]["sha256"]
-        assert source["image_ref"] is None
+        assert source["image_ref"] == 'figure-1.png'
         visual,=data["visuals"]
-        assert visual["bbox_px"] == [10,20,70,100]
-        assert visual["size_px"] == [60,80] and visual["source_image_id"] == "source"
+        assert visual["bbox_px"] == [0,0,100,160]
+        assert visual["size_px"] == [100,160] and visual["source_image_id"] == "source"
         with Image.open(BytesIO(archive.read(visual["image_ref"]))) as crop:
             assert list(crop.size) == visual["size_px"]
 
@@ -56,8 +56,8 @@ def test_evidence_coordinates_are_relative_to_exported_crop_or_explicitly_missin
         assert condition["evidence_region_status"] == "available"
         region=condition["evidence_region"]
         assert region["image_id"] == data["visuals"][0]["id"]
-        assert region["bbox_px"] == pytest.approx([20,10,60,80])
-        assert region["bbox"] == pytest.approx([1/3,1/8,1,1])
+        assert region["bbox_px"] == pytest.approx([30,30,70,100])
+        assert region["bbox"] == pytest.approx([.3,30/160,.7,100/160])
     else:
         assert condition["evidence_region"] is None
         assert condition["evidence_region_status"] == "needs_review"
