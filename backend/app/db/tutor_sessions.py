@@ -8,6 +8,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 
+from app.db.photo_help import apply_assistance
 from app.db.solution_records import ConflictError
 from app.db.student_store import query_all, query_one
 from app.db.submissions import get_submission
@@ -285,6 +286,8 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         # 학생이 자료를 자유롭게 정하던 이전 독립 과제는 새 문항으로 교체한다.
         can_submit = False
     learning_context = problem.get('learning_context')
+    if learning_context and not include_diagnostics:
+        learning_context = {key: value for key, value in learning_context.items() if key != 'adaptive'}
     if hide_diagnostics:
         target_selection = {key: value for key, value in target_selection.items() if key in (
             'status', 'choices', 'normalized_text', 'drawing', 'supports_final_answer',
@@ -294,6 +297,10 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         if learning_context:
             learning_context = {key: learning_context[key] for key in ('path_id', 'activity_id', 'mode')
                                 if key in learning_context}
+    state = read_state(row['state_json'])
+    if is_current:
+        state = apply_assistance(connection, problem, state)
+
     from app.tutor.completion import tutoring_status
     return {
         'id': row['id'], 'submission_id': row['submission_id'],
@@ -308,13 +315,20 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
         'visual_selection': problem.get('visual_selection'),
         'problem_visuals': [{"id": item["id"], "kind": item["kind"]} for item in _problem_visual_assets(problem)],
-        'revision': row['revision'], 'state': read_state(row['state_json']),
+        'revision': row['revision'], 'state': state,
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': None if ended else pending,
         'tutoring_status': tutoring_status(json.loads(row['state_json']), events),
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
            if (diagram := problem.get('geometry_image')) else {}),
     }
+
+
+def learning_evidence(connection, *, session_id, owner_id):
+    """Read actual completed turns with ownership enforced; no public diagnostics."""
+    from app.tutor.learning_evidence import build_learning_evidence
+    session = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+    return build_learning_evidence(session, owner_id=owner_id)
 
 
 def create(connection, *, owner_id, submission_id, expected_input_version_number, target_text,
@@ -392,7 +406,8 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                 'status': 'curated_reference', 'is_provisional': True,
                 'selected_type': {'source_topic_code': learning_context['type_code'],
                                   'source_topic_name': learning_context['type_name']},
-                'reasons': ['기존 문제은행 유형에 연결한 검수 문항입니다. 개념 숙달 판정은 아닙니다.'],
+                'reasons': [('개념 연결과 출제 규칙에 따라 생성하고 계산으로 검증한 문항입니다. 개념 숙달 판정은 아닙니다.'
+                             if learning_context.get('adaptive') else '기존 문제은행 유형에 연결한 검수 문항입니다. 개념 숙달 판정은 아닙니다.')],
             }
     if bank_practice:
         package = source.get('problem_package') or {}
@@ -407,7 +422,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                 'selected_type': {'source_topic_code': code,
                                   'source_topic_name': reference.get('type_name') or '문제은행의 같은 유형'},
                 'reasons': ['문제은행에 저장된 유형을 추가 연습의 참고 정보로 사용합니다.']}
-    state = initial_state()
+    state = apply_assistance(connection, problem, initial_state())
     selected_type = (problem['type_match'] or {}).get('selected_type') or {}
     if selected_type.get('source_topic_name'):
         state.update(goal_concept=selected_type['source_topic_name'], goal_concept_source='type_reference',
@@ -520,7 +535,8 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         result['state']['review_enabled'] = True
         code, _ = type_reference({'type_match': problem.get('type_match')}, problem)
         record_help(json.loads(row['state_json']), result['state'], request, result['response'], code)
-    if json.loads(row['problem_json']).get('learning_context'):
+    result['state'] = apply_assistance(connection, problem, result['state'])
+    if problem.get('learning_context'):
         from app.db.learning_paths import record_tutor_result
         try:
             # 같은 트랜잭션에서 시도가 유효한지 확인하고 다음 학습 상태를 저장한다.

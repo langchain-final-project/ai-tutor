@@ -34,9 +34,9 @@ def load_context(connection, input_version_id):
 
 def build_context(connection, latest, choices):
     if not isinstance(choices, dict) or set(choices) - SECTION_HEADINGS.keys() or any(
-        not isinstance(source, str) or source not in {"qwen", "omniedu"} for source in choices.values()
+        not isinstance(source, str) or source not in {"qwen", "omniedu", "terra"} for source in choices.values()
     ):
-        raise ValueError("표·그림의 판독 출처는 Qwen 또는 OmniEdu 중에서 선택해 주세요.")
+        raise ValueError("사용 가능한 표·그림 판독 출처를 선택해 주세요.")
     if not choices:
         return None
     if latest["source_ocr_result_id"] is None:
@@ -47,6 +47,12 @@ def build_context(connection, latest, choices):
     ).fetchone()
     raw = json.loads(row[0] or "{}") if row else {}
     hybrid = raw.get("hybrid_transcription") or {}
+    if "terra" in hybrid:
+        allowed = {"table": "qwen", "visual": "terra"}
+        if any(source != allowed[section] for section, source in choices.items()):
+            raise ValueError("표는 Qwen, 그림은 Terra의 판독 결과에서 선택해 주세요.")
+    elif "terra" in choices.values():
+        raise ValueError("이 문제에는 Terra 판독 결과가 없습니다.")
     merged = hybrid.get("merged_sections") or {}
     if any(not isinstance(merged.get(heading), str) or not merged[heading].strip() for heading in HEADINGS):
         raise ValueError("선택할 수 있는 하이브리드 OCR 원문이 없습니다.")
@@ -57,7 +63,7 @@ def build_context(connection, latest, choices):
         transcript = model.get("transcription") or {}
         candidate = transcript.get("sections") or {}
         value = candidate.get(SECTION_HEADINGS[section])
-        if (source == "omniedu" and model.get("status") != "needs_review") or (
+        if (source in {"omniedu", "terra"} and model.get("status") != "needs_review") or (
             model.get("status") not in (None, "needs_review") or
             transcript.get("format_valid") is False or not isinstance(value, str) or not value.strip()
         ):
@@ -72,7 +78,7 @@ def build_context(connection, latest, choices):
         if section is None:
             continue
         source = sources.get(SECTION_HEADINGS[section], "qwen_fallback")
-        provider = {"qwen": "Qwen", "omniedu": "OmniEdu"}.get(source, "Qwen 대체")
+        provider = {"qwen": "Qwen", "omniedu": "OmniEdu", "terra": "Terra"}.get(source, "Qwen 대체")
         suffix = "선택" if section in choices else "판독 후보"
         condition["label"] = condition["label"].split(" · ")[0] + f" · {provider} {suffix}"
         if source == "qwen_fallback" and condition["value"] not in ABSENT:
@@ -81,7 +87,8 @@ def build_context(connection, latest, choices):
         "schema_version": "hybrid-visual-selection-v1",
         "choices": dict(choices), "source_ocr_result_id": latest["source_ocr_result_id"],
         "effective_sources": sources, "sections": sections, "condition_extraction": extraction,
-        "models": {name: (hybrid.get(name) or {}).get("model") for name in ("qwen", "omniedu")},
+        "models": {name: (hybrid.get(name) or {}).get("model")
+                   for name in (("qwen", "terra") if "terra" in hybrid else ("qwen", "omniedu"))},
     }
 
 

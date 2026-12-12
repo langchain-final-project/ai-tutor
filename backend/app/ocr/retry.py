@@ -19,7 +19,8 @@ def assess_result(result: dict) -> dict:
     usable = (
         result.get("status") == "needs_review"
         and bool(remaining)
-        and all(region.get("finish_reason") == "stop" for region in regions)
+        and all(region.get("finish_reason") == "stop" or region.get("validated_body_prefix") is True
+                for region in regions)
     )
     diagram_codegen = has_drawing_code(result.get('raw_text') or text)
     if diagram_codegen:

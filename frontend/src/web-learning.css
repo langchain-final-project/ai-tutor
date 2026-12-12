@@ -59,6 +59,7 @@
 .learning-notes-grid{display:grid;gap:18px}
 .learning-question-history{display:grid;gap:14px}
 .learning-history-list{display:flex;flex-direction:column;gap:16px;list-style:none;margin:0;padding:0}
+.learning-level-practice{margin:12px 0;background:#f8f9ff}
 .learning-history-item{display:grid;gap:12px;color:inherit;text-decoration:none}
 .learning-history-item:hover{border-color:#AAB8D4;text-decoration:none}
 .learning-history-item time{margin-left:auto}

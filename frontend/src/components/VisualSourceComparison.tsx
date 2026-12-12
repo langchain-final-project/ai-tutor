@@ -1,25 +1,27 @@
 import type { Submission } from "../api/problemOcr"
 import type { VisualSection, VisualSource, VisualSources } from "../types/problemCondition"
-import { candidateText } from "../utils/visualSourceChoices"
+import { candidateText, visualSourceLabels } from "../utils/visualSourceChoices"
 import type { ComparisonWarning } from "../utils/visualSourceChoices"
 import { OcrTableContent } from "./OcrTableContent"
 
 export function VisualSourceComparison({ warning, section, submission, choices, disabled, onChoose }: {
-  warning: ComparisonWarning
+  warning?: ComparisonWarning
   section: VisualSection
   submission: Submission
   choices: VisualSources
   disabled: boolean
   onChoose: (section: VisualSection, source: VisualSource | null) => void
 }) {
+  const sources: VisualSource[] = submission.hybrid_transcription?.terra
+    ? [section === "table" ? "qwen" : "terra"] : ["qwen", "omniedu"]
   return (
     <details>
-      <summary>두 인식 결과 비교</summary>
+      <summary>{sources.length === 1 ? `${section === "table" ? "표" : "그림"} 판독 확인` : "두 인식 결과 비교"}</summary>
       <div className="review-source-options" role="group" aria-label={`${section === "table" ? "표" : "그림"} 판독 출처 선택`}>
-        {(["qwen", "omniedu"] as const).map((source) => {
+        {sources.map((source) => {
           const candidate = candidateText(submission, section, source)
-          const text = candidate ?? (source === "qwen" ? warning.first_text : warning.second_text) ?? "판독 결과 없음"
-          const title = source === "qwen" ? "Qwen" : "OmniEdu"
+          const text = candidate ?? (source === "qwen" ? warning?.first_text : warning?.second_text) ?? "판독 결과 없음"
+          const title = visualSourceLabels[source]
           const pressed = choices[section] === source
           return (
             <div className="review-source-option" key={source}>

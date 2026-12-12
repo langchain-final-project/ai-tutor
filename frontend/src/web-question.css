@@ -13,6 +13,17 @@
 
 .q-next-learning > summary {cursor:pointer;font-size:12px;color:#42628C;line-height:26px;margin-bottom:12px;}
 
+.question-dialog--handwriting{width:min(960px,calc(100% - 32px))}
+.q-handwriting-workspace{display:grid;gap:18px;align-items:start}
+.q-handwriting-workspace>section{min-width:0}
+.q-handwriting-problem{padding:14px;background:#EFF3F9;border-radius:14px;max-height:38dvh;overflow:auto;overflow-wrap:anywhere}
+.q-handwriting-problem h3{margin:0 0 8px;font-size:14px}
+.q-handwriting-problem img{display:block;width:100%;height:auto;margin-top:10px}
+.q-handwriting-canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:13px;outline:1px solid #E2E7F2;outline-offset:-1px;background:white;touch-action:none;cursor:crosshair;margin-block:12px}
+.q-handwriting-canvas:focus-visible{outline:2px solid #12254C}
+.q-handwriting-canvas[aria-disabled=true]{cursor:default}
+@media(min-width:760px){.q-handwriting-workspace{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)}}
+
 .question-flow .solution-input{border-color:#E2E7F2;border-radius:13px;font-size:13px;line-height:24px;padding:12px 14px;background:white;color:#182C50}
 .question-flow .solution-button{min-height:44px;border-radius:13px;font-size:12px;line-height:22px}
 .question-flow .solution-button:not(.is-secondary):not(.is-quiet){background:#FEE160;border-color:#FEE160;color:#12254C}

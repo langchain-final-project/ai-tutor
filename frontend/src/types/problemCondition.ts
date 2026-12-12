@@ -22,5 +22,5 @@ export type ConditionExtraction = {
 }
 
 export type VisualSection = "table" | "visual"
-export type VisualSource = "qwen" | "omniedu"
+export type VisualSource = "qwen" | "omniedu" | "terra"
 export type VisualSources = Partial<Record<VisualSection, VisualSource>>

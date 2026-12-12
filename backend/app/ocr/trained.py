@@ -109,6 +109,8 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
     def __init__(self, *args, allow_missing_body=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.allow_missing_body = allow_missing_body
+        self.training_token_limit = 768
+        self.training_prompt = None
 
     prompt = TRAINING_PROMPT
     prompt_version = "m1-shared-v2"
@@ -192,7 +194,7 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
             text = ""
             attempts, repaired_format = [], False
             for attempt in range(2):
-                prompt = self.prompt
+                prompt = self.training_prompt or self.prompt
                 if attempt:
                     yield {"type": "stage", "stage": "format_retry"}
                     prompt += "\n본문을 빠뜨리지 말고 출력 지시문의 항목 형식에 맞춰 다시 전사하세요. 보이지 않는 내용은 추측하지 마세요."

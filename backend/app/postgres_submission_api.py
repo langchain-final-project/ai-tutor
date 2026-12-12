@@ -6,7 +6,7 @@ import json
 import logging
 from pathlib import Path
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -25,7 +25,7 @@ from app.db.postgres_inputs import save_student_input
 from app.db.postgres_queries import get_postgres_submission
 from app.db.problem_bank_candidates import prepare_engine_candidates
 from app.ocr.images import open_image
-from app.ocr.problem_package import package_archive
+from app.ocr.problem_package import package_archive, two_file_package_archive
 from app.ocr.quality import check_photo_quality, requires_photo_retake
 from app.ocr.selection import crop_photo_region
 from app.ocr_api import create_ocr_router
@@ -229,14 +229,18 @@ def create_postgres_submission_app(
         })
 
     @app.get("/submissions/{submission_id}/package")
-    def download_package(submission_id: int, student_id: Annotated[str, Depends(current_owner)]):
+    def download_package(submission_id: int, student_id: Annotated[str, Depends(current_owner)],
+                         format: Literal["web", "handoff"] | None = None):
         current = read(submission_id, student_id)
         package = current.get("problem_package")
         if package is None:
             raise HTTPException(409, "문제 자료가 준비되지 않았습니다. 사진 인식 후 다시 시도해 주세요.")
         photo = get_cloud_photo(engine, submission_id=submission_id, owner_id=student_id)
         try:
-            content = package_archive(photo["image_content"], package)
+            archive = (two_file_package_archive if format == "handoff" or (
+                format is None and package.get("ocr_pipeline") == "qwen-terra"
+            ) else package_archive)
+            content = archive(photo["image_content"], package)
         except ValueError:
             raise HTTPException(409, "문제 자료와 원본 사진을 대조하지 못했습니다.") from None
         return Response(content=content, media_type="application/zip", headers={

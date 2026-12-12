@@ -2,7 +2,7 @@
 
 import hashlib
 
-from .visual_context import VISUAL_CONDITIONS_HEADING, visual_context
+from .visual_context import VISUAL_CONDITIONS_HEADING, visual_context, visual_region_kinds
 
 
 def classification_input(submission):
@@ -11,20 +11,14 @@ def classification_input(submission):
         raise ValueError("문제 내용 확인 완료가 필요합니다.")
     content = latest["content_text"]
     selection = submission.get("visual_selection") or {}
-    if (selection and selection.get("source_ocr_result_id") != latest.get("source_ocr_result_id")):
+    if selection and selection.get("source_ocr_result_id") != latest.get("source_ocr_result_id"):
         raise ValueError("선택한 조건과 현재 입력의 원본 OCR이 다릅니다.")
-    # visual_context includes explicit source choices and user-written notes,
-    # never unselected model descriptions merely because they exist.
     context = visual_context(submission, content)
     notes = (context or {}).get("confirmed_conditions", "").strip()
     if notes:
-        main = content.partition(VISUAL_CONDITIONS_HEADING)[0].rstrip()
-        content = main + "\n\n" + VISUAL_CONDITIONS_HEADING + "\n" + notes
-    layout = (submission.get("layout_detection") or {}).get("layout") or {}
-    has_visuals = bool(context) or any(
-        region.get("kind") in {"figure", "graph", "table"}
-        for region in layout.get("regions", []) if isinstance(region, dict)
-    )
+        content = content.partition(VISUAL_CONDITIONS_HEADING)[0].rstrip()
+        content += f"\n\n{VISUAL_CONDITIONS_HEADING}\n{notes}"
+    has_visuals = bool(context or visual_region_kinds(submission))
     return content, has_visuals
 
 

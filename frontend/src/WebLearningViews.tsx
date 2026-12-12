@@ -28,6 +28,7 @@ export function LearningAnalysis({data,route,now,day,onDay,onEvidence,onOpen,ope
     <section className="learning-card learning-goal" aria-labelledby="learning-goal-title">
       <p className="learning-caption">오늘의 한 문제</p><h2 id="learning-goal-title">{next.title}</h2>
       <dl>{[['현재',next.current],['이번 목표',next.goal],['다음 학습',next.next]].map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
+      {next.reason&&<p className="learning-caption">{next.reason}</p>}
       <div className="learning-goal-action"><button className="learning-button" type="button" disabled={opening||next.item?.disabled} onClick={()=>onOpen(next.item)}>{opening?'문제를 불러오고 있어요…':next.button}<StudentIcon name="arrow"/></button></div>
       {next.item?.disabled&&<p className="learning-caption">{next.item.reason||'다음 학습을 확인하고 있어요.'}</p>}
       {!!openError&&<p role="alert" className="learning-error-text">{openError}</p>}
@@ -43,7 +44,7 @@ export function LearningAnalysis({data,route,now,day,onDay,onEvidence,onOpen,ope
         {growth?<><div className="learning-evidence-list">{growth.evidence.map((e,i)=><button key={`${e.sessionId}-${i}`} type="button" onClick={()=>onEvidence(e)} aria-label={`${e.title}, 풀이 근거 보기`}><span className="learning-dot" aria-hidden="true"/><span><small>{formatRecordDate(e.at)}</small><strong>{e.title}</strong></span><StudentIcon name="chevron"/></button>)}</div><p className="learning-caption">단계를 누르면 당시 쓴 식과 받은 안내를 확인할 수 있어요.</p></>:<p className="learning-caption">확인된 풀이와 복습 결과가 쌓이면 변화 과정을 보여드려요.</p>}
       </section>
     </div>
-    <a className="learning-card learning-more" href={growthHref()}><div><h2>이번 주에 혼자 해결한 새 문제 {independent}개</h2><p>성장 기록 더 보기</p></div><StudentIcon name="arrow"/></a>
+    <a className="learning-card learning-more" href={growthHref()}><div><h2>이번 주 새 문제 무힌트 첫 제출 성공 {independent}개</h2><p>성장 기록 더 보기</p></div><StudentIcon name="arrow"/></a>
   </>;
 }
 export function LearningNotes({data,route,now}:{data:HomeRecords;route:LearningRoute;now:number}) {
@@ -71,7 +72,7 @@ export function LearningGrowth({data,route,onEvidence}:{data:HomeRecords;route:L
       </a>)}</div>}
       {selected&&<div className="learning-related"><h3>{selected.title} · 관련 문제</h3>{selected.sessions.map(s=><a key={s.id} href={noteHref(s.id,{semester:'all',fromGrowth:true,type:selected.code})}><LearningMath text={s.target_text}/><span className="learning-caption">{performance(s)}　›</span></a>)}</div>}
     </section>
-    <section className="learning-card"><LearningPill text="혼자 푸는 힘"/><h2>{independent.length}문제</h2><p className="learning-caption">같은 유형의 검수된 새 문제를 힌트·정답 보기 없이 첫 제출에 맞힌 기록이에요.</p>
+    <section className="learning-card"><LearningPill text="새 문제 무힌트 첫 제출"/><h2>{independent.length}문제</h2><p className="learning-caption">같은 유형의 검수된 새 문제를 힌트·정답 보기 없이 첫 제출에 맞힌 기록이에요.</p>
       {!independent.length?<p>새 문제 혼자 풀기를 마치면 여기에 기록돼요.</p>:<div className="learning-related">{independent.map(s=><a key={s.id} href={noteHref(s.id,{semester:'all',fromGrowth:true})}><strong>{s.type_match?.selected_type?.source_topic_name||'수학 문제'}</strong><LearningMath text={s.target_text}/><span className="learning-caption">{performance(s)}　›</span></a>)}</div>}
     </section>
     {growth.map(g=><section className="learning-card" key={g.path.id}><LearningPill text="성장 발자국"/><h2>{g.title}</h2><div className="learning-evidence-list">{g.evidence.map((e,i)=><button key={`${e.sessionId}-${i}`} type="button" onClick={()=>onEvidence(e)}><span className="learning-dot" aria-hidden="true"/><span><strong>{e.title}</strong><small>당시 풀이 근거 보기</small></span><StudentIcon name="chevron"/></button>)}</div></section>)}

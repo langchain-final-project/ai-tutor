@@ -269,8 +269,10 @@ def prepare_tangent_lengths(target, notes=''):
             alias_pairs = [(a or d, _segment(b or c)) for a, b, c, d in _ALIAS.findall(confirmed)]
             aliases = dict(alias_pairs)
             requested = re.findall('[xy]', variables[1])
-            if len(aliases) != len(set(alias_pairs)) or not all(alias in aliases for alias in requested):
-                return None, 'x와 y가 적힌 각 선분의 이름을 그림에서 확인해 주세요.'
+            missing = [alias for alias in requested if alias not in aliases]
+            if len(aliases) != len(set(alias_pairs)) or missing:
+                labels = ', '.join(missing or requested)
+                return None, f'그림에서 {labels}가 표시된 선분의 이름을 확인해 주세요.'
             goals = tuple((alias, aliases[alias]) for alias in requested)
         if any(not set(name.split('+')) <= names or (len(name.split('+')) == 1 and name in given) for _, name in goals):
             return None, _CONFIRM

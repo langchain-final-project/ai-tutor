@@ -3,7 +3,6 @@
 import hashlib
 import json
 import logging
-from pathlib import Path
 
 from sqlalchemy import text
 
@@ -82,7 +81,7 @@ def classify_postgres_submission(
         if cached and cached.get("method") == "manual":
             result = cached
         else:
-            matcher = get_unit_matcher(Path(type_bank_database))
+            matcher = get_unit_matcher(type_bank_database)
 
             if _reusable(cached, matcher.data_version):
                 result = cached

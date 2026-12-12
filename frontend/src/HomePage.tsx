@@ -5,7 +5,11 @@ import { AccountSettings } from "./AccountSettings";
 import { SolutionWorkspace } from "./SolutionWorkspace";
 import { TutorWorkspace } from "./TutorWorkspace";
 import { PracticeArea } from "./PracticeArea";
+import { DiagnosticLearning } from "./DiagnosticLearning";
 import { WebLearning } from "./WebLearning";
+import { LevelTestScreen } from "./LevelTestScreen";
+import { levelTestReturnHref } from "./conceptLinks";
+import { levelTestItemToken, levelTestRouteToken, readLevelTestPractice } from "./level-test-api";
 import logo from "./assets/didgo.svg";
 import "./home.css";
 import "./solution-workspace.css";
@@ -15,7 +19,7 @@ import { studyOrigin } from "./web-study-navigation";
 import { StudentHome, type HomeView } from "./StudentHome";
 
 type Category = {
-  id: "home" | "tutor" | "practice" | "history" | "settings";
+  id: "home" | "tutor" | "practice" | "history" | "settings" | "diagnostic" | "level-test";
   label: string;
   title?: string;
   children?: readonly { id: string; label: string }[];
@@ -34,10 +38,14 @@ const categories: readonly Category[] = [
     id: "history", label: "내 학습", children: [
       { id: "analysis", label: "학습 기록" },
       { id: "notes", label: "복습 노트" },
+      { id: "tests", label: "테스트 결과" },
     ],
   },
+  { id: "diagnostic", label: "진단 보충", title: "진단평가 보충 학습" },
+  { id: "level-test", label: "레벨테스트" },
   { id: "settings", label: "설정" },
 ];
+const mainNavigation = categories.filter(entry => entry.id !== "settings" && entry.id !== "level-test");
 
 function getSelection() {
   if (/^#history\/questions(?:\/|$)/.test(location.hash)) {
@@ -48,14 +56,19 @@ function getSelection() {
   const item = category.children?.find(({ id }) => id === itemId);
   const inHistory = category.id === "history" && itemId === "solutions";
   const fromTutor = category.id === "practice" && item?.id === "concepts" && !!conceptId;
+  const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
   const homeView: HomeView = category.id === "home" && ["today", "continue", "types"].includes(itemId) ? itemId as HomeView : "overview";
-  const tutorOrigin = category.id === "tutor" || fromTutor ? studyOrigin(new URLSearchParams(location.hash.split("?")[1] ?? "").get("origin")) : undefined;
+  const tutorOrigin = category.id === "tutor" || fromTutor ? studyOrigin(params.get("origin")) : undefined;
   return { category, item, legacyHistory: inHistory, homeView, tutorOrigin, homeType: homeView === "types" ? submissionId : undefined,
     submissionId: inHistory && submissionId !== "from-photo" ? submissionId ?? null : null,
     sourcePhotoId: inHistory && submissionId === "from-photo" ? sourceId ?? "" : null,
     tutorSessionId: category.id === "tutor" && itemId && !["new", "from-photo", "from-submission"].includes(itemId) ? itemId : null,
     tutorSourceId: category.id === "tutor" && (itemId === "from-photo" || itemId === "from-submission") ? submissionId ?? "" : null,
     returnTutorId: fromTutor && /^[1-9]\d*$/.test(previousId ?? "") && Number.isSafeInteger(Number(previousId)) ? previousId : undefined,
+    levelTestId: category.id === "level-test" ? levelTestRouteToken(itemId) : undefined,
+    levelTestItem: category.id === "level-test" ? levelTestItemToken(params.get("item")) : undefined,
+    returnLevelTest: fromTutor && previousId === "level-test" ? levelTestReturnHref(params) : undefined,
+    diagnostic: category.id === "diagnostic" ? readLevelTestPractice(itemId, params) : undefined,
   };
 }
 
@@ -124,7 +137,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         <>
           <nav className="student-sidebar" aria-label="웹 주요 메뉴">
             <ul>
-              {categories.filter(entry => entry.id !== "settings").map((entry) => (
+              {mainNavigation.map((entry) => (
                 <li key={entry.id}>
                   {entry.children ? (
                     <>
@@ -156,7 +169,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
             </ul>
           </nav>
           <nav className="student-tabs" aria-label="앱 주요 메뉴">
-            {categories.filter(entry => entry.id !== "settings").map((entry) => (
+            {mainNavigation.map((entry) => (
               <a key={entry.id} href={`#${entry.id}`} aria-current={category.id === entry.id ? "page" : undefined}>
                 <Icon name={entry.id} />{entry.label}
               </a>
@@ -185,6 +198,11 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
                 ))}
               </nav>
             )}
+            {category.id === "diagnostic" && <DiagnosticLearning
+              key={`${profile.user_id}:${selection.diagnostic?.assessmentId ?? "list"}:${selection.diagnostic?.conceptId ?? ""}`}
+              entry={selection.diagnostic}
+            />}
+            {category.id === "level-test" && <LevelTestScreen key={profile.user_id} id={selection.levelTestId} returnItem={selection.levelTestItem} loginUrl={loginUrl} />}
             {category.id === "home" && <StudentHome key={`${profile.user_id}:${selection.homeView}`} view={selection.homeView} typeCode={selection.homeType} loginUrl={loginUrl} userId={profile.user_id} />}
             {workspaceView && <SolutionWorkspace
               key={`${profile.user_id}:${workspaceView}:${selection.submissionId ?? "list"}:${selection.sourcePhotoId ?? ""}`}
@@ -196,7 +214,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
               sessionId={selection.tutorSessionId} sourceSubmissionId={selection.tutorSourceId}
               loginUrl={loginUrl} userId={profile.user_id} origin={selection.tutorOrigin} freshStart={new URLSearchParams(location.hash.split("?")[1] ?? "").get("fresh") === "1"}
             />}
-            {category.id === "practice" && <PracticeArea key={profile.user_id} userId={profile.user_id} returnTutorId={selection.returnTutorId} returnTutorOrigin={selection.tutorOrigin} />}
+            {category.id === "practice" && <PracticeArea key={profile.user_id} userId={profile.user_id} returnTutorId={selection.returnTutorId} returnTutorOrigin={selection.tutorOrigin} returnLevelTest={selection.returnLevelTest} />}
             {category.id === "history" && !selection.legacyHistory && <WebLearning key={profile.user_id} userId={profile.user_id} loginUrl={loginUrl} />}
             {inSettings && <AccountSettings key={profile.user_id} loginUrl={loginUrl} email={profile.email} userId={profile.user_id} />}
           </>

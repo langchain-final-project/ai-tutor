@@ -16,7 +16,7 @@ const phaseLabels: Record<string, string> = {
 const outcomeLabels: Record<string, string> = {
   pending: "풀이 전", in_progress: "학습 중", incorrect: "다시 시도", undetermined: "판정 보류",
   practice_complete: "연습 풀이 확인", independent_pass: "이번 독립 풀이 확인", review_pass: "이번 복습 풀이 확인",
-  assisted_complete: "도움을 받아 해결", activity_changed: "문항 변경 후 다시 배정",
+  review_assisted_complete: "도움을 받아 복습 완료", assisted_complete: "도움을 받아 해결", activity_changed: "문항 변경 후 다시 배정",
 };
 function dueLabel(value?: string | null) {
   if (!value) return null;
@@ -134,7 +134,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   const due = dueLabel(dueAt);
   const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
     path?.history.some(item => item.session_id === snapshot.id && item.status === "completed" &&
-      (item.outcome.code === "independent_pass" || item.outcome.code === "review_pass"));
+      (item.outcome.code === "independent_pass" || item.outcome.code === "review_pass" || item.outcome.code === "review_assisted_complete"));
   if (path?.policy_version === "help-review-1-3-7-v1") {
     const completed = (path.review_count ?? 0) >= 3;
     return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>

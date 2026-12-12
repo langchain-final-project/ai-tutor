@@ -22,6 +22,7 @@ PRIME_SELECTION = '7101001'
 POWER_NOTATION = '7101002'
 PRIME_FACTORS = '7101005'
 SQUARE_COMPLETION = '7101008'
+DIVISORS = '7101009'
 DIVISOR_COUNT = '7101010'
 COMMON_DIVISORS = '7101016'
 LEAST_COMMON_MULTIPLE = '7101020'
@@ -32,6 +33,7 @@ NUMBER_PROPERTY_TYPES = {
     PRIME_FACTORS: ((1, 1, '01'), '소인수 구하기', '소인수분해한 뒤 곱에 나오는 서로 다른 소수만 골라 보세요.'),
     SQUARE_COMPLETION: ((1, 1, '01'), '완전제곱수가 되게 하는 가장 작은 자연수',
                         '주어진 수를 소인수분해하고, 지수가 홀수인 소인수를 하나씩 찾아 보세요.'),
+    DIVISORS: ((1, 1, '01'), '소인수분해를 이용하여 약수 구하기', '소인수분해를 이용하여 빠진 약수가 없는지 확인해 보세요.'),
     DIVISOR_COUNT: ((1, 1, '01'), '약수의 개수 구하기', '각 소인수에 지수 0부터 몇 가지를 쓸 수 있는지 확인해요.'),
     COMMON_DIVISORS: ((1, 1, '01'), '최대공약수로 공약수 구하기', '모든 공약수는 최대공약수의 약수라는 관계를 이용해요.'),
     LEAST_COMMON_MULTIPLE: ((1, 1, '01'), '최소공배수 구하기', '각 수의 배수를 작은 수부터 쓰거나 소인수분해해 보세요.'),
@@ -201,7 +203,7 @@ class NumberPropertyProblem:
         if correct:
             if is_lcm and (prime_product or factors == [(1, 1)]):
                 resolved.add(('lcm_factorized', number))
-            elif (prime_product and (sum(power for _, power in factors) >= 2 or self.type_code == SQUARE_COMPLETION)
+            elif (prime_product and (sum(power for _, power in factors) >= 2 or self.type_code in (SQUARE_COMPLETION, DIVISORS, DIVISOR_COUNT, COMMON_DIVISORS))
                   or self.type_code == SQUARE_COMPLETION and number == 1):
                 resolved.add('number_basis')
         return correct, False, 'number_decomposition', (
@@ -539,7 +541,9 @@ def _read_property(source, text):
         number = _number(match[1])
         if number >= 2:
             return NumberPropertyProblem(source, PRIME_FACTORS, (number,), goal)
-    if match := re.fullmatch(rf'(?:다음)?(?:자연수)?(.+?)의약수의개수를{_ASK}', text):
+    if match := re.fullmatch(rf'(?:소인수분해를이용하여)?(?:다음)?(?:자연수)?(.+?)의약수(?:를|을)(?:모두)?{_ASK}', text):
+        return NumberPropertyProblem(source, DIVISORS, (_number(match[1]),), 'list')
+    if match := re.fullmatch(rf'(?:소인수분해를이용하여)?(?:다음)?(?:자연수)?(.+?)의약수의개수를{_ASK}', text):
         return NumberPropertyProblem(source, DIVISOR_COUNT, (_number(match[1]),))
     if match := (re.fullmatch(rf'최대공약수가(.+?)인(?:[두세])?자연수의공약수(의개수를|를모두){_ASK}', text)
                  or re.fullmatch(rf'(?:어떤)?[두세]자연수의최대공약수가(.+?)일때[,，]?(?:이)?[두세]자연수의공약수(의개수를|를모두){_ASK}', text)):
@@ -574,6 +578,13 @@ def square_completion_clarification(text):
 def matches_number_property_answer(problem, answer):
     try:
         answer = re.sub(r'^(?:\(해답\)|\[해답\])\s*', '', answer).rstrip().rstrip('\\').rstrip()
+        if problem.type_code == DIVISORS:
+            # Some bank answers contain a completed table plus a separate divisor list.
+            # Remove only table markup/content; never derive a missing list from the table.
+            answer = re.sub(r'<table\b[^>]*>.*?</table>', '', answer, flags=re.I|re.S).strip()
+            leading_list = re.match(r'^\$\s*([0-9][0-9,\s]*)\s*\$(?=\s+)', answer)
+            if leading_list and ',' in leading_list[1]:
+                answer = leading_list[1]
         return problem.check_step(answer, set())[:2] == (True, True)
     except (ValueError, ArithmeticError):
         return False

@@ -37,6 +37,7 @@ export function HomeScreen({ open }: { open(screen: string): void }) {
     <View style={styles.divider} />
     <Shortcut title="오늘 할 학습" icon="calendar" yellow onPress={() => open('오늘 할 학습')} subtitle={!loading && !error && reviewCount > 0 ? `복습 ${reviewCount}개` : undefined} />
     <Shortcut title="이어서 풀기" icon="question" onPress={() => open('이어서 풀기')} subtitle={!loading && !error && unfinished > 0 ? `${unfinished}개` : undefined} />
+    <Shortcut title="레벨테스트" icon="check" subtitle="10문제" onPress={() => open('레벨테스트')} />
     <Shortcut title="단원 연습하기" icon="book" onPress={() => open('단원 연습')} />
     <View style={styles.frequencyTitle}><Icon name="question" size={19} /><Text style={styles.sectionTitle}>자주 질문한 유형</Text></View>
     <View style={styles.frequencyCard}>

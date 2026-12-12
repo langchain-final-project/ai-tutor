@@ -51,6 +51,11 @@ export function reconcilePending(snapshot: TutorSnapshot, pending: TutorTurn | n
 export function tombstone(steps: Step[], id: string): Step[] {
   return steps.map(s => s.id === id ? { ...s, state: 'deleted' } : s);
 }
+export function reviewedPhotoLines<T extends Pick<Step, 'text' | 'state'>>(lines: T[]) {
+  if (lines.some(line => line.state === 'uncertain')) return null;
+  const active = lines.filter(line => line.state === 'active' && line.text.trim());
+  return active.length ? active : null;
+}
 export function resumeWork(draft: QuestionDraft, snapshot: TutorSnapshot) {
   const same = draft.sessionId === snapshot.id;
   const ignoredRequestId = same ? draft.ignoredRequestId : undefined;
