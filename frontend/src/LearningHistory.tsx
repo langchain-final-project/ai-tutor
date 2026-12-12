@@ -3,25 +3,36 @@ import { formatRecordDate, questionHistory, recordTimestamp } from "./web-learni
 import { studyTutorHref } from "./web-study-navigation";
 import { LearningMath } from "./LearningMath";
 import { StudentIcon } from "./StudentIcon";
-import { levelTestRoundHref, type LevelTestSummary } from "./level-test-api";
+import { levelTestPracticeProgress, levelTestRoundHref, type LevelTestSummary } from "./level-test-api";
 
 export function LearningHistory({ data, levelTests = [] }: { data: HomeRecords; levelTests?: LevelTestSummary[] }) {
   const items = [
     ...questionHistory(data.sessions).map(item => ({ kind: "tutor" as const, at: item.session.created_at, item })),
     ...levelTests.map(item => ({ kind: "test" as const, at: item.submitted_at ?? item.created_at, item })),
   ].sort((left, right) => Date.parse(recordTimestamp(right.at)) - Date.parse(recordTimestamp(left.at)));
+  const latest = items.find(entry => entry.kind === "test");
+  const remainingConcepts = latest?.item.remediation?.concepts.filter(concept => concept.status === "needs_practice").length ?? 0;
   return <section className="learning-question-history" aria-labelledby="learning-history-title">
     <div className="learning-row"><h2 id="learning-history-title">학습 기록</h2><span className="learning-caption">{items.length}건</span></div>
     <p className="learning-caption">질문한 문제와 레벨테스트를 최신순으로 확인해요.</p>
+    {latest && remainingConcepts > 0 && <section className="learning-card learning-row learning-level-practice" aria-labelledby="learning-level-practice-title">
+      <div><h3 id="learning-level-practice-title">레벨테스트 보충 학습</h3>
+        <p className="learning-caption">{levelTestPracticeProgress(latest.item.remediation)}</p></div>
+      <a className="learning-button" href={levelTestRoundHref(latest.item.id)}>추천 문제 보기 <StudentIcon name="chevron" /></a>
+    </section>}
     {items.length ? <ul className="learning-history-list">{items.map(entry => {
-      if (entry.kind === "test") return <li key={`test-${entry.item.id}`}><a className="learning-card learning-history-item" href={levelTestRoundHref(entry.item.id)}>
-        <div className="learning-row"><span className="learning-pill is-done">레벨테스트</span>
-          <time className="learning-caption" dateTime={entry.at}>{formatRecordDate(entry.at)}</time></div>
-        <h3>{entry.item.number}회차 테스트 결과</h3><p>{entry.item.scope_label}</p>
-        <div className="learning-row learning-history-footer">
-          <span className="learning-caption">{entry.item.score ? `${entry.item.score.total}문제 중 ${entry.item.score.correct}개 정답` : "채점 결과 확인 중"}</span>
-          <span>결과 보기<StudentIcon name="chevron" /></span></div>
-      </a></li>;
+      if (entry.kind === "test") {
+        const progress = levelTestPracticeProgress(entry.item.remediation);
+        return <li key={`test-${entry.item.id}`}><a className="learning-card learning-history-item" href={levelTestRoundHref(entry.item.id)}>
+          <div className="learning-row"><span className="learning-pill is-done">레벨테스트</span>
+            <time className="learning-caption" dateTime={entry.at}>{formatRecordDate(entry.at)}</time></div>
+          <h3>{entry.item.number}회차 테스트 결과</h3><p>{entry.item.scope_label}</p>
+          {progress && <p className="learning-caption">{progress}</p>}
+          <div className="learning-row learning-history-footer">
+            <span className="learning-caption">{entry.item.score ? `${entry.item.score.total}문제 중 ${entry.item.score.correct}개 정답` : "채점 결과 확인 중"}</span>
+            <span>결과 보기<StudentIcon name="chevron" /></span></div>
+        </a></li>;
+      }
       const { session, status, explanation } = entry.item;
       return <li key={`tutor-${session.id}`}><a className="learning-card learning-history-item" href={studyTutorHref(session.id, "learning")}>
         <div className="learning-row"><span className={`learning-pill${status === "완료" ? " is-done" : " is-active"}`}>{status}</span>

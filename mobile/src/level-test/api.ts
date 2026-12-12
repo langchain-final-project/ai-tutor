@@ -2,6 +2,19 @@ import { api } from '../api';
 import { ApiError, ConnectionError } from '../api/client';
 
 export type LevelScore = { correct: number; incorrect: number; unanswered: number; pending: number; total: number };
+export type LevelRemediation = {
+  assessment_id: string;
+  phase: string;
+  answered: number;
+  concepts: {
+    concept_id: string;
+    title: string;
+    status: 'needs_practice' | 'practiced' | 'unavailable';
+    answered: number;
+    completed_type_count: number;
+    type_codes: string[];
+  }[];
+};
 export type LevelSummary = {
   id: string;
   number: number;
@@ -12,6 +25,7 @@ export type LevelSummary = {
   created_at: string;
   submitted_at: string | null;
   score: LevelScore | null;
+  remediation?: LevelRemediation | null;
 };
 export type LevelConcept = { concept_id: string; title: string; definition: string; rules: string[] };
 export type LevelItem = {

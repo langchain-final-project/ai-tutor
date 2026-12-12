@@ -8,6 +8,7 @@ import re
 import sqlite3
 from uuid import uuid4
 
+from app.db import diagnostics
 from app.db.solution_records import ConflictError
 from app.db.student_store import PostgresStore, query_all, query_one
 from app.tutor import level_test as policy
@@ -34,6 +35,13 @@ CREATE TABLE IF NOT EXISTS level_test_rounds (
 );
 CREATE INDEX IF NOT EXISTS level_test_owner_history ON level_test_rounds(owner_id, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS level_test_one_active ON level_test_rounds(owner_id) WHERE state='in_progress';
+CREATE TABLE IF NOT EXISTS level_test_round_requests (
+    owner_id TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    round_id TEXT NOT NULL REFERENCES level_test_rounds(id) ON DELETE CASCADE,
+    request_kind TEXT NOT NULL CHECK (request_kind IN ('start','next')),
+    PRIMARY KEY (owner_id, request_id)
+);
 """
 _REASONS = {
     "current": "현재 대단원",
@@ -55,6 +63,17 @@ def migrate(connection):
         if statement.strip():
             with closing(connection.execute(statement)):
                 pass
+
+
+def link_submitted_evidence(connection):
+    """Link older submitted rounds once without changing their recorded judgements."""
+    rows = query_all(connection, """SELECT rounds.owner_id,rounds.snapshot_json
+        FROM level_test_rounds AS rounds
+        LEFT JOIN diagnostic_assessments AS assessments ON assessments.id=rounds.id
+        WHERE rounds.state='submitted' AND assessments.id IS NULL
+        ORDER BY rounds.created_at,rounds.id""")
+    for row in rows:
+        diagnostics.register_level_test(connection, owner_id=row['owner_id'], round_state=_state(row))
 
 
 def _now():
@@ -102,7 +121,11 @@ def _remediation_items(connection, owner_id):
     return [item for row in rows for item in json.loads(row["state_json"]).get("used", ())]
 
 
-def _summary(state):
+def _seen_items(connection, owner_id, rounds):
+    return [item for record in rounds for item in record["items"]] + _remediation_items(connection, owner_id)
+
+
+def _summary(state, remediation=None):
     return {
         "id": state["id"],
         "number": state["number"],
@@ -113,6 +136,7 @@ def _summary(state):
         "created_at": state["created_at"],
         "submitted_at": state.get("submitted_at"),
         "score": state.get("score"),
+        "remediation": remediation,
     }
 
 
@@ -121,7 +145,7 @@ def _display_question(text):
     return _INLINE_MATH.sub(lambda match: "$" + _MATH_LIST_GAP.sub(r"\\quad ", match[1]) + "$", text)
 
 
-def _public(state):
+def _public(state, remediation=None):
     submitted = state["state"] == "submitted"
     items = []
     for item in state["items"]:
@@ -147,7 +171,14 @@ def _public(state):
                 reason=_REASONS[state["reasons"][ident]],
             )
         items.append(info)
-    return {**_summary(state), "items": items}
+    return {**_summary(state, remediation), "items": items}
+
+
+def _round_response(connection, owner_id, state):
+    remediation = None
+    if state['state'] == 'submitted':
+        remediation = diagnostics.level_test_remediation(connection, owner_id, state['id'])
+    return _public(state, remediation)
 
 
 def _bank(bank_database):
@@ -161,20 +192,23 @@ def dashboard(connection, *, owner_id, bank_database):
     rounds = list(reversed(_list(connection, owner_id)))
     progress = query_one(connection, "SELECT unit_id FROM level_test_progress WHERE owner_id=?", (owner_id,))
     try:
-        options = policy.scope_options(_bank(bank_database))
+        options = policy.scope_options(_bank(bank_database), _seen_items(connection, owner_id, rounds), owner_id)
     except SupplyUnavailable:
         options = policy.scope_options(())
     active = next((record for record in rounds if record["state"] == "in_progress"), None)
+    remediations = diagnostics.level_test_remediations(connection, owner_id) if any(
+        record['state'] == 'submitted' for record in rounds) else {}
     return {
         "scope_options": options,
         "current_unit_id": progress["unit_id"] if progress else None,
         "active_round": _summary(active) if active else None,
-        "results": [_summary(record) for record in rounds if record["state"] == "submitted"],
+        "results": [_summary(record, remediations.get(record['id']))
+                    for record in rounds if record["state"] == "submitted"],
     }
 
 
 def snapshot(connection, *, owner_id, round_id):
-    return _public(_owned(connection, owner_id, round_id))
+    return _round_response(connection, owner_id, _owned(connection, owner_id, round_id))
 
 
 def _create(connection, owner_id, request_id, scope, chosen, parent=None):
@@ -205,25 +239,45 @@ def _create(connection, owner_id, request_id, scope, chosen, parent=None):
     return _public(state)
 
 
+def _requested_round(connection, owner_id, request_id):
+    return query_one(connection, """
+        SELECT r.parent_id,r.snapshot_json,
+               CASE WHEN r.parent_id IS NULL THEN 'start' ELSE 'next' END AS request_kind
+        FROM level_test_rounds AS r
+        WHERE r.owner_id=? AND r.request_id=?
+        UNION ALL
+        SELECT r.parent_id,r.snapshot_json,req.request_kind
+        FROM level_test_round_requests AS req
+        JOIN level_test_rounds AS r ON r.id=req.round_id AND r.owner_id=req.owner_id
+        WHERE req.owner_id=? AND req.request_id=?
+        """, (owner_id, request_id, owner_id, request_id))
+
+
+def _remember_request(connection, owner_id, request_id, round_id, kind):
+    with closing(connection.execute(
+        "INSERT INTO level_test_round_requests(owner_id,request_id,round_id,request_kind) VALUES(?,?,?,?)",
+        (owner_id, request_id, round_id, kind),
+    )):
+        pass
+
+
 def start(connection, *, owner_id, unit_id, request_id, bank_database):
     scope = policy.resolve_scope(unit_id)
-    row = query_one(connection, "SELECT parent_id,snapshot_json FROM level_test_rounds WHERE owner_id=? AND request_id=?",
-                    (owner_id, request_id))
+    row = _requested_round(connection, owner_id, request_id)
     if row:
         state = _state(row)
-        if row["parent_id"] is not None or state["scope"]["unit_id"] != unit_id:
+        if row["request_kind"] != "start" or state["scope"]["unit_id"] != unit_id:
             raise ConflictError("같은 요청으로 다른 시험을 시작할 수 없어요.")
-        return _public(state)
+        return _round_response(connection, owner_id, state)
     rounds = _list(connection, owner_id)
     if active := next((record for record in rounds if record["state"] == "in_progress"), None):
         if active["scope"]["unit_id"] != unit_id:
             raise ConflictError("진행 중인 레벨테스트를 먼저 완료해 주세요.")
+        _remember_request(connection, owner_id, request_id, active["id"], "start")
         return _public(active)
-    bank = _bank(bank_database)
-    if not any(opt["id"] == unit_id and opt["available"] for opt in policy.scope_options(bank)):
-        raise SupplyUnavailable("선택한 대단원의 검수 문항을 준비하고 있어요.")
-    seen = [item for record in rounds for item in record["items"]] + _remediation_items(connection, owner_id)
-    result = _create(connection, owner_id, request_id, scope, policy.first_items(bank, scope, seen, f"{owner_id}:{request_id}"))
+    seen = _seen_items(connection, owner_id, rounds)
+    chosen = policy.first_items(_bank(bank_database), scope, seen, f"{owner_id}:{unit_id}")
+    result = _create(connection, owner_id, request_id, scope, chosen)
     with closing(connection.execute(
         """INSERT INTO level_test_progress(owner_id,unit_id) VALUES(?,?)
            ON CONFLICT(owner_id) DO UPDATE SET unit_id=excluded.unit_id""", (owner_id, unit_id))):
@@ -235,17 +289,20 @@ def next_context(connection, *, owner_id, round_id, request_id):
     parent = _owned(connection, owner_id, round_id)
     if parent["state"] != "submitted":
         raise ConflictError("현재 시험을 제출한 뒤 다음 문제를 받을 수 있어요.")
+    requested = _requested_round(connection, owner_id, request_id)
+    if requested:
+        if requested["request_kind"] != "next" or requested["parent_id"] != round_id:
+            raise ConflictError("같은 요청으로 다른 회차를 만들 수 없어요.")
+        return {"existing": _round_response(connection, owner_id, _state(requested)), "known_request": True}
     row = query_one(connection, "SELECT snapshot_json FROM level_test_rounds WHERE owner_id=? AND parent_id=?",
                     (owner_id, round_id))
     if row:
-        return {"existing": _public(_state(row))}
-    if query_one(connection, "SELECT id FROM level_test_rounds WHERE owner_id=? AND request_id=?", (owner_id, request_id)):
-        raise ConflictError("같은 요청으로 다른 회차를 만들 수 없어요.")
+        return {"existing": _round_response(connection, owner_id, _state(row))}
     rounds = _list(connection, owner_id)
     if any(record["state"] == "in_progress" for record in rounds):
         raise ConflictError("진행 중인 레벨테스트를 먼저 완료해 주세요.")
     history = [record for record in rounds if record["series_id"] == parent["series_id"] and record["state"] == "submitted"]
-    seen = [item for record in rounds for item in record["items"]] + _remediation_items(connection, owner_id)
+    seen = _seen_items(connection, owner_id, rounds)
     return {"parent": parent, "history": history, "seen": seen}
 
 
@@ -258,6 +315,8 @@ def choose_next(context, bank_database):
 def next_round(connection, *, owner_id, round_id, request_id, chosen):
     context = next_context(connection, owner_id=owner_id, round_id=round_id, request_id=request_id)
     if existing := context.get("existing"):
+        if not context.get("known_request"):
+            _remember_request(connection, owner_id, request_id, existing["id"], "next")
         return existing
     parent = context["parent"]
     items = [item for item, _ in chosen]
@@ -299,7 +358,7 @@ def submit(connection, *, owner_id, round_id, request_id, answers):
     if state["state"] == "submitted":
         if state["submit_request"]["id"] == request_id and state["submit_request"]["answers"] != answers:
             raise ConflictError("이미 처리한 제출 요청의 답안을 바꿀 수 없어요.")
-        return _public(state)
+        return _round_response(connection, owner_id, state)
     if len({entry["item_id"] for entry in answers}) != len(answers):
         raise ValueError("같은 문항의 답안이 중복되었어요.")
     for answer in answers:
@@ -315,7 +374,8 @@ def submit(connection, *, owner_id, round_id, request_id, answers):
         submit_request={"id": request_id, "answers": answers},
     )
     _save(connection, owner_id, state)
-    return _public(state)
+    remediation = diagnostics.register_level_test(connection, owner_id=owner_id, round_state=state)
+    return _public(state, remediation)
 
 
 def image(connection, *, owner_id, round_id, item_id):

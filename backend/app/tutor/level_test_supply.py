@@ -13,6 +13,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import sqlite3
 from unicodedata import normalize
 
 from app.db.student_store import bank_connection, query_all
@@ -40,6 +41,7 @@ _TRAILING_BREAK = re.compile(r"\\\\(?=\s*(?:\$|\\[\])]|$))")
 _PUNCTUATION = str.maketrans({"–": "-", "⁄": "/", "·": "*", "⋅": "*", "−": "-"})
 _EXPECTED_FAILURES = (ArithmeticError, KeyError, TypeError, ValueError)
 _LOG = logging.getLogger(__name__)
+ANSWER_VERSION = 'level-test-exact-v1'
 
 
 def _normalize_answer(value):
@@ -263,6 +265,29 @@ def bank_candidates(bank_database):
         except _EXPECTED_FAILURES:
             _LOG.warning("Level-test bank item did not pass validation: %s", row["id"])
     return tuple(result)
+
+
+def practice_bank_items(bank_database):
+    try:
+        return bank_candidates(bank_database)
+    except (OSError, sqlite3.Error):
+        _LOG.warning("Level-test practice bank unavailable", exc_info=True)
+        return ()
+
+
+def practice_bank_item(bank, origin, level, used, concept_ids):
+    seen_ids = {item['id'] for item in used}
+    seen_keys = {item_key(item) for item in used}
+    for candidate in bank:
+        if (candidate['type_code'] != origin['type_code'] or candidate['unit'] != origin['unit']
+                or candidate['id'] in seen_ids or item_key(candidate) in seen_keys):
+            continue
+        mapped = [card['concept_id'] for card in candidate['concepts']]
+        if concept_ids & set(mapped):
+            return {**candidate, 'concept_ids': mapped, 'level_test_bank': True,
+                'diagnostic_difficulty': {'requested_level': level, 'effective_level': None,
+                                          'basis': 'approved_level_test_bank'}}
+    return None
 
 
 def eligible_difficulty(item, anchor, intent):

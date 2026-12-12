@@ -100,13 +100,11 @@ def _baseline(item):
     return item.get("difficulty", {}).get("level") in (1, 2)
 
 
-def scope_options(items):
+def scope_options(items, seen=(), owner_id=""):
     options = []
     for major in MAJOR_UNITS:
         scope = resolve_scope(major.id)
-        candidates = [item for item in _in_scope(items, scope) if _baseline(item)]
-        available = (len({item["type_code"] for item in candidates}) >= SIZE
-                     and any(tuple(item["unit"]) in major.units for item in candidates))
+        available = len(first_items(items, scope, seen, f"{owner_id}:{major.id}")) == SIZE
         options.append({"id": major.id, "label": major.label, "grade": major.grade,
                         "semester": major.semester, "available": available})
     return options
@@ -135,9 +133,13 @@ def _prerequisites(current):
 
 def first_items(items, scope, seen, seed):
     allowed = [item for item in _in_scope(items, scope) if _baseline(item)]
-    candidates = fresh_items(allowed, seen)
     current_keys = {tuple(unit) for unit in scope["current_units"]}
+    if not any(tuple(item["unit"]) in current_keys for item in allowed):
+        return []
+    candidates = fresh_items(allowed, seen)
     current = [item for item in candidates if tuple(item["unit"]) in current_keys]
+    if not current or len({item["type_code"] for item in candidates}) < SIZE:
+        return []
     prerequisites = _prerequisites([item for item in allowed if tuple(item["unit"]) in current_keys])
     pools = {
         "current": current,

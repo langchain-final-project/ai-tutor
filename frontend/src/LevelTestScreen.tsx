@@ -5,7 +5,8 @@ import { QuestionDialog } from "./QuestionDialog";
 import { StudentIcon } from "./StudentIcon";
 import { levelTestConceptHref } from "./conceptLinks";
 import {
-  levelTestApi, levelTestImageHref, levelTestMessage, levelTestRequestId, levelTestRoundHref,
+  levelTestApi, levelTestImageHref, levelTestMessage, levelTestPracticeHref, levelTestPracticeProgress,
+  levelTestRequestId, levelTestRoundHref,
   type LevelTestItem, type LevelTestRound, type LevelTestSummary, type LevelTestOverview,
 } from "./level-test-api";
 import { formatRecordDate } from "./web-learning-model";
@@ -118,14 +119,18 @@ export function LevelTestHistory({ results, loading, error, retry }: {
       <StudentIcon name="history" /><p>완료한 레벨테스트가 없어요.</p>
     </div>}
     {!!results.length && <ul className="level-history-list">
-      {results.map(result => <li key={result.id}>
-        <a className="level-card level-history-link" href={levelTestRoundHref(result.id)}>
-          <div><strong>레벨테스트 {result.number}회차</strong><p>{result.scope_label}</p></div>
-          <div><strong>{result.score ? `${result.score.correct} / ${result.score.total} 정답` : "채점 결과 확인 중"}</strong>
-            <time dateTime={result.submitted_at ?? result.created_at}>{formatRecordDate(result.submitted_at ?? result.created_at)}</time></div>
-          <StudentIcon name="chevron" />
-        </a>
-      </li>)}
+      {results.map(result => {
+        const progress = levelTestPracticeProgress(result.remediation);
+        return <li key={result.id}>
+          <a className="level-card level-history-link" href={levelTestRoundHref(result.id)}>
+            <div><strong>레벨테스트 {result.number}회차</strong><p>{result.scope_label}</p>
+              {progress && <p>{progress}</p>}</div>
+            <div><strong>{result.score ? `${result.score.correct} / ${result.score.total} 정답` : "채점 결과 확인 중"}</strong>
+              <time dateTime={result.submitted_at ?? result.created_at}>{formatRecordDate(result.submitted_at ?? result.created_at)}</time></div>
+            <StudentIcon name="chevron" />
+          </a>
+        </li>;
+      })}
     </ul>}
   </section>;
 }
@@ -222,6 +227,32 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
 
 const judgementLabels = { correct: "정답", incorrect: "오답", unanswered: "미응답", pending: "판정 보류" } as const;
 
+export function LevelTestRemediationPanel({ round }: { round: LevelTestRound }) {
+  const remediation = round.remediation;
+  if (!remediation?.concepts.length) return null;
+  return <section className="level-results" aria-labelledby="level-remediation-title">
+    <h2 id="level-remediation-title">개념별 보충 학습</h2>
+    <ul className="level-history-list">
+      {remediation.concepts.map(concept => {
+        const href = levelTestPracticeHref(remediation.assessment_id, round.id, concept.concept_id);
+        return <li className="level-card level-practice-item" key={concept.concept_id}>
+          <div>
+            <h3>{concept.title}</h3>
+            <p className="level-notice">{concept.status === "practiced" ? "보충 완료"
+              : concept.status === "unavailable" ? "추천 문항 준비 중" : "보충할 개념"}
+              {concept.answered > 0 && ` · ${concept.answered}문제 연습`}
+            </p>
+          </div>
+          {concept.status !== "practiced" && href && <a className="level-button" href={href}
+            aria-label={`${concept.title} ${concept.status === "unavailable" ? "문항 다시 확인하기" : "추천 문제 풀기"}`}>
+            {concept.status === "unavailable" ? "문항 다시 확인하기" : "추천 문제 풀기"} <StudentIcon name="arrow" />
+          </a>}
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
 function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginUrl: string; returnItem?: string }) {
   const [expanded, setExpanded] = useState<string | undefined>(returnItem);
   const [onlyWrong, setOnlyWrong] = useState(false);
@@ -274,6 +305,7 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
       </button>
     </header>
     {error && <Trouble message={error} />}
+    <LevelTestRemediationPanel round={round} />
     <section className="level-results" aria-labelledby="level-results-title">
       <header className="level-row"><h2 id="level-results-title">문항별 풀이</h2>
         {!!wrong.length && <button type="button" className="level-button" aria-pressed={onlyWrong} onClick={() => {

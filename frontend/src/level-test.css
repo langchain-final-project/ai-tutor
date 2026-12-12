@@ -173,6 +173,8 @@
 .level-concept { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: 13px; background: var(--tint); }
 .level-concept > div { flex: 1 1 250px; min-width: 0; display: grid; gap: 5px; }
 .level-concept .level-button { justify-self: start; }
+.level-practice-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.level-practice-item p { margin: 4px 0 0; }
 
 .level-history-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .level-history-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px; font-weight: 500; color: var(--navy); }

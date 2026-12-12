@@ -140,16 +140,17 @@ def supply(origin, level, used, seed, bank_database, *, allow_bank_fallback=True
     return None
 
 
-def answer_evidence(*, assessment_id, owner_id, item, correct, event_id, mode):
+def answer_evidence(*, assessment_id, owner_id, item, correct, event_id, mode, mapping_source=None,
+                    answer_version=VERSION):
     """Same envelope, explicitly answer-only: never a verified independent solution."""
     from .learning_evidence import build_learning_evidence
     evidence = build_learning_evidence({'id': None, 'events': [], 'state': {},
         'learning_context': {'type_code': item['type_code']}}, owner_id=owner_id,
         concept_ids=item.get('concept_ids', []),
-        mapping_source='validated_adaptive_graph' if item.get('adaptive') else 'diagnostic_catalog')
+        mapping_source=mapping_source or ('validated_adaptive_graph' if item.get('adaptive') else 'diagnostic_catalog'))
     evidence.update({'event_id': event_id, 'event_ids': [event_id],
         'assessment': {'id': assessment_id, 'item_id': item['id'], 'mode': mode},
         'evaluation_kind': 'answer_only',
-        'answer_check': {'judgement': 'correct' if correct else 'incorrect', 'version': VERSION}})
+        'answer_check': {'judgement': 'correct' if correct else 'incorrect', 'version': answer_version}})
     evidence['outcome']['performance'] = 'unknown'
     return evidence

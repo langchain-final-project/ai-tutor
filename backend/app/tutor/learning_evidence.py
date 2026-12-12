@@ -37,7 +37,7 @@ def _mapping(session, type_code, concept_ids, mapping_source):
         ids = []
         source = 'saved_learning_context' if context.get('type_code') else 'saved_type_match' if code else None
     # A saved classifier candidate is not promoted to a confirmed concept mapping.
-    confirmed = bool(code and ids and source in {'validated_adaptive_graph','saved_adaptive_graph'})
+    confirmed = bool(code and ids and source in {'validated_adaptive_graph', 'saved_adaptive_graph', 'level_test_review'})
     return {'type_code':code,'concept_ids':ids,'status':'confirmed' if confirmed else 'provisional' if code else 'unknown',
             'source':source,'recorded_is_provisional':reference.get('is_provisional')}
 

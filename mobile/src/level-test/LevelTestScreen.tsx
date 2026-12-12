@@ -10,6 +10,7 @@ import { newId } from '../question/state';
 import { colors, fonts } from '../theme';
 import { levelApi, levelError, type LevelConcept, type LevelItem, type LevelRound } from './api';
 import { ConceptDetails } from './ConceptDetails';
+import { openLevelPractice } from './LevelHistory';
 import { LevelImage } from './LevelImage';
 import { useLevelOverview } from './useLevelOverview';
 import { useLevelRound } from './useLevelRound';
@@ -41,6 +42,8 @@ function StartScreen({ open, back }: { open(id: string): void; back(): void }) {
   const lock = useRef(false);
   const available = data?.scope_options.filter(option => option.available) ?? [];
   const selected = available.find(option => option.id === (selection || data?.current_unit_id));
+  const savedUnavailable = !selection && data?.scope_options.some(option =>
+    option.id === data.current_unit_id && !option.available);
   const active = data?.active_round;
 
   async function start() {
@@ -74,7 +77,9 @@ function StartScreen({ open, back }: { open(id: string): void; back(): void }) {
           <Dropdown label="현재 대단원 선택" value={selected?.id ?? ''}
             options={available.map(option => ({ value: option.id, label: `중${option.grade} · ${option.semester}학기  ${option.label}` }))}
             onChange={value => { setFailure(''); setSelection(value); }} />
-          <Text style={ui.caption}>{selected ? `중1 첫 대단원부터 ${selected.label}까지 출제해요.` : '지금 배우는 대단원까지 포함해요.'}</Text>
+          <Text style={ui.caption}>{selected ? `중1 첫 대단원부터 ${selected.label}까지 출제해요.`
+            : savedUnavailable ? '저장한 대단원에서 새 문항을 준비하고 있어요. 다른 대단원을 선택할 수 있어요.'
+            : '지금 배우는 대단원까지 포함해요.'}</Text>
           <Button text={starting ? '시험지 준비 중…' : '10문제 시작하기'} disabled={!selected || starting} onPress={() => { void start(); }} />
         </> : <Text style={ui.body}>출제할 문항을 준비하고 있어요. 잠시 후 다시 확인해 주세요.</Text>}
         {!!failure && <Text accessibilityRole="alert" style={ui.error}>{failure}</Text>}
@@ -183,7 +188,7 @@ function RoundResult({ round, error, busy, next }: { round: LevelRound; error: s
   const [expanded, setExpanded] = useState<string | null>(null);
   const [concept, setConcept] = useState<LevelConcept | null>(null);
   const safe = useSafeAreaInsets();
-  const { score } = round;
+  const { remediation, score } = round;
   const resultItems = round.items.map((item, index) => ({ item, index })).filter(({ item }) =>
     !wrongOnly || item.judgement === 'incorrect' || item.judgement === 'unanswered');
 
@@ -194,6 +199,17 @@ function RoundResult({ round, error, busy, next }: { round: LevelRound; error: s
         <Text accessibilityRole="header" style={styles.introTitle}>{score ? `${score.total}문제 중 ${score.correct}문제 정답` : '제출을 완료했어요'}</Text>
         {score && <Text style={styles.introBody}>오답 {score.incorrect} · 미응답 {score.unanswered} (오답에 포함) · 판정 보류 {score.pending}</Text>}
       </View>
+      {!!remediation?.concepts.length && <View style={ui.card}>
+        <Text accessibilityRole="header" style={ui.h3}>취약 개념과 추천 문제</Text>
+        {remediation.concepts.map(entry => <View key={entry.concept_id} style={styles.remediation}>
+          <Text style={ui.h3}>{entry.title}</Text>
+          {entry.status === 'unavailable'
+            ? <Text style={ui.caption}>연습 문항을 준비하고 있어요.</Text>
+            : <Text style={ui.caption}>{entry.answered}문제 풀이 · {entry.completed_type_count}/{entry.type_codes.length}개 유형 완료</Text>}
+          {entry.status !== 'practiced' && <Button plain text={entry.status === 'unavailable' ? '문항 다시 확인하기' : '추천 문제 풀기'}
+            onPress={() => openLevelPractice(remediation.assessment_id, entry.concept_id)} />}
+        </View>)}
+      </View>}
       <View style={styles.filter}>
         <View style={styles.flex}><Button plain={wrongOnly} text="전체 문제" onPress={() => setWrongOnly(false)} /></View>
         <View style={styles.flex}><Button plain={!wrongOnly} text="오답 복습" onPress={() => setWrongOnly(true)} /></View>
@@ -256,4 +272,5 @@ const styles = StyleSheet.create({
   filter: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
   resultHeader: { minHeight: 44 },
+  remediation: { gap: 6, borderTopWidth: 1, borderColor: colors.border, paddingTop: 10 },
 });

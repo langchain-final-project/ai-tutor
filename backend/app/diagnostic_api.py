@@ -12,6 +12,9 @@ class Next(BaseModel):
     model_config = ConfigDict(extra='forbid')
     expected_revision: int = Field(ge=0, strict=True)
 
+class PracticeNext(Next):
+    concept_id: str | None = Field(default=None, min_length=1, max_length=100)
+
 class Answer(Next):
     request_id: str = Field(min_length=8, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
     item_id: str = Field(min_length=1, max_length=255)
@@ -42,7 +45,7 @@ def create_diagnostic_router(database, current_owner, *, bank_database=DEFAULT_B
     def answer(assessment_id: UUID, body: Answer, owner: Annotated[str, Depends(current_owner)]):
         return call(records.answer, owner, True, assessment_id=str(assessment_id), **body.model_dump())
     @router.post('/{assessment_id}/next')
-    def next_item(assessment_id: UUID, body: Next, owner: Annotated[str, Depends(current_owner)]):
+    def next_item(assessment_id: UUID, body: PracticeNext, owner: Annotated[str, Depends(current_owner)]):
         return call(records.next_item, owner, True, assessment_id=str(assessment_id), **body.model_dump())
     @router.get('/{assessment_id}/image')
     def image(assessment_id: UUID, owner: Annotated[str, Depends(current_owner)]):

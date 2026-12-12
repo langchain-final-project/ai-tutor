@@ -9,7 +9,7 @@ import { DiagnosticLearning } from "./DiagnosticLearning";
 import { WebLearning } from "./WebLearning";
 import { LevelTestScreen } from "./LevelTestScreen";
 import { levelTestReturnHref } from "./conceptLinks";
-import { levelTestItemToken, levelTestRouteToken } from "./level-test-api";
+import { levelTestItemToken, levelTestRouteToken, readLevelTestPractice } from "./level-test-api";
 import logo from "./assets/didgo.svg";
 import "./home.css";
 import "./solution-workspace.css";
@@ -68,6 +68,7 @@ function getSelection() {
     levelTestId: category.id === "level-test" ? levelTestRouteToken(itemId) : undefined,
     levelTestItem: category.id === "level-test" ? levelTestItemToken(params.get("item")) : undefined,
     returnLevelTest: fromTutor && previousId === "level-test" ? levelTestReturnHref(params) : undefined,
+    diagnostic: category.id === "diagnostic" ? readLevelTestPractice(itemId, params) : undefined,
   };
 }
 
@@ -197,7 +198,10 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
                 ))}
               </nav>
             )}
-            {category.id === "diagnostic" && <DiagnosticLearning key={profile.user_id} />}
+            {category.id === "diagnostic" && <DiagnosticLearning
+              key={`${profile.user_id}:${selection.diagnostic?.assessmentId ?? "list"}:${selection.diagnostic?.conceptId ?? ""}`}
+              entry={selection.diagnostic}
+            />}
             {category.id === "level-test" && <LevelTestScreen key={profile.user_id} id={selection.levelTestId} returnItem={selection.levelTestItem} loginUrl={loginUrl} />}
             {category.id === "home" && <StudentHome key={`${profile.user_id}:${selection.homeView}`} view={selection.homeView} typeCode={selection.homeType} loginUrl={loginUrl} userId={profile.user_id} />}
             {workspaceView && <SolutionWorkspace

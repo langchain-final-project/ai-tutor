@@ -1380,17 +1380,18 @@ def problem_key(text):
     return None
 
 
-# The complete reviewed inventory now exceeds 2,048 distinct targets. Keep a
-# bounded cache large enough for the current catalog so indexing does not evict
-# the signatures just validated by _authored_items.
-@lru_cache(maxsize=8192)
-def _catalog_problem_key(text):
-    # 문항의 수학적 키는 문항 본문에만 의존한다. 학생의 이력은 요청마다 계산한다.
+def _problem_key_or_none(text):
     try:
         return problem_key(text)
     except ValueError:
         # Some reviewed bank notation has no safe equivalence key. Exact ID and body matching still apply.
         return None
+
+
+# Keep the reviewed inventory and its signatures between requests.
+@lru_cache(maxsize=8192)
+def _catalog_problem_key(text):
+    return _problem_key_or_none(text)
 
 
 @dataclass(frozen=True)
@@ -1507,7 +1508,7 @@ class CatalogSelection:
             signature = index.keys[target_text]
         else:
             if target_text not in self._history_keys:
-                self._history_keys[target_text] = _catalog_problem_key(target_text)
+                self._history_keys[target_text] = _problem_key_or_none(target_text)
             signature = self._history_keys[target_text]
         matched = set(index.by_target.get(canonical(target_text), ()))
         matched.update(index.by_signature.get(signature, ()))

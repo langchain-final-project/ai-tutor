@@ -86,8 +86,10 @@ def create_level_test_router(database, current_owner, *, bank_database):
         private(response)
         keys = {"round_id": str(round_id), "request_id": body.request_id}
         context = call(level_tests.next_context, owner_id, **keys)
-        if existing := context.get("existing"):
-            return existing
+        if context.get("known_request"):
+            return context["existing"]
+        if context.get("existing"):
+            return call(level_tests.next_round, owner_id, write=True, chosen=(), **keys)
         # Generation can be slow. Do it before acquiring the student DB write lock.
         try:
             chosen = level_tests.choose_next(context, bank_database)

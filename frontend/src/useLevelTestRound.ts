@@ -13,6 +13,7 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
   const [error, setError] = useState("");
   const current = useRef(round);
   const pending = useRef(drafts);
+  const unconfirmed = useRef<LevelTestDraft | null>(null);
   const saving = useRef<Promise<boolean> | null>(null);
   const debounce = useRef<number | null>(null);
   const submittingRef = useRef(false);
@@ -24,6 +25,7 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     setRound(next);
     if (next.state === "submitted") {
       pending.current = {};
+      unconfirmed.current = null;
       conflicts.current.clear();
       setDrafts({});
       setSaveStatus("saved");
@@ -37,6 +39,7 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
 
   const reconcileConflict = useCallback(async () => {
     const latest = await levelTestApi.round(current.current.id);
+    unconfirmed.current = null;
     if (latest.state === "submitted") {
       applyRound(latest);
       return;
@@ -55,6 +58,24 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     setSaveStatus(conflicts.current.size ? "conflict" : Object.keys(remaining).length ? "waiting" : "saved");
   }, [applyRound]);
 
+  const persistDraft = useCallback(async (draft: LevelTestDraft) => {
+    // If the response is lost, replay this exact write before sending a newer edit.
+    unconfirmed.current = draft;
+    const next = await levelTestApi.save(current.current.id, draft);
+    unconfirmed.current = null;
+    const saved = next.items.find(item => item.id === draft.item_id);
+    const remaining = { ...pending.current };
+    const newer = remaining[draft.item_id];
+    if (newer && newer !== draft && saved && newer.answer !== saved.answer) {
+      remaining[draft.item_id] = { ...newer, expected_version: saved.version };
+    } else {
+      delete remaining[draft.item_id];
+    }
+    pending.current = remaining;
+    setDrafts(remaining);
+    applyRound(next);
+  }, [applyRound]);
+
   const save = useCallback((): Promise<boolean> => {
     cancelDebounce();
     if (saving.current) return saving.current;
@@ -66,20 +87,9 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
       setSaveStatus("saving");
       setError("");
       try {
-        let draft = Object.values(pending.current)[0];
+        let draft = unconfirmed.current ?? Object.values(pending.current)[0];
         while (draft && !submittingRef.current) {
-          const next = await levelTestApi.save(current.current.id, draft);
-          const newItem = next.items.find(item => item.id === draft.item_id);
-          const remaining = { ...pending.current };
-          const newer = remaining[draft.item_id];
-          if (newer && newer !== draft && newItem && newer.answer !== newItem.answer) {
-            remaining[draft.item_id] = { ...newer, expected_version: newItem.version };
-          } else {
-            delete remaining[draft.item_id];
-          }
-          pending.current = remaining;
-          setDrafts(remaining);
-          applyRound(next);
+          await persistDraft(draft);
           draft = Object.values(pending.current)[0];
         }
         setSaveStatus(Object.keys(pending.current).length ? "waiting" : "saved");
@@ -103,7 +113,7 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     })();
     saving.current = run;
     return run;
-  }, [applyRound, cancelDebounce, loginUrl, reconcileConflict]);
+  }, [cancelDebounce, loginUrl, persistDraft, reconcileConflict]);
 
   useEffect(() => {
     const saveBeforeLeaving = () => { void save(); };
@@ -157,6 +167,7 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     try {
       await saving.current;
       if (conflicts.current.size || current.current.state !== "in_progress") return;
+      if (unconfirmed.current) await persistDraft(unconfirmed.current);
       const answers = Object.values(pending.current);
       const body = JSON.stringify(answers);
       if (submitRequest.current?.body !== body) {

@@ -47,7 +47,7 @@ from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
 from app.learning_api import create_learning_router
 from app.diagnostic_api import create_diagnostic_router
-from app.db.level_tests import migrate as ensure_level_test_schema
+from app.db import diagnostics, level_tests
 from app.level_test_api import create_level_test_router
 from app.mobile_learning_api import create_mobile_learning_router
 from app.ocr.llama import OCRError
@@ -257,7 +257,9 @@ def create_submission_app(
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
             ensure_photo_help_schema(connection)
-            ensure_level_test_schema(connection)
+            diagnostics.migrate(connection)
+            level_tests.migrate(connection)
+            level_tests.link_submitted_evidence(connection)
             recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)

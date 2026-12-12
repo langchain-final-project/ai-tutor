@@ -8,6 +8,20 @@ export type LevelTestScore = {
   total: number;
 };
 
+export type LevelTestRemediation = {
+  assessment_id: string;
+  phase: "remediation" | "completed" | "unsupported";
+  answered: number;
+  concepts: {
+    concept_id: string;
+    title: string;
+    status: "needs_practice" | "practiced" | "unavailable";
+    type_codes: string[];
+    answered: number;
+    completed_type_count: number;
+  }[];
+};
+
 export type LevelTestSummary = {
   id: string;
   number: number;
@@ -18,6 +32,7 @@ export type LevelTestSummary = {
   created_at: string;
   submitted_at: string | null;
   score: LevelTestScore | null;
+  remediation?: LevelTestRemediation | null;
 };
 
 export type LevelTestJudgement = "correct" | "incorrect" | "unanswered" | "pending";
@@ -105,6 +120,31 @@ export function levelTestRouteToken(value: string | undefined | null) {
 
 export function levelTestItemToken(value: string | undefined | null) {
   return value && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/.test(value) ? value : undefined;
+}
+
+export function levelTestPracticeHref(assessmentId: string, roundId: string, conceptId: string) {
+  if (!levelTestRouteToken(assessmentId) || !levelTestRouteToken(roundId) || !levelTestItemToken(conceptId)) return undefined;
+  const params = new URLSearchParams({ round: roundId, concept: conceptId });
+  return `#diagnostic/${assessmentId}?${params}`;
+}
+
+export function readLevelTestPractice(assessment: string | undefined, params: URLSearchParams) {
+  const assessmentId = levelTestRouteToken(assessment);
+  return {
+    assessmentId,
+    roundId: assessmentId ? levelTestRouteToken(params.get("round")) : undefined,
+    conceptId: assessmentId ? levelTestItemToken(params.get("concept")) : undefined,
+  };
+}
+
+export function levelTestPracticeProgress(remediation: LevelTestSummary["remediation"]) {
+  if (!remediation?.concepts.length) return undefined;
+  const needed = remediation.concepts.filter(concept => concept.status === "needs_practice").length;
+  const completed = remediation.concepts.filter(concept => concept.status === "practiced").length;
+  const unavailable = remediation.concepts.length - needed - completed;
+  return [needed ? `보충할 개념 ${needed}개` : "", completed ? `보충 완료 ${completed}개` : "",
+    unavailable ? `문항 준비 중 ${unavailable}개` : "",
+    remediation.answered > 0 ? `추천 문제 ${remediation.answered}개 연습` : ""].filter(Boolean).join(" · ");
 }
 
 export function levelTestRequestId() {

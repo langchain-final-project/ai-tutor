@@ -23,6 +23,8 @@ export function LearningScreen(){
   const sessions=data?.sessions??[],paths=data?.paths??[];const next=recommendation(sessions,paths,mode,now);
   const week=weekDays(now);const activities=completedActivities(sessions,paths);const selected=activities.filter(a=>dateKey(a.at)===day);
   const diagnostics = levelHistory.data?.results ?? [];
+  const latestTest = diagnostics[0];
+  const suggestedConcepts = latestTest?.remediation?.concepts.filter(concept => concept.status === 'needs_practice') ?? [];
   const selectedDiagnostics = diagnostics.filter(round => dateKey(round.submitted_at ?? round.created_at) === day);
   const activeDays = new Set([...activities.map(activity => dateKey(activity.at)), ...diagnostics.map(round => dateKey(round.submitted_at ?? round.created_at))]);
   const growth=growthCards(sessions,paths)[0];const items=notes(sessions,paths,now).filter(n=>filter==='all'||semesterOf(n.session)===filter);
@@ -36,6 +38,11 @@ export function LearningScreen(){
     <View style={styles.tabs}>{[{value:'analysis',label:'학습 요약'},{value:'notes',label:'복습 노트'},{value:'level-test',label:'테스트 결과'}].map(tab=><Pressable accessibilityRole="tab" accessibilityState={{selected:activeTab===tab.value}} onPress={()=>router.setParams({view:tab.value})} key={tab.value} style={[styles.tab,activeTab===tab.value&&styles.activeTab]}><Text style={[styles.tabText,activeTab===tab.value&&styles.activeText]}>{tab.label}</Text></Pressable>)}</View>
     {levelTab ? <LevelHistory {...levelHistory} /> : <>
     {!!error&&<View style={ui.card}><Text accessibilityRole="alert" style={ui.error}>{error}</Text><Button text="다시 불러오기" onPress={refresh}/></View>}
+    {!notebook && latestTest && !!suggestedConcepts.length && <View style={ui.card}>
+      <Text accessibilityRole="header" style={ui.h3}>레벨테스트 추천 연습</Text>
+      <Text style={ui.body}>{suggestedConcepts[0].title}{suggestedConcepts.length > 1 ? ` 외 ${suggestedConcepts.length - 1}개 개념` : ''}</Text>
+      <Button text="추천 문제 확인하기" plain onPress={() => openLevelRound(latestTest.id)} />
+    </View>}
     {!data&&!error?<View style={ui.center}><ActivityIndicator color={colors.navy}/><Text style={ui.body}>학습 기록을 불러오고 있어요…</Text></View>:data&&<>
       {data.limited&&<Text style={ui.caption}>서버가 제공하는 최근 100개 기록을 표시하고 있어요.</Text>}
       {notebook?<>
