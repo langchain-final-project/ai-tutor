@@ -1,16 +1,44 @@
 """Private student photos; credentials never reach responses or object names."""
 
 from dataclasses import dataclass, field
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
+from functools import lru_cache
 import hashlib
 import os
 import re
+from threading import Lock
 from urllib.parse import urlsplit
 from uuid import uuid4
+from weakref import finalize
 
 
 class PhotoStorageError(RuntimeError):
     """Public, credential-free error for storage failures."""
+
+
+class _ClientHandle:
+    """Retain the HTTP pool through in-flight requests, including during key rotation."""
+
+    def __init__(self, client):
+        self.client = client
+        finalize(self, client.close)
+
+
+_client_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def _shared_client(store, process_id):
+    # Both store credentials and PID are part of the key. Never retain image bytes.
+    import boto3
+    from botocore.config import Config
+
+    client = boto3.session.Session().client('s3', endpoint_url=store.endpoint, region_name='auto',
+        aws_access_key_id=store.access_key, aws_secret_access_key=store.secret_key,
+        config=Config(signature_version='s3v4', connect_timeout=5, read_timeout=30,
+                      retries={'mode': 'standard', 'total_max_attempts': 2},
+                      s3={'addressing_style': 'path'}))
+    return _ClientHandle(client)
 
 
 @dataclass(frozen=True)
@@ -41,15 +69,10 @@ class R2PhotoStore:
 
     @contextmanager
     def client(self):
-        import boto3
-        from botocore.config import Config
-
-        with closing(boto3.client('s3', endpoint_url=self.endpoint, region_name='auto',
-            aws_access_key_id=self.access_key, aws_secret_access_key=self.secret_key,
-            config=Config(signature_version='s3v4', connect_timeout=5, read_timeout=30,
-                          retries={'mode': 'standard', 'total_max_attempts': 2},
-                          s3={'addressing_style': 'path'}))) as client:
-            yield client
+        # Serialize creation only. boto3 clients can serve concurrent requests.
+        with _client_lock:
+            handle = _shared_client(self, os.getpid())
+        yield handle.client
 
     def put(self, content, mime_type):
         key = 'student-photos/' + str(uuid4())

@@ -342,6 +342,7 @@ export async function recognizeSubmission(
   onStatus: (phase: OcrPhase) => void,
   region: PhotoRegion,
   onProgress: (progress: OcrProgress) => void = () => {},
+  onJobCompleted?: () => void,
 ): Promise<Submission> {
   onStatus("queued")
   let progress = initialOcrProgress()
@@ -378,6 +379,7 @@ export async function recognizeSubmission(
     }
 
     if (job.status === "completed") {
+      onJobCompleted?.()
       const result = await request<Submission>(
         `/submissions/${submission.id}`,
         { signal },

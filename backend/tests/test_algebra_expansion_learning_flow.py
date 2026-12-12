@@ -45,8 +45,11 @@ def test_expansion_has_distinct_originals_and_routes_for_all_new_types():
                     assert tuple(row) == (item['source_id'], code)
                 assert prepare_target(item['target_text']).learning_type_code == code
                 assert 'answer' not in item and 'expected_answer' not in item
+    original_authored_ids = {entry['id'] for entry in json.loads(catalog.AUTHORED_DATA.read_text(encoding='utf-8'))}
     for code in REINFORCED:
-        assert len({item['source_id'] for item in by_type[code]}) == 5
+        originals = {item['source_id'] for item in by_type[code]
+                     if item.get('source_kind') != 'authored' or item['source_id'] in original_authored_ids}
+        assert len(originals) == 5, code
         assert len({catalog.problem_key(item['target_text']) for item in by_type[code]}) >= 5
     previous_authored_types = {'7102030', '7102042', '7103063', '7101020', '9103019'}
     authored = [item for item in items if item.get('source_kind') == 'authored' and item['type_code'] in previous_authored_types]

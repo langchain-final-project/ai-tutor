@@ -103,7 +103,7 @@ def test_statistics_photo_checks_original_conditions_then_reaches_review(learner
         body, notes = body.strip(), notes.strip()
         asset_dir = Path(__file__).resolve().parents[2] / 'data/problem_bank/geometry_assets'
         content = (asset_dir / filename).read_bytes()
-    endpoint, version = _upload_with_transcription(app, client, filename, body, content=content)
+    endpoint, version = _upload_with_transcription(app, client, filename, body, content=content, legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     pending, _ = turn(client, incomplete['id'], lines=correct)
     assert pending['events'][-1]['response']['action'] == 'ask_confirmation'

@@ -7,6 +7,7 @@ import pytest
 from app.tutor.geometry_circle import CIRCLE_EQUAL_CHORDS
 from app.tutor.geometry_exact import spelling
 from app.tutor.geometry_solids import PYRAMID_AREA
+from app.db.tutor_sessions import _prepared_type_reference
 from app.tutor.geometry_three_parallels import THREE_PARALLELS
 from app.tutor.problem_target import prepare_session_target
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
@@ -55,6 +56,22 @@ PHOTO_CASES = (
      '평행선 l,m,n과 두 직선의 교점은 각각 A-B-C와 D-E-F이다. AB=10 cm. BC=6 cm. DE=12 cm.',
      'AB:BC=EF:DE', ('AB:BC=DE:EF', 'EF=6*12/10=7.2'), _parallel_work),
 )
+
+
+def test_confirmed_geometry_can_refine_the_topic_without_discarding_explicit_choices():
+    code, _, body, notes, *_ = PHOTO_CASES[0]
+    target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+    prior = {'selected_type': {'source_topic_code': '7206051'}}
+    problem = dict(input_kind='photo', target_text=target, source_text=target, target_confirmed=True,
+                   visual_context={'confirmed_conditions': notes}, type_match=prior)
+    prepared = prepare_session_target(problem)
+    reference = _prepared_type_reference(prepared, problem)
+    assert reference['method'] == 'verified_geometry'
+    assert reference['selected_type']['source_topic_code'] == code
+    for extra in ({'target_confirmed': False}, {'visual_context': {}}, {'bank_reference': {'type_code': '7206051'}},
+                  {'type_match': dict(prior, method='manual')}, {'type_match': dict(prior, crosscheck={'status': 'conflict'})}):
+        candidate = dict(problem, **extra)
+        assert _prepared_type_reference(prepared, candidate) == candidate['type_match']
 
 
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'wrong', 'work', 'work_for'), PHOTO_CASES,

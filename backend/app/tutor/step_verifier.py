@@ -1,9 +1,11 @@
-# 확인된 일차방정식과 학생 등식의 해집합을 비교하는 순수 계산 검증기
-# 실수 범위의 영문 한 변수·유일해 일차방정식만 Fraction으로 정확히 계산
-# 정수·소수·분수·괄호·사칙연산과 명확한 생략 곱셈을 지원
-# 도형·자유 서술·비선형식·변수 분모·일반 LaTeX는 지원하지 않음
+"""확인된 문제와 학생 풀이를 입력 프로필별로 비교하는 공통 검증기.
+
+수와 식은 Fraction으로 계산하고, 일차방정식은 한 변수의 유일해를 비교한다.
+부등식·그래프·도수분포표·구조화된 추론 등은 유형별 검증 규칙을 사용한다.
+기호 정규화는 공통으로 적용하고 지원하지 않는 표기나 미확인 줄은 구분한다.
+"""
 # 미확인·읽지 못한 줄은 오답으로 단정하지 않고 확인을 요청
-# 각 관찰 등식만 비교하므로 생략한 연산·설명·학생의 의도는 증명하지 않음
+# 생략한 연산·설명·학생의 의도는 증명하지 않음
 # 서비스는 매번 새로 검증하는 solution_service.evaluate_reviewed_solution을 사용
 # 입력 필드는 아래 상수, 전체 연결 계약은 해당 공개 진입점에서 확인
 # confirmed와 revision의 승인·갱신은 상위 서버의 책임
@@ -18,7 +20,7 @@ from string import ascii_letters, digits
 from .formula_text import top_level_separators, unwrap_parentheses
 
 
-VERIFIER_VERSION = "linear-equation-v1.0.5"
+VERIFIER_VERSION = "linear-equation-v1.0.6"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
@@ -45,6 +47,28 @@ PROBLEM_FIELDS = {"schema_version", "id", "revision", "equation", "variable", "d
 WORK_FIELDS = {"schema_version", "problem_id", "problem_revision", "steps"}
 STEP_FIELDS = {"id", "text", "state", "confirmed"}
 _FRACTION = re.compile(r'\\(?:dfrac|tfrac|frac)\s*(?:\{([^{}]+)\}|([0-9]))\s*(?:\{([^{}]+)\}|([0-9]))')
+_MATH_GLYPHS = {ord(symbol) + 0xFEE0: symbol for symbol in ascii_letters + digits + "+-*/.()=<>[]"}
+_MATH_GLYPHS.update(str.maketrans("−‒﹣×⋅∙∗⁄∕", "---****//"))
+_LATEX_OPERATOR = re.compile(r'\\(cdot|times|ast|div)(?![A-Za-z])')
+
+
+def normalize_math_operators(text, *, preserve_division=False):
+    """같은 뜻의 연산 기호만 통일하고 수와 수 사이의 공백은 유지한다."""
+    if text.isascii() and '\\' not in text:
+        return text
+    text = text.translate(_MATH_GLYPHS)
+    # 기하에서 A·B·C는 점의 순서를 나타내기도 한다. 나열 부호는 그대로 둔다.
+    if '·' in text:
+        text = re.sub(r'(?<=[\da-z)\]}])·|·(?=\s*[\da-z(\\\[{])', '*', text)
+    if '\\' in text:
+        text = _LATEX_OPERATOR.sub(lambda match: '÷' if match[1] == 'div' else '*', text)
+    return text if preserve_division else text.replace('÷', '/')
+
+
+def ambiguous_divisor(text):
+    """나눗셈 기호 뒤의 a/b가 한 분수인지 연속 나눗셈인지 구별할 수 없다."""
+    value = normalize_math_operators(text, preserve_division=True)
+    return bool(re.search(r'÷\s*[+-]?[\d.]+\s*/|/\s*[+-]?[\d.]+\s*/\s*[+-]?[\d.]+\s*/', value))
 
 
 class _ExpressionIssue(ValueError):
@@ -80,7 +104,7 @@ def _bounded(value):
 def _tokens(text, variable):
     """허용 기호와 명확한 생략 곱셈만 읽고 모호한 표기는 보류한다."""
     # 뜻이 명확한 문자만 치환한다. 원문은 결과에 남기고 틀린 계산은 고치지 않는다.
-    translated = text.translate(str.maketrans({"−": "-", "×": "*", "÷": "/", "（": "(", "）": ")", "＝": "="}))
+    translated = normalize_math_operators(text).replace('·', '*')
     result, pos = [], 0
     pattern = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z]|[+*/()=\-]")
     while pos < len(translated):
@@ -236,12 +260,11 @@ def _equation_result(left, right):
     return {"coefficient": coefficient, "constant": constant, "root": root, "complete": complete}
 
 
-def normalize_math_text(text):
-    """대입과 수 비교에서 읽는 LaTeX 수식 표기를 평문으로 옮긴다."""
-    text = text.translate(str.maketrans('−‒﹣－×÷（）＝', '----*/()='))
-    text = re.sub(r'\\(?:left|right|displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', text)
-    text = re.sub(r'\\(?:cdot|times)\b', '*', text)
-    text = re.sub(r'\\div\b', '/', text)
+def normalize_math_text(text, *, formula_only=False):
+    """문제와 풀이에서 공유하는 연산 기호와 LaTeX 수식 표기를 평문으로 옮긴다."""
+    text = normalize_math_operators(text)
+    text = re.sub(r'\\(?:left|right)\b|\\(?:displaystyle|textstyle|qquad|quad)(?![A-Za-z])|\\[,;!: ]', ' ', text)
+    text = re.sub(r'(?<=[\d.])(?:\\[()[\]]|\$)+(?=[\d.])', ' ', text)
     text = re.sub(r'\\[()[\]]|\$', '', text)
     for _ in range(12):
         before = text
@@ -249,11 +272,13 @@ def normalize_math_text(text):
         def fraction(match):
             numerator = (match[1] or match[2]).strip()
             denominator = (match[3] or match[4]).strip()
+            # 분모에 부호가 붙거나 분자가 식이어도 앞 숫자와의 연산을 추측하지 않는다.
+            prefix = text[:match.start()].rstrip()
+            # 일반 문장에는 '1. 분수' 같은 목록 번호가 있을 수 있다.
+            decimal_point = formula_only and prefix.endswith('.') and prefix[-2:-1].isdigit()
+            if decimal_point or (prefix and prefix[-1].isdigit()):
+                raise _ExpressionIssue('ambiguous_notation', '대분수인지 곱셈인지 확인해 주세요.')
             if re.fullmatch(r'[+-]?\d+', numerator) and re.fullmatch(r'\d+', denominator):
-                # 대분수와 분수 계수의 생략 곱셈을 구분할 수 있게 괄호를 남긴다.
-                prefix = text[:match.start()].rstrip()
-                if prefix and prefix[-1].isdigit():
-                    raise _ExpressionIssue('ambiguous_notation', '대분수인지 곱셈인지 확인해 주세요.')
                 return f'({numerator}/{denominator})'
             return f'(({numerator})/({denominator}))'
 
@@ -263,19 +288,19 @@ def normalize_math_text(text):
     return text.strip()
 
 
-_LINEAR_WORK_GLYPHS = {
-    ord(symbol) + 0xFEE0: symbol for symbol in ascii_letters + digits + "+*/."
-}
-_LINEAR_WORK_GLYPHS.update(str.maketrans({"·": "*", "⋅": "*", "⁄": "/"}))
-_ANSWER_PREFIX = re.compile(r"^(?:따라서\s+|∴\s*|(?:정답|답)\s*(?:은|는|[:：])\s*)")
+_STEP_LABEL = re.compile(r"^(?:풀이|[1-9][0-9]{0,2}\s*단계)\s*[:：]\s*")
+_ANSWER_PREFIX = re.compile(r"^(?:따라서\s+|∴\s*|(?P<label>(?:정답|답)\s*(?:은|는|[:：])\s*))")
 _ANSWER_SUFFIX = re.compile(r"\s*(?:입니다|이에요|예요|이다)\s*\.?$")
+_SINGLE_NUMBER = re.compile(rf"{_RATIONAL_ANSWER}|[+-]?\({_RATIONAL_ANSWER}\)")
 
 
-def normalize_linear_work(text):
-    """확인할 식의 표기만 통일한다. 단계에 포함된 연산 설명은 별도 해석이 필요하다."""
+def _math_line(text, *, answer=False):
+    """하나의 수식 전체를 감싼 표식만 허용한다. 여러 구간을 한 식으로 붙이지 않는다."""
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
-    math = _ANSWER_SUFFIX.sub("", _ANSWER_PREFIX.sub("", text.strip())).strip()
+    math = text.strip()
+    if answer:
+        math = _ANSWER_SUFFIX.sub("", _ANSWER_PREFIX.sub("", _STEP_LABEL.sub("", math))).strip()
     for opening, closing in (("$$", "$$"), ("$", "$"), (r"\(", r"\)"), (r"\[", r"\]")):
         if math.startswith(opening) and math.endswith(closing):
             math = math[len(opening):-len(closing)].strip()
@@ -283,7 +308,14 @@ def normalize_linear_work(text):
     # 중간 구분자를 지우면 독립된 숫자나 수식이 붙을 수 있다.
     if re.search(r"\\[()\[\]]|\$", math):
         raise _ExpressionIssue("unsupported_notation", "수식의 범위를 한 줄로 확인해 주세요.")
-    return normalize_math_text(math.translate(_LINEAR_WORK_GLYPHS))
+    if ambiguous_divisor(math):
+        raise _ExpressionIssue("ambiguous_divisor", "나누는 수가 분수라면 분수 전체를 괄호로 묶어 주세요.")
+    return normalize_math_text(math, formula_only=True)
+
+
+def normalize_linear_work(text):
+    """단계에 포함된 양변 연산 설명은 별도 해석이 필요하다."""
+    return _math_line(text, answer=True)
 
 
 _BOTH_SIDES = r"(?:양변|양쪽)\s*(?:에서|에|을|를)\s*"
@@ -305,16 +337,28 @@ _WORK_OPERATION = re.compile(
 )
 
 
-def split_linear_work(text):
-    """명시한 양변 연산을 실제로 적은 등식과 분리한다."""
+def _linear_step(text, variable):
+    """명시한 양변 연산과 단독 정답을 구분해 풀이 근거를 보존한다."""
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
-    normalized = text.strip().translate(_LINEAR_WORK_GLYPHS).translate(str.maketrans("−‒﹣－", "----"))
+    normalized = _STEP_LABEL.sub("", text.strip()).translate(_MATH_GLYPHS)
     if match := (_BOTH_SIDES_WORK.fullmatch(normalized) or _PARENTHETICAL_WORK.fullmatch(normalized)):
         operations = tuple((_WORK_VERBS[item["verb"]], item["amount"])
                            for item in _WORK_OPERATION.finditer(match["operations"]))
-        return normalize_linear_work(match["equation"]), operations
-    return normalize_linear_work(text), None
+        return normalize_linear_work(match["equation"]), operations, False
+    line = normalize_linear_work(text)
+    prefix = _ANSWER_PREFIX.match(normalized)
+    if (variable and prefix and prefix["label"]
+            and _SINGLE_NUMBER.fullmatch(re.sub(r"\s*/\s*", "/", line))):
+        # 정답으로 적은 분수는 원래 계수로 나눈 풀이를 보여 준 것이 아니다.
+        return f"{variable}={line}", None, True
+    return line, None, False
+
+
+def split_linear_work(text, variable=None):
+    """확인된 미지수가 주어진 경우에만 명시적인 단독 수치 답을 등식으로 읽는다."""
+    equation, operations, _ = _linear_step(text, variable)
+    return equation, operations
 
 
 def _matches_stated_operation(before, after, operations):
@@ -370,9 +414,10 @@ def _expression_value_from_tokens(tokens, variable):
 def is_simplified_expression(text, variable):
     """전개한 뒤 문자항과 상수항을 각각 한 항으로 정리했는지 확인한다."""
     number = r"(?:\d+(?:\.\d*)?|\.\d+)(?:/(?:\d+(?:\.\d*)?|\.\d+))?"
-    term = rf"(?:(?:{number}|\({number}\))\*?)?{re.escape(variable)}(?:/\d+)?"
-    pattern = rf"[+-]?(?:{term}(?:[+-]{number})?|{number}(?:[+-]{term})?)"
-    compact = "".join(text.split()).translate(str.maketrans({"−": "-", "×": "*", "÷": "/", "（": "(", "）": ")"}))
+    scalar = rf"(?:{number}|\([+-]?{number}\))"
+    term = rf"(?:{scalar}\*?)?{re.escape(variable)}(?:/\d+)?"
+    pattern = rf"[+-]?(?:{term}(?:[+-]{scalar})?|{scalar}(?:[+-]{term})?)"
+    compact = "".join(normalize_math_operators(text).split())
     return re.fullmatch(pattern, compact) is not None
 
 
@@ -388,7 +433,7 @@ def _numeric_parts(text, variable):
     # 수의 계산에서는 문자가 들어간 줄을 중간 단계로 해석하지 않는다.
     if re.search(r"[A-Za-z]", text):
         raise _ExpressionIssue("unsupported_variable", "수의 계산에는 숫자로 풀이를 적어 주세요.")
-    return expression_parts(text.translate(str.maketrans("−‒﹣－", "----")), variable)
+    return expression_parts(text, variable)
 
 
 def _relation_shape(sides):
@@ -738,25 +783,28 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                 return _blocked(result, work, "unsupported_order", "비교할 수와 문제 조건을 확인해 주세요.", "unsupported")
             original = order.answer
         elif numeric:
-            parts = _numeric_parts(problem["equation"], variable)
+            source = _math_line(problem["equation"])
+            parts = _numeric_parts(source, variable)
             if len(parts) != 1:
                 raise _ExpressionIssue("invalid_syntax", "계산할 원래 식 하나를 확인해 주세요.")
             original = parts[0][1]
             answer = _INTEGER_ANSWER if profile == INTEGER_PROFILE else _RATIONAL_ANSWER
 
             def simplified(text):
-                return re.fullmatch(rf"{answer}|\({answer}\)", ''.join(text.split())) is not None
+                return re.fullmatch(rf"{answer}|[+-]?\({answer}\)", ''.join(text.split())) is not None
 
-            reasoning_required = not simplified(problem["equation"])
+            reasoning_required = not simplified(source)
         elif expression:
-            original = expression_value(problem["equation"], variable)
+            source = _math_line(problem["equation"])
+            original = expression_value(source, variable)
 
             def simplified(text):
                 return is_simplified_expression(text, variable)
 
-            reasoning_required = not simplified(problem["equation"])
+            reasoning_required = not simplified(source)
         else:
-            original_sides = _equation_sides(problem["equation"], variable)
+            source = _math_line(problem["equation"])
+            original_sides = _equation_sides(source, variable)
             original_relation = _equation_result(*original_sides)
             original = original_relation["root"]
             reasoning_required = frequency_total is None and not original_relation["complete"]
@@ -815,7 +863,6 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             row.update(reason_code="step_unconfirmed", reason="이 줄의 원문·순서·활성 여부를 먼저 확인해 주세요.")
         else:
             try:
-                line_text, operation = split_linear_work(step["text"]) if linear else (step["text"], None)
                 if graph is not None:
                     matches, complete, code, reason = check_graph_step(graph, step['text'], resolved)
                 elif number_theory is not None:
@@ -844,8 +891,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                             matches, complete, code, reason = check_inequality_relation(inequality, parsed_step)
                             if not matches:
                                 break
-                            spelling = re.sub(r'<=|>=|<|>', '=', _notation(
-                                re.sub(r'^\s*답\s*[:：]\s*', '', relation)), count=1)
+                            spelling = re.sub(r'<=|>=|<|>', '=', _notation(relation, work=True), count=1)
                             sides = parsed_step.left, parsed_step.right
                             isolated = _isolated_side(sides)
                             if require_reasoning and reasoning_required and not reasoning_seen:
@@ -867,13 +913,14 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                     matches, complete, code, reason = check_order_step(order, step["text"])
                 elif numeric or expression:
                     read_parts = _numeric_parts if numeric else expression_parts
-                    parts = read_parts(step["text"], variable)
+                    parts = read_parts(_math_line(step["text"], answer=True), variable)
                     matches = all(value == original for _, value in parts)
                     complete = simplified(parts[-1][0])
                     if require_reasoning and reasoning_required and matches and not reasoning_seen:
                         reasoning_seen, proof_open = _worked_expression(
-                            parts, problem["equation"], simplified, variable, proof_open)
+                            parts, source, simplified, variable, proof_open)
                 else:
+                    line_text, operation, answer_only = _linear_step(step["text"], variable)
                     # 숫자만으로 한 계산은 바로 앞 방정식을 바꾸지 않는다.
                     auxiliary = (linear and operation is None and "=" in line_text
                                  and not re.search(r"[A-Za-z]", line_text)
@@ -892,8 +939,8 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                         proof_open = proof_open and _isolated_side(sides) is None
                     elif (require_reasoning and reasoning_required) or _WORK_ARROW.search(line_text) or line_text.count("=") > 1:
                         matches, complete, grounded, proof_open, sides = _equation_calculation(
-                            line_text, variable, original, problem["equation"], original_sides, proof_open,
-                            collect_proof=require_reasoning and reasoning_required and not reasoning_seen)
+                            line_text, variable, original, source, original_sides, proof_open,
+                            collect_proof=require_reasoning and reasoning_required and not reasoning_seen and not answer_only)
                         reasoning_seen |= grounded
                     else:
                         sides = _equation_sides(line_text, variable)

@@ -17,7 +17,13 @@ def output_notation(message):
             break
         value = converted
     value = re.sub(r"\\boxed\s*\{([^{}]+)\}", r"\1", value)
-    return re.sub(r"\\[()\[\]]|[$`]", "", value)
+    value = re.sub(r"\\[()\[\]]|[$`]", "", value)
+    # "w=-7/5 (또는 -1.4)"를 연쇄 등식으로 읽어 괄호 안의 값까지 정확히 검산한다.
+    return re.sub(
+        r"(=[0-9()+*/. \t-]{1,128})\([ \t]*또는[ \t]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))[ \t]*\)"
+        r"(?=[ \t]*(?:[가-힣,.!?。\n]|$))",
+        r"\1=\2", value,
+    )
 
 
 def preliminary_question(text):
@@ -44,7 +50,7 @@ _SUBSTITUTION_CLAIM = re.compile(
     r"(?:\s*(?:의\s*)?값)?(?:은|는|이|가|도)?\s*(?:(?:모두|각각|역시)\s*)?[:=：]?\s*"
     rf"(?P<first>{_EXACT_OUTPUT_VALUE}(?:=\s*{_EXACT_OUTPUT_VALUE})*)"
     rf"(?:\s*(?:과|와|,)\s*(?P<second>{_EXACT_OUTPUT_VALUE}))?"
-    r"(?=\s*(?:입니다|이에요|예요|이다|이고|이며|이므로|이어서|인\s*것을|로\s*(?:같|일치)|[.!?,;。\n]|$))"
+    r"(?=\s*(?:입니다|이에요|예요|이다|이고|이며|이므로|이어서|인\s*것을|[이가]\s*(?:돼요|됩니다|되고)|로\s*(?:같|일치)|[.!?,;。\n]|$))"
 )
 _SCALE_STEP = re.compile(
     r"(?:양변|양쪽|등식의\s*두\s*변)(?:의\s*(?:모든|각)\s*항)?(?:에|을)?\s*\(?"
@@ -396,9 +402,31 @@ def _asserted_additive_shift(prose, variable):
     return None
 
 
-def additive_transition_mismatch(text, observed):
-    """Check the effect of a stated addition or subtraction on the next displayed equality."""
-    if not re.search(_BOTH_SIDES, text):
+def _stated_scale_mismatch(prose, current, following):
+    """같은 해라도 바로 앞에서 말한 곱셈·나눗셈과 맞지 않는 식을 걸러낸다."""
+    matches = [m for m in _SCALE_STEP.finditer(prose) if m['operation'] or m['marked']]
+    if len(matches) != 1:
+        return False
+    step, = matches
+    if not re.fullmatch(r'(?:하면|면|(?:어|서|해서|하여)\s*(?:항을\s*)?정리하면)\s*[,，]?\s*', prose[step.end():]):
+        return False
+    try:
+        factor = step_verifier.expression_value(step['number'], '')[1]
+    except ValueError:
+        return True
+    if not factor:
+        return True
+    if step['marked'] == '/' or step['operation'] in {'나누', '나눠'}:
+        factor = 1 / factor
+    # 양변을 바꾸거나 같은 항을 이항한 형태도 허용한다.
+    old = current[0][0] - current[1][0]
+    new = following[0][0] - following[1][0]
+    return abs(old * factor) != abs(new)
+
+
+def equation_transition_mismatch(text, observed):
+    """Check a stated operation against the next displayed equality."""
+    if not re.search(_BOTH_SIDES, text) and not _SCALE_STEP.search(text) and not re.search(r'대입|계산하면', text):
         return False
     source, root = observed['source'], observed['solution']
     variable = source['variable']
@@ -412,7 +440,22 @@ def additive_transition_mismatch(text, observed):
         parsed = step_verifier._equation_result(*sides)
         if parsed['root'] == root:
             next_sides = tuple((side.coefficient, side.constant) for side in sides)
-            if (shift := _asserted_additive_shift(text[preceding_end:start], variable)) is not None:
+            prose = text[preceding_end:start]
+            # 한 변수의 해를 대입한 결과는 수치여야 한다. 해가 같은 중간식도 이 주장을 증명하지 못한다.
+            if re.search(r'대입(?:하면|해서|해\s*보면|하여)\s*[,，:]?\s*$', prose):
+                return True
+            # 한쪽 식만 계산했다고 설명한 경우 그 식의 계수와 상수가 유지되어야 한다.
+            part = re.search(r'([\dA-Za-z()+*/. \t-]+)[을를]\s*계산하면\s*[,，:]?\s*$', prose)
+            if part and variable in part[1]:
+                try:
+                    expression = step_verifier.expression_value(part[1].strip(), variable)
+                except ValueError:
+                    return True
+                if expression not in next_sides:
+                    return True
+            if _stated_scale_mismatch(prose, current, next_sides):
+                return True
+            if (shift := _asserted_additive_shift(prose, variable)) is not None:
                 for ordered in (next_sides, next_sides[::-1]):
                     changes = tuple((after[0] - before[0], after[1] - before[1])
                                     for before, after in zip(current, ordered))

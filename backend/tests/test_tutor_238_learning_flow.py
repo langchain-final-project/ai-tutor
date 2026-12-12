@@ -120,7 +120,7 @@ PHOTO_CASES = (
                          ids=[row[0] for row in PHOTO_CASES])
 def test_new_geometry_photo_checks_conditions_and_reaches_fresh_review(learner, code, file, body, notes, wrong, work, work_for):
     _, app, client, _, clock = learner
-    endpoint, version = _upload_with_transcription(app, client, file, body)
+    endpoint, version = _upload_with_transcription(app, client, file, body, legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     missing, _ = turn(client, incomplete['id'], intent='hint')
     assert missing['events'][-1]['response']['action'] == 'ask_confirmation'

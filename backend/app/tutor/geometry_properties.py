@@ -140,6 +140,7 @@ class _Facts:
     rules: dict = field(default_factory=dict)
     seen: set = field(default_factory=set)
     givens: dict = field(default_factory=dict)
+    radii: frozenset = frozenset()
 
     def part(self, label):
         if label[-1] in 'xyz':
@@ -283,6 +284,7 @@ def _apply_center(facts, center, marks):
             facts.equate(f'∠{arms[0]}{point}{arms[1]}', '90+' + _shape_angle(triangle, vertex) + '/2', 'incenter')
         return
     radii = [point + vertex for vertex in triangle]
+    facts.radii = frozenset(facts.part(side) for side in radii)
     for a, b in combinations(radii, 2):
         facts.equate(a, b, 'circumcenter')
     for a, b in re.findall(rf'({_SIDE})⊥({_SIDE})', marks):
@@ -390,15 +392,20 @@ def _model(text, goal, triangles, quad, center, diagonal):
         facts.equate(left, right)
         if re.fullmatch(r'[xyz0-9.+*/()\-]+', right) and left not in 'xyz':
             facts.givens.setdefault(facts.part(left), right)
-    if len(units) > 1:
-        raise ValueError('Mixed length units')
     for lhs, rhs, left, right in re.findall(rf'({_ANGLE}):({_ANGLE})=(\d{{1,4}}):(\d{{1,4}})', text):
         if not int(left) or not int(right):
             raise ValueError('Invalid angle ratio')
         facts.equate(f'{right}*{lhs}', f'{left}*{rhs}')
     perimeter_text = text.replace('평행사변형의둘레', f'평행사변형{quad}의둘레') if quad else text
-    for perimeter in re.finditer(rf'{_PERIMETER}(?:는|가|이|=)(\d+(?:\.\d+)?){_UNITS}', perimeter_text):
+    for perimeter in re.finditer(
+            rf'{_PERIMETER}(?:는|가|이|=)(\d+(?:\.\d+)?)({_UNITS})(?=,|\.(?!\d)|[가-힣]|$)', perimeter_text):
+        if perimeter[4]:
+            if perimeter[4] in {'°', '˚'}:
+                raise ValueError('A perimeter is a length')
+            units.add(perimeter[4].replace('㎝', 'cm'))
         facts.equate(_perimeter(perimeter[1] or perimeter[2]), perimeter[3])
+    if len(units) > 1:
+        raise ValueError('Mixed length units')
     if quad:
         a, b, c, d = quad
         sides = _sides(quad)
@@ -526,6 +533,25 @@ class PropertyProblem:
             related = related | {name for claim in given if claim & related for name in claim if name}
         return any(self.facts.linear(part).keys() & related for part in parts)
 
+    def _radius_perimeter(self):
+        """두 반지름과 길이가 주어진 현으로 이루어진 삼각형의 둘레만 사용한다."""
+        if self.type_code != CIRCUMCENTER or not re.fullmatch(_SIDE, self.goal):
+            return None
+        radii = self.facts.radii
+        if self.facts.part(self.goal) not in radii:
+            return None
+        given = self.facts.rules.get('given', ())
+        if any(re.search('[xyz]', left + right) for left, right in given):
+            return None
+        for formula, total in given:
+            sides = set(formula.split('+'))
+            if len(sides) == 3 and len(sides & radii) == 2:
+                chord, = sides - radii
+                length = self.facts.givens.get(chord, '')
+                if re.fullmatch(r'\d+(?:\.\d+)?', length):
+                    return formula, chord, Fraction(length), Fraction(total)
+        return None
+
     def check_step(self, text, resolved, *, require_reasoning=False):
         work, phrases = _work(text)
         if re.fullmatch(rf'{_SIDE}//{_SIDE}', work):
@@ -549,7 +575,22 @@ class PropertyProblem:
             return False, False, 'geometry_properties_wrong_unit', '각도와 선분의 길이에 알맞은 단위를 확인해 보세요.'
         values = tuple(map(self.facts.linear, parts))
         goal = self.facts.linear(self.goal)
-        if any(not self.facts.implies(_add(a, b, -1)) for a, b in zip(values, values[1:])):
+        checked = values
+        evidence = set()
+        if perimeter := self._radius_perimeter():
+            formula, _, length, total = perimeter
+            if self.facts.linear(formula) in values and {'': total} in values:
+                evidence.add('radius_perimeter')
+            # 반지름의 등식과 둘레식을 먼저 확인한 뒤, 2x + 현의 길이 = 둘레인 경우에만
+            # 임시 문자를 연결한다. 학생이 마지막에 구한 선분을 썼는지는 원래 표기로 확인한다.
+            if {'geometry_properties_justified', 'radius_perimeter'} <= resolved:
+                alias = next((v for v in 'xyz' if ('radius_alias', v) in resolved), None)
+                if not alias and {'': total} in values:
+                    alias = next((v for v in 'xyz' if {v: 2, '': length} in values), None)
+                if alias and alias in work:
+                    checked = tuple(self.facts.linear(part.replace(alias, self.goal)) for part in parts)
+                    evidence.add(('radius_alias', alias))
+        if any(not self.facts.implies(_add(a, b, -1)) for a, b in zip(checked, checked[1:])):
             return False, False, 'geometry_properties_wrong_relation', '확인한 각이나 선분을 이 관계에 다시 짝지어 보세요.'
         final = (len(parts) == 1 and set(values[0]) <= {''} or
                  len(parts) > 1 and goal in values and any(not set(value) - {''} for value in values))
@@ -561,6 +602,7 @@ class PropertyProblem:
                 self._proof(first, second, rule)
                 for first, second in zip(parts, parts[1:]) for rule in choices) for choices in options):
             return False, False, 'geometry_properties_wrong_reason', '이 식에 쓴 성질이 그림에서 확인한 조건에 맞는지 살펴보세요.'
+        resolved.update(evidence)
         relevant = self.type_code != OPPOSITE_SIDES or self._touches_goal(parts, goal)
         if relevant and (not final or options or any(re.search(r'∠[A-Z]|[A-Z]{2}', part) and
                                                        self.facts.linear(part) != goal for part in parts)) and any(
@@ -574,6 +616,11 @@ class PropertyProblem:
 
     def help(self, verification, action):
         if action == 'answer':
+            if perimeter := self._radius_perimeter():
+                _, chord, length, total = perimeter
+                return ('외심에서 세 꼭짓점까지의 거리는 모두 같아요. '
+                        f'둘레에서 {chord}의 길이를 빼면 같은 길이인 두 반지름의 합이 남으므로 '
+                        f'{self.goal}=({total}−{length})÷2={self.answer}{self.unit}입니다.')
             return f'확인한 도형 조건으로 구한 값은 {self.answer}{self.unit}예요.'
         return _REASONS[_CORE[self.type_code]][1]
 

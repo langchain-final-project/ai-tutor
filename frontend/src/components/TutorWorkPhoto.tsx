@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useWorkPhotoRead, type WorkPhotoReaderProps } from "./useWorkPhotoRead";
+import { startTiming, useDisplayTiming, type ClientTiming } from "../utils/clientTiming";
 
 const supportedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const accept = [...supportedTypes].join(",");
@@ -18,9 +19,15 @@ export function TutorWorkPhoto({ disabled, reviewing, onRead, onDirectEntry, ...
   const [photoUrl, setPhotoUrl] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [recognition, setRecognition] = useState<number | null>(null);
+  const readingTime = useRef<ClientTiming | null>(null);
+  const measurePhoto = useDisplayTiming(reviewing);
   const { read, cancel, reading, startedAt, error, setError } = useWorkPhotoRead({
     ...reader,
     onRead: (result, revision) => {
+      if (readingTime.current) {
+        readingTime.current.step("handwriting");
+        measurePhoto(true, readingTime.current);
+      }
       setRecognition(result.recognition_seconds);
       onRead(result, revision);
     },
@@ -49,6 +56,7 @@ export function TutorWorkPhoto({ disabled, reviewing, onRead, onDirectEntry, ...
 
   async function recognize(photo: File) {
     const started = performance.now();
+    readingTime.current = startTiming("work-photo");
     setElapsed(0);
     setRecognition(null);
     await read(() => photo);

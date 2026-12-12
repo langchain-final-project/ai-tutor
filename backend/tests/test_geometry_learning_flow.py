@@ -2,9 +2,11 @@
 
 from collections import Counter
 from datetime import timedelta
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from app.ocr.hybrid import HybridOCRPipeline
 from app.tutor.geometry_angles import PARALLEL_TRIANGLE_ANGLE_TYPE, STRAIGHT_RIGHT_ANGLE_TYPE, _ANGLE_TOTALS, _RULE_NAMES
@@ -131,10 +133,16 @@ def _confirm_and_start(client, endpoint, text, version):
     return session.json(), version
 
 
-def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None, content=None):
+def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None, content=None, legacy_thumbnail=False):
     if content is None:
         content = (PHOTOS / file).read_bytes()
     media_type = 'image/jpeg' if file.endswith('.jpg') else 'image/png'
+    if legacy_thumbnail:
+        # Source-only thumbnails without visual crops use the confirmed text verifier.
+        with Image.open(BytesIO(content)) as image, BytesIO() as output:
+            image.thumbnail((192, 192))
+            image.save(output, format='JPEG' if media_type == 'image/jpeg' else 'PNG')
+            content = output.getvalue()
 
     class Transcription:
         def stream(self, image):
@@ -335,7 +343,7 @@ def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'valid_work', 'wrong_line'), HOLDOUTS)
 def test_photo_error_then_new_figure_independent_and_review(learner, code, file, body, notes, valid_work, wrong_line):
     _, app, client, _, clock = learner
-    endpoint, version = _upload_with_transcription(app, client, file, body)
+    endpoint, version = _upload_with_transcription(app, client, file, body, legacy_thumbnail=True)
     unconfirmed, version = _confirm_and_start(client, endpoint, body, version)
     needs_details, _ = turn(client, unconfirmed['id'], intent='hint')
     assert needs_details['events'][-1]['response']['action'] == 'ask_confirmation'
@@ -354,7 +362,7 @@ def test_photo_error_then_new_figure_independent_and_review(learner, code, file,
     assert feedback['first_error_step_id'] == 'line-1', feedback
     assert not wrong['state']['solved']
     solved, _ = turn(client, source['id'], lines=valid_work)
-    assert solved['state']['solved'] and solved['state']['assisted']
+    assert solved['state']['solved'] and not solved['state']['assisted']
 
     original_source_ids = set()
     signatures = {problem_key(checked_photo)}

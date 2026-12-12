@@ -448,6 +448,50 @@ def _table_parts(text):
     return '\n'.join(lines[:first_row]), _cells('\n'.join(lines[first_row:])), False
 
 
+def confirmed_class_count(notes, lower, upper, rate):
+    """학생이 선택한 [표]에서 시간과 도수가 명시된 계급 하나만 사용한다."""
+    if not notes.startswith('[표]\n'):
+        return None
+    try:
+        pairs = _cells(notes[4:].strip())
+        if not 2 <= len(pairs) <= 22:
+            return None
+        header, frequency = map(_compact, pairs[0])
+        if header not in {'기록(초)', '계급(초)'} or frequency not in {'도수(명)', '학생수(명)'}:
+            return None
+        count = total = previous = None
+        known = 0
+        blanks = False
+        for pair in pairs[1:]:
+            interval, cell = map(_compact, pair)
+            if total is not None or cell.endswith('개'):
+                return None
+            if interval == '합계':
+                total = _freq(cell)
+                continue
+            row = _row(interval, cell, '초')
+            if (row.lower is None or row.lower >= row.upper
+                    or previous is not None and previous != row.lower):
+                return None
+            previous = row.upper
+            if isinstance(row.count, int):
+                known += row.count
+                if (row.lower, row.upper) == (lower, upper):
+                    count = row.count
+            else:
+                blanks = True
+        if not count or count > 9999 or (count * 100) % rate:
+            return None
+        inferred = count * 100 // rate
+        if isinstance(total, int) and total != inferred or known > inferred:
+            return None
+        if total is not None and not blanks and known != inferred:
+            return None
+        return count
+    except ValueError:
+        return None
+
+
 def source_frequency_counts(text, lower, upper, *, unit):
     """선택한 행에 적힌 도수만 비교한다. 빈 칸은 학생이 원본에서 확인할 수 있다."""
     counts = set()

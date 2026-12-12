@@ -54,6 +54,16 @@ def needs_visual_classification(problem):
             and assessment.get('vision_input_required') is False
             and not package.get('vision_input_required') and not package.get('visuals')):
         return False
+    # A confirmed two-column table or plotted dataset supplies its own type.
+    # Never discard a pending or conflicting cross-check from an existing session.
+    if (problem.get('input_kind') == 'photo' and problem.get('target_text')
+            and (problem.get('visual_context') or {}).get('confirmed_conditions')
+            and (problem.get('type_match') or {}).get('method') != METHOD):
+        from .problem_target import prepare_session_target
+        from .text_fallback import confirmed_photo_data
+        prepared = prepare_session_target(problem)
+        if not prepared.clarification and confirmed_photo_data(problem, prepared.problem):
+            return False
     return True
 
 

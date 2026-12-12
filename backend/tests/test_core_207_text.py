@@ -65,7 +65,8 @@ def test_system_parameter_answers_can_be_given_on_separate_lines():
 def test_text_types_have_five_distinct_verified_originals_each():
     items, error = load_catalog()
     assert not error
-    new_items = [item for item in items if item['type_code'] in CORE_207_TEXT_TYPES]
+    new_items = [item for item in items
+                 if item['type_code'] in CORE_207_TEXT_TYPES and item.get('source_kind') != 'authored']
     assert Counter(item['type_code'] for item in new_items) == dict.fromkeys(CORE_207_TEXT_TYPES, 5)
     assert len({item['source_id'] for item in new_items}) == len(new_items)
     assert len({problem_key(item['target_text']) for item in new_items}) == len(new_items)

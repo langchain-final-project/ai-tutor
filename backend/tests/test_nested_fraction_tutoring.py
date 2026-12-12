@@ -59,6 +59,12 @@ def test_whole_wrong_notebook_points_to_first_error_and_renders_a_hint():
     before = deepcopy(payload)
     result = run_turn(p, {}, [], payload, model_client=model)
     response = result['response']
+    assert response['action'] == 'retry'
+    assert response['verification']['first_error_step_id'] == 's2'
+    assert response['verification']['valid_prefix_until_step_id'] == 's1'
+    assert not result['state']['assisted'] and not model.calls
+    hinted = run_turn(p, result['state'], [], request([], intent='hint'), model_client=model)
+    response = hinted['response']
     assert response['action'] == 'error_hint'
     assert response['reason'] == 'verified_error'
     assert response['guidance']['kind'] == 'hint'

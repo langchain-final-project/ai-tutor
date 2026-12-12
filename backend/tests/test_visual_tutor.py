@@ -225,9 +225,15 @@ def test_unchanged_work_uses_saved_guidance_without_model_calls_and_edits_invali
     assert followup["response"]["message"] == solver.message
 
 
-@pytest.mark.parametrize("failure, expected", [("quota", "insufficient_quota"), ("incomplete", "출력 토큰"), ("schema", "diagnosis:missing"), ("reference", "알 수 없는 조건")])
+@pytest.mark.parametrize("failure, expected", [
+    ("quota", "insufficient_quota"), ("incomplete", "출력 토큰"), ("schema", "diagnosis:missing"),
+    ("hint_schema", "guidance:missing"), ("reference", "알 수 없는 조건"),
+])
 def test_visual_failure_reports_safe_specific_reason(failure, expected):
     context = {"steps": [], "has_work": False, "selected_action": "first_hint"}
+    if failure == "schema":
+        # Only the review contract asks the provider to supply a diagnosis.
+        context.update(has_work=True, selected_action="guide", steps=[{"id": "s1", "text": "DM=3", "state": "active"}])
 
     class Transport:
         def generate_response(self, payload):
@@ -238,6 +244,8 @@ def test_visual_failure_reports_safe_specific_reason(failure, expected):
             value = result(context)
             if failure == "schema":
                 del value["diagnosis"]
+            elif failure == "hint_schema":
+                del value["guidance"]
             else:
                 value["solution"]["goals"][0]["condition_ids"] = ["unknown-private-value"]
             return {"status": "completed", "model": MODEL, "text": json.dumps(value)}
@@ -324,7 +332,9 @@ def test_wrong_image_and_unknown_step_reference_are_rejected():
             return answer
 
     with pytest.raises(TutorModelError):
-        run_turn(problem(), initial_state(), [], request(), visual_client=Bad())
+        run_turn(problem(), initial_state(), [], request("submit", [
+            {"id": "s1", "text": "DM=3", "state": "active"},
+        ]), visual_client=Bad())
 
 
 def test_assessment_ai_review_cannot_complete_independent_learning():
