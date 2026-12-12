@@ -13,7 +13,8 @@ from app.db.learning_evidence import completed_events
 from app.db.solution_records import ConflictError, solution_connection
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.learning_catalog import type_options
-from app.tutor.unit_type_matcher import DEFAULT_BANK
+from app.tutor.unit_type_matcher import DEFAULT_BANK, get_unit_matcher
+from app.tutor.visual_classification import classification_context, needs_visual_classification
 from app.tutor.notebook_input import NotebookPage, image_bytes, resolve_notebook
 
 
@@ -252,12 +253,20 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
                 from app.tutor.notebook_input import notebook_images
                 reservation['problem']['_visual_images'] = [*reservation['problem'].get('_visual_images', []),
                                                              *notebook_images(reservation['notebook'])]
-                diagram = reservation['problem'].get('geometry_image')
-                if (diagram and not reservation['problem'].get('visual_problem_package')
-                        and any(page['has_diagram'] for page in reservation['notebook'])):
-                    content = geometry_image(diagram['question_id'], diagram['sha256'])
-                    reservation['problem']['_visual_images'].insert(0, {'id': 'geometry-source', 'kind': 'figure',
-                        'source': 'curated_problem_image', 'sha256': diagram['sha256'], 'data': content})
+            diagram = reservation['problem'].get('geometry_image')
+            if diagram and not reservation['problem'].get('visual_problem_package'):
+                content = geometry_image(diagram['question_id'], diagram['sha256'])
+                reservation['problem'].setdefault('_visual_images', []).insert(0, {
+                    'id': 'geometry-source', 'kind': 'figure', 'source': 'curated_problem_image',
+                    'sha256': diagram['sha256'], 'data': content})
+            if needs_visual_classification(reservation['problem']):
+                try:
+                    type_matcher = get_unit_matcher(bank_database)
+                except (OSError, ValueError, sqlite3.Error):
+                    logger.warning('시각 유형 후보 목록 조회 실패: session=%s', session_id)
+                    type_matcher = None
+                reservation['problem']['_visual_type_context'] = classification_context(
+                    reservation['problem'], type_matcher)
             result = (runner or run_turn)(reservation['problem'],
                                           reservation['state'], reservation['events'], working_payload)
             # 모델 요청 시간과 도구·정책을 포함한 전체 턴 시간을 덮어쓰지 않고 구분한다.

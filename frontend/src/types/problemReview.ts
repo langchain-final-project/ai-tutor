@@ -4,6 +4,8 @@ export type ContentPart =
       id: string
       kind: "text"
       text: string
+      // List labels are presentation only; unedited text keeps the OCR source.
+      source?: { text: string; raw: string }
     }
   | {
       id: string

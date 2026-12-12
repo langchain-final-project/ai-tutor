@@ -35,6 +35,8 @@ from app.tutor.unit_type_matcher import (
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING, visual_context
 from app.tutor.visual_input import attach_visual_package
 from app.tutor.visual_service import public_state
+from app.tutor.visual_classification import (classification_blocked, needs_visual_classification,
+                                            reference_for_problem, with_saved_classification)
 
 _VERIFIED_DRAWING_TYPES = CONSTRUCTION_TYPES | RADICAL_POSITION_TYPES | CURVE_TYPES
 _VERIFIED_DATA_TYPES = DATA_INVESTIGATION_TYPES | STATISTICS_DRAWING_TYPES | INQUIRY_TYPES
@@ -52,6 +54,7 @@ def _type_reference(value):
     output = {key: value[key] for key in (
         'status', 'scope', 'selected_type', 'is_provisional', 'reasons', 'method',
         'classifier_version', 'data_version', 'selection_policy_version',
+        'crosscheck', 'classifier_reference',
     ) if key in value}
     output['candidates'] = [{key: candidate[key] for key in (
         'source_topic_code', 'source_topic_name', 'reasons',
@@ -65,6 +68,8 @@ def _verified_type_reference(code, name, method, reason):
 
 
 def _prepared_type_reference(prepared, problem):
+    if needs_visual_classification(problem):
+        return reference_for_problem(problem)
     reference = problem.get('type_match')
     if problem.get('learning_context') or (reference or {}).get('method') == 'manual':
         return reference
@@ -101,7 +106,8 @@ def _current(connection, row, owner_id):
 
 
 def saved_problem(connection, *, session_id, owner_id):
-    return json.loads(_session(connection, session_id, owner_id)['problem_json'])
+    row = _session(connection, session_id, owner_id)
+    return with_saved_classification(json.loads(row['problem_json']), json.loads(row['state_json']))
 
 
 def _problem_visual_assets(problem):
@@ -220,7 +226,7 @@ def _assessment_state(state_json):
 
 def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     row = _session(connection, session_id, owner_id)
-    problem = json.loads(row['problem_json'])
+    problem = with_saved_classification(json.loads(row['problem_json']), json.loads(row['state_json']))
     assessment = problem.get('attempt_mode') in {'independent', 'review'}
     hide_diagnostics = assessment and not include_diagnostics
     def read_state(value):
@@ -422,6 +428,8 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
                 'selected_type': {'source_topic_code': code,
                                   'source_topic_name': reference.get('type_name') or '문제은행의 같은 유형'},
                 'reasons': ['문제은행에 저장된 유형을 추가 연습의 참고 정보로 사용합니다.']}
+    if needs_visual_classification(problem):
+        problem['type_match'] = reference_for_problem(problem)
     state = apply_assistance(connection, problem, initial_state())
     selected_type = (problem['type_match'] or {}).get('selected_type') or {}
     if selected_type.get('source_topic_name'):
@@ -528,20 +536,23 @@ def finish(connection, *, owner_id, session_id, reservation, result):
                            ('응답을 기다리는 동안 문제가 바뀌어 이 도움은 공개하지 않았어요.', turn['id']))
         return False
     request = json.loads(turn['request_json'])
-    problem = json.loads(row['problem_json'])
+    problem = with_saved_classification(json.loads(row['problem_json']), result['state'])
     from app.tutor.review_planner import POLICY, record_help
     if request.get('schedule_review') or result['state'].get('review_enabled') or (problem.get('learning_context') or {}).get('review_policy') == POLICY:
         from .help_reviews import type_reference
         result['state']['review_enabled'] = True
         code, _ = type_reference({'type_match': problem.get('type_match')}, problem)
         record_help(json.loads(row['state_json']), result['state'], request, result['response'], code)
+        if classification_blocked(problem):
+            result['state']['help_summary']['type_code'] = None
     result['state'] = apply_assistance(connection, problem, result['state'])
     if problem.get('learning_context'):
         from app.db.learning_paths import record_tutor_result
         try:
             # 같은 트랜잭션에서 시도가 유효한지 확인하고 다음 학습 상태를 저장한다.
             record_tutor_result(connection, owner_id=owner_id, session_id=session_id,
-                                intent=json.loads(turn['request_json'])['intent'], result=result)
+                                intent=json.loads(turn['request_json'])['intent'], result=result,
+                                type_pending=classification_blocked(problem))
         except ConflictError:
             # 원본 경로가 바뀐 동안 도착한 응답도 완료 처리하거나 다시 공개하지 않는다.
             connection.execute("UPDATE tutor_turns SET status='stale',error=? WHERE id=?",

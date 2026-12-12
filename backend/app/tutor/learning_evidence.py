@@ -5,6 +5,7 @@ No migrations, model calls, clocks, raw work/answers or mastery estimates are us
 """
 from copy import deepcopy
 from .learning_state import HINT_ACTIONS
+from .visual_classification import METHOD as VISUAL_TYPE_METHOD
 
 SCHEMA_VERSION = 'learning_evidence.v1'
 PERFORMANCE_VALUES = frozenset({'unknown','answer_seen','assisted','independent','self_corrected','repeated_error'})
@@ -25,6 +26,10 @@ def _mapping(session, type_code, concept_ids, mapping_source):
     context = session.get('learning_context') or {}
     adaptive = context.get('adaptive') or {}
     reference = session.get('type_match') or {}
+    if (reference.get('method') == VISUAL_TYPE_METHOD
+            and (reference.get('crosscheck') or {}).get('status') != 'agreed'):
+        return {'type_code': None, 'concept_ids': [], 'status': 'unknown',
+                'source': 'visual_type_pending', 'recorded_is_provisional': True}
     selected = reference.get('selected_type') or {}
     code = type_code or context.get('type_code') or selected.get('source_topic_code')
     if concept_ids is not None:

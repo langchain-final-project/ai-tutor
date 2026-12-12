@@ -9,6 +9,7 @@ from app.db.student_store import bank_connection
 from app.db.submissions import submission_connection
 from app.tutor import bank_recommendations as bank
 from app.tutor.visual_solver import input_key
+from app.tutor.visual_classification import VisualClassification, original_reference, reconcile_classification
 from test_tutor_api import tutor, login
 from test_visual_tutor import photo, ocr_result
 
@@ -16,6 +17,21 @@ from test_visual_tutor import photo, ocr_result
 SOURCE = (r'두 점 A, B는 이차함수 \(y=3x^2+1\), 두 점 C, D는 \(y=2x^2\) 위에 있다. '
           '좌표축과 평행한 정사각형 ABCD의 넓이를 구하여라.')
 IDS = ['M3_1_04_00043_65655.png', 'M3_1_04_00043_65656.png', 'M3_1_04_00043_65657.png']
+
+
+def confirm_visual_type(problem, state):
+    """A completed-image-review fixture; real provider reconciliation has API coverage."""
+    selected = original_reference(problem)['selected_type']
+    code = selected['source_topic_code']
+    scope = {'grade': int(code[0])-6, 'semester': int(code[1]), 'unit_code': code[2:4], 'unit_name': '이차함수'}
+    observation = VisualClassification(status='ready', representation='function_graph',
+        grade=scope['grade'], semester=scope['semester'], unit_code=scope['unit_code'],
+        concept_name='이차함수와 도형의 넓이', task='그래프 위의 도형 넓이를 구한다.',
+        candidate_topic_code=code, evidence=['본문의 함수식과 그림의 도형 배치'], image_ids=['source'])
+    reference = reconcile_classification(problem, observation, {'catalog_available': True,
+        'candidate_types': [{**selected, 'scope': scope}]}, image_ids={'source'})
+    state['_visual_type_review'] = {'input_key': input_key(problem), 'type_match': reference,
+                                     'observation': observation.model_dump()}
 
 
 @pytest.fixture
@@ -55,6 +71,7 @@ def bank_source(tutor, tmp_path, monkeypatch):
         state['last_work_fingerprint'] = 'submitted-work'
         state['visual_tutoring'] = {'status': 'completed', 'input_key': input_key(problem),
                                     'work_fingerprint': 'submitted-work', 'source': 'ai_review', 'verified': False}
+        confirm_visual_type(problem, state)
         connection.execute('UPDATE tutor_sessions SET state_json=? WHERE id=?', (json.dumps(state), session_id))
     return database, app, client, owner, session_id, sid
 
@@ -143,8 +160,11 @@ def test_direct_practice_starts_once_with_original_pixels_and_no_ocr_or_tutor_ca
     target = client.get(f'/tutor-sessions/{result["session_id"]}').json()
     assert target['submission_id'] == result['submission_id']
     assert target['problem_visuals'] == [{'id': 'source', 'kind': 'source'}]
-    assert target['type_match']['method'] == 'problem_bank_label'
-    assert target['type_match']['selected_type']['source_topic_code'] == '9104052'
+    assert target['type_match']['method'] == 'terra_visual_crosscheck'
+    assert target['type_match']['crosscheck']['status'] == 'pending'
+    assert target['type_match']['selected_type'] is None
+    assert target['type_match']['classifier_reference']['method'] == 'problem_bank_label'
+    assert target['type_match']['classifier_reference']['selected_type']['source_topic_code'] == '9104052'
     assert target['attempt_mode'] == 'practice' and target['state']['hint_count'] == 0
     assert not target['state']['solved'] and not target['state']['independent_verified']
     assert target['events'] == []

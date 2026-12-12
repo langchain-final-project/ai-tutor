@@ -8,6 +8,14 @@ const apiBundle=await build({stdin:{contents:'export {createLearningApi,learning
 const {createLearningApi,learningAnswerKey,readLearningAnswer,semesterOf,scopeLabel,notes,performance,independentSuccess,completedActivities,growthCards,recommendation,storedSolution,dateKey,weekDays,readLearningLocation,noteHref,notesHref,recordBackHref,growthHref,studyOrigin,studyTutorHref,studyListHref}=await import('data:text/javascript;base64,'+Buffer.from(apiBundle.outputFiles[0].text).toString('base64'));
 const viewBundle=await build({stdin:{contents:'export {LearningAnalysis,LearningNotes,LearningGrowth} from "./src/WebLearningViews";export {LearningRecordBody} from "./src/LearningRecord";export {LearningMath} from "./src/LearningMath";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty'}});
 const compiled={exports:{}};const require=createRequire(import.meta.url);
+test('시각 유형 교차 확인이 보류되면 후보 단원을 학습 기록의 확정 단원으로 표시하지 않는다',()=>{
+  const value={type_match:{scope:{grade:1,semester:2,unit_name:'기본 도형'},selected_type:null,
+    crosscheck:{policy_version:'visual-type-crosscheck-v1',status:'conflict',verified:false}}};
+  assert.equal(semesterOf(value),'unknown');
+  assert.equal(scopeLabel(value),'유형 확인 중');
+  value.type_match.crosscheck.status='agreed';
+  assert.equal(semesterOf(value),'m1-s2');
+});
 new Function('require','module','exports',viewBundle.outputFiles[0].text)(id=>id==='mathlive/ssr'?mathlive:id.endsWith('.css')?{}:require(id),compiled,compiled.exports);
 const {LearningAnalysis,LearningNotes,LearningGrowth,LearningRecordBody,LearningMath,createElement,renderToStaticMarkup}=compiled.exports;
 const render=(view,props)=>renderToStaticMarkup(createElement(view,props));

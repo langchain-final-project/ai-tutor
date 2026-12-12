@@ -4,6 +4,7 @@ import { TutorText } from "./TutorText";
 const errors = {
   none: "오류를 특정할 근거 없음", visual_reading: "그림 조건 해석 확인 필요",
   calculation: "계산 확인 필요", concept_application: "개념 적용 확인 필요", insufficient_evidence: "진단 근거 부족",
+  answer_format: "최종 답의 표현 확인 필요",
 };
 const understanding = {
   needs_check: "확인 질문 필요", recheck_needed: "추가 확인 필요", provisional_progress: "확인 응답에서 진전 관찰 · 숙달 미확정",
@@ -14,7 +15,7 @@ export function VisualDiagnosisDetails({ event }: { event: TutorEvent }) {
   if (!diagnosis) return null;
   const stepNumber = event.steps.findIndex(step => step.id === diagnosis.step_id) + 1;
   return <details className="tutor-details">
-    <summary>그림 조건과 개념 확인 기록</summary>
+    <summary>{event.response.review_mode === 'text' ? '문제 조건과 개념 확인 기록' : '그림 조건과 개념 확인 기록'}</summary>
     <p className="solution-help">{errors[diagnosis.error_kind]}{stepNumber > 0 ? ` · 풀이 ${stepNumber}번 줄` : ""}</p>
     {diagnosis.reason && <TutorText text={diagnosis.reason} generated />}
     {event.response.visual_review?.steps.filter(step => step.judgement === "undetermined" && step.role !== "question").map(step => <p className="solution-help" key={step.step_id}>

@@ -54,6 +54,28 @@ def learning_context(state, key):
     }
 
 
+def _contains_calculation(text):
+    """Recognize written working, without treating its syntax as a correctness proof."""
+    if len(text) > 512:
+        return False
+    try:
+        text = re.sub(r'\\(?:cdot|times)(?![A-Za-z])', '*', text)
+        text = re.sub(r'\\div(?![A-Za-z])', '/', text)
+        text = normalize_math_text(text)
+    except (ValueError, ArithmeticError, RecursionError):
+        return False
+    # Read the expression before the result in V = (1/3)*pi*3^2*4 = 12pi.
+    sides = text.split('=')
+    if len(sides) < 2:
+        return False
+    expression = sides[-2].strip().replace(r'\pi', 'π').replace(r'\sqrt', '√')
+    expression = expression.translate(str.maketrans({'²': '^2', '³': '^3', '·': '*', '⋅': '*'}))
+    if not re.fullmatch(r'[\dA-Za-zπ√\s+*/^().{}\[\]\-]+', expression):
+        return False
+    return bool(re.search(r'\d', expression) and re.search(
+        r'(?:\d|[A-Za-zπ]|[)}\]])\s*[+*/^\-]\s*(?:\d|[A-Za-zπ√]|[({\[])', expression))
+
+
 def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
     """원래 판독은 보존하고 현재 질문·수정 전 오류를 제외한 정책용 검토를 만든다."""
     positions = {step_id: index for index, step_id in enumerate(step_order)}
@@ -72,18 +94,14 @@ def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
         final.step_id in image_work_ids and final.image_ids for final in finals)
     for final in finals:
         text = (step_texts or {}).get(final.step_id, "")
-        if not reasoning and len(text) <= 512:
-            try:
-                equation = _numeric_equality(text)
-                left = equation.rsplit("=", 1)[0] if equation and "=" in equation else ""
-                # Do not count a bare fractional/negative answer as working.
-                reasoning = bool(re.search(r"(?:\d|\))\s*[+*/\-]\s*(?:\d|\()", left))
-            except (ValueError, ArithmeticError, RecursionError):
-                pass
+        if not reasoning:
+            reasoning = _contains_calculation(text)
     complete = (judgement == "correct" and bool(finals) and reasoning
                 and review.completion == "complete")
     return review.model_copy(update={"steps": steps, "judgement": judgement,
                                      "completion": "complete" if complete else "unknown" if unknown or held else "incomplete" if steps else review.completion,
+                                     "current_goal_id": None if complete else review.current_goal_id,
+                                     "next_goal_id": None if complete else review.next_goal_id,
                                      "first_error_step_id": errors[0].step_id if errors else None})
 
 
@@ -126,7 +144,18 @@ def record_formula_support(state, *, problem, steps, student_text, review, actio
     return deepcopy(needs)
 
 
-def current_diagnosis(diagnosis, review):
+def current_diagnosis(diagnosis, review, *, completed_review=None):
+    if (completed_review is not None and completed_review.judgement == 'correct'
+            and completed_review.completion == 'complete'
+            and diagnosis.error_kind in {'none', 'concept_application', 'insufficient_evidence'}):
+        # A general concept-check suggestion cannot contradict correct, complete
+        # current work. Concrete visual/calculation errors still need resolution.
+        return diagnosis.model_copy(update={
+            'error_kind': 'none', 'step_id': None, 'condition_ids': [],
+            'concept_id': None, 'concept_name': None, 'student_interpretation': None,
+            'reason': '현재 풀이와 최종 답이 맞아 추가 개념 설명은 완료 조건이 아닙니다.',
+            'check_question': None, 'check_id': None, 'check_judgement': 'not_answered',
+        })
     historical = {step.step_id for step in review.steps if step.superseded_by_step_id is not None or step.role in {"question", "ocr_candidate"}}
     question_only = bool(review.steps) and all(step.role == "question" for step in review.steps)
     if diagnosis.step_id not in historical and not question_only:
@@ -213,6 +242,25 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
     """확인 질문과 추가 제출을 연결하되 AI 정답 의견을 개념 숙달로 승인하지 않는다."""
     learning = learning_context(state, key)
     concepts, pending = learning["concepts"], learning["pending_check"]
+    if (not assessment and review.judgement == 'correct' and review.completion == 'complete'
+            and diagnosis.error_kind == 'none'
+            and not any(item['judgement'] == 'incorrect' for item in checks)):
+        # Close an optional check using completed work rather than issuing another
+        # question or inferring a concept deficit from an unnecessary answer.
+        if pending:
+            concept = concepts.get(pending.get('concept_id'))
+            if concept:
+                concept['status'] = 'provisional_progress'
+            learning['evidence'].append({
+                'kind': 'check_closed_by_completed_work', 'check_id': pending['id'],
+                'work_fingerprint': fingerprint, 'source': 'terra', 'verified': False,
+            })
+        learning['pending_check'] = None
+        learning['evidence'] = learning['evidence'][-30:]
+        state['visual_learning'] = learning
+        state.update(consecutive_errors=0, last_error_signature=None)
+        return {'question': None, 'error_kind': 'none', 'step_id': None,
+                'repeated_error': False, 'check_answered': False}
     answered = False
     check_judgement = None
     if new_submission and pending and diagnosis.check_id == pending["id"] and diagnosis.check_judgement != "not_answered":
@@ -279,6 +327,8 @@ def select_action(*, intent, has_work, assessment, review, decision):
         return "answer"
     if assessment:
         return "undetermined"
+    if intent == 'submit' and decision['error_kind'] == 'answer_format':
+        return 'retry'
     if (intent == "submit" and review.judgement == "correct" and review.completion == "complete"
             and decision["error_kind"] == "none"):
         return "tutor_complete"

@@ -17,7 +17,7 @@ from app.ocr.terra import TerraVisionError
 from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.visual_input import attach_visual_package
-from app.tutor.visual_solver import TerraVisualSolver, input_key
+from app.tutor.visual_solver import SCHEMA, TerraVisualSolver, input_key
 from app.tutor.visual_service import public_state
 from app.tutor.visual_policy import numeric_checks
 from test_tutor_api import login, tutor  # Reuse the real cookie/database fixture.
@@ -279,7 +279,7 @@ def test_hint_cache_review_and_answer_use_existing_help_state_without_false_tool
     hinted = run_turn(problem(), original, [], request(), visual_client=solver)
     assert original == initial_state()
     assert hinted["state"]["hint_count"] == 1
-    assert hinted["state"]["visual_solution"]["schema_version"] == "visual-solution-v3"
+    assert hinted["state"]["visual_solution"]["schema_version"] == SCHEMA
     assert "AB=12" not in hinted["response"]["message"]
     reviewed = run_turn(problem(), hinted["state"], [], request("submit", [
         {"id": "s1", "text": "마주 보는 변의 길이는 같다.", "state": "active"},

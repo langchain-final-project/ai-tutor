@@ -9,7 +9,7 @@ from app.db.submissions import submission_connection
 from app.tutor.review_planner import POLICY, plan_review, record_help
 from app.tutor.visual_solver import input_key
 from test_tutor_api import tutor, problem, start, login
-from test_bank_recommendations import bank_source, IDS
+from test_bank_recommendations import bank_source, IDS, confirm_visual_type
 from test_learning_paths import learner, equation_work
 
 
@@ -76,6 +76,7 @@ def scheduled(bank_source, tutor, monkeypatch):
     def run(self, problem, state, events, request):
         self.calls.append(deepcopy(request))
         updated = deepcopy(state)
+        confirm_visual_type(problem, updated)
         updated.update(last_steps=request['steps'], last_student_text=request['student_text'])
         if request['intent'] in {'hint', 'more_help'}:
             updated.update(hint_count=state.get('hint_count', 0)+1, assisted=True)

@@ -1,15 +1,16 @@
 import { MathFormula } from "./MathFormula";
-import { splitLooseLatex } from "../utils/reviewLatex";
+import { createLatexListFormatter, splitLooseLatex } from "../utils/reviewLatex";
 import { parseOcrTables } from "../utils/ocrTables";
 
 export function OcrCellText({ text }: { text: string }) {
+  const formatListText = createLatexListFormatter();
   return <>{text.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$)/g).map((part, i) => {
     const delimiters = [["$$", "$$"], ["\\[", "\\]"], ["\\(", "\\)"], ["$", "$"]];
     const matched = delimiters.find(([start, end]) => part.startsWith(start) && part.endsWith(end) && part.length > start.length + end.length);
     const length = matched?.[0].length ?? 0;
     return length ? <MathFormula key={i} latex={part.slice(length, -length)} />
       : <span key={i}>{splitLooseLatex(part).map((piece, j) => piece.kind === "math"
-        ? <MathFormula key={j} latex={piece.latex} /> : <span key={j}>{piece.text}</span>)}</span>;
+        ? <MathFormula key={j} latex={piece.latex} /> : <span key={j}>{formatListText(piece.text)}</span>)}</span>;
   })}</>;
 }
 

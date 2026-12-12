@@ -56,6 +56,13 @@ function timeLabel(value: string) {
 }
 function TypeReference({ match }: { match?: TypeMatch | null }) {
   if (!match) return null;
+  if (match.crosscheck && match.crosscheck.status !== "agreed") {
+    return <div className="tutor-type-reference">
+      <strong>{match.crosscheck.status === "pending" ? "유형 확인 중" : "유형 연결 보류"}</strong>
+      <p>{match.reasons?.[0] || "본문과 그림으로 학습 유형을 확인하고 있어요."}</p>
+      <p className="solution-help">문제 풀이는 계속할 수 있어요. 유형이 확인되면 같은 유형의 추천·복습을 연결해요.</p>
+    </div>;
+  }
   const names = match.selected_type ? [match.selected_type.source_topic_name] : match.candidates?.slice(0, 3).map((item) => item.source_topic_name) ?? [];
   return <div className="tutor-type-reference">
     <strong>{match.method === "manual" ? "직접 선택한 참고 유형" : match.selected_type ? "학습 참고 유형" : "유형 후보 · 확인 필요"}</strong>

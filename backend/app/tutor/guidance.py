@@ -19,5 +19,6 @@ def response_guidance(intent, response):
     else:
         kind = 'notice'
     completed = action in {'complete', 'tutor_complete'} or (response.get('visual_tutoring') or {}).get('status') == 'completed'
-    stopped = reason == 'scaffold_already_shown' or (action == 'scaffold' and reason not in follow_up)
+    progressive = (response.get('help_progress') or {}).get('can_request_more') is True
+    stopped = not progressive and (reason == 'scaffold_already_shown' or (action == 'scaffold' and reason not in follow_up))
     return {'kind': kind, 'next_hint_intent': None if completed or stopped else 'more_help' if kind == 'hint' else 'hint'}

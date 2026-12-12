@@ -6,6 +6,7 @@ from app.db.solution_records import ConflictError
 from app.db.student_store import query_one, query_all
 from app.tutor.completion import tutoring_status
 from app.tutor.review_planner import POLICY, plan_review, record_help
+from app.tutor.visual_classification import classification_blocked
 
 
 def is_help_path(path):
@@ -13,6 +14,8 @@ def is_help_path(path):
 
 
 def type_reference(source, problem):
+    if classification_blocked(problem, source.get('type_match') or problem.get('type_match')):
+        return None, None
     selected = (source.get('type_match') or {}).get('selected_type') or {}
     code = selected.get('source_topic_code')
     if code and len(code) == 7 and code.isdigit():
@@ -71,6 +74,7 @@ def on_session_saved(connection, *, session_id, owner_id, now=None):
     problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
     code, name = type_reference(source, problem)
     summary = _summary(source, code)
+    summary = {**summary, 'type_code': code}
     state['help_summary'] = summary
     previous = query_one(connection, 'SELECT * FROM learning_paths WHERE source_session_id=?', (session_id,))
     # Preserve learning cycles already assigned by the earlier verified policy.
@@ -138,6 +142,7 @@ def snapshot(connection, path, *, owner_id, bank_database, now=None):
     from . import tutor_sessions, learning_paths as paths
     source = tutor_sessions.snapshot(connection, session_id=path['source_session_id'], owner_id=owner_id)
     plan = source['state'].get('review_plan') or {}
+    type_pending = classification_blocked({}, source.get('type_match'))
     activities = paths._activities(connection, path['id'])
     history = [{**row, 'outcome': json.loads(row['outcome_json']), 'is_new_question': bool(row['is_new_question'])} for row in activities]
     active = next((item for item in activities if path['phase'] == 'review' and item['id'] == path['current_activity_id'] and item['status'] == 'active'), None)
@@ -145,19 +150,22 @@ def snapshot(connection, path, *, owner_id, bank_database, now=None):
     status = 'completed' if completed else 'source_changed' if not source['is_current'] else 'source_in_progress' if plan.get('status') == 'paused' else 'in_progress' if active else 'review_scheduled'
     available = False
     reason = '예약한 날짜에 같은 유형의 새 문제로 복습해요.'
-    if not completed and source['is_current'] and plan.get('status') != 'paused' and not active and path['review_due_at'] and paths._now(now) >= paths._time(path['review_due_at']):
+    if not type_pending and not completed and source['is_current'] and plan.get('status') != 'paused' and not active and path['review_due_at'] and paths._now(now) >= paths._time(path['review_due_at']):
         available = _candidate(connection, path, source, owner_id, bank_database) is not None
         status = 'review_due' if available else 'unavailable'
         reason = '같은 유형의 새 문제로 복습을 시작해요.' if available else '아직 같은 유형의 새 복습 문항을 준비하지 못했어요. 기존 기록은 유지돼요.'
+    if type_pending:
+        status, reason = 'needs_type', '문제의 유형을 확인한 뒤 같은 유형의 복습을 연결해요.'
+        active = None
     last = next((item for item in reversed(history) if item['status'] == 'completed'), None)
     return {'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
         'type': {'code': path['type_code'], 'name': path['type_name']}, 'phase': path['phase'], 'status': status,
-        'next_action': {'label': '복습 시작하기', 'reason': reason, 'available': available, 'available_at': path['review_due_at']},
+        'next_action': {'label': '유형 확인 중' if type_pending else '복습 시작하기', 'reason': reason, 'available': available, 'available_at': None if type_pending else path['review_due_at']},
         'active_session_id': active['session_id'] if active and source['is_current'] and not completed else None,
-        'history': history, 'remediation': None, 'review_count': path['review_count'], 'review_due_at': path['review_due_at'],
+        'history': history, 'remediation': None, 'review_count': path['review_count'], 'review_due_at': None if type_pending else path['review_due_at'],
         'review_goal': plan.get('goal'), 'help_summary': plan.get('summary'),
-        'mobile_review': {'status': 'completed' if completed else 'review_active' if active else 'learning' if plan.get('status') == 'paused' else 'review_due',
-            'review_count': path['review_count'], 'due_at': path['review_due_at'], 'pending_session_id': None,
+        'mobile_review': {'status': 'learning' if type_pending else 'completed' if completed else 'review_active' if active else 'learning' if plan.get('status') == 'paused' else 'review_due',
+            'review_count': path['review_count'], 'due_at': None if type_pending else path['review_due_at'], 'pending_session_id': None,
             'last_completed_session_id': last['session_id'] if last else None, 'completed_at': last['completed_at'] if completed and last else None,
             'policy_version': POLICY, 'max_reviews': 3},
         'policy_version': POLICY, 'mastery_claim': False, 'created_at': path['created_at'], 'updated_at': path['updated_at']}
@@ -202,7 +210,7 @@ def on_student_end(connection, *, session_id, owner_id):
     session = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     code, _ = type_reference(session, tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id))
     summary = dict(_summary(session, code))
-    summary.update(outcome='student_ended_unreviewed', solved_after_help=False)
+    summary.update(type_code=code, outcome='student_ended_unreviewed', solved_after_help=False)
     session['state']['help_summary'] = summary
     _save_state(connection, session_id, session['state'])
     row = query_one(connection, 'SELECT * FROM learning_activities WHERE session_id=?', (session_id,))

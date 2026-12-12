@@ -62,12 +62,18 @@ export type TypeMatch = {
   reasons?: string[];
   status?: string;
   method?: string;
+  crosscheck?: {
+    policy_version: string;
+    status: "pending" | "agreed" | "conflict" | "unmapped" | "uncertain" | "catalog_unavailable";
+    verified: false;
+  };
 };
 export type TutorTypeOption = {
   grade: number; semester: number;
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
 export type TutorResponse = {
+  review_mode?: 'text' | 'visual';
   action: string;
   reason: string;
   policy_version: string;
@@ -82,7 +88,7 @@ export type TutorResponse = {
   visual_answer_review?: { step_id: string; judgement: "correct" | "incorrect" | "undetermined"; verified: false };
   visual_diagnosis?: {
     verified: false;
-    error_kind: "none" | "visual_reading" | "calculation" | "concept_application" | "insufficient_evidence";
+    error_kind: "none" | "visual_reading" | "calculation" | "concept_application" | "insufficient_evidence" | "answer_format";
     step_id: string | null;
     concept_name: string | null;
     reason: string;

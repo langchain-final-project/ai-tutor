@@ -23,7 +23,8 @@ function load(relative) {
 
 const { readEventStream, connectOcrStream } = load("api/ocrStream.ts")
 const { initialOcrProgress, updateOcrProgress, completeMathPrefix, studentOcrPreviewText } = load("utils/ocrProgress.ts")
-const { recognizeSubmission } = load("api/problemOcr.ts")
+const { recognizeSubmission, createReviewProblem, serializeReviewContent } = load("api/problemOcr.ts")
+const katex = require("katex")
 const encoder = new TextEncoder()
 const region = { coordinate_space: "exif_transposed", image_size: [100, 100], bbox: [0, 0, 100, 100] }
 
@@ -215,4 +216,84 @@ test("abort and idle timeout close the stream connection", async (t) => {
   parent.abort()
   await assert.rejects(running, { name: "AbortError" })
   await assert.rejects(connectOcrStream("job-1", "0", new AbortController().signal, () => {}, () => {}, 5), { name: "AbortError" })
+})
+
+function reviewText(text) {
+  return createReviewProblem({ id: 104, latest_input: { content_text: text } })
+}
+
+test("enumerated OCR choices display as a list while formulas and saved source stay intact", () => {
+  const text = String.raw`다음 식의 값을 고르시오.
+\begin{enumerate}
+\item \(\frac{1}{3}\pi r^{2}h\)
+\item \(\sqrt{9}\)
+\item \(x^2+1\)
+\item 12
+\item 없음
+\end{enumerate}`
+  const review = reviewText(text)
+  const parts = review.draft[0].parts
+  const displayed = parts.map(part => part.kind === "text" ? part.text : `[${part.latex}]`).join("")
+  assert.match(displayed, /1\. \[\\frac/)
+  assert.match(displayed, /2\. \[\\sqrt/)
+  assert.match(displayed, /3\. \[x\^2\+1\]/)
+  assert.match(displayed, /4\. 12\n5\. 없음/)
+  assert.doesNotMatch(displayed, /\\(?:begin|end|item)/)
+  assert.equal(parts.filter(part => part.kind === "math").length, 3)
+  for (const part of parts.filter(part => part.kind === "math")) {
+    assert.doesNotThrow(() => katex.renderToString(part.latex, { throwOnError: true, trust: false }))
+  }
+  assert.equal(serializeReviewContent(review.draft), text)
+  assert.equal(serializeReviewContent(review.original), text)
+})
+
+test("bare formulas stop before the next list item instead of consuming its command", () => {
+  const text = String.raw`\begin{enumerate}\item \frac{1}{2}\item \sqrt{9}\end{enumerate}`
+  const review = reviewText(text)
+  const parts = review.draft[0].parts
+  assert.deepEqual(parts.filter(part => part.kind === "math").map(part => part.latex), [String.raw`\frac{1}{2}`, String.raw`\sqrt{9}`])
+  assert.match(parts.filter(part => part.kind === "text").map(part => part.text).join(""), /1\. .*2\./s)
+  assert.equal(serializeReviewContent(review.draft), text)
+})
+
+test("nested and separate lists keep their own numbering and preserve explicit labels", () => {
+  const text = String.raw`\begin{enumerate}[label=\arabic*.]
+\item 바깥 하나
+\begin{itemize}\item 안쪽 항목\end{itemize}
+\item[②] 바깥 둘
+\item 바깥 셋
+\end{enumerate}
+\begin{enumerate}\item 새 목록\end{enumerate}`
+  const review = reviewText(text)
+  const displayed = review.draft[0].parts.map(part => part.text ?? "").join("")
+  assert.match(displayed, /1\. 바깥 하나/)
+  assert.match(displayed, /• 안쪽 항목/)
+  assert.match(displayed, /② 바깥 둘/)
+  assert.match(displayed, /3\. 바깥 셋/)
+  assert.match(displayed, /1\. 새 목록/)
+  assert.doesNotMatch(displayed, /\\arabic/)
+  assert.equal(serializeReviewContent(review.draft), text)
+})
+
+test("editing a displayed choice or formula saves the edit rather than stale OCR source", () => {
+  const text = String.raw`\begin{enumerate}\item 원래 글 \(x+1\)\end{enumerate}`
+  const review = reviewText(text)
+  const textPart = review.draft[0].parts.find(part => part.kind === "text" && part.text.includes("원래 글"))
+  textPart.text = textPart.text.replace("원래 글", "고친 글")
+  const formula = review.draft[0].parts.find(part => part.kind === "math")
+  formula.latex = "x+2"
+  const saved = serializeReviewContent(review.draft)
+  assert.match(saved, /고친 글/)
+  assert.match(saved, /\\\(x\+2\\\)/)
+  assert.doesNotMatch(saved, /원래 글|x\+1/)
+  assert.equal(serializeReviewContent(review.original), text)
+})
+
+test("valid math environments remain formulas and real malformed math is not hidden", () => {
+  const text = String.raw`\(\begin{aligned}x&=1\\y&=2\end{aligned}\) 그리고 \(\frac{1}{\)`
+  const formulas = reviewText(text).draft[0].parts.filter(part => part.kind === "math")
+  assert.equal(formulas.length, 2)
+  assert.doesNotThrow(() => katex.renderToString(formulas[0].latex, { throwOnError: true }))
+  assert.throws(() => katex.renderToString(formulas[1].latex, { throwOnError: true }))
+  assert.equal(serializeReviewContent(reviewText(text).draft), text)
 })

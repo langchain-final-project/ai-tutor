@@ -9,6 +9,7 @@ from app.db.student_store import query_all, query_one
 from app.db.tutor_sessions import _current, _session
 from app.tutor.learning_catalog import concept_cards
 from app.tutor.learning_profile import resolve_learning_profile
+from app.tutor.visual_classification import classification_blocked, with_saved_classification
 
 
 def _identifier(value):
@@ -89,7 +90,7 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
     session = _session(connection, session_id, owner_id)
     if not _current(connection, session, owner_id):
         raise ConflictError('문제 입력이 변경되어 이전 풀이의 학습 근거를 내보낼 수 없어요.')
-    problem = json.loads(session['problem_json'])
+    problem = with_saved_classification(json.loads(session['problem_json']), json.loads(session['state_json']))
     mode = problem.get('attempt_mode', 'practice')
     expose_diagnostics = mode == 'practice' or expose_assessment_diagnostics
     context = problem.get('learning_context') or {}
@@ -97,6 +98,8 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
     selected = reference.get('selected_type') or {}
     type_code = context.get('type_code') or selected.get('source_topic_code')
     confirmed_type = bool(context.get('type_code') or reference.get('is_provisional') is False)
+    if classification_blocked(problem):
+        type_code, confirmed_type = None, False
     if graph:
         try:
             profile = resolve_learning_profile(problem)

@@ -7,6 +7,34 @@ type LatexPiece =
 const spacingCommand =
   /^\\(?:quad|qquad|enspace|thinspace|medspace|thickspace)\b/
 
+const listCommand =
+  /^\\(?:(?:begin|end)\s*\{(?:enumerate|itemize|description)\}(?:\[[^\]\r\n]*\])?|item(?![A-Za-z])(?:[ \t]*\[[^\]\r\n]*\])?[ \t]*)/
+
+// Keep list state across text pieces separated by inline formulas. The caller
+// retains the original text separately so showing labels never rewrites OCR.
+export function createLatexListFormatter(): (text: string) => string {
+  const lists: { kind: string; count: number }[] = []
+  return (text) => text.replace(
+    /\\(begin|end)\s*\{(enumerate|itemize|description)\}(?:\[[^\]\r\n]*\])?|\\item(?![A-Za-z])(?:[ \t]*\[([^\]\r\n]*)\])?[ \t]*/g,
+    (_raw: string, boundary: string | undefined, kind: string | undefined, label: string | undefined, offset: number) => {
+      if (boundary === "begin") {
+        lists.push({ kind: kind!, count: 0 })
+        return ""
+      }
+      if (boundary === "end") {
+        const index = lists.map(list => list.kind).lastIndexOf(kind!)
+        if (index >= 0) lists.splice(index)
+        return ""
+      }
+      const list = lists.at(-1)
+      if (list) list.count++
+      const marker = label?.trim() || (list?.kind === "enumerate" ? `${list.count}.` : "•")
+      const newline = offset > 0 && text[offset - 1] !== "\n" ? "\n" : ""
+      return `${newline}${marker} `
+    },
+  )
+}
+
 export function displayLatexSpacing(text: string): string {
   return text
     .replace(/\\qquad\b/g, "\u2003\u2003")
@@ -51,7 +79,7 @@ function bareMathEnd(text: string, start: number): number {
 
     if (char === "\\") {
       const rest = text.slice(end)
-      if (spacingCommand.test(rest)) break
+      if (spacingCommand.test(rest) || listCommand.test(rest)) break
 
       const command = /^\\[A-Za-z]+/.exec(rest)
       end += command ? command[0].length : Math.min(2, rest.length)
@@ -75,11 +103,17 @@ export function splitLooseLatex(text: string): LatexPiece[] {
   const pieces: LatexPiece[] = []
   const marker = /\\[A-Za-z]+|[A-Za-z0-9]+\s*[_^]/g
   let cursor = 0
+  let listEnd = 0
 
   for (const match of text.matchAll(marker)) {
     const start = match.index
 
-    if (start < cursor || spacingCommand.test(text.slice(start))) {
+    if (start < cursor || start < listEnd || spacingCommand.test(text.slice(start))) {
+      continue
+    }
+    const list = listCommand.exec(text.slice(start))
+    if (list) {
+      listEnd = start + list[0].length
       continue
     }
 
