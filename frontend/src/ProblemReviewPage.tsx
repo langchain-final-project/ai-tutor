@@ -994,7 +994,7 @@ function applyMathEdit(latex: string) {
             ) : (
               <>
                 <p className="review-help">
-                  {typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
+                  {typeMatch.selected_type && typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
                   {typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
                     : typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
                     : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."

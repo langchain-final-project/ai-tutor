@@ -458,6 +458,10 @@ def _prerequisite_type(session):
 
 
 def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None, adaptive_context=None):
+    from app.tutor.visual_classification import classification_blocked
+    if classification_blocked({}, source.get('type_match')):
+        return 'needs_type', {'label': '유형 확인 중', 'available': False,
+            'reason': '문제의 시각 유형을 확인한 뒤 같은 유형의 다음 학습을 연결해요.'}, None
     mode = _next_mode(path, active)
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
@@ -688,10 +692,10 @@ def require_active_attempt(connection, *, owner_id, session_id):
     return activity, path
 
 
-def record_tutor_result(connection, *, owner_id, session_id, intent, result, now=None):
+def record_tutor_result(connection, *, owner_id, session_id, intent, result, now=None, type_pending=False):
     """튜터 응답 저장과 같은 트랜잭션에서 실제 검산·도움 이력으로만 전이한다."""
     attempt = require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
-    if attempt is None:
+    if attempt is None or type_pending:
         return
     activity, path = attempt
     state, response = result['state'], result['response']

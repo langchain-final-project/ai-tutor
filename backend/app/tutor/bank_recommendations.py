@@ -7,6 +7,7 @@ from app.db.student_store import bank_connection, query_all, query_one
 from .bank_assets import QUESTION_ID, question_asset
 from .unit_type_matcher import canonical, stem
 from .visual_solver import input_key
+from .visual_classification import classification_blocked
 
 
 def _body(text):
@@ -29,6 +30,8 @@ def completed_source(source, problem):
 
 
 def recommendations(connection, source, problem, owner_id, bank_database, *, limit=1):
+    if classification_blocked(problem, source.get('type_match') or problem.get('type_match')):
+        return None
     if not completed_source(source, problem):
         return None
     reference = source.get('type_match') or problem.get('type_match') or {}

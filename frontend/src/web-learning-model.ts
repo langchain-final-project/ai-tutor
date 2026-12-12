@@ -63,12 +63,14 @@ export function questionHistory(sessions: TutorSnapshot[]) {
   });
 }
 export function semesterOf(s: TutorSnapshot): SemesterFilter {
+  if (s.type_match?.crosscheck && s.type_match.crosscheck.status !== 'agreed') return 'unknown';
   const scope = s.type_match?.scope;
   if (scope && typeof scope.grade==='number' && typeof scope.semester==='number' && [1,2,3].includes(scope.grade) && [1,2].includes(scope.semester)) return `m${scope.grade}-s${scope.semester}`;
   const code = s.type_match?.selected_type?.source_topic_code;
   return code && /^[789][12]\d{5}$/.test(code) ? `m${Number(code[0])-6}-s${Number(code[1])}` : 'unknown';
 }
 export function scopeLabel(s: TutorSnapshot) {
+  if (s.type_match?.crosscheck && s.type_match.crosscheck.status !== 'agreed') return '유형 확인 중';
   const term = semesterOf(s); const unit = s.type_match?.scope?.unit_name;
   return term === 'unknown' ? '학기·유형 확인 중' : `중${term[1]} · ${term[4]}학기${unit ? ' > '+unit : ''}`;
 }

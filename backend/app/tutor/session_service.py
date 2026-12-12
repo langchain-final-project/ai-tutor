@@ -33,6 +33,8 @@ from .response_math import (
 )
 from .visual_context import visual_confirmation_question
 from .guidance import response_guidance
+from .answer_format import FRACTION_MESSAGE, FRACTION_REASON, check_verified_final_fraction
+from .progressive_help import help_context, plan_help, repeated_hint, save_help_progress
 from .visual_problem import axis_triangle_has_reasoning
 from .scaffold_help import additional_scaffold, equation_step, product_help
 from .session_model import create_tutor_client, TutorModelError, _student_message
@@ -42,7 +44,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v42"
+POLICY_VERSION = "didgo-tutor-policy-v43"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
@@ -73,6 +75,8 @@ class Turn(TypedDict, total=False):
     context: dict
     needs_model: bool
     submitted_work: bool
+    help_plan: dict
+    precomputed_observation: dict
 
 
 def _generic_verification(reason="unsupported_scope"):
@@ -242,6 +246,8 @@ def _verified_error_hint(observed, *, show_calculation):
 
 
 def _evidence(turn):
+    if turn.get('precomputed_observation') is not None:
+        return {'observation': turn['precomputed_observation']}
     request, problem, state = turn["request"], turn["problem"], turn["state"]
     steps = deepcopy(request.get("steps", []) if request["intent"] == "submit"
                      else request.get("steps") or state.get("last_steps", []))
@@ -433,12 +439,19 @@ def _evidence(turn):
     if uncertain and not supported:
         verification.update(action="ask_confirmation", reason_code="uncertain_step",
                             earliest_unresolved_step_id=next(step["id"] for step in steps if step["state"] == "uncertain"))
+    answer_format = None
+    if supported:
+        verification, answer_format = check_verified_final_fraction(verification)
+        if answer_format:
+            evidence = {'reason_code': FRACTION_REASON, 'error_kind': 'answer_format',
+                        'value_judgement': 'correct', 'step_id': answer_format['step_id']}
     problem_supported = (problem_confirmed and not prepared.clarification and source is not None and (
         solution is not None or parsed_problem is not None or expression or numeric
     ))
     fingerprint = hashlib.sha256(json.dumps({"steps": steps, "text": student_text},
                                 ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     return {"observation": {"steps": steps, "student_text": student_text, "verification": verification,
+                            "answer_format": answer_format,
                             "evidence": evidence, "tool_supported": supported, "source": source,
                             "problem_confirmed": problem_confirmed, "problem_supported": problem_supported,
                             "target_analysis": target_analysis, "word_problem": word_problem, "number_problem": number_problem,
@@ -942,6 +955,9 @@ def _policy(turn):
             else:
                 message = _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+    elif intent == 'submit' and observed.get('answer_format'):
+        action, reason, message = 'retry', FRACTION_REASON, FRACTION_MESSAGE
+        needs_model, response_source = False, 'answer_format_policy'
     elif assessment and request["intent"] == "submit":
         # 독립·복습 평가는 도움을 요청하기 전까지 모델이나 자동 힌트를 호출하지 않는다.
         needs_model = False
@@ -1108,6 +1124,12 @@ def _policy(turn):
             message, needs_model = REQUEST_ATTEMPT_MESSAGE, False
     if action == "answer" and needs_model and observed["solution"] is None:
         action, reason = "scaffold", "answer_not_verified"
+    help_plan = turn.get('help_plan')
+    progressive = bool(help_plan and help_plan['step'] > 1 and intent in {'hint', 'more_help'}
+                       and (action in HINT_ACTIONS or reason == 'scaffold_already_shown'))
+    if progressive:
+        action, reason, response_source, needs_model = 'scaffold', 'progressive_help', 'model', True
+        message = ''
     history = []
     for event in turn["events"][-6:]:
         response = event.get("response") or {}
@@ -1147,6 +1169,8 @@ def _policy(turn):
         )},
         "recent_dialogue": history,
     }
+    if help_plan:
+        context.update(help_context(help_plan))
     if needs_model and observed['tool_supported'] and action != 'answer':
         preceding, first_error = guided_feedback.verified_hint_steps(verification)
         if preceding or first_error:
@@ -1393,6 +1417,10 @@ def _guard_output(response, observed, *, target_text=None):
 
 
 def _without_repeated_hint(turn, response):
+    if response.get('help_progress'):
+        if response['action'] in HINT_ACTIONS and repeated_hint(response['message'], turn['help_plan']):
+            raise TutorModelError('새로운 추가 설명을 받지 못했어요. 입력은 보존했으니 다시 시도해 주세요.')
+        return response
     if response["action"] in HINT_ACTIONS and response["reason"] not in _FOLLOW_UP_REASONS:
         prior_responses = (event.get("response") or {} for event in _events_for_work(turn))
         message = response["message"].split()
@@ -1407,12 +1435,19 @@ def _without_repeated_hint(turn, response):
 def _generate(turn):
     response = dict(turn["response"])
     observed = turn["observation"]
+    if response['reason'] == 'progressive_help':
+        response['help_progress'] = {'step': turn['help_plan']['step'], 'can_request_more': True}
     if response["action"] == "next_step" and (operation := turn["context"].get("grounded_next_operation")):
         response.update(message=operation, source="verified_next_step")
         return {"response": _without_repeated_hint(turn, response)}
     try:
         client = turn.get("model_client") or create_tutor_client()
         generated = client.generate(turn["problem"], turn["context"], response["action"])
+        if response.get('help_progress') and repeated_hint(generated.get('message', ''), turn['help_plan']):
+            context = {**turn['context'], 'rejected_repeated_hint': generated.get('message', '')}
+            generated = client.generate(turn['problem'], context, response['action'])
+            if repeated_hint(generated.get('message', ''), turn['help_plan']):
+                raise TutorModelError('새로운 추가 설명을 받지 못했어요. 입력은 보존했으니 다시 시도해 주세요.')
         message = generated.get("message", "")
         message = _student_message(message) if isinstance(message, str) else ""
         if not message or len(message) > 16000:
@@ -1488,19 +1523,23 @@ def _graph():
     return graph.compile()
 
 
-def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None, visual_client=None) -> dict:
+def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None, visual_client=None, text_client=None) -> dict:
     """호출 실패 시 상태를 저장하지 않도록 복사본에서 한 교육 행동만 실행한다."""
     if request.get("intent") not in {"hint", "submit", "more_help", "answer"}:
         raise ValueError("지원하지 않는 튜터 요청입니다.")
     if not isinstance(problem.get("target_text"), str) or not problem["target_text"].strip():
         raise ValueError("튜터와 풀 문제를 먼저 확인해 주세요.")
-    if problem.get("visual_problem_package") or any(page['has_diagram'] for page in request.get('notebook', [])):
+    from .notebook_input import notebook_images
+    notebook_steps = (request.get('steps', []) if request['intent'] == 'submit' or request.get('notebook_reset')
+                      else request.get('steps') or state.get('last_steps', []))
+    student_images = notebook_images(request.get('notebook', []),
+                                    notebook_steps if request.get('work_input_mode') != 'keyboard' else ())
+    if problem.get("visual_problem_package") or problem.get('geometry_image') or student_images:
         from .visual_service import run_visual_turn
-        from .notebook_input import notebook_images
         visual_problem = deepcopy(problem)
         known_images = {image['id'] for image in visual_problem.get('_visual_images', [])}
         visual_problem['_visual_images'] = [*visual_problem.get('_visual_images', []),
-            *[image for image in notebook_images(request.get('notebook', [])) if image['id'] not in known_images]]
+            *[image for image in student_images if image['id'] not in known_images]]
         return run_visual_turn(visual_problem, state, events, request, client=visual_client)
     current = initial_state()
     current.update(deepcopy(state))
@@ -1509,12 +1548,27 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
         current.update(last_steps=[], last_student_text='', solved=False, independent_verified=False)
         current.pop('last_notebook', None)
         current.pop('visual_tutoring', None)
+    observed = None
+    # Preserve an explicitly supplied legacy text client; production falls back to
+    # Terra only when neither the problem nor the current work has tool support.
+    if model_client is None or text_client is not None:
+        from .text_fallback import needs_terra_text
+        observed = _evidence({'problem': problem, 'state': current, 'request': request})['observation']
+        if needs_terra_text(problem, observed):
+            from .visual_service import run_visual_turn
+            return run_visual_turn(deepcopy(problem), current, events, request,
+                                   client=text_client, input_mode='text', observation=observed)
     result = _graph().invoke({"problem": deepcopy(problem), "state": current,
+                             'precomputed_observation': observed,
                              "events": deepcopy(events),
+                             "help_plan": plan_help(problem, current, request, events),
                              "request": deepcopy({key: value for key, value in request.items()
                                                   if key not in {'notebook', 'notebook_ref', 'notebook_source_id', 'notebook_reset'}}),
                              "model_client": model_client})
     response = result["response"]
+    if (answer_format := result['observation'].get('answer_format')):
+        response['answer_format'] = answer_format
+    save_help_progress(result['state'], result['help_plan'], response)
     response['guidance'] = response_guidance(request['intent'], response)
     state = record_response(result["state"], action=response["action"], submitted_work=result["submitted_work"],
                             attempt_mode=problem.get("attempt_mode", "practice"), previously_solved=current["solved"])

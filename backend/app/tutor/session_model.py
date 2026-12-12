@@ -115,8 +115,11 @@ def _messages(problem, context, action):
     data = {key: problem.get(key) for key in ('target_text', 'subject', 'type_match')}
     if (visual := problem.get('visual_context')) and context.get('problem_evidence', {}).get('confirmed', True):
         data['confirmed_visual_conditions'] = visual['confirmed_conditions']
+    instruction = _action_instruction(action, context)
+    if context.get('must_add_support') and action == 'scaffold':
+        instruction += '\n이번은 같은 풀이의 추가 도움입니다. scaffold_strategy에 따라 이전보다 더 작은 단계로 설명하세요. previous_help의 문장을 그대로 반복하거나 표현만 바꾸지 마세요. 학생의 새 질문이 있으면 먼저 답하세요. rejected_repeated_hint가 있으면 그 설명을 재사용하지 마세요.'
     return [
-        {"role": "system", "content": SYSTEM + "\n" + _action_instruction(action, context)},
+        {"role": "system", "content": SYSTEM + "\n" + instruction},
         {"role": "user", "content": json.dumps({
             "action": action,
             "problem": data,
