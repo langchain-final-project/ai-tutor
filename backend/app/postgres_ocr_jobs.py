@@ -25,10 +25,10 @@ from app.db.postgres_jobs import (
 from app.ocr.problem_package import build_problem_package
 from app.ocr.selection import validate_photo_region
 from app.ocr_jobs import (
-    HYBRID_PIPELINE_VERSION,
     OCRJobManager,
     build_qwen_pipeline,
     configured_ocr_models,
+    configured_pipeline_version,
 )
 
 
@@ -50,7 +50,7 @@ class PostgresOCRJobManager(OCRJobManager):
         pipeline_factory=build_qwen_pipeline,
         model_name=None,
         model_version=None,
-        pipeline_version=f"{HYBRID_PIPELINE_VERSION}-postgresql",
+        pipeline_version=None,
     ):
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL 연결이 필요합니다.")
@@ -63,7 +63,7 @@ class PostgresOCRJobManager(OCRJobManager):
         )
 
         self.model_version = model_version
-        self.pipeline_version = pipeline_version
+        self.pipeline_version = pipeline_version if pipeline_version is not None else f"{configured_pipeline_version()}-postgresql"
         self.executor = None
         self._lifecycle_lock = RLock()
 

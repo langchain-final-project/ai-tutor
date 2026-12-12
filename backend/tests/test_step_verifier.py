@@ -160,12 +160,64 @@ class StepVerifierTests(unittest.TestCase):
         self.assertEqual(result["completion"], "unknown")
 
     def test_unknown_input_is_not_student_error(self):
-        for text in (r"\frac{x}{2}=1", "x?2", "정답은 x=2", "x==2", "x=", "2 3x=6"):
+        for text in ("x?2", "답은 x=2 또는 x=3", "x==2", "x=", "2 3x=6", "$2$3x=46",
+                     r"1\frac{1}{2}x=3", "x²=4"):
             with self.subTest(text=text):
                 result = verify(problem(), work(text))
                 self.assertEqual(result["judgement"], "undetermined")
                 self.assertEqual(result["action"], "ask_confirmation")
                 self.assertIsNone(result["first_error_step_id"])
+
+    def test_linear_step_uses_the_same_math_for_equivalent_student_notation(self):
+        for text, plain in (("ｘ＝２", "x=2"), (r"x=\frac{4}{2}", "x=4/2"),
+                            (r"답은 \(x=\frac{4}{2}\)입니다.", "x=4/2"), ("따라서 x=2", "x=2"),
+                            ("x=4⁄2예요.", "x=4/2")):
+            with self.subTest(text=text):
+                result = verify(problem(), work(text))
+                self.assertEqual((result["judgement"], result["completion"]), ("correct", "complete"))
+                self.assertEqual(result["steps"][0]["text"], text)
+                independent = verify(problem(), work(text), require_reasoning=True)
+                self.assertEqual(independent["judgement"], "correct")
+                expected = verify(problem(), work(plain), require_reasoning=True)
+                self.assertEqual(independent["completion"], expected["completion"])
+        self.assertEqual(verify(problem(), work("2·x=4"))["judgement"], "correct")
+        wrong = verify(problem(), work(r"답은 \(x=\frac{6}{2}\)입니다."))
+        self.assertEqual(wrong["first_error_step_id"], "s1")
+
+    def test_stated_operations_check_both_sides_against_previous_line(self):
+        source = problem("2x+6=12")
+        lines = ("양변에서 6을 빼면 2x=6", "양변을 2로 나누면 3=x")
+        result = verify(source, work(*lines), require_reasoning=True)
+        self.assertEqual((result["judgement"], result["completion"]), ("correct", "complete"))
+        self.assertEqual([row["text"] for row in result["steps"]], list(lines))
+
+        for line in ("양변을 2로 나누면 x+6=6", "양변을 2로 나누면 x=3", "양변에 0을 곱하면 x=3"):
+            with self.subTest(line=line):
+                result = verify(source, work(line))
+                self.assertEqual(result["judgement"], "incorrect")
+                self.assertEqual(result["first_error_step_id"], "s1")
+
+        unknown = work("2x=6", "양변을 2로 나누면 x=3")
+        unknown["steps"][0]["state"] = "uncertain"
+        result = verify(source, unknown, require_reasoning=True)
+        self.assertEqual(result["judgement"], "undetermined")
+        self.assertIsNone(result["first_error_step_id"])
+        self.assertEqual(result["steps"][1]["reason_code"], "previous_equation_unconfirmed")
+
+    def test_supported_korean_variants_preserve_the_stated_math(self):
+        source = problem("2x+6=12")
+        valid = [
+            ("2x=6 (양변에서 6을 뺌)", "양쪽을 2로 나누니까 x=3"),
+            ("양변에서 6을 빼고 2로 나누면 x=3",),
+        ]
+        for lines in valid:
+            with self.subTest(lines=lines):
+                checked = verify(source, work(*lines))
+                self.assertEqual((checked["judgement"], checked["completion"]), ("correct", "complete"))
+                self.assertEqual([step["text"] for step in checked["steps"]], list(lines))
+        wrong = verify(source, work("양변에서 6을 빼고 2로 곱하면 x=3"))
+        self.assertEqual(wrong["judgement"], "incorrect")
+        self.assertEqual(wrong["steps"][0]["reason_code"], "stated_operation_mismatch")
 
     def test_empty_unreadable_regions_keep_their_location(self):
         for text, state, confirmed in [("", "uncertain", False), (" ", "active", False),
@@ -238,6 +290,39 @@ class StepVerifierTests(unittest.TestCase):
                 result = verify(problem(), work(text))
                 self.assertEqual(result["judgement"], "incorrect")
                 self.assertEqual(result["first_error_step_id"], "s1")
+
+    def test_auxiliary_arithmetic_checks_values_without_replacing_the_equation(self):
+        source = problem("2x+6=12")
+        result = verify(source, work("12-6=6", "2x=6", "6÷2=3", "양변을 2로 나누면 ∴ x=3", "6÷2=3"),
+                        require_reasoning=True)
+        self.assertEqual((result["judgement"], result["completion"]), ("correct", "complete"))
+        self.assertEqual([row["reason_code"] for row in result["steps"]], [
+            "verified_auxiliary_calculation", "equivalent_solution_set",
+            "verified_auxiliary_calculation", "verified_stated_operation", "verified_auxiliary_calculation",
+        ])
+        wrong = verify(source, work("2x=6", "6÷2=4", "양변을 2로 나누면 x=3"))
+        self.assertEqual(wrong["judgement"], "incorrect")
+        self.assertEqual(wrong["first_error_step_id"], "s2")
+        self.assertEqual(wrong["steps"][1]["reason_code"], "auxiliary_calculation_mismatch")
+        self.assertEqual(wrong["steps"][2]["judgement"], "correct")
+
+        auxiliary_only = verify(source, work("6÷2=3"))
+        self.assertEqual((auxiliary_only["judgement"], auxiliary_only["completion"]), ("correct", "incomplete"))
+        ungrounded_answer = verify(source, work("1+2=3", "x=3"), require_reasoning=True)
+        self.assertEqual(ungrounded_answer["reason_code"], ASSESSMENT_REASONING_REQUIRED)
+
+    def test_korean_denominator_explanation_preserves_declared_operation(self):
+        source = problem("x+(x+x/2)/2=6x-4")
+        for multiplier, judgement, code in (
+            (4, "correct", "verified_stated_operation"),
+            (3, "incorrect", "stated_operation_mismatch"),
+        ):
+            line = f"양변에 {multiplier}를 곱해서 분모를 없애면 4x+2(x+x/2)=24x-16이에요."
+            result = verify(source, work(line, "7x=24x-16", "17x=16", "∴ x=16/17"))
+            self.assertEqual(result["judgement"], judgement)
+            self.assertEqual(result["steps"][0]["text"], line)
+            self.assertEqual(result["steps"][0]["reason_code"], code)
+            self.assertEqual(result["first_error_step_id"], None if multiplier == 4 else "s1")
 
     def test_unsupported_problem_never_judges_student(self):
         for original in [problem("x*x=4"), problem("1/x=1"), problem("0x=1"), problem("x=x"),

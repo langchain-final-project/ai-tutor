@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import type { LevelRemediation } from '../level-test/api';
 export type Diagnostic = {
   id: string; revision: number; grade: number; semester: number; phase: string;
   coverage: {unsupported_types: {type_code: string; reason: string}[]};
   blocked_reason?: string | null;
   current: null | {id: string; type_code: string; type_name: string; question_text: string;
+    concept_ids?: string[];
     geometry_image?: {subquestion?: number | null};
     diagnostic_difficulty?: {requested_level: number; effective_level: number | null; basis: string}};
   types: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number}[];
   last_result?: null | {correct: boolean; streak: number; next_level: number; type_completed: boolean};
+  remediation?: LevelRemediation | null;
 };
 export type DiagnosticTransport = {
   get<T>(path: string): Promise<T>;
@@ -21,7 +24,7 @@ function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : '요청을 완료하지 못했어요. 다시 시도해 주세요.';
 }
 const newId = () => `diagnostic_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,14)}`;
-export function useDiagnostic(api: DiagnosticTransport) {
+export function useDiagnostic(api: DiagnosticTransport, assessment?: string) {
   const [records, setRecords] = useState<Diagnostic[]>([]);
   const [active, setActive] = useState<Diagnostic | null>(null);
   const [answer, setAnswer] = useState('');
@@ -45,6 +48,10 @@ export function useDiagnostic(api: DiagnosticTransport) {
   };
   async function refresh() {
     await run(async () => {
+      if (assessment) {
+        apply(await api.get<Diagnostic>(`/diagnostics/${encodeURIComponent(assessment)}`));
+        return;
+      }
       const values = await api.get<Diagnostic[]>('/diagnostics');
       if (!mounted.current) return;
       setRecords(values); setActive(old => old ? values.find(v => v.id === old.id) ?? null : null);
@@ -53,11 +60,14 @@ export function useDiagnostic(api: DiagnosticTransport) {
   }
   useEffect(() => {
     let live = true;
-    api.get<Diagnostic[]>('/diagnostics').then(values => { if (live) setRecords(values); })
+    const request = assessment
+      ? api.get<Diagnostic>(`/diagnostics/${encodeURIComponent(assessment)}`).then(value => { if (live) setActive(value); })
+      : api.get<Diagnostic[]>('/diagnostics').then(values => { if (live) setRecords(values); });
+    request
       .catch(e => { if (live) setError(failureMessage(e)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [api]); // account-scoped parent remounts this screen
+  }, [api, assessment]); // account- and route-scoped parent remounts this screen
   async function submit() {
     if (!active?.current || !answer.trim()) return;
     await run(async () => {
@@ -65,12 +75,23 @@ export function useDiagnostic(api: DiagnosticTransport) {
         expected_revision: active.revision, answer};
       pending.current = body; setRetrying(true);
       const {assessment, ...payload} = body;
-      apply(await api.post<Diagnostic>(`/diagnostics/${assessment}/answers`, payload));
+      try {
+        apply(await api.post<Diagnostic>(`/diagnostics/${assessment}/answers`, payload));
+      } catch (error) {
+        if (error && typeof error === 'object' && 'status' in error && [409, 422].includes(Number(error.status))) {
+          pending.current = null;
+          if (mounted.current) setRetrying(false);
+        }
+        throw error;
+      }
     });
   }
-  async function next() {
+  async function next(concept?: string) {
     if (!active) return;
-    await run(async () => apply(await api.post<Diagnostic>(`/diagnostics/${active.id}/next`, {expected_revision: active.revision})));
+    await run(async () => apply(await api.post<Diagnostic>(`/diagnostics/${active.id}/next`, {
+      expected_revision: active.revision,
+      ...(concept ? { concept_id: concept } : {}),
+    })));
   }
   return {records, active, answer, busy, error, refresh, submit, next,
     retrying, setAnswer,

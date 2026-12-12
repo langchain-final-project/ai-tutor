@@ -65,7 +65,7 @@ test('the training form is available when configured but cannot save an incomple
   }));
   assert.ok(html.includes('관리자 최종 검수본'));
   assert.ok(html.includes('완료된 OCR 결과와 학생 입력 버전이 필요합니다.'));
-  assert.match(html, /<button[^>]+disabled=""[^>]*>학습 데이터에 추가<\/button>/);
+  assert.match(html, /<button type="submit" disabled="">최종 검수본 저장<\/button>/);
 });
 
 test('fallback progress clears failed Qwen text before streaming the OmniEdu body', () => {

@@ -1,6 +1,7 @@
 # 문제 제출과 학생 입력 버전의 저장·조회를 담당
 import sqlite3
 from app.db.student_store import record_connection, PostgresStore
+from app.db.problem_bank_candidates import register_photo_candidate
 import hashlib
 import json
 from contextlib import closing, contextmanager
@@ -136,6 +137,8 @@ def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, or
             input_kind="photo",
             uploaded_problem_id=uploaded_problem_id,
         )
+
+        register_photo_candidate(connection, submission_id)
 
         connection.execute("RELEASE SAVEPOINT photo_submission")
 

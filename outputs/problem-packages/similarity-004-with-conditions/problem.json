@@ -1,0 +1,265 @@
+{
+  "schema_version": "visual-problem-input-v1",
+  "problem_id": "similarity-004-with-conditions",
+  "task": "solve",
+  "problem_text": "오른쪽 그림과 같은 직사각형 ABCD를 선분 CD의 중점 M에 대하여 선분 BM을 접는 선으로 하여 점 C가 점 E에 오도록 접었다. 점 E에서 선분 AD에 내린 수선의 발을 F라 할 때, △DEF의 넓이를 구하여라.",
+  "input_version_number": null,
+  "review_status": "needs_review",
+  "visual_conditions": [
+    {
+      "id": "condition-001",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "segment",
+      "target": "AB, BC, CD, DA",
+      "value": "선분이 그려져 있음",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "네 점을 잇는 선",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.12,
+          0.11,
+          0.75,
+          0.88
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-002",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "point_on_segment",
+      "target": "F",
+      "value": "AD 위",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "AD 위의 점 F",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.25,
+          0.04,
+          0.36000000000000004,
+          0.17
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-003",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "point_on_segment",
+      "target": "M",
+      "value": "CD 위",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "CD 위의 점 M",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.68,
+          0.44,
+          0.86,
+          0.55
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-004",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "segment",
+      "target": "EF, ED, EM, EB, BM",
+      "value": "선분이 그려져 있음",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "각 점을 잇는 선",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.125,
+          0.11,
+          0.75,
+          0.87
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-005",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "segment_length",
+      "target": "BC",
+      "value": "4",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "BC 아래 치수 표시 4",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.13,
+          0.83,
+          0.74,
+          0.96
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-006",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "segment_length",
+      "target": "CD",
+      "value": "6",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "CD 오른쪽 치수 표시 6",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.71,
+          0.12,
+          0.95,
+          0.86
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-007",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "segment_length",
+      "target": "BM",
+      "value": "5",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "BM 옆 치수 표시 5",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.145,
+          0.47,
+          0.73,
+          0.845
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-008",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "equal_lengths",
+      "target": "DM, MC",
+      "value": "같은 길이",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "DM과 MC의 같은 표식",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.68,
+          0.26,
+          0.76,
+          0.71
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-009",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "perpendicular",
+      "target": "AD, EF",
+      "value": "수직",
+      "unit": null,
+      "status": "candidate",
+      "evidence": "F에 직각 표식",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.22500000000000003,
+          0.11,
+          0.33,
+          0.195
+        ]
+      },
+      "content_accuracy_verified": false
+    },
+    {
+      "id": "condition-010",
+      "image_id": "visual-001",
+      "image_ref": "figure-1.png",
+      "kind": "shaded_region",
+      "target": "삼각형 FLE",
+      "value": null,
+      "unit": null,
+      "status": "uncertain",
+      "evidence": "F, E와 오른쪽 위 점 사이의 빗금",
+      "evidence_region": {
+        "image_id": "visual-001",
+        "coordinate_space": "normalized_crop_0_1",
+        "bbox": [
+          0.295,
+          0.12,
+          0.73,
+          0.4
+        ]
+      },
+      "content_accuracy_verified": false
+    }
+  ],
+  "visual_condition_extraction": {
+    "schema_version": "visual-condition-extraction-v1",
+    "status": "completed",
+    "models": [
+      "gpt-6.1-terra"
+    ],
+    "condition_count": 10,
+    "review_status": "needs_review",
+    "issues": [
+      {
+        "code": "unreadable_information",
+        "severity": "review",
+        "message": "모델이 읽지 못하거나 확정하지 못한 정보가 있습니다.",
+        "asset_id": "visual-001"
+      },
+      {
+        "code": "uncertain_fact",
+        "severity": "review",
+        "message": "미확정 조건을 풀이 전제로 사용하지 마세요.",
+        "fact_index": 9,
+        "asset_id": "visual-001"
+      }
+    ],
+    "content_accuracy_verified": false
+  },
+  "visuals": [
+    {
+      "id": "visual-001",
+      "kind": "figure",
+      "source": "problem",
+      "image_ref": "figure-1.png",
+      "mime_type": "image/png",
+      "sha256": "11a7882bf674a9edee78d627650893970a7e60e07609a50013b237ae00e6e584"
+    }
+  ]
+}

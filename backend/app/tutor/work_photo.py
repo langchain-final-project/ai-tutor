@@ -37,7 +37,7 @@ class WorkPhotoResult(BaseModel):
     lines: list[WorkPhotoLine] = Field(max_length=100)
 
 
-def read_student_work(backend: Backend, image: bytes) -> list[WorkPhotoLine]:
+def read_student_work(backend: Backend, image: bytes, *, visual_work=False) -> list[WorkPhotoLine]:
     with open_image(image) as source, BytesIO() as output:
         source.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
         source.save(output, format="PNG")
@@ -45,7 +45,10 @@ def read_student_work(backend: Backend, image: bytes) -> list[WorkPhotoLine]:
 
     completed = None
     # 풀이 사진에서는 같은 줄도 전사한다. 출력 제한·완료 여부·JSON 검증을 적용한다.
-    with backend.connect() as client, closing(client.stream(prepared, WORK_PROMPT, 2048, repetition_check=None)) as events:
+    prompt = WORK_PROMPT
+    if visual_work:
+        prompt += '\nA separate visual reviewer will read the original drawing. Transcribe prose and equations outside drawings. Do not turn diagram shapes, angle marks or point labels into guessed text lines. Return an empty lines list if only drawings are visible.'
+    with backend.connect() as client, closing(client.stream(prepared, prompt, 2048, repetition_check=None)) as events:
         for event in events:
             if event["type"] == "complete":
                 completed = event

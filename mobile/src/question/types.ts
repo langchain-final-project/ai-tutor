@@ -10,6 +10,7 @@ export type TutorTurn = {
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
+  session_revision?: number;
 };
 export type TutorState = {
   attempts?: number;
@@ -48,6 +49,7 @@ export type TutorResponse = {
   reason: string;
   policy_version: string;
   message: string;
+  guidance?: { kind: "hint" | "notice" | null; next_hint_intent: "hint" | "more_help" | null };
   verification: TutorVerification | null;
   model: string | null;
   usage: Record<string, unknown>;

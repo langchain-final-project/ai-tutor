@@ -16,6 +16,7 @@ from app.db.student_store import configured_student_database, connect_postgres, 
 MIGRATIONS = (
     ("admin-ocr-training-v1", "admin_ocr_training.sql"),
     ("admin-ocr-training-sections-v2", "admin_ocr_training_sections.sql"),
+    ("admin-ocr-auto-training-v3", "admin_ocr_auto_training.sql"),
 )
 
 

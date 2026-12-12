@@ -41,7 +41,7 @@ test('reopening prioritizes all four saved review fields over the original and s
   assert.match(fullReviewText(actual), /\[표\]\n1행 2열\n\n\[그림에 표시된 정보\]\n교정한 각 위치/);
 });
 
-test('admin form renders four editable fields and separate save and approval buttons', () => {
+test('admin form renders four editable fields and one save-and-queue button', () => {
   const html = renderToStaticMarkup(React.createElement(AdminOcrTrainingForm, { review: {
     ...review, recognized_sections: { body: 'OCR 본문', table: '없음', visual: '각 x의 꼭짓점 C', unreadable: '없음' },
   }, photoReady: true }));
@@ -49,6 +49,6 @@ test('admin form renders four editable fields and separate save and approval but
   for (const key of ['body', 'table', 'visual', 'unreadable']) assert.ok(html.includes(`id="admin-final-${key}"`));
   assert.ok(html.includes('각 x의 꼭짓점 C'));
   assert.ok(html.includes('최종 검수본 저장'));
-  assert.ok(html.includes('학습 데이터에 추가'));
-  assert.match(html, /type="button" disabled="">학습 데이터에 추가/);
+  assert.equal((html.match(/<button/g) || []).length, 1);
+  assert.ok(!html.includes('학습 데이터에 추가'));
 });

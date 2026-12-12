@@ -1071,6 +1071,13 @@ def _optional_manifests(paths):
             logger.warning('추천 검수 목록을 읽지 못했습니다. %s', path.name)
 
 
+@lru_cache(maxsize=1)
+def reviewed_photo_hashes():
+    """Recognize eligible file hashes before opening the question bank."""
+    return frozenset(entry["image_sha256"] for _, _, entry in _optional_manifests(FIGURE_CURATED_DATA)
+                     if isinstance(entry, dict) and isinstance(entry.get("image_sha256"), str))
+
+
 def _bank_rows(connection, entries):
     """원본은 묶어 조회하고, 출제 순서는 검수 목록으로 정한다."""
     ids = list(dict.fromkeys(
@@ -1373,13 +1380,18 @@ def problem_key(text):
     return None
 
 
-# The complete reviewed inventory now exceeds 2,048 distinct targets. Keep a
-# bounded cache large enough for the current catalog so indexing does not evict
-# the signatures just validated by _authored_items.
+def _problem_key_or_none(text):
+    try:
+        return problem_key(text)
+    except ValueError:
+        # Some reviewed bank notation has no safe equivalence key. Exact ID and body matching still apply.
+        return None
+
+
+# Keep the reviewed inventory and its signatures between requests.
 @lru_cache(maxsize=8192)
 def _catalog_problem_key(text):
-    # 문항의 수학적 키는 문항 본문에만 의존한다. 학생의 이력은 요청마다 계산한다.
-    return problem_key(text)
+    return _problem_key_or_none(text)
 
 
 @dataclass(frozen=True)
@@ -1393,6 +1405,7 @@ class CatalogIndex:
 
     def __init__(self, items):
         self.keys = {}
+        self.by_image_sha = defaultdict(list)
         candidates = []
         self.by_body, self.by_target = defaultdict(set), defaultdict(set)
         self.by_signature, self.by_type = defaultdict(set), defaultdict(list)
@@ -1405,6 +1418,9 @@ class CatalogIndex:
             candidate = _Candidate(item, signature)
             candidates.append(candidate)
             self.by_id[item['id']] = candidate
+            diagram = item.get("geometry_image") or {}
+            if digest := diagram.get("sha256"):
+                self.by_image_sha[digest].append(candidate)
             self.by_body[canonical(item['source_question_text'])].add(index)
             self.by_target[canonical(target)].add(index)
             self.by_type[item['type_code']].append(index)
@@ -1492,7 +1508,7 @@ class CatalogSelection:
             signature = index.keys[target_text]
         else:
             if target_text not in self._history_keys:
-                self._history_keys[target_text] = problem_key(target_text)
+                self._history_keys[target_text] = _problem_key_or_none(target_text)
             signature = self._history_keys[target_text]
         matched = set(index.by_target.get(canonical(target_text), ()))
         matched.update(index.by_signature.get(signature, ()))

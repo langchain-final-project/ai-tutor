@@ -22,6 +22,7 @@ services:
       DIDGO_STUDENT_R2_BUCKET: ""
       DIDGO_STUDENT_R2_ACCESS_KEY_ID: ""
       DIDGO_STUDENT_R2_SECRET_ACCESS_KEY: ""
+      DIDGO_OCR_PIPELINE: qwen-omniedu
       DIDGO_QWEN_URL: http://host.docker.internal:11434/v1
       DIDGO_QWEN_MODEL: qwen3-vl:4b-instruct-q4_K_M
       DIDGO_OMNIEDU_URL: http://host.docker.internal:18092/v1

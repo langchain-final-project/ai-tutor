@@ -1,5 +1,5 @@
 import { isPracticeSemester, type PracticeSemester } from './practice-navigation';
-export type LearningView = 'analysis' | 'notes' | 'record' | 'growth';
+export type LearningView = 'analysis' | 'notes' | 'record' | 'growth' | 'tests';
 export type LearningRoute = {
   view: LearningView; id?: number; solution: boolean; invalidRecord: boolean;
   semester: 'all' | 'unknown' | PracticeSemester; guide: 'next' | 'continue' | 'today';
@@ -13,7 +13,7 @@ export function readLearningLocation(hash: string): LearningRoute {
   const notebook = tab === 'notes' || tab === 'mistakes';
   const valid = !!token && /^[1-9]\d*$/.test(token) && Number.isSafeInteger(Number(token));
   return {
-    view: notebook ? token ? 'record' : 'notes' : tab === 'growth' ? 'growth' : 'analysis',
+    view: notebook ? token ? 'record' : 'notes' : tab === 'growth' || tab === 'tests' ? tab : 'analysis',
     id: notebook && valid ? Number(token) : undefined, solution: page === 'solution',
     invalidRecord: notebook && !!token && !valid,
     semester: term === 'unknown' || isPracticeSemester(term) ? term : 'all',

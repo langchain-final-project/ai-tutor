@@ -38,6 +38,62 @@ def request(intent="submit", *lines):
 
 
 class TutorPolicyTests(unittest.TestCase):
+    def test_linear_step_and_free_text_use_the_same_equation_notation(self):
+        problem = dict(PROBLEM, target_text="2x+6=12")
+        original = r"정답은 \(x=\frac{6}{2}\)입니다."
+        for work in (request("submit", original), dict(request("submit"), student_text=original)):
+            with self.subTest(work=work):
+                model = Model()
+                result = run_turn(problem, {}, [], work, model_client=model)
+                checked = result["response"]["verification"]
+                self.assertEqual((checked["judgement"], checked["completion"]), ("correct", "complete"))
+                self.assertEqual(checked["steps"][0]["text"], original)
+                self.assertEqual(model.calls, 0)
+
+    def test_korean_step_and_free_text_keep_the_same_student_claim(self):
+        problem = dict(PROBLEM, target_text="2x+6=12")
+        for equation, judgement in (("x+3=6", "correct"), ("x+6=6", "incorrect")):
+            original = f"양변을 2로 나누면 {equation}"
+            for work in (request("submit", original), dict(request("submit"), student_text=original)):
+                with self.subTest(work=work):
+                    model = Model()
+                    result = run_turn(problem, {}, [], work, model_client=model)
+                    checked = result["response"]["verification"]
+                    self.assertEqual((checked["judgement"], checked["completion"]), (judgement, "incomplete"))
+                    self.assertEqual(checked["steps"][0]["text"], original)
+                    self.assertEqual(model.calls, 0)
+
+    def test_korean_equation_uses_the_same_verified_hint_without_a_model(self):
+        problem = dict(PROBLEM, target_text="2x+6=12")
+        for previous, wrong in (("2x=6", "x=5"),
+                                ("양변에서 6을 빼면 2x=6", "정답은 x=5입니다.")):
+            with self.subTest(previous=previous, wrong=wrong):
+                model = Model()
+                submitted = run_turn(problem, {}, [], request("submit", previous, wrong), model_client=model)
+                self.assertEqual(submitted["response"]["action"], "retry")
+                self.assertEqual(submitted["state"]["hint_count"], 0)
+                response = run_turn(problem, submitted["state"], [], request("hint", previous, wrong),
+                                    model_client=model)["response"]
+                self.assertEqual(response["verification"]["first_error_step_id"], "s2")
+                self.assertEqual(response["source"], "verified_error_hint")
+                self.assertIn("나눌 수는 2", response["message"])
+                self.assertEqual(model.calls, 0)
+
+    def test_auxiliary_calculation_uses_the_same_verified_line_for_feedback(self):
+        source = dict(PROBLEM, target_text="2x+6=12")
+        model = Model()
+        checked = run_turn(source, {}, [], request("submit", "2x=6", "6÷2=3", "∴ x=3"), model_client=model)
+        self.assertTrue(checked["state"]["solved"])
+        self.assertEqual(model.calls, 0)
+        wrong = run_turn(source, {}, [], request("submit", "2x=6", "6÷2=4", "x=3"), model_client=model)
+        self.assertEqual(wrong["response"]["verification"]["first_error_step_id"], "s2")
+        self.assertEqual(wrong["state"]["hint_count"], 0)
+        hint = run_turn(source, wrong["state"], [], request("hint", "2x=6", "6÷2=4", "x=3"), model_client=model)
+        self.assertEqual(hint["response"]["source"], "verified_error_hint")
+        self.assertIn("등호 양쪽", hint["response"]["message"])
+        self.assertFalse(wrong["state"]["solved"])
+        self.assertEqual(model.calls, 0)
+
     def test_structured_verification_uses_the_same_geometry_as_the_session(self):
         body = '원 O에서 ∠AOB=120°이고 P는 큰 호 AB 위에 있다. ∠APB의 크기를 구하여라.'
         pasted = f'{body}\n{VISUAL_CONDITIONS_HEADING}\nP는 작은 호 AB 위에 있다.'
@@ -652,6 +708,29 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertEqual(result["state"]["hint_count"], 1)
                 self.assertFalse(result["state"]["answer_revealed"])
                 self.assertEqual(model.calls, 0)
+
+    def test_grouped_fraction_first_hint_uses_the_verified_next_action_without_a_model(self):
+        problem = dict(PROBLEM, target_text="x+(x+x/2)/2=6x-4")
+        model = Model("17분의 16을 먼저 대입해 볼까요?")
+        result = run_turn(problem, {}, [], request("hint"), model_client=model)
+        self.assertEqual(result["response"]["action"], "first_hint")
+        self.assertEqual(result["response"]["source"], "verified_first_hint")
+        self.assertIn("분모를 없애려면", result["response"]["message"])
+        self.assertEqual(result["response"]["guidance"], {"kind": "hint", "next_hint_intent": "more_help"})
+        self.assertEqual(result["state"]["hint_count"], 1)
+        self.assertFalse(result["state"]["answer_revealed"])
+        self.assertEqual(model.calls, 0)
+
+    def test_confirmed_photo_equation_reuses_verified_explanation_on_answer_request(self):
+        target = "08 다음 방정식을 풀어라.\nx+(x+x/2)/2=6x-4"
+        problem = dict(PROBLEM, input_kind="photo", source_text=target, target_text=target)
+        model = Model()
+        result = run_turn(problem, {}, [], request("answer"), model_client=model)
+        self.assertEqual(result["response"]["source"], "verified_answer")
+        self.assertEqual(result["response"]["action"], "answer")
+        self.assertIsNone(result["response"]["guidance"]["kind"])
+        self.assertTrue(result["state"]["answer_revealed"])
+        self.assertEqual(model.calls, 0)
 
     def test_distribution_error_gets_verified_hint_and_additional_help(self):
         cases = (
@@ -1350,8 +1429,10 @@ class TutorPolicyTests(unittest.TestCase):
             def generate(self, *args):
                 raise TutorModelError("테스트 실패")
         state = initial_state()
-        with self.assertRaises(TutorModelError):
-            run_turn(PROBLEM, state, [], request("hint"), model_client=Broken())
+        result = run_turn(PROBLEM, state, [], request("hint"), model_client=Broken())
+        self.assertEqual(result["response"]["reason"], "model_hint_unavailable")
+        self.assertTrue(result["response"]["message"])
+        self.assertFalse(result["state"]["answer_revealed"])
         self.assertEqual(state, initial_state())
 
     def test_private_reasoning_is_not_student_message(self):

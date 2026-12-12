@@ -3,9 +3,10 @@
 import re
 
 from .checks import text_issues
+from .diagram_codegen import has_drawing_code
 
 
-UNREADABLE = re.compile(r"\[UNREADABLE\]|\[판독불가\]", re.IGNORECASE)
+UNREADABLE = re.compile(r"\[UNREADABLE\]|\[판독\s*불가\]", re.IGNORECASE)
 MAX_ATTEMPTS = 2
 OCR_BUDGET_SECONDS = 240
 
@@ -18,8 +19,12 @@ def assess_result(result: dict) -> dict:
     usable = (
         result.get("status") == "needs_review"
         and bool(remaining)
-        and all(region.get("finish_reason") == "stop" for region in regions)
+        and all(region.get("finish_reason") == "stop" or region.get("validated_body_prefix") is True
+                for region in regions)
     )
+    diagram_codegen = has_drawing_code(result.get('raw_text') or text)
+    if diagram_codegen:
+        usable = False
     syntax = [issue for issue in text_issues(text) if "괄호" in issue]
     if (text.count(r"\(") != text.count(r"\)") or
             text.count(r"\[") != text.count(r"\]") or
@@ -32,7 +37,10 @@ def assess_result(result: dict) -> dict:
     ]
     missing = sorted(set(range(min(choices), max(choices) + 1)) - set(choices)) if choices else []
     reasons = []
-    finishes = {region.get("finish_reason") for region in regions}
+    if diagram_codegen:
+        reasons.append('diagram_codegen')
+    finishes = {region.get("finish_reason") for region in regions
+                if region.get("validated_body_prefix") is not True}
     if "length" in finishes:
         reasons.append("output_truncated")
     if finishes & {"limit", "repetition", "incomplete"}:
@@ -47,6 +55,8 @@ def assess_result(result: dict) -> dict:
         reasons.append("math_syntax")
     if missing:
         reasons.append("choice_gaps")
+    if len(choices) != len(set(choices)):
+        reasons.append("duplicate_choices")
     if not usable and not reasons:
         reasons.append("incomplete_result")
     if result.get("retryable_error") is False or any(

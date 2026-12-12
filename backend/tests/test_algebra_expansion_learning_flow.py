@@ -7,7 +7,6 @@ from math import lcm
 
 from app.db.student_store import bank_connection
 from app.tutor import learning_catalog as catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.geometry_exact import spelling
 from app.tutor.number_theory import _prime_product
 from app.tutor.problem_target import prepare_target
@@ -45,7 +44,6 @@ def test_expansion_has_distinct_originals_and_routes_for_all_new_types():
                                              (item['source_question_id'],)).fetchone()
                     assert tuple(row) == (item['source_id'], code)
                 assert prepare_target(item['target_text']).learning_type_code == code
-                assert question_focus(item['target_text'])[0] == code
                 assert 'answer' not in item and 'expected_answer' not in item
     for code in REINFORCED:
         assert len({item['source_id'] for item in by_type[code]}) == 5

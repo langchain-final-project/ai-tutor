@@ -138,6 +138,7 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
     def __init__(self, backend, omni_backend, **kwargs):
         super().__init__(backend, **kwargs)
         self.omni_backend = omni_backend
+        self.format_retry_reserve = 60
 
     def stream(self, image, regions=None, *, check_text=False):
         primary = None
@@ -169,6 +170,7 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
                 backend = replace(backend, timeout=max(1, min(backend.timeout, remaining)))
             secondary = TrainingAlignedOCRPipeline(backend, primary_engine="qwen", allow_missing_body=not recovering)
             secondary.max_tokens = self.max_tokens
+            secondary.deadline = self.deadline
             alternate = None
             for event in secondary.stream(content):
                 if event["type"] == "result":

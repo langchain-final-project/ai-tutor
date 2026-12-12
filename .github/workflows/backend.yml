@@ -62,3 +62,31 @@ jobs:
           start_api
           snapshot >"$RUNNER_TEMP/after-restart.snapshot"
           cmp "$RUNNER_TEMP/before-restart.snapshot" "$RUNNER_TEMP/after-restart.snapshot"
+
+  clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm --prefix frontend ci
+          npm --prefix mobile ci
+      - name: Verify student web
+        run: |
+          node --test frontend/*.test.mjs frontend/tests/*.test.cjs frontend/tests/*.test.mjs
+          npm --prefix frontend run build
+      - name: Verify mobile client
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npm --prefix mobile test
+          npm --prefix mobile run typecheck
+          npm --prefix mobile run lint

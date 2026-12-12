@@ -39,36 +39,36 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 .\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
 ```
 
-이 브랜치의 웹·CLI OCR은 Qwen·OmniEdu 하이브리드 하나로 고정합니다.
-두 모델이 같은 전체 문제 사진을 읽고, 본문·선택지·본문 수식은 Qwen,
+기존 Compose와 `.env.example`을 사용하는 환경의 문제 OCR은 `DIDGO_OCR_PIPELINE=qwen-omniedu`입니다.
+두 모델이 같은 전체 문제 사진을 읽습니다. 본문·선택지·본문 수식은 Qwen,
 표·도형·수직선·그래프 설명은 OmniEdu의 판독을 우선 사용합니다.
 모델 간 차이와 판독 불가는 원문·출처와 함께 보존합니다. 설명을 검증된 수학 조건으로 자동 확정하지 않습니다.
-`DIDGO_QWEN_OCR_MODE` 선택은 제거했으며 예전 터미널에 해당 변수가 남아 있어도 OCR 방식은 바뀌지 않습니다.
+기본 학생 API Compose 구성은 `qwen-omniedu`를 사용합니다. 로컬 Python으로 직접 실행하는 경우에는 `.env`의 OCR 설정이 적용됩니다.
+Terra로 도형과 그래프를 따로 읽는 실험은 [Terra 설정](backend/WEB_PROBLEM_PACKAGE.md#모델-설정)에 따라 명시적으로 실행합니다.
 
-첫 번째 터미널에서 모델 서버를 실행합니다. Qwen과 OmniEdu의 공통 학습 체크포인트를 함께 확인하고,
-요청에 따라 GPU 모델을 하나씩 순서대로 로딩합니다. `--check-only`를 추가하면 모델을 로딩하지 않고 체크포인트만 확인합니다.
+`DIDGO_OCR_PIPELINE=qwen-visual`은 Qwen 본문과 DocLayout, Terra 그림 판독을 사용합니다. 로컬에서 환경변수를 설정하지 않은 경우 이 모드를 사용합니다.
+
+결과는 **`problem.json` + `figure-1.png`, `figure-2.png`, …** ZIP이다.
+JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 조건과 조건 근거 좌표가 들어간다.
+원본 크롭과 텍스트 수정·확인은 유지하며, 크롭 갤러리·다운로드 버튼·수동 조건 입력·수집 현황은 OCR 화면에서 숨긴다.
+인증된 `GET /submissions/{id}/package` API와 CLI의 `--package-output`으로 패키지를 받을 수 있다.
+
+**팀원 실행 순서·기존 모델/R2 체크포인트 경로·환경변수·오프라인 검사·실행 명령은
+[OCR 팀 실행 안내](backend/OCR_TEAM_SETUP.md)를 따른다.**
+실제 API 키, R2 서명 URL, 모델 가중치, 사진 결과물은 Git에 포함하지 않는다.
+각 PC에서 기존 `.env`에 `OPENAI_API_KEY`와 모델 경로를 설정해야 한다.
 
 ```powershell
+# 설정 검사: 네트워크·모델 로딩·추가학습·유료 호출 없음
+.\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen
+
+# 터미널 1: 기존 Qwen + R2 추가학습 체크포인트
 .\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
-```
 
-체크포인트는 OCR 서버를 실행하는 PC에만 필요합니다. 팀원과 공유하는 방법과 LAN 바인딩·인증 설정은
-[하이브리드 OCR 실행 안내](backend/experiments/qwen_beta/HYBRID_OCR.txt)를 참고하세요.
-
-두 번째 터미널에서 기존 8000번 로그인 API와 8001번 OCR API를 종료한 뒤 통합 학생 API를 실행합니다.
-
-```powershell
+# 터미널 2: 기존 Neon/R2 설정으로 학생 API 실행
 .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
-```
 
-학생 API는 `127.0.0.1:8000`에서 로그인 세션 쿠키를 사용하며, 웹의 모든 요청은 Vite `/api` 프록시를 통합니다.
-기존 `.env`의 `DATABASE_URL`과 `DIDGO_STUDENT_R2_ENDPOINT_URL`을 그대로 지원합니다.
-별도로 지정한 `NEON_DATABASE_URL` 또는 `DIDGO_DATABASE`가 있으면 해당 학생 DB를 우선합니다.
-튜터 기본 연결은 같은 로컬 모델 서버의 `qwen3vl-4b-base-tutor`이며 OCR LoRA는 튜터에 적용하지 않습니다.
-
-세 번째 터미널에서 프론트엔드를 실행하고 `http://localhost:5173/home`에 접속합니다.
-
-```powershell
+# 터미널 3: 프론트엔드
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
@@ -81,8 +81,8 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 Neon에 OCR 학습 자료용 마이그레이션을 적용한 환경에서는 검수본도 저장할 수 있습니다.
 검수본 저장으로 모델 학습이 시작되지는 않습니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
 
-원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지 다운로드도 유지합니다.
-한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 같은 하이브리드를 사용합니다.
+원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지도 다운로드할 수 있습니다.
+한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 설정한 OCR을 사용합니다.
 Qwen 단독, 영역별 FormulaNet 조합, 그림 이미지만 보존하는 OCR, TikZ 도형 재생성 실험은
 로컬 보존 브랜치 `backup/didgo-ocr-all-methods-20261204`에 저장했습니다.
 공통 Qwen·OmniEdu 학습/서빙 코드와 검수 정답은 유지합니다. `.venv`의 모델·학습 결과는 Git 밖에서 그대로 보관합니다.
@@ -108,6 +108,12 @@ docker compose -p ai-tutor up --no-build --wait
 
 같은 이미지를 PostgreSQL 검증에 쓸 때도 아래 시작 명령의 `--build`를 `--no-build`로 바꾸면 됩니다.
 
+`http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
+실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
+모델이 같은 이름이어도 실제 추가학습 파일은 `--check-only`와 `/health`의 `adapter_sha256`으로 확인한다.
+이번 커밋은 OCR 실행·JSON+PNG 계약·OCR 화면을 대상으로 하며 기존 튜터·분류·학습 기능은 유지한다.
+예전 OmniEdu 실험 코드와 체크포인트 배포 도구는 보존하고, 명시적 `--enable-omniedu` 실행에서만 사용한다.
+
 ## PostgreSQL 통합 환경
 
 기본 환경을 종료한 다음, 같은 API를 PostgreSQL로 실행
@@ -119,6 +125,29 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 ```
 
 두 환경은 DB 연결 설정만 다르게 사용합니다. PostgreSQL은 Compose 내부에서 접속하며 로컬 검증용 계정을 사용합니다. 현재 단계의 검증 대상은 API 기동과 DB 연결입니다. 문항·세션 테이블과 마이그레이션은 첫 저장 기능과 함께 추가합니다.
+
+### 사진 참고 풀이와 웹 필기판
+
+사진 검토 화면의 **사진으로 첫 힌트**와 **사진 참고 풀이 보기**는 OCR과 별도로 저장된
+문제 사진을 읽습니다. 웹 필기판과 앱 풀이 사진의 줄 전사에는 Qwen 설정을 사용합니다.
+확인한 줄을 튜터에 제출하면 검산과 학습 기록 저장이 이루어집니다.
+
+로컬 멀티모달 서버를 사용하려면 백엔드의 환경에 아래 값을 설정합니다.
+모델과 포트는 현재 실행 중인 이미지 지원 서버의 값으로 바꿉니다.
+
+```ini
+DIDGO_VISION_PROVIDER=openai-compatible
+DIDGO_VISION_URL=http://127.0.0.1:18191/v1
+DIDGO_VISION_MODEL=qwen3vl-4b-ocr-lora
+```
+
+OpenAI Responses는 `DIDGO_VISION_PROVIDER=openai`와 `OPENAI_API_KEY`로,
+Anthropic Messages는 `DIDGO_VISION_PROVIDER=anthropic`과 `ANTHROPIC_API_KEY`로 설정합니다.
+서버에 키를 설정하고 백엔드를 다시 시작합니다. 초기 비교에는 합성·비식별 사진을 사용합니다.
+
+웹 튜터의 필기판에서 **풀이 읽기**를 누르고, 인식한 줄을 확인한 후 **풀이 확인**을 누르세요.
+그래프·표·작도는 문제에서 지원하는 기존 답안 도구로 함께 제출할 수 있습니다.
+모델을 비교할 때는 [사진·손글씨 비교 실행기](backend/experiments/compare_math_models.md)를 사용합니다.
 
 ## 폴더 역할
 
@@ -204,6 +233,13 @@ npm.cmd --prefix mobile test
 docker compose -f compose.yaml -f compose.solution-flow.yaml run --rm --no-deps api python -m pytest -q tests/test_account_settings.py tests/test_mobile_learning_records.py tests/test_mobile_reviews.py
 ```
 
+### 발표 전 리허설
+
+1. 발표 빌드의 커밋을 기록하고 웹과 Android에서 같은 테스트 학생 API를 지정합니다. 실행 중인 컨테이너에서 `docker compose -f compose.yaml -f compose.solution-flow.yaml exec api python -B scripts/run_student_api.py --check-only`로 OCR 프로필과 모델명, DB와 사진 저장소 설정을 확인합니다. 이 출력은 설정 확인입니다. 실기기 로그인과 실제 사진 업로드로 모델 호출, Neon 기록 저장, R2 원본 조회까지 확인합니다.
+2. 합성 또는 비식별 사진을 올리고 조건을 확정합니다. 학생의 `GET /submissions/{id}/ocr/history`에 `model_name`이 `verified-problem-bank`로 표시되면 저장된 검수본으로 처리된 경우입니다. 모델을 시연할 때는 실제 인식 경로를 타는 사진을 하나 더 확인합니다.
+3. 예제 `2x+6=12`에서 `2x=6`, `x=5`를 필기나 풀이 사진으로 넣습니다. 원래 작성한 줄이 그대로 전사되고 마지막 줄이 첫 오류로 표시되는지 봅니다. 자동으로 제공된 첫 힌트 뒤에 추가 도움을 요청하고 `x=3`으로 고칩니다. 실제 배정된 유사 문제를 푼 다음, 다른 원문에서 중간식과 최종 답을 도움 없이 제출합니다. 같은 요청을 재전송해도 첫 복습이 성공 후 24시간 뒤에 한 번만 예약되고 완료 회차가 0인지 확인합니다. 재로그인 후 웹·앱에서 같은 문제 버전, 학습 경로, 복습 시간을 대조합니다.
+4. 두 테스트 계정에 박물관 입장료 문제를 줍니다. 공통 단가는 어른 1,000원, 어린이 500원입니다. A는 인원 합계를 잘못 세우고, B는 식 두 개를 바르게 세운 뒤 `x=0`을 적습니다. `15명·8,500원` 문항을 다시 제출해도 다른 원문에서 반복한 오류로 누적되지 않아야 합니다. `17명·9,500원` 문항에서 각각 같은 오류를 확인하면 A는 식 세우기, B는 가감법 보충으로 이어져야 합니다.
+5. 테스트 환경에서 모델 응답을 지연시키거나 흐린 풀이 사진을 올립니다. 학생이 확인한 입력을 보존한 채 인식 취소·재시도·직접 입력으로 이어지는지, 받지 못한 힌트나 판독 보류가 오답·도움 기록에 들어가지 않는지 확인합니다. 관리자 교정 뒤에도 학생이 실제 제출에 사용한 문제 버전과 풀이가 유지되는지 대조합니다. 정상·실패 경로의 화면과 로그는 테스트 데이터만 사용해 기록합니다.
 
 ### 일차방정식 적응형 생성
 

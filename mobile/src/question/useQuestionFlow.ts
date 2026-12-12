@@ -5,7 +5,7 @@ import { ApiError } from '../api/client';
 import { createQuestionApi, questionMessage, type OcrJob, type PhotoAsset, type Submission } from './api';
 import { useQuestionDraft } from './QuestionProvider';
 import { studyApi } from '../study/client';
-import { emptyDraft, lastSubmitted, newId, reconcilePending, resumeWork, solvedCurrent, tombstone, type QuestionDraft } from './state';
+import { emptyDraft, lastSubmitted, newId, reconcilePending, resumeWork, reviewedPhotoLines, solvedCurrent, tombstone, type QuestionDraft } from './state';
 import type { LearningAvailability, LearningPath, Step, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview } from './types';
 
 export const questionApi = createQuestionApi(api);
@@ -233,8 +233,20 @@ export function useQuestionFlow() {
     running, locked: !!busy || !!draft.pending || !!running || !snapshot?.is_current || snapshot.can_submit === false,
     setError, setNotice, run, choosePhoto, textReview, recognize, confirm, chooseTarget, send, openSession, refresh, discardFailed, advance, reset,
     deleteStep: (id: string) => update({ steps: tombstone(readDraft().steps, id) }),
-    addPhotoSteps: async (lines: Pick<Step, 'text' | 'state'>[]) => {
-      const next = [...readDraft().steps, ...lines.filter(x => x.text.trim() && x.state !== 'deleted').map(x => ({ ...x, id: newId() }))];
+    addPhotoSteps: async (sessionId: number, revision: number, lines: Step[]) => {
+      const reviewed = reviewedPhotoLines(lines);
+      if (!reviewed) throw new Error('판독이 필요한 줄을 확인한 뒤 다시 시도해 주세요.');
+      const latest = await questionApi.session(sessionId);
+      const d = readDraft();
+      if (!alive.current || d.sessionId !== sessionId) throw new ApiError(409, '풀이가 바뀌었어요.');
+      if (latest.revision !== revision || !latest.is_current || latest.can_submit === false || latest.pending_request?.status === 'running'
+          || (received.current?.id === sessionId && received.current.revision > revision)) {
+        await apply(latest);
+        throw new ApiError(409, '풀이가 바뀌었어요.');
+      }
+      // Local storage errors may leave the last merge on screen. Replace this photo's rows on retry.
+      const photoIds = new Set(lines.map(line => line.id));
+      const next = [...d.steps.filter(line => !photoIds.has(line.id)), ...reviewed];
       if (next.length > 100 || next.reduce((n, s) => n + s.text.length, 0) > 24000) throw new Error('풀이가 100줄, 24000자를 넘지 않도록 정리해 주세요.');
       await commit({ steps: next });
     },

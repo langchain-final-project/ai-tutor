@@ -865,3 +865,23 @@
   .review-math-keyboard { grid-column: 2; grid-row: 1 / 3; align-self: center; min-width: 0; }
   .review-math-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.photo-visual-help {
+  margin-top: 1rem;
+}
+.photo-visual-help select {
+  margin-left: 0.5rem;
+  max-width: 100%;
+}
+.photo-visual-help .review-region-actions {
+  margin: 0.75rem 0;
+}
+.photo-visual-help-result {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.review-visual-crops { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.review-visual-crops figure { margin: 0; padding: 12px; border: 1px solid #d9e1e8; border-radius: 12px; }
+.review-visual-crops svg { display: block; width: 100%; max-height: 420px; background: white; }
+.review-visual-crops figcaption { margin-top: 8px; font-size: 14px; }

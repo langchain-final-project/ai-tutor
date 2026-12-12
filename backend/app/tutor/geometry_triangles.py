@@ -926,13 +926,19 @@ def prepare_triangles(target, notes=''):
         boundary = r'(?![A-Za-z0-9+*/^−-])'
         aliases = {_side(*(a or b)) for a, b in re.findall(
             rf'({_SIDE})=x(?:cm|mm|m)?{boundary}|{_UNKNOWN}=({_SIDE}){boundary}', text)} if asks_unknown else set()
-        midpoint_question = '두 점이 각각 어느 변의 중점인지 원본에서 확인해 주세요.' if '중점' in text else None
+        unmapped_goals = _goals(question, ())
+        asks_length = asks_unknown or any(kind == 'value' and part and not part.startswith('∠')
+                                          for kind, part in unmapped_goals)
+        # 중점이 주어져도 넓이 같은 다른 목표에는 중점연결정리의 추가 조건을 요구하지 않는다.
+        midpoint_question = None
+        if '중점' in text and asks_length:
+            midpoint_question = '두 점이 각각 어느 변의 중점인지 원본에서 확인해 주세요.'
         pair = _described_pair(question) or _described_pair(confirmed)
         if pair is None:
             names = tuple(dict.fromkeys(_TRIANGLE.findall(text)))
             if len(names) == 1:
                 candidates = tuple(_nested_mappings(names[0], lines))
-                requested = {part for kind, part in _goals(question, ()) if kind == 'value' and part} or aliases
+                requested = {part for kind, part in unmapped_goals if kind == 'value' and part} or aliases
                 requested_candidates = tuple(p for p in candidates if requested and requested <= set(_bases(p)))
                 midpoint_candidates = tuple(p for p in requested_candidates if set(_midpoint_pair(p)) <= midpoints)
                 candidates = (midpoint_candidates or tuple(p for p in candidates if _parallel_bases(p, parallel, lines))
