@@ -64,8 +64,9 @@ export type TypeMatch = {
   method?: string;
   crosscheck?: {
     policy_version: string;
-    status: "pending" | "agreed" | "conflict" | "unmapped" | "uncertain" | "catalog_unavailable";
+    status: "pending" | "agreed" | "corrected" | "conflict" | "unmapped" | "uncertain" | "catalog_unavailable";
     verified: false;
+    observation?: { concept_name: string; task: string; representation?: string };
   };
 };
 export type TutorTypeOption = {
@@ -115,11 +116,14 @@ export type TutorResponse = {
     current_judgement?: "correct" | "incorrect" | "undetermined";
     current_completion?: string;
     current_first_error_step_id?: string | null;
+    item_reviews?: { item_id: string; label: string; judgement: 'correct' | 'incorrect' | 'not_answered' | 'undetermined';
+      complete: boolean; step_ids: string[]; reason: string }[];
     steps: { step_id: string; judgement: string; reason: string; image_ids: string[]; condition_ids?: string[];
       role?: "work" | "question" | "final_answer" | "ocr_candidate"; superseded_by_step_id?: string | null }[];
   };
 };
 export type TutorEvent = {
+  work_input_mode?: 'handwriting' | 'keyboard';
   id: number;
   request_id: string;
   intent: TutorIntent;
@@ -134,6 +138,7 @@ export type TutorTargetSelection = {
   status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "expression_recovery" | "linear_equation_transform" | "linear_inequality" | "linear_graph" | "substitution" | "rational_order" | "frequency_percentage" | "number_theory" | "structured_reasoning" | "selection_required" | "open_problem";
   work_instruction?: string;
   supports_final_answer?: boolean;
+  question_items?: { id: string; label: string; question_text: string }[];
   drawing?: TutorDrawing;
   word_type_code?: string;
   order_type_code?: string;

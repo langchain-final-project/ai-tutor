@@ -236,13 +236,18 @@ def _subquestion(number, display, target):
     return {'id': f'subquestion-{number}', 'label': f'({number})', 'display_text': display, 'target_text': target}
 
 
-def _numbered_questions(text):
+def _numbered_questions(text, *, include_internal=False):
     """Separate numbered question blocks while retaining their shared introduction/table."""
     marker = re.compile(r'(?m)^[ \t]*(?:\(([1-9]\d?)\)|([1-9]\d?)(?:[.)]|번)?)(?:[ \t]+(?=[가-힣])|[ \t]*(?=\n))')
     markers = list(marker.finditer(text))
+    shared_range = re.search(r'\[\s*(\d+)\s*[~～\-–]\s*(\d+)\s*\]', text)
+    # Parenthesized numbers are internal tasks unless the shared header says otherwise.
+    if not include_internal:
+        markers = [match for match in markers if match[2] or (
+            shared_range and int(shared_range[1]) <= int(match[1]) <= int(shared_range[2]))]
     if len(markers) < 2:
         return None
-    question = re.compile(r'[?？]|구하|구하여|구해|얼마|몇|고르|옳|바른|알맞|나타내|증명하|풀어|계산하')
+    question = re.compile(r'[?？]|구하|구하여|구해|찾으|찾아|얼마|몇|고르|옳|바른|알맞|나타내|증명하|풀어|계산하')
     blocks = []
     for index, match in enumerate(markers):
         end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
@@ -529,6 +534,15 @@ class PreparedTarget:
 def prepare_target(text, *, confirmed_conditions=''):
     """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
     analysis = _analyze_target(text, confirmed_conditions=confirmed_conditions)
+    # Legacy arithmetic/substitution parsers also expose internal numbered
+    # tasks as choices. Keep their task boundaries, but never ask the student
+    # to split one exercise just to fit a single-expression verifier.
+    if (analysis['status'] == 'selection_required' and len(analysis.get('choices', [])) >= 2
+            and not _numbered_questions(text.strip().translate(_SUBQUESTION_NUMBERS))):
+        items = [{'id': f'item-{index + 1}', 'label': choice['label'],
+                  'question_text': choice['display_text']}
+                 for index, choice in enumerate(analysis['choices'])]
+        analysis = {**_open('한 문제 안의 물음을 같은 튜터에서 함께 풀어요.'), 'question_items': items}
     problem = analysis.pop('_problem', None)
     clarification = analysis.pop('_clarification', None)
     verification_target = None
@@ -564,6 +578,8 @@ def prepare_session_target(session):
                            and body == original.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
     confirmed_notes = notes if same_confirmed_body else ''
     prepared = prepare_target(body, confirmed_conditions=confirmed_notes)
+    if prepared.analysis.get('question_items'):
+        return prepared
     if same_confirmed_body:
         construction, construction_question = prepare_triangle_construction_photo(body, confirmed_notes)
         if construction is not None:
@@ -677,13 +693,16 @@ def _read_text_reasoning(text):
             or read_radical_practice(text) or read_statistics(text) or read_algebra_practice(text) or read_quadratic(text))
 
 
-def _analyze_target(text, *, confirmed_conditions=''):
+def _analyze_target(text, *, confirmed_conditions='', group_items=True):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
-    if choices := _numbered_questions(original):
+    if choices := _numbered_questions(original, include_internal=not group_items):
         return choices
+    from .question_items import question_items
+    if group_items and (items := question_items(original)):
+        return {**_open('한 문제 안의 물음을 같은 튜터에서 함께 풀어요.'), 'question_items': items}
     if structured := _read_text_reasoning(original):
         analysis = _instruction_analysis(STRUCTURED_REASONING_STATUS, structured.instruction)
         if isinstance(structured, DrawingProblem):
@@ -856,3 +875,10 @@ def _analyze_target(text, *, confirmed_conditions=''):
         if after.startswith(('$', r'\(', r'\[')):
             return _single(after)
     return _single(_EXPRESSION_SUFFIX.sub('', original))
+
+
+def catalog_subquestion_target(text, number):
+    """Extract a pre-reviewed bank excerpt, without exposing an exercise picker to students."""
+    analysis = _analyze_target(text, group_items=False)
+    return next((item['target_text'] for item in analysis['choices']
+                 if item['id'] == f'subquestion-{number}'), None)

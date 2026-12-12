@@ -5,14 +5,159 @@ import { build } from 'esbuild';
 import * as mathlive from 'mathlive/ssr';
 
 const bundle = await build({
-  stdin: { contents: 'export {mathDisplayParts} from "../src/math-display";export {TutorText} from "../src/components/TutorText";export {LearningMath} from "../src/LearningMath";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";', resolveDir: import.meta.dirname },
+  stdin: { contents: 'export {mathDisplayParts} from "../src/math-display";export {TutorText} from "../src/components/TutorText";export {LearningMath} from "../src/LearningMath";export {MathText} from "../src/MathText";export {MathFormula} from "../src/components/MathFormula";export {WebStudyList} from "../src/WebStudyList";export {LearningHistory} from "../src/LearningHistory";export {readableContent,plainMathText} from "../src/content-display";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";', resolveDir: import.meta.dirname },
   bundle: true, write: false, format: 'cjs', platform: 'node', packages: 'external', loader: { '.css': 'empty' },
 });
 const compiled = { exports: {} }, require = createRequire(import.meta.url);
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(id => id === 'mathlive/ssr' ? mathlive : id.endsWith('.css') ? {} : require(id), compiled, compiled.exports);
-const { mathDisplayParts, TutorText, LearningMath, createElement, renderToStaticMarkup } = compiled.exports;
+const { mathDisplayParts, TutorText, LearningMath, MathText, MathFormula, WebStudyList, LearningHistory,
+  readableContent, plainMathText, createElement, renderToStaticMarkup } = compiled.exports;
 const render = (component, text) => renderToStaticMarkup(createElement(component, { text }));
 const math = text => mathDisplayParts(text).filter(part => part.kind === 'math');
+
+const FREQUENCY = String.raw`[표]
+\begin{tabular}{|c|c|}
+\hline
+기록(초) & 도수(명) \\
+\hline
+12 이상 ~ 14 & 4 \\
+\hline
+11 ~ 16 & [빈칸] \\
+\hline
+16 ~ 18 & 12 \\
+\hline
+18 ~ 20 & 5 \\
+\hline
+20 ~ 22 & [빈칸] \\
+\hline
+합계 & [빈칸] \\
+\hline
+\end{tabular}`;
+const CHOICES = String.raw`8
+오른쪽 그림과 같은 입체도형의 넓이는?
+\begin{enumerate}
+\item 27\pi cm^2
+\item 36\pi cm^2
+\item 44\pi cm^2
+\item 52\pi cm^2
+\item 63\pi cm^2
+\end{enumerate}`;
+
+for (const [name,renderer] of [['튜터',TutorText],['학습 기록·복습',LearningMath],['문제·개념 설명',MathText]]) {
+  test(`${name}: a frequency table is a real compact table, not math commands`,()=>{
+    const html=render(renderer,FREQUENCY);
+    assert.equal((html.match(/<table /g)??[]).length,1);
+    assert.equal((html.match(/<tr>/g)??[]).length,7);
+    assert.equal((html.match(/\[빈칸\]/g)??[]).length,3);
+    for (const raw of ['\\begin','\\end','\\hline','[표]','katex-error']) assert.ok(!html.includes(raw),raw);
+    assert.ok(html.includes('11 ~ 16')); // Display must not silently correct OCR values.
+  });
+  test(`${name}: enumerate choices become five readable choices with typeset units`,()=>{
+    const html=render(renderer,CHOICES);
+    assert.equal((html.match(/<ol /g)??[]).length,1);
+    assert.equal((html.match(/<li>/g)??[]).length,5);
+    assert.ok(html.includes('class="katex"'));
+    for (const raw of ['\\begin','\\end','\\item','katex-error']) assert.ok(!html.includes(raw),raw);
+  });
+}
+
+test('the actual Continue cards and question-history cards share the structured renderer',()=>{
+  const text=FREQUENCY+'\n'+CHOICES;
+  const cards=renderToStaticMarkup(createElement(WebStudyList,{kind:'continue',items:[{
+    key:'session-8',sessionId:8,title:'질문한 문제',text,stage:'문제 풀이 중'}],loading:false,error:'',opening:null,openError:'',onRefresh(){},onOpen(){}}));
+  const history=renderToStaticMarkup(createElement(LearningHistory,{data:{paths:[],sessions:[{
+    id:8,submission_id:8,input_version_number:1,target_text:text,source_text:text,subject:'mathematics',
+    state:{solved:false},events:[],is_current:true,created_at:'2026-12-13T00:00:00Z'}]}}));
+  for (const html of [cards,history]) {
+    assert.equal((html.match(/<table /g)??[]).length,1);
+    assert.equal((html.match(/<ol /g)??[]).length,1);
+    for(const command of ['\\begin','\\end','\\item','\\hline']) assert.ok(!html.includes(command));
+  }
+});
+
+test('nested lists, custom labels and numbering offsets preserve the original hierarchy',()=>{
+  const text=String.raw`\begin{enumerate}[start=3]\item[①] 첫째 \frac{1}{2}
+\begin{itemize}\item 안쪽 \sqrt{2}\item 두번째\end{itemize}
+\item 바깥 둘째\end{enumerate}`;
+  const html=readableContent(text);
+  assert.ok(html.includes('start="3"'));
+  assert.equal((html.match(/<ul /g)??[]).length,1);
+  assert.equal((html.match(/<li(?: |>)/g)??[]).length,4);
+  assert.ok(html.includes('①'));
+  assert.ok(html.includes('class="mfrac"'));
+  assert.ok(!html.includes('\\item'));
+});
+
+test('all displays render HTML and Markdown tables and deduplicate repeated copies',()=>{
+  for (const text of ['<table><tr><td>키</td><td>1/2</td></tr></table>',
+    '| 키 | 값 |\n|---|---|\n| A | 1/2 |']) {
+    for (const component of [TutorText,LearningMath,MathText]) {
+      const html=render(component,text+'\n[표]\n'+text);
+      assert.equal((html.match(/<table /g)??[]).length,1);
+      assert.ok(html.includes('class="mfrac"'));
+    }
+  }
+});
+
+test('unfinished list output stays readable and unsafe HTML never becomes executable',()=>{
+  const html=readableContent(String.raw`\begin{enumerate}\item 1/2\item <img src=x onerror=alert(1)>`);
+  assert.ok(!html.includes('\\item'));
+  assert.ok(!html.includes('<img'));
+  assert.ok(html.includes('&lt;img'));
+  assert.ok(html.includes('class="mfrac"'));
+});
+
+test('unsupported math has a neutral readable fallback without red source commands',()=>{
+  const html=renderToStaticMarkup(createElement(MathFormula,{latex:String.raw`\unknown{x^{20}+\frac{2}{4}}`}));
+  assert.ok(!html.includes('katex-error'));
+  assert.ok(!html.includes('\\unknown'));
+  assert.ok(!html.includes('review-unreadable'));
+  assert.ok(html.includes('x^20'));
+  assert.equal(plainMathText(String.raw`\frac{2}{4}`),'(2)/(4)');
+});
+
+test('multiline equations, cases and numerical matrices are rendered as whole formulas',()=>{
+  for (const source of [
+    String.raw`\begin{aligned}2x+1&=5\\2x&=4\end{aligned}`,
+    String.raw`\begin{align*}2x+1&=5\\2x&=4\end{align*}`,
+    String.raw`\begin{cases}x+1 & x>0\\-x & x\leq0\end{cases}`,
+    String.raw`\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
+    String.raw`\begin{array}{cc}1&2\\3&4\end{array}`,
+  ]) {
+    assert.equal(math(source).length,1,source);
+    for(const component of [TutorText,LearningMath,MathText]) {
+      const html=render(component,source);
+      assert.ok(html.includes('class="katex"'),source);
+      assert.ok(!html.includes('readable-math-fallback'),source);
+      const visible=html.replace(/<annotation[^>]*>[\s\S]*?<\/annotation>/g,'').replace(/<[^>]+>/g,'');
+      assert.ok(!visible.includes('\\begin'),source);
+      assert.ok(!visible.includes('\\end'),source);
+    }
+  }
+});
+
+test('tutor problem renders duplicated OCR LaTeX tables once, preserving the question and math', () => {
+  const table = String.raw`\begin{tabular}{|c|c|c|}
+\hline
+줄기 & 12 & 13 \\
+\hline
+잎 & 1 & 0 \\
+ & 6 & 2 \\
+\hline
+\end{tabular}`;
+  const source = `학생들의 키\n${table}\n3\n전체 학생은 몇 명인가?\n① 22명 ② 25명\n[표]\n${table}\n\\(\\frac{1}{2}\\)`;
+  const html = render(TutorText, source);
+  assert.equal((html.match(/<table /g) ?? []).length, 1);
+  assert.ok(html.includes('전체 학생은 몇 명인가?'));
+  assert.ok(html.includes('① 22명 ② 25명'));
+  assert.ok(html.includes('class="mfrac"'));
+  assert.ok(!html.includes('tabular'));
+  assert.ok(!html.includes('\\hline'));
+  assert.ok(!html.includes('[표]'));
+  assert.ok(!html.includes('review-unreadable'));
+  const distinct = render(TutorText, source.replace(/\[표\][\s\S]*/, '[표]\n' + table.replace('잎 & 1', '잎 & 2')));
+  assert.equal((distinct.match(/<table /g) ?? []).length, 2);
+});
 
 test('bank equation renders all three fractions without simplifying the original coefficients', () => {
   const expression = '(2/3)*x+3/4 = (2/4)x - 4';

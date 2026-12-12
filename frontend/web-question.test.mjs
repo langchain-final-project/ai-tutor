@@ -261,6 +261,19 @@ test('web uses the server guidance contract when available', () => {
   assert.equal(nextHintIntent(turn), null);
 });
 
+test('correct-work confirmation is a notice and keeps the next actual hint at its first level', () => {
+  const response = { action: 'work_confirmation', reason: 'correct_incomplete_without_help',
+    message: '여기까지 맞아요. 풀이를 이어가 보세요.',
+    verification: { judgement: 'undetermined', completion: 'unknown' } };
+  const current = { intent: 'submit', response };
+  assert.equal(guidanceKind(current), 'notice');
+  assert.equal(nextHintIntent(current), 'hint');
+  assert.equal(guidanceKind({ intent: 'hint', response }), 'notice');
+  const oldHint = event('hint', { response: { action: 'first_hint', message: '이전 힌트' } });
+  const confirmed = event('submit', { response });
+  assert.equal(guidanceKind(matchingResponse(snapshot([oldHint, confirmed]), work, '')), 'notice');
+});
+
 test('review starts a single confirmed problem directly and validates the saved version', async () => {
   const submission={id:71,latest_input:{version_number:2,confirmed_at:'confirmed',content_text:'원본 본문과 공통 조건'}};
   const calls=[];
@@ -285,4 +298,15 @@ test('review selects only question 7 while retaining common context and rejects 
   await assert.rejects(openReviewedTutor(submission,null,undefined,api),/선택/);
   await assert.rejects(openReviewedTutor(submission,{...choice,target_text:'이전 내용'},undefined,api),/선택/);
   assert.equal(calls.length,1);
+});
+
+test('one exercise with several internal tasks opens one tutor with the full text', async () => {
+  const text='1 다음 산점도를 보고 답하시오.\n(1) 양의 상관관계를 찾으시오.\n(2) 음의 상관관계를 찾으시오.';
+  const submission={id:73,latest_input:{version_number:1,confirmed_at:'confirmed',content_text:text}};
+  const calls=[];
+  const api={targets:async()=>({submission_id:73,input_version_number:1,status:'open_problem',choices:[],
+    question_items:[{id:'item-1',label:'(1)'},{id:'item-2',label:'(2)'}]}),
+    start:async(...args)=>{calls.push(args);return {id:24};}};
+  assert.equal((await openReviewedTutor(submission,null,undefined,api)).id,24);
+  assert.deepEqual(calls,[[73,1,text,undefined]]);
 });

@@ -123,6 +123,11 @@
 .tutor-drawing-controls input[aria-invalid="true"] { border-color: #a32632; }
 @media (max-width: 600px) { .tutor-actions { flex-direction: column; } .tutor-actions button { width: 100%; } .tutor-top-links { gap: 1rem; align-items: flex-start; } }
 .tutor-voice-question { margin-top: 1rem; }
+.q-notebook-toggle { display: flex; justify-content: flex-end; margin-block: .25rem; }
+.q-feedback-anchor { scroll-margin-block-start: 7rem; }
+.tutor-item-review { margin-block: 1rem; }
+.tutor-item-review ul { list-style: none; margin: .5rem 0; padding: 0; }
+.tutor-item-review li { display: flex; gap: 1rem; padding-block: .25rem; }
 .tutor-voice-question .q-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
 .tutor-voice-question .q-text-button { min-height: 44px; padding: .5rem .8rem; }
 .tutor-voice-question .tutor-voice-stop { border-color: #b42318; background: #fff1f0; color: #9b1c13; }

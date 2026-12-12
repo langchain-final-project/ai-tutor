@@ -8,7 +8,7 @@ def response_guidance(intent, response):
     if intent == 'answer' or not response['message'].strip():
         kind = None
     elif action in {'ask_confirmation', 'unsupported', 'request_attempt', 'retry',
-                    'undetermined', 'select_target', 'tutor_complete'}:
+                    'undetermined', 'select_target', 'tutor_complete', 'work_confirmation'}:
         kind = 'notice'
     elif intent in {'hint', 'more_help'} or action in {'error_hint', 'check_understanding'} or proof.get('judgement') == 'incorrect':
         kind = 'hint'

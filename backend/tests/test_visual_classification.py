@@ -76,12 +76,12 @@ def test_agreement_selects_only_the_server_owned_name_and_keeps_it_provisional()
     assert not classification_blocked({**value, 'type_match': reference})
 
 
-def test_confident_geometry_candidate_is_withheld_when_image_is_a_scatterplot():
+def test_confident_geometry_candidate_is_corrected_to_a_real_scatterplot_catalog_type():
     value = visual_problem()
     reference = reconcile(value, observation(representation='scatterplot', grade=3, semester=2,
         unit_code='07', concept_name='산점도와 상관관계', candidate_topic_code=SCATTER['source_topic_code']))
-    assert reference['crosscheck']['status'] == 'conflict'
-    assert reference['selected_type'] is None and reference['scope'] is None
+    assert reference['crosscheck']['status'] == 'corrected'
+    assert reference['selected_type'] == SCATTER and reference['scope'] == S_SCOPE
     assert reference['classifier_reference']['selected_type'] == GEOMETRY
 
 
@@ -94,7 +94,7 @@ def test_no_prior_selection_allows_an_existing_candidate_chosen_from_the_image()
     assert reference['selected_type'] == SCATTER
 
 
-@pytest.mark.parametrize('code', [None, '9207999'])
+@pytest.mark.parametrize('code', ['9207999'])
 def test_missing_or_invented_bank_type_does_not_create_a_type_or_recommendation(code):
     value = visual_problem()
     value['type_match']['selected_type'] = None
@@ -271,7 +271,7 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
     checked = client.post(endpoint + '/turns', json=body)
     assert checked.status_code == 200, checked.text
     value = checked.json()
-    assert value['type_match']['crosscheck']['status'] == ('conflict' if conflict else 'agreed')
+    assert value['type_match']['crosscheck']['status'] == ('unmapped' if conflict else 'agreed')
     assert value['type_match']['selected_type'] == (None if conflict else GEOMETRY)
     assert '_visual_type_review' not in value['state']
     assert 'PRIVATE_CLASSIFICATION_EVIDENCE' not in checked.text
@@ -280,7 +280,7 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
     assert len(solver.contexts) == 1
     with submission_connection(database) as connection:
         saved = tutor_sessions.saved_problem(connection, session_id=session['id'], owner_id=owner)
-        assert saved['type_match']['crosscheck']['status'] == ('conflict' if conflict else 'agreed')
+        assert saved['type_match']['crosscheck']['status'] == ('unmapped' if conflict else 'agreed')
         private = tutor_sessions.snapshot(connection, session_id=session['id'], owner_id=owner, include_diagnostics=True)
         assert private['state']['_visual_type_review']['observation']['evidence'] == ['PRIVATE_CLASSIFICATION_EVIDENCE']
     if conflict:

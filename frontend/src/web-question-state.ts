@@ -3,7 +3,9 @@ import type { TutorIntent, TutorResponse, TutorSnapshot, TutorTurn } from "./api
 
 export const writtenWork = (steps: Step[]) => steps.filter(s => s.text.trim() || s.state === "uncertain");
 export function sameWork(a: Step[], b: Step[]) {
-  const left = writtenWork(a), right = writtenWork(b);
+  // Server-added image review markers are evidence, not student text edits.
+  const left = writtenWork(a).filter(s => !s.id.startsWith('ink-image-'));
+  const right = writtenWork(b).filter(s => !s.id.startsWith('ink-image-'));
   return left.length === right.length && left.every((s,i) => s.id === right[i].id && s.text === right[i].text && s.state === right[i].state);
 }
 export function prepareWebTurn(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string, intent: TutorIntent, requestId: string, stepId: string): TutorTurn {
@@ -48,7 +50,7 @@ type GuidanceEvent = {
 export function guidanceKind(event: GuidanceEvent | null | undefined): 'hint' | 'notice' | null {
   if (!event || event.intent === 'answer' || !event.response.message.trim()) return null;
   if (event.response.guidance) return event.response.guidance.kind;
-  if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target', 'tutor_complete'].includes(event.response.action ?? '')) return 'notice';
+  if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target', 'tutor_complete', 'work_confirmation'].includes(event.response.action ?? '')) return 'notice';
   if (event.intent === 'hint' || event.intent === 'more_help' || ['error_hint', 'check_understanding'].includes(event.response.action ?? '') || event.response.verification?.judgement === 'incorrect') return 'hint';
   const { action, verification } = event.response;
   if (verification?.judgement === 'correct') {

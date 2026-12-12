@@ -1,6 +1,7 @@
 """학습자에게 보인 응답과 검증된 제출로 학습 결과를 기록한다."""
 
 HINT_ACTIONS = frozenset({"first_hint", "guide", "error_hint", "next_step", "scaffold", "check_understanding"})
+WORK_CONFIRMATION_MESSAGE = "여기까지 맞아요. 풀이를 이어가 보세요."
 
 
 def error_help_action(repeated):

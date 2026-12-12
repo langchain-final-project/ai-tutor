@@ -84,8 +84,19 @@ def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
     errors = [step for step in steps if step.judgement == "incorrect"]
     unknown = [step for step in steps if step.judgement == "undetermined"]
     finals = [step for step in steps if step.role == "final_answer"]
+    item_errors = [item for item in review.item_reviews if item.judgement == 'incorrect']
+    item_unknown = any(item.judgement == 'undetermined' for item in review.item_reviews)
+    items_complete = bool(review.item_reviews) and all(
+        item.judgement == 'correct' and item.complete for item in review.item_reviews)
     judgement = "incorrect" if errors else "undetermined" if unknown or not steps else "correct"
-    held = review.judgement == "undetermined" and review.completion == "unknown"
+    if item_errors:
+        judgement = 'incorrect'
+    elif item_unknown:
+        judgement = 'undetermined'
+    held = ((review.judgement == "undetermined" and review.completion == "unknown")
+            or (review.judgement == 'incorrect' and not errors and not item_errors
+                and not any(step.superseded_by_step_id or step.role == 'question' and step.judgement == 'incorrect'
+                            for step in review.steps)))
     if held:
         judgement = "undetermined"
     # An explanation may follow the answer. A calculated answer can contain
@@ -96,8 +107,9 @@ def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
         text = (step_texts or {}).get(final.step_id, "")
         if not reasoning:
             reasoning = _contains_calculation(text)
-    complete = (judgement == "correct" and bool(finals) and reasoning
-                and review.completion == "complete")
+    complete = (judgement == "correct" and ((bool(finals) and reasoning) or items_complete)
+                and review.completion == "complete"
+                and (not review.item_reviews or items_complete))
     return review.model_copy(update={"steps": steps, "judgement": judgement,
                                      "completion": "complete" if complete else "unknown" if unknown or held else "incomplete" if steps else review.completion,
                                      "current_goal_id": None if complete else review.current_goal_id,
@@ -145,6 +157,33 @@ def record_formula_support(state, *, problem, steps, student_text, review, actio
 
 
 def current_diagnosis(diagnosis, review, *, completed_review=None):
+    if (completed_review is not None and completed_review.judgement == 'correct'
+            and completed_review.completion == 'incomplete' and diagnosis.error_kind != 'none'
+            and diagnosis.step_id is not None
+            and any(step.step_id == diagnosis.step_id and step.judgement == 'correct'
+                    for step in completed_review.steps)):
+        return diagnosis.model_copy(update={
+            'error_kind': 'insufficient_evidence', 'concept_id': None, 'concept_name': None,
+            'student_interpretation': None, 'check_question': None, 'check_id': None,
+            'check_judgement': 'not_answered',
+            'reason': '현재 줄의 검토와 오류 진단이 달라 정오와 개념 판단을 보류했어요.',
+        })
+    if (completed_review is not None and completed_review.judgement == 'undetermined'
+            and diagnosis.error_kind == 'visual_reading'):
+        return diagnosis.model_copy(update={
+            'error_kind': 'insufficient_evidence', 'concept_id': None, 'concept_name': None,
+            'student_interpretation': None,
+        })
+    if (completed_review is not None and completed_review.judgement == 'correct'
+            and completed_review.completion == 'incomplete'
+            and diagnosis.error_kind in {'none', 'insufficient_evidence', 'concept_application'}
+            and diagnosis.step_id is None and diagnosis.check_judgement != 'incorrect'):
+        return diagnosis.model_copy(update={
+            'error_kind': 'none', 'condition_ids': [], 'concept_id': None, 'concept_name': None,
+            'student_interpretation': None, 'check_question': None, 'check_id': None,
+            'check_judgement': 'not_answered',
+            'reason': '현재까지 올바른 풀이이며 추가 개념 설명은 요구하지 않습니다.',
+        })
     if (completed_review is not None and completed_review.judgement == 'correct'
             and completed_review.completion == 'complete'
             and diagnosis.error_kind in {'none', 'concept_application', 'insufficient_evidence'}):
@@ -242,7 +281,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
     """확인 질문과 추가 제출을 연결하되 AI 정답 의견을 개념 숙달로 승인하지 않는다."""
     learning = learning_context(state, key)
     concepts, pending = learning["concepts"], learning["pending_check"]
-    if (not assessment and review.judgement == 'correct' and review.completion == 'complete'
+    if (review.judgement == 'correct' and review.completion in {'complete', 'incomplete'}
             and diagnosis.error_kind == 'none'
             and not any(item['judgement'] == 'incorrect' for item in checks)):
         # Close an optional check using completed work rather than issuing another
@@ -252,7 +291,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
             if concept:
                 concept['status'] = 'provisional_progress'
             learning['evidence'].append({
-                'kind': 'check_closed_by_completed_work', 'check_id': pending['id'],
+                'kind': 'check_closed_by_completed_work' if review.completion == 'complete' else 'check_closed_by_correct_work', 'check_id': pending['id'],
                 'work_fingerprint': fingerprint, 'source': 'terra', 'verified': False,
             })
         learning['pending_check'] = None
@@ -279,6 +318,8 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
 
     wrong_numeric = next((item for item in checks if item["judgement"] == "incorrect"), None)
     kind = "calculation" if wrong_numeric else diagnosis.error_kind
+    if review.judgement == 'undetermined' and kind == 'visual_reading':
+        kind = 'insufficient_evidence'
     if check_judgement == "incorrect" and kind == "none" and pending["concept_id"]:
         kind = "concept_application"
     error_step = wrong_numeric["step_id"] if wrong_numeric else diagnosis.step_id
@@ -307,41 +348,51 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
             if diagnosis.check_question and has_work and not assessment and state.get("consecutive_errors", 0) < 2:
                 question = diagnosis.check_question
                 check_id = sha256(f"{key}:{concept_id}:{fingerprint}".encode()).hexdigest()[:24]
-                learning["pending_check"] = {"id": check_id, "concept_id": concept_id, "question": question}
+                learning["pending_check"] = {"id": check_id, "concept_id": concept_id, "question": question,
+                                             "step_id": error_step, "work_fingerprint": fingerprint}
     # 원인을 아직 구분하지 못해도 질문은 가능하다. 이 단계에서는 개념 부족을 기록하지 않는다.
     if (new_submission and not answered and not question and not concept_id and diagnosis.check_question
             and kind in {"visual_reading", "concept_application", "insufficient_evidence"}
             and review.judgement != "correct" and has_work and not assessment and not wrong_numeric):
         question = diagnosis.check_question
         check_id = sha256(f"{key}:clarify:{fingerprint}".encode()).hexdigest()[:24]
-        learning["pending_check"] = {"id": check_id, "concept_id": None, "question": question}
+        learning["pending_check"] = {"id": check_id, "concept_id": None, "question": question,
+                                     "step_id": error_step, "work_fingerprint": fingerprint}
     learning["evidence"] = learning["evidence"][-30:]
     state["visual_learning"] = learning
     return {"question": question, "error_kind": kind, "step_id": error_step,
             "repeated_error": state.get("consecutive_errors", 0) >= 2, "check_answered": answered}
 
 
-def select_action(*, intent, has_work, assessment, review, decision):
+def select_action(*, intent, has_work, assessment, review, decision, help_requested=False):
     """행동은 서버가 결정하고 Terra는 각 도움 수준에 맞는 문장 후보만 제공한다."""
     if intent == "answer":
         return "answer"
-    if assessment:
-        return "undetermined"
     if intent == 'submit' and decision['error_kind'] == 'answer_format':
         return 'retry'
     if (intent == "submit" and review.judgement == "correct" and review.completion == "complete"
             and decision["error_kind"] == "none"):
         return "tutor_complete"
+    if (intent == 'submit' and has_work and review.judgement == 'correct'
+            and review.completion == 'incomplete' and decision['error_kind'] == 'none'
+            and not help_requested):
+        return 'work_confirmation'
+    if assessment:
+        return "undetermined"
     if intent == "more_help":
         return "scaffold"
+    if decision['question'] and review.judgement == 'undetermined' and decision['error_kind'] == 'insufficient_evidence':
+        return 'ask_confirmation'
     if decision["question"] and not decision["repeated_error"]:
         return "check_understanding"
     if decision["error_kind"] not in {"none", "insufficient_evidence"} or review.judgement == "incorrect":
         return error_help_action(decision["repeated_error"])
-    if intent == "submit" and review.judgement == "undetermined" and review.completion == "unknown":
+    if intent == "submit" and review.judgement == "undetermined" and not help_requested:
         return "undetermined"
     if intent == "submit" and review.completion == "complete":
         return "ai_review"
     if has_work and review.judgement == "correct":
+        if intent == 'submit' and not help_requested:
+            return 'undetermined'
         return "next_step"
     return initial_help_action(has_work)

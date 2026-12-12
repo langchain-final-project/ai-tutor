@@ -6,7 +6,8 @@ from hashlib import sha256
 import json
 import re
 
-from .learning_state import has_received_help, record_response
+from .learning_state import WORK_CONFIRMATION_MESSAGE, has_received_help, record_response
+from .student_request import asks_for_help, current_request_text
 from .response_math import terminal_answer_claim
 from .session_model import TutorModelError, _student_message
 from .guidance import response_guidance
@@ -14,6 +15,7 @@ from .answer_format import (FRACTION_MESSAGE, FRACTION_REASON, check_visual_fina
                             correct_equivalent_visual_final)
 from .progressive_help import help_context, plan_help, repeated_hint, save_help_progress
 from .notebook_input import manifest, notebook_key
+from .problem_target import prepare_session_target
 from .visual_solver import SCHEMA, TerraTextSolver, TerraVisualSolver, input_key, validate_result
 from .visual_classification import (classification_context, needs_visual_classification,
                                     reconcile_classification)
@@ -21,8 +23,8 @@ from .visual_policy import (apply_diagnosis, current_diagnosis, current_review, 
                             numeric_checks, record_corrections, record_notebook_corrections, record_formula_support, select_action)
 
 
-POLICY_VERSION = "visual-tutor-policy-v10"
-TEXT_POLICY_VERSION = 'terra-text-tutor-policy-v1'
+POLICY_VERSION = "visual-tutor-policy-v13"
+TEXT_POLICY_VERSION = 'terra-text-tutor-policy-v4'
 PRIVATE_STATE_KEYS = {"visual_solution", "visual_diagnosis", "visual_learning", "_session_end", "_help_progress", "_visual_type_review"}
 
 
@@ -47,6 +49,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     key = input_key(problem)
     text_mode = input_mode == 'text'
     policy_version = TEXT_POLICY_VERSION if text_mode else POLICY_VERSION
+    items = prepare_session_target(problem).analysis.get('question_items', [])
     if current.get("visual_learning") and current["visual_learning"].get("input_key") != key:
         current.update(last_work_fingerprint=None, last_error_signature=None, consecutive_errors=0,
                        goal_concept=None, goal_concept_source="unassigned", goal_concept_is_provisional=True)
@@ -86,7 +89,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     elif request.get('notebook_reset'):
         updated.pop('last_notebook', None)
     completion = current.get("visual_tutoring") or {}
-    if completion.get("input_key") != key or completion.get("work_fingerprint") != fingerprint:
+    if (completion.get("input_key") != key or completion.get("work_fingerprint") != fingerprint
+            or items and (current.get('visual_solution') or {}).get('schema_version') != SCHEMA):
         completion = {"status": "in_progress", "input_key": key, "work_fingerprint": fingerprint,
                       "source": "ai_review", "verified": False}
     updated["visual_tutoring"] = deepcopy(completion)
@@ -117,6 +121,14 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     revision_corrections = []
     checks = numeric_checks(steps, text if submitted else "")
     learning = learning_context(current, key)
+    old_steps = {step['id']: step for step in current.get('last_steps', [])}
+    changed_step_ids = [step['id'] for step in steps if step['id'] in old_steps
+                        and (step['text'], step['state']) != (old_steps[step['id']]['text'], old_steps[step['id']]['state'])]
+    pending = learning.get('pending_check') or {}
+    if changed_step_ids and (not pending.get('step_id') or pending['step_id'] in changed_step_ids):
+        # An amended claim replaces the old clarification target. Appended
+        # answers to a still-current question remain available for assessment.
+        learning['pending_check'] = None
     if (goal := (problem.get('learning_context') or {}).get('review_goal')):
         learning['review_goal'] = goal
     updated["visual_learning"] = learning
@@ -124,13 +136,15 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         cache = current.get("visual_solution") or {}
         previous = cache.get("solution") if cache.get("input_key") == key and cache.get("schema_version") == SCHEMA else None
         cached_turn = cache.get("turn") or {}
-        context = {"review_goal": learning.get('review_goal'), "selected_action": action, "help_level": 3 if action == "answer" else 2 if action == "scaffold" else 1,
+        context = {"question_items": items, "review_goal": learning.get('review_goal'), "selected_action": action, "help_level": 3 if action == "answer" else 2 if action == "scaffold" else 1,
                    **help_context(help_plan),
                    "assessment_submission": assessment, "has_work": has_work, "steps": steps,
                    "student_text": text, "previous_solution": previous,
+                   "student_request_text": current_request_text(request, current), "request_intent": intent,
                    "progress": current.get("visual_progress") if previous else None,
                    "text_verification": text_verification,
                    "numeric_checks": checks, "pending_check": learning.get("pending_check"),
+                   "changed_step_ids": changed_step_ids,
                    "student_notebook": visual_pages,
                    "student_text_source": request.get('work_input_mode') or ('handwriting' if visual_pages else 'keyboard'),
                    "recent_dialogue": [{"action": (event.get("response") or {}).get("action"),
@@ -168,7 +182,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                                      student_image_ids={image['id'] for image in images if image.get('kind') == 'student_work'},
                                      allow_ocr_candidates=context['student_text_source'] == 'handwriting',
                                      active_steps={step["id"] for step in active}, has_work=has_work,
-                                     step_order=[step["id"] for step in active], checked_steps=checks)
+                                     step_order=[step["id"] for step in active], checked_steps=checks, expected_items=items)
         except (ValueError, KeyError, TypeError) as error:
             raise TutorModelError("풀이의 단계·근거를 확인하지 못했습니다.") from error
         solution, review = result.solution, result.review
@@ -176,6 +190,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             reference = reconcile_classification(problem, result.classification, context.get('visual_type_context'),
                 image_ids={image['id'] for image in images if image.get('kind') != 'student_work'
                            and image.get('source') != 'student_handwriting'})
+            if result.classification and result.classification.status == 'ready' and reference['crosscheck']['status'] in {'agreed','corrected','unmapped'}:
+                reference['crosscheck']['observation'] = result.classification.model_dump(include={'concept_name','task','representation'})
             updated['_visual_type_review'] = {'input_key': key, 'type_match': reference,
                 'observation': result.classification.model_dump() if result.classification else None}
             selected_type = reference.get('selected_type') or {}
@@ -235,8 +251,19 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             revision_corrections = record_notebook_corrections(updated, current, policy_review, steps,
                                                                fingerprint=fingerprint, submitted=submitted)
             policy_intent = "more_help" if intent == "hint" and action == "scaffold" else intent
-            action = select_action(intent=policy_intent, has_work=has_work, assessment=assessment, review=policy_review, decision=decision)
-            if action == "check_understanding":
+            help_requested = (intent in {'hint', 'more_help'} or policy_review.request_kind == 'help'
+                              or policy_review.request_kind == 'none' and asks_for_help(context['student_request_text']))
+            if (policy_review.request_kind == 'confirmation' and context['student_request_text'].strip()
+                    and not asks_for_help(context['student_request_text'])
+                    and policy_review.judgement == 'correct' and policy_review.completion == 'incomplete'):
+                policy_intent, help_requested = 'submit', False
+            action = select_action(intent=policy_intent, has_work=has_work, assessment=assessment,
+                                   review=policy_review, decision=decision, help_requested=help_requested)
+            if action == 'work_confirmation':
+                reason, message = 'correct_incomplete_without_help', WORK_CONFIRMATION_MESSAGE
+            elif action == 'ask_confirmation':
+                reason, message = 'student_input_uncertain', decision['question']
+            elif action == "check_understanding":
                 reason, message = "concept_check_requested", decision["question"]
             elif action == 'retry' and decision['error_kind'] == 'answer_format':
                 reason, message = FRACTION_REASON, FRACTION_MESSAGE
@@ -261,14 +288,14 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             if (final_step and final_step.judgement == "correct"
                     and not any(check["step_id"] == final_step.step_id and check["judgement"] == "incorrect" for check in policy_checks)
                     and action in {"error_hint", "scaffold", "check_understanding"}):
-                message = "마지막 답은 AI 검토상 맞아요. 다만 풀이 과정에 확인할 부분이 남아 있어요. " + message
+                message = "마지막 답은 맞아요. 다만 풀이 과정에 확인할 부분이 남아 있어요. " + message
         if action == "answer":
             if not solution.final_answer or not solution.solution_summary:
                 action, reason, message = "ask_confirmation", "visual_answer_unavailable", "문제 조건만으로 답을 확정하지 못했어요. 원본 조건을 확인해 주세요."
             else:
                 message = f"{solution.final_answer}\n\n{solution.solution_summary}"
                 reason = "visual_answer_requested"
-        elif assessment and action != "ask_confirmation":
+        elif assessment and action not in {"ask_confirmation", "tutor_complete", "work_confirmation"}:
             action, reason = "undetermined", "visual_assessment_ai_review"
             message = "입력한 풀이의 AI 검토를 기록했어요. 자동 검증에 의한 정오·독립 풀이 판정은 아직 확인되지 않았어요."
         elif action != "ask_confirmation":
@@ -287,7 +314,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             if pending and (not previous_pending or pending["id"] != previous_pending["id"]):
                 updated["visual_learning"]["pending_check"] = None
         updated["visual_progress"] = {"current_goal_id": policy_review.current_goal_id, "next_goal_id": policy_review.next_goal_id,
-                                      "completion": policy_review.completion, "verified": False}
+                                      "completion": policy_review.completion, "verified": False,
+                                      "item_reviews": [item.model_dump(exclude={'reason'}) for item in policy_review.item_reviews]}
         updated["visual_help_fingerprint"] = fingerprint
 
     if action == "ask_confirmation":
@@ -307,11 +335,18 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                                      "current_completion": policy_review.completion,
                                      "current_first_error_step_id": policy_review.first_error_step_id}
         if action != "answer":
+            for item in response['visual_review']['item_reviews']:
+                # A per-item explanation can leak an unanswered item's answer
+                # even when the full final-answer string is absent.
+                item['reason'] = {'correct': '제출한 답을 확인했어요.', 'incorrect': '수정할 부분이 있어요.',
+                                  'not_answered': '아직 답하지 않은 물음이에요.',
+                                  'undetermined': '이 물음의 판단을 보류했어요.'}[item['judgement']]
             for step in response["visual_review"]["steps"]:
                 if _answer_leak(step["reason"], result.solution.final_answer, problem["target_text"]):
                     step["reason"] = "이 줄의 관계를 원본 조건과 다시 확인해 주세요."
         if assessment:
             response["visual_review"]["steps"] = []
+            response["visual_review"]["item_reviews"] = []
         else:
             if final_step:
                 response["visual_answer_review"] = {"step_id": final_step.step_id,

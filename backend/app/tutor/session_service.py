@@ -14,7 +14,8 @@ from .coordinate_problem import CoordinateProblem
 from .expression_recovery import RECOVERY_STATUS
 from .frequency_problem import FrequencyTableTotal
 from .frequency_percentage import FREQUENCY_PERCENTAGE_STATUS, FrequencyTablePercentage
-from .learning_state import HINT_ACTIONS, error_help_action, has_received_help, initial_help_action, record_response
+from .learning_state import HINT_ACTIONS, WORK_CONFIRMATION_MESSAGE, error_help_action, has_received_help, initial_help_action, record_response
+from .student_request import asks_for_confirmation, asks_for_help, current_request_text
 from .linear_function import GRAPH_STATUS, LINEAR_FUNCTION_TYPE, SLOPE_TYPE, graph_follow_up, graph_help, slope_progress
 from .linear_system import EqualAxisTriangleIntersection
 from .linear_transform import TRANSFORM_STATUS
@@ -44,7 +45,7 @@ from .word_problem import (
 )
 
 
-POLICY_VERSION = "didgo-tutor-policy-v43"
+POLICY_VERSION = "didgo-tutor-policy-v45"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 _HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
@@ -338,7 +339,7 @@ def _evidence(turn):
         variable = transform.variable
     elif inequality:
         variable, target = inequality.variable, inequality.source_text
-    if (target_analysis["status"] != "selection_required" and is_math and problem_confirmed
+    if (target_analysis["status"] != "selection_required" and not target_analysis.get('question_items') and is_math and problem_confirmed
             and variable is not None and (len(target) <= 512 or substitution or order or inequality or percentage or number_theory or structured)):
         profile = {
             "integer_arithmetic": step_verifier.INTEGER_PROFILE,
@@ -843,7 +844,9 @@ def _policy(turn):
     submitted_work = intent == 'submit' and not question_only_submission
     explicit_question = intent in {'hint', 'more_help'} and bool(
         _HELP_QUESTION.search(student_text) or re.search(r'궁금|(?:어느|어떤)\s+.+모르겠', student_text))
-    concept_help_requested = question_only_submission or explicit_question
+    submitted_help = intent == 'submit' and asks_for_help(current_request_text(request, previous))
+    concept_help_requested = explicit_question or submitted_help
+    confirmation_requested = asks_for_confirmation(current_request_text(request, previous))
     has_work = bool(active or (student_text and not (concept_help_requested or observed['help_comment'])))
     new_attempt = (submitted_work and has_work and not needs_selection
                    and observed["fingerprint"] != state.get("last_work_fingerprint"))
@@ -958,6 +961,14 @@ def _policy(turn):
     elif intent == 'submit' and observed.get('answer_format'):
         action, reason, message = 'retry', FRACTION_REASON, FRACTION_MESSAGE
         needs_model, response_source = False, 'answer_format_policy'
+    elif ((intent == 'submit' or confirmation_requested) and observed['tool_supported'] and active
+          and verification['judgement'] == 'correct' and verification['completion'] == 'incomplete'
+          and (not concept_help_requested or confirmation_requested)):
+        action, reason, needs_model = 'work_confirmation', 'correct_incomplete_without_help', False
+        message = ("답은 맞아요. 답을 구한 식이나 근거를 함께 적어 주세요."
+                   if verification['reason_code'] == step_verifier.ASSESSMENT_REASONING_REQUIRED
+                   else WORK_CONFIRMATION_MESSAGE)
+        state.update(consecutive_errors=0, last_error_signature=None)
     elif assessment and request["intent"] == "submit":
         # 독립·복습 평가는 도움을 요청하기 전까지 모델이나 자동 힌트를 호출하지 않는다.
         needs_model = False
@@ -1544,6 +1555,14 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     current = initial_state()
     current.update(deepcopy(state))
     current["assisted"] = has_received_help(current)
+    if request.get('notebook'):
+        from .handwriting_math import fraction_page_ids
+        previous_pages = (current.get('last_notebook') or {}).get('pages', [])
+        if (any(page.get('has_diagram') for page in previous_pages)
+                or fraction_page_ids(previous_pages, current.get('last_steps', []))):
+            # The new work no longer needs an image. Its old image review must
+            # not keep an edited, currently incorrect text attempt completed.
+            current.pop('visual_tutoring', None)
     if request.get('notebook_reset'):
         current.update(last_steps=[], last_student_text='', solved=False, independent_verified=False)
         current.pop('last_notebook', None)

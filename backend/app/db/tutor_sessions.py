@@ -296,7 +296,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         learning_context = {key: value for key, value in learning_context.items() if key != 'adaptive'}
     if hide_diagnostics:
         target_selection = {key: value for key, value in target_selection.items() if key in (
-            'status', 'choices', 'normalized_text', 'drawing', 'supports_final_answer',
+            'status', 'choices', 'normalized_text', 'drawing', 'supports_final_answer', 'question_items',
         )}
         target_selection['message'] = ('문제의 조건을 확인한 뒤 다시 제출해 주세요.' if target.clarification
                                        else '풀이와 답을 적어 주세요.')
@@ -537,6 +537,22 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         return False
     request = json.loads(turn['request_json'])
     problem = with_saved_classification(json.loads(row['problem_json']), result['state'])
+    type_review = result['state'].get('_visual_type_review') or {}
+    if (type_review.get('type_match') and not problem.get('target_choice_id')
+            and problem.get('target_text', '').strip() == problem.get('source_text', '').strip()):
+        from .type_matches import save_type_match
+        # Publish the same version-bound review to the OCR confirmation screen.
+        latest = query_one(connection, 'SELECT * FROM problem_input_versions WHERE id=?', (row['input_version_id'],))
+        if latest:
+            reference = dict(type_review['type_match'])
+            from app.tutor.visual_classification import POLICY as TYPE_REVIEW_POLICY
+            reference['type_review_policy_version'] = TYPE_REVIEW_POLICY
+            reference['crosscheck'] = {**reference['crosscheck'], 'observation':{
+                k:v for k,v in (type_review.get('observation') or {}).items() if k in {'concept_name','task','representation'}}}
+            original = reference.get('classifier_reference') or {}
+            for field in ('classifier_version', 'data_version', 'selection_policy_version'):
+                reference[field] = original.get(field)
+            save_type_match(connection, latest, reference)
     from app.tutor.review_planner import POLICY, record_help
     if request.get('schedule_review') or result['state'].get('review_enabled') or (problem.get('learning_context') or {}).get('review_policy') == POLICY:
         from .help_reviews import type_reference
