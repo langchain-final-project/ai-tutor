@@ -39,9 +39,9 @@ export function LearningScreen(){
     {levelTab ? <LevelHistory {...levelHistory} /> : <>
     {!!error&&<View style={ui.card}><Text accessibilityRole="alert" style={ui.error}>{error}</Text><Button text="다시 불러오기" onPress={refresh}/></View>}
     {!notebook && latestTest && !!suggestedConcepts.length && <View style={ui.card}>
-      <Text accessibilityRole="header" style={ui.h3}>레벨테스트 추천 연습</Text>
+      <Text accessibilityRole="header" style={ui.h3}>레벨테스트 보충 학습</Text>
       <Text style={ui.body}>{suggestedConcepts[0].title}{suggestedConcepts.length > 1 ? ` 외 ${suggestedConcepts.length - 1}개 개념` : ''}</Text>
-      <Button text="추천 문제 확인하기" plain onPress={() => openLevelRound(latestTest.id)} />
+      <Button text="틀린 유형 확인하기" plain onPress={() => openLevelRound(latestTest.id)} />
     </View>}
     {!data&&!error?<View style={ui.center}><ActivityIndicator color={colors.navy}/><Text style={ui.body}>학습 기록을 불러오고 있어요…</Text></View>:data&&<>
       {data.limited&&<Text style={ui.caption}>서버가 제공하는 최근 100개 기록을 표시하고 있어요.</Text>}

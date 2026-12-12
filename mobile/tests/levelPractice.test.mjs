@@ -9,7 +9,7 @@ const { outputText } = ts.transpileModule(hooks, {
 });
 const run = new Function('require', 'exports', outputText);
 
-function mount(transport) {
+function mount(transport, typeCode) {
   const slots = [];
   const effects = [];
   let index = 0;
@@ -36,7 +36,7 @@ function mount(transport) {
   run(() => react, api);
   function render() {
     index = 0;
-    return api.useDiagnostic(transport, 'round-uuid');
+    return api.useDiagnostic(transport, 'round-uuid', undefined, typeCode);
   }
   render();
   effects.forEach(effect => effect());
@@ -81,4 +81,20 @@ test('linked mobile practice loads one assessment, requests its concept, and upd
   assert.notEqual(submitted[0].request_id, submitted[1].request_id);
   assert.deepEqual(submitted[1], submitted[2]);
   assert.equal(render().active.remediation.concepts[0].answered, 1);
+});
+
+
+test('a type link opens its own saved question before displaying the practice screen', async () => {
+  const requests=[];
+  const before={id:'round-uuid',revision:2,phase:'remediation',types:[{code:'type-B',completed:false}],
+    current:{id:'question-A',type_code:'type-A'}};
+  const render=mount({
+    get:async () => before,
+    post:async (path,body) => {
+      requests.push({path,body});return {...before,revision:3,current:{id:'question-B',type_code:'type-B'}};
+    },
+  },'type-B');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(render().active.current.id,'question-B');
+  assert.deepEqual(requests,[{path:'/diagnostics/round-uuid/next',body:{expected_revision:2,type_code:'type-B'}}]);
 });

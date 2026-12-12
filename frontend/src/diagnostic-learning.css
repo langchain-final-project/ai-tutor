@@ -3,3 +3,5 @@
 .diagnostic-return a { display: inline-flex; align-items: center; min-height: 44px; color: var(--blue); font-weight: 700; }
 .diagnostic-return a:hover { text-decoration: underline; }
 .diagnostic-progress { margin: 8px 0 16px; color: #42628c; font-weight: 700; }
+
+.diagnostic-learning button{min-height:44px;padding:8px 16px;border-radius:12px;font-size:14px}.diagnostic-card{padding:20px}.diagnostic-return{margin-top:0}

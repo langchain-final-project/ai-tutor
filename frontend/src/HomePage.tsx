@@ -41,11 +41,11 @@ const categories: readonly Category[] = [
       { id: "tests", label: "테스트 결과" },
     ],
   },
-  { id: "diagnostic", label: "진단 보충", title: "진단평가 보충 학습" },
+  { id: "diagnostic", label: "틀린 유형 연습하기", title: "틀린 유형 연습하기" },
   { id: "level-test", label: "레벨테스트" },
   { id: "settings", label: "설정" },
 ];
-const mainNavigation = categories.filter(entry => entry.id !== "settings" && entry.id !== "level-test");
+const mainNavigation = categories.filter(entry => entry.id !== "settings" && entry.id !== "level-test" && entry.id !== "diagnostic");
 
 function getSelection() {
   if (/^#history\/questions(?:\/|$)/.test(location.hash)) {

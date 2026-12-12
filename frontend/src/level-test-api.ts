@@ -10,6 +10,7 @@ export type LevelTestScore = {
 
 export type LevelTestRemediation = {
   assessment_id: string;
+  types?: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number}[];
   phase: "remediation" | "completed" | "unsupported";
   answered: number;
   concepts: {
@@ -122,9 +123,9 @@ export function levelTestItemToken(value: string | undefined | null) {
   return value && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/.test(value) ? value : undefined;
 }
 
-export function levelTestPracticeHref(assessmentId: string, roundId: string, conceptId: string) {
-  if (!levelTestRouteToken(assessmentId) || !levelTestRouteToken(roundId) || !levelTestItemToken(conceptId)) return undefined;
-  const params = new URLSearchParams({ round: roundId, concept: conceptId });
+export function levelTestPracticeHref(assessmentId: string, roundId: string, conceptId: string, typeCode?: string) {
+  if (!levelTestRouteToken(assessmentId) || !levelTestRouteToken(roundId) || !levelTestItemToken(typeCode ?? conceptId)) return undefined;
+  const params = new URLSearchParams(typeCode ? {round: roundId, type: typeCode} : { round: roundId, concept: conceptId });
   return `#diagnostic/${assessmentId}?${params}`;
 }
 
@@ -133,6 +134,7 @@ export function readLevelTestPractice(assessment: string | undefined, params: UR
   return {
     assessmentId,
     roundId: assessmentId ? levelTestRouteToken(params.get("round")) : undefined,
+    typeCode: assessmentId ? levelTestItemToken(params.get("type")) : undefined,
     conceptId: assessmentId ? levelTestItemToken(params.get("concept")) : undefined,
   };
 }

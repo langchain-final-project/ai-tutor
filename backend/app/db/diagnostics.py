@@ -18,12 +18,31 @@ def migrate(connection):
             connection.execute(statement)
 
 
+def _completion_state(state):
+    """Project saved progress using type streaks; retain concept observations.
+
+    Old concept-based completion flags are not the completion authority anymore.
+    Read projection does not rewrite historical answers or reset their counters.
+    """
+    if 'level_test_id' not in state:
+        return state
+    for node in state['types'].values():
+        node['completed'] = node.get('streak', 0) >= 3
+    current = state.get('current')
+    if current and state['types'].get(current['type_code'], {}).get('completed'):
+        state['current'] = None
+    state['phase'] = 'completed' if all(node['completed'] for node in state['types'].values()) else 'remediation'
+    if state['phase'] == 'completed':
+        state['blocked_reason'] = None
+    return state
+
+
 def _read(connection, owner_id, assessment_id):
     row = query_one(connection, 'SELECT * FROM diagnostic_assessments WHERE id=? AND owner_id=?',
                     (assessment_id, owner_id))
     if row is None:
         raise LookupError()
-    return json.loads(row['state_json'])
+    return _completion_state(json.loads(row['state_json']))
 
 
 def _save(connection, owner_id, state, previous):
@@ -54,7 +73,7 @@ def _public(state):
 
 def _owner_assessments(connection, owner_id):
     rows = query_all(connection, 'SELECT state_json FROM diagnostic_assessments WHERE owner_id=? ORDER BY id', (owner_id,))
-    return [json.loads(row['state_json']) for row in rows]
+    return [_completion_state(json.loads(row['state_json'])) for row in rows]
 
 
 def listing(connection, *, owner_id, **_):
@@ -125,6 +144,7 @@ def _insert(connection, owner_id, state):
 def register_level_test(connection, *, owner_id, round_state):
     """Persist the already-graded round as answer-only evidence in the same transaction."""
     from app.tutor.level_test_supply import ANSWER_VERSION
+    from app.tutor.diagnostic_generation import attach
 
     ident = round_state['id']
     events, types, issues = [], {}, {}
@@ -132,7 +152,7 @@ def register_level_test(connection, *, owner_id, round_state):
         judgement = round_state['judgements'][source['id']]
         if judgement == 'pending':
             continue
-        item = {**source, 'concept_ids': [card['concept_id'] for card in source['concepts']]}
+        item = attach({**source, 'concept_ids': [card['concept_id'] for card in source['concepts']]})
         event_id = f"level-test:{ident}:{item['id']}"
         evidence = policy.answer_evidence(assessment_id=ident, owner_id=owner_id, item=item,
             correct=judgement == 'correct', event_id=event_id, mode='level_test',
@@ -143,7 +163,8 @@ def register_level_test(connection, *, owner_id, round_state):
         if judgement == 'correct':
             continue
         code = item['type_code']
-        node = types.setdefault(code, {'code': code, 'name': item['type_name'], 'level': 1, 'streak': 0,
+        node = types.setdefault(code, {'code': code, 'name': item['type_name'],
+                             'level': item.get('generation_binding', {}).get('starting_level', 1), 'streak': 0,
                              'completed': False, 'answered': 0, 'origin': item, 'concept_progress': {}})
         for card in item['concepts']:
             concept_id = card['concept_id']
@@ -169,15 +190,18 @@ def _remediation(state):
     concepts = []
     blocked = set(state.get('blocked_concepts', ()))
     for concept in state['weak_concepts']:
-        types = [state['types'][code]['concept_progress'][concept['concept_id']] for code in concept['type_codes']]
+        types = [state['types'][code] for code in concept['type_codes']]
         completed = sum(node['completed'] for node in types)
         status = 'practiced' if completed == len(types) else 'needs_practice'
         if status == 'needs_practice' and concept['concept_id'] in blocked:
             status = 'unavailable'
         concepts.append({**concept, 'status': status,
-            'answered': sum(node['answered'] for node in types), 'completed_type_count': completed})
+            'answered': sum(node['concept_progress'][concept['concept_id']]['answered'] for node in types),
+            'completed_type_count': completed})
     return {'assessment_id': state['id'], 'phase': state['phase'],
-            'answered': sum(node['answered'] for node in state['types'].values()), 'concepts': concepts}
+            'answered': sum(node['answered'] for node in state['types'].values()), 'concepts': concepts,
+            'types': [{key: node[key] for key in ('code', 'name', 'level', 'streak', 'completed', 'answered')}
+                      for node in state['types'].values()]}
 
 
 def level_test_remediation(connection, owner_id, assessment_id):
@@ -207,11 +231,12 @@ def answer(connection, *, owner_id, assessment_id, expected_revision, item_id, a
     if not item or item['id'] != item_id:
         raise ConflictError('현재 출제된 문제에만 답을 제출할 수 있습니다.')
     evidence_options = {}
-    if item.get('level_test_bank'):
+    if 'level_test_id' in state and (item.get('level_test_bank') or item.get('level_test_generated')):
         from app.tutor.level_test_supply import ANSWER_VERSION, judge
         result = judge(item, answer)
         correct = result == 'correct' if result in ('correct', 'incorrect') else None
-        evidence_options = {'mapping_source': 'level_test_review', 'answer_version': ANSWER_VERSION}
+        evidence_options = {'mapping_source': 'validated_adaptive_graph' if item.get('level_test_generated') else 'level_test_review',
+                            'answer_version': ANSWER_VERSION}
     else:
         correct = policy.grade(item, answer)
     if correct is None:
@@ -231,7 +256,6 @@ def answer(connection, *, owner_id, assessment_id, expected_revision, item_id, a
             if (concept := progress.get(concept_id)) and not concept['completed']:
                 concept.update(policy.next_state(concept['level'], concept['streak'], correct))
                 concept['answered'] += 1
-        node['completed'] = all(concept['completed'] for concept in progress.values())
     state['last_result'] = {'correct': correct, 'type_code': code,
         'streak': node['streak'], 'next_level': node['level'], 'type_completed': node['completed']}
     if all(n['completed'] for n in state['types'].values()):
@@ -240,20 +264,38 @@ def answer(connection, *, owner_id, assessment_id, expected_revision, item_id, a
     return _public(state)
 
 
-def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_database, concept_id=None, **_):
+def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_database, concept_id=None, type_code=None, **_):
     state = _read(connection, owner_id, assessment_id)
     if state['revision'] != expected_revision:
         raise ConflictError('진행 상태가 바뀌었습니다. 새로 조회해 주세요.')
-    if state.get('current') or state['phase'] != 'remediation':
+    if state['phase'] != 'remediation':
         return _public(state)
     focus = next((concept for concept in state.get('weak_concepts', ()) if concept['concept_id'] == concept_id), None)
     if concept_id and focus is None:
         raise ValueError('이 보충 학습의 개념을 선택해 주세요.')
-    candidates = sorted((node for node in state['types'].values() if not node['completed']),
+    if type_code and (type_code not in state['types'] or
+                      focus and type_code not in focus['type_codes']):
+        raise ValueError('이 보충 학습에 등록된 유형을 선택해 주세요.')
+    if type_code and state['types'][type_code]['completed']:
+        raise ConflictError('이 유형은 보충 학습을 마쳤어요. 테스트 결과에서 다른 유형을 선택해 주세요.')
+
+    def matches(item):
+        return ((not type_code or item['type_code'] == type_code)
+                and (not focus or concept_id in item.get('concept_ids', ())
+                     or not item.get('concept_ids') and item['type_code'] in focus['type_codes']))
+
+    current = state.get('current')
+    if current and matches(current):
+        return _public(state)
+    pending = state.setdefault('pending_items', {})
+    if current:
+        pending[current['id']] = current
+        state['current'] = None
+    candidates = sorted((node for node in state['types'].values() if not node['completed']
+                         and (not type_code or node['code'] == type_code)),
                         key=lambda node: node['answered'])
     if focus:
-        candidates = [node for node in candidates if node['code'] in focus['type_codes']
-                      and not node['concept_progress'][concept_id]['completed']]
+        candidates = [node for node in candidates if node['code'] in focus['type_codes']]
         if not candidates:
             return _public(state)
     from app.db.level_tests import exposed_items
@@ -265,15 +307,32 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
     blocked = set(state.get('blocked_concepts', ()))
     attempted = set()
     for node in candidates:
+        saved = next((item for item in pending.values()
+                      if item['type_code'] == node['code'] and matches(item)), None)
+        if saved:
+            state['current'] = pending.pop(saved['id'])
+            state['blocked_reason'] = None
+            _save(connection, owner_id, state, expected_revision)
+            return _public(state)
         needed = {key: progress for key, progress in node.get('concept_progress', {}).items()
-                  if not progress['completed'] and (concept_id is None or key == concept_id)}
+                  if concept_id is None or key == concept_id}
         if 'level_test_id' in state and not needed:
             continue
         attempted.update(needed)
-        level = min((concept['level'] for concept in needed.values()), default=node['level'])
+        level = node['level']
         try:
-            item = policy.supply(node['origin'], level, used,
+            provider = policy.supply
+            if 'level_test_id' in state:
+                from app.tutor import diagnostic_generation
+                # Backfill only exact reviewed bindings. Keep all saved progress,
+                # including an already-issued problem, scores and answer evidence.
+                node['origin'] = diagnostic_generation.attach(node['origin'])
+                provider = diagnostic_generation.supply
+            item = provider(node['origin'], level, used,
                 f"{assessment_id}:{node['code']}:{node['answered']}", bank_database)
+            if item is None and 'level_test_id' in state:
+                item = diagnostic_generation.bank_fallback(node['origin'], level, used,
+                    f"{assessment_id}:{node['code']}:{node['answered']}", bank_database)
         except (OSError, ValueError, ArithmeticError, KeyError, TypeError):
             if not needed:
                 raise

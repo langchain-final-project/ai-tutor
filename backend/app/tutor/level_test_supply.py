@@ -237,7 +237,8 @@ def _bank_material(row, review):
         "concepts": concepts,
         "difficulty": {"basis": "bank_source_level", "level": row["source_difficulty"]},
     }
-    return item if judge(item, answer) == "correct" else None
+    from .diagnostic_generation import attach
+    return attach(item) if judge(item, answer) == "correct" else None
 
 
 def bank_candidates(bank_database):
@@ -349,6 +350,11 @@ def _generated_material(candidate, anchor, intent):
         "difficulty": {"basis": "validated_template_profile", "level": level, "relative_to": anchor["id"]},
         "diagnostic_difficulty": difficulty,
     }
+    # The generated exam item keeps its ancestor's explicit practice recipe.
+    # Practice starts at the reviewed baseline, not a guessed exam-text rank.
+    from .diagnostic_generation import binding_for
+    if binding := binding_for(anchor):
+        item['generation_binding'] = {**binding, 'starting_level': 1}
     return item if judge(item, answer) == "correct" else None
 
 

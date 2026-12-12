@@ -189,6 +189,10 @@ function RoundResult({ round, error, busy, next }: { round: LevelRound; error: s
   const [concept, setConcept] = useState<LevelConcept | null>(null);
   const safe = useSafeAreaInsets();
   const { remediation, score } = round;
+  const targets = remediation?.types?.map(type => ({concept_id: '', title: type.name,
+    type_code: type.code, status: type.completed ? 'practiced' : 'needs_practice', answered: type.answered,
+    completed_type_count: type.completed ? 1 : 0, type_codes: [type.code]}))
+    ?? remediation?.concepts.map(concept => ({...concept, type_code: undefined})) ?? [];
   const resultItems = round.items.map((item, index) => ({ item, index })).filter(({ item }) =>
     !wrongOnly || item.judgement === 'incorrect' || item.judgement === 'unanswered');
 
@@ -200,19 +204,19 @@ function RoundResult({ round, error, busy, next }: { round: LevelRound; error: s
         {score && <Text style={styles.introBody}>오답 {score.incorrect} · 미응답 {score.unanswered} (오답에 포함) · 판정 보류 {score.pending}</Text>}
       </View>
       {!!remediation?.concepts.length && <View style={ui.card}>
-        <Text accessibilityRole="header" style={ui.h3}>취약 개념과 추천 문제</Text>
-        {remediation.concepts.map(entry => <View key={entry.concept_id} style={styles.remediation}>
+        <Text accessibilityRole="header" style={ui.h3}>틀린 유형 연습</Text>
+        {targets.map(entry => <View key={entry.type_code ?? entry.concept_id} style={styles.remediation}>
           <Text style={ui.h3}>{entry.title}</Text>
           {entry.status === 'unavailable'
             ? <Text style={ui.caption}>연습 문항을 준비하고 있어요.</Text>
             : <Text style={ui.caption}>{entry.answered}문제 풀이 · {entry.completed_type_count}/{entry.type_codes.length}개 유형 완료</Text>}
-          {entry.status !== 'practiced' && <Button plain text={entry.status === 'unavailable' ? '문항 다시 확인하기' : '추천 문제 풀기'}
-            onPress={() => openLevelPractice(remediation.assessment_id, entry.concept_id)} />}
+          {entry.status !== 'practiced' && <Button plain text={entry.status === 'unavailable' ? '문항 다시 확인하기' : '틀린 유형 연습하기'}
+            onPress={() => openLevelPractice(remediation.assessment_id, entry.concept_id, entry.type_code)} />}
         </View>)}
       </View>}
       <View style={styles.filter}>
         <View style={styles.flex}><Button plain={wrongOnly} text="전체 문제" onPress={() => setWrongOnly(false)} /></View>
-        <View style={styles.flex}><Button plain={!wrongOnly} text="오답 복습" onPress={() => setWrongOnly(true)} /></View>
+        <View style={styles.flex}><Button plain={!wrongOnly} text="틀린 문제·해설 보기" onPress={() => setWrongOnly(true)} /></View>
       </View>
       {!resultItems.length && <View style={ui.card}><Text style={ui.body}>복습할 오답이 없어요.</Text></View>}
       {resultItems.map(({ item, index }) => <View key={item.id} style={ui.card}>
@@ -229,7 +233,7 @@ function RoundResult({ round, error, busy, next }: { round: LevelRound; error: s
     </ScrollView>
     <View style={[styles.footer, styles.resultFooter, { paddingBottom: Math.max(10, safe.bottom) }]}>
       {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
-      <Button text={busy ? '다음 회차 준비 중…' : '다음 10문제'} disabled={busy} onPress={() => { void next(); }} />
+      <Button text={busy ? '다음 회차 준비 중…' : '다음 테스트 10문제 풀기'} disabled={busy} onPress={() => { void next(); }} />
     </View>
     <ConceptDetails concept={concept} close={() => setConcept(null)} />
   </>;

@@ -253,3 +253,26 @@ def test_register_rejects_wrong_type_unit(store):
         db.register_results(store,owner_id='a',assessment_id=uuid4(),grade=2,semester=1,
             results=[{'item':wrong,'correct':False}])
     assert db.listing(store,owner_id='a')==[]
+
+
+
+@pytest.mark.parametrize('target,answer,correct',[
+ ('1/2+1/3','5/6',True),('1/2+1/3','0.5',False),
+ ('0.4+7.3','7.7',True),('(-1/6)+(-5/3)','-11/6',True),
+ ('2/5-2/3+1-5/6','-1/10',True),('2/5-2/3+1-5/6','1/10',False),
+ ('(-3)+(+5)','2',True),
+])
+def test_answer_only_arithmetic_support_uses_exact_verification(target,answer,correct):
+    question={'target_text':target}
+    assert policy.supported(question)
+    assert policy.grade(question,answer) is correct
+
+
+def test_addition_catalog_fallback_is_not_discarded_when_generation_is_unavailable(store,monkeypatch):
+    monkeypatch.setattr(policy,'module_for',lambda _:None)
+    origin=item(100,'7102020',target=r'다음 중에서 절댓값이 가장 큰 수와 절댓값이 가장 작은 수의 합을 구하여라. $ -2.4   \frac{1}{2}   -4   -2   3 $')
+    candidate=item(101,'7102020',target='(-1/6)+(-5/3)')
+    monkeypatch.setattr(catalog,'recommendation_index',lambda _: (catalog.CatalogIndex([candidate]),None))
+    selected=policy.supply(origin,1,[origin],'addition-fallback','unused')
+    assert selected is not None and selected['type_code']=='7102020'
+    assert policy.grade(selected,'-11/6') is True

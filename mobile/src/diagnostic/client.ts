@@ -9,7 +9,7 @@ export type Diagnostic = {
     geometry_image?: {subquestion?: number | null};
     diagnostic_difficulty?: {requested_level: number; effective_level: number | null; basis: string}};
   types: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number}[];
-  last_result?: null | {correct: boolean; streak: number; next_level: number; type_completed: boolean};
+  last_result?: null | {correct: boolean; streak: number; next_level: number; type_completed: boolean; type_code?: string};
   remediation?: LevelRemediation | null;
 };
 export type DiagnosticTransport = {
@@ -24,7 +24,18 @@ function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : '요청을 완료하지 못했어요. 다시 시도해 주세요.';
 }
 const newId = () => `diagnostic_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,14)}`;
-export function useDiagnostic(api: DiagnosticTransport, assessment?: string) {
+async function loadFocused(api: DiagnosticTransport, assessment: string, conceptId?: string, typeCode?: string) {
+    let value = await api.get<Diagnostic>(`/diagnostics/${encodeURIComponent(assessment)}`);
+    if ((conceptId || typeCode) && value.phase === 'remediation'
+        && (!typeCode || !value.types.find(type => type.code === typeCode)?.completed)) {
+      value = await api.post<Diagnostic>(`/diagnostics/${assessment}/next`, {
+        expected_revision: value.revision, ...(conceptId ? {concept_id: conceptId} : {}), ...(typeCode ? {type_code: typeCode} : {}),
+      });
+    }
+    return value;
+  }
+
+export function useDiagnostic(api: DiagnosticTransport, assessment?: string, conceptId?: string, typeCode?: string) {
   const [records, setRecords] = useState<Diagnostic[]>([]);
   const [active, setActive] = useState<Diagnostic | null>(null);
   const [answer, setAnswer] = useState('');
@@ -49,7 +60,7 @@ export function useDiagnostic(api: DiagnosticTransport, assessment?: string) {
   async function refresh() {
     await run(async () => {
       if (assessment) {
-        apply(await api.get<Diagnostic>(`/diagnostics/${encodeURIComponent(assessment)}`));
+        apply(await loadFocused(api, assessment, conceptId, typeCode));
         return;
       }
       const values = await api.get<Diagnostic[]>('/diagnostics');
@@ -61,13 +72,13 @@ export function useDiagnostic(api: DiagnosticTransport, assessment?: string) {
   useEffect(() => {
     let live = true;
     const request = assessment
-      ? api.get<Diagnostic>(`/diagnostics/${encodeURIComponent(assessment)}`).then(value => { if (live) setActive(value); })
+      ? loadFocused(api, assessment, conceptId, typeCode).then(value => { if (live) setActive(value); })
       : api.get<Diagnostic[]>('/diagnostics').then(values => { if (live) setRecords(values); });
     request
       .catch(e => { if (live) setError(failureMessage(e)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [api, assessment]); // account- and route-scoped parent remounts this screen
+  }, [api, assessment, conceptId, typeCode]); // account- and route-scoped parent remounts this screen
   async function submit() {
     if (!active?.current || !answer.trim()) return;
     await run(async () => {
@@ -91,6 +102,7 @@ export function useDiagnostic(api: DiagnosticTransport, assessment?: string) {
     await run(async () => apply(await api.post<Diagnostic>(`/diagnostics/${active.id}/next`, {
       expected_revision: active.revision,
       ...(concept ? { concept_id: concept } : {}),
+      ...(typeCode ? { type_code: typeCode } : {}),
     })));
   }
   return {records, active, answer, busy, error, refresh, submit, next,
