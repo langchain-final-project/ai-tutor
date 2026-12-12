@@ -1,0 +1,783 @@
+{
+  "schema_version": "diagnostic-template-binding-v1",
+  "description": "Reviewed diagnostic item revision -> same-type existing generation template and start rung. Level 1 is a chosen practice baseline, not an estimate of the original exam question difficulty.",
+  "recipes": {
+    "diagnostic:7101001": {
+      "type_code": "7101001",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7101001-01",
+      "template_sha256": "9770c21d4d4c5cf30d3c15b9d932c90089c2821dc3a650bf1508929bb210a8ed",
+      "seed_text": "다음 수 중 소수를 골라라. 51, 52, 53, 54",
+      "concept_ids": [
+        "m1.s1.u01.c001",
+        "m1.s1.u01.c002"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7101008": {
+      "type_code": "7101008",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7101008-01",
+      "template_sha256": "301b550667d5f4334621558794b50eabff5d30e99834ca75abf524db8028dba4",
+      "seed_text": "60에 가능한 작은 자연수를 곱하여 어떤 자연수의 제곱이 되게 하려고 한다. 이때, 곱해야 할 수를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u01.c011",
+        "m1.s1.u01.c010"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7101015": {
+      "type_code": "7101015",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_number_theory",
+      "generator_version": "number-theory-adaptive-v2",
+      "template_id": "NT-GCD",
+      "template_sha256": "0361d77a7ed79c1c215800d50648862faea38dd3b83f2d914de3af18b7950037",
+      "seed_text": "두 수 12, 18의 최대공약수를 구하시오.",
+      "concept_ids": [
+        "m1.s1.u01.c014",
+        "m1.s1.u01.c015"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7101016": {
+      "type_code": "7101016",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_number_theory",
+      "generator_version": "number-theory-adaptive-v2",
+      "template_id": "NT-COMMON-DIVISORS",
+      "template_sha256": "e809c4159bf41a7550ecc5579ee581b056ea337724884feab557308746407dab",
+      "seed_text": "두 수 12, 18의 공약수를 모두 구하시오.",
+      "concept_ids": [
+        "m1.s1.u01.c012"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7101017": {
+      "type_code": "7101017",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7101017-01",
+      "template_sha256": "babc642ca00c1a6bda03ddd33f78dd7b8f307e5520c1ec8bd14d3ba2ab4346d4",
+      "seed_text": "다음 수의 쌍 중 서로소인 쌍의 개수를 구하여라. (7,14),(9,19),(6,21),(9,27),(12,25),(28,81)",
+      "concept_ids": [
+        "m1.s1.u01.c013"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7101022": {
+      "type_code": "7101022",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7101022-01",
+      "template_sha256": "4fe68a4849562e2ad8e1afb26bd222bd4b397b1de224ee341071d68771fd51dc",
+      "seed_text": "100보다 작은 자연수 중에서 최소공배수가 24인 두 수의 공배수의 개수를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u01.c016"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102003": {
+      "type_code": "7102003",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102003-01",
+      "template_sha256": "34b3b2852f0e0d02ddb06f3c9e06097fc69badede16b61ae804deaaa249164d7",
+      "seed_text": "다음 수 중 정수가 아닌 유리수의 개수를 구하여라. -1, (2/3), -(8/4), 0.7, 0",
+      "concept_ids": [
+        "m1.s1.u02.c003"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102012": {
+      "type_code": "7102012",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102012-01",
+      "template_sha256": "7e04940e39259c9c0b7b5957d8b37f717bc3f9808dcce4e02d5e9fe896a3183d",
+      "seed_text": "6>|x|  를 만족하는 음의 정수  x  의 개수를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u02.c005"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102016": {
+      "type_code": "7102016",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102016-01",
+      "template_sha256": "0ff2e7562960ebb37d4b7f73061ec7492f0527bec37e9089bda8237cf5456fdc",
+      "seed_text": "-(5/2)<x<(5/2) 는 정수 x는 모두 몇 개인지 구하여라.",
+      "concept_ids": [
+        "m1.s1.u02.c008",
+        "m1.s1.u02.c006",
+        "m1.s1.u02.c005",
+        "m1.s1.u02.c007"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102025": {
+      "type_code": "7102025",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102025-01",
+      "template_sha256": "7c365782e81cc05b4296142fb0ed8872b9b09e2c0e14bb4dc0de6e6f4cc5d646",
+      "seed_text": "-6 보다 5 만큼 큰 수를  a, 4  보다 5 만큼 작은 수를  b  라 할 때,  a-b  의 값을 구하여라.",
+      "concept_ids": [
+        "m1.s1.u02.c012",
+        "m1.s1.u02.c013",
+        "m1.s1.u02.c014"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102026": {
+      "type_code": "7102026",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102026-01",
+      "template_sha256": "a40b943739bd5acd556363e1e6939ae387459cd744bd184fcac1755e62af42f8",
+      "seed_text": "다음 \\square 안에 알맞은 수를 구하여라,  8-(3-7)+\\square=3",
+      "concept_ids": [
+        "m1.s1.u02.c012",
+        "m1.s1.u02.c013",
+        "m1.s1.u02.c014"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102027": {
+      "type_code": "7102027",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102027-01",
+      "template_sha256": "c5c8e006ad65c1da6d5550a388afaee0318d71a55b207fabb95900fd827ba8d4",
+      "seed_text": "어떤 수에 -5를 더해야 할 것을 잘못하여 빼었더니 -2가 되었다. 바르게 계산한 답을 구하여라.",
+      "concept_ids": [
+        "m1.s1.u02.c012",
+        "m1.s1.u02.c013",
+        "m1.s1.u02.c014"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7103048": {
+      "type_code": "7103048",
+      "unit": [
+        1,
+        1,
+        "03"
+      ],
+      "generator": "adaptive_linear",
+      "generator_version": "linear-adaptive-v2",
+      "template_id": "LE-T04",
+      "template_sha256": "5dc42e5b3e6cb627dcf46589bf9e7467760f9bb2667061323bcefc5e05141a1a",
+      "seed_text": "2(x+1)=8",
+      "concept_ids": [
+        "m1.s1.u03.c007",
+        "m1.s1.u03.c009",
+        "m1.s1.u03.c019"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7103050": {
+      "type_code": "7103050",
+      "unit": [
+        1,
+        1,
+        "03"
+      ],
+      "generator": "adaptive_linear",
+      "generator_version": "linear-adaptive-v2",
+      "template_id": "LE-T06",
+      "template_sha256": "94775fba7d759ce9bad3d353cf19b4709a25b3009a5f89e8cd066d74d83edfd1",
+      "seed_text": "x/2+1=4",
+      "concept_ids": [
+        "m1.s1.u03.c021"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7104001": {
+      "type_code": "7104001",
+      "unit": [
+        1,
+        1,
+        "04"
+      ],
+      "generator": "adaptive_coordinates",
+      "generator_version": "coordinates-adaptive-v1",
+      "template_id": "CO-7104001-01",
+      "template_sha256": "94329b7cd37bc91954d50926091fbaff6106d6acece6c4d97f0b7c170a1df797",
+      "seed_text": "수직선에서 기준점의 좌표는 2이고 한 칸의 간격은 3이다. 기준점에서 오른쪽으로 4칸 이동한 점의 좌표를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u04.c001"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7104004": {
+      "type_code": "7104004",
+      "unit": [
+        1,
+        1,
+        "04"
+      ],
+      "generator": "adaptive_coordinates",
+      "generator_version": "coordinates-adaptive-v1",
+      "template_id": "CO-7104004-01",
+      "template_sha256": "6a3c07ff352a97d35f79956399908d61afa9a7b6d9206ea08c7e2e19b7a90d59",
+      "seed_text": "x축 위에 있고 x좌표가 -3인 점의 좌표를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u04.c002"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7104035": {
+      "type_code": "7104035",
+      "unit": [
+        1,
+        1,
+        "04"
+      ],
+      "generator": "adaptive_proportions",
+      "generator_version": "proportions-adaptive-v1",
+      "template_id": "PR-7104035-01",
+      "template_sha256": "552c55879e12f71c497f36c6601b933d1e31463272c408013144774983bd486f",
+      "seed_text": "반비례 상수: y=a/x의 그래프가 점 (3, 4)를 지난다. a를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7101038": {
+      "type_code": "7101038",
+      "unit": [
+        1,
+        1,
+        "01"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7101038-01",
+      "template_sha256": "c20bdeb28f16681404b423d11dbd47dc2bacbd4804746be6754dc91302e960ab",
+      "seed_text": "두 자연수의 곱이 320이고 최대공약수가 8일 때, 이 두 자연수의 최소공배수를 구하여라.",
+      "concept_ids": [
+        "m1.s1.u01.c019"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102018": {
+      "type_code": "7102018",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102018-01",
+      "template_sha256": "f9c11a46702c5187efafbb0580526fb9b1437b000a1d44d265302997d6ea30cd",
+      "seed_text": "(+6)+(-11)",
+      "concept_ids": [
+        "m1.s1.u02.c009",
+        "m1.s1.u02.c010"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102020": {
+      "type_code": "7102020",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102020-01",
+      "template_sha256": "812f5a8ea5ad0c13ea11270d60bb2f2c91624fabe393dbe8c07c4692ea71a73b",
+      "seed_text": "(-1/6)+(-5/3)",
+      "concept_ids": [
+        "m1.s1.u02.c009",
+        "m1.s1.u02.c010"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102029": {
+      "type_code": "7102029",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102029-01",
+      "template_sha256": "669b4943d2a7289de2457298359e7493e4a3c396582e0eae4d3f6ec70de3d7e2",
+      "seed_text": "-3.7-(-5.8)+7.2-(+3.5)",
+      "concept_ids": [
+        "m1.s1.u02.c013"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    },
+    "diagnostic:7102030": {
+      "type_code": "7102030",
+      "unit": [
+        1,
+        1,
+        "02"
+      ],
+      "generator": "adaptive_m1_foundations",
+      "generator_version": "m1-s1-foundations-v1",
+      "template_id": "M1-7102030-01",
+      "template_sha256": "f384244a8d647ace8f20b62e7f02fb82bcfb1e3d97934ebe98d30e51061830e9",
+      "seed_text": "0.4+5/3-1.2-1/6",
+      "concept_ids": [
+        "m1.s1.u02.c014",
+        "m1.s1.u02.c013"
+      ],
+      "baseline_level": 1,
+      "level_basis": "existing_template_policy_not_empirical_difficulty"
+    }
+  },
+  "questions": {
+    "M1_1_01_00041_42237.png": {
+      "question_version": "2c0e7c862a07163ff86ae6faddcb54c20149b40d68bd1c995c470f0a644b2cb6",
+      "recipe_id": "diagnostic:7101001",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_60849.png": {
+      "question_version": "9e371b36fd914c0e96da17c5a416fc83c4826bf57a7891cb9c92f68200943787",
+      "recipe_id": "diagnostic:7101001",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_60930.png": {
+      "question_version": "41437614aaac7b1ebe09cdf6d21cc127229fda9dae1bed9679ccc1f555940514",
+      "recipe_id": "diagnostic:7101008",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_61007.png": {
+      "question_version": "7ee39ca8040fc07481595d9fec1617f14cf7d2194ecf330914824cbc266648a8",
+      "recipe_id": "diagnostic:7101008",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_61701.png": {
+      "question_version": "aa402991cbee6d209248e48b271431c909688424f9b388a32fa8d42d98247e5d",
+      "recipe_id": "diagnostic:7101008",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_63323.png": {
+      "question_version": "de675e92f9467e49fc251a74e097f1e2aa62c54f7bdfd3c5a39609e62c3f2052",
+      "recipe_id": "diagnostic:7101008",
+      "starting_level": 1
+    },
+    "M1_1_01_00043_02772.png": {
+      "question_version": "e7a97fe72f43d83169d924a09a082789babdd0efa20c9a94b1a5208be52c40ca",
+      "recipe_id": "diagnostic:7101008",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42256.png": {
+      "question_version": "a0f36b281e27800b1f3fa03f2061fea3a7f5797def8e3c928999c538084ffc42",
+      "recipe_id": "diagnostic:7101015",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42259.png": {
+      "question_version": "d03380e230b40f0ad5e0326a92b0ef665a8ce4283ace06f46fdb100feec488b7",
+      "recipe_id": "diagnostic:7101015",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42260.png": {
+      "question_version": "c888aaee7d454468cfaad01fefe9026e31a7ceaf112ecebc8fa30072d08ebe3e",
+      "recipe_id": "diagnostic:7101015",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42252.png": {
+      "question_version": "35b4537eafd414a65853592547fc2743140ff527c5b9c18d58cd0d67c00062f1",
+      "recipe_id": "diagnostic:7101016",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_62772.png": {
+      "question_version": "c1e57193095be4fcff26240e48651457ef3f719ad3af7367ca41a6aaf56460c6",
+      "recipe_id": "diagnostic:7101016",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_63468.png": {
+      "question_version": "d361a07ee76cb256421e068ec33a46cd8dfa64e17e68e2f491cbb3e2ad23b368",
+      "recipe_id": "diagnostic:7101016",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_63454.png": {
+      "question_version": "c3c5d82ea0ce658db25b703d7211deeae18ff0e34e7d9eb66413375391ce338e",
+      "recipe_id": "diagnostic:7101017",
+      "starting_level": 1
+    },
+    "M1_1_01_00043_00967.png": {
+      "question_version": "d5e67a5263ed0f5fde9a73bad3869bec565fad755892424545874cf53283d1b6",
+      "recipe_id": "diagnostic:7101017",
+      "starting_level": 1
+    },
+    "M1_1_01_00043_02849.png": {
+      "question_version": "c191d025258e2b09029b73f01146117013e5fc7ea63f1288a7dd16279b8dd3ff",
+      "recipe_id": "diagnostic:7101017",
+      "starting_level": 1
+    },
+    "M1_1_01_00043_02904.png": {
+      "question_version": "5c8755bd047626a439b1e3098543807e57879be5fd43cbc2588fc2573acaac4d",
+      "recipe_id": "diagnostic:7101017",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42268.png": {
+      "question_version": "204c3ccd239e00b5d01fbdf0c6caa75b5670844c8ec03ad004eee4a914aa8f0a",
+      "recipe_id": "diagnostic:7101022",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42269.png": {
+      "question_version": "32d64b841668d31d4c288a0cc85f4cb517311675146409d1e76f93d88d86d458",
+      "recipe_id": "diagnostic:7101022",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_60961.png": {
+      "question_version": "d1569b750e09021fdcd3cee98f57f35edaada8da0939c503da8608ab4d63cb6e",
+      "recipe_id": "diagnostic:7101022",
+      "starting_level": 1
+    },
+    "M1_1_01_00043_00995.png": {
+      "question_version": "29c5a87dfebfd431eab0f77dfa10b35aae760882f9dde98f429b5b4f32367fed",
+      "recipe_id": "diagnostic:7101022",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_60293.png": {
+      "question_version": "a6185de257ff83bd8817a9566809360d41b4de69fe6002bda6ee2f0702d181cd",
+      "recipe_id": "diagnostic:7102003",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_64155.png": {
+      "question_version": "c2333c1147a8a284696b75279a432cf652a9519347e62a6b03d3561766ddcbb5",
+      "recipe_id": "diagnostic:7102012",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_03944.png": {
+      "question_version": "c0a7f57565461c7c46f37bcda8e940afc10dca2a6f6a4a62ad4c2590247113c3",
+      "recipe_id": "diagnostic:7102012",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_03945.png": {
+      "question_version": "9699d40e230090fa47957257f6aa62a751d3ca59ff6a90a5d62f01508fa4e66f",
+      "recipe_id": "diagnostic:7102012",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45055.png": {
+      "question_version": "d7b7269b338248cd794107192b3d4431e0dd138d779c0b7833c5d4e2f04f13b4",
+      "recipe_id": "diagnostic:7102016",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_60289.png": {
+      "question_version": "91356e2baec0fcb70c8bb5e6291e93594ce940407c753c490bdc9332bda85399",
+      "recipe_id": "diagnostic:7102016",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_01138.png": {
+      "question_version": "9cc5d9e1754a82ae25e7d1cdf962bcaa159a4a2daeddc1828d0344782bd20955",
+      "recipe_id": "diagnostic:7102016",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04001.png": {
+      "question_version": "97a33900abf28c1d4c1cb25aff53bbeac27ae80658180d63da8df069ae41c453",
+      "recipe_id": "diagnostic:7102016",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45533.png": {
+      "question_version": "ad8f006a7d7abf87ba95aa0b586e3b9c8a2f50d1aab4c67120630879a06ab383",
+      "recipe_id": "diagnostic:7102025",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45557.png": {
+      "question_version": "e33831452079b13935e02160f9151a8f247058c1119ba3d4b896478269ca4a66",
+      "recipe_id": "diagnostic:7102025",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_60325.png": {
+      "question_version": "44a4c7abfeade436b8b4655efddb9c8eae0c2a10d733b4abf2703990296579e6",
+      "recipe_id": "diagnostic:7102025",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_62306.png": {
+      "question_version": "8e2687f9eb165b0e7f7e56a8a9cc93e764cc242c1878c677014ea075255015f9",
+      "recipe_id": "diagnostic:7102025",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_62412.png": {
+      "question_version": "bb9d172c1e709618b0cc068b71d880dfe6e93ee7e3b386f969c12939b0eea83c",
+      "recipe_id": "diagnostic:7102025",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_62191.png": {
+      "question_version": "bbe237cb46cd260e2a6ff8577e97d02f50c3a863eddaf31f2839cb15456a929b",
+      "recipe_id": "diagnostic:7102026",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_62415.png": {
+      "question_version": "2200edea5db94e98c2f19e13ea6db3320de47f74dd47cf27d3428c2189d4b3cf",
+      "recipe_id": "diagnostic:7102026",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_01166.png": {
+      "question_version": "90b6399e1aad4c8deabcc8bc99dfe179e3da54ca1e239839da68ca89848ecb23",
+      "recipe_id": "diagnostic:7102026",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04065.png": {
+      "question_version": "4b861024d36b1ed9361faec214da34f7ccbd8be37929813a5489be0821f02ea2",
+      "recipe_id": "diagnostic:7102026",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04066.png": {
+      "question_version": "cf4fa88bafd96f5b096fec26aa4828631b257bc5d5dd29f1eec09dd39ffbcaa6",
+      "recipe_id": "diagnostic:7102026",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_60556.png": {
+      "question_version": "34a3351f1f42757cd1fa9257b7c7608262f936dab368e5b6be945bcc39df43da",
+      "recipe_id": "diagnostic:7102027",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_60687.png": {
+      "question_version": "f1c7267f8560dc4e8143589726e1fe9533915f1428a6e8ef9087716407c96297",
+      "recipe_id": "diagnostic:7102027",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04054.png": {
+      "question_version": "26dab2272905548bb6b827b0ac1b65f717ab53eea03f0e13111af7a00ebfac9b",
+      "recipe_id": "diagnostic:7102027",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04055.png": {
+      "question_version": "7e4abcad6df3202f504a586f09f19dca72b78430f591344d0a2cf88f7916b253",
+      "recipe_id": "diagnostic:7102027",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04068.png": {
+      "question_version": "47e7df9dea0eff0d78bd2008273c0603dda577e9d7c69ff07dcd6f5a45d91ae7",
+      "recipe_id": "diagnostic:7102027",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_45918.png": {
+      "question_version": "8f3037c4824b5320cc3a48ffdaa137fef79eaf16b2527c39d92e4f456586e58b",
+      "recipe_id": "diagnostic:7103048",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_45968.png": {
+      "question_version": "5b219685a5da1971ed5ac015657ed43f765746d6c4b94a06cdb3bc48e66cefb6",
+      "recipe_id": "diagnostic:7103048",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_45969.png": {
+      "question_version": "4a94c80cb797282ec6fe2ddcf3f02186abcecfa8fae354e08c6cead8195afa06",
+      "recipe_id": "diagnostic:7103048",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_62885.png": {
+      "question_version": "52bdf7d46e1abba6e3e28fd36d68f1226b1affff5f3bc0b93f11c08530c3067e",
+      "recipe_id": "diagnostic:7103048",
+      "starting_level": 1
+    },
+    "M1_1_03_00043_06162.png": {
+      "question_version": "bc825c74dd332883efb5473a065093b9a55b4c3d3d2e612aa8e0f78208c260bf",
+      "recipe_id": "diagnostic:7103048",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_42196.png": {
+      "question_version": "42387f1ca12f645cf36f7ec40a4c3d59ae9619b308549c7c94e175be9d3f35a0",
+      "recipe_id": "diagnostic:7103050",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_42197.png": {
+      "question_version": "d55c54e2f47f0cf39a311b24dab5c809173ded3e05b6894eca1ed791fb18dce8",
+      "recipe_id": "diagnostic:7103050",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_45931.png": {
+      "question_version": "83c574fe5e4e2e564d0ba20a15b29c9c862b77a4b6a08fa6268e84c0826ed8c2",
+      "recipe_id": "diagnostic:7103050",
+      "starting_level": 1
+    },
+    "M1_1_03_00041_45942.png": {
+      "question_version": "2dedac3551e561c018edab961bcd2ff593f07e428560474abea550582b3bb5c6",
+      "recipe_id": "diagnostic:7103050",
+      "starting_level": 1
+    },
+    "M1_1_04_00041_41777.png": {
+      "question_version": "94036895a1a212721ee48aef425affb1445f153885a5b8a640e098ac7f6e2e93",
+      "recipe_id": "diagnostic:7104001",
+      "starting_level": 1
+    },
+    "M1_1_04_00043_01686.png": {
+      "question_version": "4c0428c338b88a595fa035d4b8d435fc126bb42609a7a4ae5d6958fa03f088ba",
+      "recipe_id": "diagnostic:7104004",
+      "starting_level": 1
+    },
+    "M1_1_04_00041_41825.png": {
+      "question_version": "be989c7da7ab2e770c255cde561e1c80d8932bb0d686e04bea915844c2c64465",
+      "recipe_id": "diagnostic:7104035",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42326.png": {
+      "question_version": "fb781cf811b373ad91ab4ef5dc9d1f6953497b47b10fe6f118b4f0b88688a62e",
+      "recipe_id": "diagnostic:7101038",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42328.png": {
+      "question_version": "79e060b9a6f07e9996e7efa1c0b44d07198de2a81aa5d363e64b1c19b6e22436",
+      "recipe_id": "diagnostic:7101038",
+      "starting_level": 1
+    },
+    "M1_1_01_00041_42330.png": {
+      "question_version": "afa7250c90bbb71498f3a5212839c3bd3fb169a9d94d8b5370bf6b3be36f0335",
+      "recipe_id": "diagnostic:7101038",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45552.png": {
+      "question_version": "052ed082084bf05fdc04e95c09ed6c2f9bb93be24c028241ddd0db307b3dfd90",
+      "recipe_id": "diagnostic:7102018",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_00825.png": {
+      "question_version": "f09bf810685aef57013d6f0fc2565842920906a49c3a3801cc4a384982ab7d62",
+      "recipe_id": "diagnostic:7102018",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45534.png": {
+      "question_version": "fdf7dce8cd0c95c9576cc79f25ad7fae8c293d28ea77bf7e2cebde7d298a5ec1",
+      "recipe_id": "diagnostic:7102020",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_41508.png": {
+      "question_version": "37858504cc0fa52dbb315c81b71e001931153b5d21ccd5fc60767dc926e04b04",
+      "recipe_id": "diagnostic:7102029",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_41513.png": {
+      "question_version": "fad1d251729268e9a55b8fe96ff007a7645b4e8b7e90efe0476a9fca42d00fc7",
+      "recipe_id": "diagnostic:7102029",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45536.png": {
+      "question_version": "ddfaa2483f9ce248a5b79ee9996a4f2c3057bfe661767e0c236eef7f40a09587",
+      "recipe_id": "diagnostic:7102029",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45539.png": {
+      "question_version": "d32d1914ae38f2e446ae4d0026dc8d0c7b72c4e190939ae21b90f1f1677749aa",
+      "recipe_id": "diagnostic:7102029",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_45540.png": {
+      "question_version": "5882d87c46930755c4be3022326b2ac9c95718a2344fa8a5c465ab01ab1f1723",
+      "recipe_id": "diagnostic:7102029",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04103.png": {
+      "question_version": "12677f96df1fdc3b53fde59288b6a1888ec09f998ed88bfc71f47d4544b7c07f",
+      "recipe_id": "diagnostic:7102029",
+      "starting_level": 1
+    },
+    "M1_1_02_00041_41511.png": {
+      "question_version": "6b89d64b35cc751331749c88cac58e4dd93185e5625f606edc8a2439de202bd7",
+      "recipe_id": "diagnostic:7102030",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_01187.png": {
+      "question_version": "86616bec086931110bdc84bc96592bf78b253800e2acc7799157863ff836e621",
+      "recipe_id": "diagnostic:7102030",
+      "starting_level": 1
+    },
+    "M1_1_02_00043_04105.png": {
+      "question_version": "544853b6f9cb9793483dd40cd1026893d84c58b7a2f7b35cb8e753e69dea5f83",
+      "recipe_id": "diagnostic:7102030",
+      "starting_level": 1
+    }
+  },
+  "bank_only": {
+    "M1_1_01_00041_42306.png": {
+      "type_code": "7101031",
+      "reason": "existing_generator_not_supported"
+    }
+  }
+}

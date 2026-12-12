@@ -9,8 +9,8 @@ export function openLevelRound(id?: string) {
   router.navigate({ pathname: '/(tabs)/level-test', params: { round: id ?? '', from: 'learning' } });
 }
 
-export function openLevelPractice(assessment: string, concept: string) {
-  router.navigate({ pathname: '/(tabs)/diagnostic', params: { assessment, concept } });
+export function openLevelPractice(assessment: string, concept: string, type?: string) {
+  router.navigate({ pathname: '/(tabs)/diagnostic', params: { assessment, concept: type ? '' : concept, type: type ?? '' } });
 }
 
 export function LevelHistory({ data, error, loading, refresh }: { data?: LevelOverview; error?: string; loading: boolean; refresh(): void }) {

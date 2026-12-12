@@ -28,6 +28,9 @@ def grade(item, answer):
     if prepared.clarification:
         raise ValueError('자동 채점할 수 없는 문항입니다.')
     try:
+        if prepared.analysis.get('status') in {'integer_arithmetic', 'rational_arithmetic'}:
+            expected = expression_value(prepared.analysis['normalized_text'], '')
+            return expression_value(answer, '') == expected
         if prepared.problem is not None:
             problem = prepared.problem
             if isinstance(problem, LinearInequality):
@@ -60,7 +63,7 @@ def grade(item, answer):
 
 def supported(item):
     prepared = prepare_target(item['target_text'])
-    return not prepared.clarification and (prepared.analysis.get('status') == 'single_equation'
+    return not prepared.clarification and (prepared.analysis.get('status') in {'single_equation', 'integer_arithmetic', 'rational_arithmetic'}
         or isinstance(prepared.problem, (LinearInequality, LinearSystem))
         or prepared.problem is not None and (hasattr(prepared.problem, 'check_step')
                                              or hasattr(prepared.problem, 'matches_answer')))

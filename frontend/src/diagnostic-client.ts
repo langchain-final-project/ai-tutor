@@ -26,11 +26,19 @@ function failureMessage(error: unknown): string {
     return error.detail;
   return error instanceof Error ? error.message : '요청을 완료하지 못했어요. 다시 시도해 주세요.';
 }
-async function loadRecords(api: DiagnosticTransport, assessmentId?: string) {
-  return assessmentId ? [await api.get<Diagnostic>(`/diagnostics/${assessmentId}`)] : api.get<Diagnostic[]>('/diagnostics');
+async function loadRecords(api: DiagnosticTransport, assessmentId?: string, conceptId?: string, typeCode?: string) {
+  if (!assessmentId) return api.get<Diagnostic[]>('/diagnostics');
+  let value = await api.get<Diagnostic>(`/diagnostics/${assessmentId}`);
+  if ((conceptId || typeCode) && value.phase === 'remediation'
+      && (!typeCode || !value.types.find(type => type.code === typeCode)?.completed)) {
+    value = await api.post<Diagnostic>(`/diagnostics/${assessmentId}/next`, {
+      expected_revision: value.revision, ...(conceptId ? {concept_id: conceptId} : {}), ...(typeCode ? {type_code: typeCode} : {}),
+    });
+  }
+  return [value];
 }
 const newId = () => `diagnostic_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,14)}`;
-export function useDiagnostic(api: DiagnosticTransport, assessmentId?: string) {
+export function useDiagnostic(api: DiagnosticTransport, assessmentId?: string, conceptId?: string, typeCode?: string) {
   const [records, setRecords] = useState<Diagnostic[]>([]);
   const [active, setActive] = useState<Diagnostic | null>(null);
   const [answer, setAnswer] = useState('');
@@ -60,7 +68,7 @@ export function useDiagnostic(api: DiagnosticTransport, assessmentId?: string) {
   };
   async function refresh() {
     await run(async () => {
-      const values = await loadRecords(api, assessmentId);
+      const values = await loadRecords(api, assessmentId, conceptId, typeCode);
       if (!mounted.current) return;
       setRecords(values); setActive(old => values.find(v => v.id === (assessmentId ?? old?.id)) ?? null);
       pending.current = null; setRetrying(false); setAnswer(''); setStale(false);
@@ -68,7 +76,7 @@ export function useDiagnostic(api: DiagnosticTransport, assessmentId?: string) {
   }
   useEffect(() => {
     let live = true;
-    loadRecords(api, assessmentId).then(values => {
+    loadRecords(api, assessmentId, conceptId, typeCode).then(values => {
       if (!live) return;
       setRecords(values);
       if (assessmentId) setActive(values[0] ?? null);
@@ -76,7 +84,7 @@ export function useDiagnostic(api: DiagnosticTransport, assessmentId?: string) {
       .catch(e => { if (live) setError(failureMessage(e)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [api, assessmentId]); // account-scoped parent remounts this screen
+  }, [api, assessmentId, conceptId, typeCode]); // account-scoped parent remounts this screen
   async function submit() {
     const current = active?.current;
     if (!active || !current || stale || !answer.trim()) return;
@@ -97,9 +105,9 @@ export function useDiagnostic(api: DiagnosticTransport, assessmentId?: string) {
       }
     });
   }
-  async function next(conceptId?: string) {
+  async function next(conceptId?: string, selectedType?: string) {
     if (!active || stale) return;
-    const payload = { expected_revision: active.revision, ...(conceptId ? { concept_id: conceptId } : {}) };
+    const payload = { expected_revision: active.revision, ...(conceptId ? { concept_id: conceptId } : {}), ...((selectedType ?? typeCode) ? {type_code: selectedType ?? typeCode} : {}) };
     await run(async () => apply(await api.post<Diagnostic>(`/diagnostics/${active.id}/next`, payload)));
   }
   return {records, active, answer, busy, error, refresh, submit, next, stale,

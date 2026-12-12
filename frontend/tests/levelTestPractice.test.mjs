@@ -50,14 +50,14 @@ test('a weak concept links to its own assessment, round and concept', () => {
   const href = levelTestPracticeHref(remediation.assessment_id, summary.id, concept.concept_id);
   assert.equal(href, '#diagnostic/assessment-1?round=round-1&concept=m1.s1.u01.c01');
   assert.deepEqual(readLevelTestPractice('assessment-1', new URLSearchParams(href.split('?')[1])), {
-    assessmentId: 'assessment-1', roundId: 'round-1', conceptId: 'm1.s1.u01.c01',
+    assessmentId: 'assessment-1', roundId: 'round-1', typeCode: undefined, conceptId: 'm1.s1.u01.c01',
   });
   assert.equal(levelTestPracticeHref('../other', summary.id, concept.concept_id), undefined);
   assert.equal(readLevelTestPractice('assessment-1', new URLSearchParams('round=https://other.test')).roundId, undefined);
 
   const markup = renderToStaticMarkup(createElement(LevelTestRemediationPanel, { round: summary }));
   assert.match(markup, /href="#diagnostic\/assessment-1\?round=round-1&amp;concept=m1\.s1\.u01\.c01"/);
-  assert.match(markup, /소인수분해 추천 문제 풀기/);
+  assert.match(markup, /소인수분해 틀린 유형 연습하기/);
   const completed = { ...summary, remediation: { ...remediation, concepts: [{ ...concept, status: 'practiced' }] } };
   const doneMarkup = renderToStaticMarkup(createElement(LevelTestRemediationPanel, { round: completed }));
   assert.match(doneMarkup, /보충 완료/);
@@ -83,7 +83,7 @@ test('My Learning displays practice progress without changing the submitted test
   assert.match(later, /보충할 개념 1개 · 추천 문제 1개 연습/);
 });
 
-function mountDiagnostic(api) {
+function mountDiagnostic(api, typeCode) {
   const slots = [];
   const effects = [];
   let index = 0;
@@ -108,7 +108,7 @@ function mountDiagnostic(api) {
   const { useDiagnostic } = loadBundle(react);
   return function render() {
     index = 0;
-    const flow = useDiagnostic(api, remediation.assessment_id);
+    const flow = useDiagnostic(api, remediation.assessment_id, undefined, typeCode);
     for (const effect of effects.splice(0)) effect();
     return flow;
   };
@@ -155,4 +155,30 @@ test('diagnostic validation unlocks the answer and an ambiguous failure reuses t
   assert.equal(render().active.last_result.correct, true);
   assert.notEqual(submissions[0].request_id, submissions[1].request_id);
   assert.deepEqual(submissions[1], submissions[2]);
+});
+
+
+test('type-based results have one entry for a type shared by multiple concepts', () => {
+  const grouped = {...summary, remediation:{...remediation,
+    types:[{code:'7103048',name:'괄호가 있는 일차방정식',level:1,streak:0,completed:false,answered:0}],
+    concepts:[concept,{...concept,concept_id:'second-concept',title:'다른 개념'}]}};
+  const markup=renderToStaticMarkup(createElement(LevelTestRemediationPanel,{round:grouped}));
+  assert.equal((markup.match(/href="#diagnostic/g)||[]).length,1);
+  assert.match(markup,/type=7103048/);
+  assert.match(markup,/괄호가 있는 일차방정식/);
+});
+
+test('opening a selected type resolves its own question instead of a different current', async () => {
+  const requests=[];
+  const before={id:remediation.assessment_id,revision:4,phase:'remediation',
+    types:[{code:'type-B',completed:false}],current:{id:'question-A',type_code:'type-A'}};
+  const render=mountDiagnostic({
+    get:async () => before,
+    post:async (path,body) => {
+      requests.push({path,body});return {...before,revision:5,current:{id:'question-B',type_code:'type-B'}};
+    },
+  },'type-B');
+  render();await setImmediate();
+  assert.equal(render().active.current.id,'question-B');
+  assert.deepEqual(requests,[{path:'/diagnostics/assessment-1/next',body:{expected_revision:4,type_code:'type-B'}}]);
 });

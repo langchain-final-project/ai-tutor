@@ -15,22 +15,23 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return value as T;
 }
 export function DiagnosticLearning({ entry }: { entry?: ReturnType<typeof readLevelTestPractice> }) {
-  const flow = useDiagnostic(transport, entry?.assessmentId);
+  const flow = useDiagnostic(transport, entry?.assessmentId, entry?.conceptId, entry?.typeCode);
   const s = flow.active;
   const selected = s?.remediation?.concepts.find(concept => concept.concept_id === entry?.conceptId);
+  const selectedType = s?.types.find(type => type.code === entry?.typeCode);
+  const wrongType = Boolean(entry?.typeCode && s?.current && s.current.type_code !== entry.typeCode);
   const linked = Boolean(entry?.assessmentId);
   const resumingOtherConcept = s?.current && selected && !(s.current.concept_ids?.includes(selected.concept_id)
     ?? selected.type_codes.includes(s.current.type_code));
   const result = s?.last_result;
-  const showResult = result && (!selected || !result.type_code || selected.type_codes.includes(result.type_code));
+  const showResult = result && (!entry?.typeCode || result.type_code === entry.typeCode) && (!selected || !result.type_code || selected.type_codes.includes(result.type_code));
 
   return <section className="diagnostic-learning" aria-busy={flow.busy}>
-    <h2>{selected ? `${selected.title} 보충 학습` : '진단평가 보충 학습'}</h2>
+    <h2>{selected ? `${selected.title} 보충 학습` : selectedType ? `${selectedType.name} 연습` : '틀린 유형 연습하기'}</h2>
     {!linked && <p>진단평가에서 틀린 유형을 새 문제로 연습해요. 유형별로 3문제를 연속으로 맞히면 보충 학습이 끝나요.</p>}
     {linked && <nav className="diagnostic-return" aria-label="보충 학습 이동">
-      {entry?.roundId && <a href={levelTestRoundHref(entry.roundId)}>← 테스트 결과</a>}
-      <a href="#history/tests">내 학습에서 보기</a>
-      <a href="#diagnostic">보충 학습 목록</a>
+      {entry?.roundId && <a href={levelTestRoundHref(entry.roundId)}>← 뒤로</a>}
+
     </nav>}
     {flow.error && <p role="alert" className="diagnostic-error">{flow.error}</p>}
     <button type="button" disabled={flow.busy} onClick={() => void flow.refresh()}>기록 새로고침</button>
@@ -55,7 +56,7 @@ export function DiagnosticLearning({ entry }: { entry?: ReturnType<typeof readLe
         {!selected && (result.type_completed ? ' 이 유형의 보충 학습을 마쳤어요!' : ` 연속 정답 ${result.streak}/3`)}</p>}
       {selected?.status === 'unavailable' && <p>이 개념의 추천 문항을 준비 중이에요.</p>}
       {selected?.status === 'practiced' && <p>이 개념의 보충 학습을 마쳤어요.</p>}
-      {s.phase === 'completed' ? <p>지원되는 유형의 보충 학습을 모두 마쳤어요.</p> : s.current ? <form key={s.current.id} onSubmit={event => {event.preventDefault(); void flow.submit();}} className="diagnostic-card">
+      {(s.phase === 'completed' || selectedType?.completed) ? <p>{selectedType ? '이 유형의 보충 학습을 마쳤어요.' : '보충 학습을 모두 마쳤어요.'}</p> : s.current && !wrongType ? <form key={s.current.id} onSubmit={event => {event.preventDefault(); void flow.submit();}} className="diagnostic-card">
         {resumingOtherConcept && <p role="status">이어서 풀던 문제를 마치면 선택한 개념을 연습할 수 있어요.</p>}
         <h3>{s.current.type_name}</h3>
         <p>{s.current.diagnostic_difficulty?.effective_level == null ? '같은 유형의 새 문제 · 난이도 등급 미확정' : `연습 수준 ${s.current.diagnostic_difficulty.effective_level}`}</p>
@@ -66,7 +67,7 @@ export function DiagnosticLearning({ entry }: { entry?: ReturnType<typeof readLe
       </form> : s.phase === 'remediation' ? <>
         {s.blocked_reason && <p role="status">{s.blocked_reason}</p>}
         <button type="button" disabled={flow.busy || flow.stale}
-          onClick={() => void flow.next(selected?.status === 'practiced' ? undefined : selected?.concept_id)}>
+          onClick={() => void flow.next(selected?.status === 'practiced' ? undefined : selected?.concept_id, entry?.typeCode)}>
           {selected?.status === 'practiced' ? '다른 개념 연습' : s.blocked_reason || selected?.status === 'unavailable'
             ? '새 문항 다시 확인' : linked && !s.last_result ? '추천 문제 열기' : '다음 문제 풀기'}
         </button>

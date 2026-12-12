@@ -4,6 +4,7 @@ import { ApiError, ConnectionError } from '../api/client';
 export type LevelScore = { correct: number; incorrect: number; unanswered: number; pending: number; total: number };
 export type LevelRemediation = {
   assessment_id: string;
+  types?: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number}[];
   phase: string;
   answered: number;
   concepts: {

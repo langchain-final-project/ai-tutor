@@ -19,7 +19,7 @@ test('auxiliary pages remain routable while their tab buttons and layout items a
   for(const name of auxiliary){const screen=screens.find(s=>s.props.name===name);assert.ok(screen,name);const options=screen.props.options;assert.notEqual(options.href,null,name);assert.notEqual(options.hidden,true,name);assert.equal(options.tabBarButton(),null,name);assert.equal(options.tabBarItemStyle.display,'none',name);assert.ok(existsSync(new URL(`../src/app/(tabs)/${name}.tsx`,import.meta.url)));}
 });
 test('only the existing main destinations appear as bottom tab buttons',()=>{
-  assert.deepEqual(screens.filter(s=>!s.props.options.tabBarButton).map(s=>s.props.name),['index','question','practice','diagnostic','learning']);
+  assert.deepEqual(screens.filter(s=>!s.props.options.tabBarButton).map(s=>s.props.name),['index','question','practice','learning']);
 });
 test('Home study shortcuts target their real pages inside the authenticated tab group',()=>{
   const home=Home();home.props.open('오늘 할 학습');home.props.open('이어서 풀기');home.props.open('단원 연습');

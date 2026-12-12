@@ -230,22 +230,25 @@ const judgementLabels = { correct: "정답", incorrect: "오답", unanswered: "�
 export function LevelTestRemediationPanel({ round }: { round: LevelTestRound }) {
   const remediation = round.remediation;
   if (!remediation?.concepts.length) return null;
+  const targets = remediation.types?.map(type => ({concept_id: '', title: type.name,
+    type_code: type.code, status: type.completed ? 'practiced' : 'needs_practice', answered: type.answered}))
+    ?? remediation.concepts.map(concept => ({...concept, type_code: undefined}));
   return <section className="level-results" aria-labelledby="level-remediation-title">
-    <h2 id="level-remediation-title">개념별 보충 학습</h2>
+    <h2 id="level-remediation-title">틀린 유형 연습</h2>
     <ul className="level-history-list">
-      {remediation.concepts.map(concept => {
-        const href = levelTestPracticeHref(remediation.assessment_id, round.id, concept.concept_id);
-        return <li className="level-card level-practice-item" key={concept.concept_id}>
+      {targets.map(concept => {
+        const href = levelTestPracticeHref(remediation.assessment_id, round.id, concept.concept_id, concept.type_code);
+        return <li className="level-card level-practice-item" key={concept.type_code ?? concept.concept_id}>
           <div>
             <h3>{concept.title}</h3>
             <p className="level-notice">{concept.status === "practiced" ? "보충 완료"
-              : concept.status === "unavailable" ? "추천 문항 준비 중" : "보충할 개념"}
+              : concept.status === "unavailable" ? "추천 문항 준비 중" : "보충할 유형"}
               {concept.answered > 0 && ` · ${concept.answered}문제 연습`}
             </p>
           </div>
           {concept.status !== "practiced" && href && <a className="level-button" href={href}
-            aria-label={`${concept.title} ${concept.status === "unavailable" ? "문항 다시 확인하기" : "추천 문제 풀기"}`}>
-            {concept.status === "unavailable" ? "문항 다시 확인하기" : "추천 문제 풀기"} <StudentIcon name="arrow" />
+            aria-label={`${concept.title} ${concept.status === "unavailable" ? "문항 다시 확인하기" : "틀린 유형 연습하기"}`}>
+            {concept.status === "unavailable" ? "문항 다시 확인하기" : "틀린 유형 연습하기"} <StudentIcon name="arrow" />
           </a>}
         </li>;
       })}
@@ -301,7 +304,7 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
         <li>판정 보류 <strong>{score.pending}</strong></li>
       </ul>}
       <button type="button" className="level-button is-primary" disabled={busy} onClick={() => { void next(); }}>
-        {busy ? "문제를 준비하고 있어요…" : "다음 10문제"} <StudentIcon name="arrow" />
+        {busy ? "문제를 준비하고 있어요…" : "다음 테스트 10문제 풀기"} <StudentIcon name="arrow" />
       </button>
     </header>
     {error && <Trouble message={error} />}
@@ -311,7 +314,7 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
         {!!wrong.length && <button type="button" className="level-button" aria-pressed={onlyWrong} onClick={() => {
           setOnlyWrong(value => !value);
           if (!onlyWrong) setExpanded(wrong[0].item.id);
-        }}>{onlyWrong ? "전체 문항 보기" : "오답 복습"}</button>}
+        }}>{onlyWrong ? "전체 문항 보기" : "틀린 문제·해설 보기"}</button>}
       </header>
       {(onlyWrong ? wrong : questions).map(({ item, number }) => {
         const open = expanded === item.id;
