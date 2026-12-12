@@ -1,4 +1,5 @@
 const paths = {
+  diagnostic: <><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></>,
   plus: <path d="M5 12h14M12 5v14"/>,
   minus: <path d="M5 12h14"/>,
   pen: <><path d="m15 4 5 5M4 20l4-1 12-12a2 2 0 0 0-5-3L3 16l-1 5z"/></>,
@@ -12,6 +13,7 @@ const paths = {
   tutor: <><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.8L3 21l1.3-5A9 9 0 1 1 21 11.5Z"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .6-1.5 1.2-1.5 2"/><path d="M12 16h.01"/></>,
   practice: <><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z"/><path d="M12 5v15"/></>,
   history: <><path d="M17 4H5v17h14V10M8 9h4M8 13h3M8 17h7"/><path d="m13 9 6-6 2 2-6 6-3 1 1-3Z"/></>,
+  'level-test': <><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 8h6m-6 5 2 2 4-4m-6 7h6"/></>,
   calendar: <><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16m-12 5 2 2 5-4"/></>,
   settings: <><path d="m9 3-.6 2.2-2 .9-2.1-.8-2 3.4 1.6 1.5v2.4L2.3 14l2 3.5 2.1-.8 2 .9.6 2.4h4l.6-2.4 2-.9 2.1.8 2-3.5-1.6-1.4v-2.4l1.6-1.5-2-3.4-2.1.8-2-.9L13 3z"/><circle cx="11" cy="11.5" r="3"/></>,
   chevron: <path d="m9 6 6 6-6 6"/>,

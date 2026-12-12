@@ -1,0 +1,1575 @@
+{
+  "version": "systems-adaptive-v1",
+  "concepts": [
+    {
+      "concept_id": "m2.s1.u04.c001",
+      "title": "미지수가 2개인 일차방정식",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c002",
+      "title": "미지수가 2개인 연립일차방정식과 해",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c003",
+      "title": "가감법",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c004",
+      "title": "대입법",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c005",
+      "title": "여러 가지 연립방정식의 풀이",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c006",
+      "title": "해가 특수한 연립일차방정식",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c007",
+      "title": "연립방정식 활용 문제의 풀이 순서",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c008",
+      "title": "두 수에 관한 문제",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c009",
+      "title": "몫과 나머지",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c010",
+      "title": "자릿수에 관한 문제",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c011",
+      "title": "가위바위보와 계단",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c012",
+      "title": "도형에 관한 문제",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c013",
+      "title": "일에 관한 문제",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c014",
+      "title": "소금물의 농도",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c015",
+      "title": "증가량과 감소량",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c016",
+      "title": "이익과 할인",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c017",
+      "title": "거리, 시간, 속력",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c018",
+      "title": "원형 트랙에서 처음 만나는 문제",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c019",
+      "title": "흐르는 강물에서 배의 왕복",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c020",
+      "title": "기차가 터널을 지나는 문제",
+      "role": "system_concept"
+    },
+    {
+      "concept_id": "m1.s1.u03.c016",
+      "title": "등식의 성질",
+      "role": "prerequisite"
+    },
+    {
+      "concept_id": "m1.s1.u03.c019",
+      "title": "일차방정식의 풀이",
+      "role": "prerequisite"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m2.s1.u04.c001",
+      "to": "m2.s1.u04.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c002",
+      "to": "m2.s1.u04.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c002",
+      "to": "m2.s1.u04.c004",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c003",
+      "to": "m2.s1.u04.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c004",
+      "to": "m2.s1.u04.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c005",
+      "to": "m2.s1.u04.c006",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c005",
+      "to": "m2.s1.u04.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c010",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c012",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c013",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c014",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c015",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c016",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c017",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c018",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c019",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c007",
+      "to": "m2.s1.u04.c020",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u03.c016",
+      "to": "m2.s1.u04.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u03.c019",
+      "to": "m2.s1.u04.c002",
+      "kind": "prerequisite"
+    }
+  ],
+  "types": {
+    "8104001": {
+      "name": "미지수가 2개인 일차방정식",
+      "concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "template_ids": [
+        "SY-8104001-01",
+        "SY-8104001-02"
+      ]
+    },
+    "8104002": {
+      "name": "문장을 미지수가 2개인 일차방정식으로 나타내기",
+      "concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "template_ids": [
+        "SY-8104002-01",
+        "SY-8104002-02"
+      ]
+    },
+    "8104003": {
+      "name": "미지수가 2개인 일차방정식의 해의 뜻",
+      "concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "template_ids": [
+        "SY-8104003-01",
+        "SY-8104003-02"
+      ]
+    },
+    "8104004": {
+      "name": "x, y가 자연수일 때, 일차방정식의 해",
+      "concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "template_ids": [
+        "SY-8104004-01",
+        "SY-8104004-02"
+      ]
+    },
+    "8104005": {
+      "name": "일차방정식의 해 또는 계수가 문자로 주어질 때",
+      "concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "template_ids": [
+        "SY-8104005-01",
+        "SY-8104005-02"
+      ]
+    },
+    "8104007": {
+      "name": "연립방정식 세우기",
+      "concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "template_ids": [
+        "SY-8104007-01",
+        "SY-8104007-02"
+      ]
+    },
+    "8104008": {
+      "name": "미지수가 2개인 연립방정식의 해의 뜻",
+      "concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "template_ids": [
+        "SY-8104008-01",
+        "SY-8104008-02"
+      ]
+    },
+    "8104009": {
+      "name": "대응표를 이용하여 해 구하기",
+      "concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "template_ids": [
+        "SY-8104009-01",
+        "SY-8104009-02"
+      ]
+    },
+    "8104010": {
+      "name": "연립방정식의 해 또는 계수가 문자로 주어질 때",
+      "concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "template_ids": [
+        "SY-8104010-01",
+        "SY-8104010-02"
+      ]
+    },
+    "8104011": {
+      "name": "연립방정식의 풀이-대입법",
+      "concept_ids": [
+        "m2.s1.u04.c004"
+      ],
+      "template_ids": [
+        "SY-8104011-01",
+        "SY-8104011-02"
+      ]
+    },
+    "8104012": {
+      "name": "y=ax+b의 꼴이 없는 연립방정식을 대입법으로 풀기",
+      "concept_ids": [
+        "m2.s1.u04.c004"
+      ],
+      "template_ids": [
+        "SY-8104012-01",
+        "SY-8104012-02"
+      ]
+    },
+    "8104013": {
+      "name": "가감법으로 미지수의 소거",
+      "concept_ids": [
+        "m2.s1.u04.c003"
+      ],
+      "template_ids": [
+        "SY-8104013-01",
+        "SY-8104013-02"
+      ]
+    },
+    "8104015": {
+      "name": "복잡한 연립방정식의 풀이(1)-괄호",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104015-01",
+        "SY-8104015-02"
+      ]
+    },
+    "8104016": {
+      "name": "복잡한 연립방정식의 풀이(2)-계수가 분수",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104016-01",
+        "SY-8104016-02"
+      ]
+    },
+    "8104017": {
+      "name": "복잡한 연립방정식의 풀이(3)-계수가 소수",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104017-01",
+        "SY-8104017-02"
+      ]
+    },
+    "8104018": {
+      "name": "복잡한 연립방정식의 풀이(4)-계수가 분수와 소수인 경우",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104018-01",
+        "SY-8104018-02"
+      ]
+    },
+    "8104019": {
+      "name": "복잡한 연립방정식의 풀이(5)-비례식",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104019-01",
+        "SY-8104019-02"
+      ]
+    },
+    "8104020": {
+      "name": "복잡한 연립방정식의 풀이(6)-A=B=C꼴",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104020-01",
+        "SY-8104020-02"
+      ]
+    },
+    "8104021": {
+      "name": "복잡한 연립방정식의 풀이(7)-치환(분모, 지수에 미지수)",
+      "concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104021-01",
+        "SY-8104021-02"
+      ]
+    },
+    "8104023": {
+      "name": "연립방정식의 해가 주어질 때 미지수의 값 구하기",
+      "concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104023-01",
+        "SY-8104023-02"
+      ]
+    },
+    "8104024": {
+      "name": "연립방정식의 해를 한 해로 갖는 일차방정식이 주어질 때",
+      "concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104024-01",
+        "SY-8104024-02"
+      ]
+    },
+    "8104025": {
+      "name": "연립방정식의 해의 조건이 주어질 때",
+      "concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104025-01",
+        "SY-8104025-02"
+      ]
+    },
+    "8104026": {
+      "name": "해가 같은 두 연립방정식에서 계수, 상수 구하기",
+      "concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104026-01",
+        "SY-8104026-02"
+      ]
+    },
+    "8104027": {
+      "name": "잘못 보고 구한 해",
+      "concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "template_ids": [
+        "SY-8104027-01",
+        "SY-8104027-02"
+      ]
+    },
+    "8104028": {
+      "name": "특수한 해를 가지는 연립방정식(1)-해가 없는 경우",
+      "concept_ids": [
+        "m2.s1.u04.c006"
+      ],
+      "template_ids": [
+        "SY-8104028-01",
+        "SY-8104028-02"
+      ]
+    },
+    "8104029": {
+      "name": "특수한 해를 가지는 연립방정식(2)-해가 무수히 많은 경우",
+      "concept_ids": [
+        "m2.s1.u04.c006"
+      ],
+      "template_ids": [
+        "SY-8104029-01",
+        "SY-8104029-02"
+      ]
+    },
+    "8104030": {
+      "name": "수의 연산에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c008",
+        "m2.s1.u04.c009"
+      ],
+      "template_ids": [
+        "SY-8104030-01",
+        "SY-8104030-02"
+      ]
+    },
+    "8104031": {
+      "name": "두(세) 자리 자연수에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c010"
+      ],
+      "template_ids": [
+        "SY-8104031-01",
+        "SY-8104031-02"
+      ]
+    },
+    "8104032": {
+      "name": "물건 구입에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "template_ids": [
+        "SY-8104032-01",
+        "SY-8104032-02"
+      ]
+    },
+    "8104033": {
+      "name": "여러 가지 개수에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "template_ids": [
+        "SY-8104033-01",
+        "SY-8104033-02"
+      ]
+    },
+    "8104034": {
+      "name": "나이에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "template_ids": [
+        "SY-8104034-01",
+        "SY-8104034-02"
+      ]
+    },
+    "8104035": {
+      "name": "평균에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "template_ids": [
+        "SY-8104035-01",
+        "SY-8104035-02"
+      ]
+    },
+    "8104036": {
+      "name": "가점, 감점에 대한 문제(계단)",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c011"
+      ],
+      "template_ids": [
+        "SY-8104036-01",
+        "SY-8104036-02"
+      ]
+    },
+    "8104037": {
+      "name": "증가, 감소에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c015"
+      ],
+      "template_ids": [
+        "SY-8104037-01",
+        "SY-8104037-02"
+      ]
+    },
+    "8104038": {
+      "name": "도중에 속력이 바뀌는 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "template_ids": [
+        "SY-8104038-01",
+        "SY-8104038-02"
+      ]
+    },
+    "8104039": {
+      "name": "속력이 다르게 왕복하는 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "template_ids": [
+        "SY-8104039-01",
+        "SY-8104039-02"
+      ]
+    },
+    "8104040": {
+      "name": "동시에 마주 보고 출발하는 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "template_ids": [
+        "SY-8104040-01",
+        "SY-8104040-02"
+      ]
+    },
+    "8104041": {
+      "name": "같은 방향으로 출발하여 만나는 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017",
+        "m2.s1.u04.c018"
+      ],
+      "template_ids": [
+        "SY-8104041-01",
+        "SY-8104041-02"
+      ]
+    },
+    "8104042": {
+      "name": "호수(트랙)을 도는 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c018"
+      ],
+      "template_ids": [
+        "SY-8104042-01",
+        "SY-8104042-02"
+      ]
+    },
+    "8104043": {
+      "name": "강물에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c019"
+      ],
+      "template_ids": [
+        "SY-8104043-01",
+        "SY-8104043-02"
+      ]
+    },
+    "8104044": {
+      "name": "기차가 터널(철교)를 통과하는 경우",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c020"
+      ],
+      "template_ids": [
+        "SY-8104044-01",
+        "SY-8104044-02"
+      ]
+    },
+    "8104045": {
+      "name": "소금물의 양 또는 소금의 양 구하기",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c014"
+      ],
+      "template_ids": [
+        "SY-8104045-01",
+        "SY-8104045-02"
+      ]
+    },
+    "8104046": {
+      "name": "소금물의 농도 구하기",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c014"
+      ],
+      "template_ids": [
+        "SY-8104046-01",
+        "SY-8104046-02"
+      ]
+    },
+    "8104047": {
+      "name": "도형의 활용 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c012"
+      ],
+      "template_ids": [
+        "SY-8104047-01",
+        "SY-8104047-02"
+      ]
+    },
+    "8104048": {
+      "name": "원가, 정가에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c016"
+      ],
+      "template_ids": [
+        "SY-8104048-01",
+        "SY-8104048-02"
+      ]
+    },
+    "8104049": {
+      "name": "일에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c013"
+      ],
+      "template_ids": [
+        "SY-8104049-01",
+        "SY-8104049-02"
+      ]
+    },
+    "8104050": {
+      "name": "비율에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "template_ids": [
+        "SY-8104050-01",
+        "SY-8104050-02"
+      ]
+    },
+    "8104051": {
+      "name": "합금, 식품에 대한 문제",
+      "concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "template_ids": [
+        "SY-8104051-01",
+        "SY-8104051-02"
+      ]
+    },
+    "8104053": {
+      "name": "연립방정식의 풀이-가감법",
+      "concept_ids": [
+        "m2.s1.u04.c003",
+        "m2.s1.u04.c004"
+      ],
+      "template_ids": [
+        "SY-8104053-01",
+        "SY-8104053-02"
+      ]
+    }
+  },
+  "templates": {
+    "SY-8104001-01": {
+      "type_code": "8104001",
+      "source_template": "일차방정식인 것의 번호를 적어라.\n조건 1: ① x^2+y={A}.\n조건 2: ② {B}x+{C}y={D}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104001-02": {
+      "type_code": "8104001",
+      "source_template": "일차방정식인 것의 번호를 적어라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | ① x^2+y={A} |\n| 둘째 | ② {B}x+{C}y={D} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104002-01": {
+      "type_code": "8104002",
+      "source_template": "수량 관계를 x,y의 일차방정식으로 나타내어라.\n조건 1: 한 개에 {A}원인 물건 x개.\n조건 2: 한 개에 {B}원인 물건 y개를 합해 {C}원이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104002-02": {
+      "type_code": "8104002",
+      "source_template": "수량 관계를 x,y의 일차방정식으로 나타내어라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 한 개에 {A}원인 물건 x개 |\n| 둘째 | 한 개에 {B}원인 물건 y개를 합해 {C}원이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104003-01": {
+      "type_code": "8104003",
+      "source_template": "순서쌍이 해인지 해이다 또는 해가 아니다로 답하여라.\n조건 1: {A}x+{B}y={C}.\n조건 2: (x,y)=({D},{E}).",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104003-02": {
+      "type_code": "8104003",
+      "source_template": "순서쌍이 해인지 해이다 또는 해가 아니다로 답하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | (x,y)=({D},{E}) |",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104004-01": {
+      "type_code": "8104004",
+      "source_template": "x,y가 자연수일 때 모든 해를 (x,y)로 적어라.\n조건 1: x+y={A}.\n조건 2: 자연수는 1 이상의 정수이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104004-02": {
+      "type_code": "8104004",
+      "source_template": "x,y가 자연수일 때 모든 해를 (x,y)로 적어라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x+y={A} |\n| 둘째 | 자연수는 1 이상의 정수이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104005-01": {
+      "type_code": "8104005",
+      "source_template": "상수 a를 구하여라.\n조건 1: ax+{A}y={B}.\n조건 2: 해 중 하나가 (x,y)=({C},{D})이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104005-02": {
+      "type_code": "8104005",
+      "source_template": "상수 a를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | ax+{A}y={B} |\n| 둘째 | 해 중 하나가 (x,y)=({C},{D})이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c001"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104007-01": {
+      "type_code": "8104007",
+      "source_template": "조건을 나타내는 연립방정식의 두 식을 적어라.\n조건 1: 물건 x개와 y개를 합하면 {A}개이다.\n조건 2: 각각 {B}원, {C}원이고 총금액은 {D}원이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104007-02": {
+      "type_code": "8104007",
+      "source_template": "조건을 나타내는 연립방정식의 두 식을 적어라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 물건 x개와 y개를 합하면 {A}개이다 |\n| 둘째 | 각각 {B}원, {C}원이고 총금액은 {D}원이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104008-01": {
+      "type_code": "8104008",
+      "source_template": "순서쌍이 공통 해인지 해이다 또는 해가 아니다로 답하여라.\n조건 1: x+y={A}, x-y={B}.\n조건 2: (x,y)=({C},{D}).",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104008-02": {
+      "type_code": "8104008",
+      "source_template": "순서쌍이 공통 해인지 해이다 또는 해가 아니다로 답하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x+y={A}, x-y={B} |\n| 둘째 | (x,y)=({C},{D}) |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104009-01": {
+      "type_code": "8104009",
+      "source_template": "두 대응표에서 y값이 같은 x를 찾아 공통 해 (x,y)를 구하여라.\n조건 1: x: 1,2,3,4. 첫째 y: {A}-1,{A}-2,{A}-3,{A}-4.\n조건 2: x: 1,2,3,4. 둘째 y: 1-({B}),2-({B}),3-({B}),4-({B}).",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104009-02": {
+      "type_code": "8104009",
+      "source_template": "두 대응표에서 y값이 같은 x를 찾아 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x: 1,2,3,4. 첫째 y: {A}-1,{A}-2,{A}-3,{A}-4 |\n| 둘째 | x: 1,2,3,4. 둘째 y: 1-({B}),2-({B}),3-({B}),4-({B}) |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104010-01": {
+      "type_code": "8104010",
+      "source_template": "상수 a를 구하여라.\n조건 1: ax+y={A}, x-y={B}.\n조건 2: 해의 x값은 {C}이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104010-02": {
+      "type_code": "8104010",
+      "source_template": "상수 a를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | ax+y={A}, x-y={B} |\n| 둘째 | 해의 x값은 {C}이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104011-01": {
+      "type_code": "8104011",
+      "source_template": "대입법으로 공통 해 (x,y)를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: x+y={C}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c004"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104011-02": {
+      "type_code": "8104011",
+      "source_template": "대입법으로 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | y={A}x+{B} |\n| 둘째 | x+y={C} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c004"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104012-01": {
+      "type_code": "8104012",
+      "source_template": "한 문자를 정리하여 대입하고 공통 해 (x,y)를 구하여라.\n조건 1: {A}x+{B}y={C}.\n조건 2: x-y={D}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c004"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104012-02": {
+      "type_code": "8104012",
+      "source_template": "한 문자를 정리하여 대입하고 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | x-y={D} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c004"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104013-01": {
+      "type_code": "8104013",
+      "source_template": "두 식을 빼서 y를 소거한 x의 방정식을 적어라.\n조건 1: {A}x+{B}y={C}.\n조건 2: {D}x+{B}y={E}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104013-02": {
+      "type_code": "8104013",
+      "source_template": "두 식을 빼서 y를 소거한 x의 방정식을 적어라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | {D}x+{B}y={E} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104015-01": {
+      "type_code": "8104015",
+      "source_template": "괄호를 풀어 공통 해 (x,y)를 구하여라.\n조건 1: {A}(x+y)={B}.\n조건 2: x-y={C}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104015-02": {
+      "type_code": "8104015",
+      "source_template": "괄호를 풀어 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}(x+y)={B} |\n| 둘째 | x-y={C} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104016-01": {
+      "type_code": "8104016",
+      "source_template": "분모를 없애고 공통 해 (x,y)를 구하여라.\n조건 1: x/{A}+y/{B}={C}.\n조건 2: x-y={D}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104016-02": {
+      "type_code": "8104016",
+      "source_template": "분모를 없애고 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x/{A}+y/{B}={C} |\n| 둘째 | x-y={D} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104017-01": {
+      "type_code": "8104017",
+      "source_template": "소수 계수를 정리하여 공통 해 (x,y)를 구하여라.\n조건 1: {A}x+{B}y={C}.\n조건 2: x-y={D}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104017-02": {
+      "type_code": "8104017",
+      "source_template": "소수 계수를 정리하여 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | x-y={D} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104018-01": {
+      "type_code": "8104018",
+      "source_template": "분수와 소수를 정리하여 공통 해 (x,y)를 구하여라.\n조건 1: ({A}/{B})x+{C}y={D}.\n조건 2: x-y={E}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104018-02": {
+      "type_code": "8104018",
+      "source_template": "분수와 소수를 정리하여 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | ({A}/{B})x+{C}y={D} |\n| 둘째 | x-y={E} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104019-01": {
+      "type_code": "8104019",
+      "source_template": "비례식을 바꾸어 공통 해 (x,y)를 구하여라.\n조건 1: x:{A}=y:{B}.\n조건 2: x+y={C}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104019-02": {
+      "type_code": "8104019",
+      "source_template": "비례식을 바꾸어 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x:{A}=y:{B} |\n| 둘째 | x+y={C} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104020-01": {
+      "type_code": "8104020",
+      "source_template": "등호로 연결된 세 식에서 공통 해 (x,y)를 구하여라.\n조건 1: x+y={A}=2x-({B}).\n조건 2: 세 식의 값이 모두 같다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104020-02": {
+      "type_code": "8104020",
+      "source_template": "등호로 연결된 세 식에서 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x+y={A}=2x-({B}) |\n| 둘째 | 세 식의 값이 모두 같다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104021-01": {
+      "type_code": "8104021",
+      "source_template": "u=1/x,v=1/y로 치환하여 원래 해 (x,y)를 구하여라.\n조건 1: 1/x+1/y={A}.\n조건 2: 1/x-1/y={B}, x와 y는 0이 아니다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104021-02": {
+      "type_code": "8104021",
+      "source_template": "u=1/x,v=1/y로 치환하여 원래 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 1/x+1/y={A} |\n| 둘째 | 1/x-1/y={B}, x와 y는 0이 아니다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104023-01": {
+      "type_code": "8104023",
+      "source_template": "상수 a,b를 차례로 구하여라.\n조건 1: ax+y={A}, x+by={B}.\n조건 2: 해는 (x,y)=({C},{D})이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104023-02": {
+      "type_code": "8104023",
+      "source_template": "상수 a,b를 차례로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | ax+y={A}, x+by={B} |\n| 둘째 | 해는 (x,y)=({C},{D})이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104024-01": {
+      "type_code": "8104024",
+      "source_template": "공통 해가 만족하는 식의 상수 a를 구하여라.\n조건 1: x+y={A}, x-y={B}.\n조건 2: 그 해는 ax+y={C}도 만족한다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104024-02": {
+      "type_code": "8104024",
+      "source_template": "공통 해가 만족하는 식의 상수 a를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | x+y={A}, x-y={B} |\n| 둘째 | 그 해는 ax+y={C}도 만족한다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104025-01": {
+      "type_code": "8104025",
+      "source_template": "해의 조건을 이용해 공통 해 (x,y)를 구하여라.\n조건 1: y={A}x.\n조건 2: x+y={B}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104025-02": {
+      "type_code": "8104025",
+      "source_template": "해의 조건을 이용해 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | y={A}x |\n| 둘째 | x+y={B} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104026-01": {
+      "type_code": "8104026",
+      "source_template": "같은 해를 갖는 두 연립방정식의 상수 a,b를 구하여라.\n조건 1: 첫 연립식: x+y={A}, x-y={B}.\n조건 2: 둘째 연립식: ax+y={C}, x+by={D}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104026-02": {
+      "type_code": "8104026",
+      "source_template": "같은 해를 갖는 두 연립방정식의 상수 a,b를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 첫 연립식: x+y={A}, x-y={B} |\n| 둘째 | 둘째 연립식: ax+y={C}, x+by={D} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104027-01": {
+      "type_code": "8104027",
+      "source_template": "원래 연립방정식의 해 (x,y)를 구하여라.\n조건 1: 원래 식: ax+y={A}, x+by={B}. a만 잘못 보고 얻은 해는 ({C},{D})이다.\n조건 2: b만 잘못 보고 얻은 해는 ({E},{F})이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104027-02": {
+      "type_code": "8104027",
+      "source_template": "원래 연립방정식의 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 원래 식: ax+y={A}, x+by={B}. a만 잘못 보고 얻은 해는 ({C},{D})이다 |\n| 둘째 | b만 잘못 보고 얻은 해는 ({E},{F})이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c002",
+        "m2.s1.u04.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104028-01": {
+      "type_code": "8104028",
+      "source_template": "해가 없는지 무수히 많은지 판별하여라.\n조건 1: {A}x+{B}y={C}.\n조건 2: {D}x+{E}y={F}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104028-02": {
+      "type_code": "8104028",
+      "source_template": "해가 없는지 무수히 많은지 판별하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | {D}x+{E}y={F} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104029-01": {
+      "type_code": "8104029",
+      "source_template": "해가 없는지 무수히 많은지 판별하여라.\n조건 1: {A}x+{B}y={C}.\n조건 2: {D}x+{E}y={F}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104029-02": {
+      "type_code": "8104029",
+      "source_template": "해가 없는지 무수히 많은지 판별하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | {D}x+{E}y={F} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104030-01": {
+      "type_code": "8104030",
+      "source_template": "큰 수 x와 작은 수 y를 차례로 구하여라.\n조건 1: 두 수의 합은 {A}이다.\n조건 2: 큰 수에서 작은 수를 빼면 {B}이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104030-02": {
+      "type_code": "8104030",
+      "source_template": "큰 수 x와 작은 수 y를 차례로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 두 수의 합은 {A}이다 |\n| 둘째 | 큰 수에서 작은 수를 빼면 {B}이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104031-01": {
+      "type_code": "8104031",
+      "source_template": "십의 자리 x와 일의 자리 y를 차례로 구하여라.\n조건 1: 두 자리 자연수의 두 숫자의 합은 {A}이다.\n조건 2: 처음 수에서 자리를 바꾼 수를 빼면 {B}이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104031-02": {
+      "type_code": "8104031",
+      "source_template": "십의 자리 x와 일의 자리 y를 차례로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 두 자리 자연수의 두 숫자의 합은 {A}이다 |\n| 둘째 | 처음 수에서 자리를 바꾼 수를 빼면 {B}이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104032-01": {
+      "type_code": "8104032",
+      "source_template": "첫 물건 개수 x와 둘째 물건 개수 y를 구하여라.\n조건 1: 각각 {A}원과 {B}원인 물건을 모두 {C}개 샀다.\n조건 2: 총금액은 {D}원이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104032-02": {
+      "type_code": "8104032",
+      "source_template": "첫 물건 개수 x와 둘째 물건 개수 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 각각 {A}원과 {B}원인 물건을 모두 {C}개 샀다 |\n| 둘째 | 총금액은 {D}원이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104033-01": {
+      "type_code": "8104033",
+      "source_template": "닭 x마리와 토끼 y마리를 구하여라.\n조건 1: 닭과 토끼를 합해 {A}마리이다.\n조건 2: 다리는 모두 {B}개이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104033-02": {
+      "type_code": "8104033",
+      "source_template": "닭 x마리와 토끼 y마리를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 닭과 토끼를 합해 {A}마리이다 |\n| 둘째 | 다리는 모두 {B}개이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104034-01": {
+      "type_code": "8104034",
+      "source_template": "현재 나이 x와 y를 차례로 구하여라.\n조건 1: 현재 두 나이의 합은 {A}살이다.\n조건 2: {B}년 후 x의 나이는 y의 {C}배이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104034-02": {
+      "type_code": "8104034",
+      "source_template": "현재 나이 x와 y를 차례로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 현재 두 나이의 합은 {A}살이다 |\n| 둘째 | {B}년 후 x의 나이는 y의 {C}배이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104035-01": {
+      "type_code": "8104035",
+      "source_template": "첫 집단 평균 x와 둘째 집단 평균 y를 구하여라.\n조건 1: 각각 {A}명과 {B}명이고 점수 총합은 {C}점이다.\n조건 2: 첫 집단 평균이 {D}점 높다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104035-02": {
+      "type_code": "8104035",
+      "source_template": "첫 집단 평균 x와 둘째 집단 평균 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 각각 {A}명과 {B}명이고 점수 총합은 {C}점이다 |\n| 둘째 | 첫 집단 평균이 {D}점 높다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104036-01": {
+      "type_code": "8104036",
+      "source_template": "이긴 횟수 x와 진 횟수 y를 구하여라.\n조건 1: 비김 없이 {A}번 하여 이기면 {B}계단 올라가고 지면 {C}계단 내려간다.\n조건 2: 처음보다 {D}계단 위이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104036-02": {
+      "type_code": "8104036",
+      "source_template": "이긴 횟수 x와 진 횟수 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 비김 없이 {A}번 하여 이기면 {B}계단 올라가고 지면 {C}계단 내려간다 |\n| 둘째 | 처음보다 {D}계단 위이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104037-01": {
+      "type_code": "8104037",
+      "source_template": "지난해 남학생 수 x와 여학생 수 y를 구하여라.\n조건 1: 지난해 총 {A}명이다.\n조건 2: 올해 남학생은 {B}% 늘고 여학생은 {C}% 줄어 총 {D}명이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c015"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104037-02": {
+      "type_code": "8104037",
+      "source_template": "지난해 남학생 수 x와 여학생 수 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 지난해 총 {A}명이다 |\n| 둘째 | 올해 남학생은 {B}% 늘고 여학생은 {C}% 줄어 총 {D}명이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c015"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104038-01": {
+      "type_code": "8104038",
+      "source_template": "각 속력으로 이동한 시간 x,y를 시간 단위로 구하여라.\n조건 1: {A}km/h로 x시간, {B}km/h로 y시간 이동했다.\n조건 2: 총 {C}시간이고 총거리는 {D}km이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104038-02": {
+      "type_code": "8104038",
+      "source_template": "각 속력으로 이동한 시간 x,y를 시간 단위로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}km/h로 x시간, {B}km/h로 y시간 이동했다 |\n| 둘째 | 총 {C}시간이고 총거리는 {D}km이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104039-01": {
+      "type_code": "8104039",
+      "source_template": "갈 때 시간 x와 올 때 시간 y를 구하여라.\n조건 1: 같은 거리를 갈 때 {A}km/h, 올 때 {B}km/h이다.\n조건 2: 왕복 시간은 {C}시간이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104039-02": {
+      "type_code": "8104039",
+      "source_template": "갈 때 시간 x와 올 때 시간 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 같은 거리를 갈 때 {A}km/h, 올 때 {B}km/h이다 |\n| 둘째 | 왕복 시간은 {C}시간이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104040-01": {
+      "type_code": "8104040",
+      "source_template": "두 사람의 속력 x,y를 km/h로 구하여라.\n조건 1: {A}km 떨어진 두 사람이 마주 출발하여 {B}시간 뒤 만났다.\n조건 2: 첫 사람이 {C}km/h 빠르다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104040-02": {
+      "type_code": "8104040",
+      "source_template": "두 사람의 속력 x,y를 km/h로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}km 떨어진 두 사람이 마주 출발하여 {B}시간 뒤 만났다 |\n| 둘째 | 첫 사람이 {C}km/h 빠르다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104041-01": {
+      "type_code": "8104041",
+      "source_template": "빠른 사람의 속력 x와 느린 사람의 속력 y를 구하여라.\n조건 1: 같은 방향에서 {A}km 앞선 느린 사람을 {B}시간 뒤 따라잡았다.\n조건 2: 두 속력의 합은 {C}km/h이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017",
+        "m2.s1.u04.c018"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104041-02": {
+      "type_code": "8104041",
+      "source_template": "빠른 사람의 속력 x와 느린 사람의 속력 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 같은 방향에서 {A}km 앞선 느린 사람을 {B}시간 뒤 따라잡았다 |\n| 둘째 | 두 속력의 합은 {C}km/h이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c017",
+        "m2.s1.u04.c018"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104042-01": {
+      "type_code": "8104042",
+      "source_template": "빠른 사람의 속력 x와 느린 사람의 속력 y를 구하여라.\n조건 1: 한 바퀴 {A}m인 트랙에서 반대 방향으로 동시에 출발하면 {B}분 후 처음 만난다.\n조건 2: 같은 방향으로 같은 점에서 출발하면 {C}분 후 처음 만난다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c018"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104042-02": {
+      "type_code": "8104042",
+      "source_template": "빠른 사람의 속력 x와 느린 사람의 속력 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 한 바퀴 {A}m인 트랙에서 반대 방향으로 동시에 출발하면 {B}분 후 처음 만난다 |\n| 둘째 | 같은 방향으로 같은 점에서 출발하면 {C}분 후 처음 만난다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c018"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104043-01": {
+      "type_code": "8104043",
+      "source_template": "정수에서 배의 속력 x와 강물의 속력 y를 구하여라.\n조건 1: 강을 따라 {A}시간, 거슬러 {B}시간 갔다.\n조건 2: 각각 이동한 거리는 {C}km로 같다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c019"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104043-02": {
+      "type_code": "8104043",
+      "source_template": "정수에서 배의 속력 x와 강물의 속력 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 강을 따라 {A}시간, 거슬러 {B}시간 갔다 |\n| 둘째 | 각각 이동한 거리는 {C}km로 같다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c019"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104044-01": {
+      "type_code": "8104044",
+      "source_template": "기차 길이 x(m)와 속력 y(m/s)를 구하여라.\n조건 1: 길이 {A}m인 터널을 완전히 통과하는 데 {B}초 걸렸다.\n조건 2: 길이 {C}m인 터널은 {D}초 걸렸다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c020"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104044-02": {
+      "type_code": "8104044",
+      "source_template": "기차 길이 x(m)와 속력 y(m/s)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 길이 {A}m인 터널을 완전히 통과하는 데 {B}초 걸렸다 |\n| 둘째 | 길이 {C}m인 터널은 {D}초 걸렸다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c020"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104045-01": {
+      "type_code": "8104045",
+      "source_template": "처음 두 소금물의 양 x,y를 g으로 구하여라.\n조건 1: {A}% 소금물과 {B}% 소금물을 합해 {C}g이다.\n조건 2: 소금은 모두 {D}g이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104045-02": {
+      "type_code": "8104045",
+      "source_template": "처음 두 소금물의 양 x,y를 g으로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}% 소금물과 {B}% 소금물을 합해 {C}g이다 |\n| 둘째 | 소금은 모두 {D}g이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104046-01": {
+      "type_code": "8104046",
+      "source_template": "처음 두 소금물의 농도 x,y를 %로 구하여라.\n조건 1: 첫 소금물 {A}g과 둘째 소금물 {B}g을 섞으면 {C}%이다.\n조건 2: 첫 농도는 둘째보다 {D}%p 높다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104046-02": {
+      "type_code": "8104046",
+      "source_template": "처음 두 소금물의 농도 x,y를 %로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 첫 소금물 {A}g과 둘째 소금물 {B}g을 섞으면 {C}%이다 |\n| 둘째 | 첫 농도는 둘째보다 {D}%p 높다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104047-01": {
+      "type_code": "8104047",
+      "source_template": "직사각형 가로 x와 세로 y를 구하여라.\n조건 1: 둘레는 {A}cm이다.\n조건 2: 가로가 세로보다 {B}cm 길다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c012"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104047-02": {
+      "type_code": "8104047",
+      "source_template": "직사각형 가로 x와 세로 y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 둘레는 {A}cm이다 |\n| 둘째 | 가로가 세로보다 {B}cm 길다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c012"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104048-01": {
+      "type_code": "8104048",
+      "source_template": "두 물건의 원가 x,y를 원으로 구하여라.\n조건 1: 원가의 합은 {A}원이다.\n조건 2: 각각 {B}%, {C}% 이익을 붙여 팔아 총 {D}원이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c016"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104048-02": {
+      "type_code": "8104048",
+      "source_template": "두 물건의 원가 x,y를 원으로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 원가의 합은 {A}원이다 |\n| 둘째 | 각각 {B}%, {C}% 이익을 붙여 팔아 총 {D}원이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c016"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104049-01": {
+      "type_code": "8104049",
+      "source_template": "두 사람이 혼자 일을 마치는 시간 x,y를 구하여라.\n조건 1: 첫 사람이 {A}시간, 둘째가 {B}시간 일하면 전체 일 1을 마친다.\n조건 2: 첫 사람이 {C}시간, 둘째가 {D}시간 일해도 전체 일 1을 마친다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104049-02": {
+      "type_code": "8104049",
+      "source_template": "두 사람이 혼자 일을 마치는 시간 x,y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 첫 사람이 {A}시간, 둘째가 {B}시간 일하면 전체 일 1을 마친다 |\n| 둘째 | 첫 사람이 {C}시간, 둘째가 {D}시간 일해도 전체 일 1을 마친다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007",
+        "m2.s1.u04.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104050-01": {
+      "type_code": "8104050",
+      "source_template": "두 집단의 인원 x,y를 구하여라.\n조건 1: 인원 비 x:y={A}:{B}.\n조건 2: 총인원은 {C}명이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104050-02": {
+      "type_code": "8104050",
+      "source_template": "두 집단의 인원 x,y를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 인원 비 x:y={A}:{B} |\n| 둘째 | 총인원은 {C}명이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104051-01": {
+      "type_code": "8104051",
+      "source_template": "두 합금의 양 x,y를 g으로 구하여라.\n조건 1: 구리 {A}%, {B}%인 합금을 섞어 {C}% 합금 {D}g을 만든다.\n조건 2: 두 합금의 양은 모두 양수이다.",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104051-02": {
+      "type_code": "8104051",
+      "source_template": "두 합금의 양 x,y를 g으로 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | 구리 {A}%, {B}%인 합금을 섞어 {C}% 합금 {D}g을 만든다 |\n| 둘째 | 두 합금의 양은 모두 양수이다 |",
+      "required_concept_ids": [
+        "m2.s1.u04.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "SY-8104053-01": {
+      "type_code": "8104053",
+      "source_template": "두 식을 더하거나 빼서 공통 해 (x,y)를 구하여라.\n조건 1: {A}x+{B}y={C}.\n조건 2: {D}x-{B}y={E}.",
+      "required_concept_ids": [
+        "m2.s1.u04.c003",
+        "m2.s1.u04.c004"
+      ],
+      "presentation": "conditions"
+    },
+    "SY-8104053-02": {
+      "type_code": "8104053",
+      "source_template": "두 식을 더하거나 빼서 공통 해 (x,y)를 구하여라.\n| 구분 | 주어진 조건 |\n| --- | --- |\n| 첫째 | {A}x+{B}y={C} |\n| 둘째 | {D}x-{B}y={E} |",
+      "required_concept_ids": [
+        "m2.s1.u04.c003",
+        "m2.s1.u04.c004"
+      ],
+      "presentation": "condition_table"
+    }
+  }
+}

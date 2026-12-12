@@ -1,4 +1,5 @@
 import { studyOrigin, type StudyOrigin } from "./web-study-navigation";
+import { levelTestItemToken, levelTestRoundHref, levelTestRouteToken } from "./level-test-api";
 // 팀의 개념 화면이 사용하는 단원 경로를 concept_id에서 찾는다.
 const lessons: Record<string, [string, number[][]][]> = {
   "m1.s1.u01": [["u01", [[1, 21]]]],
@@ -27,13 +28,31 @@ const lessons: Record<string, [string, number[][]][]> = {
   "m3.s2.u07": [["m3-u07-dispersion", [[1, 9]]], ["m3-u07-scatter", [[10, 16]]]],
 };
 
-export function tutorConceptHref(conceptId: string, sessionId: number, origin?: StudyOrigin) {
+function conceptLocation(conceptId: string) {
   const match = /^(m[1-3]\.s[12]\.u\d{2})\.c(\d+)$/.exec(conceptId);
-  if (!match || !Number.isSafeInteger(sessionId) || sessionId < 1) return null;
+  if (!match) return null;
   const [, unit, index] = match;
   const number = Number(index);
   const lesson = lessons[unit]?.find(([, ranges]) =>
     ranges.some(([first, last = first]) => number >= first && number <= last));
+  return lesson ? `#practice/concepts/${unit.slice(0, 5).replace(".", "-")}/${lesson[0]}/${conceptId}` : null;
+}
+
+export function tutorConceptHref(conceptId: string, sessionId: number, origin?: StudyOrigin) {
+  if (!Number.isSafeInteger(sessionId) || sessionId < 1) return null;
+  const target = conceptLocation(conceptId);
   const context = studyOrigin(origin);
-  return lesson ? `#practice/concepts/${unit.slice(0, 5).replace(".", "-")}/${lesson[0]}/${conceptId}/${sessionId}${context ? `?origin=${context}` : ""}` : null;
+  return target ? `${target}/${sessionId}${context ? `?origin=${context}` : ""}` : null;
+}
+
+export function levelTestConceptHref(conceptId: string, roundId: string, itemId: string) {
+  const target = conceptLocation(conceptId);
+  if (!target || !levelTestRouteToken(roundId) || !levelTestItemToken(itemId)) return null;
+  const params = new URLSearchParams({ round: roundId, item: itemId });
+  return `${target}/level-test?${params}`;
+}
+
+export function levelTestReturnHref(params: URLSearchParams) {
+  const round = levelTestRouteToken(params.get("round")), item = levelTestItemToken(params.get("item"));
+  return round ? levelTestRoundHref(round) + (item ? `?item=${encodeURIComponent(item)}` : "") : undefined;
 }

@@ -10,6 +10,7 @@ export type TutorTurn = {
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
+  session_revision?: number;
 };
 export type TutorState = {
   attempts?: number;

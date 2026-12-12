@@ -5,7 +5,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { colors, fonts } from '../../theme';
 // SDK 58 maps href:null to hidden:true, which removes the route from navigation.
 // Auxiliary pages must remain routable; hide only their tab bar buttons.
-const icons: Record<string, IconName> = { index: 'home', question: 'question', practice: 'book', learning: 'note' };
+const icons: Record<string, IconName> = { index: 'home', question: 'question', practice: 'book', learning: 'note', diagnostic: 'check' };
 export default function TabLayout() {
   const { profile } = useSession();
   if (!profile) return <Redirect href="/login" />;
@@ -20,7 +20,9 @@ export default function TabLayout() {
     <Tabs.Screen name="index" options={{ title: '홈' }} />
     <Tabs.Screen name="question" options={{ title: '질문하기', headerShown: false }} />
     <Tabs.Screen name="practice" options={{ title: '단원 연습', headerShown: false }} />
+    <Tabs.Screen name="diagnostic" options={{title:'진단 보충'}} />
     <Tabs.Screen name="learning" options={{ title: '내 학습', headerShown: false }} />
+    <Tabs.Screen name="level-test" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, tabBarStyle: { display: 'none' }, title: '레벨테스트', headerShown: false }} />
     <Tabs.Screen name="learning-record" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '복습 노트', headerShown: false }} />
     <Tabs.Screen name="learning-growth" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '성장 기록', headerShown: false }} />
     <Tabs.Screen name="settings" options={{tabBarButton: () => null, tabBarItemStyle: { display: 'none' },title:'설정',headerShown:false}} />

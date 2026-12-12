@@ -180,5 +180,45 @@
     "source_text_sha256": "5b4d942ece61960e6c4eedda4999a21f51b0c652baeedac6407c28ba3fee2436",
     "source_answer_sha256": "8cfeda9bbef61fe46095c6e6fb4dbae1e185dbbaeef1050b4edfc2d242cc8fa2",
     "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00041_45763.png",
+    "type_code": "7101009",
+    "target_text": "24의 약수를 모두 구하여라.",
+    "source_text_sha256": "8332b88363f1d445c233231276495cb5535567671a400fcc7fa87598299e3718",
+    "source_answer_sha256": "f63194f6752fc89bc3b3a35e8ef870201a49a317c8612191c64ef4b2752a0faf",
+    "source_normalization": "divisor_list_from_table"
+  },
+  {
+    "question_id": "M1_1_01_00042_94390.png",
+    "type_code": "7101009",
+    "target_text": "3^4의 약수를 모두 구하여라.",
+    "source_text_sha256": "22fcc9ac6b04e84adfb02282cd4dd0d590a86dd4575ad78b7d977654c44cf658",
+    "source_answer_sha256": "f616345e1ddbea3feb225313295b983e55342ddae15375259c05d6c326d050c7",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00042_95855.png",
+    "type_code": "7101009",
+    "target_text": "2^2×5^2의 약수를 모두 구하여라.",
+    "source_text_sha256": "949c36eeffa313735252f824ba995dee9b6d056cc309ca12a65f44dad4a72e39",
+    "source_answer_sha256": "2cbd844c8c93842d59622a14b6b7fa7908357f4f89078f34c30f2918e9a84cd2",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00042_95857.png",
+    "type_code": "7101009",
+    "target_text": "2^2×3^2의 약수를 모두 구하여라.",
+    "source_text_sha256": "2ae0467c758432824c4edd2d21ebe1a5146095055f7363a4c864c469f3b72dca",
+    "source_answer_sha256": "e486cbee7e89f5d29d368890ccfce315fdaf0e9a51213e165b7008299f983935",
+    "subquestion": 1
+  },
+  {
+    "question_id": "M1_1_01_00043_00716.png",
+    "type_code": "7101009",
+    "target_text": "2^3×11의 약수를 모두 구하여라.",
+    "source_text_sha256": "2a0795f5804b5dc8a3b5dd10e2f9501179e2a19e30ff87220ea5c417f6dd89b4",
+    "source_answer_sha256": "8c54f49c63fd474417ce7192a2ab7cdd8ea5101b8adb512697daa1633e06cf15",
+    "source_normalization": "divisor_list_from_table"
   }
 ]

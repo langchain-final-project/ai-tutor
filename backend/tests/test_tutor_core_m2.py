@@ -112,10 +112,16 @@ def test_an_unapplied_operation_does_not_supply_the_reason():
 def test_three_core_m2_types_have_distinct_verified_catalog_sources():
     items, error = learning_catalog.load_catalog()
     assert not error
+    import json
+    from pathlib import Path
+    new_rows=json.loads((Path(learning_catalog.__file__).with_name('learning_authored_m2_inequalities.json')).read_text(encoding='utf-8'))
+    new_ids={row['id'] for row in new_rows}
     for code in CORE_M2_TYPES:
         chosen = [item for item in items if item['type_code'] == code]
         authored = [item for item in chosen if item.get('source_kind') == 'authored']
-        assert len(authored) == (2 if code == INEQUALITY_PROPERTY else 0)
+        legacy_authored=[item for item in authored if item['source_question_id'] not in new_ids]
+        assert len(legacy_authored) == (2 if code == INEQUALITY_PROPERTY else 0)
+        assert len(authored)-len(legacy_authored)==sum(row['type_code']==code for row in new_rows)
         assert len(chosen) == len({item['source_question_id'] for item in chosen}) == 5 + len(authored)
         assert len({learning_catalog.problem_key(item['target_text']) for item in chosen}) == len(chosen)
-        assert all(read_core_m2(item['target_text']).needs_example for item in authored)
+        assert all(read_core_m2(item['target_text']).needs_example for item in legacy_authored)

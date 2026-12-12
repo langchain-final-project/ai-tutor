@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "linear-auxiliary-calculation",
+      "problem_text": "2x+6=12",
+      "handwriting_text": "2x=6\n6÷2=3\nx=3"
+    },
+    {
+      "id": "p09-korean-work",
+      "problem_text": "x+(x+x/2)/2=6x-4",
+      "handwriting_text": "양변에 4를 곱해서 분모를 없애면 4x+2(x+x/2)=24x-16이에요.\n7x=24x-16\n17x=16\nx=16/17"
+    },
+    {
+      "id": "p09-wrong-operation",
+      "problem_text": "x+(x+x/2)/2=6x-4",
+      "handwriting_text": "양변에 3을 곱해서 분모를 없애면 4x+2(x+x/2)=24x-16이에요.\n7x=24x-16\n17x=16\nx=16/17",
+      "hint_scope": "학생이 적은 곱셈을 확인한다. 첫 줄의 곱하는 수를 왼쪽과 오른쪽에 각각 적용해 보도록 요청한다."
+    },
+    {
+      "id": "p09-first-hint",
+      "problem_text": "x+(x+x/2)/2=6x-4",
+      "hint_scope": "풀이를 시작하는 학생에게 분모를 없애려면 양변에 어떤 수를 곱할지 묻는다. 곱할 수와 계산 결과는 적지 않는다."
+    }
+  ]
+}

@@ -1,0 +1,2336 @@
+[
+  {
+    "id": "didgo-authored-8103001-51",
+    "type_code": "8103001",
+    "target_text": "부등식 구별: ① 3x+2=11, ② 3x+2<11. 부등식인 것의 번호를 적어라.",
+    "expected_answer": [
+      "②에는부등호가있다",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103001-52",
+    "type_code": "8103001",
+    "target_text": "부등식 구별: ① 3x+5=14, ② 3x+5<14. 부등식인 것의 번호를 적어라.",
+    "expected_answer": [
+      "②에는부등호가있다",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103001-53",
+    "type_code": "8103001",
+    "target_text": "부등식 구별: ① 1x+3=21, ② 1x+3<21. 부등식인 것의 번호를 적어라.",
+    "expected_answer": [
+      "②에는부등호가있다",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103001-54",
+    "type_code": "8103001",
+    "target_text": "부등식 구별: ① 4x+2=20, ② 4x+2<20. 부등식인 것의 번호를 적어라.",
+    "expected_answer": [
+      "②에는부등호가있다",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103001-55",
+    "type_code": "8103001",
+    "target_text": "부등식 구별: ① 1x+2=16, ② 1x+2<16. 부등식인 것의 번호를 적어라.",
+    "expected_answer": [
+      "②에는부등호가있다",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103001-56",
+    "type_code": "8103001",
+    "target_text": "부등식 구별: ① 2x+6=17, ② 2x+6<17. 부등식인 것의 번호를 적어라.",
+    "expected_answer": [
+      "②에는부등호가있다",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103002-51",
+    "type_code": "8103002",
+    "target_text": "문장 표현: x의 3배에 2를 더한 수는 11 이하이다. 부등식으로 나타내어라.",
+    "expected_answer": [
+      "왼쪽수량=(3)x+(2)",
+      "(3)x+(2)<=11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103002-52",
+    "type_code": "8103002",
+    "target_text": "문장 표현: x의 1배에 2를 더한 수는 22 이하이다. 부등식으로 나타내어라.",
+    "expected_answer": [
+      "왼쪽수량=(1)x+(2)",
+      "(1)x+(2)<=22"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103002-53",
+    "type_code": "8103002",
+    "target_text": "문장 표현: x의 5배에 2를 더한 수는 13 이하이다. 부등식으로 나타내어라.",
+    "expected_answer": [
+      "왼쪽수량=(5)x+(2)",
+      "(5)x+(2)<=13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103002-54",
+    "type_code": "8103002",
+    "target_text": "문장 표현: x의 2배에 5를 더한 수는 17 이하이다. 부등식으로 나타내어라.",
+    "expected_answer": [
+      "왼쪽수량=(2)x+(5)",
+      "(2)x+(5)<=17"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103002-55",
+    "type_code": "8103002",
+    "target_text": "문장 표현: x의 1배에 1를 더한 수는 16 이하이다. 부등식으로 나타내어라.",
+    "expected_answer": [
+      "왼쪽수량=(1)x+(1)",
+      "(1)x+(1)<=16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103002-56",
+    "type_code": "8103002",
+    "target_text": "문장 표현: x의 1배에 6를 더한 수는 12 이하이다. 부등식으로 나타내어라.",
+    "expected_answer": [
+      "왼쪽수량=(1)x+(6)",
+      "(1)x+(6)<=12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103003-51",
+    "type_code": "8103003",
+    "target_text": "해 조건: 해가 x<5인 부등식 한 개를 써라.",
+    "expected_answer": [
+      "x<5",
+      "x+1<6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103003-52",
+    "type_code": "8103003",
+    "target_text": "해 조건: 해가 x<3인 부등식 한 개를 써라.",
+    "expected_answer": [
+      "x<3",
+      "x+1<4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103003-53",
+    "type_code": "8103003",
+    "target_text": "해 조건: 해가 x<6인 부등식 한 개를 써라.",
+    "expected_answer": [
+      "x<6",
+      "x+1<7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103003-54",
+    "type_code": "8103003",
+    "target_text": "해 조건: 해가 x<7인 부등식 한 개를 써라.",
+    "expected_answer": [
+      "x<7",
+      "x+1<8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103003-55",
+    "type_code": "8103003",
+    "target_text": "해 조건: 해가 x<1인 부등식 한 개를 써라.",
+    "expected_answer": [
+      "x<1",
+      "x+1<2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103003-56",
+    "type_code": "8103003",
+    "target_text": "해 조건: 해가 x<9인 부등식 한 개를 써라.",
+    "expected_answer": [
+      "x<9",
+      "x+1<10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103004-51",
+    "type_code": "8103004",
+    "target_text": "해 판정: 부등식 (3)x+2<11에서 x=2는 해인지 판단하여라.",
+    "expected_answer": [
+      "x=2",
+      "(3)*(2)+(2)=8",
+      "8<11",
+      "해이다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103004-52",
+    "type_code": "8103004",
+    "target_text": "해 판정: 부등식 (1)x+2<21에서 x=5는 해인지 판단하여라.",
+    "expected_answer": [
+      "x=5",
+      "(1)*(5)+(2)=7",
+      "7<21",
+      "해이다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103004-53",
+    "type_code": "8103004",
+    "target_text": "해 판정: 부등식 (4)x+5<11에서 x=6는 해인지 판단하여라.",
+    "expected_answer": [
+      "x=6",
+      "(4)*(6)+(5)=29",
+      "29>=11",
+      "해가 아니다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103004-54",
+    "type_code": "8103004",
+    "target_text": "해 판정: 부등식 (2)x+2<17에서 x=6는 해인지 판단하여라.",
+    "expected_answer": [
+      "x=6",
+      "(2)*(6)+(2)=14",
+      "14<17",
+      "해이다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103004-55",
+    "type_code": "8103004",
+    "target_text": "해 판정: 부등식 (2)x+2<15에서 x=1는 해인지 판단하여라.",
+    "expected_answer": [
+      "x=1",
+      "(2)*(1)+(2)=4",
+      "4<15",
+      "해이다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103004-56",
+    "type_code": "8103004",
+    "target_text": "해 판정: 부등식 (5)x+4<12에서 x=1는 해인지 판단하여라.",
+    "expected_answer": [
+      "x=1",
+      "(5)*(1)+(4)=9",
+      "9<12",
+      "해이다"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103005-51",
+    "type_code": "8103005",
+    "target_text": "성질 적용: a<b일 때 양변에 -3을 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "-3<0",
+      "-3a>-3b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103005-52",
+    "type_code": "8103005",
+    "target_text": "성질 적용: a<b일 때 양변에 -5을 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "-5<0",
+      "-5a>-5b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103005-53",
+    "type_code": "8103005",
+    "target_text": "성질 적용: a<b일 때 양변에 -6을 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "-6<0",
+      "-6a>-6b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103005-54",
+    "type_code": "8103005",
+    "target_text": "성질 적용: a<b일 때 양변에 -2을 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "-2<0",
+      "-2a>-2b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103005-55",
+    "type_code": "8103005",
+    "target_text": "성질 적용: a<b일 때 양변에 -1을 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "-1<0",
+      "-1a>-1b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103005-56",
+    "type_code": "8103005",
+    "target_text": "성질 적용: a<b일 때 양변에 -4을 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "-4<0",
+      "-4a>-4b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103006-51",
+    "type_code": "8103006",
+    "target_text": "성질 해석: a+3<b+3일 때 양변에서 3를 빼고 양수 2를 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "곱하는수=2>0",
+      "2a<2b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103006-52",
+    "type_code": "8103006",
+    "target_text": "성질 해석: a+2<b+2일 때 양변에서 2를 빼고 양수 1를 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "곱하는수=1>0",
+      "1a<1b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103006-53",
+    "type_code": "8103006",
+    "target_text": "성질 해석: a+5<b+5일 때 양변에서 5를 빼고 양수 1를 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "곱하는수=1>0",
+      "1a<1b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103006-54",
+    "type_code": "8103006",
+    "target_text": "성질 해석: a+6<b+6일 때 양변에서 6를 빼고 양수 3를 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "곱하는수=3>0",
+      "3a<3b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103006-55",
+    "type_code": "8103006",
+    "target_text": "성질 해석: a+3<b+3일 때 양변에서 3를 빼고 양수 6를 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "곱하는수=6>0",
+      "6a<6b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103006-56",
+    "type_code": "8103006",
+    "target_text": "성질 해석: a+2<b+2일 때 양변에서 2를 빼고 양수 3를 곱한 부등식을 적어라.",
+    "expected_answer": [
+      "a<b",
+      "곱하는수=3>0",
+      "3a<3b"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103007-51",
+    "type_code": "8103007",
+    "target_text": "식의 범위: a<3이고 y=(2)a+1일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<3",
+      "y=(2)a+(1)",
+      "y<7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103007-52",
+    "type_code": "8103007",
+    "target_text": "식의 범위: a<4이고 y=(3)a+6일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<4",
+      "y=(3)a+(6)",
+      "y<18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103007-53",
+    "type_code": "8103007",
+    "target_text": "식의 범위: a<6이고 y=(6)a+3일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<6",
+      "y=(6)a+(3)",
+      "y<39"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103007-54",
+    "type_code": "8103007",
+    "target_text": "식의 범위: a<4이고 y=(1)a+1일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<4",
+      "y=(1)a+(1)",
+      "y<5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103007-55",
+    "type_code": "8103007",
+    "target_text": "식의 범위: a<1이고 y=(3)a+6일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<1",
+      "y=(3)a+(6)",
+      "y<9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103007-56",
+    "type_code": "8103007",
+    "target_text": "식의 범위: a<5이고 y=(1)a+3일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<5",
+      "y=(1)a+(3)",
+      "y<8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103008-51",
+    "type_code": "8103008",
+    "target_text": "두 문자 범위: a<3, b<5, y=a+b일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<3",
+      "b<5",
+      "y=a+b",
+      "y<8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103008-52",
+    "type_code": "8103008",
+    "target_text": "두 문자 범위: a<3, b<3, y=a+b일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<3",
+      "b<3",
+      "y=a+b",
+      "y<6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103008-53",
+    "type_code": "8103008",
+    "target_text": "두 문자 범위: a<5, b<4, y=a+b일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<5",
+      "b<4",
+      "y=a+b",
+      "y<9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103008-54",
+    "type_code": "8103008",
+    "target_text": "두 문자 범위: a<4, b<5, y=a+b일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<4",
+      "b<5",
+      "y=a+b",
+      "y<9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103008-55",
+    "type_code": "8103008",
+    "target_text": "두 문자 범위: a<1, b<6, y=a+b일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<1",
+      "b<6",
+      "y=a+b",
+      "y<7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103008-56",
+    "type_code": "8103008",
+    "target_text": "두 문자 범위: a<5, b<5, y=a+b일 때 y의 범위를 구하여라.",
+    "expected_answer": [
+      "a<5",
+      "b<5",
+      "y=a+b",
+      "y<10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103010-51",
+    "type_code": "8103010",
+    "target_text": "일차부등식 조건: (a-(3))x+2<11가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+    "expected_answer": [
+      "x의계수=a-(3)",
+      "a-(3)≠0",
+      "a≠3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103010-52",
+    "type_code": "8103010",
+    "target_text": "일차부등식 조건: (a-(5))x+5<22가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+    "expected_answer": [
+      "x의계수=a-(5)",
+      "a-(5)≠0",
+      "a≠5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103010-53",
+    "type_code": "8103010",
+    "target_text": "일차부등식 조건: (a-(3))x+1<18가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+    "expected_answer": [
+      "x의계수=a-(3)",
+      "a-(3)≠0",
+      "a≠3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103010-54",
+    "type_code": "8103010",
+    "target_text": "일차부등식 조건: (a-(6))x+6<13가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+    "expected_answer": [
+      "x의계수=a-(6)",
+      "a-(6)≠0",
+      "a≠6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103010-55",
+    "type_code": "8103010",
+    "target_text": "일차부등식 조건: (a-(5))x+5<17가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+    "expected_answer": [
+      "x의계수=a-(5)",
+      "a-(5)≠0",
+      "a≠5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103010-56",
+    "type_code": "8103010",
+    "target_text": "일차부등식 조건: (a-(1))x+1<20가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+    "expected_answer": [
+      "x의계수=a-(1)",
+      "a-(1)≠0",
+      "a≠1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103011-51",
+    "type_code": "8103011",
+    "target_text": "3x+5<20",
+    "expected_answer": [
+      "(3)*x<15",
+      "x<5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103011-52",
+    "type_code": "8103011",
+    "target_text": "6x+5<29",
+    "expected_answer": [
+      "(6)*x<24",
+      "x<4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103011-53",
+    "type_code": "8103011",
+    "target_text": "2x+4<17",
+    "expected_answer": [
+      "(2)*x<13",
+      "x<13/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103011-54",
+    "type_code": "8103011",
+    "target_text": "2x+8<38",
+    "expected_answer": [
+      "(2)*x<30",
+      "x<15"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103011-55",
+    "type_code": "8103011",
+    "target_text": "3x+6<40",
+    "expected_answer": [
+      "(3)*x<34",
+      "x<34/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103011-56",
+    "type_code": "8103011",
+    "target_text": "2x+1<37",
+    "expected_answer": [
+      "(2)*x<36",
+      "x<18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103012-51",
+    "type_code": "8103012",
+    "target_text": "정수 범위: 1 이상 7 이하인 정수 x 중 x<5를 만족하는 정수를 모두 구하여라.",
+    "expected_answer": [
+      "1<=x<=7",
+      "x<5",
+      "1, 2, 3, 4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103012-52",
+    "type_code": "8103012",
+    "target_text": "정수 범위: 5 이상 7 이하인 정수 x 중 x<5를 만족하는 정수를 모두 구하여라.",
+    "expected_answer": [
+      "5<=x<=7",
+      "x<5",
+      "없음"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103012-53",
+    "type_code": "8103012",
+    "target_text": "정수 범위: 1 이상 4 이하인 정수 x 중 x<6를 만족하는 정수를 모두 구하여라.",
+    "expected_answer": [
+      "1<=x<=4",
+      "x<6",
+      "1, 2, 3, 4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103012-54",
+    "type_code": "8103012",
+    "target_text": "정수 범위: 4 이상 4 이하인 정수 x 중 x<5를 만족하는 정수를 모두 구하여라.",
+    "expected_answer": [
+      "4<=x<=4",
+      "x<5",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103012-55",
+    "type_code": "8103012",
+    "target_text": "정수 범위: 5 이상 8 이하인 정수 x 중 x<1를 만족하는 정수를 모두 구하여라.",
+    "expected_answer": [
+      "5<=x<=8",
+      "x<1",
+      "없음"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103012-56",
+    "type_code": "8103012",
+    "target_text": "정수 범위: 5 이상 7 이하인 정수 x 중 x<6를 만족하는 정수를 모두 구하여라.",
+    "expected_answer": [
+      "5<=x<=7",
+      "x<6",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103013-51",
+    "type_code": "8103013",
+    "target_text": "부등식 (3)x+5<20의 해를 구하고 수직선 위에 나타내어라.",
+    "expected_answer": [
+      "x<5",
+      "@drawing {\"endpoint\": \"5\", \"closed\": false, \"direction\": \"left\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103013-52",
+    "type_code": "8103013",
+    "target_text": "부등식 (6)x+7<14의 해를 구하고 수직선 위에 나타내어라.",
+    "expected_answer": [
+      "x<7/6",
+      "@drawing {\"endpoint\": \"7/6\", \"closed\": false, \"direction\": \"left\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103013-53",
+    "type_code": "8103013",
+    "target_text": "부등식 (5)x+7<38의 해를 구하고 수직선 위에 나타내어라.",
+    "expected_answer": [
+      "x<31/5",
+      "@drawing {\"endpoint\": \"31/5\", \"closed\": false, \"direction\": \"left\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103013-54",
+    "type_code": "8103013",
+    "target_text": "부등식 (3)x+1<35의 해를 구하고 수직선 위에 나타내어라.",
+    "expected_answer": [
+      "x<34/3",
+      "@drawing {\"endpoint\": \"34/3\", \"closed\": false, \"direction\": \"left\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103013-55",
+    "type_code": "8103013",
+    "target_text": "부등식 (4)x+7<36의 해를 구하고 수직선 위에 나타내어라.",
+    "expected_answer": [
+      "x<29/4",
+      "@drawing {\"endpoint\": \"29/4\", \"closed\": false, \"direction\": \"left\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103013-56",
+    "type_code": "8103013",
+    "target_text": "부등식 (1)x+9<23의 해를 구하고 수직선 위에 나타내어라.",
+    "expected_answer": [
+      "x<14",
+      "@drawing {\"endpoint\": \"14\", \"closed\": false, \"direction\": \"left\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103014-51",
+    "type_code": "8103014",
+    "target_text": "2(x+3)<10",
+    "expected_answer": [
+      "(2)*x<4",
+      "x<2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103014-52",
+    "type_code": "8103014",
+    "target_text": "4(x+6)<13",
+    "expected_answer": [
+      "(4)*x<-11",
+      "x<-11/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103014-53",
+    "type_code": "8103014",
+    "target_text": "3(x+3)<14",
+    "expected_answer": [
+      "(3)*x<5",
+      "x<5/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103014-54",
+    "type_code": "8103014",
+    "target_text": "6(x+3)<14",
+    "expected_answer": [
+      "(6)*x<-4",
+      "x<-2/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103014-55",
+    "type_code": "8103014",
+    "target_text": "2(x+5)<17",
+    "expected_answer": [
+      "(2)*x<7",
+      "x<7/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103014-56",
+    "type_code": "8103014",
+    "target_text": "5(x+3)<15",
+    "expected_answer": [
+      "(5)*x<0",
+      "x<0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103015-51",
+    "type_code": "8103015",
+    "target_text": "0.3x+0.6<2.4",
+    "expected_answer": [
+      "(3/10)*x<9/5",
+      "x<6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103015-52",
+    "type_code": "8103015",
+    "target_text": "0.6x+0.9<4.1",
+    "expected_answer": [
+      "(3/5)*x<16/5",
+      "x<16/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103015-53",
+    "type_code": "8103015",
+    "target_text": "0.5x+0.9<5.7",
+    "expected_answer": [
+      "(1/2)*x<24/5",
+      "x<48/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103015-54",
+    "type_code": "8103015",
+    "target_text": "0.4x+0.3<1.0",
+    "expected_answer": [
+      "(2/5)*x<7/10",
+      "x<7/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103015-55",
+    "type_code": "8103015",
+    "target_text": "0.7x+0.3<4.5",
+    "expected_answer": [
+      "(7/10)*x<21/5",
+      "x<6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103015-56",
+    "type_code": "8103015",
+    "target_text": "0.6x+0.1<5.2",
+    "expected_answer": [
+      "(3/5)*x<51/10",
+      "x<17/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103016-51",
+    "type_code": "8103016",
+    "target_text": "(3x+2)/4<5",
+    "expected_answer": [
+      "(3/4)*x<9/2",
+      "x<6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103016-52",
+    "type_code": "8103016",
+    "target_text": "(2x+2)/7<3",
+    "expected_answer": [
+      "(2/7)*x<19/7",
+      "x<19/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103016-53",
+    "type_code": "8103016",
+    "target_text": "(1x+3)/4<8",
+    "expected_answer": [
+      "(1/4)*x<29/4",
+      "x<29"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103016-54",
+    "type_code": "8103016",
+    "target_text": "(5x+6)/4<5",
+    "expected_answer": [
+      "(5/4)*x<7/2",
+      "x<14/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103016-55",
+    "type_code": "8103016",
+    "target_text": "(1x+6)/4<1",
+    "expected_answer": [
+      "(1/4)*x<-1/2",
+      "x<-2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103016-56",
+    "type_code": "8103016",
+    "target_text": "(6x+5)/7<7",
+    "expected_answer": [
+      "(6/7)*x<44/7",
+      "x<22/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103017-51",
+    "type_code": "8103017",
+    "target_text": "(3/2)x+0.5<5.0",
+    "expected_answer": [
+      "(3/2)*x<9/2",
+      "x<3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103017-52",
+    "type_code": "8103017",
+    "target_text": "(1/4)x+0.3<4.9",
+    "expected_answer": [
+      "(1/4)*x<23/5",
+      "x<92/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103017-53",
+    "type_code": "8103017",
+    "target_text": "(4/3)x+0.6<9.4",
+    "expected_answer": [
+      "(4/3)*x<44/5",
+      "x<33/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103017-54",
+    "type_code": "8103017",
+    "target_text": "(2/1)x+0.5<3.7",
+    "expected_answer": [
+      "(2)*x<16/5",
+      "x<8/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103017-55",
+    "type_code": "8103017",
+    "target_text": "(6/3)x+0.5<5.9",
+    "expected_answer": [
+      "(2)*x<27/5",
+      "x<27/10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103017-56",
+    "type_code": "8103017",
+    "target_text": "(2/5)x+0.2<3.4",
+    "expected_answer": [
+      "(2/5)*x<16/5",
+      "x<8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103018-51",
+    "type_code": "8103018",
+    "target_text": "상수 조건: x+a<11의 해가 x<3일 때 a를 구하여라.",
+    "expected_answer": [
+      "11-a=3",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103018-52",
+    "type_code": "8103018",
+    "target_text": "상수 조건: x+a<22의 해가 x<2일 때 a를 구하여라.",
+    "expected_answer": [
+      "22-a=2",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103018-53",
+    "type_code": "8103018",
+    "target_text": "상수 조건: x+a<20의 해가 x<4일 때 a를 구하여라.",
+    "expected_answer": [
+      "20-a=4",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103018-54",
+    "type_code": "8103018",
+    "target_text": "상수 조건: x+a<16의 해가 x<2일 때 a를 구하여라.",
+    "expected_answer": [
+      "16-a=2",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103018-55",
+    "type_code": "8103018",
+    "target_text": "상수 조건: x+a<12의 해가 x<1일 때 a를 구하여라.",
+    "expected_answer": [
+      "12-a=1",
+      "11"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103018-56",
+    "type_code": "8103018",
+    "target_text": "상수 조건: x+a<17의 해가 x<2일 때 a를 구하여라.",
+    "expected_answer": [
+      "17-a=2",
+      "15"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103019-51",
+    "type_code": "8103019",
+    "target_text": "문자 계수: a>3일 때 (a-(3))x<5의 해를 a를 사용하여 나타내어라.",
+    "expected_answer": [
+      "a>3",
+      "a-(3)>0",
+      "x<(5)/(a-(3))"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103019-52",
+    "type_code": "8103019",
+    "target_text": "문자 계수: a>4일 때 (a-(4))x<6의 해를 a를 사용하여 나타내어라.",
+    "expected_answer": [
+      "a>4",
+      "a-(4)>0",
+      "x<(6)/(a-(4))"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103019-53",
+    "type_code": "8103019",
+    "target_text": "문자 계수: a>2일 때 (a-(2))x<8의 해를 a를 사용하여 나타내어라.",
+    "expected_answer": [
+      "a>2",
+      "a-(2)>0",
+      "x<(8)/(a-(2))"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103019-54",
+    "type_code": "8103019",
+    "target_text": "문자 계수: a>4일 때 (a-(4))x<8의 해를 a를 사용하여 나타내어라.",
+    "expected_answer": [
+      "a>4",
+      "a-(4)>0",
+      "x<(8)/(a-(4))"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103019-55",
+    "type_code": "8103019",
+    "target_text": "문자 계수: a>4일 때 (a-(4))x<2의 해를 a를 사용하여 나타내어라.",
+    "expected_answer": [
+      "a>4",
+      "a-(4)>0",
+      "x<(2)/(a-(4))"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103019-56",
+    "type_code": "8103019",
+    "target_text": "문자 계수: a>3일 때 (a-(3))x<1의 해를 a를 사용하여 나타내어라.",
+    "expected_answer": [
+      "a>3",
+      "a-(3)>0",
+      "x<(1)/(a-(3))"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103020-51",
+    "type_code": "8103020",
+    "target_text": "계수 조건: ax<12의 해가 x<3일 때 a를 구하여라.",
+    "expected_answer": [
+      "a*(3)=12",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103020-52",
+    "type_code": "8103020",
+    "target_text": "계수 조건: ax<18의 해가 x<3일 때 a를 구하여라.",
+    "expected_answer": [
+      "a*(3)=18",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103020-53",
+    "type_code": "8103020",
+    "target_text": "계수 조건: ax<10의 해가 x<6일 때 a를 구하여라.",
+    "expected_answer": [
+      "a*(6)=10",
+      "5/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103020-54",
+    "type_code": "8103020",
+    "target_text": "계수 조건: ax<17의 해가 x<4일 때 a를 구하여라.",
+    "expected_answer": [
+      "a*(4)=17",
+      "17/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103020-55",
+    "type_code": "8103020",
+    "target_text": "계수 조건: ax<21의 해가 x<1일 때 a를 구하여라.",
+    "expected_answer": [
+      "a*(1)=21",
+      "21"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103020-56",
+    "type_code": "8103020",
+    "target_text": "계수 조건: ax<20의 해가 x<4일 때 a를 구하여라.",
+    "expected_answer": [
+      "a*(4)=20",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103021-51",
+    "type_code": "8103021",
+    "target_text": "최댓값 조건: x<a/(3)의 정수인 해 중 최댓값이 4이다. 자연수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "12<a",
+      "a<=15",
+      "13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103021-52",
+    "type_code": "8103021",
+    "target_text": "최댓값 조건: x<a/(3)의 정수인 해 중 최댓값이 6이다. 자연수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "18<a",
+      "a<=21",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103021-53",
+    "type_code": "8103021",
+    "target_text": "최댓값 조건: x<a/(3)의 정수인 해 중 최댓값이 3이다. 자연수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "9<a",
+      "a<=12",
+      "10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103021-54",
+    "type_code": "8103021",
+    "target_text": "최댓값 조건: x<a/(6)의 정수인 해 중 최댓값이 3이다. 자연수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "18<a",
+      "a<=24",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103021-55",
+    "type_code": "8103021",
+    "target_text": "최댓값 조건: x<a/(2)의 정수인 해 중 최댓값이 1이다. 자연수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "2<a",
+      "a<=4",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103021-56",
+    "type_code": "8103021",
+    "target_text": "최댓값 조건: x<a/(2)의 정수인 해 중 최댓값이 4이다. 자연수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "8<a",
+      "a<=10",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103022-51",
+    "type_code": "8103022",
+    "target_text": "같은 해 조건: x+2<7와 x+a<10의 해가 같을 때 a를 구하여라.",
+    "expected_answer": [
+      "10-a=5",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103022-52",
+    "type_code": "8103022",
+    "target_text": "같은 해 조건: x+4<5와 x+a<14의 해가 같을 때 a를 구하여라.",
+    "expected_answer": [
+      "14-a=1",
+      "13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103022-53",
+    "type_code": "8103022",
+    "target_text": "같은 해 조건: x+5<8와 x+a<17의 해가 같을 때 a를 구하여라.",
+    "expected_answer": [
+      "17-a=3",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103022-54",
+    "type_code": "8103022",
+    "target_text": "같은 해 조건: x+2<9와 x+a<20의 해가 같을 때 a를 구하여라.",
+    "expected_answer": [
+      "20-a=7",
+      "13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103022-55",
+    "type_code": "8103022",
+    "target_text": "같은 해 조건: x+5<6와 x+a<11의 해가 같을 때 a를 구하여라.",
+    "expected_answer": [
+      "11-a=1",
+      "10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103022-56",
+    "type_code": "8103022",
+    "target_text": "같은 해 조건: x+6<4와 x+a<17의 해가 같을 때 a를 구하여라.",
+    "expected_answer": [
+      "17-a=-2",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103023-51",
+    "type_code": "8103023",
+    "target_text": "자연수 해 없음: x<(2)a-5의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(2)a-(5)<=1",
+      "a<=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103023-52",
+    "type_code": "8103023",
+    "target_text": "자연수 해 없음: x<(4)a-1의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(4)a-(1)<=1",
+      "a<=1/2",
+      "0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103023-53",
+    "type_code": "8103023",
+    "target_text": "자연수 해 없음: x<(6)a-6의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(6)a-(6)<=1",
+      "a<=7/6",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103023-54",
+    "type_code": "8103023",
+    "target_text": "자연수 해 없음: x<(5)a-6의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(5)a-(6)<=1",
+      "a<=7/5",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103023-55",
+    "type_code": "8103023",
+    "target_text": "자연수 해 없음: x<(5)a-5의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(5)a-(5)<=1",
+      "a<=6/5",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103023-56",
+    "type_code": "8103023",
+    "target_text": "자연수 해 없음: x<(6)a-9의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(6)a-(9)<=1",
+      "a<=5/3",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103024-51",
+    "type_code": "8103024",
+    "target_text": "자연수 해 개수: x<(3)a-2의 자연수인 해가 3개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "3<(3)a-(2)",
+      "(3)a-(2)<=4",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103024-52",
+    "type_code": "8103024",
+    "target_text": "자연수 해 개수: x<(2)a-6의 자연수인 해가 3개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "3<(2)a-(6)",
+      "(2)a-(6)<=4",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103024-53",
+    "type_code": "8103024",
+    "target_text": "자연수 해 개수: x<(1)a-5의 자연수인 해가 3개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "3<(1)a-(5)",
+      "(1)a-(5)<=4",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103024-54",
+    "type_code": "8103024",
+    "target_text": "자연수 해 개수: x<(1)a-2의 자연수인 해가 1개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "1<(1)a-(2)",
+      "(1)a-(2)<=2",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103024-55",
+    "type_code": "8103024",
+    "target_text": "자연수 해 개수: x<(5)a-2의 자연수인 해가 2개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "2<(5)a-(2)",
+      "(5)a-(2)<=3",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103024-56",
+    "type_code": "8103024",
+    "target_text": "자연수 해 개수: x<(3)a-1의 자연수인 해가 1개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+    "expected_answer": [
+      "1<(3)a-(1)",
+      "(3)a-(1)<=2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103026-51",
+    "type_code": "8103026",
+    "target_text": "수의 활용: 어떤 수 x의 3배에 2를 더한 수가 11보다 크다. x의 범위를 구하여라.",
+    "expected_answer": [
+      "(3)x+(2)>11",
+      "x>3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103026-52",
+    "type_code": "8103026",
+    "target_text": "수의 활용: 어떤 수 x의 4배에 5를 더한 수가 12보다 크다. x의 범위를 구하여라.",
+    "expected_answer": [
+      "(4)x+(5)>12",
+      "x>7/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103026-53",
+    "type_code": "8103026",
+    "target_text": "수의 활용: 어떤 수 x의 5배에 3를 더한 수가 19보다 크다. x의 범위를 구하여라.",
+    "expected_answer": [
+      "(5)x+(3)>19",
+      "x>16/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103026-54",
+    "type_code": "8103026",
+    "target_text": "수의 활용: 어떤 수 x의 5배에 1를 더한 수가 13보다 크다. x의 범위를 구하여라.",
+    "expected_answer": [
+      "(5)x+(1)>13",
+      "x>12/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103026-55",
+    "type_code": "8103026",
+    "target_text": "수의 활용: 어떤 수 x의 6배에 5를 더한 수가 14보다 크다. x의 범위를 구하여라.",
+    "expected_answer": [
+      "(6)x+(5)>14",
+      "x>3/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103026-56",
+    "type_code": "8103026",
+    "target_text": "수의 활용: 어떤 수 x의 6배에 5를 더한 수가 15보다 크다. x의 범위를 구하여라.",
+    "expected_answer": [
+      "(6)x+(5)>15",
+      "x>5/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103027-51",
+    "type_code": "8103027",
+    "target_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 12보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "x+(x+1)+(x+2)>12",
+      "x>3",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103027-52",
+    "type_code": "8103027",
+    "target_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 20보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "x+(x+1)+(x+2)>20",
+      "x>17/3",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103027-53",
+    "type_code": "8103027",
+    "target_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 19보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "x+(x+1)+(x+2)>19",
+      "x>16/3",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103027-54",
+    "type_code": "8103027",
+    "target_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 11보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "x+(x+1)+(x+2)>11",
+      "x>8/3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103027-55",
+    "type_code": "8103027",
+    "target_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 23보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "x+(x+1)+(x+2)>23",
+      "x>20/3",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103027-56",
+    "type_code": "8103027",
+    "target_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 21보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "x+(x+1)+(x+2)>21",
+      "x>6",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103028-51",
+    "type_code": "8103028",
+    "target_text": "구매 한도: 개당 1000원인 물건 x개와 포장비 200원을 합하여 5200원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+    "expected_answer": [
+      "(1000)x+(200)<=5200",
+      "x<=5",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103028-52",
+    "type_code": "8103028",
+    "target_text": "구매 한도: 개당 1289원인 물건 x개와 포장비 327원을 합하여 8061원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+    "expected_answer": [
+      "(1289)x+(327)<=8061",
+      "x<=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103028-53",
+    "type_code": "8103028",
+    "target_text": "구매 한도: 개당 1912원인 물건 x개와 포장비 254원을 합하여 4078원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+    "expected_answer": [
+      "(1912)x+(254)<=4078",
+      "x<=2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103028-54",
+    "type_code": "8103028",
+    "target_text": "구매 한도: 개당 1176원인 물건 x개와 포장비 288원을 합하여 2640원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+    "expected_answer": [
+      "(1176)x+(288)<=2640",
+      "x<=2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103028-55",
+    "type_code": "8103028",
+    "target_text": "구매 한도: 개당 1231원인 물건 x개와 포장비 205원을 합하여 6360원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+    "expected_answer": [
+      "(1231)x+(205)<=6360",
+      "x<=5",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103028-56",
+    "type_code": "8103028",
+    "target_text": "구매 한도: 개당 2000원인 물건 x개와 포장비 146원을 합하여 8146원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+    "expected_answer": [
+      "(2000)x+(146)<=8146",
+      "x<=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103029-51",
+    "type_code": "8103029",
+    "target_text": "두 물건 구매: 500원 물건 x개와 300원 물건을 합하여 10개 산다. 총액이 3800원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(500)x+(300)*(10-x)<=3800",
+      "x<=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103029-52",
+    "type_code": "8103029",
+    "target_text": "두 물건 구매: 985원 물건 x개와 376원 물건을 합하여 20개 산다. 총액이 8738원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(985)x+(376)*(20-x)<=8738",
+      "x<=2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103029-53",
+    "type_code": "8103029",
+    "target_text": "두 물건 구매: 588원 물건 x개와 392원 물건을 합하여 15개 산다. 총액이 7252원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(588)x+(392)*(15-x)<=7252",
+      "x<=7",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103029-54",
+    "type_code": "8103029",
+    "target_text": "두 물건 구매: 363원 물건 x개와 122원 물건을 합하여 12개 산다. 총액이 3151원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(363)x+(122)*(12-x)<=3151",
+      "x<=7",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103029-55",
+    "type_code": "8103029",
+    "target_text": "두 물건 구매: 849원 물건 x개와 426원 물건을 합하여 14개 산다. 총액이 7233원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(849)x+(426)*(14-x)<=7233",
+      "x<=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103029-56",
+    "type_code": "8103029",
+    "target_text": "두 물건 구매: 962원 물건 x개와 216원 물건을 합하여 19개 산다. 총액이 6342원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(962)x+(216)*(19-x)<=6342",
+      "x<=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103030-51",
+    "type_code": "8103030",
+    "target_text": "평균 점수: 앞선 3회 시험 점수의 합은 210점이다. 다음 시험 x점을 포함한 평균이 75점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+    "expected_answer": [
+      "(210+x)/(4)>=75",
+      "x>=90",
+      "90"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103030-52",
+    "type_code": "8103030",
+    "target_text": "평균 점수: 앞선 6회 시험 점수의 합은 236점이다. 다음 시험 x점을 포함한 평균이 31점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+    "expected_answer": [
+      "(236+x)/(7)>=31",
+      "x>=-19",
+      "0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103030-53",
+    "type_code": "8103030",
+    "target_text": "평균 점수: 앞선 5회 시험 점수의 합은 152점이다. 다음 시험 x점을 포함한 평균이 10점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+    "expected_answer": [
+      "(152+x)/(6)>=10",
+      "x>=-92",
+      "0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103030-54",
+    "type_code": "8103030",
+    "target_text": "평균 점수: 앞선 4회 시험 점수의 합은 212점이다. 다음 시험 x점을 포함한 평균이 45점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+    "expected_answer": [
+      "(212+x)/(5)>=45",
+      "x>=13",
+      "13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103030-55",
+    "type_code": "8103030",
+    "target_text": "평균 점수: 앞선 5회 시험 점수의 합은 199점이다. 다음 시험 x점을 포함한 평균이 37점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+    "expected_answer": [
+      "(199+x)/(6)>=37",
+      "x>=23",
+      "23"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103030-56",
+    "type_code": "8103030",
+    "target_text": "평균 점수: 앞선 5회 시험 점수의 합은 317점이다. 다음 시험 x점을 포함한 평균이 57점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+    "expected_answer": [
+      "(317+x)/(6)>=57",
+      "x>=25",
+      "25"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103031-51",
+    "type_code": "8103031",
+    "target_text": "추가 요금: 처음 2시간은 3000원이고 이후 한 시간당 1000원이다. 6500원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+    "expected_answer": [
+      "3000+(1000)*(x-(2))<=6500",
+      "x<=11/2",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103031-52",
+    "type_code": "8103031",
+    "target_text": "추가 요금: 처음 2시간은 4626원이고 이후 한 시간당 1354원이다. 4812원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+    "expected_answer": [
+      "4626+(1354)*(x-(2))<=4812",
+      "x<=1447/677",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103031-53",
+    "type_code": "8103031",
+    "target_text": "추가 요금: 처음 1시간은 2373원이고 이후 한 시간당 1092원이다. 4064원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2373+(1092)*(x-(1))<=4064",
+      "x<=2783/1092",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103031-54",
+    "type_code": "8103031",
+    "target_text": "추가 요금: 처음 3시간은 5341원이고 이후 한 시간당 1638원이다. 5582원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+    "expected_answer": [
+      "5341+(1638)*(x-(3))<=5582",
+      "x<=5155/1638",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103031-55",
+    "type_code": "8103031",
+    "target_text": "추가 요금: 처음 4시간은 3202원이고 이후 한 시간당 1128원이다. 8064원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+    "expected_answer": [
+      "3202+(1128)*(x-(4))<=8064",
+      "x<=4687/564",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103031-56",
+    "type_code": "8103031",
+    "target_text": "추가 요금: 처음 5시간은 3425원이고 이후 한 시간당 1779원이다. 4843원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+    "expected_answer": [
+      "3425+(1779)*(x-(5))<=4843",
+      "x<=10313/1779",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103032-51",
+    "type_code": "8103032",
+    "target_text": "예금 목표: 현재 3000원에서 매주 1000원씩 저축한다. 8500원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+    "expected_answer": [
+      "3000+(1000)x>=8500",
+      "x>=11/2",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103032-52",
+    "type_code": "8103032",
+    "target_text": "예금 목표: 현재 3641원에서 매주 1482원씩 저축한다. 9497원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+    "expected_answer": [
+      "3641+(1482)x>=9497",
+      "x>=976/247",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103032-53",
+    "type_code": "8103032",
+    "target_text": "예금 목표: 현재 2687원에서 매주 1086원씩 저축한다. 9353원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+    "expected_answer": [
+      "2687+(1086)x>=9353",
+      "x>=1111/181",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103032-54",
+    "type_code": "8103032",
+    "target_text": "예금 목표: 현재 3748원에서 매주 1896원씩 저축한다. 3850원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+    "expected_answer": [
+      "3748+(1896)x>=3850",
+      "x>=17/316",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103032-55",
+    "type_code": "8103032",
+    "target_text": "예금 목표: 현재 1803원에서 매주 1391원씩 저축한다. 1010원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+    "expected_answer": [
+      "1803+(1391)x>=1010",
+      "x>=-61/107",
+      "0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103032-56",
+    "type_code": "8103032",
+    "target_text": "예금 목표: 현재 4646원에서 매주 1725원씩 저축한다. 2273원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+    "expected_answer": [
+      "4646+(1725)x>=2273",
+      "x>=-791/575",
+      "0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103033-51",
+    "type_code": "8103033",
+    "target_text": "방법 비교: 첫 방법은 기본료 3000원에 1회당 500원, 둘째 방법은 1회당 1000원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+    "expected_answer": [
+      "3000+(500)x<(1000)x",
+      "x>6",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103033-52",
+    "type_code": "8103033",
+    "target_text": "방법 비교: 첫 방법은 기본료 3856원에 1회당 986원, 둘째 방법은 1회당 1468원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+    "expected_answer": [
+      "3856+(986)x<(1468)x",
+      "x>8",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103033-53",
+    "type_code": "8103033",
+    "target_text": "방법 비교: 첫 방법은 기본료 1359원에 1회당 831원, 둘째 방법은 1회당 1284원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+    "expected_answer": [
+      "1359+(831)x<(1284)x",
+      "x>3",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103033-54",
+    "type_code": "8103033",
+    "target_text": "방법 비교: 첫 방법은 기본료 3513원에 1회당 798원, 둘째 방법은 1회당 1969원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+    "expected_answer": [
+      "3513+(798)x<(1969)x",
+      "x>3",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103033-55",
+    "type_code": "8103033",
+    "target_text": "방법 비교: 첫 방법은 기본료 1954원에 1회당 697원, 둘째 방법은 1회당 1674원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+    "expected_answer": [
+      "1954+(697)x<(1674)x",
+      "x>2",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103033-56",
+    "type_code": "8103033",
+    "target_text": "방법 비교: 첫 방법은 기본료 6960원에 1회당 327원, 둘째 방법은 1회당 1197원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+    "expected_answer": [
+      "6960+(327)x<(1197)x",
+      "x>8",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103034-51",
+    "type_code": "8103034",
+    "target_text": "단체 비교: 정상 입장료는 1인당 1000원이고 20명분을 내면 20% 할인된다. 실제 인원 x가 1명 이상 20명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+    "expected_answer": [
+      "16000<(1000)x",
+      "x>16",
+      "17"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103034-52",
+    "type_code": "8103034",
+    "target_text": "단체 비교: 정상 입장료는 1인당 1235원이고 20명분을 내면 25% 할인된다. 실제 인원 x가 1명 이상 20명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+    "expected_answer": [
+      "18525<(1235)x",
+      "x>15",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103034-53",
+    "type_code": "8103034",
+    "target_text": "단체 비교: 정상 입장료는 1인당 1948원이고 20명분을 내면 15% 할인된다. 실제 인원 x가 1명 이상 20명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+    "expected_answer": [
+      "33116<(1948)x",
+      "x>17",
+      "18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103034-54",
+    "type_code": "8103034",
+    "target_text": "단체 비교: 정상 입장료는 1인당 1488원이고 25명분을 내면 24% 할인된다. 실제 인원 x가 1명 이상 25명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+    "expected_answer": [
+      "28272<(1488)x",
+      "x>19",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103034-55",
+    "type_code": "8103034",
+    "target_text": "단체 비교: 정상 입장료는 1인당 1372원이고 30명분을 내면 30% 할인된다. 실제 인원 x가 1명 이상 30명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+    "expected_answer": [
+      "28812<(1372)x",
+      "x>21",
+      "22"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103034-56",
+    "type_code": "8103034",
+    "target_text": "단체 비교: 정상 입장료는 1인당 1303원이고 24명분을 내면 25% 할인된다. 실제 인원 x가 1명 이상 24명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+    "expected_answer": [
+      "23454<(1303)x",
+      "x>18",
+      "19"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103035-51",
+    "type_code": "8103035",
+    "target_text": "할인 이익: 원가 1000원에 50%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 20% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(1500)*(1-x/100)>=1200",
+      "x<=20",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103035-52",
+    "type_code": "8103035",
+    "target_text": "할인 이익: 원가 1238원에 50%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 38% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(1857)*(1-x/100)>=42711/25",
+      "x<=8",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103035-53",
+    "type_code": "8103035",
+    "target_text": "할인 이익: 원가 1436원에 90%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 14% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(13642/5)*(1-x/100)>=40926/25",
+      "x<=40",
+      "40"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103035-54",
+    "type_code": "8103035",
+    "target_text": "할인 이익: 원가 1024원에 50%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 14% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(1536)*(1-x/100)>=29184/25",
+      "x<=24",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103035-55",
+    "type_code": "8103035",
+    "target_text": "할인 이익: 원가 1778원에 64%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 23% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(72898/25)*(1-x/100)>=109347/50",
+      "x<=25",
+      "25"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103035-56",
+    "type_code": "8103035",
+    "target_text": "할인 이익: 원가 1075원에 50%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 38% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+    "expected_answer": [
+      "(3225/2)*(1-x/100)>=2967/2",
+      "x<=8",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103036-51",
+    "type_code": "8103036",
+    "target_text": "속력 변경: 분속 50m로 10분 간 뒤 분속 80m로 x분 더 간다. 총 1000m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "500+(80)x>=1000",
+      "x>=25/4",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103036-52",
+    "type_code": "8103036",
+    "target_text": "속력 변경: 분속 97m로 15분 간 뒤 분속 49m로 x분 더 간다. 총 1118m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "1455+(49)x>=1118",
+      "x>=-337/49",
+      "0"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103036-53",
+    "type_code": "8103036",
+    "target_text": "속력 변경: 분속 78m로 19분 간 뒤 분속 39m로 x분 더 간다. 총 1575m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "1482+(39)x>=1575",
+      "x>=31/13",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103036-54",
+    "type_code": "8103036",
+    "target_text": "속력 변경: 분속 21m로 12분 간 뒤 분속 56m로 x분 더 간다. 총 1736m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "252+(56)x>=1736",
+      "x>=53/2",
+      "27"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103036-55",
+    "type_code": "8103036",
+    "target_text": "속력 변경: 분속 43m로 11분 간 뒤 분속 33m로 x분 더 간다. 총 1037m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "473+(33)x>=1037",
+      "x>=188/11",
+      "18"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103036-56",
+    "type_code": "8103036",
+    "target_text": "속력 변경: 분속 23m로 13분 간 뒤 분속 54m로 x분 더 간다. 총 1696m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+    "expected_answer": [
+      "299+(54)x>=1696",
+      "x>=1397/54",
+      "26"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103037-51",
+    "type_code": "8103037",
+    "target_text": "왕복 제한: 갈 때 시속 3km, 올 때 시속 2km로 이동하며 왕복 시간이 5시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+    "expected_answer": [
+      "x/(3)+x/(2)<=5",
+      "x<=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103037-52",
+    "type_code": "8103037",
+    "target_text": "왕복 제한: 갈 때 시속 4km, 올 때 시속 4km로 이동하며 왕복 시간이 8시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+    "expected_answer": [
+      "x/(4)+x/(4)<=8",
+      "x<=16",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103037-53",
+    "type_code": "8103037",
+    "target_text": "왕복 제한: 갈 때 시속 6km, 올 때 시속 3km로 이동하며 왕복 시간이 4시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+    "expected_answer": [
+      "x/(6)+x/(3)<=4",
+      "x<=8",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103037-54",
+    "type_code": "8103037",
+    "target_text": "왕복 제한: 갈 때 시속 1km, 올 때 시속 3km로 이동하며 왕복 시간이 3시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+    "expected_answer": [
+      "x/(1)+x/(3)<=3",
+      "x<=9/4",
+      "9/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103037-55",
+    "type_code": "8103037",
+    "target_text": "왕복 제한: 갈 때 시속 4km, 올 때 시속 6km로 이동하며 왕복 시간이 5시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+    "expected_answer": [
+      "x/(4)+x/(6)<=5",
+      "x<=12",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103037-56",
+    "type_code": "8103037",
+    "target_text": "왕복 제한: 갈 때 시속 3km, 올 때 시속 1km로 이동하며 왕복 시간이 8시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+    "expected_answer": [
+      "x/(3)+x/(1)<=8",
+      "x<=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103039-51",
+    "type_code": "8103039",
+    "target_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 3km, 2km로 출발한다. 두 사람의 거리가 20km 이상이 되는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(5)x>=20",
+      "x>=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103039-52",
+    "type_code": "8103039",
+    "target_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 6km, 2km로 출발한다. 두 사람의 거리가 39km 이상이 되는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(8)x>=39",
+      "x>=39/8",
+      "39/8"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103039-53",
+    "type_code": "8103039",
+    "target_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 1km, 4km로 출발한다. 두 사람의 거리가 16km 이상이 되는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(5)x>=16",
+      "x>=16/5",
+      "16/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103039-54",
+    "type_code": "8103039",
+    "target_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 3km, 5km로 출발한다. 두 사람의 거리가 12km 이상이 되는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(8)x>=12",
+      "x>=3/2",
+      "3/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103039-55",
+    "type_code": "8103039",
+    "target_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 4km, 5km로 출발한다. 두 사람의 거리가 29km 이상이 되는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(9)x>=29",
+      "x>=29/9",
+      "29/9"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103039-56",
+    "type_code": "8103039",
+    "target_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 5km, 5km로 출발한다. 두 사람의 거리가 13km 이상이 되는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(10)x>=13",
+      "x>=13/10",
+      "13/10"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103040-51",
+    "type_code": "8103040",
+    "target_text": "추격 시간: 앞사람과 뒷사람의 간격은 6m이고 분속은 각각 3m, 5m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(2)x>=6",
+      "x>=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103040-52",
+    "type_code": "8103040",
+    "target_text": "추격 시간: 앞사람과 뒷사람의 간격은 2m이고 분속은 각각 1m, 7m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(6)x>=2",
+      "x>=1/3",
+      "1/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103040-53",
+    "type_code": "8103040",
+    "target_text": "추격 시간: 앞사람과 뒷사람의 간격은 2m이고 분속은 각각 2m, 5m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(3)x>=2",
+      "x>=2/3",
+      "2/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103040-54",
+    "type_code": "8103040",
+    "target_text": "추격 시간: 앞사람과 뒷사람의 간격은 8m이고 분속은 각각 1m, 6m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(5)x>=8",
+      "x>=8/5",
+      "8/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103040-55",
+    "type_code": "8103040",
+    "target_text": "추격 시간: 앞사람과 뒷사람의 간격은 1m이고 분속은 각각 5m, 7m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(2)x>=1",
+      "x>=1/2",
+      "1/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103040-56",
+    "type_code": "8103040",
+    "target_text": "추격 시간: 앞사람과 뒷사람의 간격은 4m이고 분속은 각각 4m, 8m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+    "expected_answer": [
+      "(4)x>=4",
+      "x>=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103041-51",
+    "type_code": "8103041",
+    "target_text": "물 추가: 10% 소금물 100g에 물 x g을 넣어 5% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "1000<=(5)*(100+x)",
+      "x>=100",
+      "100"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103041-52",
+    "type_code": "8103041",
+    "target_text": "물 추가: 18% 소금물 177g에 물 x g을 넣어 6% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "3186<=(6)*(177+x)",
+      "x>=354",
+      "354"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103041-53",
+    "type_code": "8103041",
+    "target_text": "물 추가: 17% 소금물 180g에 물 x g을 넣어 7% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "3060<=(7)*(180+x)",
+      "x>=1800/7",
+      "1800/7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103041-54",
+    "type_code": "8103041",
+    "target_text": "물 추가: 14% 소금물 172g에 물 x g을 넣어 2% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "2408<=(2)*(172+x)",
+      "x>=1032",
+      "1032"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103041-55",
+    "type_code": "8103041",
+    "target_text": "물 추가: 16% 소금물 180g에 물 x g을 넣어 7% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "2880<=(7)*(180+x)",
+      "x>=1620/7",
+      "1620/7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103041-56",
+    "type_code": "8103041",
+    "target_text": "물 추가: 13% 소금물 158g에 물 x g을 넣어 8% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "2054<=(8)*(158+x)",
+      "x>=395/4",
+      "395/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103042-51",
+    "type_code": "8103042",
+    "target_text": "소금물 혼합: 5% 소금물 100g에 15% 소금물 x g을 넣어 10% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "500+(15)x>=(10)*(100+x)",
+      "x>=100",
+      "100"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103042-52",
+    "type_code": "8103042",
+    "target_text": "소금물 혼합: 8% 소금물 115g에 29% 소금물 x g을 넣어 20% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "920+(29)x>=(20)*(115+x)",
+      "x>=460/3",
+      "460/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103042-53",
+    "type_code": "8103042",
+    "target_text": "소금물 혼합: 2% 소금물 104g에 29% 소금물 x g을 넣어 17% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "208+(29)x>=(17)*(104+x)",
+      "x>=130",
+      "130"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103042-54",
+    "type_code": "8103042",
+    "target_text": "소금물 혼합: 9% 소금물 157g에 30% 소금물 x g을 넣어 14% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "1413+(30)x>=(14)*(157+x)",
+      "x>=785/16",
+      "785/16"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103042-55",
+    "type_code": "8103042",
+    "target_text": "소금물 혼합: 6% 소금물 150g에 27% 소금물 x g을 넣어 14% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "900+(27)x>=(14)*(150+x)",
+      "x>=1200/13",
+      "1200/13"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103042-56",
+    "type_code": "8103042",
+    "target_text": "소금물 혼합: 3% 소금물 168g에 19% 소금물 x g을 넣어 17% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+    "expected_answer": [
+      "504+(19)x>=(17)*(168+x)",
+      "x>=1176",
+      "1176"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103043-51",
+    "type_code": "8103043",
+    "target_text": "직사각형 제한: 세로가 3cm이고 가로가 x cm인 직사각형의 둘레는 20cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2*(x+(3))<=20",
+      "x<=7",
+      "7"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103043-52",
+    "type_code": "8103043",
+    "target_text": "직사각형 제한: 세로가 6cm이고 가로가 x cm인 직사각형의 둘레는 37cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2*(x+(6))<=37",
+      "x<=25/2",
+      "25/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103043-53",
+    "type_code": "8103043",
+    "target_text": "직사각형 제한: 세로가 1cm이고 가로가 x cm인 직사각형의 둘레는 12cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2*(x+(1))<=12",
+      "x<=5",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103043-54",
+    "type_code": "8103043",
+    "target_text": "직사각형 제한: 세로가 3cm이고 가로가 x cm인 직사각형의 둘레는 35cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2*(x+(3))<=35",
+      "x<=29/2",
+      "29/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103043-55",
+    "type_code": "8103043",
+    "target_text": "직사각형 제한: 세로가 6cm이고 가로가 x cm인 직사각형의 둘레는 17cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2*(x+(6))<=17",
+      "x<=5/2",
+      "5/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-8103043-56",
+    "type_code": "8103043",
+    "target_text": "직사각형 제한: 세로가 2cm이고 가로가 x cm인 직사각형의 둘레는 31cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+    "expected_answer": [
+      "2*(x+(2))<=31",
+      "x<=27/2",
+      "27/2"
+    ]
+  }
+]

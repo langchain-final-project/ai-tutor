@@ -3,15 +3,20 @@
 from app.db import learning_paths as paths
 from app.db.solution_records import ConflictError
 
-POLICY = 'mobile-review-1-3-7-v2'
+POLICY = 'mobile-review-1-3-7-v3'
 _VERIFIED_CODES = {'independent_pass', 'review_pass'}
 
 
 def _verified(activity):
     return (
         activity['status'] == 'completed'
-        and activity['outcome'].get('code') in _VERIFIED_CODES
-        and activity['outcome'].get('independent_verified') is True
+        and (
+            (activity['outcome'].get('code') in _VERIFIED_CODES
+             and activity['outcome'].get('independent_verified') is True)
+            or (activity['mode'] == 'review'
+                and activity['outcome'].get('code') == 'review_assisted_complete'
+                and activity['outcome'].get('verified_complete') is True)
+        )
     )
 
 

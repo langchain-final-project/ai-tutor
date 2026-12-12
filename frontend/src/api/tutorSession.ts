@@ -23,6 +23,7 @@ export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
   image_sha256?: string;
+  session_revision?: number;
 };
 export type TutorState = {
   review_enabled?: boolean;
@@ -218,11 +219,17 @@ export const tutorApi = {
     if (typeof payload?.text !== "string" || !payload.text.trim()) throw new Error("질문을 알아듣지 못했어요. 다시 말해 주세요.");
     return payload;
   },
-  async workPhoto(id: number, file: File, signal: AbortSignal, visualWork = false): Promise<TutorWorkPhoto> {
+  async workPhoto(id: number, file: File, signalOrRevision?: AbortSignal | number, signalOrVisual?: AbortSignal | boolean, visualWork = false): Promise<TutorWorkPhoto> {
+    const revision = typeof signalOrRevision === "number" ? signalOrRevision : undefined;
+    const signal = typeof signalOrRevision === "number"
+      ? (typeof signalOrVisual === "boolean" ? undefined : signalOrVisual)
+      : signalOrRevision;
+    if (typeof signalOrVisual === "boolean") visualWork = signalOrVisual;
     const body = new FormData();
     body.append("file", file);
     if (visualWork) body.append("visual_work", "true");
-    const response = await fetch(`/api/tutor-sessions/${id}/work-photo`, {
+    const query = revision === undefined ? "" : `?expected_revision=${revision}`;
+    const response = await fetch(`/api/tutor-sessions/${id}/work-photo${query}`, {
       method: "POST", credentials: "same-origin", body, signal,
     });
     const payload = await response.json().catch(() => null);
