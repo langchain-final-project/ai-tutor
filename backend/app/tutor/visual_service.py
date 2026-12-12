@@ -101,7 +101,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                   and (problem.get('learning_context') or {}).get('review_policy') != REVIEW_POLICY)
     action = ("answer" if intent == "answer" else "scaffold" if intent == "more_help"
               else "first_hint" if not has_work and intent == "hint" else "guide")
-    if intent == "hint" and (help_plan['step'] > 1 or current.get("help_level", 0) >= 1 and fingerprint == current.get("visual_help_fingerprint")):
+    same_help_work = fingerprint == current.get("visual_help_fingerprint")
+    if intent == "hint" and current.get("help_level", 0) >= 1 and same_help_work:
         action = "scaffold"
     message, reason, generated = None, "visual_model_guidance", None
     if not problem.get("target_confirmed", True) or problem.get("needs_confirmation"):
@@ -110,6 +111,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         action, reason, message = "ask_confirmation", "uncertain_step", "읽기 어려운 풀이 줄을 원본과 비교해 확인해 주세요."
     elif completion.get("status") == "completed" and intent in {"hint", "more_help", "submit"}:
         action, reason, message = "tutor_complete", "already_completed", "이번 문제의 튜터링을 마쳤어요. 풀이를 수정하면 다시 검토할 수 있고, 새 문제로 이어갈 수 있어요."
+    elif intent == "hint" and current.get("help_level", 0) >= 2 and same_help_work:
+        action, reason, message = "request_attempt", "scaffold_already_shown", "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요."
 
     review = None
     answer_format = None
@@ -146,7 +149,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         reused = (previous is not None and cached_turn.get("work_fingerprint") == fingerprint
                   and cache.get('policy_version') == policy_version
                   and all(field in cached_turn for field in ("review", "diagnosis", "guidance", "message"))
-                  and intent == 'answer')
+                  and intent in {'answer', 'hint'})
         if reused:
             generated = {"result": {"solution": previous, 'classification': cached_turn.get('classification'),
                                      **{field: cached_turn[field] for field in ("review", "diagnosis", "guidance", "message")}},
@@ -156,7 +159,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         else:
             provider = client or (TerraTextSolver() if text_mode else TerraVisualSolver())
             generated = provider.generate(problem, context)
-            if intent in {'hint', 'more_help'} and help_plan['step'] > 1:
+            if intent == 'more_help' and help_plan['step'] > 1:
                 candidate = (generated.get('result', {}).get('guidance') or {}).get('scaffold', '')
                 if repeated_hint(candidate, help_plan):
                     context['rejected_repeated_hint'] = candidate

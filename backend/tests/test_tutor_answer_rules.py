@@ -139,7 +139,7 @@ class SmallerHints(Solver):
 
 def test_repeated_visual_help_gets_fresh_smaller_steps_and_keeps_the_button_enabled():
     solver, state, messages = SmallerHints(), initial_state(), []
-    for index, intent in enumerate(['hint', 'more_help', 'more_help', 'hint'], 1):
+    for index, intent in enumerate(['hint', 'more_help', 'more_help', 'more_help'], 1):
         checked = run_turn(problem(), state, [], request(intent), visual_client=solver)
         state, response = checked['state'], checked['response']
         messages.append(response['message'])

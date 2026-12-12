@@ -12,8 +12,8 @@ from app.db import tutor_sessions
 from app.db.submissions import submission_connection
 from app.ocr.problem_package import build_problem_package, package_archive, solver_images
 from app.ocr.layout_conversion import convert_detections
-from app.ocr.terra import MODEL
-from app.ocr.terra import TerraVisionError
+from app.ocr.terra import MODEL, TerraVisionClient, TerraVisionError
+from app.ocr.trained import TextImageOCRPipeline
 from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.visual_input import attach_visual_package
@@ -219,8 +219,10 @@ def test_unchanged_work_uses_saved_guidance_without_model_calls_and_edits_invali
 
     edited = run_turn(value, second["state"], [], request("submit", [{"id": "s1", "state": "active", "text": "DM=3"}]), visual_client=solver)
     assert len(solver.contexts) == 2 and not edited["response"]["usage"].get("cache_hit")
-    run_turn(value, edited["state"], [], request("more_help", [{"id": "s1", "state": "active", "text": "DM=3"}], text="이유가 궁금합니다"), visual_client=solver)
+    solver.message = "중점에서 양 끝점까지의 거리에는 어떤 관계가 있을까요?"
+    followup = run_turn(value, edited["state"], [], request("more_help", [{"id": "s1", "state": "active", "text": "DM=3"}], text="이유가 궁금합니다"), visual_client=solver)
     assert len(solver.contexts) == 3
+    assert followup["response"]["message"] == solver.message
 
 
 @pytest.mark.parametrize("failure, expected", [("quota", "insufficient_quota"), ("incomplete", "출력 토큰"), ("schema", "diagnosis:missing"), ("reference", "알 수 없는 조건")])
@@ -673,24 +675,30 @@ def test_invalid_visual_evidence_is_rejected(damage):
 def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_version_and_idempotency(tutor, monkeypatch):
     database, app, client, runner, owner = tutor
 
-    class Pipeline:
+    class Pipeline(TextImageOCRPipeline):
+        def __init__(self):
+            super().__init__(None, primary_engine="qwen")
+
         def stream(self, image):
             yield {"type": "result", "result": ocr_result()}
 
-    class OCRTerra:
+    class OCRTerra(TerraVisionClient):
         def analyze(self, bundle):
             return {"model": MODEL, "status": "completed", "text": json.dumps({
                 "body_facts": [], "question_target": None, "unreadable": [], "visual_facts": [
                     {"asset_id": "figure-1", "kind": "segment_length", "target": "CD", "value": "6",
                      "unit": None, "status": "candidate", "evidence": "인쇄된 치수선의 6"}]})}
 
-    monkeypatch.setattr("app.ocr.terra.TerraVisionClient.from_env", lambda: OCRTerra())
+    monkeypatch.setattr("app.ocr.terra.TerraVisionClient.from_env", lambda: OCRTerra(api_key="test-key"))
     uploaded = client.post("/submissions/photo", files={"files": ("figure.png", photo(), "image/png")})
     assert uploaded.status_code == 201, uploaded.text
     sid = uploaded.json()["id"]
     app.state.ocr_jobs.pipeline_factory = Pipeline
-    assert client.post(f"/submissions/{sid}/ocr").status_code == 202
+    queued = client.post(f"/submissions/{sid}/ocr")
+    assert queued.status_code == 202, queued.text
     app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+    job = client.get(f"/ocr-jobs/{queued.json()['id']}")
+    assert job.status_code == 200 and job.json()['status'] == 'completed', job.text
     confirmed = client.post(f"/submissions/{sid}/confirm", json={"content_text": TEXT, "expected_version_number": 1})
     assert confirmed.status_code == 200, confirmed.text
     started = client.post(f"/submissions/{sid}/tutor-sessions", json={
@@ -716,7 +724,8 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
     assert "visual_solution" not in public["state"]
     assert "visual_solution" not in public["events"][0]["state_after"]
     assert "AB=12" not in json.dumps(public, ensure_ascii=False)
-    assert len(solver.contexts) == 1 and len(solver.problems[0]["_visual_images"]) == 1
+    assert len(solver.contexts) == 1, public["events"][0]["response"]
+    assert len(solver.problems[0]["_visual_images"]) == 1
     assert len(solver.problems[0]["visual_problem_package"]["visual_conditions"]) == 1
     assert client.post(endpoint + "/turns", json=body).status_code == 200
     assert len(solver.contexts) == 1
