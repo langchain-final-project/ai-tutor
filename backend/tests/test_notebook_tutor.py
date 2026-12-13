@@ -30,6 +30,43 @@ def decode(value):
     return base64.b64decode(value['data_url'].split(',',1)[1])
 
 
+def test_completed_history_omits_image_bytes_and_retains_pending_recovery(tutor, monkeypatch):
+    from app.db import tutor_sessions
+
+    database, _, client, _, owner = tutor
+    session = start(client, problem(client))
+    endpoint = f'/tutor-sessions/{session["id"]}/turns'
+    completed = {**turn('notebook-completed'), 'notebook': [page()]}
+    saved = client.post(endpoint, json=completed).json()
+    pending = {**turn('notebook-pending', revision=1), 'notebook': [page(color='red')]}
+    original = tutor_sessions.query_all
+    histories = []
+
+    def trace(connection, sql, params=()):
+        rows = original(connection, sql, params)
+        if 'FROM tutor_turns' in sql:
+            histories.append([json.loads(row['request_json']) for row in rows])
+        return rows
+
+    monkeypatch.setattr(tutor_sessions, 'query_all', trace)
+    with submission_connection(database, write=True) as connection:
+        queries = []
+        connection.set_trace_callback(queries.append)
+        params = {'session_id': session['id'], 'owner_id': owner}
+        reservation, _ = tutor_sessions.reserve(connection, **params, request=pending)
+        assert reservation['events'] == saved['events']
+        assert len(histories[0]) == 1 and 'notebook' not in histories[0][0]
+        assert not any('FROM problem_ocr_results' in sql or 'FROM sqlite_master' in sql for sql in queries)
+        snapshot = tutor_sessions.snapshot(connection, **params)
+        assert snapshot['pending_request']['notebook'] == pending['notebook']
+        assert len(histories[1]) == 2 and 'notebook' not in histories[1][0]
+        assert histories[1][1]['notebook'] == pending['notebook']
+        # Original records still support photo recovery and same-id replay.
+        raw = connection.execute('SELECT request_json FROM tutor_turns WHERE request_id=?',
+                                 (completed['request_id'],)).fetchone()[0]
+        assert json.loads(raw)['notebook'] == completed['notebook']
+
+
 class NotebookSolver(Solver):
     def __init__(self, *, complete=False, forged_condition=False):
         super().__init__()

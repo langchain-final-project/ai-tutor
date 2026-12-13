@@ -53,7 +53,8 @@ def test_each_type_has_five_verified_distinct_bank_originals():
     codes = {COMMON_MULTIPLES, POINT_ON_VERTICAL_SHIFT}
     items, error = load_catalog()
     assert not error
-    verified = [item for item in items if item['type_code'] in codes]
+    verified = [item for item in items
+                if item['type_code'] in codes and item.get('source_kind') != 'authored']
     assert Counter(item['type_code'] for item in verified) == dict.fromkeys(codes, 5)
     assert len({item['source_id'] for item in verified}) == len(verified)
     assert len({problem_key(item['target_text']) for item in verified}) == len(verified)

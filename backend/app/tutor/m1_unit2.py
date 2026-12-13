@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 from string import Formatter
 from .core_m1 import CoreM1Problem, _polynomial
-from .step_verifier import normalize_math_text
+from .step_verifier import _ExpressionIssue, normalize_math_text
 
 DATA = Path(__file__).with_name('m1_unit2_templates.json')
 
@@ -238,7 +238,11 @@ def grammars():
 
 def read_unit2(text):
     if not isinstance(text,str) or len(text)>5000:return None
-    body=tidy(text)
+    try:
+        body=tidy(text)
+    except _ExpressionIssue:
+        # Let the relevant problem reader request clarification for ambiguous notation.
+        return None
     for code,pattern,template in grammars():
         if m:=pattern.fullmatch(body):
             try:

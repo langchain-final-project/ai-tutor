@@ -38,12 +38,18 @@ def test_similarity_first_error_and_fresh_practice_independent_review(learner, c
     source = new_tutor(client, text)
     problem = prepare_session_target(source).problem
     assert problem.type_code == code
-    wrong, _ = turn(client, source['id'], lines=(wrong_line, work[-1]))
+    lines = (wrong_line, work[-1])
+    wrong, _ = turn(client, source['id'], lines=lines)
     response = wrong['events'][-1]['response']
-    assert response['action'] == 'error_hint'
+    assert response['action'] == 'retry'
     assert response['verification']['first_error_step_id'] == 'line-1'
+    assert not wrong['state']['solved'] and not wrong['state']['assisted']
+    hint, _ = turn(client, source['id'], intent='hint', lines=lines)
+    assert hint['events'][-1]['response']['action'] == 'error_hint'
+    assert hint['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    assert hint['state']['assisted'] and not hint['state']['solved']
     corrected, _ = turn(client, source['id'], lines=work)
-    assert corrected['state']['solved']
+    assert corrected['state']['solved'] and corrected['state']['assisted']
 
     used_sources = set()
     used_problems = {problem.key}

@@ -15,6 +15,7 @@ from .geometry_exact import (
     work_text,
     written_unit,
 )
+from .measurement_units import normalize_measurements
 
 TANGENT_LENGTHS = '9206010'
 TANGENT_LENGTHS_HINT = '접점의 반지름과 접선으로 직각삼각형을 만들고, 같은 점에서 그은 두 접선의 길이를 비교해 보세요.'
@@ -172,7 +173,7 @@ class TangentLengths:
         return True, True, 'tangent_lengths_verified', '두 접선과 직각삼각형의 길이 관계를 확인했어요.'
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        work = _clean_units(work_text(text))
+        work = normalize_measurements(_clean_units(work_text(text)), self.unit)
         work = re.sub(r'^(?:따라서|그러므로|피타고라스정리(?:에따라|에서|로|를이용하면)?|'
                       r'(?:같은점에서그은)?두접선(?:의길이)?가같으므로)[,:]?', '', work)
         arm, other = sorted((self.center, self.external))

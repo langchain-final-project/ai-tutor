@@ -105,11 +105,16 @@ def test_midsegment_connects_first_error_to_fresh_practice_and_review(learner):
     _, _, client, _, clock = learner
     source = new_tutor(client, '△ABC에서 M, N은 각각 AB, AC의 중점이다. BC=23cm일 때, MN의 길이를 구하여라.')
     wrong, _ = turn(client, source['id'], lines=('MN=2*BC', 'MN=23/2'))
-    feedback = wrong['events'][-1]['response']
+    retry = wrong['events'][-1]['response']
+    assert retry['action'] == 'retry' and retry['verification']['first_error_step_id'] == 'line-1'
+    assert not wrong['state']['assisted'] and wrong['state']['hint_count'] == 0
+    hinted, _ = turn(client, source['id'], intent='hint')
+    feedback = hinted['events'][-1]['response']
     assert feedback['action'] == 'error_hint'
     assert feedback['verification']['first_error_step_id'] == 'line-1'
+    assert hinted['state']['hint_count'] == 1 and not hinted['state']['answer_revealed']
     corrected, _ = turn(client, source['id'], lines=('MN=BC/2=23/2',))
-    assert corrected['state']['solved']
+    assert corrected['state']['solved'] and corrected['state']['assisted']
 
     path = start(client, source)
     assert path['type']['code'] == TRIANGLE_MIDSEGMENT

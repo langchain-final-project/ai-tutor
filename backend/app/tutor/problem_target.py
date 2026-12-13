@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
+from .absolute_extrema import AbsoluteExtremaSum, read_absolute_extrema
 from .algebra_practice import AlgebraPractice, algebra_choices, read_algebra_practice
 from .basic_text_extensions import RealOrder, read_basic_text
 from .candidate_substitution import (
@@ -170,9 +171,11 @@ from .step_verifier import (
     MAX_TEXT,
     _equation,
     _tokens,
+    ambiguous_divisor,
     expression_notation,
     expression_value,
     is_simplified_expression,
+    normalize_math_operators,
 )
 from .substitution_problem import Substitution, read_substitution, substitution_choices
 from .triangle_construction import prepare_triangle_construction_photo, read_triangle_construction
@@ -186,13 +189,13 @@ MAX_CHOICE_TEXT = 2000
 STRUCTURED_REASONING_STATUS = 'structured_reasoning'
 _NUMBER = r'[+-]?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})'
 _FRACTION = re.compile(
-    r'\\(?:dfrac|tfrac|frac)\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
-    r'\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
+    r'\\(?:dfrac|tfrac|frac)\s*(?:\{([A-Za-z0-9.()+*/\-\s]+)\}|([0-9]))'
+    r'\s*(?:\{([A-Za-z0-9.()+*/\-\s]+)\}|([0-9]))'
 )
 _MARKER = re.compile(r'(?<![A-Za-z0-9\\])\(([1-9]\d?)\)')
 _HEADER = re.compile(
     r'\s*(?:\d{1,3}(?:[.)]\s*|\s+))?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
-    r'(?:을\s*풀(?:어라|어보세요|어보자|으시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
+    r'(?:을\s*(?:풀(?:어라|어보세요|어보자|으시오)|푸시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
 )
 EQUALITY_PROPERTY_TYPE = '7103042'
 EQUALITY_PROPERTY_HEADER = re.compile(
@@ -206,8 +209,12 @@ _EXPRESSION_HEADER = re.compile(
 )
 _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
 _DISPLAYED_EQUATION = re.compile(
-    r'\s*(?:일차\s*)?방정식\s*\$([^$]+)\$\s*'
-    r'(?:(?:을|를)\s*풀(?:어라|으시오|어보세요)|의\s*해를\s*구(?:하여라|하시오|하세요))[.。]?\s*'
+    r'(?:(?:다음\s*)?(?:일차\s*)?방정식\s*)?([^가-힣]+?)'
+    r'(?:[을를]\s*(?:풀어\s*(?:라|보세요)|풀으시오|푸시오)'
+    r'|의\s*해(?:를\s*구(?:하여라|하시오|하세요)|는\s*[?？]))[.。]?\s*'
+)
+_VALUE_QUESTION = re.compile(
+    r'([^가-힣]+?)의\s*값(?:을\s*구(?:하여라|하시오|하세요)|은\s*[?？])[.。]?\s*'
 )
 _JOINT_OR_CHOICE = re.compile(r'연립|동시에|동시|조건|일\s*때|다음\s*중|고르|옳|알맞|보기|객관식|[①-⑳]')
 INTEGER_TYPES = {'+': '7102018', '-': '7102022'}
@@ -280,10 +287,7 @@ def _notation(text, *, expression=False, preserve_division=False):
     """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
     if len(text) > MAX_CHOICE_TEXT:
         return None
-    value = text.strip().translate(str.maketrans({
-        '−': '-', '‒': '-', '﹣': '-', '－': '-', '×': '*', '÷': '÷' if preserve_division else '/',
-        '（': '(', '）': ')', '＝': '=',
-    }))
+    value = normalize_math_operators(text.strip(), preserve_division=preserve_division)
     value = value.replace(r'\{', '{').replace(r'\}', '}')
     value = re.sub(r'\\(?:left|right)\s*(?=[()[\]{}])', '', value)
     if expression:
@@ -291,10 +295,9 @@ def _notation(text, *, expression=False, preserve_division=False):
             value = value.replace(token, symbol)
     value = re.sub(r'\\[()[\]]', ' ', value).replace('$', ' ')
     value = re.sub(r'\\(?:displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', value)
-    value = re.sub(r'\\(?:cdot|times)\b', '*', value)
-    value = re.sub(r'\\div\b', '/', value)
+
     def fraction(match):
-        numerator, denominator = match.groups()
+        numerator, denominator = (match[1] or match[2]).strip(), (match[3] or match[4]).strip()
         if not re.fullmatch(_NUMBER, numerator):
             # 분자 전체를 묶어 x+1/2와 (x+1)/2를 구분한다.
             numerator = '(' + numerator + ')'
@@ -317,6 +320,8 @@ def _notation(text, *, expression=False, preserve_division=False):
             before = value[:match.start()].rstrip()
             if before and (before[-1].isdigit() or before[-1] == '.'):
                 return None  # A mixed numeral must never become a product.
+            if re.match(r'\s*(?:[\d.]|\\(?:dfrac|tfrac|frac))', value[match.end():]):
+                return None  # Never join an adjacent digit to the denominator.
         converted = _FRACTION.sub(fraction, value)
         if converted == value:
             break
@@ -331,7 +336,7 @@ def _notation(text, *, expression=False, preserve_division=False):
 
 
 def _normalize(text):
-    value = _notation(text)
+    value = _notation(text, preserve_division=True)
     if value is None:
         return None
     letters = set(re.findall(r'[A-Za-z]', value))
@@ -388,6 +393,8 @@ def expression_type(text):
 
 def product_operation(text):
     """수의 곱과 나눗셈을 읽는다. 괄호 안 분수는 한 피연산자로 보존한다."""
+    if ambiguous_divisor(text):
+        return None
     try:
         raw = _notation(_ANSWER_BOX.sub('', text).replace(r'\div', '÷'), expression=True, preserve_division=True)
         if raw is None:
@@ -438,10 +445,44 @@ def arithmetic_operation(text):
     return normalized, operators, terms, operands
 
 
+def _grouped_arithmetic_target(text):
+    """혼합 계산과 괄호식을 검증한다. 단순 연산의 학습 유형을 임의로 부여하지 않는다."""
+    if len(text) > MAX_CHOICE_TEXT or re.search(r'[\n\r=＝□]', text):
+        return None
+    try:
+        raw = _notation(text, expression=True, preserve_division=True)
+        if not raw or not re.fullmatch(r'[0-9\s.()+*/÷-]+', raw):
+            return None
+        # 나누는 분수의 경계나 생략한 곱셈을 임의로 추측하지 않는다.
+        if re.search(r'[÷/]\s*[+-]?[\d.]+\s*/', raw):
+            return None
+        tokens = _tokens(raw, '')
+        if any(token.implicit for token in tokens):
+            return None
+        if not any(t.value in {'+', '-', '*', '/'} and previous.value[-1] in '0123456789.)'
+                   for previous, t in zip(tokens, tokens[1:])):
+            return None
+        _, value = expression_value(raw, '')
+    except ValueError:
+        return None
+    if max(abs(value.numerator), value.denominator) >= 10 ** MAX_NUMBER_DIGITS:
+        return None
+    return {'status': 'rational_arithmetic', 'normalized_text': ''.join(raw.split()), 'choices': [],
+            'message': '괄호와 연산 순서를 적용한 풀이와 답을 검증할 수 있어요.'}
+
+
+def _division_clarification(text):
+    if ambiguous_divisor(text) and not re.search(r'[가-힣]', text):
+        message = '나누는 수가 분수라면 분수 전체를 괄호로 묶어 주세요. 연속 나눗셈은 ÷ 기호로 구분해 주세요.'
+        return dict(_open(message), _clarification=message)
+
+
 def _arithmetic_target(text):
+    if clarification := _division_clarification(text):
+        return clarification
     operation = arithmetic_operation(text)
     if operation is None:
-        return None
+        return _grouped_arithmetic_target(text)
     normalized, operators, terms, _ = operation
     operator = operators[0]
     mixed = len(set(operators)) > 1
@@ -481,6 +522,8 @@ def _number_target(problem):
 
 
 def _single(text):
+    if clarification := _division_clarification(text):
+        return clarification
     if inequality := read_linear_inequality(text):
         return {'status': INEQUALITY_STATUS, 'normalized_text': None, 'choices': [], '_problem': inequality,
                 'message': '문자를 한쪽에 모아 해의 범위를 부등식으로 적어 주세요.'}
@@ -521,7 +564,7 @@ class PreparedTarget:
         | DegreeProblem | LikeTermsProblem | PolynomialExpansion | RepresentativeValueProblem | VisualStatisticsProblem
         | CoprimePractice | GcdLcmProduct | CandidateSubstitution | RecurringDigitProblem
         | GroupedFactorization | QuadraticDoubleRoot | LinearContext | SpreadComparison
-        | RectangleProblem | RealOrder | ExperimentalProbability | ConceptDecisionProblem | ProportionContext | None
+        | RectangleProblem | RealOrder | AbsoluteExtremaSum | ExperimentalProbability | ConceptDecisionProblem | ProportionContext | None
     )
     verification_target: str | None = None
     clarification: str | None = None
@@ -683,7 +726,8 @@ def _read_text_reasoning(text):
     return (read_function_extension(text) or read_system_extension(text) or read_inequality_extension(text) or read_proportion_extension(text) or read_coordinate_extension(text) or read_unit2(text) or read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
             or read_data_investigation(text) or read_proportion_context(text)
             or read_curve_drawing(text) or read_graph_drawing(text) or read_statistics_drawing(text)
-            or read_concept_decision(text) or read_basic_text(text) or read_core_207_text(text) or read_quadratic_kind(text)
+            or read_absolute_extrema(text) or read_concept_decision(text) or read_basic_text(text)
+            or read_core_207_text(text) or read_quadratic_kind(text)
             or read_core_m1(text) or read_core_m2(text) or read_polynomial_classification(text)
             or read_polynomial_expansion(text) or read_grouped_factorization(text)
             or read_candidate_substitution(text) or read_quadratic_double_root(text) or read_linear_context(text)
@@ -795,10 +839,14 @@ def _analyze_target(text, *, confirmed_conditions='', group_items=True):
                 'message': '확인한 문장제예요. 첫 풀이 줄에 문장의 관계를 식으로 세워 보세요.'}
     if problem := analyze_number_problem(original):
         return _number_target(problem)
-    if displayed := _DISPLAYED_EQUATION.fullmatch(original):
-        parsed = _single(displayed[1])
-        if parsed['status'] == 'single_equation':
-            return parsed
+    if len(original) <= MAX_CHOICE_TEXT:
+        if displayed := _DISPLAYED_EQUATION.fullmatch(original):
+            parsed = _single(displayed[1])
+            if parsed['status'] == 'single_equation' or parsed.get('_clarification'):
+                return parsed
+        if question := _VALUE_QUESTION.fullmatch(original):
+            if arithmetic := _arithmetic_target(question[1]):
+                return arithmetic
     if arithmetic := _arithmetic_target(original):
         return arithmetic
     markers = list(_MARKER.finditer(original))

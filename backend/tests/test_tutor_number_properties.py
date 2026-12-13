@@ -3,6 +3,7 @@ from fractions import Fraction
 
 import pytest
 from app.tutor import learning_catalog
+from app.tutor.bank_type_matcher import question_focus
 from app.tutor.number_properties import (
     COMMON_DIVISORS,
     DIVISOR_COUNT,

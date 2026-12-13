@@ -216,7 +216,11 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
           <p className="solution-help">현재 문제가 어렵다면 지원되는 유형에서 개념을 보충하고 다른 유사 문제로 연습할 수 있어요.</p>
           <button type="button" className="solution-button is-secondary" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "보충 학습 시작하기"}</button>
         </details>}
-    </> : <p className="solution-help" role="status">{availability.reason}</p>)}
+    </> : <p className="solution-help" role="status">
+      {snapshot.state.visual_tutoring?.status === "completed" && availability.reason?.startsWith("원본 표에서")
+        ? "이번 풀이의 AI 검토는 끝났어요. 비슷한 문제를 추천하려면 원본 표의 도수를 추가로 확인해야 해요."
+        : availability.reason}
+    </p>)}
   </section>;
 }
 

@@ -160,11 +160,10 @@ def test_direct_practice_starts_once_with_original_pixels_and_no_ocr_or_tutor_ca
     target = client.get(f'/tutor-sessions/{result["session_id"]}').json()
     assert target['submission_id'] == result['submission_id']
     assert target['problem_visuals'] == [{'id': 'source', 'kind': 'source'}]
-    assert target['type_match']['method'] == 'terra_visual_crosscheck'
-    assert target['type_match']['crosscheck']['status'] == 'pending'
-    assert target['type_match']['selected_type'] is None
-    assert target['type_match']['classifier_reference']['method'] == 'problem_bank_label'
-    assert target['type_match']['classifier_reference']['selected_type']['source_topic_code'] == '9104052'
+    assert target['type_match']['method'] == 'problem_bank_label'
+    assert target['type_match']['selected_type']['source_topic_code'] == '9104052'
+    assert target['type_match']['is_provisional']
+    assert 'crosscheck' not in target['type_match']
     assert target['attempt_mode'] == 'practice' and target['state']['hint_count'] == 0
     assert not target['state']['solved'] and not target['state']['independent_verified']
     assert target['events'] == []

@@ -69,7 +69,8 @@ def main():
             "ocr_pipeline_version": configured_pipeline_version(),
             "terra": terra,
             "tutor_provider": os.environ["DIDGO_TUTOR_PROVIDER"],
-            "tutor_model": os.environ["DIDGO_TUTOR_MODEL"],
+            "tutor_model": (solver_model() if os.environ["DIDGO_TUTOR_PROVIDER"] == "openai"
+                            else os.environ["DIDGO_TUTOR_MODEL"]),
             "solver_model": solver_model(),
             "type_review_model": "gpt-6.1-terra",
             "port": args.port,

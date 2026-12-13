@@ -1,6 +1,6 @@
 """실제 모델 대신 테스트용 OCR로 작업 API와 수명 주기를 검증한다."""
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 from io import BytesIO
 from pathlib import Path
 import sqlite3
@@ -93,6 +93,66 @@ def upload(client) -> int:
 def drain(app):
     # 같은 작업 스레드의 다음 작업을 기다려 앞선 OCR 완료를 확인한다.
     app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+
+
+def test_neon_progress_reads_use_snapshots_and_publish_one_ordered_batch(database, monkeypatch):
+    from app import ocr_jobs
+
+    job_id = str(uuid4())
+    with submission_connection(database) as connection:
+        submission = create_photo_submission(connection, owner_id="student_A", original_filename="math.png",
+                                             mime_type="image/png", image_content=image_bytes())
+        connection.execute("INSERT INTO problem_ocr_jobs (id, submission_id) VALUES (?, ?)",
+                           (job_id, submission['submission_id']))
+        connection.execute("UPDATE problem_ocr_jobs SET status='running', started_at='now' WHERE id=?", (job_id,))
+
+    modes, queries = [], []
+
+    @contextmanager
+    def local_transaction(_database, *, write):
+        modes.append(write)
+        with submission_connection(database, write=write) as connection:
+            connection.set_trace_callback(queries.append)
+            yield connection
+
+    monkeypatch.setattr(ocr_jobs, "submission_connection", local_transaction)
+    manager = ocr_jobs.OCRJobManager("postgresql://offline.invalid/didgo")
+    assert manager.get_job(job_id, "student_A")["status"] == "running"
+    assert manager.read_events(job_id, "student_A")[1] == []
+    with pytest.raises(LookupError):
+        manager.read_events(job_id, "student_B")
+    events = [{"type": "delta", "text": str(i)} for i in range(20)]
+    manager._publish(job_id, events)
+    saved = manager.read_events(job_id, "student_A")[1]
+    assert modes == [False, False, False, True, False]
+    assert [item["payload"] for item in saved] == events
+    assert sum(sql.startswith("INSERT INTO problem_ocr_job_events") for sql in queries) == 1
+
+
+def test_packaging_reuses_source_after_releasing_the_write_lock(database, monkeypatch):
+    from app import ocr_jobs
+
+    reads = []
+    original = ocr_jobs.build_problem_package
+
+    def package(content, result, *, package_id):
+        with closing(sqlite3.connect(database, timeout=0)) as other:
+            other.execute("BEGIN IMMEDIATE")
+        return original(content, result, package_id=package_id)
+
+    def read(photo):
+        reads.append(photo["image_content"])
+        return bytes(photo["image_content"])
+
+    monkeypatch.setattr(ocr_jobs, "read_photo_bytes", read)
+    monkeypatch.setattr(ocr_jobs, "build_problem_package", package)
+    app = make_app(database)
+    with TestClient(app) as client:
+        submission_id = upload(client)
+        response = client.post(f"/submissions/{submission_id}/ocr", headers=HEADERS)
+        drain(app)
+        assert app.state.ocr_jobs.get_job(response.json()["id"], "student_A")["status"] == "completed"
+    assert reads == [image_bytes()]
 
 
 def test_job_lifecycle_and_editable_result(database):
@@ -301,3 +361,21 @@ def test_startup_recovers_queued_and_interrupted_jobs(database):
         assert "재시작" in interrupted["error_message"]
 
     assert app.state.ocr_jobs.executor is None
+
+
+def test_opt_in_ocr_timer_records_stages_without_photo_or_student(database, monkeypatch, caplog):
+    import json
+
+    monkeypatch.setenv('DIDGO_PERF_LOG', '1')
+    app = make_app(database)
+    with TestClient(app) as client:
+        sid = upload(client)
+        response = client.post(f'/submissions/{sid}/ocr', headers=HEADERS)
+        drain(app)
+        assert response.status_code == 202
+    events = [line.partition('[didgo.timing] ')[2] for line in caplog.messages if '[didgo.timing]' in line]
+    event, = [json.loads(raw) for raw in events]
+    assert event['flow'] == 'ocr' and event['status'] == 'ok'
+    assert set(event['ms']) == {'queue', 'load', 'prepare', 'recognition', 'verify', 'visual', 'save', 'total'}
+    assert all(value >= 0 for value in event['ms'].values())
+    assert all(secret not in events[0] for secret in ('3x = 9', 'student_A', response.json()['id']))

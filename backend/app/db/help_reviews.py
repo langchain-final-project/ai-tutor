@@ -95,7 +95,8 @@ def on_session_saved(connection, *, session_id, owner_id, now=None):
         _save_state(connection, session_id, state)
         return
     if not code:
-        state['review_plan'] = {'status': 'needs_type', 'reason': '유형을 확인한 뒤 같은 유형의 복습을 준비해요.'}
+        if not previous:
+            state['review_plan'] = {'status': 'needs_type', 'reason': '유형을 확인한 뒤 같은 유형의 복습을 준비해요.'}
         _save_state(connection, session_id, state)
         return
     if previous and (state.get('review_plan') or {}).get('status') != 'paused':

@@ -10,11 +10,12 @@ from datetime import datetime, timezone
 
 from app.db.photo_help import apply_assistance
 from app.db.solution_records import ConflictError
-from app.db.student_store import query_all, query_one
-from app.db.submissions import get_submission
+from app.db.student_store import PostgresStore, query_all, query_one
+from app.db.submissions import get_submission, get_submission_head
 from app.tutor.concept_decisions import CONCEPT_DECISION_TYPES
 from app.tutor.data_investigations import DATA_INVESTIGATION_TYPES
 from app.tutor.geometry_curriculum import BASIC_GEOMETRY_REASONING_TYPES
+from app.tutor.geometry_problem import GEOMETRY_TYPES
 from app.tutor.graph_curves import CURVE_TYPES
 from app.tutor.graph_drawing import AXIS_PARALLEL_LINE, DRAWING_TYPES
 from app.tutor.problem_target import (
@@ -87,6 +88,15 @@ def _prepared_type_reference(prepared, problem):
     if (problem.get('visual_context') or {}).get('confirmed_conditions') and isinstance(prepared.problem, VisualStatisticsProblem):
         return _verified_type_reference(code, STATISTICS_VISUAL_TYPES[code][1], 'verified_chart',
                                         '원본에서 확인한 그림과 물음에 맞는 학습 유형이에요.')
+    # A complete set of confirmed measurements can distinguish two goals
+    # that share the same shape words. Never overwrite a manual or bank label.
+    if (code in GEOMETRY_TYPES and getattr(prepared.problem, 'type_code', None) == code
+            and not prepared.clarification and problem.get('target_confirmed')
+            and (problem.get('visual_context') or {}).get('confirmed_conditions')
+            and not problem.get('bank_reference') and not (reference or {}).get('crosscheck')
+            and ((reference or {}).get('selected_type') or {}).get('source_topic_code') != code):
+        return _verified_type_reference(code, GEOMETRY_TYPES[code][1], 'verified_geometry',
+                                        '확인한 도형 조건과 구할 값에 맞는 학습 유형이에요.')
     return reference
 
 
@@ -100,9 +110,8 @@ def _session(connection, session_id, owner_id):
 
 
 def _current(connection, row, owner_id):
-    source = get_submission(connection, submission_id=row['submission_id'], owner_id=owner_id)
-    latest = source['latest_input']
-    return bool(latest and latest['id'] == row['input_version_id'] and latest['confirmed_at'])
+    latest = get_submission_head(connection, submission_id=row['submission_id'], owner_id=owner_id)
+    return bool(latest['latest_id'] == row['input_version_id'] and latest['confirmed_at'])
 
 
 def saved_problem(connection, *, session_id, owner_id):
@@ -217,23 +226,37 @@ def _hide_assessment_diagnostics(response):
             step.pop('reason_code', None)
 
 
-def _assessment_state(state_json):
-    state = json.loads(state_json)
-    for key in ('goal_concept', 'goal_concept_source', 'goal_concept_is_provisional'):
-        state.pop(key, None)
-    return state
+def _visible_state(state, *, include_diagnostics, hide_diagnostics):
+    if include_diagnostics:
+        return state
+    visible = public_state(state)
+    if hide_diagnostics:
+        for key in ('goal_concept', 'goal_concept_source', 'goal_concept_is_provisional'):
+            visible.pop(key, None)
+    return visible
 
 
-def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
-    row = _session(connection, session_id, owner_id)
-    problem = with_saved_classification(json.loads(row['problem_json']), json.loads(row['state_json']))
-    assessment = problem.get('attempt_mode') in {'independent', 'review'}
-    hide_diagnostics = assessment and not include_diagnostics
-    def read_state(value):
-        state = _assessment_state(value) if hide_diagnostics else json.loads(value)
-        return state if include_diagnostics else public_state(state)
-    turns = query_all(connection, 'SELECT * FROM tutor_turns WHERE session_id=? ORDER BY id', (session_id,))
-    events, pending = [], None
+def _request_without_images(connection):
+    # Notebook data URLs belong to the stored request for image reads and retries.
+    # Do not transfer them from Neon for every previously completed turn.
+    if isinstance(connection, PostgresStore):
+        return "(request_json::jsonb - 'notebook')::text"
+    return "json_remove(request_json, '$.notebook')"
+
+
+def _turn_history(connection, row, *, include_diagnostics, hide_diagnostics=False, completed_only=False):
+    """Read history of an already owner-checked session, keeping pending input for recovery."""
+    request_sql = _request_without_images(connection)
+    if completed_only:
+        where, params = "status='completed'", (row['id'],)
+    else:
+        request_sql = f"CASE WHEN status='completed' THEN {request_sql} ELSE request_json END"
+        where = "(status IN ('completed','running') OR expected_revision=?)"
+        params = (row['id'], row['revision'])
+    turns = query_all(connection, f'''SELECT id, request_id, status, expected_revision, error,
+        lease_expires_at, completed_at, {request_sql} AS request_json, response_json, state_after_json
+        FROM tutor_turns WHERE session_id=? AND {where} ORDER BY id''', params)
+    events = []
     running, failed = [], []
     for turn in turns:
         request = json.loads(turn['request_json'])
@@ -241,11 +264,13 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
             response = json.loads(turn['response_json'])
             if hide_diagnostics and request['intent'] == 'submit':
                 _hide_assessment_diagnostics(response)
+            state = _visible_state(json.loads(turn['state_after_json']), include_diagnostics=include_diagnostics,
+                                   hide_diagnostics=hide_diagnostics)
             events.append({
                 'id': turn['id'], 'request_id': turn['request_id'], 'intent': request['intent'],
                 'student_text': request['student_text'], 'steps': request['steps'],
                 'response': response,
-                'state_after': read_state(turn['state_after_json']), 'created_at': turn['completed_at'],
+                'state_after': state, 'created_at': turn['completed_at'],
             })
         else:
             item = {'request_id': turn['request_id'], 'status': turn['status'],
@@ -268,11 +293,22 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
                 failed.append(item)
     # 오래된 요청의 재시도는 ID 순서와 다를 수 있으므로 실행 중 요청을 우선한다.
     pending = running[-1] if running else failed[-1] if failed else None
+    return events, pending
+
+
+def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
+    row = _session(connection, session_id, owner_id)
+    stored_state = json.loads(row['state_json'])
+    problem = with_saved_classification(json.loads(row['problem_json']), stored_state)
+    assessment = problem.get('attempt_mode') in {'independent', 'review'}
+    hide_diagnostics = assessment and not include_diagnostics
+    events, pending = _turn_history(connection, row, include_diagnostics=include_diagnostics,
+                                    hide_diagnostics=hide_diagnostics)
     is_current = _current(connection, row, owner_id)
     target = prepare_session_target(problem)
     target_selection = target.analysis
     type_match = None if hide_diagnostics else _prepared_type_reference(target, problem)
-    ended = (json.loads(row['state_json']).get('session_end') or {}).get('reason') == 'student'
+    ended = (stored_state.get('session_end') or {}).get('reason') == 'student'
     can_submit = is_current and _bound_saved_target(problem) and not ended
     if problem.get('learning_context'):
         activity = query_one(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
@@ -303,7 +339,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         if learning_context:
             learning_context = {key: learning_context[key] for key in ('path_id', 'activity_id', 'mode')
                                 if key in learning_context}
-    state = read_state(row['state_json'])
+    state = _visible_state(stored_state, include_diagnostics=include_diagnostics, hide_diagnostics=hide_diagnostics)
     if is_current:
         state = apply_assistance(connection, problem, state)
 
@@ -324,7 +360,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'revision': row['revision'], 'state': state,
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': None if ended else pending,
-        'tutoring_status': tutoring_status(json.loads(row['state_json']), events),
+        'tutoring_status': tutoring_status(stored_state, events),
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
            if (diagram := problem.get('geometry_image')) else {}),
     }
@@ -467,7 +503,7 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ValueError('풀이를 100단계 이내로 나누어 확인해 주세요.')
     payload = _json(request)
     digest = hashlib.sha256(payload.encode()).hexdigest()
-    prior = query_one(connection, 'SELECT * FROM tutor_turns WHERE session_id=? AND request_id=?',
+    prior = query_one(connection, 'SELECT id, request_sha256, status FROM tutor_turns WHERE session_id=? AND request_id=?',
                  (session_id, request['request_id']))
     if prior and prior['request_sha256'] != digest:
         raise ConflictError('같은 요청 번호로 다른 내용을 전송할 수 없습니다.')
@@ -503,9 +539,19 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ConflictError('진행 중인 도움 요청이 있습니다. 완료 후 다시 요청해 주세요.')
     lease = uuid.uuid4().hex
     timeout = min(300, max(10, float(os.getenv('DIDGO_TUTOR_TIMEOUT', '90'))))
+    # A repeated scaffold may regenerate once. Keep a lease for both calls
+    # so a concurrent retry cannot take ownership during that second response.
+    if request['intent'] == 'more_help':
+        timeout *= 2
     if problem.get('visual_problem_package') or any(page['has_diagram'] for page in notebook):
-        # Image loading plus token preflight and generation must share one lease.
+        # Keep the existing allowance for image loading as well as model calls.
         timeout = max(timeout, 390)
+    if problem.get('visual_problem_package') or notebook or problem.get('subject', 'mathematics') == 'mathematics':
+        from app.tutor.text_fallback import configured_terra_timeout
+        if (terra_timeout := configured_terra_timeout()) is not None:
+            # Each generation counts tokens, then makes the response request.
+            # A repeated hint can require one additional generation.
+            timeout = max(timeout, 4 * terra_timeout)
     if prior:
         if prior['status'] == 'stale':
             raise ConflictError('이 요청은 이전 문제 상태에 속합니다. 최신 기록을 확인해 주세요.')
@@ -519,16 +565,20 @@ def reserve(connection, *, owner_id, session_id, request):
             (session_id, request['request_id'], digest, request['expected_revision'], payload, lease, now + timeout + 30))
         turn_id = cursor.lastrowid
         cursor.close()
-    context = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+    # We already checked the session, input version and active learning attempt.
+    # The runner does not need a public snapshot or its own pending image upload.
+    state = json.loads(row['state_json'])
+    state = apply_assistance(connection, with_saved_classification(problem, state), state)
+    events, _ = _turn_history(connection, row, include_diagnostics=True, completed_only=True)
     return {'turn_id': turn_id, 'lease': lease, 'revision': row['revision'],
-            'problem': problem, 'state': context['state'], 'events': context['events'],
+            'problem': problem, 'state': state, 'events': events,
             'notebook': notebook, 'notebook_source_id': notebook_source_id, 'request': request}, None
 
 
 def finish(connection, *, owner_id, session_id, reservation, result):
     row = _session(connection, session_id, owner_id)
-    turn = query_one(connection, 'SELECT * FROM tutor_turns WHERE id=? AND session_id=?',
-                (reservation['turn_id'], session_id))
+    turn = query_one(connection, f'''SELECT id, lease_token, status, {_request_without_images(connection)} AS request_json
+        FROM tutor_turns WHERE id=? AND session_id=?''', (reservation['turn_id'], session_id))
     if not turn or turn['lease_token'] != reservation['lease'] or turn['status'] != 'running':
         return False
     if row['revision'] != reservation['revision'] or not _current(connection, row, owner_id):
@@ -567,7 +617,7 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         try:
             # 같은 트랜잭션에서 시도가 유효한지 확인하고 다음 학습 상태를 저장한다.
             record_tutor_result(connection, owner_id=owner_id, session_id=session_id,
-                                intent=json.loads(turn['request_json'])['intent'], result=result,
+                                intent=request['intent'], result=result,
                                 type_pending=classification_blocked(problem))
         except ConflictError:
             # 원본 경로가 바뀐 동안 도착한 응답도 완료 처리하거나 다시 공개하지 않는다.

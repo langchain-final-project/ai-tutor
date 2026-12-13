@@ -26,19 +26,25 @@ def test_new_drawing_and_text_types_have_five_distinct_verified_questions():
     items, error = catalog.load_catalog()
     assert error is None
     selected = [item for item in items if item['type_code'] in NEW_CODES]
-    assert Counter(item['type_code'] for item in selected) == dict.fromkeys(NEW_CODES, 5)
+    original_authored_ids = {entry['id'] for entry in json.loads(catalog.AUTHORED_DATA.read_text(encoding='utf-8'))}
+    originals = [item for item in selected
+                 if item.get('source_kind') != 'authored' or item['source_id'] in original_authored_ids]
+    assert Counter(item['type_code'] for item in originals) == dict.fromkeys(NEW_CODES, 5)
     assert len({item['source_id'] for item in selected}) == len(selected)
     assert len({catalog.problem_key(item['target_text']) for item in selected}) == len(selected)
-    authored = [item for item in selected if item.get('source_kind') == 'authored']
+    authored = [item for item in originals if item.get('source_kind') == 'authored']
     assert len(authored) == 15
     with bank_connection(catalog.DEFAULT_BANK) as bank:
         for item in selected:
             target, code = item['target_text'], item['type_code']
             prepared = prepare_target(target)
             assert prepared.learning_type_code == code
-            assert ('drawing' in prepared.analysis) == (code in catalog.DRAWING_TYPES)
+            is_authored = item.get('source_kind') == 'authored'
+            # Additional variants can share a drawing type and accept typed answers.
+            if not is_authored or item['source_id'] in original_authored_ids:
+                assert ('drawing' in prepared.analysis) == (code in catalog.DRAWING_TYPES)
             assert 'answer' not in item and 'expected_answer' not in item
-            if item.get('source_kind') != 'authored':
+            if not is_authored:
                 source = bank.execute(
                     'SELECT source_topic_code, source_id FROM questions q WHERE q.id=? AND NOT EXISTS ('
                     'SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)',

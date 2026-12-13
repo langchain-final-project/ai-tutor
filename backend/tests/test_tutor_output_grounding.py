@@ -221,6 +221,7 @@ def test_model_hint_is_not_repeated_after_an_intervening_question():
         {'message': first_hint},
         {'message': '가능한 결과를 모두 센 뒤 그중 조건을 만족하는 결과를 찾을 수 있어요.'},
         {'message': first_hint.replace(' ', '  ')},
+        {'message': first_hint},
     ]
     first_request = {'intent': 'hint', 'steps': [], 'student_text': ''}
     first = run_turn(problem, {}, [], first_request, model_client=model)
@@ -233,7 +234,8 @@ def test_model_hint_is_not_repeated_after_an_intervening_question():
 
     assert follow_up['response']['reason'] == 'student_follow_up'
     assert follow_up['state']['hint_count'] == 2
-    assert model.generate.call_count == 3
+    assert model.generate.call_count == 4
+    assert model.generate.call_args.args[1]['rejected_repeated_hint'] == first_hint.replace(' ', '  ')
     assert result['response']['action'] == 'request_attempt'
     assert result['response']['reason'] == 'scaffold_already_shown'
     assert result['state']['hint_count'] == 2

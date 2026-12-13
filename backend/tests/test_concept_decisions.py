@@ -146,11 +146,12 @@ def test_concept_decision_stock_matches_sources_and_has_distinct_items():
     assert error is None
     codes = {MULTIPLICATION_LAW, FUNCTION_DEFINITION, SYSTEM_SOLUTION_COUNT}
     current = [item for item in items if item['type_code'] in codes]
-    assert Counter(item['type_code'] for item in current) == {
+    originals = [item for item in current if item.get('source_kind') != 'authored']
+    assert Counter(item['type_code'] for item in originals) == {
         MULTIPLICATION_LAW: 5, FUNCTION_DEFINITION: 6, SYSTEM_SOLUTION_COUNT: 5,
     }
     assert len({item['source_id'] for item in current}) == len(current)
-    assert {read_concept_decision(item['target_text']).result for item in current
+    assert {read_concept_decision(item['target_text']).result for item in originals
             if item['type_code'] == SYSTEM_SOLUTION_COUNT} == {'none', 'one', 'infinite'}
     file = Path(__file__).parents[1] / 'app' / 'tutor' / 'learning_curated_concept_decisions.json'
     with bank_connection(DEFAULT_BANK) as bank:

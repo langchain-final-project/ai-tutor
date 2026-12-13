@@ -54,6 +54,36 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 실제 API 키, R2 서명 URL, 모델 가중치, 사진 결과물은 Git에 포함하지 않는다.
 각 PC에서 기존 `.env`에 `OPENAI_API_KEY`와 모델 경로를 설정해야 한다.
 
+#### 풀이 검토와 힌트
+
+중1~중3 전 대단원 자동 평가, 보류 사유와 모델 사용량 집계, 웹·앱 화면 표시 시간 및 로컬 동시 요청 측정은 [튜터 성능 점검](backend/TUTOR_PERFORMANCE.md)에 정리했습니다.
+
+- 학생이 확인한 문제와 풀이를 수학 검증기로 먼저 대조합니다. 직접 입력과 필기 전사에 같은 검증 규칙을 적용합니다. 괄호와 사칙연산이 섞인 수식은 분수로 정확하게 계산하고, 모호한 분수와 생략된 연산은 추측하지 않습니다.
+- 풀이 확인 시 처음 틀린 줄과 확인이 필요한 줄을 구분합니다. 마지막 답이 맞아도 중간에 해결되지 않은 오류가 있으면 완료로 처리하지 않습니다. 연습에서 필수 풀이 과정이 빠지면 필요한 근거를 안내하며 독립·복습 평가에서는 자동 힌트를 주지 않습니다.
+- `DIDGO_TUTOR_PROVIDER=openai-compatible`과 `DIDGO_TUTOR_MODEL=qwen3vl-4b-base-tutor`를 함께 설정하면 수학 대화에 짧은 전용 프롬프트를 사용합니다. 정답 요청에서만 검증한 해와 계산 근거를 전달합니다.
+- 표의 도수가 원본에만 있거나 학생이 그린 도형과 분수의 범위를 확인해야 할 때 Terra로 원본을 검토합니다. 설정된 Terra는 검증기가 지원하지 않는 확인된 수학 문제의 텍스트 검토에도 쓰입니다. 이 선택은 사진을 처음 읽는 OCR 설정과 별개입니다.
+- 웹에서 초록은 수학 검증기가 확인한 줄이고 파랑은 AI가 맞다고 본 줄입니다. AI 검토 결과는 독립 풀이 검증 기록에 포함하지 않습니다. 도수는 학생이 제출한 풀이에서 가져오지 않습니다.
+
+검증 가능한 단일 일차방정식은 처음 정답을 열 때부터 현재 식으로 해와 계산 과정, 양변의 대입값을 구합니다. Terra의 연습 풀이 검토는 문제 버전, 풀이, 페이지·이미지, 검토 조건과 정책이 일치할 때 재사용합니다. 미확정 검토, 확인 질문이 남은 제출, 평가 제출은 재사용하지 않습니다.
+
+튜터를 확장할 때는 `backend/app/tutor/` 안에서 변경할 책임을 먼저 구분합니다.
+
+| 변경할 동작 | 담당 코드 |
+| --- | --- |
+| 수식 표기, 문제 해석, 새 유형의 검증 | `problem_target.py`, `step_verifier.py`와 각 유형의 `check_step` |
+| 풀이 원문과 줄 ID 보존, 검증기 연결, 오류 근거 구성 | `session_evidence.py` |
+| 제출 판정과 보완 요청, 세션 상태·도움 이력 | `submission_policy.py`, `session_service.py`, `learning_state.py` |
+| 검증기와 Terra의 역할 구분, 이전 검토 재사용 | `text_fallback.py`, `visual_service.py` |
+| Qwen 수학 프롬프트, 생성된 수식과 연산 설명 검산 | `qwen_tutor_prompt.py`, `response_math.py` |
+
+새 유형을 추가하면 수치나 문자를 바꾼 정답, 중간 오답, 미확인 입력, 독립 평가에서 답만 적은 경우를 함께 검사합니다. 모델과 외부 저장소 없이 공통 동작을 확인하려면 프로젝트 루트에서 다음 명령을 실행합니다.
+
+```bash
+python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/test_shared_tutor_policy.py backend/tests/test_selective_tutor.py backend/tests/test_selective_tutor_api.py backend/tests/test_visual_turn_reuse.py backend/tests/test_qwen_tutor_prompt.py
+```
+
+#### Windows에서 웹 실행
+
 ```powershell
 # 설정 검사: 네트워크·모델 로딩·추가학습·유료 호출 없음
 .\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen

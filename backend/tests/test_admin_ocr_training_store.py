@@ -77,7 +77,13 @@ def store(monkeypatch):
                     CREATE TEMP TABLE problem_submissions(id BIGINT PRIMARY KEY, owner_id TEXT, input_kind TEXT,
                         uploaded_problem_id BIGINT, created_at TEXT);
                     CREATE TEMP TABLE problem_ocr_results(id BIGINT PRIMARY KEY, uploaded_problem_id BIGINT,
-                        status TEXT, raw_response_json TEXT);
+                        status TEXT, raw_response_json TEXT, model_name TEXT, model_version TEXT,
+                        pipeline_version TEXT, ocr_text TEXT, equation_latex TEXT, figure_text TEXT,
+                        error_message TEXT, created_at TEXT);
+                    CREATE TEMP TABLE admin_ocr_corrections(submission_id BIGINT, revision INTEGER,
+                        source_input_version_id BIGINT, content_text TEXT, reviewer_id TEXT, corrected_at TEXT);
+                    CREATE TEMP TABLE admin_ocr_documents(submission_id BIGINT, revision INTEGER,
+                        source_ocr_result_id BIGINT, document_json TEXT);
                     CREATE TEMP TABLE problem_input_versions(id BIGINT PRIMARY KEY, submission_id BIGINT,
                         version_number INTEGER, confirmed_at TEXT, content_text TEXT, source_ocr_result_id BIGINT, origin TEXT);
                 '''))
@@ -97,7 +103,8 @@ def store(monkeypatch):
                 connection.execute(text("INSERT INTO pg_temp.problem_bank_candidates (submission_id, created_at) VALUES (1, '2026-12-04T00:00:00Z')"))
                 raw = json.dumps({'rotation_ccw': 90, 'selected_region': {'bbox': [10, 20, 200, 300], 'image_size': [500, 500]},
                     'hybrid_transcription': {'merged_sections': {'[표]': '없음', '[그림에 표시된 정보]': '원래 OCR 조건', '[판독 불가]': '없음'}}})
-                connection.execute(text("INSERT INTO pg_temp.problem_ocr_results VALUES (1, 1, 'completed', :raw)"), {'raw': raw})
+                connection.execute(text("""INSERT INTO pg_temp.problem_ocr_results
+                    (id, uploaded_problem_id, status, raw_response_json) VALUES (1, 1, 'completed', :raw)"""), {'raw': raw})
                 connection.execute(text("INSERT INTO pg_temp.problem_input_versions VALUES (1, 1, 1, 'confirmed', '학생 확정 본문', 1, 'ocr')"))
                 yield TemporaryEngine(connection), connection
             finally:

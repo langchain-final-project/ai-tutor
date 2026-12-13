@@ -368,6 +368,10 @@ def select_action(*, intent, has_work, assessment, review, decision, help_reques
     """행동은 서버가 결정하고 Terra는 각 도움 수준에 맞는 문장 후보만 제공한다."""
     if intent == "answer":
         return "answer"
+    if assessment:
+        return "undetermined"
+    if not has_work:
+        return "scaffold" if intent == "more_help" else "first_hint"
     if intent == 'submit' and decision['error_kind'] == 'answer_format':
         return 'retry'
     if (intent == "submit" and review.judgement == "correct" and review.completion == "complete"

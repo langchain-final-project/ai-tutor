@@ -12,8 +12,8 @@ from app.db import tutor_sessions
 from app.db.submissions import submission_connection
 from app.ocr.problem_package import build_problem_package, package_archive, solver_images
 from app.ocr.layout_conversion import convert_detections
-from app.ocr.terra import MODEL
-from app.ocr.terra import TerraVisionError
+from app.ocr.terra import MODEL, TerraVisionClient, TerraVisionError
+from app.ocr.trained import TextImageOCRPipeline
 from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.visual_input import attach_visual_package
@@ -200,12 +200,20 @@ def test_followup_reuses_solution_and_accepts_explicit_plan_corrections(update):
 
 
 def test_unchanged_work_uses_saved_guidance_without_model_calls_and_edits_invalidate_it():
-    solver = Solver()
+    class DistinctGuidance(Solver):
+        def generate(self, problem, context):
+            generated = super().generate(problem, context)
+            if not context['has_work']:
+                generated['result']['guidance']['scaffold'] = '중점에서 양 끝까지의 길이를 각각 표시해 보세요.'
+            return generated
+
+    solver = DistinctGuidance()
     value = problem()
     first = run_turn(value, initial_state(), [], request(), visual_client=solver)
     second = run_turn(value, first["state"], [], request(), visual_client=solver)
     assert len(solver.contexts) == 1
     assert second["response"]["action"] == "scaffold"
+    assert second["response"]["message"] != first["response"]["message"]
     assert second["state"]["help_level"] == 2
     assert second["response"]["source"] == "saved_visual_turn"
     assert second["response"]["usage"]["total_tokens"] == 0
@@ -219,13 +227,21 @@ def test_unchanged_work_uses_saved_guidance_without_model_calls_and_edits_invali
 
     edited = run_turn(value, second["state"], [], request("submit", [{"id": "s1", "state": "active", "text": "DM=3"}]), visual_client=solver)
     assert len(solver.contexts) == 2 and not edited["response"]["usage"].get("cache_hit")
-    run_turn(value, edited["state"], [], request("more_help", [{"id": "s1", "state": "active", "text": "DM=3"}], text="이유가 궁금합니다"), visual_client=solver)
+    solver.message = "중점에서 양 끝점까지의 거리에는 어떤 관계가 있을까요?"
+    followup = run_turn(value, edited["state"], [], request("more_help", [{"id": "s1", "state": "active", "text": "DM=3"}], text="이유가 궁금합니다"), visual_client=solver)
     assert len(solver.contexts) == 3
+    assert followup["response"]["message"] == solver.message
 
 
-@pytest.mark.parametrize("failure, expected", [("quota", "insufficient_quota"), ("incomplete", "출력 토큰"), ("schema", "diagnosis:missing"), ("reference", "알 수 없는 조건")])
+@pytest.mark.parametrize("failure, expected", [
+    ("quota", "insufficient_quota"), ("incomplete", "출력 토큰"), ("schema", "diagnosis:missing"),
+    ("hint_schema", "guidance:missing"), ("reference", "알 수 없는 조건"),
+])
 def test_visual_failure_reports_safe_specific_reason(failure, expected):
     context = {"steps": [], "has_work": False, "selected_action": "first_hint"}
+    if failure == "schema":
+        # Only the review contract asks the provider to supply a diagnosis.
+        context.update(has_work=True, selected_action="guide", steps=[{"id": "s1", "text": "DM=3", "state": "active"}])
 
     class Transport:
         def generate_response(self, payload):
@@ -236,6 +252,8 @@ def test_visual_failure_reports_safe_specific_reason(failure, expected):
             value = result(context)
             if failure == "schema":
                 del value["diagnosis"]
+            elif failure == "hint_schema":
+                del value["guidance"]
             else:
                 value["solution"]["goals"][0]["condition_ids"] = ["unknown-private-value"]
             return {"status": "completed", "model": MODEL, "text": json.dumps(value)}
@@ -286,7 +304,7 @@ def test_hint_cache_review_and_answer_use_existing_help_state_without_false_tool
         {"id": "old", "text": "잘못 쓴 줄", "state": "deleted"},
     ]), visual_client=solver)
     assert solver.contexts[-1]["previous_solution"] is not None
-    assert reviewed["response"]["action"] == "next_step"
+    assert reviewed["response"]["action"] == "work_confirmation"
     assert reviewed["response"]["visual_review"]["steps"][0]["step_id"] == "s1"
     assert reviewed["response"]["verification"]["judgement"] == "undetermined"
     assert not reviewed["state"]["solved"] and not reviewed["state"]["independent_verified"]
@@ -322,7 +340,9 @@ def test_wrong_image_and_unknown_step_reference_are_rejected():
             return answer
 
     with pytest.raises(TutorModelError):
-        run_turn(problem(), initial_state(), [], request(), visual_client=Bad())
+        run_turn(problem(), initial_state(), [], request("submit", [
+            {"id": "s1", "text": "DM=3", "state": "active"},
+        ]), visual_client=Bad())
 
 
 def test_assessment_ai_review_cannot_complete_independent_learning():
@@ -462,7 +482,7 @@ def test_only_a_correct_final_answer_without_work_is_not_tutoring_completion():
 
     checked = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "답: AB=12", "state": "active"}]), visual_client=AnswerOnly())
     assert checked["state"]["visual_tutoring"]["status"] == "in_progress"
-    assert checked["response"]["action"] == "next_step"
+    assert checked["response"]["action"] == "work_confirmation"
 
 
 @pytest.mark.parametrize("fixed, completed", [("6/2=3", True), ("6/2=4", False)])
@@ -510,7 +530,7 @@ def test_correction_of_previous_concept_error_updates_provisional_progress_witho
     assert second["state"]["visual_learning"]["pending_check"] is None
 
 
-def test_visual_conditions_error_candidate_check_response_and_policy_learning_update():
+def test_visual_conditions_error_candidate_closes_on_correct_work_without_optional_check_credit():
     solver = DiagnosingSolver()
     first = run_turn(problem(), initial_state(), [], request("submit", [
         {"id": "s1", "text": "DM = 6", "state": "active"},
@@ -525,17 +545,17 @@ def test_visual_conditions_error_candidate_check_response_and_policy_learning_up
     assert first["state"]["visual_solution"]["solution"]["derived_conditions"][0]["statement"] == "DM = 3"
     assert not ({"visual_learning", "visual_diagnosis", "visual_solution"} & public_state(first["state"]).keys())
 
-    corrected = request("submit", [{"id": "s1", "text": "DM = 3", "state": "active"}])
+    corrected = request("submit", [{"id": "s1", "text": "DM = 6", "state": "active"}], text="DM = 3, CD의 절반입니다.")
     second = run_turn(problem(), first["state"], [], corrected, visual_client=solver)
     assert solver.contexts[-1]["pending_check"]["id"] == learning["pending_check"]["id"]
-    assert second["response"]["action"] == "next_step"
+    assert second["response"]["action"] == "work_confirmation"
     concept = second["state"]["visual_learning"]["concepts"]["midpoint"]
-    assert concept["status"] == "provisional_progress" and concept["check_count"] == 1
+    assert concept["status"] == "provisional_progress" and concept["check_count"] == 0
     assert not concept["verified"] and not second["state"]["solved"] and not second["state"]["independent_verified"]
     assert second["state"]["visual_learning"]["pending_check"] is None
     assert second["response"]["visual_understanding"][0]["status"] == "provisional_progress"
     repeated = run_turn(problem(), second["state"], [], corrected, visual_client=solver)
-    assert repeated["state"]["visual_learning"]["concepts"]["midpoint"]["check_count"] == 1
+    assert repeated["state"]["visual_learning"]["concepts"]["midpoint"]["check_count"] == 0
 
 
 def test_repeated_visual_error_uses_common_scaffold_policy_and_assessment_never_asks_a_hint():
@@ -636,7 +656,7 @@ def test_incorrect_check_response_records_recheck_without_claiming_a_concept_def
             generated["result"]["diagnosis"].update(check_id=context["pending_check"]["id"], check_judgement="incorrect")
             return generated
 
-    second = run_turn(problem(), first["state"], [], request("submit", [{"id": "s1", "text": "DM=2", "state": "active"}]), visual_client=WrongAnswer())
+    second = run_turn(problem(), first["state"], [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="CD의 두 배입니다."), visual_client=WrongAnswer())
     concept = second["state"]["visual_learning"]["concepts"]["midpoint"]
     assert concept["status"] == "recheck_needed" and concept["check_count"] == 1
     assert not concept["verified"] and not second["state"]["solved"]
@@ -673,24 +693,30 @@ def test_invalid_visual_evidence_is_rejected(damage):
 def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_version_and_idempotency(tutor, monkeypatch):
     database, app, client, runner, owner = tutor
 
-    class Pipeline:
+    class Pipeline(TextImageOCRPipeline):
+        def __init__(self):
+            super().__init__(None, primary_engine="qwen")
+
         def stream(self, image):
             yield {"type": "result", "result": ocr_result()}
 
-    class OCRTerra:
+    class OCRTerra(TerraVisionClient):
         def analyze(self, bundle):
             return {"model": MODEL, "status": "completed", "text": json.dumps({
                 "body_facts": [], "question_target": None, "unreadable": [], "visual_facts": [
                     {"asset_id": "figure-1", "kind": "segment_length", "target": "CD", "value": "6",
                      "unit": None, "status": "candidate", "evidence": "인쇄된 치수선의 6"}]})}
 
-    monkeypatch.setattr("app.ocr.terra.TerraVisionClient.from_env", lambda: OCRTerra())
+    monkeypatch.setattr("app.ocr.terra.TerraVisionClient.from_env", lambda **kwargs: OCRTerra(api_key="test-key", **({"model": kwargs["model"]} if "model" in kwargs else {})))
     uploaded = client.post("/submissions/photo", files={"files": ("figure.png", photo(), "image/png")})
     assert uploaded.status_code == 201, uploaded.text
     sid = uploaded.json()["id"]
     app.state.ocr_jobs.pipeline_factory = Pipeline
-    assert client.post(f"/submissions/{sid}/ocr").status_code == 202
+    queued = client.post(f"/submissions/{sid}/ocr")
+    assert queued.status_code == 202, queued.text
     app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
+    job = client.get(f"/ocr-jobs/{queued.json()['id']}")
+    assert job.status_code == 200 and job.json()['status'] == 'completed', job.text
     confirmed = client.post(f"/submissions/{sid}/confirm", json={"content_text": TEXT, "expected_version_number": 1})
     assert confirmed.status_code == 200, confirmed.text
     started = client.post(f"/submissions/{sid}/tutor-sessions", json={
@@ -716,7 +742,8 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
     assert "visual_solution" not in public["state"]
     assert "visual_solution" not in public["events"][0]["state_after"]
     assert "AB=12" not in json.dumps(public, ensure_ascii=False)
-    assert len(solver.contexts) == 1 and len(solver.problems[0]["_visual_images"]) == 1
+    assert len(solver.contexts) == 1, public["events"][0]["response"]
+    assert len(solver.problems[0]["_visual_images"]) == 1
     assert len(solver.problems[0]["visual_problem_package"]["visual_conditions"]) == 1
     assert client.post(endpoint + "/turns", json=body).status_code == 200
     assert len(solver.contexts) == 1

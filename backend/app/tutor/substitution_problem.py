@@ -6,7 +6,7 @@ import re
 
 from .step_verifier import (
     MAX_TEXT, _ExpressionIssue, _RATIONAL_ANSWER, _expression_value_from_tokens,
-    _tokens, expression_notation, expression_value, normalize_math_text as _math,
+    _tokens, expression_notation, expression_value, normalize_linear_work, normalize_math_text as _math,
 )
 
 
@@ -144,7 +144,7 @@ def _applied_values(problem, text):
 def check_step(problem, text, *, resolved=None):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
-    text = _math(text)
+    text = normalize_linear_work(text)
     if values := _values(text):
         if values.keys() <= problem.values.keys():
             correct = all(problem.values[name] == value for name, value in values.items())

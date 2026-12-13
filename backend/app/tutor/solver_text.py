@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.ocr.terra import TerraVisionError
 from .solver_config import solver_model, solver_transport, strict_output_schema
 from .session_model import TutorModelError, _messages, _student_message
+from .inference import model_slot, record_tokens
+from .solver_config import SOL_MODEL
 
 
 class TutorMessage(BaseModel):
@@ -33,7 +35,10 @@ class SolverTextTutorClient:
                                                           'strict': True, 'schema': strict_output_schema(TutorMessage)}}}
         started = monotonic()
         try:
-            response = self.transport.generate_response(payload)
+            with model_slot('sol' if self.model == SOL_MODEL else 'terra'):
+                response = self.transport.generate_response(payload)
+            if isinstance(usage := response.get('usage'), dict):
+                record_tokens(usage.get('input_tokens'), usage.get('output_tokens'))
             if response.get('status') != 'completed' or response.get('model') != self.model:
                 raise TutorModelError('풀이 모델의 완료된 응답을 받지 못했어요.')
             result = TutorMessage.model_validate_json(response['text'])

@@ -8,6 +8,7 @@ from math import pi
 from .formula_text import unwrap_parentheses
 from .geometry_exact import formula_key, length_unit, rational_square_root
 from .quadratic import _polynomial
+from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT, normalize_math_text
 
 INTERIOR_SUM = '7206017'
@@ -247,12 +248,12 @@ class PlaneProblem:
             if _count(named[2]) != self.answer[0] or bool(named[1]) != self.regular_name:
                 return False, False, 'geometry_plane_wrong_answer', self.instruction
             return self._complete(resolved, require_reasoning)
-        math = math.replace('°', '')
+        math = normalize_measurements(math, self.unit).replace('°', '')
         for label, variable in _LABELS.items():
             math = re.sub(rf'(?:{label})(?=[=+*/)-]|$)', variable, math)
         math = math.translate(str.maketrans('θℓSLC', 'tlslc'))
-        units = re.findall(rf'({_LENGTH})(\^2)?(?=[=+*/(),.-]|$)', math)
-        math = re.sub(rf'{_LENGTH}(?:\^2)?(?=[=+*/(),.-]|$)', '', math)
+        units = re.findall(rf'({_LENGTH})(\^[23])?(?==|$)', math)
+        math = re.sub(rf'{_LENGTH}(?:\^[23])?(?=[=+*/(),.-]|$)', '', math)
         parts = tuple(map(unwrap_parentheses, math.rstrip('개').split('=')))
         if not all(parts) or len(parts) > 7:
             raise ValueError('Unsupported equality chain')
@@ -269,8 +270,9 @@ class PlaneProblem:
                                    or not any(re.search(r'[a-zθ]', part) for part in parts)))
         if final and units and self.unit:
             expected_length = self.unit.removesuffix('²')
-            length, power = units[-1]
-            if length_unit(length) != length_unit(expected_length) or bool(power) != self.unit.endswith('²'):
+            expected_power = '^2' if self.unit.endswith('²') else ''
+            if any(length_unit(length) != length_unit(expected_length) or power != expected_power
+                   for length, power in units):
                 return False, False, 'geometry_plane_unit_changed', '길이와 넓이에서 사용하는 단위를 다시 확인해 보세요.'
         resolved.update(evidence)
         if final:

@@ -6,7 +6,6 @@ import pytest
 
 from app.tutor.answer_format import final_fraction_issues, numeric_final_value
 from app.tutor.geometry_solids import prepare_solids
-from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.visual_service import public_state
 from test_tutor_policy import Model, PROBLEM, request as text_request
@@ -27,10 +26,10 @@ def test_final_fraction_format_does_not_reject_equivalent_decimal_or_reduction_w
     ('1/2', 'correct', 'verified_current_work'),
     ('0.5', 'correct', 'verified_current_work'),
     ('2/4', 'incorrect', 'final_fraction_not_reduced'),
-    ('8/4', 'incorrect', 'verified_error'),
+    ('8/4', 'incorrect', 'incorrect_work_without_hint'),
 ])
 def test_text_tutor_distinguishes_wrong_value_from_unreduced_final_answer(answer, judgement, reason):
-    value = dict(PROBLEM, target_text='2x=1')
+    value = dict(PROBLEM, target_text='2x=1', source_text='2x=1을 풀고 답을 기약분수로 나타내세요.')
     checked = run_turn(value, initial_state(), [], text_request('submit', '2x=1', f'x={answer}'), model_client=Model())
     response, state = checked['response'], checked['state']
     assert response['verification']['judgement'] == judgement
@@ -40,6 +39,14 @@ def test_text_tutor_distinguishes_wrong_value_from_unreduced_final_answer(answer
         assert response['answer_format']['value_judgement'] == 'correct'
         assert '계산 실수' not in response['message']
         assert not state['independent_verified'] and state['hint_count'] == 0
+
+
+def test_equivalent_unreduced_answer_keeps_completion_when_format_is_optional():
+    value = dict(PROBLEM, target_text='2x=1')
+    checked = run_turn(value, initial_state(), [], text_request('submit', '2x=1', 'x=2/4'), model_client=Model())
+    assert checked['state']['solved']
+    assert checked['response']['answer_format']['required'] is False
+    assert checked['response']['verification']['judgement'] == 'correct'
 
 
 def test_intermediate_unreduced_fraction_and_later_reduced_final_answer_are_accepted():
@@ -74,12 +81,22 @@ class NumericSolver(Solver):
 def test_visual_tutor_uses_the_same_final_fraction_policy(answer, action):
     steps = [{'id': 's1', 'text': '2x=1', 'state': 'active'},
              {'id': 's2', 'text': f'x={answer}', 'state': 'active'}]
-    checked = run_turn(problem(), initial_state(), [], request('submit', steps), visual_client=NumericSolver())
+    value = problem()
+    value['source_text'] += ' 답을 기약분수로 나타내세요.'
+    checked = run_turn(value, initial_state(), [], request('submit', steps), visual_client=NumericSolver())
     assert checked['response']['action'] == action
     if action == 'retry':
         assert checked['response']['visual_diagnosis']['error_kind'] == 'answer_format'
         assert checked['state']['visual_learning']['concepts'] == {}
         assert checked['state']['hint_count'] == 0
+
+
+def test_visual_tutor_accepts_unreduced_answer_when_format_is_optional():
+    steps = [{'id': 's1', 'text': '2x=1', 'state': 'active'},
+             {'id': 's2', 'text': 'x=2/4', 'state': 'active'}]
+    checked = run_turn(problem(), initial_state(), [], request('submit', steps), visual_client=NumericSolver())
+    assert checked['response']['action'] == 'tutor_complete'
+    assert checked['response']['answer_format']['required'] is False
 
 
 def test_server_corrects_a_visual_fraction_decimal_representation_mismatch():
@@ -121,7 +138,7 @@ class SmallerHints(Solver):
 
 def test_repeated_visual_help_gets_fresh_smaller_steps_and_keeps_the_button_enabled():
     solver, state, messages = SmallerHints(), initial_state(), []
-    for index, intent in enumerate(['hint', 'more_help', 'more_help', 'hint'], 1):
+    for index, intent in enumerate(['hint', 'more_help', 'more_help', 'more_help'], 1):
         checked = run_turn(problem(), state, [], request(intent), visual_client=solver)
         state, response = checked['state'], checked['response']
         messages.append(response['message'])
@@ -153,16 +170,20 @@ def test_a_repeated_generated_hint_is_regenerated_once_without_counting_two_hint
     assert second['response']['message'] != first['response']['message']
 
 
-def test_repeated_provider_failure_does_not_consume_a_hint_or_mutate_saved_work():
+def test_repeated_explanation_returns_notice_without_consuming_another_hint():
     solver = Solver()
     first = run_turn(problem(), initial_state(), [], request('hint'), visual_client=solver)
     saved = deepcopy(first['state'])
-    with pytest.raises(TutorModelError, match='새로운 추가 설명'):
-        run_turn(problem(), saved, [], request('more_help'), visual_client=solver)
+    retry = run_turn(problem(), saved, [], request('more_help'), visual_client=solver)
+    assert retry['response']['action'] == 'request_attempt'
+    assert retry['response']['message'] != first['response']['message']
+    assert retry['response']['usage']['terra_calls'] == 2
+    assert retry['state']['hint_count'] == saved['hint_count'] == 1
+    assert retry['state']['_help_progress'] == saved['_help_progress']
     assert saved == first['state']
 
 
-def test_text_tutor_also_supplies_history_and_finer_strategy_on_repeated_help():
+def test_open_ended_text_hints_supply_history_and_finer_strategy_on_repeated_help():
     class TextHints(Model):
         def __init__(self):
             super().__init__()
@@ -171,17 +192,25 @@ def test_text_tutor_also_supplies_history_and_finer_strategy_on_repeated_help():
         def generate(self, problem, context, action):
             self.contexts.append(deepcopy(context))
             message = {
-                1: '등호를 기준으로 양쪽에 무엇이 있는지 먼저 살펴보세요.',
-                2: '같은 계산을 양변에 적용하는 이유부터 볼게요. 등호 양쪽의 값이 함께 바뀌어야 해요.',
-                3: '저울의 양쪽에서 같은 무게를 덜어 내는 모습을 떠올려 보세요. 한쪽만 바꾸면 균형이 깨져요.',
+                1: '사다리꼴의 두 평행한 변을 먼저 찾아보세요.',
+                2: '평행한 두 변의 길이를 각각 윗변과 아랫변으로 적어 보세요.',
+                3: '평행한 두 변 사이의 수직 거리도 함께 표시해 보세요.',
             }[context['help_request_index']]
+            if len(self.contexts) == 2:
+                message = context['previous_help'][-1]['message']
             return {'message': message, 'model': 'test', 'usage': {}}
 
-    model, value = TextHints(), dict(PROBLEM, target_text='2x=1')
-    first = run_turn(value, initial_state(), [], text_request('hint'), model_client=model)
-    second = run_turn(value, first['state'], [], text_request('more_help'), model_client=model)
-    third = run_turn(value, second['state'], [], text_request('more_help'), model_client=model)
-    assert third['response']['message'] != second['response']['message']
-    assert [context['help_request_index'] for context in model.contexts] == [1, 2, 3]
-    assert third['state']['hint_count'] == 3
-    assert third['response']['guidance']['next_hint_intent'] == 'more_help'
+    target = '사다리꼴의 넓이를 구하는 방법을 설명하세요.'
+    model, value = TextHints(), dict(PROBLEM, target_text=target, source_text=target)
+    state, events = initial_state(), []
+    for intent in ('hint', 'more_help', 'more_help'):
+        payload = text_request(intent)
+        turn = run_turn(value, state, events, payload, model_client=model)
+        state, response = turn['state'], turn['response']
+        events.append({**payload, 'response': response})
+    assert len({event['response']['message'] for event in events}) == 3
+    assert [context['help_request_index'] for context in model.contexts] == [1, 2, 2, 3]
+    assert model.contexts[2]['rejected_repeated_hint'] == events[0]['response']['message']
+    assert model.contexts[3]['previous_help'][-1]['message'] == events[1]['response']['message']
+    assert state['hint_count'] == 3
+    assert response['guidance']['next_hint_intent'] == 'more_help'

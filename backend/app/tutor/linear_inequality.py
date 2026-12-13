@@ -4,7 +4,10 @@ from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .step_verifier import MAX_TEXT, _ExpressionIssue, _Linear, _equation_result, _equation_sides, expression_notation, normalize_math_text
+from .step_verifier import (
+    MAX_TEXT, _ExpressionIssue, _Linear, _equation_result, _equation_sides,
+    ambiguous_divisor, expression_notation, normalize_linear_work, normalize_math_text,
+)
 
 
 INEQUALITY_STATUS = 'linear_inequality'
@@ -20,8 +23,9 @@ INEQUALITY_HEADER = re.compile(
     r'^\s*(?:(?:다음|각)\s*)?(?:일차\s*)?부등식(?:을|들을)\s*(?:풀어\s*(?:라|보세요)|풀으시오|푸시오)\s*[.。:：]?\s*'
 )
 _QUESTION = re.compile(
-    r'(?:일차\s*)?부등식\s*(.+?)\s*'
-    r'(?:의\s*해를\s*구(?:하여라|하시오|해\s*보세요|하면)|[을를]\s*풀어(?:라|\s*보세요))\s*[.。?]?'
+    r'(?:(?:다음\s*)?(?:일차\s*)?부등식\s*)?([^가-힣]+?)'
+    r'(?:의\s*해(?:를\s*구(?:하여라|하시오|해\s*보세요|하면)|는\s*[?？])'
+    r'|[을를]\s*(?:풀어(?:라|\s*보세요)|푸시오))\s*[.。?]?'
 )
 _RELATION = re.compile(r'(<=|>=|<|>)')
 _REVERSED = {'<': '>', '>': '<', '<=': '>=', '>=': '<='}
@@ -69,9 +73,13 @@ def _normalize_relations(text):
                   text.translate(_RELATION_SYMBOLS))
 
 
-def _notation(text):
+def _notation(text, *, work=False):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
+    if work:
+        return expression_notation(normalize_linear_work(_normalize_relations(text)))
+    if ambiguous_divisor(text):
+        raise _ExpressionIssue('ambiguous_divisor', '나누는 수가 분수라면 분수 전체를 괄호로 묶어 주세요.')
     return expression_notation(normalize_math_text(_normalize_relations(text)))
 
 
@@ -117,7 +125,7 @@ def read_linear_inequality(text):
 
 
 def read_inequality_step(text, variable):
-    return _parse(_notation(re.sub(r'^\s*답\s*[:：]\s*', '', text)), variable)
+    return _parse(_notation(text, work=True), variable)
 
 
 def inequality_answer_exposed(text, problem):

@@ -19,6 +19,16 @@ from test_visual_classification import GEOMETRY, bank, observation, visual_probl
 from test_visual_tutor import TEXT, ocr_result, photo, problem, request, result
 
 
+def test_sol_generation_and_telemetry_are_counted_separately_from_terra():
+    from app.tutor.telemetry import counters
+
+    turn = run_turn(problem(), initial_state(), [], request(), visual_client=SolSolver())
+    usage = turn['response']['usage']
+    assert usage['generation_calls'] == usage['sol_calls'] == 1
+    assert usage['terra_calls'] == usage['tutor_calls'] == 0
+    assert counters(usage)['sol_calls'] == 1
+
+
 def complete_result(context):
     return VisualTutorResult.model_validate(result(context)).model_dump()
 

@@ -148,20 +148,23 @@ test("partial text arrives before completion, but the saved server result wins",
   let controller
   let received
   let finished = false
+  let completed = 0
   const partial = new Promise((resolve) => { received = resolve })
   mockFetch(t, async (url) => {
     if (url.endsWith("/ocr")) return json(job())
     if (url.endsWith("/events")) return sse(new ReadableStream({ start(value) { controller = value } }))
     assert.equal(url, "/api/submissions/1")
+    assert.equal(completed, 1, "the final submission fetch is separate from the OCR job")
     return json({ id: 1, latest_input: { content_text: "저장된 최종 본문" } })
   })
   const result = recognizeSubmission({ id: 1 }, new AbortController().signal, () => {}, region, (progress) => {
     if (progress.text === "읽는 중인 본문") received()
-  }).then((value) => { finished = true; return value })
+  }, () => { completed++ }).then((value) => { finished = true; return value })
   while (!controller) await new Promise((resolve) => setImmediate(resolve))
   controller.enqueue(encoder.encode(frame(1, "delta", { region_id: "problem", text: "읽는 중인 본문" })))
   await partial
   assert.equal(finished, false)
+  assert.equal(completed, 0)
   controller.enqueue(encoder.encode(frame(2, "completed", {})))
   controller.close()
   assert.equal((await result).latest_input.content_text, "저장된 최종 본문")
@@ -298,7 +301,7 @@ test("nested and separate lists keep their own numbering and preserve explicit l
 })
 
 test("editing a displayed choice or formula saves the edit rather than stale OCR source", () => {
-  const text = String.raw`\begin{enumerate}\item 원래 글 \(x+1\)\end{enumerate}`
+  const text = String.raw`\begin{enumerate}\item 원래 글 \(x+1\)\item 두 번째 항목\end{enumerate}`
   const review = reviewText(text)
   const textPart = review.draft[0].parts.find(part => part.kind === "text" && part.text.includes("원래 글"))
   textPart.text = textPart.text.replace("원래 글", "고친 글")
@@ -307,7 +310,8 @@ test("editing a displayed choice or formula saves the edit rather than stale OCR
   const saved = serializeReviewContent(review.draft)
   assert.match(saved, /고친 글/)
   assert.match(saved, /\\\(x\+2\\\)/)
-  assert.doesNotMatch(saved, /원래 글|x\+1/)
+  assert.match(saved, /\n2\. 두 번째 항목/)
+  assert.doesNotMatch(saved, /원래 글|x\+1|\\(?:begin|end|item)/)
   assert.equal(serializeReviewContent(review.original), text)
 })
 
