@@ -28,6 +28,10 @@ test('offline content is identical to all 54 web data files, with 12 exams and 3
   assert.equal(files,54); assert.equal(exams,12); assert.equal(questions,300);
   assert.equal(concepts,manifest.totals.concepts); assert.equal(examples,manifest.totals.examples);
 });
+test('the offline manifest is ordered by path regardless of module load order', () => {
+  const paths = Object.keys(manifest.sources);
+  assert.deepEqual(paths, [...paths].sort());
+});
 test('every renderer, grader and image matches the web snapshot used by the build', () => {
   for (const [name, digest] of Object.entries(manifest.sources)) {
     const bytes = readFileSync(new URL('../../frontend/' + name, import.meta.url));
