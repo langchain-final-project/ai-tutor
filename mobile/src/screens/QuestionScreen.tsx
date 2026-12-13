@@ -16,8 +16,14 @@ import type { TutorSnapshot } from '../question/types';
 import { formatStudyDate } from '../study/model';
 
 export function QuestionScreen() {
+  return <QuestionScreenContent flow={useQuestionFlow()} />;
+}
+
+export type QuestionScreenFlow = ReturnType<typeof useQuestionFlow>;
+
+export function QuestionScreenContent({ flow, preview = false }: { flow: QuestionScreenFlow; preview?: boolean }) {
   const {teacherName}=useSession();
-  const flow = useQuestionFlow(); const { draft, snapshot, busy, locked } = flow;
+  const { draft, snapshot, busy, locked } = flow;
   const insets = useSafeAreaInsets(); const params = useLocalSearchParams<{ resume?: string; session?: string; origin?: string; fresh?: string }>();
   const [photoSourceOpen, setPhotoSourceOpen] = useState(false);
   const [photoSession, setPhotoSession] = useState<number | null>(null); const [original, setOriginal] = useState(false);
@@ -42,18 +48,18 @@ export function QuestionScreen() {
   const openSession = flow.openSession;
   const updateDraft = flow.update;
   useEffect(() => {
-    if (!flow.hydrated) return;
+    if (preview || !flow.hydrated) return;
     if (params.origin === 'today' || params.origin === 'continue' || params.origin === 'question' || params.origin === 'learning') { updateDraft({ origin: params.origin }); router.setParams({ origin: '' }); }
     const id = Number(params.session);
     if (params.session && Number.isSafeInteger(id) && id > 0) { void openSession(id); router.setParams({ session: '' }); }
-  }, [flow.hydrated, params.session, params.origin, openSession, updateDraft]);
+  }, [preview, flow.hydrated, params.session, params.origin, openSession, updateDraft]);
   useEffect(() => {
-    if (!resumeOpen) return; const c = new AbortController();
+    if (preview || !resumeOpen) return; const c = new AbortController();
     questionApi.sessions(c.signal).then(items => {
       if (!c.signal.aborted) setResumeResult({ key: resumeKey, items: items.filter(s => s.is_current && !s.state.solved), error: '' });
     }).catch(e => { if (!c.signal.aborted) setResumeResult({ key: resumeKey, items: [], error: questionMessage(e) }); });
     return () => c.abort();
-  }, [resumeOpen, resumeKey]);
+  }, [preview, resumeOpen, resumeKey]);
   async function selectPhoto(camera = false) {
     if (busy || pickerLock.current) return; pickerLock.current = true;
     try { const photo = await pickPhoto(camera); if (photo) await flow.choosePhoto(photo); }
@@ -72,13 +78,13 @@ export function QuestionScreen() {
   }, [busy, draft, snapshot, flow.asset, flow.running, resetFlow, setFlowError, setFlowNotice, updateDraft]);
   const freshHandled = useRef(false);
   useEffect(() => {
-    if (params.fresh !== '1') { freshHandled.current = false; return; }
+    if (preview || params.fresh !== '1') { freshHandled.current = false; return; }
     if (!flow.hydrated || freshHandled.current) return;
     freshHandled.current = true;
     router.setParams({ fresh: '' });
     // Home explicitly starts a fresh input; per-session drafts remain resumable.
     void resetFlow(true).then(() => updateDraft({ origin: params.origin === 'learning' ? 'learning' : 'question' })).catch(e => setFlowError(questionMessage(e)));
-  }, [params.fresh, params.origin, flow.hydrated, resetFlow, updateDraft, setFlowError]);
+  }, [preview, params.fresh, params.origin, flow.hydrated, resetFlow, updateDraft, setFlowError]);
   function back() {
     if (draft.stage === 'review' && !busy) { flow.update({ stage: 'input' }); return; }
     router.navigate(draft.origin === 'today' ? '/(tabs)/today' : draft.origin === 'continue' ? '/(tabs)/continue' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)');
@@ -108,6 +114,7 @@ export function QuestionScreen() {
     <View style={[styles.header, { paddingTop: insets.top, height: insets.top + 62 }]}><Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={back} style={styles.back}><Text style={styles.backText}>←</Text></Pressable><Text numberOfLines={1} style={[styles.headerText,{flexShrink:1}]}>{today ? '오늘 할 학습' : solving ? `${teacherName} 선생님` : '문제 내용 확인'}</Text></View>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        {__DEV__ && !preview && <Button label="튜터 화면 미리보기 · AI 호출 없음" onPress={() => router.push('/tutor-preview')} />}
         <Text style={styles.eyebrow}>{today ? '오늘의 복습 · 새 문제' : solving ? `${teacherName} 선생님 · ${snapshot?.state.solved ? '풀이 확인' : '학습 중'}` : '문제 등록'}</Text>
         <Text style={styles.title}>{today ? '배운 내용을 복습해봅시다' : solving ? snapshot?.attempt_mode === 'review' ? '배운 내용을 다시 풀어봐요' : snapshot?.attempt_mode === 'independent' ? '이번에는 혼자 풀어봐요' : '한 단계씩 풀어봐요' : '문제 내용 확인'}</Text>
         {(!flow.hydrated || solving && !snapshot && !flow.error) && <ActivityIndicator color={colors.navy} style={{ marginVertical: 24 }} />}
@@ -208,9 +215,7 @@ export function QuestionScreen() {
       </ScrollView>
     </KeyboardAvoidingView>
     {photoSourceOpen && <Sheet title="문제 사진 올리기" close={() => setPhotoSourceOpen(false)}><Button label="사진 선택" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(); }} /><Button label="사진 촬영" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(true); }} /></Sheet>}
-    {photoModal && snapshot && <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision}
-      close={() => setPhotoModal(false)} onConflict={() => { void flow.refresh(); }}
-      onDirectEntry={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />}
+    {photoModal && snapshot && (preview ? <Sheet title="개발용 미리보기" close={() => setPhotoModal(false)}><Text style={styles.body}>이 화면에서는 사진을 업로드하거나 AI를 호출하지 않아요.</Text></Sheet> : <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision} onConflict={() => { void flow.refresh(); }} onDirectEntry={() => setPhotoModal(false)} close={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />)}
     {original && snapshot && <Sheet title="원본 문제와 입력 내용" close={() => setOriginal(false)}>{snapshot.input_kind === 'photo' && <ProblemPhoto id={snapshot.submission_id} />}<MathText text={snapshot.source_text} /><Text style={styles.caption}>이번에 풀 문제</Text><MathText text={snapshot.target_text} /></Sheet>}
     {resumeOpen && <Sheet title="이어서 풀기" close={() => setResumeOpen(false)}>{resumeLoading ? <ActivityIndicator color={colors.navy} /> : resumeError ? <Text style={styles.error}>{resumeError}</Text> : !sessions.length ? <Text style={styles.body}>아직 풀던 문제가 없어요. 새 문제를 질문해 보세요.</Text> : sessions.map(s => <Pressable key={s.id} accessibilityRole="button" disabled={!!busy} style={styles.choice} onPress={() => { setResumeOpen(false); void flow.openSession(s.id); }}><Text style={styles.caption}>{s.attempt_mode === 'review' ? '복습' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '학습 중'}</Text><MathText text={s.target_text} /><Text style={styles.linkText}>이어서 풀기 →</Text></Pressable>)}</Sheet>}
   </View>;

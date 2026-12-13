@@ -33,6 +33,6 @@ test('Home question shortcut requests fresh input and clears resume/session rout
 });
 test('Home level test opens the student entry without retaining an old result route',()=>{
   calls.length=0;
-  Home().props.open('레벨테스트');
-  assert.deepEqual(calls,[{pathname:'/(tabs)/level-test',params:{round:'',from:'home'}}]);
+  Home().props.open('레벨 테스트');
+  assert.deepEqual(calls,[{pathname:'/(tabs)/level-test',params:{round:'',from:''}}]);
 });

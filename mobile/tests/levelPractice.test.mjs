@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
 
-const hooks = readFileSync(new URL('../src/diagnostic/client.ts', import.meta.url), 'utf8');
+const hooks = readFileSync(new URL('../src/level-test/practice-client.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(hooks, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 });

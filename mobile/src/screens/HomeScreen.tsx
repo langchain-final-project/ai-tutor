@@ -37,13 +37,16 @@ export function HomeScreen({ open }: { open(screen: string): void }) {
     <View style={styles.divider} />
     <Shortcut title="오늘 할 학습" icon="calendar" yellow onPress={() => open('오늘 할 학습')} subtitle={!loading && !error && reviewCount > 0 ? `복습 ${reviewCount}개` : undefined} />
     <Shortcut title="이어서 풀기" icon="question" onPress={() => open('이어서 풀기')} subtitle={!loading && !error && unfinished > 0 ? `${unfinished}개` : undefined} />
-    <Shortcut title="레벨테스트" icon="check" subtitle="10문제" onPress={() => open('레벨테스트')} />
     <Shortcut title="단원 연습하기" icon="book" onPress={() => open('단원 연습')} />
+    <Shortcut title="레벨 테스트" icon="note" onPress={() => open('레벨 테스트')} />
+    {/* 다시 표시할 때는 이 영역의 hiddenFrequency 스타일만 해제한다. */}
+    <View style={styles.hiddenFrequency}>
     <View style={styles.frequencyTitle}><Icon name="question" size={19} /><Text style={styles.sectionTitle}>자주 질문한 유형</Text></View>
     <View style={styles.frequencyCard}>
       {loading ? <ActivityIndicator color={colors.navy} style={styles.loading} /> : error ? <View style={styles.empty}><Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={reload} style={styles.retry}><Text style={styles.retryText}>다시 불러오기</Text></Pressable></View>
       : frequent.length ? frequent.map((entry, index) => <View key={entry.code} style={[styles.frequencyRow, index > 0 && styles.rowBorder]}><Text style={styles.rank}>{index + 1}</Text><Text style={styles.typeName}>{entry.title}</Text><Text style={styles.count}>{entry.count}문제</Text></View>)
       : <View style={styles.empty}><Text style={styles.emptyTitle}>아직 질문한 문제가 없어요</Text><Text style={styles.emptyText}>첫 문제를 질문하면 여기에 유형이 쌓여요.</Text></View>}
+    </View>
     </View>
   </ScrollView>;
 }
@@ -54,6 +57,7 @@ function Shortcut({ title, icon, yellow, subtitle, onPress }: { title: string; i
   </Pressable>;
 }
 const styles = StyleSheet.create({
+  hiddenFrequency: { display: 'none' },
   content: { padding: 16, paddingBottom: 32, backgroundColor: colors.white, flexGrow: 1 },
   title: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 31, color: colors.text, marginTop: 8, marginBottom: 24 },
   problemCard: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 20, minHeight: 210 },

@@ -22,7 +22,6 @@ export default function TabLayout() {
     <Tabs.Screen name="practice" options={{ title: '단원 연습', headerShown: false }} />
     <Tabs.Screen name="diagnostic" options={{tabBarButton: () => null, tabBarItemStyle: {display:'none'}, title:'틀린 유형 연습하기',headerShown:false}} />
     <Tabs.Screen name="learning" options={{ title: '내 학습', headerShown: false }} />
-    <Tabs.Screen name="level-test" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, tabBarStyle: { display: 'none' }, title: '레벨테스트', headerShown: false }} />
     <Tabs.Screen name="learning-record" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '복습 노트', headerShown: false }} />
     <Tabs.Screen name="learning-growth" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '성장 기록', headerShown: false }} />
     <Tabs.Screen name="settings" options={{tabBarButton: () => null, tabBarItemStyle: { display: 'none' },title:'설정',headerShown:false}} />
@@ -31,5 +30,8 @@ export default function TabLayout() {
     <Tabs.Screen name="account-inquiry" options={{tabBarButton: () => null, tabBarItemStyle: { display: 'none' },title:'문의하기',headerShown:false}} />
     <Tabs.Screen name="today" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '오늘 할 학습', headerShown: false }} />
     <Tabs.Screen name="continue" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '이어서 풀기', headerShown: false }} />
+    <Tabs.Screen name="level-test" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '레벨 테스트', headerShown: false }} />
+    <Tabs.Screen name="level-test-history" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '테스트 결과 목록', headerShown: false }} />
+    <Tabs.Screen name="level-test-practice" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: '추천 문제 연습', headerShown: false }} />
   </Tabs>;
 }

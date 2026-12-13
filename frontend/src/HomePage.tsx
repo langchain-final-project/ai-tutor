@@ -19,7 +19,7 @@ import { studyOrigin } from "./web-study-navigation";
 import { StudentHome, type HomeView } from "./StudentHome";
 
 type Category = {
-  id: "home" | "tutor" | "practice" | "history" | "settings" | "diagnostic" | "level-test";
+  id: "home" | "tutor" | "practice" | "history" | "settings" | "level-test" | "diagnostic";
   label: string;
   title?: string;
   children?: readonly { id: string; label: string }[];
@@ -42,10 +42,10 @@ const categories: readonly Category[] = [
     ],
   },
   { id: "diagnostic", label: "틀린 유형 연습하기", title: "틀린 유형 연습하기" },
-  { id: "level-test", label: "레벨테스트" },
   { id: "settings", label: "설정" },
+  { id: "level-test", label: "레벨 테스트" },
 ];
-const mainNavigation = categories.filter(entry => entry.id !== "settings" && entry.id !== "level-test" && entry.id !== "diagnostic");
+const mainNavigation = categories.filter((entry): entry is Category & { id: "home" | "tutor" | "practice" | "history" } => entry.id === "home" || entry.id === "tutor" || entry.id === "practice" || entry.id === "history");
 
 function getSelection() {
   if (/^#history\/questions(?:\/|$)/.test(location.hash)) {
@@ -113,7 +113,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
   }, []);
 
   const { category, item } = selection;
-  const homeTitles = { overview: "오늘은 무엇을 풀어볼까요?", today: "오늘 할 학습", continue: "이어서 풀기", types: "자주 질문한 유형" };
+  const homeTitles = { overview: "오늘은 무엇을 공부할까요?", today: "오늘 할 학습", continue: "이어서 풀기", types: "자주 질문한 유형" };
   const title = category.id === "home" ? homeTitles[selection.homeView] : selection.legacyHistory ? "학습 풀이 기록" : category.id === "history" ? "내 학습" : item?.label ?? category.title ?? category.label;
   useEffect(() => { content.current?.scrollTo({ top: 0 }); }, [category.id, item?.id, selection.homeView]);
   const profile = typeof session === "object" ? session : null;
@@ -178,8 +178,12 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         </>
       )}
 
-      <main ref={content} className={`student-content${inSettings ? " student-content--settings" : ""}${category.id === "history" && !selection.legacyHistory ? " student-content--learning" : ""}${category.id === "tutor" ? " student-content--question" : ""}${category.id === "practice" ? " student-content--practice" : ""}${category.id === "home" && (selection.homeView === "today" || selection.homeView === "continue") ? " student-content--study" : ""}`} aria-labelledby="student-title">
-        <h1 id="student-title" tabIndex={-1}>{title}</h1>
+      <main ref={content} className={`student-content${category.id === "home" && selection.homeView === "overview" ? " student-content--home" : ""}${inSettings ? " student-content--settings" : ""}${category.id === "history" && !selection.legacyHistory ? " student-content--learning" : ""}${category.id === "tutor" ? " student-content--question" : ""}${category.id === "practice" ? " student-content--practice" : ""}${category.id === "home" && (selection.homeView === "today" || selection.homeView === "continue") ? " student-content--study" : ""}`} aria-labelledby="student-title">
+        {category.id === "home" && selection.homeView === "overview" && <p className="home-overview-eyebrow">학습 홈</p>}
+        {category.id === "level-test" && !selection.levelTestId ? <div className="level-page-heading">
+          <h1 id="student-title" tabIndex={-1}>{title}</h1>
+          {profile && <a className="level-history-button" href="#history/tests">지난 결과 보기</a>}
+        </div> : <h1 id="student-title" tabIndex={-1}>{title}</h1>}
         {session === "checking" && <p role="status">로그인 상태를 확인하고 있어요.</p>}
         {session === "unavailable" && (
           <div className="student-settings">
