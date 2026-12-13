@@ -6,6 +6,10 @@ export type TutorTurn = {
   intent: TutorIntent;
   student_text: string;
   steps: Step[];
+  notebook_ref?: string;
+  notebook_reset?: boolean;
+  work_input_mode?: 'keyboard' | 'handwriting';
+  schedule_review?: boolean;
 };
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
@@ -13,6 +17,7 @@ export type TutorWorkPhoto = {
   session_revision?: number;
 };
 export type TutorState = {
+  last_notebook?: { request_id: string };
   attempts?: number;
   help_level?: number;
   hint_count?: number;
@@ -33,6 +38,7 @@ export type TutorVerification = {
   steps?: { step_id: string; judgement: string; skipped?: boolean; reason_code?: string; reason?: string }[];
 };
 export type TypeMatch = {
+  crosscheck?: { status: 'pending' | 'agreed' | 'corrected' | 'conflict' | 'unmapped' | 'uncertain' | 'catalog_unavailable' };
   scope?: { grade?: number | null; semester?: number | null; unit_code?: string; unit_name?: string };
   selected_type?: { source_topic_name: string; source_topic_code: string } | null;
   candidates?: { source_topic_name: string; source_topic_code: string }[];
@@ -45,6 +51,13 @@ export type TutorTypeOption = {
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
 export type TutorResponse = {
+  numeric_checks?: { step_id: string | null; judgement: 'correct' | 'incorrect'; scope: 'numeric_equality_only'; verified: true }[];
+  visual_review?: {
+    verified: false;
+    item_reviews?: { item_id: string; label: string; judgement: 'correct' | 'incorrect' | 'not_answered' | 'undetermined';
+      complete: boolean; step_ids: string[] }[];
+    steps: { step_id: string; judgement: string; role?: string; superseded_by_step_id?: string | null }[];
+  };
   action: string;
   reason: string;
   policy_version: string;
@@ -82,6 +95,7 @@ export type TutorTargetPreview = TutorTargetSelection & {
   saved_sessions?: { id: number; target_text: string; target_choice_id?: string | null }[];
 };
 export type TutorSnapshot = {
+  alternative_practice?: boolean;
   id: number;
   submission_id: number;
   input_version_number: number;
@@ -90,6 +104,7 @@ export type TutorSnapshot = {
   learning_context?: Record<string, unknown> | null;
   updated_at?: string;
   source_text: string;
+  target_input_text?: string;
   target_text: string;
   input_kind: "photo" | "text";
   type_match?: TypeMatch | null;
@@ -105,10 +120,15 @@ export type TutorSnapshot = {
     request_id: string; status: string; error?: string | null;
     expected_revision?: number; intent?: TutorIntent; student_text?: string;
     steps?: Step[]; lease_expires_at?: number;
+    notebook?: {id: string; sha256: string; data_url: string; has_diagram: boolean}[];
+    notebook_ref?: string; notebook_reset?: boolean;
+    work_input_mode?: 'keyboard' | 'handwriting'; schedule_review?: boolean;
   } | null;
 };
 
-export type LearningAvailability = { available: boolean; reason: string; remediation_suggestion?: string };
+export type LearningAvailability = { available: boolean; reason: string; remediation_suggestion?: string;
+  bank_recommendations?: { items: {question_id: string}[] };
+};
 
 export type LearningPath = {
   id: number;
@@ -117,7 +137,7 @@ export type LearningPath = {
   type: { code: string; name: string };
   phase: string;
   status: string;
-  next_action: { label: string; reason: string; available: boolean; available_at?: string | null };
+  next_action: { alternative_practice?: boolean; label: string; reason: string; available: boolean; available_at?: string | null };
   active_session_id: number | null;
   review_due_at?: string | null;
   review_count?: number;

@@ -99,7 +99,7 @@ def test_content_warnings(monkeypatch, measured_photo, occluded, cropped, expect
     result = quality.check_photo_quality(measured_photo)
     assert [warning["code"] for warning in result["warnings"]] == expected
     assert result["status"] == ("warning" if expected else "no_warning")
-    assert result["retake_required"] is bool(expected)
+    assert result["retake_required"] is occluded
     assert result["content_check"] == {
         "status": "checked",
         "content_occluded": occluded,
@@ -150,19 +150,21 @@ def quality_database(tmp_path):
     return database
 
 
-def test_upload_preserves_advisory_warning_and_photo(quality_database, monkeypatch):
+@pytest.mark.parametrize('code', ['quality_check_unavailable', 'possibly_cropped'])
+def test_upload_preserves_advisory_warning_and_photo(quality_database, monkeypatch, code):
     expected = {
         "policy_version": "experimental-v3",
         "status": "warning",
         "retake_required": False,
-        "warnings": [{"code": "quality_check_unavailable", "message": "직접 확인"}],
-        "content_check": {"status": "unavailable"},
+        "warnings": [{"code": code, "message": "직접 확인"}],
+        "content_check": ({"status": "checked", "content_cut_off": True, "content_occluded": False}
+                          if code == "possibly_cropped" else {"status": "unavailable"}),
     }
     content = photo_bytes()
 
     def inspect_uploaded_photo(uploaded):
         assert uploaded == content
-        return expected
+        return {**expected, "retake_required": code == "possibly_cropped"}
 
     monkeypatch.setattr(submission_api, "check_photo_quality", inspect_uploaded_photo)
     app = submission_api.create_submission_app(
@@ -185,7 +187,7 @@ def test_upload_preserves_advisory_warning_and_photo(quality_database, monkeypat
 
 
 @pytest.mark.parametrize(
-    "code", ["possibly_blurred", "possibly_occluded", "possibly_cropped"]
+    "code", ["possibly_blurred", "possibly_occluded"]
 )
 def test_retake_photo_has_no_submission_or_ocr_job(quality_database, monkeypatch, code):
     rejected = {

@@ -15,9 +15,8 @@ QUALITY_POLICY_VERSION = "experimental-v3"
 # 긴 변 1280 기준: 흔들린사진 19.014, 정상사진 103.207.
 # 같은 문제를 촬영한 초기 샘플로 정했으며 다른 촬영 조건은 추가 검증한다.
 BLUR_THRESHOLD = 30
-RETAKE_WARNING_CODES = frozenset({
-    "possibly_blurred", "possibly_occluded", #"possibly_cropped",
-})
+# A tight crop can be intentional. Preserve its warning for review before OCR.
+RETAKE_WARNING_CODES = frozenset({"possibly_blurred", "possibly_occluded"})
 
 
 QUALITY_PROMPT = (
@@ -227,7 +226,7 @@ def check_photo_quality(content: bytes) -> dict:
                 "content_cut_off",
                 "possibly_cropped",
                 "문제의 일부가 사진 밖으로 잘렸을 수 있어요. "
-                "본문·선택지·필요한 그림을 모두 담아 다시 촬영해 주세요.",
+                "본문·선택지·필요한 그림을 확인하고 빠진 부분이 있으면 다시 촬영해 주세요.",
             ),
         )
         for key, code, message in messages:

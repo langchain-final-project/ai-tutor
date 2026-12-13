@@ -7,7 +7,7 @@ import json
 import logging
 
 from .learning_state import HINT_ACTIONS, WORK_CONFIRMATION_MESSAGE, has_received_help, record_response
-from .student_request import asks_for_help, current_request_text
+from .student_request import asks_for_help, current_request_text, submit_requests_help
 from .session_model import TutorModelError, _student_message
 from .guidance import response_guidance
 from .answer_format import (FRACTION_MESSAGE, FRACTION_REASON, FRACTION_SUGGESTION,
@@ -27,11 +27,11 @@ from .inference import measured_generate
 from .visual_answer_guard import exposes_answer
 from .submission_policy import is_submitted_question, question_only_submission
 from .visual_policy import (apply_diagnosis, current_diagnosis, current_review, learning_context,
-                            numeric_checks, record_corrections, record_notebook_corrections, record_formula_support, select_action)
+                            numeric_checks, reconcile_review, record_corrections, record_notebook_corrections, record_formula_support, select_action)
 
 
-POLICY_VERSION = "visual-tutor-policy-v14"
-TEXT_POLICY_VERSION = 'sol-text-tutor-policy-v5'
+POLICY_VERSION = "visual-tutor-policy-v15"
+TEXT_POLICY_VERSION = 'sol-text-tutor-policy-v6'
 PRIVATE_STATE_KEYS = {"visual_solution", "visual_diagnosis", "visual_learning", "_session_end", "_help_progress", "_visual_type_review"}
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,8 @@ def _prepare_terra_type(problem, current, updated, context):
     key = input_key(problem)
     previous = current.get('_visual_type_review') or {}
     reference = reference_for_problem(problem)
-    observation = previous.get('observation')
+    observation = previous.get('observation') if previous.get('input_key') == key else None
+    retryable = False
     already_attempted = (previous.get('input_key') == key and previous.get('model') == TERRA_MODEL
                          and previous.get('attempted'))
     if classification_blocked(problem, reference) and not already_attempted:
@@ -51,7 +52,8 @@ def _prepare_terra_type(problem, current, updated, context):
         images = [image for image in problem.get('_visual_images', [])
                   if image.get('kind') != 'student_work' and image.get('source') != 'student_handwriting']
         try:
-            classified = TerraTypeReviewer.from_env().classify(problem, context['visual_type_context'], images)
+            from .inference import measured_classification
+            classified = measured_classification(TerraTypeReviewer.from_env(), problem, context['visual_type_context'], images)
             reference = reconcile_classification(problem, classified, context['visual_type_context'],
                                                   image_ids={image['id'] for image in images})
             observation = classified.model_dump()
@@ -59,9 +61,10 @@ def _prepare_terra_type(problem, current, updated, context):
                 reference['crosscheck']['observation'] = classified.model_dump(include={'concept_name','task','representation'})
         except (RuntimeError, ValueError, OSError, KeyError):
             # Missing type advice must not turn a solver opinion into a classified type.
+            retryable = True
             logger.warning('Terra 유형 보완을 완료하지 못해 참고 유형을 보류합니다.')
     updated['_visual_type_review'] = {'input_key': key, 'type_match': reference,
-                                     'observation': observation, 'model': TERRA_MODEL, 'attempted': True}
+                                     'observation': observation, 'model': TERRA_MODEL, 'attempted': not retryable}
     selected = reference.get('selected_type') or {}
     updated.update(goal_concept=selected.get('source_topic_name'),
                    goal_concept_source='visual_type_reference' if selected else 'unassigned',
@@ -194,7 +197,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     fraction_required = requires_reduced_fraction(problem)
     ocr_ids = set()
     revision_corrections = []
-    checks = numeric_checks(steps, text if submitted else "")
+    checks = numeric_checks(steps, text if submitted else "", items=items)
     learning = learning_context(current, key)
     old_steps = {step['id']: step for step in current.get('last_steps', [])}
     changed_step_ids = [step['id'] for step in steps if step['id'] in old_steps
@@ -243,6 +246,10 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                   and all(field in cached_turn for field in turn_fields)
                   and (intent in {'answer', 'hint'} or same_submission))
         images = problem.get("_visual_images") or []
+        provider = None if reused else client or create_problem_solver(text_only=text_mode)
+        # An explicit new request can repair a failed type check without paying for another solution.
+        if classify and (cache.get('model') if reused else getattr(provider, 'model', None)) == SOL_MODEL:
+            problem = _prepare_terra_type(problem, current, updated, context)
         if reused:
             # Cached turns skip the transport's image integrity check.
             for image in images:
@@ -255,9 +262,6 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                          "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
                                    "model_request_seconds": 0, "cache_hit": True}}
         else:
-            provider = client or create_problem_solver(text_only=text_mode)
-            if getattr(provider, 'model', None) == SOL_MODEL and needs_visual_classification(problem):
-                problem = _prepare_terra_type(problem, current, updated, context)
             generated = measured_generate('sol' if getattr(provider, 'model', None) == SOL_MODEL else 'terra', provider, problem, context)
             if intent in {'hint', 'more_help'} and help_plan['step'] > 1:
                 candidate = (generated.get('result', {}).get('guidance') or {}).get('scaffold', '')
@@ -293,6 +297,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                            goal_concept_is_provisional=True)
         review, equivalent_finals = correct_equivalent_visual_final(
             review, solution.final_answer, {step['id']: step['text'] for step in active})
+        review, policy_checks, calculation_conflict = reconcile_review(
+            review, checks, active, items, diagnosis=result.diagnosis)
         policy_review = current_review(review, [step["id"] for step in active],
                                        {step["id"]: step["text"] for step in active},
                                        image_work_ids={'ink-image-' + page['id'] for page in visual_pages})
@@ -324,7 +330,12 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             })
         historical_ids = {step.step_id for step in review.steps if step.superseded_by_step_id is not None}
         ocr_ids = {step.step_id for step in review.steps if step.role == 'ocr_candidate'}
-        policy_checks = [check for check in checks if check["step_id"] not in historical_ids | ocr_ids]
+        if calculation_conflict:
+            diagnosis = diagnosis.model_copy(update={
+                'error_kind': 'insufficient_evidence', 'concept_id': None, 'concept_name': None,
+                'check_question': None, 'student_interpretation': None,
+                'reason': '계산값은 맞아요. 사용한 문제 조건을 함께 확인해야 해요.'})
+        source = 'sol' if generated['model'] == SOL_MODEL else 'terra'
         updated["visual_diagnosis"] = {"input_key": key, "verified": False, **result.diagnosis.model_dump()}
         updated["visual_solution"] = {"schema_version": SCHEMA, "input_key": key,
                                       'solver_identity': identity,
@@ -345,13 +356,15 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             if has_work:
                 decision = apply_diagnosis(updated, key=key, diagnosis=diagnosis, review=policy_review,
                                            fingerprint=fingerprint, new_submission=new_submission,
-                                           has_work=has_work, assessment=assessment, checks=policy_checks)
-                record_corrections(updated, review, fingerprint=fingerprint, submitted=submitted)
+                                           has_work=has_work, assessment=assessment, checks=policy_checks, source=source)
+                record_corrections(updated, review, fingerprint=fingerprint, submitted=submitted, source=source)
                 revision_corrections = record_notebook_corrections(updated, current, policy_review, steps,
                                                                    fingerprint=fingerprint, submitted=submitted)
             policy_intent = "more_help" if intent == "hint" and action == "scaffold" else intent
-            help_requested = (intent in {'hint', 'more_help'} or policy_review.request_kind == 'help'
-                              or policy_review.request_kind == 'none' and asks_for_help(context['student_request_text']))
+            # A missing, ambiguous or blocked review is not cached. Preserve the
+            # exact help request on retry, never carry it onto new work.
+            repeat_help = submitted and not new_submission and text == current.get('last_student_text') and asks_for_help(text)
+            help_requested = intent in {'hint', 'more_help'} or submit_requests_help(request, current) or repeat_help
             if (policy_review.request_kind == 'confirmation' and context['student_request_text'].strip()
                     and not asks_for_help(context['student_request_text'])
                     and policy_review.judgement == 'correct' and policy_review.completion == 'incomplete'):
@@ -366,10 +379,16 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                 reason, message = "concept_check_requested", decision["question"]
             elif action == 'retry' and decision['error_kind'] == 'answer_format':
                 reason, message = FRACTION_REASON, FRACTION_MESSAGE
+            elif action == 'retry':
+                reason, message = 'review_error', '확인할 풀이가 있어요. 표시된 줄을 다시 검토해 주세요.'
+                if decision['error_kind'] == 'calculation':
+                    reason, message = 'numeric_calculation_error', '적어 둔 숫자 등식의 양쪽 계산값이 달라요.'
             elif action in type(result.guidance).model_fields:
                 reason, message = "visual_policy_guidance", _student_message(getattr(result.guidance, action))
             elif action == "ai_review":
                 reason, message = "visual_complete_ai_review", "입력한 풀이를 AI가 검토했어요. 정답과 개념 이해의 자동 확정은 아직 보류했어요."
+            elif action == 'undetermined' and calculation_conflict:
+                reason, message = 'calculation_scope_conflict', '계산값은 맞아요. 이 식에 사용한 문제 조건을 적어 주세요.'
             elif action == "undetermined":
                 reason, message = "visual_partial_review", "풀이를 저장했지만 일부 줄의 AI 검토를 확정하지 못해 전체 판정을 보류했어요. 힌트를 요청하거나 풀이를 보완해 이어갈 수 있어요."
             elif action == "tutor_complete":
@@ -388,7 +407,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                 reason, message = "numeric_calculation_error", "적어 둔 숫자 등식에서 양쪽 계산값이 달라요. 해당 줄의 사칙연산을 다시 계산해 볼까요?"
             if (final_step and final_step.judgement == "correct"
                     and not any(check["step_id"] == final_step.step_id and check["judgement"] == "incorrect" for check in policy_checks)
-                    and action in {"error_hint", "scaffold", "check_understanding"}):
+                    and action in {"retry", "error_hint", "scaffold", "check_understanding"} and not answer_format):
                 message = "마지막 답은 AI 검토상 맞아요. 다만 풀이 과정에 확인할 부분이 남아 있어요. " + message
         if action == "answer":
             if not solution.final_answer or not solution.solution_summary:
@@ -418,6 +437,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         if intent in {"hint", "more_help"} and action in {"scaffold", "guide", "next_step", "first_hint"} and repeated_hint(message, help_plan):
             action, reason = "request_attempt", "scaffold_already_shown"
             message = "어느 부분이 어려운가요? 조건을 읽는 부분과 식을 세우는 부분 중 하나를 골라 질문해 주세요."
+        if action == 'retry' and not help_requested:
+            updated['visual_learning']['pending_check'] = None
         if action != "check_understanding":
             pending = updated["visual_learning"].get("pending_check")
             previous_pending = learning.get("pending_check")

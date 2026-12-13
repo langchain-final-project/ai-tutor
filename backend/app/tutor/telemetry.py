@@ -5,7 +5,7 @@ import re
 from app.performance import StageTimer, emit
 
 _METRICS = ('generation_calls', 'ocr_calls', 'tutor_calls', 'terra_calls', 'sol_calls', 'failed_calls', 'queue_rejections',
-            'unreported_calls', 'reported_input_tokens', 'reported_output_tokens')
+            'unreported_calls', 'estimated_api_cost_nanos', 'unpriced_calls', 'reported_input_tokens', 'reported_output_tokens')
 _CODE = re.compile('[a-z][a-z0-9_]{0,79}')
 
 

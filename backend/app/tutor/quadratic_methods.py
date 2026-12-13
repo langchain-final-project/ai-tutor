@@ -145,6 +145,7 @@ class QuadraticRootCheck:
     left: _Polynomial
     right: _Polynomial
     type_code = SUBSTITUTE_ROOT_TYPE
+    preserve_answer_prefix = True
     unreadable_step = '예를 들어 x=1: 2(1)²+1=3(1)처럼 후보와 양변 계산을 한 줄에 적어 주세요.'
 
     @property
@@ -214,6 +215,7 @@ class QuadraticMethod:
     original: _Polynomial
     given_sides: frozenset
     roots: frozenset
+    preserve_answer_prefix = True
 
     unreadable_step = '한 줄에는 식 하나를 적어 주세요. 두 해는 쉼표로 나누거나 ±로 나타낼 수 있어요.'
 

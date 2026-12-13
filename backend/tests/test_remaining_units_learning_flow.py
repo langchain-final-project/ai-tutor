@@ -103,7 +103,7 @@ def test_unseen_text_problem_starts_independent_and_review(learner, code, prompt
     _complete_path(client, clock, source, code, wrong, correction)
 
 
-def test_photo_statistics_uses_reviewed_rows_and_starts_learning(learner):
+def test_photo_statistics_uses_reviewed_rows_and_starts_learning(learner, approved_visual_type):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, 'statistics-frequency.png', STAT_BODY)
     initial, version = _confirm_and_start(client, endpoint, STAT_BODY, version)
@@ -112,6 +112,7 @@ def test_photo_statistics_uses_reviewed_rows_and_starts_learning(learner):
     assert not client.get(f"/tutor-sessions/{initial['id']}/learning-availability").json()['available']
 
     text = f'{STAT_BODY}\n\n{VISUAL_CONDITIONS_HEADING}\n{STAT_NOTES}'
+    approved_visual_type(WEIGHTED_MEAN)
     source, _ = _confirm_and_start(client, endpoint, text, version)
     assert source['target_selection']['status'] == 'structured_reasoning'
     assert client.get(f'{endpoint}/tutor-targets').json()['status'] == 'structured_reasoning'

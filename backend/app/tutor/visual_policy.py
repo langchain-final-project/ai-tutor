@@ -4,6 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 import re
 
+from .question_items import item_parts
 from .learning_state import HINT_ACTIONS, error_help_action, initial_help_action
 from .step_verifier import expression_value, normalize_math_text
 
@@ -22,7 +23,7 @@ def _numeric_equality(text):
     return text
 
 
-def numeric_checks(steps, student_text=""):
+def numeric_checks(steps, student_text="", *, items=()):
     """학생이 직접 쓴 숫자 등식만 기존 Fraction 파서로 확인한다. 도형 조건은 검증하지 않는다."""
     checks = []
     observations = list(steps)
@@ -31,19 +32,70 @@ def numeric_checks(steps, student_text=""):
     for step in observations:
         if step["state"] != "active" or len(step["text"]) > 512:
             continue
-        try:
-            text = _numeric_equality(step["text"])
-            if text is None:
-                continue
-            sides = text.split("=")
-            if not 2 <= len(sides) <= 12 or any(not side.strip() for side in sides):
-                continue
-            values = [expression_value(side, "x")[1] for side in sides]
-        except (ValueError, ArithmeticError, RecursionError):
-            continue
-        checks.append({"step_id": step["id"], "judgement": "correct" if len(set(values)) == 1 else "incorrect",
-                       "scope": "numeric_equality_only", "verified": True})
+        for line in step['text'].splitlines():
+            for item_id, part in item_parts(line, items):
+                try:
+                    text = _numeric_equality(part)
+                    if text is None:
+                        continue
+                    sides = text.split("=")
+                    if not 2 <= len(sides) <= 12 or any(not side.strip() for side in sides):
+                        continue
+                    values = [expression_value(side, "x")[1] for side in sides]
+                except (ValueError, ArithmeticError, RecursionError):
+                    continue
+                checks.append({"step_id": step["id"], "judgement": "correct" if len(set(values)) == 1 else "incorrect",
+                               "scope": "numeric_equality_only", "verified": True,
+                               **({"item_id": item_id} if item_id else {})})
     return checks
+
+
+def reconcile_review(review, checks, steps, items, *, diagnosis):
+    """Apply deterministic counterexamples before deciding completion, without granting mastery."""
+    active = {s['id']: s['text'] for s in steps if s['state'] == 'active'}
+    ignored = {s.step_id for s in review.steps if s.superseded_by_step_id or s.role == 'ocr_candidate'}
+    checks = [c for c in checks if c['step_id'] not in ignored]
+    wrong = [c for c in checks if c['judgement'] == 'incorrect']
+    wrong_ids = {c['step_id'] for c in wrong}
+    bad_items = {c.get('item_id') for c in wrong}
+    labels = {key: {i for i, part in item_parts(text, items) if i and part}
+              for key, text in active.items()}
+    rows = []
+    for step in review.steps:
+        if step.step_id in wrong_ids:
+            step = step.model_copy(update={'judgement': 'incorrect', 'role': 'work' if step.role == 'question' else step.role,
+                                           'reason': '숫자 등식의 양쪽 계산값이 서로 달라요.'})
+        rows.append(step)
+    decisions = []
+    for item in review.item_reviews:
+        ids = [i for i in item.step_ids if i not in ignored and (not labels.get(i) or item.item_id in labels[i])]
+        if item.item_id in bad_items or any(c['step_id'] in ids and not c.get('item_id') for c in wrong):
+            ids += [c['step_id'] for c in wrong if c.get('item_id') == item.item_id and c['step_id'] in active
+                    and c['step_id'] not in ids]
+            item = item.model_copy(update={'judgement': 'incorrect', 'complete': False,
+                                           'reason': '숫자 등식을 다시 확인해 주세요.'})
+        elif item.step_ids and not ids:
+            item = item.model_copy(update={'judgement': 'not_answered', 'complete': False,
+                                           'reason': '이 물음의 현재 풀이가 없어요.'})
+        decisions.append(item.model_copy(update={'step_ids': ids}))
+    update = {'steps': rows, 'item_reviews': decisions}
+    if wrong:
+        update.update(judgement='incorrect', completion='incomplete', first_error_step_id=next(
+            (key for key in active if key in wrong_ids), None))
+    elif any(not item.complete for item in decisions) and review.completion == 'complete':
+        update['completion'] = 'incomplete'
+    # A valid operation only establishes arithmetic, not its applicability to the problem.
+    # Do not convert a model's contradictory judgement into proof of the whole solution.
+    conflict = (not wrong and diagnosis.error_kind == 'calculation' and
+                any(c['step_id'] == diagnosis.step_id for c in checks))
+    if conflict:
+        update.update(judgement='undetermined', completion='unknown', first_error_step_id=None)
+        update['steps'] = [step.model_copy(update={'judgement': 'undetermined',
+                            'reason': '계산값은 맞아요. 이 식에 적용한 조건을 확인해 주세요.'})
+                           if step.step_id == diagnosis.step_id else step for step in rows]
+        update['item_reviews'] = [item.model_copy(update={'judgement': 'undetermined', 'complete': False})
+                                  if diagnosis.step_id in item.step_ids else item for item in decisions]
+    return review.model_copy(update=update), checks, conflict
 
 
 def learning_context(state, key):
@@ -205,7 +257,7 @@ def current_diagnosis(diagnosis, review, *, completed_review=None):
                                         "check_question": None})
 
 
-def record_corrections(state, review, *, fingerprint, submitted):
+def record_corrections(state, review, *, fingerprint, submitted, source="terra"):
     """수정 전 오류와 수정 제출의 연결을 보관하고 개념 상태는 잠정 진전까지만 갱신한다."""
     if not submitted:
         return
@@ -227,7 +279,7 @@ def record_corrections(state, review, *, fingerprint, submitted):
                     learning["pending_check"] = None
         learning["evidence"].append({"kind": "corrected_error", "step_id": step.step_id,
                                     "replacement_step_id": step.superseded_by_step_id,
-                                    "work_fingerprint": fingerprint, "source": "terra", "verified": False})
+                                    "work_fingerprint": fingerprint, "source": source, "verified": False})
     learning["evidence"] = learning["evidence"][-30:]
 
 
@@ -277,7 +329,7 @@ def record_notebook_corrections(state, previous, review, steps, *, fingerprint, 
     return recorded
 
 
-def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submission, has_work, assessment, checks):
+def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submission, has_work, assessment, checks, source="terra"):
     """확인 질문과 추가 제출을 연결하되 AI 정답 의견을 개념 숙달로 승인하지 않는다."""
     learning = learning_context(state, key)
     concepts, pending = learning["concepts"], learning["pending_check"]
@@ -292,7 +344,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
                 concept['status'] = 'provisional_progress'
             learning['evidence'].append({
                 'kind': 'check_closed_by_completed_work' if review.completion == 'complete' else 'check_closed_by_correct_work', 'check_id': pending['id'],
-                'work_fingerprint': fingerprint, 'source': 'terra', 'verified': False,
+                'work_fingerprint': fingerprint, 'source': source, 'verified': False,
             })
         learning['pending_check'] = None
         learning['evidence'] = learning['evidence'][-30:]
@@ -311,7 +363,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
             concept["status"] = {"correct": "provisional_progress", "incorrect": "recheck_needed"}.get(judgement, "needs_check")
         learning["evidence"].append({"kind": "check_response", "check_id": pending["id"],
                                     "concept_id": pending["concept_id"], "judgement": judgement,
-                                    "work_fingerprint": fingerprint, "source": "terra", "verified": False})
+                                    "work_fingerprint": fingerprint, "source": source, "verified": False})
         answered = True
         if judgement != "undetermined":
             learning["pending_check"] = None
@@ -344,7 +396,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
             learning["evidence"].append({"kind": "error_candidate", "concept_id": concept_id,
                                         "error_kind": kind, "step_id": error_step,
                                         "condition_ids": diagnosis.condition_ids,
-                                        "work_fingerprint": fingerprint, "source": "terra", "verified": False})
+                                        "work_fingerprint": fingerprint, "source": source, "verified": False})
             if diagnosis.check_question and has_work and not assessment and state.get("consecutive_errors", 0) < 2:
                 question = diagnosis.check_question
                 check_id = sha256(f"{key}:{concept_id}:{fingerprint}".encode()).hexdigest()[:24]
@@ -383,6 +435,9 @@ def select_action(*, intent, has_work, assessment, review, decision, help_reques
         return 'work_confirmation'
     if assessment:
         return "undetermined"
+    if intent == 'submit' and not help_requested and (
+            review.judgement == 'incorrect' or decision['error_kind'] not in {'none', 'insufficient_evidence'}):
+        return 'retry'
     if intent == "more_help":
         return "scaffold"
     if decision['question'] and review.judgement == 'undetermined' and decision['error_kind'] == 'insufficient_evidence':

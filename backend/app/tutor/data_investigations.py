@@ -307,6 +307,7 @@ class DataPlot(DrawingProblem):
             raise ValueError('Use a short drawing step')
         if (payload := _drawing_payload(text.strip())) is not None:
             checked = self.check_drawing(payload)
+            resolved.discard('data_plot_drawn')
             if checked[1]:
                 resolved.add('data_plot_drawn')
                 if 'data_plot_interpreted' not in resolved:

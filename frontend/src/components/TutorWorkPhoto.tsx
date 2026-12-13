@@ -9,6 +9,7 @@ const accept = [...supportedTypes].join(",");
 
 type Props = {
   sessionId: number;
+  revision: number;
   loginUrl: string;
   disabled: boolean;
   reviewing: boolean;
@@ -16,7 +17,7 @@ type Props = {
   onRead: (steps: Step[]) => void;
 };
 
-export function TutorWorkPhoto({ sessionId, loginUrl, disabled, reviewing, onReading, onRead }: Props) {
+export function TutorWorkPhoto({ sessionId, revision, loginUrl, disabled, reviewing, onReading, onRead }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -53,7 +54,7 @@ export function TutorWorkPhoto({ sessionId, loginUrl, disabled, reviewing, onRea
     setError("");
     onReading(true);
     try {
-      const result = await tutorApi.workPhoto(sessionId, file, controller.signal);
+      const result = await tutorApi.workPhoto(sessionId, file, revision, controller.signal);
       if (controller.signal.aborted) return;
       setRecognition(result.recognition_seconds);
       onRead(result.lines.map((line) => ({ ...line, id: crypto.randomUUID() })));

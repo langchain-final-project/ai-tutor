@@ -36,12 +36,12 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 연결 주소와 키는 프런트엔드에 전달하지 않습니다. 다음 검사는 외부 요청이나 OCR을 실행하지 않습니다.
 
 ```powershell
-.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
+.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --release --check-only
 ```
 
-현재 기본 OCR은 **Qwen 본문·수식·선택지·표 + DocLayout 크롭 + Terra 도형·그래프 판독**이다.
-기존 Qwen 설치와 R2의 추가학습 체크포인트를 재사용한다. Qwen 재설치·새 학습은 필요하지 않다.
-도형·그래프는 Qwen 입력에서 가리고 표는 보존한다. 선택된 Qwen 결과에 대해 Terra를 그림당 한 번 호출한다.
+팀 최종 OCR은 **`qwen-20261213-review12-v1`**의 `checkpoint-000060`이다. [배포 설정](backend/ocr_release.json)에 원본 모델과 추가 학습 파일의 해시를 기록했다.
+`qwen-visual`에서 방향과 문서 레이아웃을 확인하고 Qwen이 본문·수식·선택지·표를 읽는다.
+도형·그래프는 필요에 따라 Terra가 전체 문제와 세부 이미지를 함께 확인한다. 호출 횟수는 그림 수와 다를 수 있다.
 Terra 조건은 검증 전 후보로 저장하며 원본 이미지를 대체하지 않는다. 실패·판독 불가·본문 충돌은 검토 상태로 남긴다.
 
 결과는 **`problem.json` + `figure-1.png`, `figure-2.png`, …** ZIP이다.
@@ -61,10 +61,10 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 - 학생이 확인한 문제와 풀이를 수학 검증기로 먼저 대조합니다. 직접 입력과 필기 전사에 같은 검증 규칙을 적용합니다. 괄호와 사칙연산이 섞인 수식은 분수로 정확하게 계산하고, 모호한 분수와 생략된 연산은 추측하지 않습니다.
 - 풀이 확인 시 처음 틀린 줄과 확인이 필요한 줄을 구분합니다. 마지막 답이 맞아도 중간에 해결되지 않은 오류가 있으면 완료로 처리하지 않습니다. 연습에서 필수 풀이 과정이 빠지면 필요한 근거를 안내하며 독립·복습 평가에서는 자동 힌트를 주지 않습니다.
 - `DIDGO_TUTOR_PROVIDER=openai-compatible`과 `DIDGO_TUTOR_MODEL=qwen3vl-4b-base-tutor`를 함께 설정하면 수학 대화에 짧은 전용 프롬프트를 사용합니다. 정답 요청에서만 검증한 해와 계산 근거를 전달합니다.
-- 표의 도수가 원본에만 있거나 학생이 그린 도형과 분수의 범위를 확인해야 할 때 Terra로 원본을 검토합니다. 설정된 Terra는 검증기가 지원하지 않는 확인된 수학 문제의 텍스트 검토에도 쓰입니다. 이 선택은 사진을 처음 읽는 OCR 설정과 별개입니다.
+- Terra는 시각 정보 판독과 유형 검토를 담당합니다. SOL은 검증기가 처리할 수 없는 텍스트 풀이와 시각 자료가 필요한 풀이를 검토합니다. 이 선택은 사진을 처음 읽는 OCR 설정과 별개입니다.
 - 웹에서 초록은 수학 검증기가 확인한 줄이고 파랑은 AI가 맞다고 본 줄입니다. AI 검토 결과는 독립 풀이 검증 기록에 포함하지 않습니다. 도수는 학생이 제출한 풀이에서 가져오지 않습니다.
 
-검증 가능한 단일 일차방정식은 처음 정답을 열 때부터 현재 식으로 해와 계산 과정, 양변의 대입값을 구합니다. Terra의 연습 풀이 검토는 문제 버전, 풀이, 페이지·이미지, 검토 조건과 정책이 일치할 때 재사용합니다. 미확정 검토, 확인 질문이 남은 제출, 평가 제출은 재사용하지 않습니다.
+검증 가능한 단일 일차방정식은 처음 정답을 열 때부터 현재 식으로 해와 계산 과정, 양변의 대입값을 구합니다. AI의 연습 풀이 검토는 문제 버전, 풀이, 페이지·이미지, 검토 조건과 정책이 일치할 때 재사용합니다. 미확정 검토, 확인 질문이 남은 제출, 평가 제출은 재사용하지 않습니다.
 
 튜터를 확장할 때는 `backend/app/tutor/` 안에서 변경할 책임을 먼저 구분합니다.
 
@@ -73,8 +73,9 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 | 수식 표기, 문제 해석, 새 유형의 검증 | `problem_target.py`, `step_verifier.py`와 각 유형의 `check_step` |
 | 풀이 원문과 줄 ID 보존, 검증기 연결, 오류 근거 구성 | `session_evidence.py` |
 | 제출 판정과 보완 요청, 세션 상태·도움 이력 | `submission_policy.py`, `session_service.py`, `learning_state.py` |
-| 검증기와 Terra의 역할 구분, 이전 검토 재사용 | `text_fallback.py`, `visual_service.py` |
-| Qwen 수학 프롬프트, 생성된 수식과 연산 설명 검산 | `qwen_tutor_prompt.py`, `response_math.py` |
+| 검증기와 AI의 역할 구분, 이전 검토 재사용 | `text_fallback.py`, `visual_service.py` |
+| 공통 교육 지시와 생성 수식 검산 | `teaching_policy.py`, `response_math.py` |
+| 모델별 메시지 변환과 호출 | `qwen_tutor_prompt.py`, `solver_text.py`, `terra_tutor_prompt.py`, `visual_solver.py` |
 
 새 유형을 추가하면 수치나 문자를 바꾼 정답, 중간 오답, 미확인 입력, 독립 평가에서 답만 적은 경우를 함께 검사합니다. 모델과 외부 저장소 없이 공통 동작을 확인하려면 프로젝트 루트에서 다음 명령을 실행합니다.
 
@@ -89,26 +90,19 @@ python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/tes
 .\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen
 
 # 터미널 1: 기존 Qwen + R2 추가학습 체크포인트
-.\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
+.\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py --release
 
 # 터미널 2: 기존 Neon/R2 설정으로 학생 API 실행
-.\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
+.\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py --release
 
 # 터미널 3: 프론트엔드
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-`http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
-실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
-모델이 같은 이름이어도 실제 추가학습 파일은 `--check-only`와 `/health`의 `adapter_sha256`으로 확인한다.
-이번 커밋은 OCR 실행·JSON+PNG 계약·OCR 화면을 대상으로 하며 기존 튜터·분류·학습 기능은 유지한다.
-예전 OmniEdu 실험 코드와 체크포인트 배포 도구는 보존하고, 명시적 `--enable-omniedu` 실행에서만 사용한다.
-
-`http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
-실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
-모델이 같은 이름이어도 실제 추가학습 파일은 `--check-only`와 `/health`의 `adapter_sha256`으로 확인한다.
-이번 커밋은 OCR 실행·JSON+PNG 계약·OCR 화면을 대상으로 하며 기존 튜터·분류·학습 기능은 유지한다.
-예전 OmniEdu 실험 코드와 체크포인트 배포 도구는 보존하고, 명시적 `--enable-omniedu` 실행에서만 사용한다.
+[학생 웹](http://127.0.0.1:5173/home)에서 로그인하고 새 사진으로 확인한다.
+SOL과 Terra는 프로젝트의 예산 장부를 공유하며 유료 호출이 발생한다.
+CUDA 서버의 `/health`에서 `adapter_sha256`을 확인한다. Mac에서는 모델 서버 시작 전에 GGUF 프리셋을 검사한다.
+`--release`는 기존 OmniEdu 실험 및 자동 학습과 분리되어 있다.
 
 ## PostgreSQL 통합 환경
 

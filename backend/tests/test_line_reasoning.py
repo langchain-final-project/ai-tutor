@@ -107,6 +107,10 @@ def test_multi_item_feature_prompt_preserves_the_shared_question():
     text = ('다음 일차방정식의 그래프의 기울기, x절편, y절편을 차례로 구하여라. '
             '(1) $x-2y-2=0$ (2) $2x+3y=15$')
     prepared = prepare_target(text)
-    assert prepared.analysis['status'] == 'selection_required'
-    assert all(prepare_target(choice['target_text']).learning_type_code == LINE_FEATURES
-               for choice in prepared.analysis['choices'])
+    assert prepared.analysis['status'] == 'open_problem'
+    items = prepared.analysis['question_items']
+    assert [item['question_text'] for item in items] == ['$x-2y-2=0$', '$2x+3y=15$']
+    for item in items:
+        equation = item['question_text'].strip('$')
+        task = f'일차방정식 {equation}의 그래프의 기울기, x절편, y절편을 차례로 구하여라.'
+        assert prepare_target(task).learning_type_code == LINE_FEATURES

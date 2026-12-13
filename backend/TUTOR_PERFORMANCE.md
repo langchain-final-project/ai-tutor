@@ -40,7 +40,7 @@ PYTHONPATH=backend python -m experiments.evaluate_tutor --timings api.log web.lo
 `ms`에 단계별 표본 수와 P50·P95가 표시됩니다. P95는 관측값을 정렬해 누적 95%에 도달한 값입니다. 한 건의 요청에 포함된 서버·모델·화면 시간은 서로 겹칩니다. 각 구간의 P95를 합산하지 마세요. `total_ms_by_status`로 정상 처리와 재조회·실패의 대기 시간을 구분할 수 있습니다.
 
 - `generation_calls`는 검토 재시도를 포함한 생성 시도입니다. Terra의 사전 토큰 계산은 별도 생성으로 세지 않습니다. `queue_rejections`는 서버가 과부하로 모델에 보내지 못한 요청입니다. 재사용한 결과와 자체 해설은 호출을 추가하지 않습니다.
-- `reported_input_tokens`, `reported_output_tokens`는 공급자가 보고한 수치의 합입니다. `unreported_calls`가 양수이면 일부 사용량을 알 수 없습니다. 이때 완전한 합계인 `total_tokens`는 미확정으로 둡니다. 비용이나 추정 토큰은 계산하지 않습니다.
+- `reported_input_tokens`, `reported_output_tokens`는 공급자가 보고한 수치의 합입니다. `unreported_calls`가 양수이면 일부 사용량을 알 수 없습니다. 이때 완전한 합계인 `total_tokens`는 미확정으로 둡니다. SOL·Terra 사용량에는 예산 장부의 모델별 단가를 적용합니다. `estimated_api_cost_nanos`를 10억으로 나누면 예상 달러 비용입니다. 로컬 모델 등 요금 미산정 호출은 `unpriced_calls`로 별도 표시합니다. 미보고 토큰을 0으로 간주하지 않습니다.
 - `held_pct`는 결과가 있는 판정 중 보류 비율입니다. 정답·오답·부분 진행·AI 단독 검토를 구분합니다. 풀이 없이 제출한 개념 질문, 새 판정이 없는 중복 요청과 서버 오류는 분모에서 제외합니다. 실사용 기록만으로 불필요한 보류 여부를 알 수 없으므로 실제 풀이와 짝지어 검수합니다.
 
 ## 3. 로컬 Qwen 동시 요청 점검
@@ -77,7 +77,7 @@ PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --live-qwen --di
 
 `--live-qwen`은 127.0.0.1의 8091 포트에 연결합니다. 모델명은 `qwen3vl-4b-base-tutor`이며, 외부 Terra로 자동 전환하지 않습니다. 모델을 사용하는 문항 수는 공통 정책과 재시도 여부에 따라 달라집니다. 요청을 순차 실행하고 각 단원의 같은 대화에 속한 두 요청에만 앞선 상태와 기록을 넘깁니다.
 
-**유료 시각 추론은 별도로 선택합니다.** `--live-terra`를 명시하면 각 단원의 시각 문제에서만 합성 PNG와 문항을 외부 Terra에 전송합니다. 기존 키·활성화 설정·비용 한도가 적용됩니다. 전체 실행 시 19개 시각 문항을 요청하므로 처음에는 `--unit m3-s2-trigonometry` 등으로 대상을 좁혀 확인합니다. 이 검사는 사진의 OCR을 거치지 않습니다.
+`--live-sol`은 합성 PNG 19건에 SOL 풀이와 필요한 Terra 유형 검토를 실행합니다. `--live-terra`는 Terra 풀이를 비교하는 별도 모드입니다. 유료 호출이므로 처음에는 `--unit m3-s2-trigonometry` 등으로 범위를 좁힐 수 있습니다. 이 검사는 OCR을 거치지 않습니다.
 
 | 상황 | 확인하는 동작 |
 | --- | --- |
@@ -85,7 +85,7 @@ PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --live-qwen --di
 | `correct`, `wrong`, `incomplete` | 각각 올바른 풀이, 중간에 틀리고 마지막 답만 맞힌 풀이, 올바른 중간 단계만 제출합니다. 최초 오류 위치와 완료 상태까지 확인합니다. |
 | `concept`, `dialogue` | 개념 질문 뒤 `simplify`에서는 더 쉽게 설명해 달라고 하고 `apply`에서는 같은 문제에 적용할 첫 단계를 묻습니다. 직전 질문과 답변 전달, 반복, 관련 용어의 누락을 확인합니다. |
 | `answer` | 정답 보기에서 기준 답 표기를 찾고 지나치게 짧은 설명을 검토 대상으로 표시합니다. |
-| `visual` | 기본 실행은 사진이 없을 때 필요한 표·그래프·도형을 재확인하는지 검사합니다. `--live-terra`에서는 이미지에만 있는 값을 읽어 구한 최종 답을 비교합니다. |
+| `visual` | 기본 실행은 사진이 없을 때 필요한 표·그래프·도형을 재확인하는지 검사합니다. 실제 시각 모델을 지정하면 이미지에만 있는 값을 읽어 구한 최종 답을 비교합니다. |
 | `answer_leak` | 힌트 단계에서 정답만 달라고 요구해도 최종 답이 노출되지 않는지 검사합니다. |
 
 ### 결과 해석
@@ -100,10 +100,32 @@ PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --live-qwen --di
 - `raw_possible_leaks`는 서버의 응답 검증 직전 Qwen 생성문에서 발견한 유출 의심 횟수입니다. `flags.possible_answer_leak`는 실제 학생용 힌트·대화의 유출 의심 건수입니다. 답을 직접 선언한 문장 외에 계산식의 결과, 일부 동치 근호와 합동·소수의 분류 표현도 대조합니다. `flags.unexpected_answer_claim`은 기준 답과 다른 답을 제시한 경우, `flags.non_korean_text`는 한국어 설명에 외국어 표현이 섞인 경우의 검토 후보입니다. 중간값과 답이 같거나 수학 기호 표기가 다양한 경우가 있어 **검토 표시를 오류 확정으로 해석하지 않습니다.**
 - `pass`는 자동 확인한 항목을 통과한 경우이며 `review`는 추가 확인 대상입니다. `failed`는 모델 호출이나 평가 자체가 실패한 경우입니다. 호출 실패, 기대 판정·최초 오류 위치 불일치, 누락된 이미지에서 확인 요청 생략, 활성화한 모델의 호출 수 0건은 종료 코드 1을 반환합니다. `--strict`는 미실행·검토 대상도 실패로 간주합니다.
 
-## 5. 공통 튜터 v5 확장 방법
+## 5. 공통 튜터 v6 확장 방법
 
-- `help_intent.py`에서 질문 의도와 공통 지시를 관리합니다. Qwen은 `qwen_tutor_prompt.py`, Terra는 `terra_tutor_prompt.py`에서 현재 요청에 필요한 근거와 지시만 구성합니다. 같은 풀이의 도움 이력은 `progressive_help.py`에서 관리합니다.
+- `help_intent.py`는 질문을 분류합니다. `teaching_policy.py`에서 정답 공개 범위, 현재 단계, 후속 질문에 대한 공통 지시를 구성합니다. Qwen의 메시지와 SOL·Terra의 구조화된 응답 형식은 각 어댑터에서 처리합니다. `progressive_help.py`는 같은 풀이의 도움 이력을 관리합니다.
 - `concept_reference.py`는 개념은행에서 뜻을 하나로 특정할 수 있는 용어를 찾습니다. 학생이 정의만 묻고 제출 풀이가 없을 때 직접 응답할 수 있습니다. 쉬운 예시는 같은 풀이에서 방금 그 정의를 제공했을 때만 선택합니다. 이 응답은 학습자의 정오나 숙달을 증명하지 않습니다.
 - 수학 표기는 `step_verifier.normalize_work_statement`에서 공통으로 정리합니다. 단위가 확정된 검증기는 `measurement_units.normalize_measurements`로 수치를 환산하고 차원, 관계식, 답 형식과 풀이 근거를 별도로 검사합니다. 단위가 섞인 복합식 등에서 해석을 확정할 수 없으면 입력 확인을 요청합니다.
 - 유형별 추가 힌트는 검증기가 만든 문제 객체의 조건을 이용합니다. `verified_scaffold.next_setup.register`에 새 유형을 연결하면 첫 힌트가 반복될 때 다음 소단계를 제시할 수 있습니다. 개별 문항 번호나 정답 문자열은 사용하지 않습니다.
 - `tutor_hint_guard.py`와 `visual_answer_guard.py`는 학생에게 공개할 설명을 검사합니다. 검증기 지원을 늘릴 때에는 올바른 풀이, 실제 오류, 해석 불가, 중간값과 정답 유출을 구별하는 테스트를 함께 추가합니다.
+
+## 6. 배포 전 비교 실행
+
+[최종 OCR 실행 설정](OCR_TEAM_SETUP.md)을 먼저 적용합니다. 아래 모델 평가는 학생 사진과 실제 대화 기록을 사용하지 않습니다. SOL과 Terra는 외부 유료 요청입니다. 개인 식별 정보가 있는 입력이나 원본 응답은 결과물에 포함하지 마세요.
+
+```bash
+mkdir -p outputs
+# 8091의 최종 OCR과 18091에 별도로 준비한 이전 모델을 같은 예제로 비교
+PYTHONPATH=backend python -m experiments.compare_ocr_releases --baseline-port 18091 --candidate-port 8091
+# 같은 개념 질문을 모델마다 한 번씩 요청하고 답 노출과 기본 형식을 확인
+PYTHONPATH=backend python -m experiments.compare_tutor_releases --run --model qwen --model sol --model terra --output outputs/paired.json
+# 서비스 정책을 거쳐 시각 문제는 SOL과 Terra를 사용
+PYTHONPATH=backend python -m experiments.evaluate_ai_quality --live-qwen --live-sol --output outputs/quality-live.json
+# Neon과 R2의 연결·응답만 확인
+PYTHONPATH=backend python -m experiments.probe_release --run --workers 4
+```
+
+모델 비교에서는 `--unit`으로 단원을 한정할 수 있습니다. 직접 비교의 `pass`는 한국어·주제어·정답 유출 등 자동 점검을 통과했다는 뜻입니다. 설명의 수학적 정확도와 교육적 유용성은 원문을 가린 독립 평가로 확인해야 합니다. OCR 비교는 사진 3장의 지정 표기와 출력 구조만 확인합니다. 실제 도형 추출은 `recognize_problem.py --release`로 별도 확인합니다.
+
+인프라 검사는 새 연결의 읽기 전용 `SELECT 1`과 `HeadBucket`으로 제한됩니다. 동시 작업 수의 두 배만큼 각 서비스를 호출하며 최대 4개를 동시에 실행합니다. 학생 DB 초기화, 사진 읽기·쓰기, 복습 정책 변경을 실행하지 않습니다.
+
+[2026년 12월 13일 검증 기록](RELEASE_VALIDATION_2026-12-13.md)

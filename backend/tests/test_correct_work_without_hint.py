@@ -15,7 +15,7 @@ def test_correct_partial_submission_is_neutral_and_completion_stays_unassisted(m
     problem={'id':1,'input_version_number':1,'subject':'mathematics',
         'target_text':'2x+3=17','source_text':'2x+3=17','attempt_mode':mode}
     first=run_turn(problem,{},[],request('submit','2x=14'),model_client=NoModel())
-    assert first['response']['action'] == 'continue'
+    assert first['response']['action'] == ('work_confirmation' if mode == 'practice' else 'continue')
     assert first['state']['hint_count'] == 0 and not first['state']['assisted']
     assert '2로' not in first['response']['message'] and 'x=7' not in first['response']['message']
     final=run_turn(problem,first['state'],[],request('submit','2x=14','x=7'),model_client=NoModel())
@@ -39,7 +39,7 @@ def test_correcting_a_real_error_does_not_erase_help_history():
         'target_text':'2x+3=17','source_text':'2x+3=17'}
     wrong=run_turn(problem,{},[],request('hint','2x=20'),model_client=Model())
     corrected=run_turn(problem,wrong['state'],[],request('submit','2x=14'),model_client=NoModel())
-    assert corrected['response']['action'] == 'continue'
+    assert corrected['response']['action'] == 'work_confirmation'
     assert corrected['state']['hint_count'] == wrong['state']['hint_count'] == 1
     assert corrected['state']['assisted']
 

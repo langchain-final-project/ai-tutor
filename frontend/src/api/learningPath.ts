@@ -17,7 +17,7 @@ export type LearningPath = {
   type: { code: string; name: string };
   phase: string;
   status: string;
-  next_action: { label: string; reason: string; available: boolean; available_at?: string | null };
+  next_action: { alternative_practice?: boolean; label: string; reason: string; available: boolean; available_at?: string | null };
   active_session_id: number | null;
   review_count?: number;
   review_due_at?: string | null;

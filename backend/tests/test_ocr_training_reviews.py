@@ -191,7 +191,10 @@ def test_student_confirmation_does_not_enqueue_legacy_sqlite_training(database,m
     with TestClient(app) as client:
         assert client.get(endpoint,headers=headers).status_code==404
         assert client.post(endpoint+'/approve',headers=headers,json={}).status_code==404
-        assert client.post(f'/submissions/{sid}/confirm',headers=headers,json=body).status_code==200
+        confirmed = client.post(f'/submissions/{sid}/confirm', headers=headers, json=body)
+        assert confirmed.status_code == 200
+        assert confirmed.json()['training_collection_available'] is False
+        assert confirmed.json()['review_status'] == 'confirmed'
         assert client.get('/ocr-training/progress',headers=headers).status_code==404
     with submission_connection(database) as connection:
         assert connection.execute("SELECT count(*) FROM ocr_training_reviews").fetchone()[0] == 0
@@ -209,6 +212,25 @@ def test_startup_does_not_collect_legacy_sqlite_training_data(database,manifest,
             assert client.get('/ocr-training/progress',headers={'Authorization':'Bearer review-token'}).status_code==404
     with submission_connection(database) as connection:
         assert connection.execute("SELECT count(*) FROM ocr_training_reviews").fetchone()[0] == 0
+
+
+def test_student_api_preserves_existing_legacy_approvals_without_exposing_them(database, manifest):
+    with submission_connection(database) as db:
+        sid, version = sample(db)
+        approve(db, sid, version, manifest)
+        approved = db.execute('SELECT * FROM ocr_training_reviews').fetchall()
+        assert len(approved) == 1
+    app = create_submission_app(database, dev_token='review-token', owner_id='A')
+    headers = {'Authorization': 'Bearer review-token'}
+    with TestClient(app) as client:
+        endpoint = f'/submissions/{sid}'
+        assert client.get(endpoint, headers=headers).json()['training_collection_available'] is False
+        assert client.get(endpoint + '/training-review', headers=headers).status_code == 404
+        revoked = client.post(endpoint + '/training-review/revoke', headers=headers,
+                              json={'expected_version_number': version})
+        assert revoked.status_code == 404
+    with submission_connection(database) as db:
+        assert db.execute('SELECT * FROM ocr_training_reviews').fetchall() == approved
 
 
 def test_auto_collection_groups_renamed_rephotos_and_numeric_variants(database,manifest):

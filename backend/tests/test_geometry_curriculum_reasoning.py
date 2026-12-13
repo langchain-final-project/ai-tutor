@@ -51,7 +51,7 @@ def test_curriculum_geometry_selects_five_distinct_verifiable_sources_per_type()
 @pytest.mark.parametrize(('suffix', 'wrong'), (
     ('11777', '7개'), ('43120', '∠ADB=80°'), ('44406', 'RHA 합동'), ('45744', '가운데 삼각형의 넓이=ac/2'),
 ))
-def test_each_geometry_type_reaches_fresh_independent_work_and_review(learner, suffix, wrong):
+def test_each_geometry_type_reaches_fresh_independent_work_and_review(learner, approved_visual_type, suffix, wrong):
     _, app, client, _, clock = learner
     entries = {problem_key(entry['target_text']): entry['verified_work'] for entry in _entries()}
     entry = _sample(suffix)
@@ -66,6 +66,7 @@ def test_each_geometry_type_reaches_fresh_independent_work_and_review(learner, s
         unconfirmed, version = _confirm_and_start(client, endpoint, body.strip(), version)
         pending, _ = turn(client, unconfirmed['id'], intent='hint')
         assert pending['events'][-1]['response']['action'] == 'ask_confirmation'
+        approved_visual_type(entry['type_code'])
         source, _ = _confirm_and_start(client, endpoint, f'{body.strip()}\n{VISUAL_CONDITIONS_HEADING}\n{notes.strip()}', version)
     _check_cycle(client, clock, source, entry['type_code'], wrong, entry['verified_work'], lambda problem: entries[problem.key])
 

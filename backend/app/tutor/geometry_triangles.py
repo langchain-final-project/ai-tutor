@@ -5,7 +5,7 @@ from fractions import Fraction
 from itertools import combinations, permutations
 import re
 
-from .geometry_exact import formula_key
+from .geometry_exact import formula_key, inconsistent_dimensions
 from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT, _ExpressionIssue, expression_value, normalize_math_text
 
@@ -576,7 +576,10 @@ class TriangleProblem:
             value = _ratio_value(match)
             return mapping is not None and value == _shape_scale(self.facts, *mapping)
         if kind == 'value':
-            if self.type_code in SIMILAR_LENGTH_TYPES and '°' in text:
+            target = self.goals[index][1]
+            expected_dimension = 0 if target.startswith('∠') else 1
+            if (inconsistent_dimensions([normalize_measurements(text, self.facts.length_unit)], {}, expected=expected_dimension)
+                    or (self.type_code in SIMILAR_LENGTH_TYPES and '°' in text)):
                 return False
             value, _ = _expression(text, self.facts)
             return value == expected

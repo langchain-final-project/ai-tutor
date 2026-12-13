@@ -364,6 +364,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR + 기본 튜터 로컬 서버")
+    parser.add_argument("--release", action="store_true", help="Require the pinned team OCR checkpoint")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--enable-omniedu", action="store_true", default=False, help="Explicit legacy OmniEdu experiment")
     parser.add_argument("--omniedu-checkpoint", type=Path)
@@ -380,7 +381,21 @@ def main(argv=None):
     except ValueError as error:
         parser.error(str(error))
     configured_checkpoint = os.getenv("DIDGO_QWEN_CHECKPOINT", "").strip()
-    checkpoint = (args.checkpoint if args.checkpoint else Path(configured_checkpoint) if configured_checkpoint else latest_checkpoint())
+    if args.release:
+        import sys
+        sys.path.insert(0, str(data.ROOT / "backend"))
+        from scripts.check_release import CHECKPOINT, LOCK, verify_base, verify_checkpoint
+        if args.enable_omniedu:
+            parser.error("고정된 OCR 배포에는 기존 이중 모델 자동 학습을 사용할 수 없습니다.")
+        checkpoint = args.checkpoint or (Path(configured_checkpoint) if configured_checkpoint else CHECKPOINT)
+        verify_checkpoint(data.ROOT / checkpoint)
+        if (runtime.MODELS["qwen"]["id"] != LOCK["base_id"]
+                or runtime.MODELS["qwen"]["revision"] != LOCK["base_revision"]
+                or OCR_MODEL != LOCK["model"] or TUTOR_MODEL != LOCK["runtime"]["DIDGO_TUTOR_MODEL"]):
+            parser.error("Qwen 기본 모델 버전이 다릅니다.")
+        verify_base(runtime.model_directory("qwen"))
+    else:
+        checkpoint = args.checkpoint or (Path(configured_checkpoint) if configured_checkpoint else latest_checkpoint())
     checkpoint = (data.ROOT / checkpoint).resolve() if not checkpoint.is_absolute() else checkpoint.resolve()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
@@ -394,11 +409,14 @@ def main(argv=None):
         omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
     if args.check_only:
         print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
+                          "ocr_release": LOCK["release"] if args.release else "unverified",
                           "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
                           "model_loaded": False}, ensure_ascii=False, indent=2))
         return
     inference = Inference(checkpoint, deadline=args.deadline, enable_omniedu=args.enable_omniedu,
                           omniedu_checkpoint=omni_path)
+    if args.release:
+        inference.identity["ocr_release"] = LOCK["release"]
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.inference = inference

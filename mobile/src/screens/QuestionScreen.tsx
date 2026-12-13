@@ -9,7 +9,7 @@ import { MathText } from '../question/MathText';
 import { pickPhoto, ProblemPhoto } from '../question/Photo';
 import { WorkPhotoModal } from '../question/WorkPhotoModal';
 import { questionMessage } from '../question/api';
-import { currentVerification, emptyDraft, sameWork, solvedCurrent, guidanceKind, nextHintIntent } from '../question/state';
+import { alternativeCurrent, lastSubmitted, practiceReview, emptyDraft, sameWork, solvedCurrent, guidanceKind, nextHintIntent } from '../question/state';
 import { questionApi, useQuestionFlow } from '../question/useQuestionFlow';
 import { newQuestionAction, type QuestionDraft } from '../question/state';
 import type { TutorSnapshot } from '../question/types';
@@ -84,7 +84,9 @@ export function QuestionScreen() {
     router.navigate(draft.origin === 'today' ? '/(tabs)/today' : draft.origin === 'continue' ? '/(tabs)/continue' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)');
   }
   const steps = draft.steps.filter(s => s.state !== 'deleted');
-  const check = currentVerification(snapshot, draft.steps);
+  const review = practiceReview(snapshot, draft);
+  const submission = snapshot && lastSubmitted(snapshot);
+  const alternative = alternativeCurrent(snapshot, draft);
   const solved = solvedCurrent(snapshot, draft.steps, draft.entry);
   const last = snapshot?.events.at(-1);
   const currentResponse = last && sameWork(last.steps, draft.steps) ? last : null;
@@ -157,6 +159,10 @@ export function QuestionScreen() {
           <Card number="01" title={today ? '오늘 복습할 문제' : '문제'}><View style={styles.mathBox}><MathText text={snapshot.target_text} /></View>
             <Pressable accessibilityRole="button" onPress={() => setOriginal(true)} style={styles.link}><Text style={styles.linkText}>원본 문제와 입력 내용 확인 →</Text></Pressable>
             {!!snapshot.type_match?.selected_type && <Text style={styles.caption}>{snapshot.type_match.selected_type.source_topic_name}</Text>}
+            {flow.retryableType && <>
+              <Text style={styles.caption}>사진 문제의 유형이 확인되면 같은 유형의 연습과 복습을 연결해요.</Text>
+              <Button label="유형 다시 확인" disabled={!!busy} onPress={() => { void flow.retryType(); }} />
+            </>}
             {snapshot.attempt_mode === 'review' && <View style={{ flexDirection: 'row', gap: 10 }}>{[1, 2, 3].map(round => <View key={round} style={{ flex: 1, minHeight: 30, borderRadius: 16, borderWidth: 1, borderColor: '#E8E7F4', backgroundColor: round === reviewRound ? '#FFF9DB' : colors.white, alignItems: 'center', justifyContent: 'center' }}><Text style={styles.small}>{round}차{round < reviewRound || completedSession && round === reviewRound ? ' 완료' : ''}</Text></View>)}</View>}
           </Card>
             <Card number="02" title={answerOpen ? '정답과 풀이' : '한 단계씩 풀어봐요'} action={<Pressable accessibilityRole="button" accessibilityLabel={answerOpen ? '내 풀이로 돌아가기' : '정답 보기'} disabled={!answerOpen && locked && !answer} onPress={() => {
@@ -169,10 +175,24 @@ export function QuestionScreen() {
             </> : <>
               {!!snapshot.target_selection?.work_instruction && <Text style={styles.body}>{snapshot.target_selection.work_instruction}</Text>}
               {steps.map((step, i) => {
-                const judged = check?.steps?.find(s => s.step_id === step.id); const wrong = judged?.judgement === 'incorrect';
-                return <View key={step.id} style={[styles.workLine, wrong && styles.wrongLine]}><View style={{ flex: 1 }}><Text style={styles.caption}>{i + 1}번째 풀이{wrong ? ' · 다시 확인해 주세요' : judged?.judgement === 'correct' ? ' · 확인했어요' : step.state === 'uncertain' ? ' · 읽기 확인 필요' : ''}</Text><MathText text={step.text} /></View><Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 풀이 지우기`} disabled={locked} onPress={() => flow.deleteStep(step.id)} hitSlop={8} style={styles.minus}><Icon name="minus" size={18} color="#D64050" /></Pressable></View>;
+                const label = review?.labels.get(step.id) ?? (step.state === 'uncertain' ? '읽기 확인 필요' : '');
+                const wrong = review?.numeric.get(step.id) === 'incorrect' ||
+                  review?.verification?.steps?.some(row => row.step_id === step.id && row.judgement === 'incorrect');
+                return <View key={step.id} style={[styles.workLine, wrong && styles.wrongLine]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.caption}>{i + 1}번째 풀이{label && ` · ${label}`}</Text>
+                    <MathText text={step.text} />
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 풀이 지우기`} disabled={locked}
+                    onPress={() => flow.deleteStep(step.id)} hitSlop={8} style={styles.minus}>
+                    <Icon name="minus" size={18} color="#D64050" />
+                  </Pressable>
+                </View>;
               })}
-              {!check && snapshot.events.some(e => e.intent === 'submit') && <Text style={styles.body}>풀이가 바뀌었어요. ‘풀이 확인’을 눌러 다시 확인해 주세요.</Text>}
+              {!!review?.items.length && <View style={styles.mathBox}><Text style={styles.caption}>AI 검토 · 물음별 확인</Text>
+                {review.items.map(item => <Text key={item.id} style={styles.body}>{item.label} · {item.result}</Text>)}
+              </View>}
+              {submission && !sameWork(submission.steps, draft.steps) && <Text style={styles.body}>풀이가 바뀌었어요. ‘풀이 확인’을 눌러 다시 확인해 주세요.</Text>}
               <View style={styles.entryRow}><Pressable accessibilityRole="button" accessibilityLabel="풀이 사진 첨부" disabled={locked} onPress={() => setPhotoModal(true)} hitSlop={6} style={[styles.plus, locked && styles.disabled]}><Icon name="plus" size={20} color={colors.white} /></Pressable>
                 <TextInput testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
               </View>
@@ -181,6 +201,10 @@ export function QuestionScreen() {
                 <Button label="풀이 확인" navy disabled={locked || !draft.entry.trim() && !steps.length} onPress={() => { void flow.send('submit'); }} />
                 <Button label={hintIntent === 'hint' ? '힌트 보기' : '다음 힌트 보기'} yellow disabled={locked || !hintIntent} onPress={() => { if (hintIntent) void flow.send(hintIntent); }} />
               </View>
+              <TextInput testID="tutor-followup" accessibilityLabel="궁금한 점 물어보기" multiline maxLength={10000}
+                placeholder="어떤 부분이 궁금한가요?" placeholderTextColor={colors.muted}
+                value={draft.followUp} editable={!locked} onChangeText={followUp => flow.update({ followUp })} style={styles.input} />
+              <Button label="질문 보내기" disabled={locked || !draft.followUp.trim()} onPress={() => { void flow.sendFollowUp(); }} />
               {!!notice && <View style={styles.mathBox}><Text style={styles.cardTitle}>풀이 확인 안내</Text><MathText text={notice.response.message} /></View>}
               {!!hint && <View style={styles.hint}><Text style={styles.cardTitle}>{hint.response.action === 'next_step' ? '다음 풀이 안내' : hint.response.action === 'error_hint' || hint.response.verification?.judgement === 'incorrect' ? '다시 생각해 볼까요?' : hint.response.action === 'scaffold' ? '힌트를 조금 더 살펴봐요' : `${teacherName} 선생님의 힌트`}</Text><MathText text={hint.response.message} /></View>}
               {snapshot.state.answer_revealed && <Text style={styles.caption}>정답을 확인한 문제예요. 도움 없이 푼 기록과 구분해서 저장해요.</Text>}
@@ -189,7 +213,8 @@ export function QuestionScreen() {
           {(draft.pending || flow.running) && <View style={styles.card}><Text style={styles.cardTitle}>{flow.running ? '선생님이 확인하고 있어요' : '이전 요청을 확인해 주세요'}</Text><Text style={styles.body}>입력한 풀이는 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</Text><Button label="저장 상태 확인" disabled={!!busy} onPress={() => { void flow.refresh(); }} />
             {!flow.running && draft.pending && <><Button yellow label="같은 요청 다시 시도" disabled={!!busy} onPress={() => { setAnswerOpen(draft.pending!.intent === 'answer'); void flow.send(draft.pending!.intent, true); }} /><Button label="입력 수정하기" disabled={!!busy} onPress={flow.discardFailed} /></>}
           </View>}
-          {(solved || completedSession) && <View style={styles.card}><Text style={styles.cardTitle}>{snapshot.state.assisted ? '도움을 받아 해결했어요!' : '문제를 해결했어요!'}</Text>
+          {(solved || completedSession || alternative) && <View style={styles.card}><Text style={styles.cardTitle}>{alternative ? '대체 문제로 검산하기' : snapshot.state.assisted ? '도움을 받아 해결했어요!' : '문제를 해결했어요!'}</Text>
+            {alternative && <Text style={styles.body}>AI가 검토한 풀이는 독립 성공이나 복습 완료로 기록하지 않아요. 새 문제로 직접 확인할 수 있어요.</Text>}
             {flow.path?.remediation && <><Text style={styles.body}>{flow.path.remediation.text}</Text>{flow.path.remediation.concept_cards.map(card => <View key={card.concept_id} style={styles.mathBox}><Text style={styles.cardTitle}>{card.title}</Text><MathText text={[card.definition, ...(card.rules ?? [])].join('\n')} /></View>)}</>}
             {completedSession && (path?.phase === 'review_due' || path?.status === 'completed') ? <>
               <Text style={styles.body}>{path?.mobile_review?.status === 'completed' || path?.status === 'completed'
@@ -198,11 +223,11 @@ export function QuestionScreen() {
               {nextReview && <Text style={styles.caption}>다음 복습 예정일 · {nextReview}</Text>}
               <Button yellow label={today ? '오늘 할 학습으로' : draft.origin === 'learning' ? '내 학습으로' : '이어서 풀기 목록으로'} onPress={() => router.navigate(today ? '/(tabs)/today' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)/continue')} />
             </>
-            : flow.path ? <><Text style={styles.body}>{flow.path.next_action.reason}</Text>{flow.path.active_session_id && flow.path.active_session_id !== snapshot.id ? <Button yellow label="진행 중인 학습 이어서 풀기" disabled={!!busy} onPress={() => { void flow.openSession(flow.path!.active_session_id!); }} /> : pathWaiting ? <Button yellow label="홈으로 돌아가기" onPress={() => router.navigate('/(tabs)')} /> : <Button yellow label={flow.path.next_action.label} disabled={!!busy || !flow.path.next_action.available} onPress={() => { void flow.advance(); }} />}</> : flow.availability?.available || flow.availability?.remediation_suggestion ? <Button yellow label={flow.availability.remediation_suggestion ? '보충 학습 보기' : '비슷한 문제 풀기'} disabled={!!busy} onPress={() => { void flow.advance(); }} /> : <Text style={styles.body}>{flow.pathError || flow.availability?.reason || '다음 학습을 확인하고 있어요…'}</Text>}
+            : flow.path ? <><Text style={styles.body}>{flow.path.next_action.reason}</Text>{flow.path.active_session_id && flow.path.active_session_id !== snapshot.id ? <Button yellow label="진행 중인 학습 이어서 풀기" disabled={!!busy} onPress={() => { void flow.openSession(flow.path!.active_session_id!); }} /> : pathWaiting ? <Button yellow label="홈으로 돌아가기" onPress={() => router.navigate('/(tabs)')} /> : <Button yellow label={flow.path.next_action.label} disabled={!!busy || !flow.path.next_action.available} onPress={() => { void flow.advance(); }} />}</> : flow.availability?.available || flow.availability?.remediation_suggestion || flow.availability?.bank_recommendations?.items.length ? <Button yellow label={alternative ? '대체 문제로 검산하기' : flow.availability.remediation_suggestion ? '보충 학습 보기' : '비슷한 문제 풀기'} disabled={!!busy} onPress={() => { void flow.advance(); }} /> : <Text style={styles.body}>{flow.pathError || flow.availability?.reason || '다음 학습을 확인하고 있어요…'}</Text>}
 
             <Button label="홈으로" onPress={() => router.navigate('/(tabs)')} />
           </View>}
-          {!!snapshot.events.length && <View style={styles.card}><Button label={historyOpen ? '이전 안내 접기' : '이전 풀이와 안내 보기'} onPress={() => setHistorySession(historyOpen ? null : snapshot.id)} />{historyOpen && snapshot.events.map(e => <View key={e.id} style={styles.history}><Text style={styles.caption}>{e.intent === 'submit' ? '풀이 확인' : e.intent === 'answer' ? '정답과 풀이' : e.intent === 'more_help' ? '추가 힌트' : '힌트'}</Text><MathText text={e.response.message} /></View>)}</View>}
+          {!!snapshot.events.length && <View style={styles.card}><Button label={historyOpen ? '이전 안내 접기' : '이전 풀이와 안내 보기'} onPress={() => setHistorySession(historyOpen ? null : snapshot.id)} />{historyOpen && snapshot.events.map(e => <View key={e.id} style={styles.history}><Text style={styles.caption}>{e.student_text ? '내 질문' : e.intent === 'submit' ? '풀이 확인' : e.intent === 'answer' ? '정답과 풀이' : e.intent === 'more_help' ? '추가 힌트' : '힌트'}</Text>{!!e.student_text && <MathText text={e.student_text} />}<MathText text={e.response.message} /></View>)}</View>}
           <Button label="새 문제 질문하기" disabled={!!busy || !!draft.pending || !!flow.running} onPress={() => newQuestion()} />
         </>}
       </ScrollView>

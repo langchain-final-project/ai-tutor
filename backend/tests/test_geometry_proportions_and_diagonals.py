@@ -120,13 +120,15 @@ def test_two_tangents_check_both_roles_without_using_unconfirmed_intersection():
     (TANGENT_LENGTHS, 'M3_2_06_00044_42791.png', _TANGENT, 'P-C-O는 순서대로 일직선이다. 점 C는 원 O 위에 있다.',
      '∠APO=90', _tangent_work),
 ))
-def test_verified_photo_reaches_fresh_independent_attempt_and_review(learner, code, filename, body, notes, wrong, work_for):
+def test_verified_photo_reaches_fresh_independent_attempt_and_review(
+        learner, approved_visual_type, code, filename, body, notes, wrong, work_for):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, filename, body, content=(_ASSETS / filename).read_bytes())
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     missing, _ = turn(client, incomplete['id'], intent='hint')
     assert missing['events'][-1]['response']['action'] == 'ask_confirmation'
     target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, target, version)
     _check_cycle(client, clock, source, code, wrong, work_for(read_geometry(target)), work_for)
 

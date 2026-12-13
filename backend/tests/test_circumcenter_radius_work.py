@@ -4,6 +4,7 @@ import pytest
 
 from app.tutor.geometry_problem import prepare_geometry
 from app.tutor.session_service import _evidence
+from app.tutor.step_verifier import _ExpressionIssue
 
 
 TARGET = '점 O는 삼각형 ABC의 외심이다. AC=14cm이고 삼각형 AOC의 둘레는 30cm일 때 OB의 길이를 구하여라.'
@@ -23,13 +24,22 @@ def test_circumcenter_radius_substitution_is_scored_line_by_line():
     assert (result['judgement'], result['completion']) == ('correct', 'complete')
     assert [s['judgement'] for s in result['steps']] == ['correct'] * 5
     assert result['first_error_step_id'] is None
-    assert verify(WORK[:-1])['completion'] == 'incomplete'
+    # Once both the equal radii and the perimeter establish what x means,
+    # repeating the same answer under the original name is optional.
+    assert verify(WORK[:-2])['completion'] == 'incomplete'
+    assert verify(WORK[:-1])['completion'] == 'complete'
+
+
+@pytest.mark.parametrize('equation', ['x+x+15=31', '16=2x', '2x=30-14'])
+def test_perimeter_allows_equivalent_sides_after_identifying_the_radius(equation):
+    checked = verify([*WORK[:2], equation, *WORK[3:]])
+    assert (checked['judgement'], checked['completion']) == ('correct', 'complete')
 
 
 @pytest.mark.parametrize(('line', 'mistake'), [
     (1, 'AO = AC = CO'),
     (2, 'AO + CO + AC = 31'),
-    (3, 'x + x + 15 = 31'),
+    (3, 'x + x + 14 = 31'),
     (3, 'x + x + 15 = 30'),
     (3, 'x + 14 = 30'),
     (4, 'x = 7'),
@@ -49,11 +59,14 @@ def test_confirmed_prior_work_binds_a_variable_only_in_that_submission():
               'PE의 길이를 구하여라.')
     problem, _ = prepare_geometry(target)
     resolved = set()
-    for step in ('DP=PF=PE', '26=FD+PD+PF', '26=12+2y', 'y=7'):
+    for step in ('DP=PF=PE', '26=FD+PD+PF', '26=12+2y'):
         assert problem.check_step(step, resolved, require_reasoning=True)[:2] == (True, False)
+    assert problem.check_step('y=7', resolved, require_reasoning=True)[:2] == (True, True)
     assert problem.check_step('PE=7mm', resolved, require_reasoning=True)[:2] == (True, True)
-    assert not problem.check_step('y=7', set())[0]
-    assert not problem.check_step('x=7', resolved)[0]
+    for equation, evidence in [('y=7', set()), ('x=7', resolved)]:
+        with pytest.raises(_ExpressionIssue) as error:
+            problem.check_step(equation, evidence)
+        assert error.value.code == 'geometry_alias_unresolved'
     assert 'PE=(26−12)÷2=7mm' in problem.help({}, 'answer')
 
 

@@ -2,7 +2,7 @@ import { ApiError } from "./auth";
 import { learningPathApi } from "./api/learningPath";
 import type { LearningPath } from "./api/learningPath";
 import { homeApi } from "./student-home-api";
-type Port = Pick<typeof learningPathApi,"get"|"start"|"adopt"|"complete"> & {openPath(id:number,signal?:AbortSignal):Promise<number>};
+type Port = Pick<typeof learningPathApi,"get"|"start"|"adopt"|"complete"|"next"> & {openPath(id:number,signal?:AbortSignal):Promise<number>};
 export function createWebLearningFlow(port:Port={...learningPathApi,openPath:homeApi.openPath}) {
   return {
     async advance(sourceId:number,previous:LearningPath|null,remediationOnly:boolean,signal?:AbortSignal) {
@@ -14,6 +14,11 @@ export function createWebLearningFlow(port:Port={...learningPathApi,openPath:hom
       }
       if(!previous&&remediationOnly)return {path,sessionId:null,legacy};
       return {path,sessionId:await port.openPath(path.id,signal),legacy};
+    },
+    async replaceAssessment(path: LearningPath, sessionId: number, signal?: AbortSignal) {
+      if (!path.next_action.alternative_practice || !path.next_action.available || path.active_session_id !== sessionId)
+        throw new Error("학습 상태를 다시 확인해 주세요.");
+      return port.next(path.id, path.revision, signal);
     },
     async complete(path:LearningPath,sessionId:number,signal?:AbortSignal) {
       try {return await port.complete(path.id,path.revision,sessionId,signal);}

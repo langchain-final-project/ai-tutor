@@ -20,8 +20,33 @@ export function photoBody(asset: PhotoAsset, field: 'files' | 'file') {
   form.append(field, { uri: asset.uri, name: asset.fileName || 'problem.jpg', type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
   return form;
 }
+// The submission endpoint reviews a whole confirmed input, never a chosen
+// subquestion or generated exercise. The server verifies the exact input key.
+export function canRetryType(snapshot: TutorSnapshot | null) {
+  const status = snapshot?.type_match?.crosscheck?.status;
+  if (!snapshot?.is_current || !status || status === 'agreed' || status === 'corrected' ||
+      snapshot.input_kind !== 'photo' || snapshot.learning_context || snapshot.pending_request ||
+      snapshot.attempt_mode === 'independent' || snapshot.attempt_mode === 'review' ||
+      snapshot.target_selection?.status === 'selection_required') return false;
+  const source = snapshot.source_text.trim();
+  const target = (snapshot.target_input_text ?? snapshot.target_text).trim();
+  return !!target && (target === source || target === source.split('[사진에서 확인한 조건]')[0].trim());
+}
+
 export function createQuestionApi(api: Transport) {
   return {
+    async retryType(snapshot: TutorSnapshot, signal?: AbortSignal) {
+      if (!canRetryType(snapshot)) throw new ApiError(409, null);
+      const session = () => api.get<TutorSnapshot>(`/tutor-sessions/${idPath(snapshot.id)}`, signal);
+      // Another device may already have reclassified this version. Avoid a second model call.
+      const current = await session();
+      if (current.submission_id !== snapshot.submission_id || current.input_version_number !== snapshot.input_version_number ||
+          !current.is_current || current.revision !== snapshot.revision) throw new ApiError(409, null);
+      if (!canRetryType(current)) return current;
+      await api.post(`/submissions/${idPath(current.submission_id)}/type-match`,
+        { expected_version_number: current.input_version_number }, signal);
+      return session();
+    },
     createText: (text: string, signal?: AbortSignal) => api.post<Submission>('/submissions/text', { content_text: text }, signal, 30000),
     upload: (asset: PhotoAsset, signal?: AbortSignal) => api.upload<Submission>('/submissions/photo', photoBody(asset, 'files'), signal),
     submission: (id: number, signal?: AbortSignal) => api.get<Submission>(`/submissions/${idPath(id)}`, signal),
@@ -55,6 +80,9 @@ export function createQuestionApi(api: Transport) {
     photo: (id: number, signal?: AbortSignal) => api.photo(`/submissions/${idPath(id)}/photo?corrected=true&selected=true`, signal),
     path: (id: number, signal?: AbortSignal) => api.get<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, signal),
     availability: (id: number, signal?: AbortSignal) => api.get<LearningAvailability>(`/tutor-sessions/${idPath(id)}/learning-availability`, signal),
+    openBank: (id: number, questionId: string, signal?: AbortSignal) =>
+      api.post<{submission_id: number; session_id?: number; review_required?: boolean}>(
+        `/tutor-sessions/${idPath(id)}/bank-recommendations/${encodeURIComponent(questionId)}/open`, {start_tutor: true}, signal),
     startPath: (id: number, signal?: AbortSignal) => api.post<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, {}, signal),
     next: (path: LearningPath, signal?: AbortSignal) => api.post<LearningPath>(`/learning-paths/${idPath(path.id)}/next`, { expected_revision: path.revision }, signal),
   };

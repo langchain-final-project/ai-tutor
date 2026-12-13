@@ -200,7 +200,7 @@ def _remediation(state):
             'completed_type_count': completed})
     return {'assessment_id': state['id'], 'phase': state['phase'],
             'answered': sum(node['answered'] for node in state['types'].values()), 'concepts': concepts,
-            'types': [{key: node[key] for key in ('code', 'name', 'level', 'streak', 'completed', 'answered')}
+            'types': [{key: node.get(key) for key in ('code', 'name', 'level', 'last_effective_level', 'streak', 'completed', 'answered')}
                       for node in state['types'].values()]}
 
 
@@ -249,15 +249,15 @@ def answer(connection, *, owner_id, assessment_id, expected_revision, item_id, a
     state['current'] = None
     correct = evidence['answer_check']['judgement'] == 'correct'
     node = state['types'][code]
-    node.update(policy.next_state(node['level'], node['streak'], correct))
-    node['answered'] += 1
+    difficulty = evidence['assessment'].get('difficulty', {})
+    policy.record_attempt(node, difficulty, correct)
     if progress := node.get('concept_progress'):
         for concept_id in item.get('concept_ids', ()):
             if (concept := progress.get(concept_id)) and not concept['completed']:
-                concept.update(policy.next_state(concept['level'], concept['streak'], correct))
-                concept['answered'] += 1
+                policy.record_attempt(concept, difficulty, correct)
     state['last_result'] = {'correct': correct, 'type_code': code,
-        'streak': node['streak'], 'next_level': node['level'], 'type_completed': node['completed']}
+        'streak': node['streak'], 'next_level': node['level'], 'effective_level': node['last_effective_level'],
+        'type_completed': node['completed']}
     if all(n['completed'] for n in state['types'].values()):
         state['phase'] = 'completed'
     _save(connection, owner_id, state, expected_revision)

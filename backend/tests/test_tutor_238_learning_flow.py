@@ -62,7 +62,7 @@ def _ratio_work(problem):
     return (*proof, *(f'{target}={spelling(answer)}' for target, answer in zip(problem.targets, problem.expected)))
 
 
-def test_trig_ratio_photo_uses_verified_right_angle_and_reaches_fresh_review(learner):
+def test_trig_ratio_photo_uses_verified_right_angle_and_reaches_fresh_review(learner, approved_visual_type):
     _, app, client, _, clock = learner
     body = '직각삼각형 ABC에서 sin B=5/13일 때, tan(90°-B)의 값을 구하여라.'
     endpoint, version = _upload_with_transcription(app, client, 'M3_2_05_00044_41912.png', body)
@@ -70,6 +70,7 @@ def test_trig_ratio_photo_uses_verified_right_angle_and_reaches_fresh_review(lea
     result, _ = turn(client, incomplete['id'], lines=('12/5',))
     assert result['events'][-1]['response']['action'] == 'ask_confirmation'
     assert not result['state']['independent_verified']
+    approved_visual_type(TRIG_FROM_RATIO)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n∠C=90°.', version)
     _check_cycle(client, clock, source, TRIG_FROM_RATIO, 'tan B=12/5',
                  ('cos B²=1-sin B²', 'tan B=sin B/cos B', 'tan(90°-B)=12/5'), _ratio_work)
@@ -118,13 +119,15 @@ PHOTO_CASES = (
 
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'wrong', 'work', 'work_for'), PHOTO_CASES,
                          ids=[row[0] for row in PHOTO_CASES])
-def test_new_geometry_photo_checks_conditions_and_reaches_fresh_review(learner, code, file, body, notes, wrong, work, work_for):
+def test_new_geometry_photo_checks_conditions_and_reaches_fresh_review(
+        learner, approved_visual_type, code, file, body, notes, wrong, work, work_for):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, file, body, legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     missing, _ = turn(client, incomplete['id'], intent='hint')
     assert missing['events'][-1]['response']['action'] == 'ask_confirmation'
     assert not missing['state']['independent_verified']
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}', version)
     _check_cycle(client, clock, source, code, wrong, work, work_for)
 

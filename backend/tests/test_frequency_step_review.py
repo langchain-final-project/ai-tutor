@@ -6,6 +6,7 @@ import pytest
 
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.frequency_problem import division_terms
+from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 
 
 TARGET = ('8\n오른쪽은 선명이네 반 학생들의 100 m 달리기 기록을 조사하여 나타낸 도수분포표이다. '
@@ -25,7 +26,7 @@ SELECTED = """[표]
 | 합계 |   |"""
 
 
-def _review(lines, *, target=TARGET, conditions=CONFIRMED, mode='practice', student_text=''):
+def _submit(lines, *, target=TARGET, conditions=CONFIRMED, mode='practice', student_text=''):
     problem = dict(input_kind='photo', subject='mathematics', target_text=target, source_text=target,
                    target_confirmed=True, attempt_mode=mode,
                    visual_context={'kind': '표', 'confirmed_conditions': conditions})
@@ -34,7 +35,11 @@ def _review(lines, *, target=TARGET, conditions=CONFIRMED, mode='practice', stud
     with patch('app.tutor.text_fallback.configured_terra_timeout', return_value=30), \
             patch('app.tutor.visual_service.run_visual_turn', side_effect=AssertionError('unexpected Terra call')), \
             patch('app.tutor.session_service.create_tutor_client', side_effect=AssertionError('unexpected tutor call')):
-        return run_turn(problem, initial_state(), [], request)['response']
+        return run_turn(problem, initial_state(), [], request)
+
+
+def _review(lines, **kwargs):
+    return _submit(lines, **kwargs)['response']
 
 
 @pytest.mark.parametrize('calculation', [WORK[4], 'x=12·10/4', 'x=12×(10/4)', r'x=12⋅\frac{10}{4}'])
@@ -103,8 +108,14 @@ def test_student_claim_never_supplies_missing_confirmed_table_data(conditions):
 
 
 def test_declarations_are_incomplete_and_do_not_replace_independent_work():
-    assert _review([], student_text=WORK[0])['action'] == 'continue'
-    assert _review(WORK[:3])['verification']['completion'] == 'incomplete'
+    for result in (_submit([], student_text=WORK[0]), _submit(WORK[:3])):
+        response = result['response']
+        assert response['action'] == 'work_confirmation'
+        assert response['message'] == WORK_CONFIRMATION_MESSAGE
+        assert response['guidance'] == {'kind': 'notice', 'next_hint_intent': 'hint'}
+        assert response['verification']['completion'] == 'incomplete'
+        assert result['state']['hint_count'] == 0 and not result['state']['assisted']
+        assert not result['state']['solved'] and not result['state']['independent_verified']
     assert _review([*WORK[:3], '30명'], mode='independent')['action'] == 'continue'
     assert _review(WORK, mode='independent')['action'] == 'complete'
 

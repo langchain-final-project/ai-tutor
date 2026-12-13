@@ -310,3 +310,43 @@ test('one exercise with several internal tasks opens one tutor with the full tex
   assert.equal((await openReviewedTutor(submission,null,undefined,api)).id,24);
   assert.deepEqual(calls,[[73,1,text,undefined]]);
 });
+
+test('structured graph submission keeps the graph last and preserves step ids for edited calculations',()=>{
+  const graph=step('graph','@drawing {"points":[["2","3"]]}');
+  const original=[graph,...work];
+  const sent=prepareWebTurn(snapshot(),original,'x=4','','submit','request','entry',graph.id);
+  assert.deepEqual(sent.steps,[...work,step('entry','x=4'),graph]);
+  assert.deepEqual(original,[graph,...work]);
+  const deleted={...graph,state:'deleted'};
+  assert.deepEqual(prepareWebTurn(snapshot(),[deleted,...work],'','','submit','req','e',graph.id).steps,[deleted,...work]);
+});
+
+test('photo OCR sends the originating revision, respects cancellation and rejects stale OCR rows',async()=>{
+  const original=globalThis.fetch;
+  const controller=new AbortController();
+  const file=new File(['ink'],'page.png',{type:'image/png'});
+  try {
+    let revision=2;
+    globalThis.fetch=async(url,opts)=>{
+      assert.equal(url,'/api/tutor-sessions/10/work-photo?expected_revision=2');
+      assert.equal(opts.signal,controller.signal);
+      assert.equal(opts.body.get('visual_work'),'true');
+      return Response.json({session_revision:revision,lines:[]});
+    };
+    await tutorApi.workPhoto(10,file,2,controller.signal,true);
+    revision=3;
+    await assert.rejects(tutorApi.workPhoto(10,file,2,controller.signal,true),e=>e.status===409);
+  } finally {globalThis.fetch=original;}
+});
+
+test('explicit alternative replaces only the displayed active assessment and sends no completion',async()=>{
+  const calls=[];
+  const api=port({next:async(...args)=>{calls.push(args);return path({active_session_id:31});}});
+  const flow=createWebLearningFlow(api);
+  const active=path({active_session_id:10,next_action:{alternative_practice:true,available:true}});
+  await assert.rejects(flow.replaceAssessment(active,11));
+  await assert.rejects(flow.replaceAssessment({...active,next_action:{available:true}},10));
+  assert.equal((await flow.replaceAssessment(active,10)).active_session_id,31);
+  assert.deepEqual(calls,[[1,7,undefined]]);
+  assert.deepEqual(api.calls,[]);
+});

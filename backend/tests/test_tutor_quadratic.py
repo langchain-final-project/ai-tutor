@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 
 from app.tutor import learning_catalog
+from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 from app.tutor.problem_target import prepare_target
 from app.tutor.quadratic import (
     QUADRATIC_FACTOR_ERROR, QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE, quadratic_choices,
@@ -102,7 +103,11 @@ def test_external_quadratic_uses_factoring_prerequisite_and_returns_to_unhinted_
     source = new_tutor(client, '인수분해로 이차방정식 x^2-11x-42=0을 풀어라.')
     bare, _ = turn(client, source['id'], 'x=14 또는 x=-3')
     assert not bare['state']['solved']
-    assert '두 일차식의 곱' in bare['events'][-1]['response']['message']
+    response = bare['events'][-1]['response']
+    assert response['action'] == 'work_confirmation'
+    assert response['message'] == WORK_CONFIRMATION_MESSAGE
+    assert response['verification']['steps'][0]['reason_code'] == 'quadratic_factor_reasoning_required'
+    assert not bare['state']['assisted'] and bare['state']['hint_count'] == 0
     miss, _ = turn(client, source['id'], lines=('x^2-11x-42=0', '(x+14)(x-3)=0', 'x=14 또는 x=-3'))
     result = miss['events'][-1]['response']
     assert result['verification']['first_error_step_id'] == 'line-2'

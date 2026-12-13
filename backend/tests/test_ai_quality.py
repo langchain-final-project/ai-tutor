@@ -13,6 +13,14 @@ from experiments import evaluate_ai_quality as quality
 from experiments.ai_quality_cases import TOPICS, VISUAL, curriculum_examples
 
 
+@pytest.mark.parametrize("label", ["전체 도수는", "총 도수는", "도수의 합은"])
+def test_frequency_total_must_match_conclusion(label):
+    prefix = "각 구간의 도수는 4, 8, 7입니다. "
+    assert quality._matches_answer(prefix + label + r" \(19\)입니다.", "19")
+    assert not quality._matches_answer(prefix + label + " 18입니다.", "19")
+    assert not quality._matches_answer(prefix + label + " 19인가요?", "19")
+
+
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     def forbidden(*args, **kwargs):

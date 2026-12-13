@@ -170,12 +170,13 @@ def test_photo_merges_complementary_rows_and_refuses_conflicting_values():
     assert ambiguous.problem is None and '원본' in ambiguous.clarification
 
 
-def test_confirmed_photo_plot_appears_in_the_tutor_and_recommends_a_fresh_problem(learner):
+def test_confirmed_photo_plot_appears_in_the_tutor_and_recommends_a_fresh_problem(learner, approved_visual_type):
     _, app, client, _, _ = learner
     body, _, data = SCATTER.partition('\n')
     endpoint, version = _upload_with_transcription(app, client, 'statistics-frequency.png', body)
     missing, version = _confirm_and_start(client, endpoint, body, version)
     assert missing['target_selection']['status'] == 'open_problem'
+    approved_visual_type(SCATTER_PLOT)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{data}', version)
     assert source['target_selection']['drawing']['statistics']['mode'] == 'scatter'
     wrong, _ = turn(client, source['id'], lines=(_plot(((2, 6),)),))

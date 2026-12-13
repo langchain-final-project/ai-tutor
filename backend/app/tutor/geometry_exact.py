@@ -5,6 +5,7 @@ from fractions import Fraction
 from math import gcd, isqrt
 import re
 
+from .formula_text import split_top_level, unwrap_parentheses
 from .step_verifier import MAX_TEXT, normalize_math_text
 
 
@@ -16,7 +17,7 @@ _LENGTH_NAMES = {
     '㎜': 'mm', '㎝': 'cm', '㎞': 'km', '밀리미터': 'mm',
     '센티미터': 'cm', '미터': 'm', '킬로미터': 'km',
 }
-_WRITTEN_UNIT = re.compile(r'(?<=[\d)])(mm|cm|km|m|㎜|㎝|㎞|°|도)(?:\^?([23]))?$')
+_WRITTEN_UNIT = re.compile(r'(?<=[\dπ)])(mm|cm|dm|km|m|㎜|㎝|㎞|°|도)(?:\^?([23]))?$')
 
 
 def length_unit(unit):
@@ -29,6 +30,46 @@ def written_unit(text):
     if suffix and re.fullmatch(r'[\d.+*/()\-√π^]+', text[:suffix.start()]):
         return ('angle', 1) if suffix[1] in {'°', '도'} else ('length', int(suffix[2] or '1'))
     return None
+
+
+def _term_dimension(term):
+    """Combine the powers of explicit factors. Never assume a missing length."""
+    term = unwrap_parentheses(term)
+    factors = re.split(r'([*/])', term)
+    power = 0
+    for index in range(0, len(factors), 2):
+        value = unwrap_parentheses(factors[index])
+        if re.fullmatch(r'[\d.π]+', value):
+            continue
+        factor = written_unit(value)
+        if not factor or factor[0] != 'length':
+            raise ValueError('Unsupported compound measurement')
+        power += -factor[1] if index and factors[index - 1] == '/' else factor[1]
+    if power <= 0:
+        raise ValueError('Expected a length, area or volume')
+    return power
+
+
+def inconsistent_dimensions(parts, dimensions, *, expected=None):
+    """Compare standalone quantities and scalar units in an equality chain.
+
+    0 denotes an angle and 1–3 denote length, area and volume. The units
+    inside products and ratios belong to their operands, not the result.
+    """
+    found = {dimensions[part] for part in parts if part in dimensions}
+    if expected is not None:
+        found.add(expected)
+    for part in parts:
+        part = unwrap_parentheses(part)
+        if unit := written_unit(part):
+            found.add(0 if unit[0] == 'angle' else unit[1])
+        elif 'm' in part and _UNIT.search(part):
+            # Check every explicit operand before units are stripped. In
+            # particular an added zero cannot change an area into a volume.
+            for term in split_top_level(part.lstrip('+-'), '+-'):
+                if term != '0':
+                    found.add(_term_dimension(term))
+    return len(found) > 1
 
 
 def compact(text):

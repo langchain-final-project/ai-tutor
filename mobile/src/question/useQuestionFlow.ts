@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { api } from '../api';
 import { useSession } from '../auth/SessionProvider';
 import { ApiError } from '../api/client';
-import { createQuestionApi, questionMessage, type OcrJob, type PhotoAsset, type Submission } from './api';
+import { canRetryType, createQuestionApi, questionMessage, type OcrJob, type PhotoAsset, type Submission } from './api';
 import { useQuestionDraft } from './QuestionProvider';
 import { startTiming, useDisplayTiming, type ClientTiming } from './clientTiming';
 import { studyApi } from '../study/client';
-import { emptyDraft, lastSubmitted, newId, reconcilePending, resumeWork, reviewedPhotoLines, solvedCurrent, tombstone, type QuestionDraft } from './state';
+import { alternativeCurrent, emptyDraft, lastSubmitted, prepareTurn, reconcilePending, retryPayload, resumeWork, reviewedPhotoLines, solvedCurrent, tombstone, type QuestionDraft } from './state';
 import type { LearningAvailability, LearningPath, Step, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview } from './types';
 
 export const questionApi = createQuestionApi(api);
@@ -57,7 +59,7 @@ export function useQuestionFlow() {
       const serverSteps = pending?.steps ?? lastSubmitted(value)?.steps ?? [];
       await commit({ pending, ...(restore && !d.steps.length && { steps: serverSteps }) });
     }
-    if (!value.state.solved) { setPath(null); setAvailability(null); }
+    if (!value.state.solved && !value.alternative_practice) { setPath(null); setAvailability(null); }
   }, [commit, readDraft, measureTurn]);
   const run = useCallback(async (label: string, task: (signal: AbortSignal) => Promise<void>) => {
     if (lock.current) return;
@@ -112,7 +114,38 @@ export function useQuestionFlow() {
     const id = readDraft().sessionId;
     if (id) await apply(await questionApi.session(id, signal));
   });
-  const solvedSessionId = snapshot?.state.solved ? snapshot.id : undefined;
+  const retryableType = canRetryType(snapshot) && !draft.pending;
+  const typeSessionId = retryableType ? snapshot?.id : undefined;
+  const blurredSession = useRef<number | undefined>(undefined);
+  useFocusEffect(useCallback(() => {
+    if (!typeSessionId) return;
+    const c = new AbortController();
+    let reading = false;
+    // Only refresh saved classification here. A forced model retry requires a tap.
+    const reload = async () => {
+      if (lock.current || reading) return;
+      reading = true;
+      try {
+        const saved = await questionApi.session(typeSessionId, c.signal);
+        if (!c.signal.aborted && !lock.current && saved.is_current && saved.type_match?.selected_type && !canRetryType(saved)) {
+          setSnapshot(old => old?.id === saved.id && old.revision === saved.revision && old.input_version_number === saved.input_version_number
+            ? { ...old, type_match: saved.type_match } : old);
+        }
+      } catch { /* Keep the current work and allow an explicit retry. */ }
+      finally { reading = false; }
+    };
+    if (blurredSession.current === typeSessionId) void reload();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') void reload(); });
+    return () => { blurredSession.current = typeSessionId; c.abort(); listener.remove(); };
+  }, [typeSessionId]));
+  const retryType = () => run('문제 유형을 다시 확인하고 있어요…', async signal => {
+    if (!snapshot || !retryableType || readDraft().sessionId !== snapshot.id) return;
+    const updated = await questionApi.retryType(snapshot, signal);
+    if (signal.aborted) return;
+    await apply(updated);
+    setNotice(updated.type_match?.selected_type ? '문제 유형을 확인했어요.' : '아직 유형을 확인하지 못했어요. 풀이는 계속할 수 있어요.');
+  });
+  const solvedSessionId = snapshot?.state.solved || snapshot?.alternative_practice ? snapshot.id : undefined;
   const sessionRevision = snapshot?.revision;
   useEffect(() => {
     if (!solvedSessionId) return;
@@ -127,7 +160,7 @@ export function useQuestionFlow() {
       } else setPathError(questionMessage(e));
     });
     return () => c.abort();
-  }, [solvedSessionId, sessionRevision]);
+  }, [solvedSessionId, sessionRevision, snapshot?.type_match?.crosscheck?.status, snapshot?.type_match?.selected_type?.source_topic_code]);
 
   const enterSession = useCallback(async (value: TutorSnapshot, signal?: AbortSignal) => {
     const pathId = value.learning_context?.path_id;
@@ -221,23 +254,19 @@ export function useQuestionFlow() {
     const value = await questionApi.start(s, choice.target_text, choice.id, signal);
     if (!signal.aborted) await enterSession(value, signal);
   });
-  const send = (intent: TutorIntent, retry = false) => run(intent === 'answer' ? '정답과 풀이를 준비하고 있어요…' : `${teacherName} 선생님이 풀이를 확인하고 있어요…`, async signal => {
+  const send = (intent: TutorIntent, retry = false, question = false) => run(intent === 'answer' ? '정답과 풀이를 준비하고 있어요…' : `${teacherName} 선생님이 풀이를 확인하고 있어요…`, async signal => {
     const trace = startTiming(intent);
     const d = readDraft();
     if (!snapshot || !snapshot.is_current || snapshot.can_submit === false) throw new Error('현재 문제의 최신 풀이 상태를 먼저 확인해 주세요.');
     if (!retry && d.pending) throw new Error('이전 요청의 저장 상태를 먼저 확인해 주세요.');
-    let steps = d.steps;
-    if (!retry && intent === 'submit' && d.entry.trim()) steps = [...steps, { id: newId(), text: d.entry.trim(), state: 'active' }];
-    if (steps.length > 100 || steps.reduce((n, s) => n + s.text.length, 0) > 24000) throw new Error('풀이가 너무 길어요. 풀이를 100줄, 24000자 이내로 정리해 주세요.');
-    if (!retry && intent === 'submit' && !steps.some(s => s.state !== 'deleted' && s.text.trim())) throw new Error('풀이 한 줄을 입력해 주세요. 막혔다면 힌트 보기를 눌러 주세요.');
-    const body = retry ? d.pending : { request_id: newId(), expected_revision: snapshot.revision, intent, student_text: '', steps };
+    const body = retry ? d.pending : prepareTurn(snapshot, d, intent, question);
     if (!body) return;
     // Save the exact request before sending it. Retry always reuses this request ID and revision.
-    await commit({ pending: body, steps: body.steps, ...(intent === 'submit' && !retry && { entry: '' }) });
+    await commit({ pending: body, steps: body.steps, ...(intent === 'submit' && !retry && { entry: '' }), ...(question && { followUp: '' }) });
     if (signal.aborted) return;
     trace.step('prepare');
     sent.current = { requestId: body.request_id, timing: trace };
-    try { const value = await questionApi.turn(snapshot.id, body, signal); if (!signal.aborted) await apply(value); }
+    try { const value = await questionApi.turn(snapshot.id, retry ? retryPayload(snapshot, body) : body, signal); if (!signal.aborted) await apply(value); }
     catch (e) {
       if (!signal.aborted) {
         try { const value = await questionApi.session(snapshot.id, signal); await apply(value); if (value.events.some(x => x.request_id === body.request_id)) return; } catch { /* Preserve the same pending request for explicit retry. */ }
@@ -247,10 +276,36 @@ export function useQuestionFlow() {
   });
   const discardFailed = () => {
     if (running || lock.current) return;
-    update({ ignoredRequestId: readDraft().pending?.request_id, pending: null }); setError('');
+    const pending = readDraft().pending;
+    update({ ...(pending?.student_text && { followUp: pending.student_text }), ignoredRequestId: pending?.request_id, pending: null }); setError('');
   };
   const advance = () => run('다음 학습을 준비하고 있어요…', async signal => {
-    if (!snapshot || !solvedCurrent(snapshot, readDraft().steps, readDraft().entry)) return;
+    const d = readDraft();
+    const alternative = alternativeCurrent(snapshot, d);
+    if (!snapshot || d.pending || (!alternative && !solvedCurrent(snapshot, d.steps, d.entry))) return;
+    if (path?.next_action.alternative_practice) {
+      if (!alternative || path.active_session_id !== snapshot.id || !path.next_action.available) return;
+      const next = await questionApi.next(path, signal);
+      if (signal.aborted) return;
+      setPath(next);
+      if (next.active_session_id && next.active_session_id !== snapshot.id)
+        await enterSession(await questionApi.session(next.active_session_id, signal), signal);
+      return;
+    }
+    const bankId = availability?.bank_recommendations?.items[0]?.question_id;
+    if (!path && bankId) {
+      const opened = await questionApi.openBank(snapshot.id, bankId, signal);
+      if (opened.session_id) await enterSession(await questionApi.session(opened.session_id, signal), signal);
+      else if (opened.review_required) {
+        const source = await questionApi.submission(opened.submission_id, signal);
+        if (signal.aborted) return;
+        reviewReady.current = source;
+        setSubmission(source); setTargets(null); setSnapshot(null); setAvailability(null);
+        await commit({ ...emptyDraft(), stage: 'review', submissionId: source.id, mode: source.input_kind,
+          reviewText: source.latest_input?.content_text ?? '', origin: d.origin });
+      } else throw new Error('다음 문제를 준비하지 못했어요. 다시 확인해 주세요.');
+      return;
+    }
     const opened = path ? await studyApi.openPath(path.id, signal) : await studyApi.startSource(snapshot.id, !!availability?.remediation_suggestion, signal);
     if (signal.aborted) return;
     setPath(opened.path);
@@ -269,7 +324,7 @@ export function useQuestionFlow() {
   const running = serverPending?.status === 'running' && (!serverPending.lease_expires_at || serverPending.lease_expires_at * 1000 > clock);
   return { ...store, update, snapshot, submission, targets, asset, busy, error, notice, path, availability, pathError,
     running, locked: !!busy || !!draft.pending || !!running || !snapshot?.is_current || snapshot.can_submit === false,
-    setError, setNotice, run, choosePhoto, textReview, recognize, confirm, chooseTarget, send, openSession, refresh, discardFailed, advance, reset,
+    setError, setNotice, retryType, retryableType, run, choosePhoto, textReview, recognize, confirm, chooseTarget, send, sendFollowUp: () => send('more_help', false, true), openSession, refresh, discardFailed, advance, reset,
     deleteStep: (id: string) => update({ steps: tombstone(readDraft().steps, id) }),
     addPhotoSteps: async (sessionId: number, revision: number, lines: Step[]) => {
       const reviewed = reviewedPhotoLines(lines);

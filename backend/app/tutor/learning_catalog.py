@@ -557,6 +557,7 @@ TYPES = {
 
 
 def _item(row, target, subquestion=None, source_choice=None):
+    source_level = row['source_difficulty'] if 'source_difficulty' in row.keys() else None
     expression = row['source_topic_code'] in EXPRESSION_TYPES
     word_problem = row['source_topic_code'] in (
         WORD_PROBLEM_TYPES | CHECKED_WORD_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES
@@ -594,6 +595,7 @@ def _item(row, target, subquestion=None, source_choice=None):
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
+        **({'source_difficulty': source_level} if type(source_level) is int and source_level in (1, 2, 3) else {}),
         'source_question_text': row['question_text'], 'type_code': code,
         'type_name': TYPES[code].name if code in CONCEPT_DECISION_TYPES else row['source_topic_name'], 'target_text': target,
         'question_text': target if (word_problem or substitution or order or inequality or function or structured
@@ -1223,14 +1225,31 @@ def _authored_items(entries, registered):
             logger.warning('별도 작성 문항을 제외했습니다. %s:%s', filename, index)
 
 
-@lru_cache(maxsize=4)
-def _scatterplot_type_options(path, generation):
-    # Use the same authored-question validation as recommendations, without
-    # loading the whole bank or exposing answers to the type reviewer.
-    codes = {SCATTER_PLOT, SCATTER_NO_ASSOCIATION}
-    entries = (entry for entry in _optional_manifests((path,)) if entry[2].get('type_code') in codes)
+def _validated_authored_options(paths, codes):
+    """Return metadata only for types with an independently checked catalog item."""
+    entries = (entry for entry in _optional_manifests(paths)
+               if isinstance(entry[2], dict) and entry[2].get('type_code') in codes)
     available = {item['type_code'] for item in _authored_items(entries, ())}
     return tuple((code, TYPES[code].name, TYPES[code].unit) for code in sorted(available))
+
+
+@lru_cache(maxsize=64)
+def _authored_type_option(code, generation):
+    paths = tuple(path for path, _ in generation)
+    return next(iter(_validated_authored_options(paths, {code})), None)
+
+
+def authored_type_option(code):
+    """Check only a parser-identified type missing from the imported bank."""
+    if code not in _AUTHORED_TYPES:
+        return None
+    generation = tuple(map(_file_generation, (AUTHORED_DATA, *AUTHORED_EXPANSIONS)))
+    return _authored_type_option(code, generation)
+
+
+@lru_cache(maxsize=4)
+def _scatterplot_type_options(path, generation):
+    return _validated_authored_options((path,), {SCATTER_PLOT, SCATTER_NO_ASSOCIATION})
 
 
 def scatterplot_type_options():
@@ -1541,7 +1560,8 @@ class CatalogSelection:
             body_matches = set(body_matches) - figures
         return matched.union(body_matches)
 
-    def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
+    def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None,
+               eligible=None):
         """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
         source_families = {self._index.candidates[index].item['source_id']
                            for index in self._matching_indices(source_text, source_target)}
@@ -1555,6 +1575,13 @@ class CatalogSelection:
         # 직접 입력한 식도 원본에 연결된 뒤에는 같은 원본의 다른 소문항을 독립 문항으로 쓰지 않는다.
         fresh = [candidate.item for candidate in candidates if candidate.item['source_id'] not in self._used_families
                  and candidate.signature not in self._used_keys]
+        if eligible is not None:
+            # Replacement must be fresh and supported by the requested verifier.
+            # Probe lazily instead of re-parsing the whole bank on every preview.
+            chosen = next((item for item in fresh if item['type_code'] == type_code and eligible(item)), None)
+            if chosen:
+                return _public_item(chosen), True, '같은 유형에서 자동 검산을 지원하는 새 문제를 골랐어요.'
+            return None, False, '같은 유형에서 자동 검산할 수 있는 새 문제가 없어요. 현재 풀이를 수정해 다시 제출할 수 있어요.'
         if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
             for item in fresh:
                 if item['type_code'] in related_types:

@@ -7,9 +7,10 @@ from itertools import combinations
 import re
 
 from .formula_text import unwrap_parentheses
+from .geometry_exact import inconsistent_dimensions
 from .geometry_triangles import _compact, _shape_angle, _side
 from .measurement_units import normalize_measurements
-from .step_verifier import MAX_TEXT
+from .step_verifier import MAX_NUMBER_DIGITS, MAX_TEXT, MAX_TOKENS, _ExpressionIssue
 
 
 ISOSCELES_ANGLES = '8206001'
@@ -25,9 +26,11 @@ _ANGLE = r'∠(?:[A-Z]{3}|[A-Z]|[xyz])'
 _SIDE = r'[A-Z]{2}'
 _LABEL = rf'(?:{_ANGLE}|{_SIDE}|[xyz])'
 _TOKEN = rf'(?:{_LABEL}|\d+(?:\.\d+)?)'
-_EXPRESSION = rf'(?:{_TOKEN}|[+*/()\-])+'
+# No backtracking into long numeric tokens when malformed OCR adds a suffix.
+_EXPRESSION = rf'(?:{_TOKEN}|[+*/()\-])++'
 _UNITS = r'(?:cm|mm|㎝|m|°|˚)?'
 _ATOM = re.compile(_LABEL)
+_SYMBOLS = frozenset('xyz')
 _EXPRESSION_TOKEN = re.compile(rf'{_TOKEN}|[+*/()\-]')
 _GIVEN = re.compile(rf'(?<![A-Za-z∠])({_LABEL})=({_EXPRESSION})({_UNITS})(?=[,.\s가-힣]|$)')
 _GOAL = re.compile(rf'({_LABEL}(?:[+\-]{_LABEL})*)(?:의)?(?:값|크기|길이)(?:를|을)구')
@@ -41,6 +44,10 @@ _BISECTOR = rf'({_SIDE})(?:은|는|가)({_ANGLE})의이등분선'
 _CENTER = rf'(?:점)?([A-Z])(?:는|가){_TRIANGLE}의(외심|내심)'
 _PART_MARKER = re.compile(r'\(([가나다라마바사아자차])\)')
 _RELATION_LABEL = rf'(?:{_ANGLE}|{_SIDE})'
+_QUANTITY_NAME = rf'(?:(?:선분)?({_SIDE})(?:의길이)?|({_ANGLE})(?:의크기)?)'
+_DEFINE = r'(?:이?라(?:고)?|으?로)(?:하자|한다|하면|할때|두자|두면|둔다|놓자|놓으면|놓는다)'
+_LABEL_DEFINITION = re.compile(rf'{_QUANTITY_NAME}[을를]([xyz]){_DEFINE}')
+_VARIABLE_DEFINITION = re.compile(rf'([xyz])[을를]{_QUANTITY_NAME}{_DEFINE}')
 _RELATION_CHAIN = re.compile(
     rf'(?<![A-Za-z0-9∠=]){_RELATION_LABEL}(?:(?:=|//){_RELATION_LABEL})+(?![A-Za-z0-9∠=+*/-])')
 _EQUAL_PREFIX = re.compile(rf'(?<![A-Za-z∠]){_RELATION_LABEL}(?:={_RELATION_LABEL})+(?==[0-9(])')
@@ -86,7 +93,11 @@ def _linear(text, part=lambda value: value):
         raise ValueError('Unsupported expression')
     labels = {}
     pieces = []
-    for token in _EXPRESSION_TOKEN.findall(text):
+    tokens = _EXPRESSION_TOKEN.findall(text)
+    if len(tokens) > MAX_TOKENS or any(token[0].isdigit() and len(token.replace('.', '')) > MAX_NUMBER_DIGITS
+                                       for token in tokens):
+        raise ValueError('Geometry expression exceeds the verification limit')
+    for token in tokens:
         if _ATOM.fullmatch(token):
             symbol = f'q{len(labels)}'
             labels[symbol] = part(token)
@@ -132,6 +143,39 @@ def _signature(expression):
     return tuple(sorted(_scale(expression, 1 / expression[pivot]).items()))
 
 
+def _quantity_kinds(text, symbols):
+    """Read labels before linear reduction. Even cancelled terms have a dimension."""
+    kinds = set()
+    for label in _ATOM.findall(text):
+        if label.startswith('∠'):
+            kinds.add('angle')
+        elif label not in _SYMBOLS:
+            kinds.add('length')
+        if label[-1] in symbols:
+            kinds.add(symbols[label[-1]])
+    return kinds
+
+
+def _given_symbols(equations):
+    """Propagate confirmed length/angle types across at most three linked symbols."""
+    symbols = {}
+    for _ in range(len(_SYMBOLS) + 1):
+        before = len(symbols)
+        for left, right, unit in equations:
+            relation = left + '=' + right
+            kinds = _quantity_kinds(relation, symbols)
+            if unit:
+                kinds.add('angle' if unit == '°' else 'length')
+            if len(kinds) > 1:
+                raise ValueError('Geometry quantities disagree')
+            if kinds:
+                kind, = kinds
+                symbols.update(dict.fromkeys(_SYMBOLS.intersection(relation), kind))
+        if len(symbols) == before:
+            break
+    return symbols
+
+
 @dataclass
 class _Facts:
     points: set
@@ -142,6 +186,8 @@ class _Facts:
     seen: set = field(default_factory=set)
     givens: dict = field(default_factory=dict)
     radii: frozenset = frozenset()
+    symbol_kinds: dict = field(default_factory=dict)
+    length_unit: str = ''
 
     def part(self, label):
         if label[-1] in 'xyz':
@@ -382,7 +428,7 @@ def _model(text, goal, triangles, quad, center, diagonal):
     points = set(''.join(edges))
     if len(points) > 10:
         raise ValueError('Too many points')
-    facts = _Facts(points, lines, quad or triangles[0])
+    facts = _Facts(points, lines, quad or triangles[0], symbol_kinds=_given_symbols(equations))
     units = set()
     for left, right, unit in equations:
         if unit:
@@ -442,12 +488,17 @@ def _model(text, goal, triangles, quad, center, diagonal):
         lengths = [facts.known_value(facts.linear(side)) for side in _sides(triangle)]
         if None not in lengths and max(lengths) * 2 >= sum(lengths):
             raise ValueError('Triangle side lengths fail the triangle inequality')
-    return facts, next(iter(units), '')
+    facts.length_unit = next(iter(units), '')
+    return facts
 
 
 def _work(text):
     text = re.sub(r'^답(?:은|이)?[:=]?', '', text).strip('∴')
     text = re.sub(r'^(?:따라서|정리하면|그러므로|그러면)[:,]?', '', text)
+    if definition := _LABEL_DEFINITION.fullmatch(text):
+        text = f'{definition[1] or definition[2]}={definition[3]}'
+    elif definition := _VARIABLE_DEFINITION.fullmatch(text):
+        text = f'{definition[1]}={definition[2] or definition[3]}'
     reason_head = re.match(
         r'^(?P<reason>[가-힣A-Z0-9∠/+°]+?(?:으므로|이므로|라서|아서|어서|하므로|때문에))[:,]?', text)
     if reason_head:
@@ -456,7 +507,7 @@ def _work(text):
     if reason_tail:
         text = text[:reason_tail.start()]
     reasons = tuple(part for part in (reason_head['reason'] if reason_head else '', reason_tail[1] if reason_tail else '') if part)
-    text = re.sub(r'(?<=\d)(?:cm|mm|m|㎝)(?![A-Za-z])|[°˚]', '', text)
+    text = re.sub(r'(?<=[\d)])(?:cm|mm|m|㎝)(?![A-Za-z])|[°˚]', '', text)
     return text.strip(':,'), reasons
 
 
@@ -507,8 +558,11 @@ class PropertyProblem:
                 tuple(sorted(signature for rule, signature in self.facts.seen if rule == 'given')))
 
     def is_work(self, text):
-        return isinstance(text, str) and 0 < len(text) <= MAX_TEXT and bool(
-            re.search(r'=|＝|∠|\\angle|°|˚|\d|이등분|외심|내심|대변|대각선|∥|//', text))
+        if not isinstance(text, str) or not 0 < len(text) <= MAX_TEXT:
+            return False
+        compact = ''.join(text.split())
+        return bool(re.search(r'=|＝|∠|\\angle|°|˚|\d|이등분|외심|내심|대변|대각선|∥|//', text)
+                    or _LABEL_DEFINITION.fullmatch(compact) or _VARIABLE_DEFINITION.fullmatch(compact))
 
     def _proof(self, first, second, rule):
         facts = self.facts
@@ -553,79 +607,84 @@ class PropertyProblem:
                     return formula, chord, Fraction(length), Fraction(total)
         return None
 
-    def _radius_alias(self, resolved, parts, values, length, total):
-        """An explicit definition or a proven perimeter can ground a local unknown."""
-        for variable in 'xyz':
-            if ('radius_alias', variable) in resolved:
-                return variable
-        variables = set(parts).intersection('xyz')
-        if len(variables) == 1 and len(parts) >= 2:
-            variable, = variables
-            labels = [part for part in parts if part != variable]
-            if labels and all(re.fullmatch(_SIDE, p) and self.facts.part(p) in self.facts.radii for p in labels):
-                return variable
-        if not {'geometry_properties_justified', 'radius_perimeter'} <= resolved:
-            return None
-        # Accept switching sides, combining like terms and subtracting the chord.
-        # A matching final value or an equation with different givens is insufficient.
-        for variable in 'xyz':
-            if ({variable: 2, '': length} in values and {'': total} in values
-                    or {variable: 2} in values and {'': total - length} in values):
-                return variable
-        return None
+    def _substitution_patterns(self, values):
+        """Record only visible equations with named quantities and a scalar side.
 
-    def check_step(self, text, resolved, *, require_reasoning=False):
-        normalized = normalize_measurements(_clean(text), self.unit)
-        if re.search(r'(?<=\d)(?:cm|mm|m|㎝)\^[23]', normalized):
-            return False, False, 'geometry_properties_wrong_unit', '선분의 길이에는 길이 단위를 사용해 주세요.'
-        work, phrases = _work(normalized)
-        # Student-defined symbols belong to this submission, not the problem's
-        # immutable givens. Never mutate self.facts (shared between checks).
+        Collapse labels via the geometry rule, never via equal numerical answers.
+        The rule itself must also be demonstrated before a pattern can be used.
+        """
+        if not re.fullmatch(_RELATION_LABEL, self.goal):
+            return
+        goal = self.facts.part(self.goal)
+        for left, right in zip(values, values[1:]):
+            if not left.keys() - {''}:
+                left, right = right, left
+            if right.keys() - {''}:
+                continue
+            multiplier = Fraction()
+            offset = left.get('', 0)
+            for name, coefficient in left.items():
+                if not name:
+                    continue
+                if name == goal or self._proof(name, goal, _CORE[self.type_code]):
+                    multiplier += coefficient
+                elif (given := self.facts.givens.get(name)) and re.fullmatch(r'\d+(?:\.\d+)?', given):
+                    offset += coefficient * Fraction(given)
+                else:
+                    break
+            else:
+                if multiplier and (multiplier != 1 or offset):
+                    yield ('geometry_substitution', multiplier, offset, right.get('', 0))
+
+    def _implicit_target(self, resolved, parts, symbol):
+        """Match structure before checking arithmetic, including an incorrect substitution."""
+        if 'geometry_properties_justified' not in resolved or len(parts) != 2:
+            return False
+        left, right = map(self.facts.linear, parts)
+        if (left.keys() | right.keys()) - {symbol, ''}:
+            return False
+        if symbol in right:
+            left, right = right, left
+        if symbol not in left or symbol in right:
+            return False
+        multiplier, offset = left[symbol], left.get('', 0)
+        # An isolated x = answer never establishes what x stands for.
+        if multiplier == 1 and not offset:
+            return False
+        for item in resolved:
+            if not isinstance(item, tuple) or item[0] != 'geometry_substitution':
+                continue
+            _, coefficient, constant, total = item
+            if (multiplier == coefficient or (offset and offset == constant)
+                    or (offset and right.get('', 0) == total)):
+                return True
+        return False
+
+    def _bind_symbols(self, parts, resolved):
+        """Return provisional bindings. Commit them only after validating the entire row."""
         aliases = {item[1]: item[2] for item in resolved
                    if isinstance(item, tuple) and len(item) == 3 and item[0] == 'geometry_alias'}
-        given_symbols = {term for expression in self.facts.basis.values() for term in expression if term in 'xyz' and term}
-        declaration = re.fullmatch(rf'({_LABEL})=({_LABEL})', work)
-        if declaration:
-            left, right = declaration.groups()
-            variable, label = (left, right) if left in 'xyz' else (right, left)
-            if variable in 'xyz' and label not in 'xyz':
-                quantity = self.facts.linear(label)
-                if variable in aliases:
-                    if not self.facts.implies(_add(quantity, self.facts.linear(aliases[variable]), -1)):
-                        return False, False, 'geometry_alias_conflict', '앞에서 정한 문자가 어떤 길이나 각을 뜻하는지 확인해 주세요.'
-                elif variable in given_symbols:
-                    # A symbol already defined in the question cannot be rebound.
-                    if not self.facts.implies(_add(quantity, {variable: Fraction(1)}, -1)):
-                        return False, False, 'geometry_alias_conflict', '문제에서 정한 문자의 의미를 확인해 주세요.'
-                else:
-                    resolved.add(('geometry_alias', variable, label))
-                return True, False, 'geometry_alias_definition', '문자가 나타내는 길이나 각을 확인했어요.'
-        unbound = {term for term in _ATOM.findall(work) if term in 'xyz' and term not in aliases and term not in given_symbols
-                   and self.facts.known_value({term: Fraction(1)}) is None}
-        if unbound:
-            # The target is a conventional implicit x only when a previously
-            # justified property and the substituted relation both support it.
-            if (len(unbound) == 1 and 'geometry_properties_justified' in resolved
-                    and re.fullmatch(rf'(?:{_SIDE}|{_ANGLE})', self.goal)):
-                variable = next(iter(unbound))
-                candidate = re.sub(rf'(?<![A-Za-z]){variable}(?![A-Za-z])', f'({self.goal})', work)
-                try:
-                    values = list(map(self.facts.linear, candidate.split('=')))
-                    valid = len(values) > 1 and all(self.facts.implies(_add(a, b, -1))
-                                                   for a, b in zip(values, values[1:]))
-                except ValueError:
-                    valid = False
-                if valid:
-                    aliases[variable] = self.goal
-                    resolved.add(('geometry_alias', variable, self.goal))
-                else:
-                    from .step_verifier import _ExpressionIssue
-                    raise _ExpressionIssue('geometry_alias_unresolved', '학생이 정한 문자를 전체 풀이와 함께 검토해야 해요.')
+        given = self.facts.symbol_kinds.keys() | _SYMBOLS.intersection(self.facts.basis)
+        unknown = _SYMBOLS.intersection(''.join(parts)) - given - aliases.keys()
+        if unknown:
+            labels = [aliases.get(part, part) for part in parts
+                      if (part in aliases or part in self.facts.symbol_kinds
+                          or re.fullmatch(_RELATION_LABEL, part) and part[-1] not in _SYMBOLS)]
+            if labels and unknown <= set(parts):
+                goal = self.facts.part(self.goal) if re.fullmatch(_RELATION_LABEL, self.goal) else None
+                referent = next((part for part in labels if self.facts.part(part) == goal), labels[0])
+                aliases.update(dict.fromkeys(unknown, referent))
+            elif len(unknown) == 1 and self._implicit_target(resolved, parts, symbol := next(iter(unknown))):
+                aliases[symbol] = self.goal
             else:
-                from .step_verifier import _ExpressionIssue
-                raise _ExpressionIssue('geometry_alias_unresolved', '학생이 정한 문자를 전체 풀이와 함께 검토해야 해요.')
-        work = re.sub(r'(?<![A-Za-z])[xyz](?![A-Za-z])',
-                      lambda match: '(' + aliases[match[0]] + ')' if match[0] in aliases else match[0], work)
+                raise _ExpressionIssue('geometry_alias_unresolved', '식에 쓴 문자가 어떤 길이나 각을 나타내는지 알려 주세요.')
+        return aliases
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        normalized = normalize_measurements(_clean(text), self.facts.length_unit)
+        if re.search(r'(?<=[\d)])(?:(?:cm|mm|dm|km|m|㎝)(?:\^[23]|[²³])|mL|ml|L)', normalized):
+            return False, False, 'geometry_properties_wrong_unit', '선분의 길이에는 길이 단위를 사용해 주세요.'
+        work, phrases = _work(normalized)
         if re.fullmatch(rf'{_SIDE}//{_SIDE}', work):
             pairs = _opposite_pairs(self.facts.shape) if len(self.facts.shape) == 4 else ()
             valid = frozenset(map(self.facts.part, work.split('//'))) in pairs
@@ -636,28 +695,34 @@ class PropertyProblem:
         parts = work.split('=')
         if any(not part for part in parts) or len(parts) > 6:
             raise ValueError('Unsupported geometry equation')
-        length_units = {match.replace('㎝', 'cm') for match in re.findall(r'(?<=\d)(?:cm|mm|m|㎝)', normalized)}
-        angle_units = '°' in normalized
-        has_lengths = bool(re.search(_SIDE, work))
-        has_angles = bool(re.search(_ANGLE, work))
-        if (len(length_units) > 1 or length_units and (has_angles or not has_lengths and self.unit == '°')
-                or angle_units and (has_lengths or not has_angles and self.unit in {'cm', 'mm', 'm'})
-                or length_units and self.unit in {'cm', 'mm', 'm'} and self.unit not in length_units):
+        aliases = self._bind_symbols(parts, resolved)
+        symbols = dict(self.facts.symbol_kinds)
+        symbols.update({name: symbols.get(label, 'angle' if label.startswith('∠') else 'length')
+                        for name, label in aliases.items()})
+        kinds = _quantity_kinds(work, symbols)
+        if not kinds:
+            kinds.add('angle' if self.unit == '°' else 'length')
+        if '°' in normalized:
+            kinds.add('angle')
+        length_units = {match.replace('㎝', 'cm') for match in re.findall(r'(?<=[\d)])(?:cm|mm|dm|km|m|㎝)', normalized)}
+        if length_units:
+            kinds.add('length')
+        scalar_parts = [part for part in normalized.split('=') if re.fullmatch(r'[\d.()*/+\-cm㎝]+', part)]
+        if (len(kinds) > 1 or len(length_units) > 1 or
+                length_units and self.facts.length_unit and self.facts.length_unit not in length_units or
+                inconsistent_dimensions(scalar_parts, {}, expected=1)):
             return False, False, 'geometry_properties_wrong_unit', '각도와 선분의 길이에 알맞은 단위를 확인해 보세요.'
+        declaration = len(parts) == 2 and any(part in _SYMBOLS for part in parts) and any(
+            re.fullmatch(_RELATION_LABEL, part) for part in parts)
+        parts = [_ATOM.sub(lambda m: aliases.get(m[0][-1], m[0]), part) for part in parts]
         values = tuple(map(self.facts.linear, parts))
         goal = self.facts.linear(self.goal)
-        checked = values
-        evidence = set()
-        if perimeter := self._radius_perimeter():
-            formula, _, length, total = perimeter
-            if self.facts.linear(formula) in values and {'': total} in values:
-                evidence.add('radius_perimeter')
-            alias = self._radius_alias(resolved, parts, values, length, total)
-            if alias and alias in work:
-                checked = tuple(self.facts.linear(part.replace(alias, self.goal)) for part in parts)
-                evidence.add(('radius_alias', alias))
-        if any(not self.facts.implies(_add(a, b, -1)) for a, b in zip(checked, checked[1:])):
+        if any(not self.facts.implies(_add(a, b, -1)) for a, b in zip(values, values[1:])):
+            if declaration:
+                return False, False, 'geometry_alias_conflict', '앞에서 정한 문자가 어떤 길이나 각을 뜻하는지 확인해 주세요.'
             return False, False, 'geometry_properties_wrong_relation', '확인한 각이나 선분을 이 관계에 다시 짝지어 보세요.'
+        evidence = {('geometry_alias', key, label) for key, label in aliases.items()}
+        evidence.update(self._substitution_patterns(values))
         final = (len(parts) == 1 and set(values[0]) <= {''} or
                  len(parts) > 1 and goal in values and any(not set(value) - {''} for value in values))
         if len(parts) == 1 and self.facts.known_value(values[0]) != self.answer:
@@ -678,6 +743,8 @@ class PropertyProblem:
             return True, False, 'geometry_properties_reasoning_required', '값이 맞아요. ' + _REASONS[core][1]
         if final:
             return True, True, 'geometry_properties_answer', '그림의 조건과 계산이 일치해요.'
+        if declaration:
+            return True, False, 'geometry_alias_definition', '문자가 나타내는 길이나 각을 확인했어요.'
         return True, False, 'geometry_properties_step', '이 관계를 확인했어요. 이어서 찾으려는 양을 계산해 보세요.'
 
     def help(self, verification, action):
@@ -865,11 +932,11 @@ def prepare_properties(target, notes=''):
             code = ISOSCELES_SIDES
         else:
             return None, None
-        facts, unit = _model(text, goal, triangles, quad if para else None, center, diagonal)
+        facts = _model(text, goal, triangles, quad if para else None, center, diagonal)
         if facts.rules.get(_CORE[code]):
             answer = facts.known_value(facts.linear(goal))
             if answer is not None:
-                return PropertyProblem(code, goal, answer, facts, unit if length_goal else '°'), None
+                return PropertyProblem(code, goal, answer, facts, facts.length_unit if length_goal else '°'), None
         return None, '같은 길이·각도 또는 도형에서 확인한 점의 위치를 더 알려 주세요.'
     except (ArithmeticError, ValueError, TypeError):
         return None, '각과 선분의 표기나 그림 조건이 서로 맞는지 확인해 주세요.'

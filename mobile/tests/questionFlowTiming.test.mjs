@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
+import { canRetryType } from '../src/question/api.ts';
 import * as state from '../src/question/state.ts';
 
 // Exercise the real hooks with an in-memory draft, deterministic frames and no native modules.
@@ -43,12 +44,17 @@ function mount(api, initial = {}) {
     slots[i] = { deps, cleanup: fn() };
   }
   const react = {
-    useCallback: fn => fn, useEffect: effect, useLayoutEffect: effect,
+    useCallback(fn, deps) {
+      const i = index++;
+      if (!slots[i] || deps.some((dep, n) => !Object.is(dep, slots[i].deps[n]))) slots[i] = { deps, fn };
+      return slots[i].fn;
+    },
+    useEffect: effect, useLayoutEffect: effect,
     useRef(value) { return slots[index++] ??= { current: value }; },
     useState(value) {
       const i = index++;
       if (!(i in slots)) slots[i] = typeof value === 'function' ? value() : value;
-      return [slots[i], next => { slots[i] = next; }];
+      return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }];
     },
   };
   const store = {
@@ -58,15 +64,20 @@ function mount(api, initial = {}) {
   };
   const timing = {}, hook = {};
   initTiming(() => react, timing, host);
+  const appListeners = new Set();
   const deps = {
+    'expo-router': { useFocusEffect: fn => effect(fn, [fn]) },
+    'react-native': { AppState: { addEventListener(event, fn) {
+      appListeners.add(fn); return {remove: () => appListeners.delete(fn)};
+    } } },
     react, '../api': { api }, './state': state, './clientTiming': timing,
-    './api': { createQuestionApi: () => api, questionMessage: e => e.message },
+    './api': { canRetryType, createQuestionApi: () => api, questionMessage: e => e.message },
     './QuestionProvider': { useQuestionDraft: () => store },
     '../auth/SessionProvider': { useSession: () => ({ teacherName: '테스트' }) },
   };
   initHook(name => deps[name], hook, host);
   const render = () => { index = 0; return hook.useQuestionFlow(); };
-  return { render, tick, polls, reports };
+  return { render, tick, polls, reports, foreground: () => appListeners.forEach(fn => fn('active')) };
 }
 
 test('mobile OCR uses the received submission once and reports timings only after rendering', async () => {
@@ -123,4 +134,27 @@ test('failed requests keep their original retry key without background polling o
   assert.deepEqual(flow.draft.steps, pending.steps);
   assert.equal(polls.size, 0);
   assert.deepEqual(reports, []);
+});
+
+test('foregrounding a reclassified photo refreshes learning eligibility without changing revision, draft or calling a model',async()=>{
+  const s={id:15,revision:2,input_version_number:5,submission_id:13,is_current:true,input_kind:'photo',
+    source_text:'사진 문제',target_text:'사진 문제',events:[],state:{solved:true}};
+  let reads=0,paths=0,retries=0;
+  const {render,foreground}=mount({
+    async session(){return {...s,type_match:++reads===1?{crosscheck:{status:'pending'}}:
+      {crosscheck:{status:'agreed'},selected_type:{source_topic_code:'A'}}};},
+    async path(){return {id:41,status:++paths===1?'needs_type':'in_progress'};},
+    async retryType(){retries++;},
+  });
+  await render().openSession(15);
+  render().update({entry:'저장 전 풀이'});
+  await Promise.resolve();
+  assert.equal(render().path.status,'needs_type');
+  foreground();await Promise.resolve();
+  assert.equal(render().snapshot.revision,2);
+  await Promise.resolve();
+  assert.equal(render().path.status,'in_progress');
+  assert.equal(render().draft.entry,'저장 전 풀이');
+  foreground();await Promise.resolve();
+  assert.deepEqual({reads,paths,retries},{reads:2,paths:2,retries:0});
 });

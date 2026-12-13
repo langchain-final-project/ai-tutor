@@ -37,9 +37,6 @@ from app.db.legacy_mobile_reviews import recover_verified_submissions
 from app.db.student_store import PostgresStore, configured_student_database, is_postgres, query_one
 from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
-from app.ocr_training_api import create_training_review_router, training_review_options
-from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
-from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
 from app.ocr.problem_package import package_archive, package_source, png_bytes, two_file_package_archive
 from app.db.problem_bank_candidates import ensure_candidate_schema
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
@@ -246,7 +243,6 @@ def create_submission_app(
     type_bank = type_bank_database or os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))
     if not is_postgres(type_bank):
         type_bank = Path(type_bank)
-    training_options = training_review_options()
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -263,10 +259,6 @@ def create_submission_app(
             from app.db.learning_paths import unify_review_policy
             unify_review_policy(connection)
             recover_verified_submissions(connection)
-            if not is_postgres(database):
-                ensure_training_review_schema(connection)
-                ensure_auto_training_schema(connection, training_options['threshold'])
-                collect_existing_confirmed(connection, **training_options)
         # DB 복구와 모델 작업의 종료 대기는 별도 스레드에서 처리한다.
         await run_in_threadpool(manager.start)
         try:
@@ -744,10 +736,6 @@ def create_submission_app(
                 owner_id=student_id,
             )
 
-            if not is_postgres(database):
-                try_collect_confirmed(connection, submission_id, student_id,
-                                      expected_version=saved["latest_input"]["version_number"], **training_options)
-
         version = saved["latest_input"]["version_number"]
         classify_confirmed_input(submission_id, student_id, version)
 
@@ -836,6 +824,10 @@ def create_submission_app(
                 connection, submission_id, student_id, expected,
             )
             existing = load_type_match(connection, latest["id"])
+            # Explicit refresh runs the reviewer again. Only changed results
+            # should add history for this confirmed input version.
+            if existing == {**result, "input_version_number": latest["version_number"]}:
+                return existing
             if (
                 not force and existing
                 and existing.get("selection_policy_version") == AUTOMATIC_POLICY_VERSION
@@ -866,8 +858,6 @@ def create_submission_app(
     app.include_router(create_solution_router(database, current_owner))
     app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
-    if not is_postgres(database):
-        app.include_router(create_training_review_router(database, current_owner))
     app.include_router(create_diagnostic_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_level_test_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_mobile_learning_router(database, current_owner, bank_database=type_bank))

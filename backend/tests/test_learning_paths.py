@@ -22,6 +22,7 @@ from app.tutor import learning_catalog
 from app.tutor.coordinate_problem import COORDINATE_TYPES, QUADRANT_TYPE
 from app.tutor.frequency_relative import RELATIVE_FREQUENCY_TYPE, RelativeFrequencyProblem
 from app.tutor.learning_profile import resolve_learning_profile
+from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 from app.tutor.line_reasoning import (
     CONCURRENT_LINES, LINE_FEATURES, LINE_REWRITE, LINE_THROUGH_INTERSECTION,
     ExtendedLineProblem, _line_answer,
@@ -175,8 +176,8 @@ def test_selected_subquestion_stays_verifiable_when_type_lookup_fails(learner, m
 
     monkeypatch.setattr(tutor_sessions, 'get_unit_matcher', unavailable)
     session = new_tutor(
-        client, '다음 일차방정식을 풀어라. (1) $2x+3=17$ (2) $5x-2=18$',
-        target_choice_id='subquestion-1', target_text='2x+3=17',
+        client, '1. 다음 일차방정식을 풀어라. $2x+3=17$\n2. 다음 일차방정식을 풀어라. $5x-2=18$',
+        target_choice_id='subquestion-1', target_text='다음 일차방정식을 풀어라. $2x+3=17$',
     )
     assert session['type_match'] is None
     result, _ = turn(client, session['id'], 'x=7')
@@ -233,14 +234,14 @@ def test_substitution_selection_preserves_assignments_and_leaves_unknown_notatio
     prefix = f"/submissions/{submission['id']}"
     assert client.post(f'{prefix}/confirm', json={'content_text': source, 'expected_version_number': 1}).status_code == 200
     targets = client.get(f'{prefix}/tutor-targets').json()
-    assert targets['status'] == 'selection_required'
-    for choice, status in zip(targets['choices'], ('substitution', 'open_problem'), strict=True):
-        created = client.post(f'{prefix}/tutor-sessions', json={'expected_input_version_number': 1,
-            'target_text': choice['target_text'], 'target_choice_id': choice['id']})
-        assert created.status_code == 201, created.text
-        session = created.json()
-        assert 'a=-2' in session['target_text'] and 'b=3' in session['target_text']
-        assert session['target_selection']['status'] == status
+    assert targets['status'] == 'open_problem' and not targets['choices']
+    assert [q['question_text'] for q in targets['question_items']] == ['$3a-4b$', '$a-b^2$']
+    created = client.post(f'{prefix}/tutor-sessions', json={'expected_input_version_number': 1, 'target_text': source})
+    assert created.status_code == 201, created.text
+    assert created.json()['target_text'] == source
+    assert created.json()['target_selection']['question_items'] == targets['question_items']
+    for expr, status in (('3a-4b', 'substitution'), ('a-b^2', 'open_problem')):
+        assert prepare_target(f'$a=-2,b=3$일 때, ${expr}$의 값을 구하여라.').analysis['status'] == status
 
 
 @pytest.mark.parametrize(('code', 'text', 'wrong', 'right'), (
@@ -291,12 +292,11 @@ def test_rational_order_keeps_source_notation_and_distinguishes_partial_answers(
     prefix = f"/submissions/{submission['id']}"
     assert client.post(f'{prefix}/confirm', json={'content_text': source, 'expected_version_number': 1}).status_code == 200
     targets = client.get(f'{prefix}/tutor-targets').json()
-    assert targets['status'] == 'selection_required'
-    choice = targets['choices'][0]
-    assert '-0.5' in choice['target_text'] and '-1/2' in choice['target_text']
-    session = client.post(f'{prefix}/tutor-sessions', json={
-        'expected_input_version_number': 1, 'target_text': choice['target_text'], 'target_choice_id': choice['id'],
-    }).json()
+    assert targets['status'] == 'open_problem' and not targets['choices']
+    first, second = targets['question_items']
+    assert '-0.5' in first['question_text'] and '-1/2' in first['question_text']
+    assert '-2' in second['question_text']
+    session = new_tutor(client, '다음 □ 안에 알맞은 부등호를 써넣어라. ' + first['question_text'])
     result, _ = turn(client, session['id'], lines=('=',))
     assert result['state']['solved']
 
@@ -455,11 +455,11 @@ def test_arithmetic_cycle_uses_same_bank_matcher_and_second_unit_cards(learner, 
     database, _, client, _, clock = learner
     source = new_tutor(client, source_text)
     matched = client.get(f"/submissions/{source['submission_id']}").json()['type_match']
-    expected = classify_for_tutoring(get_unit_matcher(DEFAULT_BANK), source_text)
-    assert matched['scope'] == expected['scope']
-    assert matched['selected_type'] == expected['selected_type']
-    assert source['type_match']['selected_type'] == expected['selected_type']
-    assert matched['method'] in {'retrieval', 'hybrid', 'exact_match'}
+    bank = get_unit_matcher(DEFAULT_BANK)
+    assert matched['scope'] == bank.scopes[type_code]
+    assert matched['selected_type'] == {'source_topic_code': type_code, 'source_topic_name': bank.catalog[type_code]}
+    assert source['type_match']['selected_type'] == matched['selected_type']
+    assert matched['method'] == 'confirmed_problem_rule'
     assert source['target_selection']['arithmetic_type_code'] == type_code
     wrong_turn, _ = turn(client, source['id'], wrong)
     wrong_turn, _ = turn(client, source['id'], intent='hint')
@@ -740,9 +740,11 @@ def test_fraction_uses_bank_questions_and_concept_cards(learner):
     assert next_activity(client, read(client, path))['phase'] == 'review'
 
     unsupported = new_tutor(client, 'x=x+1')
-    assert client.get(f"/tutor-sessions/{unsupported['id']}/learning-availability").json() == {
-        'available': False, 'reason': '검수한 유일해 일차방정식에서만 학습 경로를 시작할 수 있어요.',
-    }
+    assert unsupported['type_match']['crosscheck']['status'] == 'pending'
+    blocked = client.get(f"/tutor-sessions/{unsupported['id']}/learning-availability").json()
+    assert not blocked['available'] and '유형' in blocked['reason']
+    with pytest.raises(ValueError, match='검수한 유일해 일차방정식'):
+        resolve_learning_profile({'target_text': 'x=x+1'})
 
 
 def test_cookie_ownership_and_duplicate_next_are_enforced(learner):
@@ -1117,8 +1119,9 @@ def test_line_equation_learning_uses_verified_steps_and_distinct_activities(
     assert code_of_error in {row['reason_code'] for row in verification['steps']}
 
     partial, _ = turn(client, source['id'], lines=partial_lines)
-    assert partial['events'][-1]['response']['action'] == 'continue'
-    assert '다음 풀이를 입력' in partial['events'][-1]['response']['message']
+    assert partial['events'][-1]['response']['action'] == 'work_confirmation'
+    assert partial['events'][-1]['response']['message'] == WORK_CONFIRMATION_MESSAGE
+    assert partial['state']['hint_count'] == wrong['state']['hint_count']
     assert not partial['state']['solved']
     fixed, _ = turn(client, source['id'], lines=(*partial_lines, final))
     assert fixed['state']['learning_status'] == 'solved_with_help'
@@ -1444,8 +1447,9 @@ def test_system_setup_only_uses_shared_learning_cycle_without_solving(learner):
     source = new_tutor(client, text)
     assert source['target_text'] == text
     partial, _ = turn(client, source['id'], lines=('x+y=9',))
-    assert partial['events'][-1]['response']['action'] == 'continue'
-    assert '다음 풀이를 입력' in partial['events'][-1]['response']['message'] and not partial['state']['solved']
+    assert partial['events'][-1]['response']['action'] == 'work_confirmation'
+    assert partial['events'][-1]['response']['message'] == WORK_CONFIRMATION_MESSAGE and not partial['state']['solved']
+    assert not partial['state']['assisted']
     wrong, _ = turn(client, source['id'], lines=('x+y=9', '500x+600y=5000'))
     response = wrong['events'][-1]['response']
     assert response['verification']['first_error_step_id'] == 'line-2'
@@ -1806,7 +1810,7 @@ def test_new_types_use_shared_tutor_and_recommendations(learner, code, text, wro
         partial, _ = turn(client, ident, lines=correct[:2])
         response = partial['events'][-1]['response']
         assert response['verification']['completion'] != 'complete'
-        assert response['action'] == 'continue' and 'a=8' not in response['message']
+        assert response['action'] == 'work_confirmation' and 'a=8' not in response['message']
     if code == '8105047':
         for unsupported in ('3xy=11', '3x+y=11+(x-x)*y'):
             hold, _ = turn(client, ident, lines=(unsupported,))

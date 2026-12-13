@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApi, ApiError } from '../src/api/client.ts';
 import { createQuestionApi, photoBody } from '../src/question/api.ts';
-import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, nextHintIntent, sameWork } from '../src/question/state.ts';
+import { alternativeCurrent, practiceReview, prepareTurn, emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, nextHintIntent, sameWork } from '../src/question/state.ts';
 import { mathContent, mathHtml } from '../src/question/math-html.ts';
 
 const step = { id: 'line-original', text: 'x = 4', state: 'active' };
@@ -172,4 +172,128 @@ test('mobile uses the server guidance contract when available', () => {
   const turn = { intent: 'submit', response: { action: 'next_step', message: '안내', guidance } };
   assert.equal(guidanceKind(turn), 'notice');
   assert.equal(nextHintIntent(turn), null);
+});
+
+test('a follow-up is persisted per session and sent separately from an unsubmitted line or ordinary hint',()=>{
+  const draft={...emptyDraft(),sessionId:7,steps:[step],entry:'x=5',followUp:'  왜 2로 나눠요?  '};
+  const body=prepareTurn(snapshot(),draft,'more_help',true);
+  assert.equal(body.student_text,'왜 2로 나눠요?');
+  assert.deepEqual(body.steps,[step]);
+  assert.equal(body.expected_revision,4);
+  assert.equal(prepareTurn(snapshot(),draft,'more_help').student_text,'');
+  assert.equal(prepareTurn(snapshot(),draft,'submit').steps.at(-1).text,'x=5');
+  assert.equal(parseDraft(JSON.stringify(draft)).followUp,draft.followUp);
+  assert.equal(resumeWork(draft,snapshot({id:8})).followUp,'');
+  assert.equal(parseDraft(JSON.stringify({...draft,followUp:undefined})).followUp,'');
+});
+
+test('an AI review offers an alternative only for unchanged submitted work and never claims a solve',()=>{
+  const source=snapshot({state:{solved:false},alternative_practice:true});
+  const draft={...emptyDraft(),sessionId:7,steps:[step]};
+  assert.ok(alternativeCurrent(source,draft));
+  assert.equal(solvedCurrent(source,draft.steps,''),false);
+  assert.equal(alternativeCurrent(source,{...draft,entry:'x=5'}),false);
+  assert.equal(alternativeCurrent(source,{...draft,steps:tombstone(draft.steps,step.id)}),false);
+  assert.equal(alternativeCurrent(source,{...draft,pending:request}),false);
+  assert.equal(alternativeCurrent({...source,is_current:false},draft),false);
+});
+
+test('item reviews retain separate decisions on the same line; numeric errors win, assessment feedback stays hidden',()=>{
+  const source=snapshot({state:{solved:false}});
+  const draft={...emptyDraft(),sessionId:7,steps:[step]};
+  const response=source.events[0].response;
+  response.verification={action:'unsupported',steps:[]};
+  response.visual_review={verified:false,steps:[{step_id:step.id,judgement:'incorrect'}],item_reviews:[
+    {item_id:'a',step_ids:[step.id],label:'(1)',judgement:'incorrect'},
+    {item_id:'b',step_ids:[step.id],label:'(2)',judgement:'correct',complete:true},
+    {item_id:'c',step_ids:[],label:'(3)',judgement:'not_answered'},
+  ]};
+  response.numeric_checks=['incorrect','correct'].map(judgement=>({step_id:step.id,judgement,scope:'numeric_equality_only',verified:true}));
+  const review=practiceReview(source,draft);
+  assert.equal(review.labels.get(step.id),'계산 결과 확인 필요');
+  assert.deepEqual(review.items.map(i=>i.result),['수정 필요','맞음','아직 답하지 않음']);
+  for (const mode of ['independent','review']) assert.equal(practiceReview({...source,attempt_mode:mode},draft),null);
+  assert.equal(practiceReview(source,{...draft,entry:'new'}),null);
+});
+
+test('bank fallback and explicit alternative assessment use distinct endpoints without completing the original',async()=>{
+  const f=authenticated((path,init)=>{
+    if(path.endsWith('/bank-recommendations/q%2F2/open')){
+      assert.deepEqual(JSON.parse(init.body),{start_tutor:true});
+      return json({submission_id:33,review_required:true});
+    }
+    assert.equal(path,'/learning-paths/13/next');
+    assert.deepEqual(JSON.parse(init.body),{expected_revision:9});
+    return json({active_session_id:99});
+  });
+  await f.api.restore();
+  assert.equal((await f.q.openBank(7,'q/2')).submission_id,33);
+  assert.equal((await f.q.next({id:13,revision:9})).active_session_id,99);
+});
+
+test('mobile retries keep web notebook binding without persisting image bytes in draft storage',async()=>{
+  const {retryPayload}=await import('../src/question/state.ts');
+  const pending={...request,status:'failed',notebook:[{id:'page',data_url:'data:image/png;base64,mock'}],work_input_mode:'handwriting'};
+  const s=snapshot({revision:3,events:[],pending_request:pending});
+  const body=reconcilePending(s,null);
+  assert.equal(body.work_input_mode,'handwriting');
+  assert.ok(!JSON.stringify(body).includes('base64'));
+  assert.deepEqual(retryPayload(s,body).notebook,pending.notebook);
+  assert.equal(retryPayload(s,{...body,request_id:'unrelated-id'}).notebook,undefined);
+  const draft={...emptyDraft(),sessionId:s.id,steps:[step]};
+  const next=prepareTurn({...s,state:{last_notebook:{request_id:'drawing-request'}}},draft,'hint');
+  assert.equal(next.notebook_ref,'drawing-request');
+  assert.throws(()=>prepareTurn(s,{...draft,sessionId:9},'hint'));
+});
+
+test('web and mobile follow the same server guidance and solve only complete verified work',async()=>{
+  const web=await import('../../frontend/src/web-question-state.ts');
+  for(const intent of ['submit','hint','more_help','answer']){
+    for(const action of ['work_confirmation','tutor_complete','scaffold','continue','complete','error_hint','ask_confirmation']){
+      const e={intent,response:{action,message:'서버 안내',verification:{judgement:'correct',completion:'incomplete'}}};
+      assert.equal(guidanceKind(e),web.guidanceKind(e));
+      assert.equal(nextHintIntent(e),web.nextHintIntent(e));
+    }
+  }
+  for(const judgement of ['correct','incorrect','undetermined']){
+    for(const completion of ['complete','incomplete','unknown']){
+      const s=snapshot();
+      s.events[0].response.verification={judgement,completion};
+      assert.equal(solvedCurrent(s,[step],''),web.verifiedWebWork(s,[step],'',''));
+    }
+  }
+});
+
+const waitingForType = () => snapshot({submission_id:13,input_version_number:2,input_kind:'photo',
+  source_text:'도수분포표를 확인하시오.\n[사진에서 확인한 조건]\n해당 계급은 12명',
+  target_input_text:'도수분포표를 확인하시오.', type_match:{crosscheck:{status:'pending'}}});
+test('explicit type retry re-reads the same tutor revision after a version-bound parent review',async()=>{
+  const waiting=waitingForType();
+  let classified=false;
+  const f=authenticated((path,init)=>{
+    if(path==='/submissions/13/type-match'){
+      assert.deepEqual(JSON.parse(init.body),{expected_version_number:2});
+      classified=true;
+      return json({status:'classified'});
+    }
+    assert.equal(path,'/tutor-sessions/7');
+    return json(classified ? {...waiting,type_match:{crosscheck:{status:'agreed'},selected_type:{source_topic_code:'A'}}} : waiting);
+  });
+  await f.api.restore();
+  const fresh=await f.q.retryType(waiting);
+  assert.equal(fresh.revision,waiting.revision);
+  assert.equal(fresh.type_match.crosscheck.status,'agreed');
+  await f.q.retryType(waiting);
+  assert.equal(f.calls.filter(x=>x.path.endsWith('/type-match')).length,1);
+});
+test('stale, selected and assessment sessions cannot trigger a whole-input model retry',async()=>{
+  const s=waitingForType();
+  const f=authenticated(()=>json({...s,is_current:false}));
+  await f.api.restore();
+  for(const patch of [{target_input_text:'(2)만'}, {attempt_mode:'review'}, {learning_context:{path_id:9}},
+    {pending_request:{status:'running'}}, {is_current:false}, {input_kind:'text'}])
+    await assert.rejects(f.q.retryType({...s,...patch}),e=>e.status===409);
+  assert.equal(f.calls.length,1);
+  await assert.rejects(f.q.retryType(s),e=>e.status===409);
+  assert.equal(f.calls.filter(x=>x.path.endsWith('/type-match')).length,0);
 });

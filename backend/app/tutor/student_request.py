@@ -5,6 +5,8 @@ import re
 
 def asks_for_help(text):
     compact = re.sub(r"\s+", "", text or "")
+    if re.search(r"\b(?:help me|give me a hint|explain why)\b", text or "", re.I):
+        return True
     if (re.search(r"맞는지|맞나요|맞죠|옳|타당|해도되|써도되", compact)
             and not re.search(r"어떻게|어떡|왜|모르|힌트|도움|다음|설명", compact)):
         return False
@@ -33,3 +35,16 @@ def asks_for_confirmation(text):
     compact = re.sub(r"\s+", "", text or "")
     return (bool(re.search(r"맞는지|맞나요|맞죠|맞습니까|맞을까요|옳|타당|해도되|써도되|괜찮나요", compact))
             and not asks_for_help(text))
+
+
+def submit_requests_help(request, previous_state):
+    """A repeated submit may still be waiting for its first usable hint."""
+    if request.get('intent') != 'submit':
+        return False
+    if asks_for_help(current_request_text(request, previous_state)):
+        return True
+    if not asks_for_help(request.get('student_text', '')):
+        return False
+    # The editor may retain the old question while the student adds a step.
+    # Retry only an unanswered request. Explicit hint/more_help is always fresh.
+    return not previous_state.get('hint_count')

@@ -20,6 +20,7 @@ from app.ocr.problem_package import build_problem_package, package_archive
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
+    parser.add_argument("--release", action="store_true", help="학생 API와 같은 고정 OCR 설정 사용")
     parser.add_argument("--package-output", type=Path, help="Write the JSON+PNG ZIP without overwriting an existing file")
     parser.add_argument("--stream", action="store_true", help="진행·토큰·최종 결과를 JSON Lines로 출력")
     parser.add_argument("--qwen-url", help="Qwen 모델 서버 주소")
@@ -30,6 +31,9 @@ def main() -> int:
     if args.timeout <= 0:
         parser.error("--timeout은 양수여야 합니다.")
     load_dotenv(ROOT / ".env")
+    if args.release:
+        from scripts.check_release import configure_runtime
+        configure_runtime(os.environ)
     for key, value in (("DIDGO_QWEN_URL", args.qwen_url), ("DIDGO_OMNIEDU_URL", args.omniedu_url)):
         if value is not None:
             os.environ[key] = value

@@ -128,10 +128,12 @@ class OCRCommandTests(unittest.TestCase):
     def test_cli_uses_hybrid_factory_and_applies_rotation(self):
         with tempfile.TemporaryDirectory() as directory:
             image = Path(directory) / "photo.png"
-            image.write_bytes(b"photo bytes")
+            Image.new("RGB", (180, 120), "white").save(image)
             arguments = ["recognize_problem.py", str(image),
                          "--qwen-url", "http://127.0.0.1:8082", "--rotate", "90"]
-            with patch("sys.argv", arguments), patch.dict("os.environ", {}), patch.object(self.command, "load_dotenv"), patch.object(self.command, "build_qwen_pipeline") as factory:
+            with patch("sys.argv", arguments), patch.dict("os.environ", {}), patch.object(self.command, "load_dotenv"), \
+                 patch.object(self.command, "read_problem_visuals", side_effect=lambda _, result, **kw: result), \
+                 patch.object(self.command, "build_qwen_pipeline") as factory:
                 factory.return_value.stream.return_value = iter([
                     {"type": "result", "result": {"status": "needs_review", "text": "본문"}},
                 ])
@@ -141,7 +143,7 @@ class OCRCommandTests(unittest.TestCase):
                 factory.assert_called_once_with()
                 self.assertEqual(factory.return_value.rotation, 90)
                 factory.return_value.stream.assert_called_once_with(
-                    b"photo bytes",
+                    image.read_bytes(),
                 )
 
     def test_removed_ocr_engine_flag_cannot_select_another_method(self):

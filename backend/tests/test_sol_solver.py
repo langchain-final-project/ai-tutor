@@ -71,7 +71,9 @@ def test_tool_text_tutor_keeps_verifier_evidence_and_validates_output():
     reply = client.generate({'target_text': '2x+3=7'}, context, 'first_hint')
     assert reply['model'] == SOL_MODEL
     data = json.loads(captured[0]['input'][0]['content'][0]['text'])
-    assert data['context']['verified_solution'] == 'x=2'
+    assert 'verified_solution' not in data['context'] and 'x=2' not in str(data)
+    client.generate({'target_text': '2x+3=7'}, context, 'answer')
+    assert json.loads(captured[-1]['input'][0]['content'][0]['text'])['context']['verified_solution'] == 'x=2'
     client.generate({'target_text': '2x+3=7'},
                     {**context, 'must_add_support': True, 'rejected_repeated_hint': 'previous hint'}, 'scaffold')
     assert 'rejected_repeated_hint' in captured[-1]['instructions']

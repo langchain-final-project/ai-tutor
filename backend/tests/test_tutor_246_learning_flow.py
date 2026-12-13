@@ -1,10 +1,13 @@
 """곱셈공식과 통계의 풀이 판정부터 독립 풀이·복습까지 확인한다."""
 
 from collections import Counter
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from app.tutor import learning_catalog
 from app.tutor.algebra_practice import _spelling
 from app.tutor.learning_catalog import concept_cards, load_catalog, problem_key
 from app.tutor.polynomial_expansion import (
@@ -15,6 +18,7 @@ from app.tutor.statistics_practice import REPRESENTATIVE_VALUE
 from app.tutor.statistics_visual import (
     FREQUENCY_POLYGON, HISTOGRAM, RELATIVE_DISTRIBUTION, STATISTICS_VISUAL_TYPES, STEM_LEAF,
 )
+from app.tutor.type_fallback import verified_text_type
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from test_geometry_learning_flow import _confirm_and_start, _upload_with_transcription
 from test_learning_paths import learner, new_tutor, turn
@@ -63,12 +67,37 @@ def _visual_work(problem):
 def test_polynomial_expansion_uses_the_same_learning_cycle(learner, code, expression, wrong, answer):
     _, _, client, _, clock = learner
     source = new_tutor(client, f'다음 식을 전개하여라. ${expression}$')
+    assert source['type_match']['method'] == 'confirmed_problem_rule'
+    assert source['type_match']['selected_type']['source_topic_code'] == code
 
     def work_for(problem):
         original = problem.source_text.split('$')[1]
         return (f'{original}={_spelling(dict(problem.terms))}',)
 
     _check_cycle(client, clock, source, code, wrong, (f'{expression}={answer}',), work_for)
+
+
+def test_missing_bank_type_requires_a_verified_authored_exercise_in_the_same_unit(tmp_path, monkeypatch):
+    path = tmp_path / 'exercises.json'
+    monkeypatch.setattr(learning_catalog, 'AUTHORED_DATA', path)
+    monkeypatch.setattr(learning_catalog, 'AUTHORED_EXPANSIONS', ())
+    scope = {'grade': 3, 'semester': 1, 'unit_code': '02', 'unit_name': '다항식의 곱셈과 인수분해'}
+    bank = SimpleNamespace(catalog={'9102028': '인수분해'}, scopes={'9102028': scope})
+    current = {'input_kind': 'text', 'latest_input': {
+        'content_text': '다음 식을 전개하여라. $(x-3)^2$', 'confirmed_at': True}}
+    entry = {'id': f'didgo-authored-{BINOMIAL_SQUARE}-01', 'type_code': BINOMIAL_SQUARE,
+             'target_text': '다음 식을 전개하여라. $(x+4)^2$', 'expected_answer': 'x^2+8x+16'}
+    path.write_text(json.dumps([entry]))
+    match = verified_text_type(current, {}, bank)
+    assert match['selected_type']['source_topic_code'] == BINOMIAL_SQUARE
+    assert match['scope'] == scope and match['is_provisional']
+    assert BINOMIAL_SQUARE not in bank.scopes and BINOMIAL_SQUARE not in bank.catalog
+    assert entry['expected_answer'] not in str(match)
+    assert verified_text_type(dict(current, input_kind='photo'), {}, bank) is None
+    other = SimpleNamespace(catalog=bank.catalog, scopes={'9102028': dict(scope, unit_code='03')})
+    assert verified_text_type(current, {}, other) is None
+    path.write_text(json.dumps([dict(entry, expected_answer='0')]))
+    assert verified_text_type(current, {}, bank) is None
 
 
 def test_representative_value_explains_the_choice_and_reaches_review(learner):

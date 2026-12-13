@@ -91,7 +91,8 @@ def test_local_tutor_receives_question_as_not_submitted():
 
 def test_question_cannot_answer_a_pending_check_or_create_a_new_error():
     value = problem()
-    state = run_turn(value, {}, [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}]),
+    state = run_turn(value, {}, [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}],
+                                            text="어디서 틀렸는지 알려줘"),
                      visual_client=DiagnosingSolver())["state"]
     before = deepcopy(state["visual_learning"])
     assert before["pending_check"]

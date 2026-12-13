@@ -18,6 +18,7 @@ from app.tutor.geometry_curriculum import BASIC_GEOMETRY_REASONING_TYPES
 from app.tutor.geometry_problem import GEOMETRY_TYPES
 from app.tutor.graph_curves import CURVE_TYPES
 from app.tutor.graph_drawing import AXIS_PARALLEL_LINE, DRAWING_TYPES
+from app.tutor.learning_evidence import independent_credit, needs_alternative_practice
 from app.tutor.problem_target import (
     analyze_target,
     prepare_session_target,
@@ -36,8 +37,9 @@ from app.tutor.unit_type_matcher import (
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING, visual_context
 from app.tutor.visual_input import attach_visual_package
 from app.tutor.visual_service import public_state
-from app.tutor.visual_classification import (classification_blocked, needs_visual_classification,
-                                            reference_for_problem, with_saved_classification)
+from app.tutor.visual_classification import (METHOD as VISUAL_TYPE_METHOD, classification_blocked,
+                                            matches_review, needs_visual_classification,
+                                            reference_for_problem, whole_input, with_saved_classification)
 
 _VERIFIED_DRAWING_TYPES = CONSTRUCTION_TYPES | RADICAL_POSITION_TYPES | CURVE_TYPES
 _VERIFIED_DATA_TYPES = DATA_INVESTIGATION_TYPES | STATISTICS_DRAWING_TYPES | INQUIRY_TYPES
@@ -106,7 +108,33 @@ def _session(connection, session_id, owner_id):
         (session_id, owner_id))
     if row is None:
         raise LookupError('튜터 세션이 없거나 접근 권한이 없습니다.')
+    # Rebind the *read projection* after the student retries classification.
+    # Never edit frozen inputs, previous turns, or the optimistic tutor revision.
+    if VISUAL_TYPE_METHOD in row['problem_json'] or VISUAL_TYPE_METHOD in row['state_json']:
+        _restore_approved_type(connection, row)
     return row
+
+
+def _restore_approved_type(connection, row):
+    from .type_matches import load_type_match
+    problem = json.loads(row['problem_json'])
+    if not whole_input(problem) or problem.get('subject') != 'mathematics':
+        return
+    state = json.loads(row['state_json'])
+    current = with_saved_classification(problem, state)
+    if not classification_blocked(current):
+        return
+    approved = load_type_match(connection, row['input_version_id'])
+    if (not approved or not approved.get('selected_type') or not matches_review(problem, approved)
+            or classification_blocked(problem, approved)):
+        return
+    # A completed retry is newer than this session's pending local review.
+    problem['type_match'] = _type_reference(approved)
+    state.pop('_visual_type_review', None)
+    if state.get('goal_concept_source') in (None, 'unassigned', 'visual_type_reference', 'type_reference'):
+        state.update(goal_concept=approved['selected_type'].get('source_topic_name'),
+                     goal_concept_source='visual_type_reference', goal_concept_is_provisional=True)
+    row.update(problem_json=_json(problem), state_json=_json(state), type_restored=True)
 
 
 def _current(connection, row, owner_id):
@@ -212,6 +240,18 @@ def target_options(connection, *, owner_id, submission_id):
 def _hide_assessment_diagnostics(response):
     # 학생에게는 입력 확인과 판정 위치만 공개한다. 풀이 단서는 도움을 요청할 때 제공한다.
     response.pop('evidence', None)
+    if response.get('visual_review') and response.get('tool_supported') is False:
+        # Keep the public shape and the AI-review notice. A tentative AI guess,
+        # including a per-item guess or a hidden goal, is not an assessment.
+        response['visual_review'] = {
+            'schema_version': 'visual-work-review-v1', 'verified': False,
+            'judgement': 'undetermined', 'completion': 'unknown',
+            'current_goal_id': None, 'next_goal_id': None, 'first_error_step_id': None,
+            'steps': [], 'item_reviews': [],
+        }
+        for key in ('numeric_checks', 'text_verification', 'visual_answer_review', 'visual_diagnosis',
+                    'visual_understanding', 'visual_check', 'visual_revision_corrections', 'visual_learning_support'):
+            response.pop(key, None)
     verification = response.get('verification') or {}
     verification.pop('reason', None)
     confirmation = response.get('action') == 'ask_confirmation'
@@ -231,7 +271,8 @@ def _visible_state(state, *, include_diagnostics, hide_diagnostics):
         return state
     visible = public_state(state)
     if hide_diagnostics:
-        for key in ('goal_concept', 'goal_concept_source', 'goal_concept_is_provisional'):
+        for key in ('goal_concept', 'goal_concept_source', 'goal_concept_is_provisional', 'visual_progress',
+                    'last_error_signature', 'consecutive_errors'):
             visible.pop(key, None)
     return visible
 
@@ -361,6 +402,8 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': None if ended else pending,
         'tutoring_status': tutoring_status(stored_state, events),
+        **({'alternative_practice': True} if can_submit and not pending and
+           needs_alternative_practice(state, events) else {}),
         **({'geometry_image': {'subquestion': diagram.get('subquestion')}}
            if (diagram := problem.get('geometry_image')) else {}),
     }
@@ -590,8 +633,15 @@ def finish(connection, *, owner_id, session_id, reservation, result):
     request = json.loads(turn['request_json'])
     problem = with_saved_classification(json.loads(row['problem_json']), result['state'])
     type_review = result['state'].get('_visual_type_review') or {}
-    if (type_review.get('type_match') and not problem.get('target_choice_id')
-            and problem.get('target_text', '').strip() == problem.get('source_text', '').strip()):
+    if row.get('type_restored'):
+        # A concurrent type retry may have completed while this turn ran.
+        result['state'].pop('_visual_type_review', None)
+        problem = json.loads(row['problem_json'])
+    if (not row.get('type_restored') and type_review.get('type_match') and whole_input(problem)
+            and matches_review(problem, type_review['type_match'])
+            and type_review != json.loads(row['state_json']).get('_visual_type_review')
+            and not (classification_blocked(problem, type_review['type_match'])
+                     and not classification_blocked(json.loads(row['problem_json'])))):
         from .type_matches import save_type_match
         # Publish the same version-bound review to the OCR confirmation screen.
         latest = query_one(connection, 'SELECT * FROM problem_input_versions WHERE id=?', (row['input_version_id'],))
@@ -614,6 +664,9 @@ def finish(connection, *, owner_id, session_id, reservation, result):
         if classification_blocked(problem):
             result['state']['help_summary']['type_code'] = None
     result['state'] = apply_assistance(connection, problem, result['state'])
+    if result['state'].get('independent_verified'):
+        result['state']['independent_verified'] = independent_credit(
+            problem.get('attempt_mode'), request['intent'], result['state'], result['response'])
     if problem.get('learning_context'):
         from app.db.learning_paths import record_tutor_result
         try:

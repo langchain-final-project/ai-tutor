@@ -66,8 +66,16 @@ def configured_terra_model():
 
 
 def configured_pipeline_version():
-    return {"qwen-omniedu": HYBRID_PIPELINE_VERSION, "qwen-terra": TERRA_PIPELINE_VERSION,
+    version = {"qwen-omniedu": HYBRID_PIPELINE_VERSION, "qwen-terra": TERRA_PIPELINE_VERSION,
             "qwen-visual": OCR_PIPELINE_VERSION}[configured_ocr_pipeline()]
+    release = os.getenv("DIDGO_OCR_RELEASE", "").strip()
+    if release:
+        from scripts.check_release import LOCK, RELEASE
+        if (release != RELEASE or configured_qwen_model() != LOCK['model']
+                or configured_ocr_pipeline() != LOCK['runtime']['DIDGO_OCR_PIPELINE']):
+            raise ValueError("OCR 배포 버전이 고정된 모델과 다릅니다.")
+        return f"{version}:{release}"
+    return version
 
 
 def configured_ocr_models():
@@ -130,7 +138,8 @@ class OCRJobManager:
         self.database = database if is_postgres(database) else Path(database)
         self.pipeline_factory = pipeline_factory
         self.model_name = model_name if model_name is not None else configured_ocr_models()
-        self.model_version = model_version
+        self.model_version = model_version if model_version is not None else (
+            os.getenv('DIDGO_OCR_RELEASE') if pipeline_version is None else None)
         self.pipeline_version = pipeline_version if pipeline_version is not None else configured_pipeline_version()
         self.executor = None
 

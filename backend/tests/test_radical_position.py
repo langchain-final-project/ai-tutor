@@ -84,12 +84,13 @@ def test_radical_catalog_preserves_one_original_and_four_independent_examples():
     assert original['geometry_image']['question_id'] == PHOTO_ASSET.name
 
 
-def test_radical_photo_uses_one_trusted_original_through_no_hint_work_and_review(learner):
+def test_radical_photo_uses_one_trusted_original_through_no_hint_work_and_review(learner, approved_visual_type):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, PHOTO_ASSET.name, PHOTO_BODY, content=PHOTO_ASSET.read_bytes())
     incomplete, version = _confirm_and_start(client, endpoint, PHOTO_BODY, version)
     missing, _ = turn(client, incomplete['id'], intent='hint')
     assert missing['events'][-1]['response']['action'] == 'ask_confirmation'
+    approved_visual_type(RADICAL_POSITION)
     confirmed, _ = _confirm_and_start(client, endpoint, f'{PHOTO_BODY}\n{VISUAL_CONDITIONS_HEADING}\n{PHOTO_NOTES}', version)
     assert confirmed['target_selection']['drawing']['kind'] == 'radical_position'
     problem = read_radical_position(f'{PHOTO_BODY}\n{VISUAL_CONDITIONS_HEADING}\n{PHOTO_NOTES}')

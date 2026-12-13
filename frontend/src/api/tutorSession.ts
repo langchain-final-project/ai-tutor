@@ -152,6 +152,7 @@ export type TutorTargetPreview = TutorTargetSelection & {
   saved_sessions?: { id: number; target_text: string; target_choice_id?: string | null }[];
 };
 export type TutorSnapshot = {
+  alternative_practice?: boolean;
   id: number;
   submission_id: number;
   input_version_number: number;
@@ -246,6 +247,8 @@ export const tutorApi = {
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(response.status, payload?.detail);
     if (!Array.isArray(payload?.lines) || !visualWork && !payload.lines.length) throw new Error("인식한 풀이를 읽을 수 없어요.");
+    if (revision !== undefined && payload.session_revision !== undefined && payload.session_revision !== revision)
+      throw new ApiError(409, "풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.");
     return payload as TutorWorkPhoto;
   },
 };

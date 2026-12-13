@@ -210,7 +210,7 @@ _EXPRESSION_HEADER = re.compile(
 _EXPRESSION_SUFFIX = re.compile(r'\s*(?:을|를)\s*(?:간단히\s*하|계산하)(?:여라|시오|세요|여\s*보세요)[.。]?\s*$')
 _DISPLAYED_EQUATION = re.compile(
     r'(?:(?:다음\s*)?(?:일차\s*)?방정식\s*)?([^가-힣]+?)'
-    r'(?:[을를]\s*(?:풀어\s*(?:라|보세요)|풀으시오|푸시오)'
+    r'(?:[을를]\s*(?:풀어\s*(?:라|보세요)|풀으시오|푸시오|풀면\s*[?？])'
     r'|의\s*해(?:를\s*구(?:하여라|하시오|하세요)|는\s*[?？]))[.。]?\s*'
 )
 _VALUE_QUESTION = re.compile(

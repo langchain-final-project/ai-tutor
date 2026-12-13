@@ -16,7 +16,7 @@ from app.tutor.geometry_trig import TRIG_APPLICATION, TRIG_FROM_RATIO, TRIG_GIVE
 from app.tutor.guided_feedback import negative_distribution_error
 from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.learning_state import has_received_help
-from app.tutor.learning_profile import resolve_learning_profile
+from app.tutor.learning_evidence import independent_credit, verified_submission
 from app.tutor.linear_function import SLOPE_TYPE
 from app.tutor.linear_inequality import INEQUALITY_TYPES
 from app.tutor.linear_system import ELIMINATION_SYSTEM
@@ -35,6 +35,7 @@ from app.tutor.quadratic import (
 from app.tutor.radical_practice import ROOTS
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK
+from app.tutor.visual_classification import classification_blocked, matches_review
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 
 REVIEW_INTERVALS = (1, 3, 7)
@@ -315,12 +316,25 @@ def _adaptive_candidate(connection, path, source, mode, owner_id, practice, adap
         # Missing/invalid graph or unrepresentable candidates use the reviewed DB selector.
         return None
 
+
+def _supports_verification(item, mode):
+    """Use the same problem-level capability check as the tutor, without any model calls."""
+    from app.tutor.session_evidence import collect_evidence
+    target = item['target_text']
+    return collect_evidence({
+        'problem': {'target_text': target, 'source_text': target, 'attempt_mode': mode, 'target_confirmed': True},
+        'state': {}, 'request': {'intent': 'submit', 'steps': [], 'student_text': ''},
+    })['problem_supported']
+
+
 def _candidate(connection, path, source, mode, bank_database, owner_id, *, practice=None, support=None,
-               prefer_prerequisite=False, require_fresh=False, selection_context=None, adaptive_context=None):
+               prefer_prerequisite=False, require_fresh=False, selection_context=None, adaptive_context=None,
+               require_verifier=False):
+    eligible = (lambda item: _supports_verification(item, mode)) if require_verifier else None
     # Preserve explicit prerequisite remediation; generate only verified same-type work.
     if not ((mode == 'practice' or prefer_prerequisite) and support and support.get('practice_type')):
         generated = _adaptive_candidate(connection, path, source, mode, owner_id, practice, adaptive_context)
-        if generated is not None:
+        if generated is not None and (not eligible or eligible(generated)):
             from app.tutor.adaptive_linear import REASONS
             reason = generated['adaptive'].get('reason') or REASONS[generated['adaptive']['decision']]
             return generated, True, reason, mode, None
@@ -332,7 +346,7 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
     target = targets.get(source['id'], source['target_text'])
     if (mode == 'practice' or prefer_prerequisite) and support and (practice_type := support.get('practice_type')):
         item, fresh, _ = selection.choose(type_code=practice_type, source_text=source['source_text'],
-                                          source_target=target, mode='practice')
+                                          source_target=target, mode='practice', eligible=eligible)
         if item is not None:
             return item, fresh, support['practice_reason'], 'practice', practice_type
     focus = _concept_error(_concept_cards_by_error(code), practice, source)
@@ -345,7 +359,7 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
     # 교체용 복습 문항도 이미 사용한 문항을 다시 고르지 않는다.
     selection_mode = 'practice' if require_fresh and mode == 'review' else mode
     item, fresh, reason = selection.choose(type_code=code, source_text=source['source_text'], related_types=related_types,
-                                           source_target=target, concept_error=focus, mode=selection_mode)
+                                           source_target=target, concept_error=focus, mode=selection_mode, eligible=eligible)
     return item, fresh, reason, mode, None
 
 
@@ -458,7 +472,6 @@ def _prerequisite_type(session):
 
 
 def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None, adaptive_context=None):
-    from app.tutor.visual_classification import classification_blocked
     if classification_blocked({}, source.get('type_match')):
         return 'needs_type', {'label': '유형 확인 중', 'available': False,
             'reason': '문제의 시각 유형을 확인한 뒤 같은 유형의 다음 학습을 연결해요.'}, None
@@ -466,7 +479,8 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
     next_action = {'label': '현재 문제 계속 풀기', 'reason': '현재 문항의 풀이와 확인을 마친 뒤 다음 학습으로 이어가요.', 'available': False}
     status = 'in_progress'
     choice = None
-    replacing = active_session and not active_session['can_submit'] and active['status'] == 'active'
+    alternative = bool(active_session and active['status'] == 'active' and active_session.get('alternative_practice'))
+    replacing = active_session and (alternative or not active_session['can_submit']) and active['status'] == 'active'
     if not source['is_current']:
         status = 'source_changed'
         next_action['reason'] = '원본 문제가 수정되었어요. 최신 문제에서 새 튜터와 학습 경로를 시작해 주세요.'
@@ -482,17 +496,25 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
             mode = active['mode']
             if prerequisite := _prerequisite_type(active_session):
                 support = {'practice_type': prerequisite, 'practice_reason': active['selection_reason']}
-        prefer_prerequisite = mode == 'independent' and not _prerequisite_type(active_session)
+        prefer_prerequisite = mode == 'independent' and not alternative and not _prerequisite_type(active_session)
         item, fresh, reason, mode, prerequisite = _candidate(
             connection, path, source, mode, bank_database, owner_id, practice=None if replacing else active_session,
             support=support, prefer_prerequisite=prefer_prerequisite, require_fresh=replacing,
-            selection_context=selection_context, adaptive_context=adaptive_context)
+            selection_context=selection_context, adaptive_context=adaptive_context,
+            require_verifier=alternative or bool(not active and source.get('alternative_practice')))
         labels = {'practice': '보충 확인 후 유사 문제 풀기', 'independent': '새 문제 도움 없이 풀기', 'review': '예약한 복습 시작'}
         label = '새 문항으로 같은 단계 다시 풀기' if replacing else labels[mode]
         next_action.update(label=label, reason=reason, available=item is not None)
+        if alternative:
+            next_action.update(alternative_practice=True, label='같은 단계의 새 문제로 검산하기',
+                reason='이번 풀이의 AI 검토는 독립 성공이나 복습 완료로 세지 않아요. ' + reason)
         if item is not None:
             choice = (mode, item, fresh, prerequisite)
-        if replacing:
+        if alternative:
+            # The existing activity stays resumable until the student explicitly
+            # requests a new one. Clients archive 'activity_changed' sessions.
+            status = 'in_progress'
+        elif replacing:
             status = 'activity_changed'
         elif item is None:
             status = 'unavailable'
@@ -559,7 +581,19 @@ def _new_path_type(connection, source, owner_id):
     if not source['is_current']:
         raise ConflictError('확인한 최신 문제에서 학습 경로를 시작해 주세요.')
     problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
-    return resolve_learning_profile(problem).type_code
+    try:
+        return resolve_learning_profile(problem).type_code
+    except ValueError:
+        # An agreed same-version type can guide selection of a *new* verified
+        # exercise without upgrading the AI review into a confirmed KG mapping.
+        reference = problem.get('type_match') or {}
+        code = (reference.get('selected_type') or {}).get('source_topic_code')
+        if (source.get('alternative_practice') and problem.get('subject') == 'mathematics'
+                and code in catalog.TYPES and matches_review(problem, reference)
+                and not classification_blocked(problem, reference)
+                and not prepare_session_target(problem).clarification):
+            return code
+        raise
 
 
 def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK):
@@ -584,7 +618,8 @@ def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK
         return {'available': False, 'reason': str(error)}
     support = _source_support(connection, source, owner_id, code)
     item, _, reason, _, _ = _candidate(
-        connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support)
+        connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support,
+        require_verifier=bool(source.get('alternative_practice')))
     result = {'available': item is not None, 'reason': reason}
     if item is None:
         from app.tutor.bank_recommendations import recommendations
@@ -645,9 +680,11 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
         raise ConflictError(next_action['reason'])
     mode, item, fresh, prerequisite = choice
     reason = next_action['reason']
-    if status == 'activity_changed':
+    if status == 'activity_changed' or next_action.get('alternative_practice'):
         outcome = json.loads(active['outcome_json'])
         outcome['code'] = 'activity_changed'
+        if next_action.get('alternative_practice'):
+            outcome['replacement_reason'] = 'ai_review_only'
         connection.execute('''UPDATE learning_activities SET status='needs_support',outcome_json=?,completed_at=?
             WHERE id=?''', (_json(outcome), _stamp(_now(now)), active['id']))
     cursor = connection.execute('''INSERT INTO learning_activities
@@ -662,6 +699,10 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
                         'type_code': item['type_code'], 'type_name': item['type_name']}
     if item.get('adaptive'):
         learning_context['adaptive'] = item['adaptive']
+    elif item.get('source_difficulty'):
+        # Freeze the issued bank label. A later edit of the bank entry must not
+        # change historical evidence, and this is not a generated stage number.
+        learning_context['source_difficulty'] = item['source_difficulty']
     if prerequisite:
         learning_context['prerequisite_type'] = prerequisite
     session = tutor_sessions.create(connection, owner_id=owner_id, submission_id=submitted['submission_id'],
@@ -696,8 +737,7 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
     activity, path = attempt
     state, response = result['state'], result['response']
     verification = response.get('verification') or {}
-    complete = (intent == 'submit' and state.get('solved') is True and response.get('tool_supported') is True
-                and verification.get('judgement') == 'correct' and verification.get('completion') == 'complete')
+    complete = verified_submission(intent, state, response)
     # Preserve completion of an already-open legacy visual review without
     # representing the AI review as a mathematical proof or independent success.
     tutoring_complete = False
@@ -708,7 +748,7 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
             tutoring_complete = completed_visual_source(
                 {'is_current': True, 'subject': problem.get('subject', 'mathematics'), 'state': state}, problem)
     assisted = has_received_help(state)
-    independent = complete and state.get('independent_verified') is True and not assisted
+    independent = independent_credit(activity['mode'], intent, state, response)
     code = 'incorrect' if verification.get('judgement') == 'incorrect' else 'undetermined' if verification.get('judgement') == 'undetermined' else 'in_progress'
     outcome = {'code': code, 'verified_complete': complete, 'assisted': assisted,
                'independent_verified': independent, 'mastery_claim': False, 'tutoring_complete': tutoring_complete}

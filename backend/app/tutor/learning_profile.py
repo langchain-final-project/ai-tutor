@@ -21,7 +21,10 @@ def resolve_learning_profile(problem: dict) -> LearningProfile:
     """An optional reference cannot replace the verified shape of a problem."""
     no_path = '이 문제에서 이어서 풀 수 있는 학습 경로를 찾지 못했어요.'
     if classification_blocked(problem):
-        raise ValueError('문제의 시각 유형이 아직 확인되지 않아 같은 유형의 추가 학습 연결을 보류했어요.')
+        # Preserve actionable input checks even when classification also failed.
+        clarification = prepare_session_target(problem).clarification if problem.get('target_text') else None
+        message = '문제의 시각 유형이 아직 확인되지 않아 같은 유형의 추가 학습 연결을 보류했어요.'
+        raise ValueError(f'{clarification} {message}' if clarification else message)
     if problem.get('subject', 'mathematics') != 'mathematics' or not problem.get('target_confirmed', True):
         raise ValueError(no_path)
 

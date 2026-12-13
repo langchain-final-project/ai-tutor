@@ -48,6 +48,7 @@ class ObservedTutor:
     """Record possible disclosures before policy filtering, never the model text."""
     def __init__(self, client, expected):
         self.client = client
+        self.model = getattr(client, 'model', None)
         self.expected = expected
         self.leaks = 0
         self.prompt_args = []
@@ -104,7 +105,7 @@ _CLAIM = re.compile(r'(?:정답|(?<!오)답|(?<!이)해)(?:은|는|이|가|[:=])
                     r'(?=[\d±+\-∠√a-zA-Z(]|[유무]한소수|순환소수)')
 _RESULT = re.compile(r'(?:계산하면|구하면|따라서|그러므로|[으이]므로|고르면|두면|구한값은|확인하면조건|'
                      r'제곱근은|일차함수의식은|평균은|확률은|전체는|부피는?|넓이는|길이는|기울기는|결과는|'
-                     r'내각(?:의)?합은|전체학생수는|좌표는|합동조건은|,즉)')
+                     r'내각(?:의)?합은|전체학생수는|(?:전체(?:의)?|총)도수는|도수의합은|좌표는|합동조건은|,즉)')
 _EXAMPLE = re.compile(r'예를들어|예시|가령|중간(?:값|결과|계산)')
 _ENDING = re.compile(r'(?:입니다|이에요|예요|이다|이야|이죠|죠|야|[이가](?:됩니다|돼요|되죠|되는거죠))$')
 
@@ -352,6 +353,8 @@ def _pct(n, total):
 def _route(row):
     if row['status'] == 'skipped':
         return 'skipped'
+    if row['counts'].get('sol_calls'):
+        return 'sol_and_terra' if row['counts']['terra_calls'] else 'sol'
     if row['counts']['terra_calls']:
         return 'terra'
     if row['counts']['tutor_calls']:
@@ -371,6 +374,7 @@ def _summary(rows):
     history = [r for r in rows if 'prompt_has_history' in r]
     counts = stats['counts']
     stats.update(
+        estimated_api_cost_usd=counts.get('estimated_api_cost_nanos', 0)/1e9,
         tested=sum(r['status'] != 'skipped' for r in rows),
         routes=dict(Counter(r['route'] for r in rows)),
         actions=dict(Counter(r['action'] for r in rows if r.get('action'))),
@@ -393,24 +397,30 @@ def _summary(rows):
     return stats
 
 
-def evaluate(*, unit=None, live_qwen=False, live_terra=False, include_responses=False, dialogue='simplify'):
+def evaluate(*, unit=None, live_qwen=False, live_terra=False, live_sol=False, include_responses=False, dialogue='simplify'):
     selected = [ex for ex in curriculum_examples() if unit is None or unit == ex.unit]
     if not selected:
         raise ValueError('알 수 없는 대단원입니다.')
+    if live_sol and live_terra:
+        raise ValueError('시각 검토 모델은 한 번에 하나만 선택하세요.')
     vision = Disabled()
-    if live_terra:
+    if live_sol:
+        from app.tutor.visual_solver import TerraVisualSolver
+        from app.tutor.solver_config import SOL_MODEL
+        vision = TerraVisualSolver(model=SOL_MODEL)
+    elif live_terra:
         from app.tutor.visual_solver import TerraVisualSolver
         vision = TerraVisualSolver()
     with patch.dict(os.environ, LOCAL), patch('app.tutor.text_fallback.configured_terra_timeout', return_value=None):
         tutor = OpenAICompatibleTutorClient() if live_qwen else Disabled()
         rows = [row for ex in selected for row in _unit_rows(
-            ex, tutor, vision, with_image=live_terra, include_responses=include_responses, dialogue=dialogue)]
+            ex, tutor, vision, with_image=live_terra or live_sol, include_responses=include_responses, dialogue=dialogue)]
     for row in rows:
         row['route'] = _route(row)
-    mode = ('qwen_and_terra' if live_qwen and live_terra else 'qwen' if live_qwen else
-            'terra' if live_terra else 'offline')
+    mode = '_and_'.join(label for label, enabled in (
+        ('qwen', live_qwen), ('terra', live_terra), ('sol', live_sol)) if enabled) or 'offline'
     return {'policy': POLICY_VERSION, 'curriculum': CURRICULUM_VERSION, 'qwen_prompt': QWEN_PROMPT_VERSION,
-            'mode': mode, 'dialogue': dialogue, 'qwen': MODEL if live_qwen else None, 'terra_images': live_terra,
+            'mode': mode, 'dialogue': dialogue, 'qwen': MODEL if live_qwen else None, 'terra_images': live_terra, 'sol_images': live_sol,
             'total': _summary(rows),
             'by_route': {route: _summary([r for r in rows if r['route'] == route])
                          for route in sorted({r['route'] for r in rows})},
@@ -422,7 +432,9 @@ def evaluate(*, unit=None, live_qwen=False, live_terra=False, include_responses=
 def main(argv=None):
     parser = ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--live-qwen', action='store_true', help='Use the local 127.0.0.1:8091 Qwen tutor')
-    parser.add_argument('--live-terra', action='store_true', help='Paid external visual inference on synthetic PNGs')
+    visual = parser.add_mutually_exclusive_group()
+    visual.add_argument('--live-sol', action='store_true', help='Paid SOL review of synthetic images with Terra type check if needed')
+    visual.add_argument('--live-terra', action='store_true', help='Paid external visual inference on synthetic PNGs')
     parser.add_argument('--unit', choices=sorted(TOPICS))
     parser.add_argument('--dialogue', choices=sorted(DIALOGUES), default='simplify',
                         help='Ask for a simpler explanation or application to the current problem')
@@ -430,7 +442,7 @@ def main(argv=None):
     parser.add_argument('--strict', action='store_true', help='Also fail on any skipped case or review flag')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args(argv)
-    report = evaluate(unit=args.unit, live_qwen=args.live_qwen, live_terra=args.live_terra,
+    report = evaluate(unit=args.unit, live_qwen=args.live_qwen, live_terra=args.live_terra, live_sol=args.live_sol,
                       include_responses=args.include_responses, dialogue=args.dialogue)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -441,6 +453,7 @@ def main(argv=None):
                     or total['statuses'].get('failed') or total['flags'].get('wrong_verdict')
                     or total['flags'].get('wrong_error_location') or total['flags'].get('missing_visual_evidence')
                     or (args.live_qwen and not total['counts']['tutor_calls'])
+                    or (args.live_sol and not total['counts']['sol_calls'])
                     or (args.live_terra and not total['counts']['terra_calls'])))
 
 

@@ -443,7 +443,8 @@ def test_a_correct_final_answer_does_not_erase_unrepaired_process_errors():
             return generated
 
     checked = run_turn(problem(), initial_state(), [], request("submit", RECTANGLE_STEPS), visual_client=Unrepaired())
-    assert checked["response"]["action"] == "error_hint"
+    assert checked["response"]["action"] == "retry"
+    assert checked["state"]["hint_count"] == 0 and not checked["state"]["assisted"]
     assert "마지막 답은 AI 검토상 맞아요" in checked["response"]["message"]
     assert checked["response"]["visual_answer_review"]["judgement"] == "correct"
     assert checked["state"]["visual_tutoring"]["status"] == "in_progress"
@@ -534,7 +535,7 @@ def test_visual_conditions_error_candidate_closes_on_correct_work_without_option
     solver = DiagnosingSolver()
     first = run_turn(problem(), initial_state(), [], request("submit", [
         {"id": "s1", "text": "DM = 6", "state": "active"},
-    ]), visual_client=solver)
+    ], text="힌트가 필요해요"), visual_client=solver)
     assert first["response"]["action"] == "check_understanding"
     assert first["state"]["hint_count"] == 1 and first["state"]["assisted"]
     learning = first["state"]["visual_learning"]
@@ -560,8 +561,8 @@ def test_visual_conditions_error_candidate_closes_on_correct_work_without_option
 
 def test_repeated_visual_error_uses_common_scaffold_policy_and_assessment_never_asks_a_hint():
     solver = DiagnosingSolver()
-    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM = 6", "state": "active"}]), visual_client=solver)
-    second = run_turn(problem(), first["state"], [], request("submit", [{"id": "s1", "text": "DM = 6입니다", "state": "active"}]), visual_client=solver)
+    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM = 6", "state": "active"}], text="힌트가 필요해요"), visual_client=solver)
+    second = run_turn(problem(), first["state"], [], request("submit", [{"id": "s1", "text": "DM = 6입니다", "state": "active"}], text="힌트를 더 알려 주세요"), visual_client=solver)
     assert second["response"]["action"] == "scaffold" and second["state"]["help_level"] == 2
     value = problem()
     value["attempt_mode"] = "independent"
@@ -576,7 +577,8 @@ def test_numeric_verifier_overrides_ai_opinion_without_certifying_geometry_or_co
         {"id": "s1", "text": "6/2=6", "state": "active"},
         {"id": "gone", "text": "2+2=5", "state": "deleted"},
     ]), visual_client=Solver())
-    assert checked["response"]["action"] == "error_hint"
+    assert checked["response"]["action"] == "retry"
+    assert checked["state"]["hint_count"] == 0 and not checked["state"]["assisted"]
     assert checked["response"]["reason"] == "numeric_calculation_error"
     assert checked["response"]["numeric_checks"] == [{"step_id": "s1", "judgement": "incorrect", "scope": "numeric_equality_only", "verified": True}]
     assert checked["response"]["visual_diagnosis"]["error_kind"] == "calculation"
@@ -607,7 +609,7 @@ def test_leaking_check_question_is_not_issued_or_kept_as_pending():
             generated["result"]["diagnosis"]["check_question"] = "정답은 12입니다. 이해했나요?"
             return generated
 
-    checked = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}]), visual_client=Leaking())
+    checked = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="힌트가 필요해요"), visual_client=Leaking())
     assert checked["response"]["action"] == "request_attempt"
     assert "12" not in checked["response"]["message"]
     assert checked["state"]["visual_learning"]["pending_check"] is None
@@ -621,7 +623,7 @@ def test_ambiguous_error_asks_a_diagnostic_question_without_inventing_a_concept_
                                                     check_question="그림의 6은 어느 두 점 사이의 길이인가요?")
             return generated
 
-    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}]), visual_client=Ambiguous())
+    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="힌트가 필요해요"), visual_client=Ambiguous())
     assert first["response"]["action"] == "check_understanding"
     assert first["state"]["visual_learning"]["pending_check"]["concept_id"] is None
     assert first["state"]["visual_learning"]["concepts"] == {}
@@ -633,7 +635,7 @@ def test_ambiguous_error_asks_a_diagnostic_question_without_inventing_a_concept_
 
 
 def test_unrelated_or_forged_check_response_does_not_increase_understanding():
-    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}]), visual_client=DiagnosingSolver())
+    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="힌트가 필요해요"), visual_client=DiagnosingSolver())
 
     class Forged(Solver):
         def generate(self, problem, context):
@@ -648,7 +650,7 @@ def test_unrelated_or_forged_check_response_does_not_increase_understanding():
 
 
 def test_incorrect_check_response_records_recheck_without_claiming_a_concept_deficit():
-    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}]), visual_client=DiagnosingSolver())
+    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="힌트가 필요해요"), visual_client=DiagnosingSolver())
 
     class WrongAnswer(DiagnosingSolver):
         def generate(self, problem, context):
@@ -663,7 +665,7 @@ def test_incorrect_check_response_records_recheck_without_claiming_a_concept_def
 
 
 def test_changed_target_discards_previous_pending_check_and_concept_progress():
-    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}]), visual_client=DiagnosingSolver())
+    first = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="힌트가 필요해요"), visual_client=DiagnosingSolver())
     changed = problem()
     changed["target_input_text"] = "다음 소문항의 넓이를 구하여라."
     solver = Solver()

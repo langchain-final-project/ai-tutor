@@ -41,14 +41,14 @@ from .scaffold_help import (
 )
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import ConsecutiveSum
-from .student_request import asks_for_confirmation, asks_for_help, current_request_text
+from .student_request import asks_for_confirmation, current_request_text, submit_requests_help
 from .learning_state import WORK_CONFIRMATION_MESSAGE
 from .session_evidence import collect_evidence
 from .tutor_hint_guard import unsafe_hint
 from .verified_scaffold import next_setup
 
 
-POLICY_VERSION = "didgo-tutor-policy-v48"
+POLICY_VERSION = "didgo-tutor-policy-v49"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 
@@ -607,7 +607,7 @@ def _policy(turn):
     submitted_work = intent == 'submit' and not question_only
     explicit_question = intent in {'hint', 'more_help'} and explicit_help_request(student_text)
     confirmation_requested = asks_for_confirmation(current_request_text(request, previous))
-    submitted_help = intent == 'submit' and asks_for_help(current_request_text(request, previous))
+    submitted_help = submit_requests_help(request, previous)
     concept_help_requested = question_only or explicit_question or submitted_help
     # A hint must not become an answer reveal by following the student's wording.
     if intent in {'hint', 'more_help'} and observed['tool_supported'] and asks_only_for_answer(student_text):

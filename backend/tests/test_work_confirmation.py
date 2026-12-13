@@ -178,8 +178,9 @@ def test_verified_correct_partial_work_needs_no_generation():
 
 def test_actual_new_numeric_error_is_still_corrected():
     checked = run_turn(problem(), initial_state(), [], request('submit', [row('6/2=4')]), visual_client=Reviewed())
-    assert checked['response']['action'] == 'error_hint'
-    assert checked['state']['hint_count'] == 1
+    assert checked['response']['action'] == 'retry'
+    assert checked['state']['hint_count'] == 0
+    assert checked['response']['numeric_checks'][0]['judgement'] == 'incorrect'
 
 
 def test_request_kind_is_required_in_both_live_response_schemas():

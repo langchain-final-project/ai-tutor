@@ -10,6 +10,25 @@ _QUESTION = re.compile(r'[?？]|구하|구해|찾으|찾아|얼마|몇|고르|�
 _TASK_HEADER = re.compile(r'(?:다음|각각|물음).*(?:풀어|풀으|계산하|구하|구해|답하|답해|나타내)')
 
 
+def item_parts(text, items):
+    """Only remove leading labels belonging to this exercise. Preserve factors like (2)*3."""
+    labels = {item['label']: item['id'] for item in items}
+    if not labels:
+        return [(None, text)]
+    text = text.translate(_NUMBERED)
+    markers = [m for m in _MARKER.finditer(text)
+               if m[0] in labels and (not m.start() or text[m.start()-1] in ' \n\t,;')
+               and not re.match(r'\s*(?:[+*/=^×÷]|의|에서|에|과|와)', text[m.end():])]
+    if not markers:
+        return [(None, text)]
+    head = text[:markers[0].start()].strip()
+    result = [(None, head)] if head else []
+    for i, m in enumerate(markers):
+        end = markers[i + 1].start() if i + 1 < len(markers) else len(text)
+        result.append((labels[m[0]], text[m.end():end].strip(' \t\n,:;')))
+    return result
+
+
 def question_items(text):
     """Return only a sequential set of explicit tasks, never a list of conditions/options."""
     if not isinstance(text, str) or len(text) > 24000:

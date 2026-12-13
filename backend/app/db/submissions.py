@@ -389,7 +389,8 @@ def get_submission(
     latest = _latest_input(connection, submission_id, owner_id)
 
     result["latest_input"] = latest
-    result["training_collection_available"] = not isinstance(connection, PostgresStore)
+    # Student input confirmation is separate from administrator OCR approval.
+    result["training_collection_available"] = False
     result["source_photo"] = None
     if connection.execute(
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'photo_equation_sources'"

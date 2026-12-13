@@ -40,6 +40,14 @@ docker compose -f compose.yaml -f compose.solution-flow.yaml -f compose.ocr-terr
 - `provenance`는 정책·검산기 버전, 응답 출처, 판정 입력의 지문을 담습니다. 모델의 참고 설명과 서버가 확인한 판정을 구분하고, 문제 버전과 함께 결정 근거를 추적할 수 있습니다.
 - `self_corrected`는 확인된 오류 뒤에 정답까지 검산을 마쳤고 서버에 도움 기록이 없다는 뜻입니다. 독립 풀이 단계 여부는 `activity.mode`, 공식 독립 통과는 `attempt_history.independent_verified`로 확인합니다. 오류 코드와 개념의 대응을 확인하기 전에는 `error_attribution_status`가 `unknown`입니다.
 - 서버 힌트 응답과 학생 화면에 표시된 횟수를 구분합니다. 사진 참고 해설은 도움 이력에 포함되고, 다음 튜터 턴의 스냅샷에 반영됩니다. 화면 표시와 실제 풀이 시간 계측 전에는 `hint_display_count`와 `active_solve_seconds`가 `null`입니다.
+- `help.help_requested`에는 풀이와 함께 직접 쓴 도움 요청도 포함합니다. 질문을 입력한 뒤 안내를 받지 못했다면 요청만 기록합니다. 독립 성공에는 독립 풀이 또는 복습 단계에서 도움 없이 검산을 마친 제출만 반영합니다.
+- 문제은행에서 배정할 때 원문 난이도를 세션에 저장합니다. `mapping.difficulty_basis`가 `bank_source_level`이면 `mapping.difficulty`는 원문에 붙은 1~3단계입니다. 생성 조건만 확인한 문항은 `adaptive_profile`로 기록하고 숫자는 비워 둡니다. 진단 보충 문제는 `assessment.difficulty`에서 요청 단계와 실제 출제 단계를 구분합니다. 실제 단계가 없는 문제는 연속 정답 횟수에만 반영하고 단계는 유지합니다.
+
+### 사진 유형 재검토와 대체 연습
+
+학생이 사진에서 확인한 조건은 문제 유형을 검토할 때 원문에 포함합니다. 같은 입력 버전의 유형 재검토가 성공하면 기존 튜터 세션에서도 다음 조회부터 반영됩니다. 소문항, 잘라낸 영역, 선택한 표나 그림이 달라지면 이전 검토를 공유하지 않습니다.
+
+AI 검토만 마친 세션에 `alternative_practice`가 있으면 기존 학습 경로의 다음 활동을 조회합니다. `next_action.alternative_practice`와 `next_action.available`이 모두 참이고 학생이 교체를 선택한 경우에만 기존 `POST /learning-paths/{id}/next`로 같은 단계의 새 검산 문항을 요청합니다. 이전 제출은 기록에 남으며 독립 성공과 복습 완료 횟수는 그대로 유지합니다. 교체 가능한 문제가 없으면 원래 풀이를 고쳐 다시 제출할 수 있습니다.
 
 ## 튜터 안내와 사진 참고 해설
 

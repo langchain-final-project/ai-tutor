@@ -5,6 +5,7 @@ from typing import TypedDict
 
 from langgraph.graph import START, END, StateGraph
 from .learning_state import HINT_ACTIONS
+from .student_request import current_request_text, submit_requests_help
 
 POLICY = 'help-review-1-3-7-v1'
 INTERVALS = (1, 3, 7)
@@ -13,6 +14,9 @@ CATEGORIES = ('formula_guidance', 'strategy_guidance', 'calculation_correction',
 
 def record_help(previous, state, request, response, type_code=None):
     summary = dict(previous.get('help_summary') or {})
+    requested = request.get('intent') in {'hint', 'more_help', 'answer'} or submit_requests_help(request, previous)
+    summary['request_count'] = summary.get('request_count', 0) + int(requested)
+    summary['help_requested'] = summary['request_count'] > 0
     counts = dict(summary.get('counts') or {})
     action = response.get('action')
     message = response.get('message', '')
@@ -22,10 +26,7 @@ def record_help(previous, state, request, response, type_code=None):
     if answer:
         categories.append('answer_view')
     elif delivered:
-        old_steps = {step['id']: step['text'] for step in previous.get('last_steps', [])}
-        new_question = request.get('student_text', '')
-        question = (new_question if new_question != previous.get('last_student_text', '') else '') + '\n' + '\n'.join(
-            step['text'] for step in request.get('steps', []) if step.get('state') == 'active' and old_steps.get(step['id']) != step['text'])
+        question = current_request_text(request, previous)
         supports = response.get('visual_learning_support') or []
         known_support = set(summary.get('support_ids') or [])
         known_support.update(item.get('id') for item in (previous.get('visual_learning') or {}).get('support_needs', []))

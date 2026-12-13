@@ -1,158 +1,128 @@
-# didgo-ocr 팀 실행 안내
+# 팀 공통 OCR·튜터 실행 안내
 
-기존 Qwen 설치와 R2에서 받은 추가학습 체크포인트를 그대로 사용한다. 새 학습이나 Qwen 재설치는 필요하지 않다.
+프로젝트 루트에서 실행한다. 2026년 12월 13일 기준 실행 조합은 [ocr_release.json](ocr_release.json)에 고정했다. 같은 모델 이름으로 이전 어댑터도 구동할 수 있으므로 **모델 이름과 파일 해시를 함께 확인한다**.
 
-## 처리 방식
+| 항목 | 고정값 |
+| --- | --- |
+| 릴리스 | `qwen-20261213-review12-v1` |
+| 원본 모델 | `Qwen/Qwen3-VL-4B-Instruct` |
+| 원본 리비전 | `ebb281ec70b05090aa6165b016eac8ec08e71b17` |
+| OCR 추가 학습본 | `checkpoint-000060` |
+| 어댑터 SHA-256 | `0aadb46f6fe91585ff0ce94c34bb8ddef5a57462d59c1729a4c1c11aa163c0d2` |
 
-1. 방향·레이아웃을 확인한다.
-2. Qwen은 본문·수식·선택지·표를 읽는다. 도형·그래프 영역은 가리고 표 영역은 보존한다.
-3. Terra `gpt-6.1-terra`는 원본에서 크롭한 도형·그래프만 읽는다. 표에는 호출하지 않는다.
-4. 본문과 판독 후보를 검사해 문제별 JSON과 크롭 PNG를 저장한다.
-5. 불확실한 조건·판독 불가·본문 충돌은 검토 상태로 남긴다. 자동 검사 통과는 정확성 인증이 아니다.
+## 모델별 역할
 
-Qwen 재시도가 끝난 뒤 선택된 결과에 대해 Terra를 그림당 한 번만 호출한다. 실패해도 본문과 원본 이미지를 보존한다.
-한 문제당 최대 8개 도형·그래프를 처리하며 초과 항목은 검토 대상으로 남긴다.
-OmniEdu 전환·대체 인식·그림 재생성은 기본 OCR 경로에서 실행하지 않는다. 기존 튜터 기능은 이번 OCR 변경 범위 밖이다.
+- `qwen-visual`에서 방향과 레이아웃을 확인하고 `qwen3vl-4b-ocr-lora`가 본문·수식·선택지·표를 전사한다.
+- `gpt-6.1-terra`는 그림 구분이 모호할 때 영역을 분리하고, 판독이 필요하면 전체 문제와 세부 이미지를 함께 본다. 문제 유형 교차 검토에도 쓰인다. 그림 개수와 호출 횟수는 일치하지 않는다. 판독 후보는 학생이 확인한 조건과 구분한다.
+- `openai-compatible` / `standard`의 `qwen3vl-4b-base-tutor`가 일반 힌트와 대화를 담당한다. OCR 어댑터는 적용하지 않는다.
+- 별도 AI 풀이 및 시각 풀이 검토에는 `gpt-6.2-sol`을 사용한다. 수학 검증과 독립 성공 판정은 공통 정책이 담당한다.
 
-## 1. 코드 받기와 기존 환경 사용
+## 1. 공통 준비
 
-```powershell
-git switch didgo-ocr
-git pull --ff-only origin didgo-ocr
+1. Git에는 가중치가 없다. 승인된 팀 배포본에서 사용하는 플랫폼에 맞는 파일을 받는다. `.env`, 키, 서명된 다운로드 주소, 체크포인트, GGUF는 커밋하거나 실행 기록에 붙여 넣지 않는다.
+2. API용 Python 3.12 환경에서 아래 의존성을 준비한다. 모델 서버는 다음 절에서 **A 또는 B 한 가지만** 선택한다. 이미 다른 PC에서 검증한 서버를 쓰면 그 PC에서 파일 해시와 실행 정보를 확인한다.
+
+```sh
+python -X utf8 -m pip install -e "./backend[test]" -r backend/requirements-api.txt
 ```
 
-프로젝트 루트에서 실행한다. 기존 `api312`, `finetune` 환경을 사용한다.
-API 의존성이 부족한 환경에서만 아래 명령으로 맞춘다. Qwen 모델을 다시 받는 명령이 아니다.
+3. 루트 [.env.example](../.env.example)을 참고해 비공개 `.env`를 맞춘다. 기존 파일은 필요한 항목만 수정한다. `DIDGO_QWEN_URL`과 `DIDGO_TUTOR_URL`의 로컬 기본 주소는 `http://127.0.0.1:8091/v1`이다. 인증을 사용하는 서버라면 OCR의 `DIDGO_MODEL_SERVER_API_KEY`와 튜터의 `DIDGO_TUTOR_API_KEY`를 각각 설정한다.
+4. API PC의 `DIDGO_LAYOUT_MODEL_DIR`에 `PP-DocLayout_plus-L`, `DIDGO_ORIENTATION_MODEL_DIR`에 `PP-LCNet_x1_0_doc_ori` 폴더를 지정한다. 각 폴더에는 `inference.json`, `inference.yml`, `inference.pdiparams`가 필요하다. 방향 모델이 없으면 `python backend/scripts/setup_orientation_model.py`로 지정 리비전을 내려받아 검증한다.
+5. Terra와 SOL은 `OPENAI_API_KEY` 또는 모델별 `DIDGO_TERRA_API_KEY`, `DIDGO_SOLVER_API_KEY`를 쓴다. 유료 요청은 기본적으로 `.venv/terra-vision-budget.sqlite3`의 4달러 예산을 공유한다. 이 장부는 계정 전체의 결제 한도를 제한하지 않는다.
+6. Neon과 R2를 시험할 때는 격리된 검증용 `NEON_DATABASE_URL`과 `DIDGO_STUDENT_R2_`로 시작하는 네 항목을 설정한다. API 시작 시 복습 정책 전환이 실행될 수 있다. 공유 DB를 연결하기 전에 [복습 정책](REVIEW_POLICY.md)과 해당 DB 백업·복구 절차를 확인한다.
 
-```powershell
-.\.venv\api312\Scripts\python.exe -X utf8 -m pip install -e "./backend[test]" -r backend/requirements-api.txt
+## 2A. Mac에서 병합된 GGUF 사용
+
+배포용 OCR GGUF는 위 리비전의 **원본 Hugging Face 모델에 추가 학습 어댑터를 병합한 뒤** GGUF로 변환하고 Q8_0으로 양자화했다. 이미 양자화한 모델에 어댑터를 다시 적용하지 않는다. 튜터는 따로 변환한 기본 모델이다. 릴리스에서 지원하는 조합은 `mac_q8_sha256`, `mac_mmproj_sha256`, `mac_tutor_sha256` 세 값과 각각 일치하는 파일로 한정한다.
+
+새 OCR 파일을 직접 만들려면 아래 2B의 어댑터 폴더를 준비한다. 변환에 사용한 별도 Mac Python 환경은 torch 2.11.0, transformers 5.24.0, peft 0.22.0, safetensors 0.8.0, numpy 2.5.5 및 llama.cpp 변환 의존성을 포함한다. `--base`에는 원본 모델 경로, `--converter`에는 팀에서 사용한 llama.cpp 변환 파일 경로를 지정한다.
+
+```sh
+python -B backend/scripts/export_mac_ocr.py --base /path/to/Qwen3-VL-4B-Instruct --converter /path/to/llama.cpp/convert_hf_to_gguf.py
 ```
 
-모델 서버는 프로젝트 `.env`를 읽기 위해 `python-dotenv`를 사용한다. 기존 finetune 환경에 없을 때만 설치한다.
+기존 출력이 있으면 그 파일의 해시를 검사하고 종료한다. 새로 만들 때는 원본과 체크포인트, 변환 스크립트 해시를 대조한다. 임시 폴더에서 병합과 양자화를 수행하고 고정된 SHA-256과 일치한 파일만 설치한다. 다른 llama.cpp 버전, 연산 환경, 모델 파일로 결과가 달라지면 배포 설정의 해시를 임의로 바꾸지 말고 팀에서 검증한 파일로 확인한다. 이 명령은 OCR 파일만 만들며 기본 튜터와 시각 프로젝터는 별도로 준비한다.
 
-```powershell
-.\.venv\finetune\Scripts\python.exe -m pip install python-dotenv==1.2.4
+`.venv/team-local-8091/models.ini`와 `run.sh`는 각 PC의 로컬 파일이다. 새 환경에서는 `llama-server`와 세 파일을 준비하고 아래 형식으로 `models.ini`를 만든다. 경로는 프로젝트 루트 기준으로 실제 파일 위치에 맞춘다.
+
+```ini
+version = 1
+
+[*]
+ctx-size = 8192
+parallel = 1
+jinja = true
+
+[qwen3vl-4b-ocr-lora]
+model = .venv/ocr-deploy/qwen-20261213-review12-v1/model-q8.gguf
+mmproj = .venv/team-local-8091/mmproj-f16.gguf
+
+[qwen3vl-4b-base-tutor]
+model = .venv/team-local-8091/qwen3vl-4b-base-tutor-q8.gguf
 ```
 
-## 2. 기존 모델·R2 체크포인트 경로 설정
+아래 검사가 `"verified": "mac_gguf"`로 끝나야 서버를 시작한다. 다른 해시가 나오면 파일과 경로를 다시 확인한다. 검사 출력의 `adapter_sha256`은 릴리스에 등록된 출처 정보다. 이 명령은 GGUF 세 파일을 검사한다.
 
-기존 `.env`를 유지하고 `.env.example`의 OCR 항목만 추가한다. 실제 키·DB 연결 문자열은 Git에 넣지 않는다.
-
-```dotenv
-DIDGO_QWEN_URL=http://127.0.0.1:8091/v1
-DIDGO_QWEN_MODEL=qwen3vl-4b-ocr-lora
-DIDGO_QWEN_MODEL_DIR=C:/models/Qwen3-VL-4B-Instruct
-DIDGO_QWEN_CHECKPOINT=C:/models/qwen-run/checkpoint-000144
-DIDGO_LAYOUT_MODEL_DIR=C:/models/PP-DocLayout_plus-L
-DIDGO_ORIENTATION_MODEL_DIR=C:/models/PP-LCNet_x1_0_doc_ori
-OPENAI_API_KEY=발급받은_API_키
-DIDGO_TERRA_ENABLED=1
-DIDGO_TERRA_TIMEOUT=120
+```sh
+python -B backend/scripts/check_release.py --mac-preset .venv/team-local-8091/models.ini &&
+llama-server --offline --no-ui --host 127.0.0.1 --port 8091 --models-preset .venv/team-local-8091/models.ini --models-max 2
 ```
 
-예시 경로는 자기 PC의 기존 경로로 바꾼다. 이미 기본 `.venv` 경로를 사용한다면 해당 경로 설정을 생략해도 된다.
-체크포인트는 R2 배포 설치 때의 폴더 구조와 상위 `run_config.json`을 유지한다.
-기존 팀 배포 `hybrid-20261204-v1`의 Qwen 어댑터 SHA-256은 다음과 같으며, 현재 운영 모델과 동일함을 확인했다.
+기존 Mac에 팀용 실행 스크립트와 연결된 가상 환경이 준비되어 있으면 위 두 명령 대신 `bash .venv/team-local-8091/run.sh models`로 검사 후 실행할 수 있다. 이 스크립트는 이웃 폴더 `../ai-tutor-integration/.venv`에 의존한다.
+
+## 2B. CUDA에서 원본 모델과 어댑터 사용
+
+API와 분리한 Python 3.12 환경에 `backend/requirements-finetune.txt` 의존성을 설치한다. `DIDGO_QWEN_MODEL_DIR`은 위 원본 모델의 로컬 폴더로 지정한다. 배포 폴더는 토크나이저와 프로세서 파일까지 그대로 보존한다.
 
 ```text
-000897ab0eced55eb550941d028ddb547d4eed36d5017dde895eef9a4364bcc5
-```
-
-R2 다운로드 티켓·서명 URL·모델 가중치는 기존 팀 배포 경로로 공유하며 저장소에 포함하지 않는다.
-`--checkpoint`를 직접 지정하면 `.env`보다 우선한다. 모델 서버의 `--check-only` 출력에서 어댑터 해시를 확인할 수 있다.
-
-다른 PC의 기존 Qwen 서버를 쓰는 경우 `DIDGO_QWEN_URL`과 `DIDGO_MODEL_SERVER_API_KEY`를 해당 서버에 맞춘다.
-Qwen 서버를 재설치하거나 이 PC에서 실행할 필요는 없다. LAN 공유는 기존 인증·네트워크 설정을 유지한다.
-
-### 레이아웃·방향 모델
-
-API PC에는 `PP-DocLayout_plus-L`과 `PP-LCNet_x1_0_doc_ori`의 `inference.json`, `inference.yml`, `inference.pdiparams`가 필요하다.
-기존 모델 폴더 경로를 위 환경변수로 지정하면 재사용한다.
-레이아웃 파일이 없다면 기존 준비 도구를 한 번 실행한다. 아래 명령은 유료 LLM을 호출하지 않는다.
-
-```powershell
-.\.venv\api312\Scripts\python.exe backend/scripts/setup_orientation_model.py
-.\.venv\api312\Scripts\python.exe backend/scripts/inspect_problem_layout.py "확인할_문제.jpg"
-```
-
-두 번째 명령은 공식 레이아웃 모델을 `.venv/layout-model-cache`에 준비하고 검출 결과를 저장한다.
-다운로드한 기본 경로를 쓸 때는 다른 폴더를 가리키는 `DIDGO_LAYOUT_MODEL_DIR` 설정을 남겨두지 않는다.
-
-## 3. 먼저 설정 확인
-
-```powershell
-.\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen
-.\.venv\finetune\Scripts\python.exe -B -X utf8 backend/experiments/serve_qwen_beta.py --check-only
-.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
-```
-
-이 검사는 모델 추론·추가학습·유료 API 호출을 하지 않는다. 다른 PC의 Qwen을 사용하면 첫 명령의 `--local-qwen`은 생략한다.
-모델 서버 실행 후 `GET http://127.0.0.1:8091/health`에서 실제 로딩된 체크포인트와 `adapter_sha256`을 확인한다.
-설정 검사만으로 실제 API 권한이나 사진 판독 정확성이 검증되는 것은 아니다.
-
-## 4. 웹 실행: PowerShell 터미널 3개
-
-각 터미널에서 프로젝트 루트로 이동한다. 이미 정상 실행 중인 서버는 중복 실행하지 않는다.
-
-```powershell
-# 터미널 1: 기존 Qwen + R2 체크포인트
-.\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py
+.venv/ocr-deploy/qwen-20261213-review12-v1/qwen/
+  run_config.json
+  checkpoint-000060/
+    adapter_model.safetensors
+    adapter_config.json
+    checkpoint_info.json
+    ...
 ```
 
 ```powershell
-# 터미널 2: 기존 Neon/R2 설정을 쓰는 학생 API
-.\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py
+python -B backend/scripts/check_release.py
+python -B -X utf8 backend/experiments/serve_qwen_beta.py --release --check-only
+python -B -X utf8 -u backend/experiments/serve_qwen_beta.py --release
 ```
 
-```powershell
-# 터미널 3: 프론트엔드
+각 검사가 성공해야 다음 명령을 실행한다. 첫 명령은 기본 위치의 어댑터, 토크나이저, 프로세서와 실행 설정 파일을 대조하고 `"verified": "adapter"`를 출력한다. 두 번째 명령은 원본 모델 가중치와 설정 파일의 SHA-256 및 학습 기록까지 확인한다. 다른 위치라면 **세 명령 모두** `--checkpoint "실제_체크포인트_폴더"`를 붙인다. 첫 명령은 `.env`를 읽지 않고, 모델 서버는 `--checkpoint`, `DIDGO_QWEN_CHECKPOINT`, 릴리스 기본 경로 순으로 찾는다. 이전 환경변수도 점검한다.
+
+## 3. API와 웹 실행 및 실제 연결 확인
+
+모델 서버를 유지하고 다른 터미널에서 API 환경을 사용한다.
+
+```sh
+python -B backend/scripts/run_student_api.py --release --check-only
+python -B backend/scripts/run_student_api.py --release --port 8000
+```
+
+기존 Mac 실행 스크립트를 사용하는 경우 각각 `bash .venv/team-local-8091/run.sh api --check-only`, `bash .venv/team-local-8091/run.sh api`로 대체한다. 이미 실행 중인 서버는 중복 실행하지 않는다.
+
+**API의 `--release`는 실행 설정을 고정한다.** `ocr_release.json`의 `runtime`과 릴리스 ID가 우선하며 URL, 인증 정보, 타임아웃과 모델 경로는 실행 환경에 남는다. `--release`를 생략하면 기존 설정과 기본값에 따라 다른 모델로 동작할 수 있다.
+
+**`--check-only`는 실행 중인 모델 서버에 접속하지 않는다.** `configuration_ok`와 `ocr_release`는 가중치, 로딩, 실제 추론, Neon·R2 접속, API 권한을 보증하지 않는다. `qwen-visual`에서 `terra: null`은 구형 `qwen-terra` 전용 항목이 비어 있다는 뜻이다. `ocr_checks`에서 방향 모델·레이아웃 파일을, `type_review_configured`와 `solver_configured`에서 유형 검토·풀이의 활성화와 키 유무를 확인한다. `external_requests: false`와 `ocr_started: false`도 이 검사에만 해당한다.
+
+- 설정 출력에서 `ocr_pipeline_version`이 `qwen-full-problem-terra-overview-v4:qwen-20261213-review12-v1`인지 확인하고 튜터·풀이·유형 검토 모델을 위의 ‘모델별 역할’과 대조한다.
+- 모델 서버의 `GET /v1/models`에서 OCR과 튜터 두 이름을 확인한다. CUDA 서버는 `GET /health`의 `ocr_release`, `base_revision`, `adapter_sha256`, `tutor_uses_ocr_adapter=false`까지 확인한다. Mac은 기동 직전의 해시 검사와 실제로 사용한 프리셋을 함께 확인한다. 모델 목록만으로 로컬 파일이나 원격 서버의 가중치를 식별할 수 없다.
+- 새 터미널에서 아래 명령으로 웹을 연다.
+
+```sh
 npm --prefix frontend ci
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-`http://127.0.0.1:5173/home`에서 로그인 후 **새 사진 문제**를 등록한다. 기존 결과를 조회한다고 OCR을 다시 실행하지 않는다.
-원본 사진·인식 본문·수정·저장·확인 기능을 유지하고, 크롭 갤러리·패키지 다운로드 버튼·조건 직접 추가·수집 현황은 OCR 화면에서 숨겼다.
-패키지는 기존 인증된 `GET /submissions/{id}/package` API로 받을 수 있다.
+`http://127.0.0.1:5173/home`에서 테스트 계정으로 새 본문 문제와 시각 문제를 각각 등록한다. 기존 결과를 다시 열면 OCR이 재실행되지 않는다. 원본과 전사를 비교하고, 유형 확인 후 힌트·후속 대화·풀이 검토·새로고침 후 저장 결과를 확인한다. 이 과정에서 외부 모델 요금과 검증용 DB·스토리지 쓰기가 발생할 수 있다. 실제 호출 여부는 서버의 모델별 실행 기록으로 확인한다.
 
-## 5. CLI에서 패키지 확인
 
-```powershell
-.\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/recognize_problem.py "문제.jpg" --package-output "outputs/problem.zip"
+학생 기록 없이 시각 처리를 확인하려면 API와 같은 Python 및 모델 경로 환경에서 다음 명령을 실행한다. 새 ZIP을 저장하며 도형 판독 시 Terra 비용이 발생할 수 있다.
+
+```sh
+python -B backend/scripts/recognize_problem.py --release backend/tests/fixtures/geometry_photos/triangle-angles.jpg --package-output outputs/triangle-release.zip
 ```
 
-새 파일에만 저장하며 기존 ZIP을 덮어쓰지 않는다. 이 명령은 실제 Qwen OCR과, 도형·그래프가 있으면 유료 Terra 판독을 실행한다.
-
-```text
-problem.zip
-  problem.json
-  figure-1.png
-  figure-2.png
-```
-
-JSON에는 다음을 포함한다.
-
-- `problem_text`: Qwen 본문·수식·선택지·표 전사
-- `source_image`: 선택·회전 보정이 끝난 기준 이미지의 크기·해시·좌표 체계
-- `visuals`: 크롭 PNG 이름·해시·`bbox_px`·`size_px`·기준 이미지 ID
-- `visual_conditions`: Terra 후보 조건과 연결 이미지 ID, 대상·값·단위·근거
-- `evidence_region`: 내보낸 크롭 기준 0~1 좌표와 `bbox_px`. 위치를 못 읽으면 `null`, 위치 상태는 `needs_review`
-- `visual_condition_extraction`: 실행·검토 상태와 충돌/누락 경고. `content_accuracy_verified=false`
-
-크롭 좌표는 좌상단 원점의 `[left, top, right, bottom]` 픽셀 좌표이며 오른쪽·아래 경계는 제외한다.
-Terra가 반환한 조건 근거 좌표는 모델의 판독 후보이고, 프로그램이 기록한 실제 크롭 좌표와 구분한다.
-본문 수정 후에는 저장된 응답으로 로컬 검사를 다시 하며 다운로드·조회 자체로 Terra를 재호출하지 않는다.
-크롭 검출 실패 시 기존 전체 문제 이미지를 대체 PNG로 보존하며 성공으로 표시하지 않는다.
-
-## 비용과 검사
-
-프로젝트의 Terra 호출은 `.venv/terra-vision-budget.sqlite3`의 누적 $4 예산을 적용한다.
-요청 전 $0.15를 예약하고 실패·사용량 미확정 시 예약을 유지한다. 입력 토큰 사전 확인·출력 상한·캐시 사용량 정산을 적용한다.
-여러 서버에서 한 예산을 공유해야 하면 `DIDGO_TERRA_BUDGET_PATH`를 같은 장부로 지정한다. 계정 전체 결제 한도는 아니다.
-`DIDGO_TERRA_ENABLED=0`이면 Terra를 호출하지 않고 본문·이미지를 보존하며 그림 검토 필요 상태로 남긴다.
-
-```powershell
-$env:DIDGO_TERRA_ENABLED="0"
-.\.venv\api312\Scripts\python.exe -m pytest -c backend/pyproject.toml backend/tests/test_package_coordinates.py backend/tests/test_qwen_table_routing.py backend/tests/test_terra_visual_pipeline.py backend/tests/test_web_problem_package.py
-```
-
-테스트는 합성 이미지·가짜 응답으로 검증하며 실제 모델을 호출하지 않는다. 실제 웹 인식 전에 해당 터미널의 `DIDGO_TERRA_ENABLED`를 다시 `1`로 설정한다.
+`orientation`, `layout_detection`, `issues`, `problem_package.visual_conditions`를 확인한다. 도형의 조건은 학생 확인이 필요한 후보이며 패키지 생성 성공만으로 정확도를 보증하지 않는다.

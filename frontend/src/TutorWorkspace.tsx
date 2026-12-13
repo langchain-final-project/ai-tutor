@@ -379,6 +379,28 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     refresh(); window.addEventListener("didgo-preferences-changed", refresh); window.addEventListener("focus", visible);
     return () => { current?.abort(); window.removeEventListener("didgo-preferences-changed", refresh); window.removeEventListener("focus", visible); };
   }, [userId]);
+  // A review approved in a second tab/device does not change the tutor revision.
+  // Read only the saved projection on focus. Never re-run a model or replace drafts.
+  const reviewStatus = snapshot?.type_match?.crosscheck?.status;
+  useEffect(() => {
+    if (!id || !reviewStatus || ['agreed', 'corrected'].includes(reviewStatus)) return;
+    let read: AbortController | undefined;
+    const refresh = async () => {
+      if (busy.current || read || document.hidden) return;
+      const controller = new AbortController();
+      read = controller;
+      try {
+        const value = await tutorApi.get(id, controller.signal);
+        if (!controller.signal.aborted && !busy.current && value.is_current && value.type_match?.selected_type) {
+          setSnapshot(old => old?.id === value.id && old.revision === value.revision &&
+            old.input_version_number === value.input_version_number ? {...old, type_match: value.type_match} : old);
+        }
+      } catch { /* The next manual refresh can recover a transient read failure. */ }
+      finally { read = undefined; }
+    };
+    window.addEventListener('focus', refresh);
+    return () => { read?.abort(); window.removeEventListener('focus', refresh); };
+  }, [id, reviewStatus]);
   const lease = snapshot?.pending_request?.status === "running" ? snapshot.pending_request.lease_expires_at : undefined;
   useEffect(() => {
     // Only the expiry transition changes the UI. Avoid rerendering the notebook every 200 ms.
@@ -466,7 +488,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       const activeSteps = notebookWork?.steps ?? (inputMode === "keyboard" && !snapshot.state.last_notebook
         ? steps.filter(step => !step.id.startsWith("ink-image-")) : steps);
       request = saved ? { ...saved, startedAt: Date.now() } : { body: {
-        ...prepareWebTurn(snapshot, activeSteps, inputMode === "handwriting" ? "" : entry, questionText, intent, crypto.randomUUID(), crypto.randomUUID()),
+        ...prepareWebTurn(snapshot, activeSteps, inputMode === "handwriting" ? "" : entry, questionText, intent, crypto.randomUUID(), crypto.randomUUID(), drawingStep?.id),
         ...binding,
         work_input_mode: inputMode === 'handwriting' && correctedNotebookText.current && !notebookWork ? 'keyboard' : inputMode,
       }, startedAt: Date.now() };
@@ -609,6 +631,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const manuallyEnded = snapshot?.state.session_end?.reason === "student";
   const tutoringFinished = manuallyEnded || verified || reviewedComplete;
   const activePadDirty = inputMode === "handwriting" && padDirty;
+  const alternative = !!snapshot?.alternative_practice && !activePadDirty && !entry.trim() && currentSubmission === last && !!last;
   const colorReview = snapshot?.is_current && !independentAttempt && !activePadDirty && !pending && !running &&
     (inputMode === "handwriting" || !entry.trim()) ? currentCheck : null;
   const colorAiReview = currentAiReview(colorReview, currentSubmission?.response);
@@ -770,6 +793,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             previousSteps={steps}
             onDirtyChange={dirty => { if (dirty) correctedNotebookText.current = false; setPadDirty(dirty); }}
             sessionId={snapshot.id}
+            revision={snapshot.revision}
             loginUrl={loginUrl}
             disabled={baseEditingDisabled}
             reviewing={photoSteps !== null}
@@ -875,7 +899,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           <a href="#tutor/new" className="q-text-button">새 문제 풀기</a>
           <p className="q-caption">풀이를 수정하면 다시 확인할 수 있어요. 정답과 해설도 언제든 볼 수 있어요.</p>
         </section>}
-        {(!independentAttempt || !canSubmit || verified || reviewedComplete) && <details className="q-next-learning" open={verified || reviewedComplete || !canSubmit}><summary>개념 보충과 다음 학습</summary><LearningPathPanel snapshot={snapshot} verified={verified || reviewedComplete} disabled={disabled || requiresTarget || !!retry || readingPhoto || !!photoSteps} loginUrl={loginUrl} origin={origin}/></details>}
+        {(!independentAttempt || !canSubmit || verified || reviewedComplete || alternative) && <details className="q-next-learning" open={verified || reviewedComplete || alternative || !canSubmit}><summary>개념 보충과 다음 학습</summary><LearningPathPanel snapshot={snapshot} verified={verified} alternative={alternative} disabled={disabled || requiresTarget || !!retry || readingPhoto || !!photoSteps} loginUrl={loginUrl} origin={origin}/></details>}
         {retry && !pending && <section className="q-card"><h3>{running ? "선생님이 확인하고 있어요" : "이전 요청을 확인해 주세요"}</h3><p className="q-caption">입력한 풀이와 요청은 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</p><div className="q-actions"><button className="q-button" type="button" onClick={() => void load(true)}>저장 상태 확인</button>{!running && <button className="q-button is-yellow" type="button" disabled={!canSubmit} onClick={() => void send(retry.body.intent,retry)}>같은 요청 다시 시도</button>}</div>
           {snapshot.pending_request?.status === "failed" && !running && <button className="q-text-button" type="button" disabled={!canSubmit} onClick={() => {setSteps(retry.body.steps.length ? retry.body.steps : [newStep()]);setStudentText(retry.body.student_text);store(`${storagePrefix}:ignored`,retry.body.request_id);store(`${storagePrefix}:pending`,null);setRetry(null);setError("");}}>입력 수정하기</button>}
         </section>}
@@ -933,7 +957,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       <QuestionDialog open={photoOpen} title="풀이 사진 첨부" locked={readingPhoto} close={() => setPhotoOpen(false)}>
         {photoError && <p className="q-dialog-error" role="alert">{photoError}</p>}
         <p className="q-caption">손으로 쓴 풀이를 한 줄씩 읽어요. 원본과 비교하고 사용할 줄을 확인해 주세요.</p>
-        <TutorWorkPhoto key={`work-photo-${snapshot.id}`} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled && !readingPhoto} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
+        <TutorWorkPhoto key={`work-photo-${snapshot.id}`} sessionId={snapshot.id} revision={snapshot.revision} loginUrl={loginUrl} disabled={editingDisabled && !readingPhoto} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
         {photoSteps && <><ol className="q-photo-lines">{photoSteps.map((step,index) => <li key={step.id}><label className="q-label">풀이 {index+1}<input className="q-input" value={step.text} maxLength={10000} onChange={event => updateStep(step.id,{text:event.target.value})}/></label><label className="q-label">줄 상태<select className="q-input" value={step.state} onChange={event => updateStep(step.id,{state:event.target.value as Step["state"]})}><option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label></li>)}</ol>
           <div className="q-actions"><button type="button" className="q-button is-yellow" onClick={() => adoptPhoto(false)}>풀이에 추가</button><button type="button" className="q-button" onClick={() => adoptPhoto(true)}>기존 줄 대신 사용</button><button type="button" className="q-button" onClick={() => {setPhotoSteps(null);setPhotoOpen(false);}}>취소</button></div>
         </>}

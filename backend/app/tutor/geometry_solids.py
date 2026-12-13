@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .geometry_exact import compact, formula_key, length_unit, rational_square_root, spelling, value, written_unit
+from .geometry_exact import (
+    compact, formula_key, inconsistent_dimensions, length_unit, rational_square_root, spelling, value, written_unit,
+)
 from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT
 
@@ -270,7 +272,7 @@ def _unrelated_formula(terms, rules):
     return False
 
 
-def _work(text, labels):
+def _work(text, labels, *, keep_units=False):
     text = text.strip('.;')
     text = re.sub(r'^(?:답|따라서|그러므로|∴)(?:은)?[:=]?', '', text)
     if labels is _MEASURES:
@@ -278,6 +280,12 @@ def _work(text, labels):
                       r'(?=밑넓이|옆넓이|겉넓이|부피|높이)', '', text)
     for label in sorted(labels, key=len, reverse=True):
         text = text.replace(label, labels[label])
+    if keep_units:
+        return text
+    return _without_units(text)
+
+
+def _without_units(text):
     return re.sub(r'(?<=[\dπ)])(?:mm|cm|m|km)(?:\^[23])?(?=[+*/=),.-]|$)', '', text)
 
 
@@ -315,8 +323,9 @@ class SolidMeasurement:
 
     def _check_step(self, text, resolved):
         text = normalize_measurements(_clean(text).rstrip('.;'), self.unit)
-        units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^([23]))?(?=[=.;]|$)', text)
-        work = _work(text, _MEASURES)
+        units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^[23])?(?=[=.;]|$)', text)
+        written = _work(text, _MEASURES, keep_units=True)
+        work = _without_units(written)
         quantities = self.bindings
         if 'x' in work and len(self.goals) == 1:
             work = work.replace('x', self.goals[0])
@@ -335,8 +344,8 @@ class SolidMeasurement:
             main = next((label for label, amount in quantities.items() if amount == result[0]), None)
         if main is None or (len(pieces) == 1 and main not in self.goals):
             return False, 'solid_wrong_value', '원본 조건에 맞게 필요한 양을 다시 계산해 보세요.'
-        if any((self.unit and unit != self.unit) or int(power or 1) != _DIMENSION[main]
-               for unit, power in units):
+        if (inconsistent_dimensions([*pieces, *written.split('=')], _DIMENSION, expected=_DIMENSION[main])
+                or any(self.unit and unit != self.unit for unit in units)):
             return False, 'solid_wrong_unit', '길이, 넓이, 부피에 맞는 단위를 확인해 보세요.'
         rules = self.formulas.get(main, ())
         if self.type_code == PYRAMID_AREA and main in {'S', 'L'} and any('h' in part for part in pieces):

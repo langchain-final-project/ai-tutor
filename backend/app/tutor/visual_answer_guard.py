@@ -4,6 +4,7 @@ import re
 
 from .answer_format import numeric_final_value
 from .measurement_units import normalize_measurements
+from .question_items import item_parts, question_items
 from .response_math import terminal_answer_claim
 
 
@@ -13,6 +14,8 @@ _GOAL = re.compile(rf'({_NAME})\s*{_PROPERTY}\s*(?:을|를|은|는|이|가)?\s*(
 _LABEL = re.compile(rf'({_NAME})\s*{_PROPERTY}\s*(?:은|는|이|가|도|역시|또한|[:=])\s*')
 _CONCLUSION = re.compile(
     r'(?:정답|(?<!오)답|최종\s*(?:값|결과)|구하는\s*[가-힣 ]{0,12}|'
+    r'(?:첫|두|세|네|다섯|여섯|일곱|여덟|아홉|열|\d+)\s*번째\s*(?:물음의\s*)?(?:값|답|결과)|'
+    r'(?:이|그|해당)\s*(?:각|선분|변|도형|그래프|수|식)(?:의\s*)?(?:크기|길이|넓이|부피|기울기|값)?|'
     r'(?P<quantity>합|차|곱|몫|전체|총원|학생\s*수|확률|비율))\s*(?:은|는|이|가|[:=])\s*$'
     r'|(?:따라서|그러므로|결국)\s*$')
 _SCALAR = re.compile(
@@ -68,15 +71,38 @@ def _same_amount(candidate, expected):
 
 def exposes_answer(message, answer, target):
     """A matching number alone may be a given, intermediate value or option to inspect."""
+    items = question_items(target)
+    if items:
+        # The solver may omit labels from its answer. Never allow an explicit
+        # subanswer claim just because the model omitted the reference value.
+        text = _notation(message)
+        if re.search(r'(?:(?<!오)답|정답|해)\s*(?:은|는|이|가|[:=])\s*(?:[a-zA-Z]+\s*=\s*)?[+±−\-]?\d', text):
+            return True
+        parts = item_parts(answer or '', items)
+        values = {key: value for key, value in parts if key}
+        if not values:
+            bare = re.split(r'[,;\n]\s*', answer or '')
+            if len(bare) == len(items):
+                values = {item['id']: value for item, value in zip(items, bare)}
+        for item in items:
+            value = values.get(item['id'], '')
+            if _exposes_one(message, value, item['question_text']):
+                return True
+            if value and _exposes_one(message, value, target):
+                return True
+    return _exposes_one(message, answer, target)
+
+
+def _exposes_one(message, answer, target):
     text = _notation(message)
     target = _notation(target or '')
     expected = re.sub(r'^(?:정답|답)\s*(?:은|는|[:：=])\s*', '', _notation(answer or '').strip().rstrip('.'))
     if _CHOICE.search(text):
         return True
     names = set(_GOAL.findall(target))
-    if (match := _LABEL.match(expected)) and _SCALAR.fullmatch(expected[match.end():]):
+    if (match := _LABEL.match(expected.lstrip('∠'))) and _SCALAR.fullmatch(expected.lstrip('∠')[match.end():]):
         names.add(match[1])
-        expected = expected[match.end():]
+        expected = expected.lstrip('∠')[match.end():]
     names.update(name[::-1] for name in list(names) if name.isupper())
     # A known length of AC is not the requested length of OB.
     scoped = _LABEL.sub(lambda m: m[0] if m[1] in names else '중간값은 ', text) if names else text

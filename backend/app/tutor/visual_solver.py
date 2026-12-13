@@ -9,15 +9,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.ocr.terra import MODEL, TerraVisionClient, TerraVisionError
-from .inference import TutorModelError, model_slot, record_tokens
+from .inference import TutorModelError, model_slot, record_usage
 from .visual_classification import VisualClassification
+from .teaching_policy import TEACHING_VERSION
 from .terra_tutor_prompt import build_terra_prompt
 from .solver_config import SOL_MODEL, solver_model, solver_transport, strict_output_schema
 from pathlib import Path
 
 
 SCHEMA = "visual-solution-v6"
-SOLVER_PROMPT_VERSION = 'separate-solver-v5-integration-v1'
+SOLVER_PROMPT_VERSION = f'separate-solver-{TEACHING_VERSION}'
 
 INSTRUCTIONS = """
 독립된 여러 문제 중 선택한 문제만 다루되, 그 문제 안의 (1)·(2)·(가)·(나)는 함께 다루세요.
@@ -189,6 +190,7 @@ SEPARATE_TYPE_INSTRUCTIONS = """
 
 def solver_identity(*, text_only=False, model=None):
     prompt = Path(__file__).with_name('terra_tutor_prompt.py').read_bytes()
+    prompt += Path(__file__).with_name('teaching_policy.py').read_bytes()
     instructions = (INSTRUCTIONS + SEPARATE_TYPE_INSTRUCTIONS).encode()
     return {'provider': 'openai', 'model': model or solver_model(), 'schema': SCHEMA,
             'prompt_version': SOLVER_PROMPT_VERSION, 'input_mode': 'text' if text_only else 'visual',
@@ -435,7 +437,7 @@ class TerraVisualSolver:
             with model_slot('sol' if separate_type_review else 'terra'):
                 response = self.transport.generate_response(payload)
             if isinstance(usage := response.get('usage'), dict):
-                record_tokens(usage.get('input_tokens'), usage.get('output_tokens'))
+                record_usage(usage)
             if response.get("status") != "completed":
                 reason = (response.get("incomplete_details") or {}).get("reason")
                 detail = "출력 토큰 한도에 도달했습니다." if reason == "max_output_tokens" else "응답이 완료되지 않았습니다."

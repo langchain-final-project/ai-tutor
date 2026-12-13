@@ -208,6 +208,7 @@ def supply(origin, level, used, seed, bank_database):
                 item['generation_binding'] = binding
                 item['concept_ids'] = list(recipe['concept_ids'])
                 item['diagnostic_difficulty'] = {'requested_level':level, 'effective_level':effective,
+                    'max_level':len(path['stages']),
                     'basis':'validated_template_profile', 'template_id':recipe['template_id'],
                     'starting_level':binding['starting_level'], 'at_ceiling':effective < level,
                     'form_label':recipe['label'], 'progression_version':VERSION,

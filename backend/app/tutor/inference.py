@@ -26,6 +26,7 @@ class _Attempt:
     rejected: bool = False
     incoming: int | None = None
     outgoing: int | None = None
+    cost: int | None = None
 
 
 # LangGraph propagates the request context to synchronous nodes. Never share a
@@ -83,10 +84,20 @@ def record_tokens(incoming, outgoing):
             attempt.outgoing = outgoing
 
 
-def measured_generate(provider, client, *args):
-    """Count each generation, including a rejected explanation or a retry."""
-    if getattr(client, 'model', None) == 'gpt-6.2-sol':
-        provider = 'sol'
+def record_usage(usage):
+    if not isinstance(usage, dict):
+        return
+    record_tokens(usage.get('input_tokens'), usage.get('output_tokens'))
+    attempt = _current.get()
+    if attempt is not None and attempt.provider in {'terra', 'sol'}:
+        from app.ocr.terra_budget import TerraBudget
+        from .solver_config import SOL_MODEL, TERRA_MODEL
+        model = SOL_MODEL if attempt.provider == 'sol' else TERRA_MODEL
+        attempt.cost = TerraBudget.estimate_nanos(usage, model=model)
+
+
+@contextmanager
+def _generation(provider):
     attempt = _Attempt(provider)
     calls = _attempts.get()
     if calls is not None:
@@ -94,14 +105,31 @@ def measured_generate(provider, client, *args):
     token = _current.set(attempt)
     started = monotonic()
     try:
-        result = client.generate(*args)
-        usage = result.get('usage') or {}
-        record_tokens(usage.get('input_tokens'), usage.get('output_tokens'))
+        yield
         attempt.failed = False
-        return result
     finally:
         attempt.elapsed = monotonic() - started
         _current.reset(token)
+        if calls is None:
+            from app.performance import emit
+            counts = summarize_calls([attempt])
+            emit({'client': 'api', 'flow': 'type-review', 'status': 'failed' if attempt.failed else 'ok',
+                  'ms': {'total': round(attempt.elapsed * 1000, 2)}, 'counts': counts})
+
+
+def measured_classification(client, problem, context, images):
+    with _generation('terra'), model_slot('terra'):
+        return client.classify(problem, context, images)
+
+
+def measured_generate(provider, client, *args):
+    """Count each generation, including a rejected explanation or a retry."""
+    model = getattr(client, 'model', None)
+    provider = {'gpt-6.2-sol': 'sol', 'gpt-6.1-terra': 'terra'}.get(model, provider)
+    with _generation(provider):
+        value = client.generate(*args)
+        record_usage(value.get('usage'))
+        return value
 
 
 def summarize_calls(attempts):
@@ -115,6 +143,8 @@ def summarize_calls(attempts):
         'tutor_calls': sum(c.provider == 'tutor' for c in calls),
         'sol_calls': sum(c.provider == 'sol' for c in calls),
         'terra_calls': sum(c.provider == 'terra' for c in calls),
+        'estimated_api_cost_nanos': sum(c.cost or 0 for c in calls),
+        'unpriced_calls': sum(c.cost is None for c in calls),
         'failed_calls': sum(c.failed for c in calls),
         'queue_rejections': len(attempts) - len(calls),
         'model_queue_seconds': round(sum(c.queue for c in attempts), 4),

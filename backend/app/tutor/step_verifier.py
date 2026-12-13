@@ -20,7 +20,7 @@ from string import ascii_letters, digits
 from .formula_text import top_level_separators, unwrap_parentheses
 
 
-VERIFIER_VERSION = "linear-equation-v1.0.7"
+VERIFIER_VERSION = "linear-equation-v1.0.8"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
@@ -299,16 +299,20 @@ _STATEMENT = re.compile(
 )
 
 
-def normalize_work_statement(text):
+def normalize_work_statement(text, *, preserve_answer_prefix=False):
     """Strip neutral framing only. Keep claims, uncertainty and operation descriptions."""
     body = _TRANSITION.sub('', _STEP_LABEL.sub('', text.strip()))
-    body = _ANSWER_PREFIX.sub('', body).strip()
+    body, declared = _ANSWER_PREFIX.subn('', body)
+    body = body.strip()
+    # For a set of roots, one intermediate value and one declared final
+    # answer have different meanings. Keep this evidence through cleanup.
+    prefix = '답:' if declared and preserve_answer_prefix else ''
     formula = _ANSWER_SUFFIX.sub('', body).strip()
     if statement := _STATEMENT.match(formula):
         label = statement['label'].split('의')[0].strip()
-        return label + '=' + formula[statement.end():]
+        return prefix + label + '=' + formula[statement.end():]
     # A predicate such as “해이다” or “자연수이다” is itself evidence.
-    return body if re.search('[가-힣]', formula) else formula
+    return prefix + (body if re.search('[가-힣]', formula) else formula)
 
 
 def _math_line(text, *, answer=False):
@@ -891,8 +895,10 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                                                '이 줄을 곱의 식이나 공약수 목록으로 적어 주세요.') from error
                 elif structured is not None:
                     try:
+                        statement = normalize_work_statement(
+                            step['text'], preserve_answer_prefix=getattr(structured, 'preserve_answer_prefix', False))
                         matches, complete, code, reason = structured.check_step(
-                            normalize_work_statement(step['text']), resolved, require_reasoning=require_reasoning)
+                            statement, resolved, require_reasoning=require_reasoning)
                     except _ExpressionIssue:
                         raise
                     except ValueError as error:
@@ -1043,6 +1049,11 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
             result["first_error_step_id"] = result["first_observed_error_step_id"]
     elif unresolved_index is None:
         result["judgement"] = "correct"
+        if structured is not None:
+            from .graph_drawing import DrawingProblem
+
+            if isinstance(structured, DrawingProblem):
+                final_correct |= structured.drawing_complete(result["steps"], resolved, require_reasoning)
     result["action"] = ("ask_confirmation" if unresolved_index is not None
                         and result["first_error_step_id"] is None else "continue")
     result["completion"] = ("complete" if final_correct else "unknown"

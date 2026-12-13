@@ -147,9 +147,10 @@ def test_inline_text_reuses_synthetic_row_but_only_reveals_on_answer_request():
     solver = HelpTextReview()
     payload = request('submit', text='1/2')
     first = run_turn(value, initial_state(), [], payload, text_client=solver)
-    assert first['response']['action'] == 'next_step'
+    # An unsolicited model request_kind cannot spend the student's hint.
+    assert first['response']['action'] == 'work_confirmation'
     again = run_turn(value, first['state'], [], payload, text_client=solver)
-    assert again['response']['source'] == 'saved_text_turn' and again['state']['hint_count'] == 1
+    assert again['response']['source'] == 'saved_text_turn' and again['state']['hint_count'] == 0
     hint = run_turn(value, again['state'], [], request('hint'), text_client=solver)
     assert hint['response']['source'] == 'saved_text_turn' and 'a=1' not in hint['response']['message']
     assert not hint['state']['answer_revealed']

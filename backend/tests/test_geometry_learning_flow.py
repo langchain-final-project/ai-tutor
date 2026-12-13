@@ -200,10 +200,15 @@ def test_reinforced_geometry_keeps_six_fresh_candidates_after_any_catalog_source
                 used_ids.append(item['id'])
 
 
-def test_multiple_geometry_subquestions_require_a_single_target():
+def test_shared_geometry_diagram_preserves_distinct_questions_without_picking_one_as_verified():
     prepared = prepare_target('다음 삼각형의 내각 문제를 풀어라. (1) x의 값을 구하여라. (2) y의 값을 구하여라.')
-    assert prepared.problem is None
-    assert prepared.clarification and '소문항 하나' in prepared.clarification
+    assert prepared.problem is None and prepared.verification_target is None
+    assert prepared.analysis['status'] == 'open_problem'
+    assert prepared.analysis['choices'] == []
+    assert prepared.analysis['question_items'] == [
+        {'id': 'item-1', 'label': '(1)', 'question_text': 'x의 값을 구하여라.'},
+        {'id': 'item-2', 'label': '(2)', 'question_text': 'y의 값을 구하여라.'},
+    ]
 
 
 def test_geometry_asks_for_clarification_on_ambiguous_mixed_fraction():
@@ -295,7 +300,7 @@ def _expanded_angle_work(problem):
 
 
 @pytest.mark.parametrize('code', (STRAIGHT_RIGHT_ANGLE_TYPE, PARALLEL_TRIANGLE_ANGLE_TYPE))
-def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code):
+def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, approved_visual_type, code):
     _, app, client, _, clock = learner
     source_item = next(item for item in load_catalog()[0] if item['type_code'] == code)
     image = source_item['geometry_image']
@@ -311,6 +316,7 @@ def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code
     assert not response['state']['independent_verified']
 
     confirmed = f"{body}\n\n{VISUAL_CONDITIONS_HEADING}\n{source_item['target_text']}"
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, confirmed, version)
     result, _ = turn(client, source['id'], lines=(f'{problem.target}=0',))
     assert result['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
@@ -341,7 +347,8 @@ def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code
 
 
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'valid_work', 'wrong_line'), HOLDOUTS)
-def test_photo_error_then_new_figure_independent_and_review(learner, code, file, body, notes, valid_work, wrong_line):
+def test_photo_error_then_new_figure_independent_and_review(
+        learner, approved_visual_type, code, file, body, notes, valid_work, wrong_line):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, file, body, legacy_thumbnail=True)
     unconfirmed, version = _confirm_and_start(client, endpoint, body, version)
@@ -351,6 +358,7 @@ def test_photo_error_then_new_figure_independent_and_review(learner, code, file,
     assert not client.get(f"/tutor-sessions/{unconfirmed['id']}/learning-availability").json()['available']
 
     checked_photo = f'{body}\n\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, checked_photo, version)
     assert source['id'] != unconfirmed['id'] and source['input_kind'] == 'photo'
     assert source['target_selection']['status'] == 'structured_reasoning'

@@ -1,6 +1,8 @@
 """Cross-check bank retrieval against the same image review used for tutoring."""
 
 from copy import deepcopy
+from hashlib import sha256
+import json
 import re
 from typing import Literal
 
@@ -75,8 +77,40 @@ def original_reference(problem):
     return deepcopy(reference)
 
 
-def _reference(problem, status, *, selected=None, scope=None):
+def whole_input(problem):
+    """Only a full question may share the submission's classification."""
+    from .visual_context import VISUAL_CONDITIONS_HEADING
+    if problem.get('target_choice_id') or problem.get('learning_context') or problem.get('bank_reference'):
+        return False
+    source = problem.get('source_text') or ''
+    target = problem.get('target_input_text', problem.get('target_text', '')).strip()
+    if not target:
+        return False
+    return target == source.strip() or (
+        problem.get('input_kind') == 'photo' and target == source.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
+
+
+def classification_key(problem):
+    """Keep student-confirmed conditions in the identity even when separated for solving."""
     from .visual_solver import input_key
+    canonical = {**problem, 'target_input_text': problem['source_text']} if whole_input(problem) else problem
+    key = input_key(canonical)
+    selection = problem.get('visual_selection') or {}
+    choice = problem.get('target_choice_id')
+    if not choice and not selection.get('choices'):
+        return key
+    # A selected table or figure can supply conditions outside content_text.
+    bound = [key, choice, selection.get('choices'), (problem.get('visual_context') or {}).get('confirmed_conditions')]
+    return sha256(json.dumps(bound, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def matches_review(problem, reference):
+    check = (reference or {}).get('crosscheck') or {}
+    return ((reference or {}).get('method') == METHOD and check.get('policy_version') == POLICY
+            and check.get('input_key') == classification_key(problem))
+
+
+def _reference(problem, status, *, selected=None, scope=None):
     original = original_reference(problem)
     return {
         'method': METHOD, 'status': 'classified' if selected else 'needs_review',
@@ -84,7 +118,7 @@ def _reference(problem, status, *, selected=None, scope=None):
         'candidates': ([{**selected, 'scope':scope}] if selected else []),
         'classifier_reference': original,
         'crosscheck': {'policy_version': POLICY, 'status': status, 'verified': False,
-                      'input_key': input_key(problem)},
+                      'input_key': classification_key(problem)},
         'reasons': [REASONS[status]],
     }
 
@@ -96,10 +130,7 @@ def reference_for_problem(problem):
             return original_reference(problem) or None
         return reference
     reference = problem.get('type_match') or {}
-    from .visual_solver import input_key
-    if (reference.get('method') == METHOD
-            and (reference.get('crosscheck') or {}).get('policy_version') == POLICY
-            and (reference.get('crosscheck') or {}).get('input_key') == input_key(problem)):
+    if matches_review(problem, reference):
         return reference
     return _reference(problem, 'pending')
 
@@ -108,13 +139,12 @@ def classification_blocked(problem, reference=None):
     if has_curated_reference(problem):
         return False
     reference = reference if reference is not None else reference_for_problem(problem)
-    if not needs_visual_classification(problem) and (reference or {}).get('method') != METHOD:
+    needs_image = needs_visual_classification(problem)
+    if not needs_image and (reference or {}).get('method') != METHOD:
         return False
     check = (reference or {}).get('crosscheck') or {}
-    if needs_visual_classification(problem):
-        from .visual_solver import input_key
-        if check.get('input_key') != input_key(problem):
-            return True
+    if (needs_image or problem.get('target_text')) and not matches_review(problem, reference):
+        return True
     return check.get('policy_version') != POLICY or check.get('status') not in {'agreed', 'corrected'}
 
 
@@ -127,8 +157,7 @@ def with_saved_classification(problem, state):
     updated = deepcopy(problem)
     review = state.get('_visual_type_review') or {}
     reference = review.get('type_match') or {}
-    if (review.get('input_key') == input_key(problem) and reference.get('method') == METHOD
-            and (reference.get('crosscheck') or {}).get('policy_version') == POLICY):
+    if review.get('input_key') == input_key(problem) and matches_review(problem, reference):
         updated['type_match'] = deepcopy(reference)
     else:
         updated['type_match'] = reference_for_problem(problem)

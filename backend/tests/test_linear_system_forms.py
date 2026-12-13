@@ -2,6 +2,7 @@ from fractions import Fraction
 
 import pytest
 
+from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 from app.tutor.linear_system import (
     CHAINED_EQUALITIES_SYSTEM,
     ISOLATE_THEN_SUBSTITUTE_SYSTEM,
@@ -56,12 +57,18 @@ def test_reordering_chained_expressions_keeps_the_same_learning_problem():
 
 
 def test_subquestion_preparation_preserves_the_shared_substitution_instruction():
-    source = (r'다음 연립방정식을 대입법으로 풀어라. '
-              r'(1) $\left\{\begin{array}{l}2x+y=6 \\ 3x-2y=-5\end{array}\right.$ '
-              r'(2) $\left\{\begin{array}{l}x-y=4 \\ x+y=2\end{array}\right.$')
-    analysis = prepare_target(source).analysis
-    assert analysis['status'] == 'selection_required'
-    problems = [prepare_target(choice['target_text']).problem for choice in analysis['choices']]
+    direction = '다음 연립방정식을 대입법으로 풀어라. '
+    first = r'$\left\{\begin{array}{l}2x+y=6 \\ 3x-2y=-5\end{array}\right.$'
+    second = r'$\left\{\begin{array}{l}x-y=4 \\ x+y=2\end{array}\right.$'
+    prepared = prepare_target(f'{direction}(1) {first} (2) {second}')
+    analysis = prepared.analysis
+    assert analysis['status'] == 'open_problem' and analysis['choices'] == []
+    assert prepared.problem is None and prepared.verification_target is None
+    assert analysis['question_items'] == [
+        {'id': 'item-1', 'label': '(1)', 'question_text': first},
+        {'id': 'item-2', 'label': '(2)', 'question_text': second},
+    ]
+    problems = [prepare_target(direction + item['question_text']).problem for item in analysis['question_items']]
     assert [problem.type_code for problem in problems] == [ISOLATE_THEN_SUBSTITUTE_SYSTEM] * 2
     assert [problem.answers for problem in problems] == [(1, 4), (3, -1)]
 
@@ -113,15 +120,21 @@ def test_followup_advances_after_a_verified_setup_through_the_common_tutor(targe
     setup_step = {'id': 'setup', 'text': setup, 'state': 'active'}
     result = run_turn(problem, hint['state'], [], {'intent': 'submit', 'steps': [setup_step]},
                       model_client=NoModel())
-    assert result['response']['action']=='continue'
-    assert '다음 풀이를 입력' in result['response']['message']
-    followup=run_turn(problem,result['state'],[],{'intent':'hint','steps':[setup_step]},model_client=NoModel())
+    assert result['response']['action'] == 'work_confirmation'
+    assert result['response']['message'] == WORK_CONFIRMATION_MESSAGE
+    assert result['state']['hint_count'] == hint['state']['hint_count'] == 1
+    assert result['response']['verification']['completion'] == 'incomplete'
+    followup = run_turn(problem, result['state'], [], {'intent': 'hint', 'steps': [setup_step]},
+                        model_client=NoModel())
+    assert followup['response']['action'] == 'next_step'
+    assert followup['state']['hint_count'] == 2
     assert next_hint in followup['response']['message']
     assert not result['state']['solved']
     final = {'id': 'solution', 'text': answer, 'state': 'active'}
-    solved = run_turn(problem, result['state'], [], {'intent': 'submit', 'steps': [setup_step, final]},
+    solved = run_turn(problem, followup['state'], [], {'intent': 'submit', 'steps': [setup_step, final]},
                       model_client=NoModel())
-    assert solved['state']['solved']
+    assert solved['state']['solved'] and solved['state']['assisted']
+    assert solved['state']['hint_count'] == 2 and not solved['state']['independent_verified']
 
 
 def _submit(source, mode, *lines):

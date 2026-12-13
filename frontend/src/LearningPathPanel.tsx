@@ -28,7 +28,7 @@ function needsLogin(error: unknown, loginUrl: string) {
   return error instanceof Error && error.name === "AbortError";
 }
 
-export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = false, origin }: { origin?: StudyOrigin; snapshot: TutorSnapshot; disabled: boolean; loginUrl: string; verified?: boolean }) {
+export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = false, alternative = false, origin }: { origin?: StudyOrigin; snapshot: TutorSnapshot; disabled: boolean; loginUrl: string; verified?: boolean; alternative?: boolean }) {
   const [path, setPath] = useState<LearningPath | null>(null);
   const [availability, setAvailability] = useState<LearningAvailability | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +79,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
       }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [snapshot.id, snapshot.revision, refresh, loginUrl]);
+  }, [snapshot.id, snapshot.revision, snapshot.type_match?.crosscheck?.status, snapshot.type_match?.selected_type?.source_topic_code, refresh, loginUrl]);
 
   async function advance() {
     if (busy.current || disabled || !snapshot.is_current) return;
@@ -87,6 +87,15 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
     const controller = new AbortController();
     mutation.current = controller;
     try {
+      if (path?.next_action.alternative_practice) {
+        if (!alternative) return;
+        const next = await webLearningFlow.replaceAssessment(path, snapshot.id, controller.signal);
+        if (!alive.current) return;
+        setPath(next);
+        if (next.active_session_id && next.active_session_id !== snapshot.id)
+          location.hash = studyTutorHref(next.active_session_id, origin);
+        return;
+      }
       const opened = await webLearningFlow.advance(snapshot.id,path,!!availability?.remediation_suggestion,controller.signal);
       if (!alive.current) return;
       setPath(opened.path);
@@ -124,8 +133,9 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
     }
   }
 
-  const eligible = verified;
-  const blocked = disabled || loading || pending || !snapshot.is_current;
+  const eligible = verified || alternative;
+  const blocked = disabled || loading || pending || !snapshot.is_current || (!!snapshot.alternative_practice && !alternative)
+    || (!!path?.next_action.alternative_practice && (!alternative || path.active_session_id !== snapshot.id));
   const dueAt = path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at;
   const due = dueLabel(dueAt);
   const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
@@ -146,6 +156,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   }
   return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>
     <h2>{path?.mobile_review?.status === "completed" ? "복습을 모두 마쳤어요" : "다음 학습"}</h2>
+    {alternative && <p className="solution-help">AI가 검토한 풀이는 독립 성공이나 복습 완료로 기록하지 않아요. 새 문제로 직접 확인할 수 있어요.</p>}
     {path && <p className="solution-help">개념 보충 → 유사 문제 → 독립 풀이 → 복습을 작은 학습 경로로 이어가요.</p>}
     {loading && <p role="status">저장된 학습 경로를 확인하고 있어요…</p>}
     {error && <div className="solution-notice is-error" role="alert"><p>{error}</p>
@@ -180,7 +191,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
       <p className="solution-help">비슷한 유형의 문제를 한 번 더 풀어볼까요?</p>
       <button type="button" className="solution-button" disabled={blocked}
         onClick={() => void openBank(availability.bank_recommendations!.items[0].question_id)}>
-        {pending ? "문제를 준비하고 있어요…" : "비슷한 문제 풀기"}
+        {pending ? "문제를 준비하고 있어요…" : alternative ? "대체 문제로 검산하기" : "비슷한 문제 풀기"}
       </button>
     </> : availability.remediation_suggestion ? <>
       <p className="solution-notice" role="status">{availability.remediation_suggestion}</p>
@@ -189,7 +200,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
       </button>
     </> : availability.available ? <>
       {eligible ? <><p className="solution-help">현재 문제의 결과를 바탕으로 지원되는 유형의 다음 학습을 확인할 수 있어요.</p>
-        <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "비슷한 문제 풀기"}</button></> :
+        <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : alternative ? "대체 문제로 검산하기" : "비슷한 문제 풀기"}</button></> :
         <details className="tutor-details"><summary>막힌 개념부터 보충할래요</summary>
           <p className="solution-help">현재 문제가 어렵다면 지원되는 유형에서 개념을 보충하고 다른 유사 문제로 연습할 수 있어요.</p>
           <button type="button" className="solution-button is-secondary" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "보충 학습 시작하기"}</button>

@@ -288,7 +288,8 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
             'expected_revision': value['revision'], 'student_text': '', 'steps': [], 'schedule_review': True})
         assert ended.status_code == 200, ended.text
         assert ended.json()['state']['help_summary']['type_code'] is None
-        assert ended.json()['state']['review_plan']['status'] == 'needs_type'
+        # Ending the original session cannot start a review schedule.
+        assert 'review_plan' not in ended.json()['state']
         available = client.get(endpoint + '/learning-availability').json()
         assert not available['available'] and 'bank_recommendations' not in available
         assert client.get(endpoint + '/learning-path').status_code == 404

@@ -3,7 +3,9 @@
 import pytest
 
 from app.tutor.geometry_problem import prepare_geometry
+from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.measurement_units import normalize_measurements
+from app.tutor.problem_target import prepare_target
 from app.tutor.session_service import _evidence
 from app.tutor.step_verifier import normalize_work_statement
 
@@ -88,6 +90,27 @@ def test_correct_final_result_does_not_hide_bad_work():
     assert result['first_error_step_id'] == '2'
     result = verify(ABS, '절댓값의 크기는 1/2 < 2.4 < 2 < 3 < 4', '1/2+(-4)=-3.5')
     assert result['first_error_step_id'] == '1'
+
+
+@pytest.mark.parametrize('final', ['답: x=7', '정답은 x=7입니다.', '따라서 답은 x는 7이다.'])
+def test_explicit_root_list_must_be_complete_but_one_intermediate_root_can_be_correct(final):
+    target = '다음 이차방정식을 제곱근을 이용하여 풀어라. 2(x-4)^2=18'
+    draft = verify(target, '(x-4)^2=9', 'x=7')
+    assert (draft['judgement'], draft['completion']) == ('correct', 'incomplete')
+    declared = verify(target, '(x-4)^2=9', final)
+    assert declared['first_error_step_id'] == '2'
+    assert declared['steps'][1]['reason_code'] == 'quadratic_method_missing_root'
+    assert verify(target, '(x-4)^2=9', '답: x=1, x=7')['completion'] == 'complete'
+
+
+@pytest.mark.parametrize('ending', ['을 풀면?', '을 풀면 ？'])
+def test_single_linear_question_accepts_interrogative_without_discarding_extra_conditions(ending):
+    equation = '0.3(x-5)-0.7(x-2)=0'
+    text = '일차방정식 ' + equation + ending
+    assert prepare_target(text).analysis['normalized_text'] == equation
+    assert resolve_learning_profile({'target_text': text}).type_code == '7103049'
+    assert verify(text, 'x=-1/4')['completion'] == 'complete'
+    assert prepare_target(text + ' 단, x는 자연수이다.').analysis['status'] != 'single_equation'
 
 
 @pytest.mark.parametrize('line', ['해이다', 'x절편은자연수이다', '②의문자차수는1이다', '각x에대응하는y는하나이다'])

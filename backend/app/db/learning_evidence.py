@@ -6,7 +6,9 @@ import re
 
 from app.db.solution_records import ConflictError
 from app.db.student_store import query_all, query_one
-from app.db.tutor_sessions import _current, _session
+from app.db.tutor_sessions import _current, _session, _request_without_images
+from app.tutor.learning_evidence import difficulty_mapping, independent_credit
+from app.tutor.student_request import submit_requests_help
 from app.tutor.learning_catalog import concept_cards
 from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.visual_classification import classification_blocked, with_saved_classification
@@ -27,6 +29,10 @@ def _verified_outcome(response, *, expose_diagnostics):
         judgement = 'undetermined'
     if completion not in ('complete', 'incomplete', 'no_work', 'unknown'):
         completion = 'unknown'
+    if judgement == 'correct' and (proof.get('first_error_step_id') or proof.get('earliest_unresolved_step_id')):
+        # Reject an inconsistent historical result even if the public projection
+        # omits its diagnostic fields.
+        judgement, completion = 'undetermined', 'unknown'
     first_error = (_identifier(proof.get('first_error_step_id'))
                    if expose_diagnostics and judgement == 'incorrect' else None)
     unresolved = _identifier(proof.get('earliest_unresolved_step_id')) if expose_diagnostics else None
@@ -113,7 +119,7 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
     concepts = [card['concept_id'] for card in concept_cards(type_code)] if type_code else []
     status = ('confirmed' if concepts and confirmed_type
               else 'provisional' if type_code else 'unknown')
-    mapping = {'status': status, 'type_code': type_code, 'concept_ids': concepts, 'difficulty': None}
+    mapping = {'status': status, 'type_code': type_code, 'concept_ids': concepts, **difficulty_mapping(context)}
     if graph:
         mapping['source'] = mapping_source
     bank_item = query_one(connection, '''SELECT id,path_id,source_question_id,is_new_question
@@ -123,10 +129,12 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
                    'target_choice_id': problem.get('target_choice_id'), 'source_family_id': None,
                    'bank_question_id': bank_item['source_question_id'] if bank_item else None}
     learner_id = sha256(f'didgo.learning_evidence.v1:{owner_id}'.encode()).hexdigest()
-    rows = query_all(connection, '''SELECT id,expected_revision,completed_at,request_json,response_json,state_after_json
+    rows = query_all(connection, f'''SELECT id,expected_revision,completed_at,
+        {_request_without_images(connection)} AS request_json,response_json,state_after_json
         FROM tutor_turns WHERE session_id=? AND status='completed' ORDER BY id''', (session_id,))
     events = []
-    hint_requests = more_help_requests = 0
+    hint_requests = more_help_requests = text_requests = answer_requests = 0
+    previous_state = {}
     first_submit_verified = None
     next_after_turn_id = after_turn_id
     has_more = False
@@ -134,11 +142,15 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
         if turn['id'] > after_turn_id and len(events) == limit:
             has_more = True
             break
-        intent = json.loads(turn['request_json'])['intent']
+        request = json.loads(turn['request_json'])
+        intent = request['intent']
+        text_requests += submit_requests_help(request, previous_state)
+        answer_requests += intent == 'answer'
         hint_requests += intent == 'hint'
         more_help_requests += intent == 'more_help'
         response = json.loads(turn['response_json'])
         state = json.loads(turn['state_after_json'])
+        previous_state = state
         verification = _verified_outcome(response, expose_diagnostics=expose_diagnostics) if intent == 'submit' else None
         if intent == 'submit' and state.get('attempts', 0) > 0 and first_submit_verified is None:
             first_submit_verified = bool(verification and verification['judgement'] == 'correct'
@@ -146,6 +158,8 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
         if not graph and turn['id'] <= after_turn_id:
             continue
         help_history = {'hint_requests': hint_requests, 'more_help_requests': more_help_requests,
+                        'text_help_requests': text_requests, 'answer_requests': answer_requests,
+                        'help_requested': bool(hint_requests or more_help_requests or text_requests or answer_requests),
                         'hints_delivered': state.get('hint_count', 0),
                         'photo_explanations_viewed': state.get('photo_explanations_viewed', 0),
                         'answer_revealed': bool(state.get('answer_revealed')), 'assisted': bool(state.get('assisted'))}
@@ -155,7 +169,7 @@ def _completed_events(connection, *, session_id, owner_id, after_turn_id, limit,
             'problem_ref': problem_ref, 'attempt_mode': mode, 'intent': intent, 'concept_mapping': mapping,
             'verification': verification, 'help': help_history,
             'attempt': {'submit_count': state.get('attempts', 0), 'first_submit_verified': first_submit_verified,
-                        'independent_verified': bool(state.get('independent_verified')), 'active_elapsed_ms': None},
+                        'independent_verified': independent_credit(mode, intent, state, response), 'active_elapsed_ms': None},
         }
         if expose_diagnostics and (visual := _visual_observation(response)) is not None:
             event['visual_observation'] = visual
@@ -173,7 +187,8 @@ def _review_round(connection, activity, mode):
     earlier = query_all(connection, """SELECT outcome_json FROM learning_activities
         WHERE path_id=? AND id<? AND mode='review' AND status='completed'""",
         (activity['path_id'], activity['id']))
-    return 1 + sum(json.loads(item['outcome_json']).get('code') == 'review_pass' for item in earlier)
+    return 1 + sum(json.loads(item['outcome_json']).get('code') in {
+        'review_pass', 'review_assisted_complete', 'review_tutoring_complete'} for item in earlier)
 
 
 class _GraphHistory:
@@ -255,6 +270,9 @@ class _GraphHistory:
             'help': {
                 'hint_request_count': help_history['hint_requests'],
                 'more_help_request_count': help_history['more_help_requests'],
+                'text_help_request_count': help_history.get('text_help_requests', 0),
+                'answer_request_count': help_history.get('answer_requests', 0),
+                'help_requested': help_history.get('help_requested', False),
                 'hint_response_count': help_history['hints_delivered'], 'hint_display_count': None,
                 'photo_explanations_viewed': help_history['photo_explanations_viewed'],
                 'answer_revealed': help_history['answer_revealed'], 'assisted': assisted,

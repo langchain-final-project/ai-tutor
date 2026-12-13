@@ -98,9 +98,17 @@ def test_method_and_generic_quadratic_equations_share_history_identity():
 
 
 def test_numbered_problem_retains_the_requested_quadratic_method():
-    analysis = prepare_target('다음 이차방정식을 제곱근을 이용하여 풀어라. (1) $(x+2)^2=7$ (2) $2(x-1)^2=9$').analysis
-    assert analysis['status'] == 'selection_required'
-    assert [prepare_target(item['target_text']).learning_type_code for item in analysis['choices']] == [
+    direction = '다음 이차방정식을 제곱근을 이용하여 풀어라. '
+    prepared = prepare_target(direction + '(1) $(x+2)^2=7$ (2) $2(x-1)^2=9$')
+    analysis = prepared.analysis
+    assert analysis['status'] == 'open_problem' and analysis['choices'] == []
+    assert prepared.problem is None and prepared.verification_target is None
+    assert analysis['question_items'] == [
+        {'id': 'item-1', 'label': '(1)', 'question_text': '$(x+2)^2=7$'},
+        {'id': 'item-2', 'label': '(2)', 'question_text': '$2(x-1)^2=9$'},
+    ]
+    assert [prepare_target(direction + item['question_text']).learning_type_code
+            for item in analysis['question_items']] == [
         SQUARE_ROOT_METHOD_TYPE, SQUARE_ROOT_METHOD_TYPE,
     ]
 

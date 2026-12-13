@@ -95,7 +95,8 @@ def test_performance_never_infers_mastery_from_a_hint_or_network_failure():
     wrong={'intent':'submit','response':{'verification':{'judgement':'incorrect','completion':'incomplete'}}}
     assert gen.performance(session([correct],solved=True)) == 'independent'
     assert gen.performance(session([wrong,correct],solved=True)) == 'self_corrected'
-    assert gen.performance(session([{'intent':'hint','response':{}},correct],solved=True)) == 'assisted'
+    assert gen.performance(session([{'intent':'hint','response':{}},correct],solved=True)) == 'independent'
+    assert gen.performance(session([{'intent':'hint','response':{'action':'first_hint'}},correct],solved=True)) == 'assisted'
     assert gen.performance(session([correct],solved=True,answer_revealed=True)) == 'answer_seen'
     assert gen.performance(session([wrong,wrong])) == 'repeated_error'
     assert gen.performance(session([])) == 'unknown'

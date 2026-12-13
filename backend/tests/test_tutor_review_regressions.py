@@ -75,7 +75,8 @@ def test_edited_O_row_clears_the_old_D_question_before_generating_the_next_revie
     assert state['last_steps']==old  # Reviewing never mutates the saved prior state.
 
 
-def test_AI_complete_review_can_end_an_assessment_without_claiming_tool_proof():
+def test_AI_complete_review_offers_an_alternative_without_ending_the_assessment():
+    from app.tutor.learning_evidence import needs_alternative_practice
     value=visual_problem();value['attempt_mode']='review'
     class Complete(Solver):
         def generate(self,p,context):
@@ -84,8 +85,9 @@ def test_AI_complete_review_can_end_an_assessment_without_claiming_tool_proof():
             generated['result']['review']['steps'][-1]['role']='final_answer'
             return generated
     checked=run_turn(value,initial_state(),[],request('submit',rows(['AB=6+6=12'])),visual_client=Complete())
-    assert checked['response']['action']=='tutor_complete'
-    assert tutoring_status(checked['state'])['status']=='completed'
+    assert checked['response']['action']=='undetermined'
+    assert tutoring_status(checked['state'])['status']=='in_progress'
+    assert needs_alternative_practice(checked['state'],[{'intent':'submit','response':checked['response']}])
     assert not checked['state']['independent_verified'] and not checked['response']['tool_supported']
 
 

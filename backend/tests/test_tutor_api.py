@@ -394,9 +394,10 @@ def test_photo_visual_notes_reach_tutor_from_confirmed_version(tutor):
 )
 def test_confirmed_photo_problem_reuses_verifier_through_student_api(
     tutor, monkeypatch, target, notes, work, incorrect, correct, hint_term, scaffold_term, answer_term, type_code,
-    equivalent,
+    equivalent, approved_visual_type,
 ):
     _, app, client, _, _ = tutor
+    approved_visual_type(type_code)
 
     class NoModel:
         def generate(self, *_args):

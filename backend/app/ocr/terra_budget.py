@@ -60,7 +60,8 @@ class TerraBudget:
             connection.commit()
             return ticket
 
-    def settle(self, ticket, usage, *, model='gpt-6.1-terra'):
+    @staticmethod
+    def estimate_nanos(usage, *, model):
         """Unknown billing retains the reservation. Rates: USD per million tokens.
 
         Input 1, cached .05, 30m write 1.25, 12h write 2.50, output 5.
@@ -93,6 +94,12 @@ class TerraBudget:
         # https://developers.openai.com/api/docs/models/gpt-6.2-sol
         amount *= factor
         if amount > RESERVATION_NANOS * factor:
+            return
+        return amount
+
+    def settle(self, ticket, usage, *, model='gpt-6.1-terra'):
+        amount = self.estimate_nanos(usage, model=model)
+        if amount is None:
             return
         with closing(self.connect()) as connection:
             connection.execute("UPDATE terra_vision_spend SET amount_nanos=?,state='settled' WHERE id=? AND state='reserved' AND amount_nanos>=?",

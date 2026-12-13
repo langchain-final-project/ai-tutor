@@ -66,7 +66,9 @@ def test_multiple_errors_and_missing_work():
     result = _turn(incorrect)['verification']
     assert result['first_error_step_id'] == '3'
     assert result['steps'][4]['judgement'] == 'incorrect'
-    assert _turn(WORK[:-1])['action'] == 'continue'
+    partial = _turn(WORK[:-1])
+    assert partial['action'] == 'work_confirmation'
+    assert partial['verification']['completion'] == 'incomplete'
     assert _turn(student_text='-4+1/2')['verification']['completion'] == 'incomplete'
     assert _turn(student_text='답: -3.5')['action'] == 'complete'
     assert _turn(['-7/2'], mode='independent')['verification']['completion'] == 'incomplete'

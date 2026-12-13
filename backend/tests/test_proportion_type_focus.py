@@ -9,6 +9,7 @@ from test_unit_type_matcher import database, make_app, create_input, confirm, HE
 
 from app.tutor.bank_type_matcher import BankTypeMatcher, requested_scope
 from app.tutor.proportion_type_focus import DIRECT_APPLICATION, INVERSE_APPLICATION, read_proportion_focus
+from app.tutor.type_fallback import verified_text_type
 from app.tutor.unit_type_matcher import classify_for_tutoring
 
 
@@ -114,6 +115,23 @@ def test_exact_bank_label_disagreement_is_not_auto_confirmed():
     assert result['selected_type'] is None
     assert result['auto_select_allowed'] is False
     assert '유형' in result['reasons'][0]
+
+
+@pytest.mark.parametrize('text, expected', [
+    (PRICE_PROBLEM, DIRECT_APPLICATION),
+    ('한 개에 x원인 볼펜 y개의 가격이 6000원일 때 x와 y 사이의 관계식을 구하여라.', INVERSE_APPLICATION),
+])
+def test_offline_proportion_reference_requires_matching_confirmed_text(text, expected):
+    matcher = BankTypeMatcher(rows())
+    current = {'input_kind': 'text', 'latest_input': {'confirmed_at': True, 'content_text': text}}
+    reference = classify_for_tutoring(matcher, text)
+    result = verified_text_type(current, reference, matcher)
+    assert result['selected_type']['source_topic_code'] == expected
+    assert result['is_provisional'] and result['method'] == 'confirmed_problem_rule'
+    assert verified_text_type(dict(current, input_kind='photo'), reference, matcher) is None
+    assert verified_text_type(current, dict(reference, auto_select_allowed=False), matcher) is None
+    wrong = {'source_topic_code': INVERSE_APPLICATION if expected == DIRECT_APPLICATION else DIRECT_APPLICATION}
+    assert verified_text_type(current, dict(reference, selected_type=wrong), matcher) is None
 
 
 def test_existing_confirmed_problem_can_refresh_stale_classification_without_ocr(database, tmp_path, monkeypatch):

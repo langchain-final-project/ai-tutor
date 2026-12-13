@@ -50,6 +50,7 @@ function paintPage(canvas: HTMLCanvasElement, strokes: Stroke[], background?: HT
 
 type Props = {
   sessionId: number;
+  revision: number;
   loginUrl: string;
   disabled?: boolean;
   reviewing: boolean;
@@ -67,7 +68,7 @@ type Props = {
 export type NotebookReading = { steps: Step[]; notebook: NotebookPage[] };
 export type TutorHandwritingPadHandle = { read: () => Promise<NotebookReading | null>; capture: () => Promise<NotebookPage[]>; hasInk: () => boolean; markReviewed: (requestId?: string) => void };
 
-export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, reviewing, onReading, onRead,
+export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled = false, reviewing, onReading, onRead,
   expanded = false, collapsed = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
   const padRef = useRef<HTMLDivElement>(null);
   const pageMenuRef = useRef<HTMLDetailsElement>(null);
@@ -78,7 +79,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   const initialized = useRef(false);
   const dirty = useRef(false);
   const reviewedRequest = useRef<string | undefined>(initialNotebook?.request_id);
-  const cached = useRef<NotebookReading | null>(null);
+  const cached = useRef<(NotebookReading & { revision: number }) | null>(null);
   const history = useRef<{past: NotebookEdit[]; future: NotebookEdit[]}>({past: [], future: []});
   if (!initialized.current) {
     initialized.current = true;
@@ -434,7 +435,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   }
 
   async function readNotebook(): Promise<NotebookReading | null> {
-    if (cached.current) return cached.current;
+    if (cached.current?.revision === revision) return cached.current;
     if (!canvasRef.current || !pages.current.some(page => page.strokes.length || page.imageUrl) || locked || request.current || activePointer.current) return null;
     const controller = new AbortController();
     request.current = controller;
@@ -452,7 +453,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
           output.toBlob(value => value ? resolve(value) : reject(new Error("필기 이미지를 만들지 못했어요.")), "image/png");
         });
         if (controller.signal.aborted) return null;
-        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), controller.signal, page.hasDiagram);
+        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), revision, controller.signal, page.hasDiagram);
         if (controller.signal.aborted) return null;
         if (!result.image_sha256) throw new Error("필기 자료를 준비하지 못했어요. 새로고침 후 다시 시도해 주세요.");
         const data_url = await new Promise<string>((resolve,reject) => {
@@ -463,7 +464,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
         if (page.hasDiagram) steps.push({id:`ink-image-${page.id}`,text:`학생 필기 ${notebook.length}페이지의 도형·그래프`,state:"active"});
       }
       if (steps.length > 100 || steps.reduce((sum,step)=>sum+step.text.length,0)>24000) throw new Error("풀이가 너무 길어요. 100줄 이내로 나누어 확인해 주세요.");
-      cached.current = {steps, notebook};
+      cached.current = {steps, notebook, revision};
       return cached.current;
     } catch (reason) {
       if (controller.signal.aborted) return null;

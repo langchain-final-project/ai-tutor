@@ -20,6 +20,24 @@ def next_state(level, streak, correct):
             'streak': streak, 'completed': streak >= 3}
 
 
+def record_attempt(node, difficulty, correct):
+    """Advance from the served stage, never from an unattainable request."""
+    effective = difficulty.get('effective_level')
+    rated = type(effective) is int and effective > 0
+    progress = next_state(effective if rated else node['level'], node['streak'], correct)
+    if not rated and 'effective_level' in difficulty:
+        # Bank fallback has no measured rank. The answer still counts for streaks.
+        progress['level'] = node['level']
+    elif rated:
+        ceiling = difficulty.get('max_level')
+        if type(ceiling) is int and ceiling >= effective:
+            progress['level'] = min(progress['level'], ceiling)
+        elif difficulty.get('at_ceiling') or (difficulty.get('requested_level') or 0) > effective:
+            progress['level'] = min(progress['level'], effective)
+    node.update(progress, answered=node['answered'] + 1,
+                last_effective_level=effective if rated else None)
+
+
 def grade(item, answer):
     """Only final answers count; unsupported input is not recorded as an error."""
     if not isinstance(answer, str) or not answer.strip() or len(answer) > 1000:
@@ -180,4 +198,15 @@ def answer_evidence(*, assessment_id, owner_id, item, correct, event_id, mode, m
         'evaluation_kind': 'answer_only',
         'answer_check': {'judgement': 'correct' if correct else 'incorrect', 'version': answer_version}})
     evidence['outcome']['performance'] = 'unknown'
+    if difficulty := item.get('diagnostic_difficulty'):
+        evidence['assessment']['difficulty'] = {
+            key: difficulty[key] for key in ('requested_level', 'effective_level', 'basis', 'max_level',
+                                              'template_id', 'progression_version') if key in difficulty
+        }
+    elif source := item.get('difficulty'):
+        # The level-test bank and the generated progression use separate scales.
+        # Preserve the served bank label without treating it as a generated stage.
+        evidence['assessment']['difficulty'] = {
+            'basis': source.get('basis'), 'source_level': source.get('level'), 'effective_level': None,
+        }
     return evidence

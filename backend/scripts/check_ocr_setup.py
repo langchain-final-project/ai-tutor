@@ -26,7 +26,7 @@ def report(*, root=ROOT, local_qwen=False):
     orientation = folder("DIDGO_ORIENTATION_MODEL_DIR", ".venv/ocr-models/PP-LCNet_x1_0_doc_ori")
     checks = {
         "qwen_url_configured": bool(setting("DIDGO_QWEN_URL", "http://127.0.0.1:8091/v1")),
-        "terra_key_present": bool(setting("OPENAI_API_KEY")),
+        "terra_key_present": bool(setting("DIDGO_TERRA_API_KEY") or setting("OPENAI_API_KEY")),
         "layout_model_files_present": all((layout / f).is_file() for f in MODEL_FILES),
         "orientation_model_files_present": all((orientation / f).is_file() for f in MODEL_FILES),
         "api_dependencies_present": all(find_spec(n) is not None for n in ("PIL", "paddle", "paddleocr", "fastapi")),

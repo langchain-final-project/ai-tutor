@@ -159,10 +159,24 @@ class DrawingProblem:
             raise ValueError('Use a short drawing step')
         if (payload := _drawing_payload(text)) is not None:
             checked = self.check_drawing(payload)
-            if checked[1] and (needed := self.missing_evidence(resolved, require_reasoning)):
-                return True, False, 'drawing_reason_needed', needed
+            # The latest submitted drawing replaces the previous one. A partial
+            # replacement cannot inherit a complete graph from earlier work.
+            resolved.discard('verified_drawing')
+            if checked[1]:
+                resolved.add('verified_drawing')
+                if needed := self.missing_evidence(resolved, require_reasoning):
+                    return True, False, 'drawing_reason_needed', needed
             return checked
         return self.check_work(_WORK_FINISH.sub('', _compact(text)), resolved)
+
+    def drawing_complete(self, rows, resolved, require_reasoning):
+        """Join the drawing and its calculations without reordering student steps."""
+        if 'verified_drawing' not in resolved or self.missing_evidence(resolved, require_reasoning):
+            return False
+        for row in rows:
+            if row['reason_code'] in {'drawing_reason_needed', 'curve_reasoning_required'}:
+                row.update(reason_code=_DRAWN[2], reason=_DRAWN[3])
+        return True
 
     def check_work(self, text, resolved):
         if self.matches_stored(text):
