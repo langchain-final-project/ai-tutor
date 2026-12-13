@@ -6,6 +6,7 @@ from itertools import combinations, permutations
 import re
 
 from .geometry_exact import formula_key
+from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT, _ExpressionIssue, expression_value, normalize_math_text
 
 
@@ -74,7 +75,8 @@ def _compact(text):
     text = re.sub(r'(?<=\d)\s*도(?!형)', '°', text)
     text = re.sub(r'(\b[A-Z]{2})\s*의\s*길이(?:가|는|이|은)\s*(?=[$\s]*(?:\d|\(|\\(?:dfrac|tfrac|frac)))', r'\1=', text)
     text = re.sub(r'(∠[A-Z]{1,3})(?:의\s*크기)?\s*(?:가|는|이|은)\s*(?=\d)', r'\1=', text)
-    return ''.join(normalize_math_text(text).split()).replace('–', '-').replace('—', '-').rstrip('.。\\')
+    text = re.sub(r'(?<=\d)\s+(?=\d)', '?', normalize_math_text(text))
+    return ''.join(text.split()).replace('–', '-').replace('—', '-').rstrip('.。\\')
 
 
 def _number(text):
@@ -359,22 +361,29 @@ def _criteria(facts, first, second, similar):
         ratios[indexes[0]] is not None and all(ratios[i] == ratios[indexes[0]] for i in indexes)))
 
 
+def _congruence_parts(angle_matches, side_matches):
+    """Keep the actual side and angle indices used for each proof."""
+    parts = {}
+    if all(side_matches):
+        parts['SSS'] = ((0, 1, 2), ())
+    for i in range(3):
+        if angle_matches[i] and side_matches[i] and side_matches[(i + 1) % 3]:
+            parts['SAS'] = ((i, (i + 1) % 3), (i,))
+        if side_matches[i] and angle_matches[i - 1] and angle_matches[i]:
+            parts['ASA'] = ((i,), (i - 1, i))
+    return parts
+
+
 def _criteria_for(angle_matches, side_matches, similar, same_ratios):
+    if not similar:
+        return frozenset(_congruence_parts(angle_matches, side_matches))
     valid = set()
-    if similar:
-        if sum(angle_matches) >= 2:
-            valid.add('AA')
-        if same_ratios(0, 1, 2):
-            valid.add('SSS')
-        if any(angle_matches[i] and same_ratios(i, (i + 1) % 3) for i in range(3)):
-            valid.add('SAS')
-    else:
-        if all(side_matches):
-            valid.add('SSS')
-        if any(angle_matches[i] and side_matches[i] and side_matches[(i + 1) % 3] for i in range(3)):
-            valid.add('SAS')
-        if any(side_matches[i] and angle_matches[i - 1] and angle_matches[i] for i in range(3)):
-            valid.add('ASA')
+    if sum(angle_matches) >= 2:
+        valid.add('AA')
+    if same_ratios(0, 1, 2):
+        valid.add('SSS')
+    if any(angle_matches[i] and same_ratios(i, (i + 1) % 3) for i in range(3)):
+        valid.add('SAS')
     return frozenset(valid)
 
 
@@ -487,6 +496,8 @@ class TriangleProblem:
         if self.type_code in SIMILAR_LENGTH_TYPES:
             return SIMILAR_LENGTH_TYPES[self.type_code][2] + ' 비례식과 구한 길이를 적어 보세요.'
         if any(kind == 'criterion' for kind, _ in self.goals):
+            if not self.similar:
+                return '두 삼각형에서 길이가 같은 변이나 크기가 같은 각을 찾아 짝지어 보세요.'
             return '대응하는 변과 각의 조건을 적고, 어떤 조건으로 두 삼각형이 합동 또는 닮음인지 설명해 보세요.'
         return '대응하는 꼭짓점의 순서와 이를 이용해 답을 구한 근거를 적어 보세요.'
 
@@ -841,15 +852,44 @@ class TriangleProblem:
         text = re.sub(r'(?:^|[,;])\([1-9]\)', ',', text)
         return [part for part in re.split(r'[,，;]|그리고', text) if part]
 
+    def _congruence_help(self, condition, mapping, action):
+        sides = tuple(zip(*map(_sides_of, mapping)))
+        angles = tuple(zip(*map(_angles_of, mapping)))
+        parts = _congruence_parts([self.facts.equal(*pair) for pair in angles],
+                                  [self.facts.equal(*pair) for pair in sides])
+        edges, vertices = parts[condition]
+        first, second = sides[edges[0]]
+        if action == 'scaffold':
+            focus = {
+                'SSS': '나머지 두 쌍의 변도 하나씩 짝지어 길이를 비교해 볼까요?',
+                'SAS': '길이가 같은 다른 변도 찾아보세요. 두 변이 만나는 꼭짓점의 각도 서로 같나요?',
+                'ASA': '각 변의 양 끝에 있는 두 각을 짝지어 크기를 비교해 볼까요?',
+            }
+            start = (f'두 삼각형은 변 {first}를 공유해요.' if first == second else
+                     f'두 삼각형에서 {first}와 {second}의 길이가 같아요.')
+            return start + ' ' + focus[condition]
+        claims = ['='.join(sides[i]) for i in edges] + ['='.join(angles[i]) for i in vertices]
+        rule = {
+            'SSS': '세 쌍의 대응변의 길이가 각각 같으므로',
+            'SAS': '두 변의 길이와 그 끼인각의 크기가 각각 같으므로',
+            'ASA': '한 변의 길이와 그 양 끝 각의 크기가 각각 같으므로',
+        }
+        return ', '.join(claims) + f'입니다. {rule[condition]} {condition} 합동이에요.'
+
     def help(self, verification, action):
+        congruence = not self.similar and ('criterion', '') in self.goals
+        if congruence:
+            condition, mapping = min((c, pair) for pair, criteria in self.valid_mappings.items() for c in criteria)
         if action == 'answer':
             values = []
             for (kind, target), expected in zip(self.goals, self.expected):
+                if kind == 'criterion' and congruence:
+                    continue
                 if kind == 'criterion':
                     choices = sorted({c for conditions in self.valid_mappings.values() for c in conditions})
                     values.append(f'조건 {choices[0]}')
                 elif kind == 'pair':
-                    first, second = self.correspondence or next(iter(self.valid_mappings))
+                    first, second = mapping if congruence else self.correspondence or next(iter(self.valid_mappings))
                     values.append(f'△{first}∼△{second}' if self.similar else f'△{first}≡△{second}')
                 elif kind == 'ratio':
                     scale = _shape_scale(self.facts, *(self.correspondence or next(iter(self.valid_mappings))))
@@ -859,11 +899,16 @@ class TriangleProblem:
                 else:
                     unit = '°' if target.startswith('∠') else self.facts.length_unit or ''
                     values.append(f'{target}={expected}{unit}')
-            return '대응 관계를 확인하면 ' + ', '.join(values) + '예요.'
+            answer = '대응 관계를 확인하면 ' + ', '.join(values) + '예요.' if values else ''
+            if congruence:
+                return (self._congruence_help(condition, mapping, action) + ' ' + answer).strip()
+            return answer
         rows = verification.get('steps', [])
         first_error = verification.get('first_error_step_id')
         if row := next((row for row in rows if row['step_id'] == first_error), None):
             return row['reason']
+        if congruence and action == 'scaffold':
+            return self._congruence_help(condition, mapping, action)
         return self.instruction
 
 
@@ -874,6 +919,7 @@ def _reason_body(text):
 
 
 def _expression(text, facts):
+    text = normalize_measurements(text, facts.length_unit)
     if unit := re.search(r'(cm|mm|m|㎝)$', text):
         if facts.length_unit and facts.length_unit != unit[1].replace('㎝', 'cm'):
             raise ValueError('Different triangle length unit')

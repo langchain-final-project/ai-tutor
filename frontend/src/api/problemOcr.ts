@@ -342,6 +342,7 @@ export async function recognizeSubmission(
   onStatus: (phase: OcrPhase) => void,
   region: PhotoRegion,
   onProgress: (progress: OcrProgress) => void = () => {},
+  onJobCompleted?: () => void,
 ): Promise<Submission> {
   onStatus("queued")
   let progress = initialOcrProgress()
@@ -378,6 +379,7 @@ export async function recognizeSubmission(
     }
 
     if (job.status === "completed") {
+      onJobCompleted?.()
       const result = await request<Submission>(
         `/submissions/${submission.id}`,
         { signal },
@@ -520,8 +522,11 @@ export function serializeReviewContent(blocks: ReviewBlock[]): string {
       throw new Error("도형 조건을 포함한 문제의 저장은 아직 연결되지 않았습니다.")
     }
 
+    // Keep matched LaTeX list boundaries together. Editing a formatted list
+    // part saves readable labels throughout this block.
+    const editedList = block.parts.some(part => part.kind === "text" && part.source && part.source.text !== part.text)
     return block.parts.map((part) => {
-      if (part.kind === "text") return part.source?.text === part.text ? part.source.raw : part.text
+      if (part.kind === "text") return !editedList && part.source?.text === part.text ? part.source.raw : part.text
       if (part.source?.latex === part.latex) return part.source.raw
       return `\\(${part.latex}\\)`
     }).join("")

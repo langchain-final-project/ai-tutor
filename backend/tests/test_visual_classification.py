@@ -8,7 +8,7 @@ import pytest
 
 from app.db import tutor_sessions
 from app.db.help_reviews import type_reference
-from app.db.submissions import submission_connection
+from app.db.submissions import confirm_input_version, create_text_submission, submission_connection
 from app.tutor.bank_recommendations import recommendations
 from app.tutor.bank_type_matcher import BankTypeMatcher
 from app.tutor.learning_evidence import build_learning_evidence
@@ -20,7 +20,7 @@ from app.tutor.visual_classification import (
 )
 from app.tutor.visual_service import public_state
 from app.tutor.visual_solver import VisualTutorResponse, VisualTutorFollowupResponse, input_key
-from test_tutor_api import tutor
+from test_tutor_api import problem as source_submission, start as start_source, tutor
 from test_visual_tutor import TEXT, Solver, ocr_result, photo, problem, request
 
 
@@ -204,6 +204,15 @@ def test_classification_uses_the_existing_solve_call_and_saves_private_evidence(
     assert outcome['state']['goal_concept'] == GEOMETRY['source_topic_name']
 
 
+def test_missing_followup_classification_preserves_agreement_for_the_same_input():
+    value = visual_problem()
+    value['_visual_type_context'] = classification_context(value, bank())
+    first = run_turn(value, initial_state(), [], request(), visual_client=ClassifyingSolver())
+    next_turn = run_turn(value, first['state'], [], request('submit'), visual_client=Solver())
+    assert first['state']['_visual_type_review']['type_match']['crosscheck']['status'] == 'agreed'
+    assert next_turn['state']['_visual_type_review'] == first['state']['_visual_type_review']
+
+
 def test_curated_problem_image_without_a_handwriting_diagram_is_also_reviewed():
     value = visual_problem()
     value.pop('visual_problem_package')
@@ -292,3 +301,60 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
         available = client.get(endpoint + '/learning-availability').json()
         assert not available['available'] and 'bank_recommendations' not in available
         assert client.get(endpoint + '/learning-path').status_code == 404
+
+
+
+def test_curated_geometry_assessment_keeps_owned_type_and_deterministic_completion(tutor, monkeypatch):
+    database, _, client, runner, owner = tutor
+    text = '두 직선이 한 점에서 만난다. 맞꼭지각의 크기는 각각 x°, 53°이다. ∠x의 크기를 구하여라.'
+    origin = start_source(client, source_submission(client))
+    context = {'type_code': '7205016', 'type_name': '맞꼭지각', 'mode': 'independent'}
+    with submission_connection(database, write=True) as connection:
+        path_id = connection.execute(
+            "INSERT INTO learning_paths (source_session_id,type_code,type_name,phase,policy_version) "
+            "VALUES (?,?,?,'independent','verified-test-policy')",
+            (origin['id'], context['type_code'], context['type_name'])).lastrowid
+        activity_id = connection.execute(
+            "INSERT INTO learning_activities (path_id,catalog_item_id,source_question_id,question_text,target_text,"
+            "mode,is_new_question,selection_reason,outcome_json) VALUES (?,'curated','source',?,?,'independent',1,'test','{}')",
+            (path_id, text, text)).lastrowid
+        submitted = create_text_submission(connection, owner_id=owner, content_text=text)
+        submission_id = submitted['submission_id']
+        confirm_input_version(connection, submission_id=submission_id, owner_id=owner, expected_version_number=1)
+        session = tutor_sessions.create(connection, owner_id=owner, submission_id=submission_id,
+            expected_input_version_number=1, target_text=text,
+            learning_context={**context, 'path_id': path_id, 'activity_id': activity_id},
+            geometry_image={'question_id': 'curated-geometry', 'sha256': 'a' * 64})
+        connection.execute('UPDATE learning_activities SET session_id=? WHERE id=?', (session['id'], activity_id))
+        connection.execute('UPDATE learning_paths SET current_activity_id=? WHERE id=?', (activity_id, path_id))
+        diagnostics = tutor_sessions.snapshot(connection, owner_id=owner, session_id=session['id'], include_diagnostics=True)
+    assert diagnostics['type_match']['selected_type']['source_topic_code'] == context['type_code']
+    assert 'crosscheck' not in diagnostics['type_match']
+
+    def unexpected(*args, **kwargs):
+        pytest.fail('An existing deterministic assessment must not load a curated image for Terra')
+
+    monkeypatch.setattr('app.tutor_api.geometry_image', unexpected)
+    monkeypatch.setattr('app.tutor.visual_service.TerraVisualSolver', unexpected)
+    monkeypatch.setattr(type(runner), '__call__', lambda self, p, s, e, r: run_turn(p, s, e, r))
+    steps = [{'id': 'reason', 'text': '맞꼭지각의 크기는 같으므로 x=53', 'state': 'active'},
+             {'id': 'answer', 'text': 'x=53', 'state': 'active'}]
+    response = client.post(f"/tutor-sessions/{session['id']}/turns", json={
+        'request_id': 'curated-geometry-tool-001', 'expected_revision': 0, **request('submit', steps)})
+    assert response.status_code == 200, response.text
+    snapshot = response.json()
+    assert snapshot['events'][0]['response']['action'] == 'complete'
+    assert snapshot['state']['independent_verified']
+    assert snapshot['type_match'] is None  # Keep hints about type private during assessment.
+    with submission_connection(database) as connection:
+        status, outcome = connection.execute('SELECT status,outcome_json FROM learning_activities WHERE id=?',
+                                             (activity_id,)).fetchone()
+    assert status == 'completed' and json.loads(outcome)['code'] == 'independent_pass'
+
+
+def test_verified_problem_bank_reference_is_not_replaced_by_an_ocr_crosscheck():
+    value = {**visual_problem(), 'bank_reference': {'type_code': GEOMETRY['source_topic_code']},
+             'input_confirmation_source': 'problem_bank'}
+    assert not needs_visual_classification(value)
+    assert reference_for_problem(value) == value['type_match']
+    assert not classification_blocked(value)

@@ -7,10 +7,20 @@ import re
 
 FRACTION_REASON = 'final_fraction_not_reduced'
 FRACTION_MESSAGE = '값은 맞지만 최종 답의 분수가 기약분수가 아니에요. 분자와 분모를 같은 수로 나누어 더 이상 약분되지 않는 형태로 적어 주세요.'
+FRACTION_SUGGESTION = '값은 맞아요. 최종 답의 분수를 약분하면 더 간단하게 쓸 수 있어요.'
+_REDUCED_FRACTION_REQUEST = re.compile(
+    r'(?:기약\s*분수|가장\s*간단한\s*분수)(?:의\s*형태)?\s*(?:로|여야|이어야)')
 _LATEX_FRACTION = re.compile(
     r'\\(?:dfrac|tfrac|frac)\s*(?:\{\s*([+-]?\d{1,32})\s*\}|(\d))'
     r'\s*(?:\{\s*([+-]?\d{1,32})\s*\}|(\d))')
 _FRACTION = re.compile(r'(?<![\d./])([+-]?\d{1,32})\s*/\s*([+-]?\d{1,32})(?![\d./])')
+
+
+def requires_reduced_fraction(problem):
+    texts = [problem.get('target_text'), problem.get('target_input_text')]
+    if not problem.get('target_choice_id'):
+        texts.append(problem.get('source_text'))
+    return any(_REDUCED_FRACTION_REQUEST.search(text) for text in texts if text)
 
 
 def numeric_final_value(text):
@@ -80,8 +90,8 @@ def final_fraction_issues(text):
     return issues
 
 
-def check_verified_final_fraction(verification):
-    """Keep the value verdict, but reject an unreduced final submitted answer."""
+def check_verified_final_fraction(verification, *, required):
+    """Report a presentation issue separately from the mathematical value."""
     if verification.get('judgement') != 'correct' or verification.get('completion') != 'complete':
         return verification, None
     rows = [row for row in verification.get('steps', [])
@@ -93,6 +103,10 @@ def check_verified_final_fraction(verification):
     issues = final_fraction_issues(final.get('text', ''))
     if not issues:
         return verification, None
+    feedback = {'scope': 'final_fraction_form_only', 'verified': True, 'valid': False, 'required': required,
+                'value_judgement': 'correct', 'step_id': final['step_id'], 'issues': issues}
+    if not required:
+        return verification, feedback
     checked = deepcopy(verification)
     row = next(row for row in checked['steps'] if row['step_id'] == final['step_id'])
     row.update(judgement='incorrect', value_judgement='correct', reason_code=FRACTION_REASON, reason=FRACTION_MESSAGE)
@@ -100,11 +114,10 @@ def check_verified_final_fraction(verification):
                    reason_code=FRACTION_REASON, reason=FRACTION_MESSAGE,
                    first_error_step_id=final['step_id'], first_observed_error_step_id=final['step_id'],
                    valid_prefix_until_step_id=rows[-2]['step_id'] if len(rows) > 1 else None)
-    return checked, {'scope': 'final_fraction_form_only', 'verified': True, 'valid': False,
-                     'value_judgement': 'correct', 'step_id': final['step_id'], 'issues': issues}
+    return checked, feedback
 
 
-def check_visual_final_fraction(review, current, texts):
+def check_visual_final_fraction(review, current, texts, *, required):
     """Keep the raw AI result separate; enforce format on the current final row."""
     finals = [row for row in current.steps if row.role == 'final_answer' and row.judgement == 'correct']
     if current.judgement != 'correct' or not finals:
@@ -113,9 +126,12 @@ def check_visual_final_fraction(review, current, texts):
     issues = final_fraction_issues(texts.get(final.step_id, ''))
     if not issues:
         return review, None
+    feedback = {'scope': 'final_fraction_form_only', 'verified': True, 'valid': False, 'required': required,
+                'value_judgement': 'ai_review_correct', 'step_id': final.step_id, 'issues': issues}
+    if not required:
+        return review, feedback
     rows = [row.model_copy(update={'judgement': 'incorrect', 'reason': FRACTION_MESSAGE})
             if row.step_id == final.step_id else row for row in review.steps]
     checked = review.model_copy(update={'steps': rows, 'judgement': 'incorrect',
                                        'completion': 'incomplete', 'first_error_step_id': final.step_id})
-    return checked, {'scope': 'final_fraction_form_only', 'verified': True, 'valid': False,
-                     'value_judgement': 'ai_review_correct', 'step_id': final.step_id, 'issues': issues}
+    return checked, feedback

@@ -1,6 +1,9 @@
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 import hashlib
 from io import BytesIO
+from threading import Barrier
 
 import pytest
 
@@ -40,6 +43,48 @@ def test_upload_roundtrip_integrity_and_bucket_isolation(storage):
     objects[photo['r2_key']] = b'wrong bytes'
     with pytest.raises(PhotoStorageError):
         store.read(photo)
+
+
+def test_r2_http_pool_shared_across_requests_and_rotated_without_closing_inflight(monkeypatch):
+    from app import student_photo_r2
+
+    created = []
+
+    class Client:
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    class Session:
+        def client(self, service, **settings):
+            assert service == "s3"
+            created.append(Client())
+            return created[-1]
+
+    monkeypatch.setattr("boto3.session.Session", Session)
+    student_photo_r2._shared_client.cache_clear()
+    store = R2PhotoStore("https://r2.invalid", "photos", "access", "original")
+    barrier = Barrier(4)
+
+    def read(_):
+        # A new store instance is created by read_photo_bytes() on every request.
+        with replace(store).client() as client:
+            barrier.wait(timeout=5)
+            return client
+
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            clients = list(pool.map(read, range(4)))
+        assert len(created) == 1 and all(client is created[0] for client in clients)
+        with store.client() as first:
+            with replace(store, secret_key="rotated").client() as second:
+                assert first is not second
+            assert not first.closed
+        assert first.closed and not second.closed
+    finally:
+        student_photo_r2._shared_client.cache_clear()
+    assert second.closed
 
 
 def test_local_photos_are_read_without_cloud_credentials(monkeypatch):

@@ -5,6 +5,7 @@ from fractions import Fraction
 import re
 
 from .geometry_exact import compact, formula_key, length_unit, rational_square_root, spelling, value, written_unit
+from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT
 
 
@@ -270,7 +271,7 @@ def _unrelated_formula(terms, rules):
 
 
 def _work(text, labels):
-    text = _clean(text).strip('.;')
+    text = text.strip('.;')
     text = re.sub(r'^(?:답|따라서|그러므로|∴)(?:은)?[:=]?', '', text)
     if labels is _MEASURES:
         text = re.sub(r'(?:직육면체|정육면체|원기둥|[삼사]?각기둥|정?[삼사]?각뿔)의'
@@ -313,7 +314,8 @@ class SolidMeasurement:
         return bool(re.search(r'[0-9=π]|부피|넓이|높이|모선|반지름', text))
 
     def _check_step(self, text, resolved):
-        units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^([23]))?(?=[=.;]|$)', _clean(text))
+        text = normalize_measurements(_clean(text).rstrip('.;'), self.unit)
+        units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^([23]))?(?=[=.;]|$)', text)
         work = _work(text, _MEASURES)
         quantities = self.bindings
         if 'x' in work and len(self.goals) == 1:
@@ -441,7 +443,7 @@ class SolidClassification:
     def check_step(self, text, resolved, *, require_reasoning=False):
         if not isinstance(text, str) or len(text) > MAX_TEXT:
             raise ValueError('Solid classification step too long')
-        raw = _work(text, {})
+        raw = _work(_clean(text), {})
         is_answer = raw.rstrip('개') == self.answer
         if not is_answer:
             valid, fact = self._fact(raw)

@@ -27,6 +27,7 @@ import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
+import { startTiming, useDisplayTiming, type ClientTiming } from "./utils/clientTiming"
 import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
 import { VisualSourceComparison } from "./components/VisualSourceComparison"
 import { bodyCandidateText, candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
@@ -127,6 +128,8 @@ const timing = useRecognitionTiming()
 const [ocrError, setOcrError] = useState("")
 const ocrControllerRef = useRef<AbortController | null>(null)
 const [submission, setSubmission] = useState<Submission | null>(null)
+const uploadTiming = useRef<ClientTiming | null>(null)
+const measureReview = useDisplayTiming(phase === "completed" ? submission?.id : undefined)
 const [pendingPhoto, setPendingPhoto] = useState<{
   file: File
   submission: Submission | null
@@ -371,6 +374,7 @@ function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number)
   ocrControllerRef.current?.abort()
   ocrControllerRef.current = null
   timing.mark("photo-selected", selectedAt)
+  uploadTiming.current = null
   setPhase("region_review")
   setOcrProgress(null)
   setPendingPhoto({ file, submission: null, imageUrl })
@@ -398,11 +402,11 @@ async function recognizeUploadedPhoto(
   region: PhotoRegion,
 ) {
   const timeout = window.setTimeout(() => controller.abort(), 600_000)
+  const trace = uploadTiming.current ?? startTiming("ocr")
+  trace.resume()
   setPhase("queued")
   setOcrProgress(null)
   setOcrError("")
-
-  //let displayedUrl = imageUrl
 
   try {
     if (!isFullPhotoRegion(region)) {
@@ -417,19 +421,18 @@ async function recognizeUploadedPhoto(
         return
       }
 
-      // displayedUrl = previewUrl
-
       setProblem((current) => ({
         ...current,
         imageUrl: previewUrl,
       }))
     }
     timing.mark("ocr-started")
+    trace.step("prepare")
     const result = await recognizeSubmission(uploaded, controller.signal, (nextPhase) => {
       if (ocrControllerRef.current === controller) setPhase(nextPhase)
     }, region, (progress) => {
       if (ocrControllerRef.current === controller) setOcrProgress(progress)
-    })
+    }, () => trace.step("ocr"))
     if (ocrControllerRef.current !== controller) return
 
     timing.mark("ocr-finished")
@@ -441,6 +444,8 @@ async function recognizeUploadedPhoto(
     }
     if (ocrControllerRef.current !== controller) return
     originalTextRef.current = result.latest_input!.content_text
+    trace.step("fetch")
+    measureReview(result.id, trace)
     setProblem(createReviewProblem(result, originalTextRef.current, displayedUrl))
     setSubmission(result)
     setVisualSources(result.visual_selection?.choices ?? {})
@@ -487,8 +492,11 @@ async function continuePhotoRecognition() {
     // 범위를 확정한 뒤 업로드하고, 품질 경고 확인 후에는 업로드를 재사용합니다.
     if (!uploaded) {
       timing.mark("upload-started")
+      const trace = startTiming("ocr")
       uploaded = await uploadPhoto(pending.file, controller.signal)
       if (ocrControllerRef.current !== controller) return
+      trace.step("upload")
+      uploadTiming.current = trace
       timing.mark("upload-finished")
 
       const quality = uploaded.photo_quality

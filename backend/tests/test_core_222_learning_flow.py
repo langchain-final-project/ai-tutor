@@ -95,7 +95,8 @@ def test_each_new_type_has_five_distinct_eligible_originals_with_verified_answer
     items, error = catalog.load_catalog()
     assert error is None
     codes = {code for code, *_ in _CASES}
-    selected = [item for item in items if item['type_code'] in codes]
+    selected = [item for item in items
+                if item['type_code'] in codes and item.get('source_kind') != 'authored']
     assert len(codes) == 15
     assert Counter(item['type_code'] for item in selected) == dict.fromkeys(codes, 5)
     assert len({item['source_id'] for item in selected}) == len(selected) == 75
@@ -125,8 +126,12 @@ def test_new_type_reaches_independent_work_and_review(learner, code, target, wro
     verdict = failed['events'][-1]['response']['verification']
     assert verdict['first_error_step_id'] == 'line-1' and verdict['steps'][0]['reason_code'] == reason
     assert not failed['state']['solved']
+    assert failed['events'][-1]['response']['action'] == 'retry'
+    assert not failed['state']['assisted'] and failed['state']['hint_count'] == 0
     fixed, _ = turn(client, source['id'], lines=_work(prepare_target(target).problem))
-    assert fixed['state']['solved'] and fixed['state']['assisted']
+    # 오답을 스스로 고친 경우에는 힌트를 받은 것으로 기록하지 않는다.
+    assert fixed['state']['solved'] and not fixed['state']['assisted']
+    assert fixed['state']['hint_count'] == 0
 
     path = start(client, source)
     assert path['type']['code'] == code

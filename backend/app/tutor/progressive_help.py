@@ -52,16 +52,36 @@ def help_context(plan):
 
 
 def repeated_hint(message, plan):
-    normalize = lambda text: re.sub(r'[\s\\${}.,!?。？！]', '', text)
+    if not isinstance(message, str):
+        return False
+
+    def normalize(text):
+        # 문장 부호만 제거한다. 2.5와 25, 1,2와 12는 다른 수학 표현이다.
+        return re.sub(r'[\s\\${}!?。？！]|(?<!\d)[.,]|[.,](?!\d)', '', text)
+
     value = normalize(message)
-    return bool(value and any(value == normalize(item['message']) for item in plan['history']))
+    if not value:
+        return False
+    for item in plan['history']:
+        prior = normalize(item.get('message') or '')
+        if prior == value:
+            return True
+        # Long duplicate explanations often differ just in a trailing question.
+        # Keep a repeated setup followed by a genuinely new calculation.
+        cutoff = max(32, int(max(len(value), len(prior)) * 0.75))
+        if (min(len(value), len(prior)) >= cutoff and value[:cutoff] == prior[:cutoff]
+                and not re.search(r'[\d=<>≤≥]', value[cutoff:] + prior[cutoff:])):
+            return True
+    return False
 
 
-def save_help_progress(state, plan, response):
+def save_help_progress(state, plan, response, *, can_request_more=True, question=''):
     if response.get('action') not in HINT_ACTIONS or not response.get('message'):
         return
     state['_help_progress'] = {name: plan[name] for name in ('problem_key', 'work_key', 'step')}
-    state['_help_progress']['history'] = [*plan['history'], {
-        'step': plan['step'], 'action': response['action'], 'message': response['message'][:1500],
-    }][-6:]
-    response['help_progress'] = {'step': plan['step'], 'strategy': plan['strategy'], 'can_request_more': True}
+    item = {'step': plan['step'], 'action': response['action'], 'message': response['message'][:1500]}
+    if question and len(question) <= 360:
+        item['student_text'] = question
+    state['_help_progress']['history'] = [*plan['history'], item][-6:]
+    response['help_progress'] = {'step': plan['step'], 'strategy': plan['strategy'],
+                                 'can_request_more': can_request_more}

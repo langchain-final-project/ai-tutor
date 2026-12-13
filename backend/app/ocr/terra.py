@@ -19,6 +19,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.performance import recognition_call
 from app.tutor.session_model import TutorModelError
 from app.tutor.vision_model import generate_response
 
@@ -174,11 +175,13 @@ def _visual_nodes(layout):
 
 
 def _read_crop(data, *, size, model, timeout, api_key):
-    reply = generate_response(
-        provider="openai", model=model, instruction=_VISUAL_PROMPT,
-        text="첨부한 그림 영역에서 직접 보이는 표시만 기록해 주세요.",
-        images=(data,), api_key=api_key, timeout=timeout, max_output_tokens=1500, effort="low",
-    )
+    with recognition_call('terra') as metric:
+        reply = generate_response(
+            provider="openai", model=model, instruction=_VISUAL_PROMPT,
+            text="첨부한 그림 영역에서 직접 보이는 표시만 기록해 주세요.",
+            images=(data,), api_key=api_key, timeout=timeout, max_output_tokens=1500, effort="low",
+        )
+        metric.update(usage=reply.usage, complete=True)
     fenced = re.fullmatch(r"\s*```(?:json)?\s*(.*?)\s*```\s*", reply.text, flags=re.DOTALL)
     result = CropRead.model_validate_json(fenced[1] if fenced else reply.text)
     width, height = size
@@ -413,7 +416,11 @@ class TerraVisionClient:
         return result
 
     def analyze(self, bundle):
-        return self.generate_response(draft_vision_request(bundle, "terra"))
+        payload = draft_vision_request(bundle, "terra")
+        with recognition_call('terra') as metric:
+            result = self.generate_response(payload)
+            metric.update(usage=result.get('usage'), complete=result.get('status') == 'completed')
+            return result
 
     def generate_response(self, payload):
         """Shared budgeted transport for OCR experiments and visual tutor turns."""

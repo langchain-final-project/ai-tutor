@@ -49,7 +49,7 @@ def _validate_pair(problem, work, result):
 
 def _sides(text, variable):
     """지원 제한을 적용한 좌변·우변의 선형 계수·상수쌍을 반환한다."""
-    equation, _ = verifier.split_linear_work(text)
+    equation, _ = verifier.split_linear_work(text, variable)
     left, right = verifier._equation_sides(equation, variable)
     return ((left.coefficient, left.constant), (right.coefficient, right.constant))
 
@@ -121,8 +121,8 @@ def negative_distribution_error(target, response):
     variable = next(iter(letters))
     side = 0 if side_name == "lhs" else 1
     try:
-        preceding, _ = verifier.split_linear_work(preceding)
-        current, _ = verifier.split_linear_work(error["text"])
+        preceding, _ = verifier.split_linear_work(preceding, variable)
+        current, _ = verifier.split_linear_work(error["text"], variable)
         before = _sides(preceding, variable)
         after = _sides(current, variable)
         coefficient, constant = before[side]

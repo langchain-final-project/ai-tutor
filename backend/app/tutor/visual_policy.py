@@ -327,6 +327,8 @@ def select_action(*, intent, has_work, assessment, review, decision):
         return "answer"
     if assessment:
         return "undetermined"
+    if not has_work:
+        return "scaffold" if intent == "more_help" else "first_hint"
     if intent == 'submit' and decision['error_kind'] == 'answer_format':
         return 'retry'
     if (intent == "submit" and review.judgement == "correct" and review.completion == "complete"

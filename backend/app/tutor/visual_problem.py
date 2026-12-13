@@ -4,7 +4,7 @@ from math import isqrt
 import re
 
 from .frequency_problem import FrequencyTableTotal
-from .frequency_percentage import prepare_frequency_percentage_photo, source_frequency_counts
+from .frequency_percentage import confirmed_class_count, prepare_frequency_percentage_photo, source_frequency_counts
 from .linear_system import EqualAxisTriangleIntersection, _row, read_linear_system, system_row_key
 from .step_verifier import _ExpressionIssue, expression_notation, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
@@ -138,6 +138,7 @@ def prepare_visual_problem(target, notes):
     compact = _compact(stem)
     if '도수분포표' in compact and (frequency := prepare_frequency_percentage_photo(stem, notes)) != (None, None):
         return frequency
+    original_notes = notes
     notes = _compact(notes)
     axis_triangle = 'AOB' in compact and 'OA' in compact and 'OB' in compact
     if ('선분AB' in compact and _AXIS_ASK.search(compact)
@@ -170,17 +171,20 @@ def prepare_visual_problem(target, notes):
         if len(rates) == 1:
             lower, upper, rate = map(int, rates[0])
             if lower < upper and rate <= 100:
-                row = _TABLE_ROW.fullmatch(notes)
-                if row:
+                if row := _TABLE_ROW.fullmatch(notes):
                     found_lower, found_upper, count = map(int, row.groups())
-                    if (found_lower, found_upper) == (lower, upper) and (100 * count) % rate == 0:
-                        try:
-                            counts = source_frequency_counts(stem, lower, upper, unit='초')
-                        except ValueError:
-                            return None, '본문 표의 해당 행을 읽기 어려워요. 원본에서 계급과 도수를 확인하고 본문의 표를 수정해 주세요.'
-                        if counts and counts != {count}:
-                            return None, '본문 표와 확인란의 도수가 달라요. 원본에서 해당 행의 도수를 다시 확인해 주세요.'
-                        return FrequencyTableTotal(lower, upper, rate, count), None
+                    if (found_lower, found_upper) != (lower, upper):
+                        count = None
+                else:
+                    count = confirmed_class_count(original_notes, lower, upper, rate)
+                if count and (100 * count) % rate == 0:
+                    try:
+                        counts = source_frequency_counts(stem, lower, upper, unit='초')
+                    except ValueError:
+                        return None, '본문 표의 해당 행을 읽기 어려워요. 원본에서 계급과 도수를 확인하고 본문의 표를 수정해 주세요.'
+                    if counts and counts != {count}:
+                        return None, '본문 표와 확인란의 도수가 달라요. 원본에서 해당 행의 도수를 다시 확인해 주세요.'
+                    return FrequencyTableTotal(lower, upper, rate, count), None
                 return None, (f'원본 표에서 {lower}초 이상 {upper}초 미만인 행의 도수를 확인해 주세요. '
                               f'확인란에 “{lower}초 이상 {upper}초 미만인 계급의 도수는 …명”처럼 적어 주세요.')
     return None, None

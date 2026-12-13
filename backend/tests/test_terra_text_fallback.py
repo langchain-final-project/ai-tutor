@@ -2,16 +2,19 @@
 
 from copy import deepcopy
 import json
+from time import time
 
 import pytest
 
+from app.db.submissions import submission_connection
 from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import _evidence, initial_state, run_turn
-from app.tutor.text_fallback import needs_terra_text
+from app.tutor.text_fallback import configured_terra_timeout, needs_terra_text
 from app.tutor.visual_service import public_state
 from app.tutor.visual_solver import TerraTextSolver, TerraVisualSolver
 from app.ocr.terra import MODEL
 from test_tutor_api import tutor
+from test_tutor_policy import Model
 from test_visual_tutor import result, request
 
 
@@ -96,6 +99,8 @@ def test_terra_text_does_not_bypass_verification_or_required_input_confirmation(
 
 def test_default_route_calls_terra_and_never_constructs_an_ollama_client(monkeypatch):
     solver = TextReview()
+    monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
     monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', lambda: solver)
     def no_ollama():
         raise AssertionError('Unsupported text must not depend on Ollama')
@@ -199,6 +204,8 @@ def test_text_transport_sends_confirmed_math_without_images_or_ollama_configurat
 def test_api_failed_hint_can_retry_on_terra_once_without_touching_ocr(tutor, monkeypatch):
     _, _, client, runner, _ = tutor
     solver = TextReview(); solver.fail = True
+    monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
     monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', lambda: solver)
     monkeypatch.setattr(type(runner), '__call__', lambda self, p, s, e, r: run_turn(p, s, e, r))
     uploaded = client.post('/submissions/text', json={'content_text': QUESTION})
@@ -221,3 +228,62 @@ def test_api_failed_hint_can_retry_on_terra_once_without_touching_ocr(tutor, mon
     assert resumed.json()['state']['hint_count'] == 1
     assert client.post(endpoint + '/turns', json=body).status_code == 200
     assert len(solver.contexts) == 2
+
+
+@pytest.mark.parametrize('key, enabled, timeout, expected', [
+    ('test-key', '1', '180', 180), ('test-key', '0', '180', None),
+    ('', '1', '180', None), ('test-key', '1', 'invalid', None),
+])
+def test_optional_terra_configuration(key, enabled, timeout, expected, monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY', key)
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', enabled)
+    monkeypatch.setenv('DIDGO_TERRA_TIMEOUT', timeout)
+    assert configured_terra_timeout() == expected
+
+
+def test_disabled_terra_preserves_existing_text_route(monkeypatch):
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '0')
+    model = Model('주어진 두 식에서 같은 항을 살펴보세요.')
+    monkeypatch.setattr('app.tutor.session_service.create_tutor_client', lambda: model)
+    checked = run_turn(problem(), initial_state(), [], request())
+    assert 'review_mode' not in checked['response']
+    assert model.calls == 1
+
+
+def test_unsupported_independent_submission_does_not_switch_to_ai_review():
+    solver = TextReview()
+    checked = run_turn({**problem(), 'attempt_mode': 'independent'}, initial_state(), [],
+                       request('submit', text='합을 계산했습니다.'), text_client=solver)
+    assert solver.contexts == []
+    assert checked['response']['action'] == 'undetermined'
+    assert not checked['state']['independent_verified']
+
+
+def test_terra_turn_lease_covers_token_counts_and_one_repeated_generation(tutor, monkeypatch):
+    database, _, client, runner, _ = tutor
+    monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
+    monkeypatch.setenv('DIDGO_TERRA_TIMEOUT', '180')
+    remaining = []
+
+    def check_lease(problem, state, events, request):
+        with submission_connection(database) as connection:
+            lease, = connection.execute('SELECT lease_expires_at FROM tutor_turns WHERE request_id=?',
+                                        (request['request_id'],)).fetchone()
+        remaining.append(lease - time())
+
+    runner.hook = check_lease
+    uploaded = client.post('/submissions/text', json={'content_text': QUESTION})
+    submission_id = uploaded.json()['id']
+    confirmed = client.post(f'/submissions/{submission_id}/confirm', json={
+        'content_text': QUESTION, 'expected_version_number': 1})
+    version = confirmed.json()['latest_input']['version_number']
+    started = client.post(f'/submissions/{submission_id}/tutor-sessions', json={
+        'target_text': QUESTION, 'expected_input_version_number': version})
+    assert started.status_code == 201, started.text
+    endpoint = f"/tutor-sessions/{started.json()['id']}/turns"
+    response = client.post(endpoint, json={'request_id': 'terra-extended-lease-001',
+                                          'expected_revision': 0, **request()})
+    assert response.status_code == 200, response.text
+    seconds, = remaining
+    assert 720 < seconds <= 750

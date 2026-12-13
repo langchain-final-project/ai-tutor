@@ -89,7 +89,8 @@ def test_eight_types_have_five_distinct_originals_and_four_fresh_alternatives():
     assert error is None
     types = {*LINEAR_CONTEXT_TYPES, AXIS_PARALLEL_LINE, GLOBAL_EXTREMA, SPREAD_COMPARISON, ROTATION_SOLID, TRIANGLE_CENTROID}
     for code in types:
-        stock = [item for item in items if item['type_code'] == code]
+        stock = [item for item in items
+                 if item['type_code'] == code and item.get('source_kind') != 'authored']
         assert len(stock) == len({item['source_id'] for item in stock}) == 5, code
         keys = {problem_key(item['target_text']) for item in stock}
         assert len(keys) == 5 and None not in keys and concept_cards(code), code

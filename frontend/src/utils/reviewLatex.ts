@@ -29,7 +29,8 @@ export function createLatexListFormatter(): (text: string) => string {
       const list = lists.at(-1)
       if (list) list.count++
       const marker = label?.trim() || (list?.kind === "enumerate" ? `${list.count}.` : "•")
-      const newline = offset > 0 && text[offset - 1] !== "\n" ? "\n" : ""
+      const startsNewLine = offset === 0 ? (list?.count ?? 0) > 1 : text[offset - 1] !== "\n"
+      const newline = startsNewLine ? "\n" : ""
       return `${newline}${marker} `
     },
   )

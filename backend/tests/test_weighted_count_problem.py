@@ -35,13 +35,24 @@ class NoModel:
         pytest.fail('검증된 연립 문장제를 모델에 맡기지 않습니다.')
 
 
-def _turn(source, intent, *steps, mode='practice'):
+def _turn(source, intent, *steps, mode='practice', state=None):
     problem = {'id': 1, 'input_version_number': 1, 'subject': 'mathematics',
                'source_text': source, 'target_text': source, 'attempt_mode': mode}
     payload = {'intent': intent, 'student_text': '', 'steps': [
         {'id': f'line-{index}', 'text': text, 'state': 'active'} for index, text in enumerate(steps, 1)
     ]}
-    return run_turn(problem, {}, [], payload, model_client=NoModel())
+    return run_turn(problem, state or {}, [], payload, model_client=NoModel())
+
+
+def _error_hint(source, *steps):
+    submitted = _turn(source, 'submit', *steps)
+    assert submitted['response']['action'] == 'retry'
+    assert submitted['state']['hint_count'] == 0 and not submitted['state']['assisted']
+    hinted = _turn(source, 'hint', *steps, state=submitted['state'])
+    assert hinted['response']['action'] == 'error_hint'
+    assert hinted['state']['hint_count'] == 1 and not hinted['state']['answer_revealed']
+    assert hinted['response']['verification']['steps'] == submitted['response']['verification']['steps']
+    return hinted['response']
 
 
 @pytest.mark.parametrize(('text', 'type_code', 'answer', 'stored_answer'), (
@@ -64,15 +75,13 @@ def test_purchase_model_reports_setup_error_and_arithmetic_error_separately():
     assert (first['action'], first['source']) == ('first_hint', 'verified_first_hint')
     assert '13명' not in first['message']
 
-    setup = _turn(ADMISSION, 'submit', 'x+y=15', '1000x+500y=8900')['response']
-    assert setup['action'] == 'error_hint'
+    setup = _error_hint(ADMISSION, 'x+y=15', '1000x+500y=8900')
     assert setup['verification']['first_error_step_id'] == 'line-2'
     assert setup['verification']['steps'][0]['judgement'] == 'correct'
     assert setup['verification']['steps'][1]['reason_code'] == 'weighted_setup_total'
     assert '총합' in setup['message']
 
-    calculation = _turn(ADMISSION, 'submit', 'x+y=15', '2x+y=17', 'x=3')['response']
-    assert calculation['action'] == 'error_hint'
+    calculation = _error_hint(ADMISSION, 'x+y=15', '2x+y=17', 'x=3')
     assert calculation['verification']['first_error_step_id'] == 'line-3'
     assert calculation['verification']['steps'][1]['reason_code'] == 'weighted_setup_complete'
     assert calculation['verification']['steps'][2]['reason_code'] == 'weighted_calculation'

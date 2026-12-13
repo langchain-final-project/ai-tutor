@@ -34,8 +34,15 @@ class VisualClassification(BaseModel):
     image_ids: list[str] = Field(min_length=1, max_length=8)
 
 
+def has_curated_reference(problem):
+    context = problem.get('learning_context') or {}
+    bank = problem.get('bank_reference') or {}
+    return bool(context.get('type_code') or
+                (problem.get('input_confirmation_source') == 'problem_bank' and bank.get('type_code')))
+
+
 def needs_visual_classification(problem):
-    if problem.get('subject', 'mathematics') != 'mathematics':
+    if problem.get('subject', 'mathematics') != 'mathematics' or has_curated_reference(problem):
         return False
     if problem.get('geometry_image'):
         return True
@@ -47,6 +54,16 @@ def needs_visual_classification(problem):
             and assessment.get('vision_input_required') is False
             and not package.get('vision_input_required') and not package.get('visuals')):
         return False
+    # A confirmed two-column table or plotted dataset supplies its own type.
+    # Never discard a pending or conflicting cross-check from an existing session.
+    if (problem.get('input_kind') == 'photo' and problem.get('target_text')
+            and (problem.get('visual_context') or {}).get('confirmed_conditions')
+            and (problem.get('type_match') or {}).get('method') != METHOD):
+        from .problem_target import prepare_session_target
+        from .text_fallback import confirmed_photo_data
+        prepared = prepare_session_target(problem)
+        if not prepared.clarification and confirmed_photo_data(problem, prepared.problem):
+            return False
     return True
 
 
@@ -73,7 +90,10 @@ def _reference(problem, status, *, selected=None, scope=None):
 
 def reference_for_problem(problem):
     if not needs_visual_classification(problem):
-        return problem.get('type_match')
+        reference = problem.get('type_match')
+        if has_curated_reference(problem) and (reference or {}).get('method') == METHOD:
+            return original_reference(problem) or None
+        return reference
     reference = problem.get('type_match') or {}
     from .visual_solver import input_key
     if (reference.get('method') == METHOD
@@ -84,6 +104,8 @@ def reference_for_problem(problem):
 
 
 def classification_blocked(problem, reference=None):
+    if has_curated_reference(problem):
+        return False
     reference = reference if reference is not None else reference_for_problem(problem)
     if not needs_visual_classification(problem) and (reference or {}).get('method') != METHOD:
         return False
@@ -98,7 +120,8 @@ def classification_blocked(problem, reference=None):
 def with_saved_classification(problem, state):
     """Keep frozen problem JSON immutable; the version-bound review lives in state."""
     if not needs_visual_classification(problem):
-        return problem
+        reference = reference_for_problem(problem)
+        return {**problem, 'type_match': reference} if reference != problem.get('type_match') else problem
     from .visual_solver import input_key
     updated = deepcopy(problem)
     review = state.get('_visual_type_review') or {}

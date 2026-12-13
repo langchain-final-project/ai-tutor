@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.db import tutor_sessions as records
 from app.db.learning_evidence import completed_events
 from app.db.solution_records import ConflictError, solution_connection
+from app.tutor.telemetry import TurnTimer
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.learning_catalog import type_options
 from app.tutor.unit_type_matcher import DEFAULT_BANK, get_unit_matcher
@@ -211,6 +212,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.post('/tutor-sessions/{session_id}/turns')
     def turn(session_id: Annotated[int, Path(ge=1)], body: TutorTurnBody, response: Response,
              owner_id: Annotated[str, Depends(current_owner)]):
+        timer = TurnTimer(body.intent)
         # Keep the digest of older text-only retries unchanged.
         payload = body.model_dump(exclude={'notebook', 'notebook_ref', 'notebook_reset', 'work_input_mode', 'schedule_review'})
         if body.notebook is not None:
@@ -223,13 +225,24 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             payload['work_input_mode'] = body.work_input_mode
         if body.schedule_review:
             payload['schedule_review'] = True
-        reservation, cached = call(records.reserve, owner_id, write=True, session_id=session_id, request=payload)
+        try:
+            reservation, cached = call(records.reserve, owner_id, write=True, session_id=session_id, request=payload)
+        except HTTPException:
+            timer.mark('reserve')
+            timer.finish(response, status='reserve_failed')
+            raise
+        timer.mark('reserve')
         if cached is not None:
             if (cached.get('pending_request') or {}).get('status') == 'running':
                 response.status_code = 202
+            timer.finish(response, status='pending' if response.status_code == 202 else 'replay')
             return cached
-        from app.tutor.session_model import TutorModelError
+        from app.tutor.inference import ModelBusy, TutorModelError
         from app.tutor.session_service import run_turn
+
+        def load_problem_images(problem):
+            from app.tutor.visual_input import load_visual_images
+            return load_visual_images(database, owner_id=owner_id, problem=problem)
 
         def release_failed_turn():
             try:
@@ -242,19 +255,21 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         try:
             # 외부 모델 응답을 기다리는 동안 DB 연결·쓰기 잠금을 보유하지 않는다.
             reservation['problem']['session_id'] = session_id
-            if reservation['problem'].get('visual_problem_package'):
-                from app.tutor.visual_input import load_visual_images
-                reservation['problem']['_visual_images'] = load_visual_images(
-                    database, owner_id=owner_id, problem=reservation['problem'])
+            # Injected runners receive the original image list. The default tutor
+            # fetches R2 bytes only after deciding that the image is necessary.
+            if runner and reservation['problem'].get('visual_problem_package'):
+                reservation['problem']['_visual_images'] = load_problem_images(reservation['problem'])
             working_payload = dict(reservation.get('request', payload))
             if reservation.get('notebook'):
                 working_payload.update(notebook=reservation['notebook'], notebook_source_id=reservation['notebook_source_id'])
-            if reservation.get('notebook'):
+            if runner and reservation.get('notebook'):
                 from app.tutor.notebook_input import notebook_images
                 reservation['problem']['_visual_images'] = [*reservation['problem'].get('_visual_images', []),
                                                              *notebook_images(reservation['notebook'])]
             diagram = reservation['problem'].get('geometry_image')
-            if diagram and not reservation['problem'].get('visual_problem_package'):
+            if (diagram and not reservation['problem'].get('visual_problem_package')
+                    and (needs_visual_classification(reservation['problem'])
+                         or any(page['has_diagram'] for page in working_payload.get('notebook', [])))):
                 content = geometry_image(diagram['question_id'], diagram['sha256'])
                 reservation['problem'].setdefault('_visual_images', []).insert(0, {
                     'id': 'geometry-source', 'kind': 'figure', 'source': 'curated_problem_image',
@@ -267,12 +282,17 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
                     type_matcher = None
                 reservation['problem']['_visual_type_context'] = classification_context(
                     reservation['problem'], type_matcher)
-            result = (runner or run_turn)(reservation['problem'],
-                                          reservation['state'], reservation['events'], working_payload)
+            args = reservation['problem'], reservation['state'], reservation['events'], working_payload
+            result = runner(*args) if runner else run_turn(*args, load_problem_images=load_problem_images)
+            timer.mark('turn')
             # 모델 요청 시간과 도구·정책을 포함한 전체 턴 시간을 덮어쓰지 않고 구분한다.
             result['response'].setdefault('usage', {})['turn_wall_seconds'] = round(monotonic() - started, 4)
         except Exception as error:
+            timer.mark('turn')
             release_failed_turn()
+            timer.finish(response, status='failed', usage=getattr(error, 'turn_usage', None))
+            if isinstance(error, ModelBusy):
+                raise HTTPException(503, str(error), headers={'Retry-After': '2'}) from None
             if isinstance(error, (TutorModelError, TimeoutError)):
                 logger.warning('튜터 모델 요청 실패: session=%s, reason=%s', session_id, error)
                 raise HTTPException(503, '튜터 모델에 연결하지 못했어요. 저장한 입력으로 다시 시도해 주세요.') from None
@@ -282,15 +302,27 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             saved = call(records.finish, owner_id, write=True, session_id=session_id,
                          reservation=reservation, result=result)
         except Exception as error:
+            timer.mark('finish')
+            timer.finish(response, status='save_failed', usage=result['response'].get('usage'))
             # 롤백으로 남은 예약만 해제한다. 이미 완료한 요청은 같은 번호로 다시 읽을 수 있다.
             release_failed_turn()
             if isinstance(error, HTTPException):
                 raise
             logger.exception('튜터 응답 저장 실패: session=%s', session_id)
             raise HTTPException(503, '학습 기록의 저장 상태를 확인하지 못했어요. 입력을 보존했으니 같은 요청으로 다시 시도해 주세요.') from None
+        timer.mark('finish')
         if not saved:
+            timer.finish(response, status='stale', usage=result['response'].get('usage'))
             raise HTTPException(409, '문제나 요청 상태가 바뀌어 이전 응답을 공개하지 않았어요. 최신 기록을 확인해 주세요.')
-        return call(records.snapshot, owner_id, session_id=session_id)
+        try:
+            snapshot = call(records.snapshot, owner_id, session_id=session_id)
+        except HTTPException:
+            timer.mark('snapshot')
+            timer.finish(response, status='snapshot_failed', usage=result['response'].get('usage'))
+            raise
+        timer.mark('snapshot')
+        timer.finish(response, result=result['response'])
+        return snapshot
 
     @router.get('/tutor-sessions/{session_id}/notebook-images/{request_id}/{page_id}')
     def notebook_image(session_id: Annotated[int, Path(ge=1)],

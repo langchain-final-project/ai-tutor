@@ -153,7 +153,8 @@ def test_all_twelve_types_have_five_distinct_originals_and_four_fresh_alternativ
     geometry = {PYRAMID_AREA, CIRCLE_EQUAL_CHORDS, THREE_PARALLELS, TRIG_APPLICATION}
     text_types = {COPRIME_COUNT, GCD_LCM_PRODUCT, DIGIT_CARD_COUNT, '7103040', '8101012', '8103004', '9102047', '9103012'}
     for code in geometry | text_types:
-        stock = [item for item in items if item['type_code'] == code]
+        stock = [item for item in items
+                 if item['type_code'] == code and item.get('source_kind') != 'authored']
         assert len(stock) == len({item['source_id'] for item in stock}) == 5, code
         keys = {problem_key(item['target_text']) for item in stock}
         assert len(keys) == 5 and None not in keys and concept_cards(code), code

@@ -50,6 +50,7 @@ function paintPage(canvas: HTMLCanvasElement, strokes: Stroke[], background?: HT
 
 type Props = {
   sessionId: number;
+  revision: number;
   loginUrl: string;
   disabled?: boolean;
   reviewing: boolean;
@@ -66,7 +67,7 @@ type Props = {
 export type NotebookReading = { steps: Step[]; notebook: NotebookPage[] };
 export type TutorHandwritingPadHandle = { read: () => Promise<NotebookReading | null>; capture: () => Promise<NotebookPage[]>; hasInk: () => boolean; markReviewed: (requestId?: string) => void };
 
-export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, reviewing, onReading, onRead,
+export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled = false, reviewing, onReading, onRead,
   expanded = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
   const padRef = useRef<HTMLDivElement>(null);
   const pageMenuRef = useRef<HTMLDetailsElement>(null);
@@ -451,7 +452,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
           output.toBlob(value => value ? resolve(value) : reject(new Error("필기 이미지를 만들지 못했어요.")), "image/png");
         });
         if (controller.signal.aborted) return null;
-        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), controller.signal, page.hasDiagram);
+        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), revision, controller.signal, page.hasDiagram);
         if (controller.signal.aborted) return null;
         if (!result.image_sha256) throw new Error("필기 자료를 준비하지 못했어요. 새로고침 후 다시 시도해 주세요.");
         const data_url = await new Promise<string>((resolve,reject) => {

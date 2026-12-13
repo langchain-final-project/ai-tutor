@@ -61,7 +61,8 @@ def test_each_geometry_type_reaches_fresh_independent_work_and_review(learner, s
         source = new_tutor(client, body.strip())
     else:
         filename = entry['question_id']
-        endpoint, version = _upload_with_transcription(app, client, filename, body.strip(), content=(_ASSETS / filename).read_bytes())
+        endpoint, version = _upload_with_transcription(
+            app, client, filename, body.strip(), content=(_ASSETS / filename).read_bytes(), legacy_thumbnail=True)
         unconfirmed, version = _confirm_and_start(client, endpoint, body.strip(), version)
         pending, _ = turn(client, unconfirmed['id'], intent='hint')
         assert pending['events'][-1]['response']['action'] == 'ask_confirmation'
