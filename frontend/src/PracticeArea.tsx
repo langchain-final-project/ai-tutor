@@ -7,7 +7,7 @@ import { studyTutorHref, type StudyOrigin } from "./web-study-navigation";
 const ConceptBrowser=lazy(()=>import("./ConceptBrowser").then(module=>({default:module.ConceptBrowser})));
 const ExamPractice=lazy(()=>import("./ExamPractice").then(module=>({default:module.ExamPractice})));
 function initialSemester(userId:string) {try{return savedPracticeSemester(window.sessionStorage,userId);}catch{return "m1-s1" as const;}}
-export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevelTest}:{userId:string;returnTutorId?:string;returnTutorOrigin?:StudyOrigin;returnLevelTest?:string}) {
+export function PracticeArea({userId,returnTutorId,returnTutorOrigin}:{userId:string;returnTutorId?:string;returnTutorOrigin?:StudyOrigin}) {
   const [hash,setHash]=useState(()=>location.hash);
   const [remembered,setRemembered]=useState<PracticeSemester>(()=>initialSemester(userId));
   const route=readPracticeLocation(hash,remembered);
@@ -54,7 +54,6 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevel
       :<div className="practice-existing-content"><Suspense fallback={<p role="status" className="practice-loading">학습 자료를 불러오고 있어요…</p>}>
         {route.mode==="grades"?<ExamPractice userId={userId}/>:<>
           {returnTutorId&&<a className="practice-tutor-return" href={studyTutorHref(Number(returnTutorId),returnTutorOrigin)}>← 튜터 문제로 돌아가기</a>}
-          {returnLevelTest&&<a className="practice-tutor-return" href={returnLevelTest}>← 레벨테스트 결과로 돌아가기</a>}
           <ConceptBrowser/>
         </>}
       </Suspense></div>}

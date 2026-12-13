@@ -3,7 +3,6 @@ import type { FormEvent } from "react";
 import { ApiError } from "./auth";
 import { solutionApi, solutionMessage } from "./api/solutionFlow";
 import type { FeedbackView, ProblemInput, Step, Submission, Verification, Work } from "./api/solutionFlow";
-import { ReadableContent } from './components/ReadableContent';
 
 type Props = {
   view: "home" | "solutions";
@@ -335,7 +334,7 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
             <ul className="solution-list">
               {questions.map((question) => <li key={question.id}>
                 <a className="solution-list-item" href={question.input_kind === "photo" ? `/review?submission=${question.id}` : `#history/solutions/${question.id}`}>
-                  <ReadableContent text={question.latest_input?.content_text ?? question.original_filename ?? "사진 인식 대기"} className="solution-equation" />
+                  <span className="solution-equation">{question.latest_input?.content_text ?? question.original_filename ?? "사진 인식 대기"}</span>
                   <span className="solution-meta">{dateLabel(question.created_at)} · {question.input_kind === "photo" ? "사진" : "직접 입력"} · {question.review_status === "confirmed" ? "문제 확인됨" : "문제 확인 대기"}</span>
                   <span className="solution-inline-link">{question.input_kind === "photo" ? "사진 확인 열기" : "풀이 열기"} →</span>
                 </a>
@@ -363,7 +362,7 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
         {backup && <section className="solution-notice is-warning" aria-label="불러오기 전 작성한 내용">
           <h2>불러오기 전 작성한 내용</h2>
           <p>저장된 내용과 비교할 수 있도록 남겨 두었어요. 필요한 부분을 복사해 다시 작성해 주세요.</p>
-          <ReadableContent text={backup.equation+'\n'+backup.steps.map(step => step.text).join('\n')} className="solution-equation" />
+          <pre className="solution-equation">{backup.equation}{"\n"}{backup.steps.map((step) => step.text).join("\n")}</pre>
           <button className="solution-button is-quiet" type="button" onClick={() => setBackup(null)}>이 참고 내용 닫기</button>
         </section>}
         <div className="solution-grid">
@@ -454,9 +453,9 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
                 {snapshot.history.slice(0, 10).map((item) => <details className="solution-history-item" key={item.id}>
                   <summary>{dateLabel(item.created_at)} · {resultSummary(item).title}</summary>
                   <p className="solution-meta">당시 문제와 제출한 풀이</p>
-                  <ReadableContent text={snapshot.inputs.find((entry) => entry.version_number === item.problem_version_number)?.content_text ?? "문제 내용은 입력 기록에서 확인해 주세요."} className="solution-equation" />
+                  <p className="solution-equation">{snapshot.inputs.find((entry) => entry.version_number === item.problem_version_number)?.content_text ?? "문제 내용은 입력 기록에서 확인해 주세요."}</p>
                   <ol>{item.evaluation.verification.steps.map((step) => <li key={step.step_id} className="solution-equation">
-                    <ReadableContent text={step.text || "(표기 확인 필요)"} inline />{step.skipped ? " · 지운 줄" : ""}
+                    {step.text || "(표기 확인 필요)"}{step.skipped ? " · 지운 줄" : ""}
                   </li>)}</ol>
                   <p>{item.evaluation.student_feedback.hint}</p>
                 </details>)}

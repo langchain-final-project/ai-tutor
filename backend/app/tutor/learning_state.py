@@ -1,16 +1,6 @@
 """학습자에게 보인 응답과 검증된 제출로 학습 결과를 기록한다."""
 
-HINT_ACTIONS = frozenset({"first_hint", "guide", "error_hint", "next_step", "scaffold", "check_understanding"})
-WORK_CONFIRMATION_MESSAGE = "여기까지 맞아요. 풀이를 이어가 보세요."
-
-
-def error_help_action(repeated):
-    """같은 오류의 반복 여부에 따른 공통 도움 수준."""
-    return "scaffold" if repeated else "error_hint"
-
-
-def initial_help_action(has_work):
-    return "guide" if has_work else "first_hint"
+HINT_ACTIONS = frozenset({"first_hint", "guide", "error_hint", "next_step", "scaffold"})
 
 
 def has_received_help(state):

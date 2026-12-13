@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react"
 import { createReviewProblem } from "../api/problemOcr"
-import { ReadableContent } from './ReadableContent'
-import { completeMathPrefix, ocrProgressMessage, studentOcrPreviewText } from "../utils/ocrProgress"
+import { displayLatexSpacing } from "../utils/reviewLatex"
+import { completeMathPrefix, ocrProgressMessage } from "../utils/ocrProgress"
 import type { OcrProgress } from "../utils/ocrProgress"
 import { MathFormula } from "./MathFormula"
-import { OcrTableContent } from "./OcrTableContent"
-import { completeTablePreview } from "../utils/ocrTables"
-import { reviewDisplayBlocks } from "../utils/reviewDisplay"
 
 const WAITING_NOTICE_DELAY_MS = 30_000
 
@@ -26,8 +23,7 @@ export function OcrLivePreview({ progress }: { progress: OcrProgress | null }) {
   const waitingForFirstText =
     (progress?.stage === "qwen" || progress?.stage === "paddle") &&
     !progress.text.trim()
-  const visibleText = studentOcrPreviewText(progress?.text ?? "")
-  const text = completeTablePreview(completeMathPrefix(visibleText))
+  const text = completeMathPrefix(progress?.text ?? "")
   const preview = createReviewProblem({
     id: 0,
     review_status: "awaiting_input",
@@ -62,20 +58,20 @@ export function OcrLivePreview({ progress }: { progress: OcrProgress | null }) {
       )}
       {text.trim() ? (
         <div className="review-live-text" aria-live="off">
-          {reviewDisplayBlocks(preview.draft).map((block) => block.kind === "paragraph" && (
-            <div key={block.id}>
-              {block.parts.map((part) => part.kind === 'table' ? <OcrTableContent key={part.id} value={part.text}/> : part.kind === "math" ? (
+          {preview.draft.map((block) => block.kind === "paragraph" && (
+            <p key={block.id}>
+              {block.parts.map((part) => part.kind === "math" ? (
                 <MathFormula key={part.id} latex={part.latex} pending />
               ) : (
-                <ReadableContent key={part.id} text={part.text} inline />
+                <span key={part.id}>{displayLatexSpacing(part.text)}</span>
               ))}
-            </div>
+            </p>
           ))}
         </div>
       ) : (
         <p className="review-help">글자가 읽히는 대로 여기에 표시돼요.</p>
       )}
-      {!!visibleText && text.length < visibleText.length && (
+      {!!progress?.text && text.length < progress.text.length && (
         <span className="review-help">수식을 읽고 있어요…</span>
       )}
     </div>

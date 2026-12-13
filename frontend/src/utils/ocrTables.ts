@@ -1,7 +1,7 @@
 // Display-only parsing. Values and missing cells are never calculated or filled.
 export type OcrTableCell = { text: string; header: boolean; rowSpan: number; colSpan: number; scope?: "row" | "col" | "rowgroup" | "colgroup" };
 export type OcrTable = { rows: OcrTableCell[][]; columns: number; caption?: string };
-export type OcrTableBlock = { kind: "text"; text: string } | { kind: "table"; table: OcrTable; raw: string };
+export type OcrTableBlock = { kind: "text"; text: string } | { kind: "table"; table: OcrTable };
 const MAX_ROWS = 200, MAX_COLUMNS = 40, MAX_CELLS = 2000;
 
 function cell(text: string, header = false): OcrTableCell {
@@ -129,8 +129,6 @@ function separator(row: string[] | null): boolean {
 
 function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[] {
   const lines = source.split(/\r?\n/), blocks: OcrTableBlock[] = [];
-  const offsets: number[] = []; let offset = 0;
-  for (const line of source.match(/[^\n]*\n|[^\n]+$/g) ?? []) { offsets.push(offset); offset += line.length; }
   let pending: string[] = [];
   function flush() { if (pending.join("\n").trim()) blocks.push({ kind: "text", text: pending.join("\n") }); pending = []; }
   for (let i = 0; i < lines.length;) {
@@ -151,117 +149,10 @@ function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[]
     }
     const table = !brokenRow && (hasDivider || rows.length >= 2) ? validateTable(rows) : null;
     if (!table) { pending.push(...lines.slice(i, end)); i = end; continue; }
-    flush(); blocks.push({ kind: "table", table, raw: source.slice(offsets[i] ?? source.length, offsets[end] ?? source.length) }); i = end;
+    flush(); blocks.push({ kind: "table", table }); i = end;
   }
   flush();
   return blocks;
-}
-
-// Parse layout commands as a table, never as individual KaTeX expressions.
-function latexTable(source: string): OcrTable | null {
-  const begin = /\\begin\{(tabular\*?|longtable|array)\}/.exec(source);
-  if (!begin) return null;
-  let position = begin.index + begin[0].length;
-  function group(): string | null {
-    while (/\s/.test(source[position] ?? '') && position < source.length) position++;
-    if (source[position] !== '{') return null;
-    const start = ++position; let depth = 1;
-    while (position < source.length) {
-      if (source[position] === '\\') { position += 2; continue; }
-      if (source[position] === '{') depth++;
-      if (source[position] === '}' && --depth === 0) return source.slice(start, position++);
-      position++;
-    }
-    return null;
-  }
-  const optional = /^\s*\[[^\]]*\]/.exec(source.slice(position));
-  if (optional) position += optional[0].length;
-  if (begin[1] === 'tabular*' && group() === null) return null;
-  if (group() === null) return null;
-  const end = source.lastIndexOf('\\end{' + begin[1] + '}');
-  if (end < position) return null;
-  const body = source.slice(position, end);
-  // Numeric/algebraic arrays are math matrices, not OCR data tables.
-  if (begin[1] === 'array' && !/[가-힣]{2,}|\b(?:Time|Count|Total|Score|Frequency)\b/.test(body)) return null;
-  const rows: OcrTableCell[][] = []; let row: OcrTableCell[] = [], value = '', depth = 0;
-  function clean(text: string) {
-    return text.replace(/\\(?:hline|toprule|midrule|bottomrule)\b/g, '')
-      .replace(/\\cline\{\d+-\d+\}/g, '').trim();
-  }
-  function flushRow() {
-    row.push(cell(clean(value))); value = '';
-    if (row.some(entry => entry.text)) rows.push(row);
-    row = [];
-  }
-  for (let i = 0; i < body.length; i++) {
-    const char = body[i];
-    if (char === '\\') {
-      if (body[i+1] === '\\' && depth === 0) {
-        flushRow(); i++;
-        // Some OCR outputs a third slash at the end of a row.
-        if (body[i+1] === '\\' && /\s|$/.test(body[i+2] ?? '')) i++;
-        continue;
-      }
-      if (body[i+1] === '&' || body[i+1] === '{' || body[i+1] === '}') { value += body.slice(i,i+2); i++; continue; }
-    }
-    if (char === '{') depth++;
-    if (char === '}') { if (--depth < 0) return null; }
-    if (char === '&' && depth === 0) { row.push(cell(clean(value))); value = ''; }
-    else value += char;
-  }
-  if (depth) return null;
-  if (row.length || clean(value)) flushRow();
-  if (rows.length < 2 || rows[0].length < 2) return null;
-  rows[0] = rows[0].map(entry => ({...entry, header:true, scope:'col'}));
-  return validateTable(rows);
-}
-
-export function tableSourceParts(source: string): {kind:'text'|'table'; text:string}[] {
-  const parts: {kind:'text'|'table'; text:string}[] = []; let cursor = 0;
-  for (const block of parseOcrTables(source, true)) {
-    if (block.kind !== 'table') continue;
-    const start = source.indexOf(block.raw, cursor);
-    if (start < 0) continue;
-    if (start > cursor) parts.push({kind:'text',text:source.slice(cursor,start)});
-    parts.push({kind:'table',text:block.raw}); cursor = start + block.raw.length;
-  }
-  if (cursor < source.length) parts.push({kind:'text',text:source.slice(cursor)});
-  return parts;
-}
-
-export function completeTablePreview(text: string): string {
-  const starts = [...text.matchAll(/\\begin\{(tabular\*?|longtable)\}/g)];
-  const start = starts.at(-1);
-  if (!start || text.slice(start.index).includes('\\end{'+start[1]+'}')) return text;
-  const rows = [...text.slice(start.index).matchAll(/\\\\(?=\s|$)/g)];
-  const last = rows.at(-1);
-  if (!last) return text.slice(0,start.index);
-  // Display only complete rows. This synthetic closing command is preview-only;
-  // the saved OCR text and incomplete next row remain untouched.
-  const preview = text.slice(0,start.index+last.index+2)+'\n\\end{'+start[1]+'}';
-  return parseOcrTables(preview,true).some(block=>block.kind==='table') ? preview : text.slice(0,start.index);
-}
-
-export function replaceOcrTableCell(source: string, tableIndex: number, row: number, column: number, value: string): string {
-  const block = parseOcrTables(source, true).filter(b => b.kind === 'table')[tableIndex];
-  if (!block || block.kind !== 'table' || !block.table.rows[row]?.[column]) return source;
-  const escape = (text: string) => text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const table = block.table;
-  const html = '<table>' + (table.caption ? '<caption>'+escape(table.caption)+'</caption>' : '') + '<tbody>' +
-    table.rows.map((entries,r) => '<tr>'+entries.map((entry,c) => {
-      const tag = entry.header ? 'th' : 'td';
-      return `<${tag} rowspan="${entry.rowSpan}" colspan="${entry.colSpan}">` + escape(r===row && c===column ? value : entry.text) + `</${tag}>`;
-    }).join('')+'</tr>').join('')+'</tbody></table>';
-  // Change exactly this table, including when identical tables occur twice.
-  const tables = parseOcrTables(source,true).filter(b => b.kind === 'table'); let start=0;
-  for (let i=0;i<=tableIndex;i++) {
-    const raw = (tables[i] as Extract<OcrTableBlock,{kind:'table'}>).raw;
-    start=source.indexOf(raw,start);
-    if (start<0) return source;
-    if (i===tableIndex) return source.slice(0,start)+html+(/\r?\n$/.exec(raw)?.[0] ?? '')+source.slice(start+raw.length);
-    start+=raw.length;
-  }
-  return source;
 }
 
 export function parseOcrTables(source: string, allowBareRows = false): OcrTableBlock[] {
@@ -269,11 +160,10 @@ export function parseOcrTables(source: string, allowBareRows = false): OcrTableB
   const fenced = /^\s*```(?:markdown|md|html)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(source);
   const text = fenced?.[1] ?? source, blocks: OcrTableBlock[] = [];
   let cursor = 0;
-  const pattern = /<table\b[^>]*>[\s\S]*?<\/table\s*>|(?:\\\[\s*|\$\$\s*)?\\begin\{(tabular\*?|longtable|array)\}[\s\S]*?\\end\{\1\}(?:\s*\\\]|\s*\$\$)?/gi;
-  for (const match of text.matchAll(pattern)) {
+  for (const match of text.matchAll(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi)) {
     blocks.push(...markdownBlocks(text.slice(cursor, match.index), allowBareRows));
-    const table = match[0].trimStart().startsWith('<') ? htmlTable(match[0]) : latexTable(match[0]);
-    blocks.push(table ? { kind: "table", table, raw: match[0] } : { kind: "text", text: match[0] });
+    const table = htmlTable(match[0]);
+    blocks.push(table ? { kind: "table", table } : { kind: "text", text: match[0] });
     cursor = match.index + match[0].length;
   }
   blocks.push(...markdownBlocks(text.slice(cursor), allowBareRows));

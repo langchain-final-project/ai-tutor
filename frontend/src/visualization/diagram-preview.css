@@ -1,0 +1,13 @@
+.diagram-preview { margin-block: 1rem; padding: 1rem; border: 1px solid #d2deee; border-radius: 14px; background: #fff; color: #14274e; min-width: 0; }
+.diagram-preview h3 { margin: 0 0 .6rem; font-size: 1rem; }
+.diagram-preview-help { color: #526782; font-size: .875rem; line-height: 1.7; margin: .6rem 0; }
+.diagram-preview-toggle { display: flex; align-items: flex-start; gap: .5rem; font-size: .875rem; line-height: 1.6; margin-block: .75rem; }
+.diagram-preview-toggle input { flex: 0 0 auto; width: auto; margin-top: .2rem; }
+.diagram-preview-board { position: relative; overflow: hidden; width: 100%; height: clamp(260px, 45vw, 400px); border: 1px solid #d2deee; border-radius: 10px; background: #f7f9fd; touch-action: pan-y; }
+.diagram-preview-board svg { display: block; }
+.diagram-preview-board .JXGtext { position: absolute; background: transparent; padding: 0; margin: 0; white-space: nowrap; }
+.diagram-preview-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.diagram-preview-controls button { border: 1px solid #d2deee; border-radius: 8px; background: #fff; color: #14274e; min-height: 40px; padding: .4rem .8rem; cursor: pointer; font: inherit; }
+.diagram-preview-controls button:focus-visible { outline: 3px solid #365e96; outline-offset: 2px; }
+.diagram-preview-description, .diagram-preview-issues { font-size: .875rem; line-height: 1.7; padding-inline-start: 1.3rem; overflow-wrap: anywhere; }
+.diagram-preview-issues, .diagram-preview-error { color: #9c3030; font-size: .875rem; line-height: 1.7; }

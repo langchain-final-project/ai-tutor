@@ -15,12 +15,6 @@ from .concept_decisions import ConceptDecisionProblem, read_concept_decision
 from .coordinate_problem import CoordinateProblem, coordinate_scale_clarification
 from .core_207_text import Core207TextProblem, read_core_207_text
 from .core_m1 import CoreM1Problem, read_core_m1
-from .m1_unit2 import read_unit2
-from .m1_coordinates import read_coordinate_extension
-from .m1_proportions import read_proportion_extension
-from .m2_inequalities import read_inequality_extension
-from .m2_systems import read_system_extension
-from .m2_functions import read_function_extension
 from .core_m2 import CoreM2Problem, read_core_m2
 from .data_investigations import (
     ExperimentalProbability,
@@ -165,7 +159,6 @@ from .statistics_visual import (
     read_statistics_visual,
 )
 from .step_verifier import (
-    MAX_DEPTH,
     MAX_NUMBER_DIGITS,
     MAX_TEXT,
     _equation,
@@ -187,7 +180,7 @@ STRUCTURED_REASONING_STATUS = 'structured_reasoning'
 _NUMBER = r'[+-]?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})'
 _FRACTION = re.compile(
     r'\\(?:dfrac|tfrac|frac)\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
-    r'\s*\{\s*([A-Za-z0-9.()+*/\-\s]+?)\s*\}'
+    r'\s*\{\s*(' + _NUMBER + r')\s*\}'
 )
 _MARKER = re.compile(r'(?<![A-Za-z0-9\\])\(([1-9]\d?)\)')
 _HEADER = re.compile(
@@ -236,46 +229,6 @@ def _subquestion(number, display, target):
     return {'id': f'subquestion-{number}', 'label': f'({number})', 'display_text': display, 'target_text': target}
 
 
-def _numbered_questions(text, *, include_internal=False):
-    """Separate numbered question blocks while retaining their shared introduction/table."""
-    marker = re.compile(r'(?m)^[ \t]*(?:\(([1-9]\d?)\)|([1-9]\d?)(?:[.)]|번)?)(?:[ \t]+(?=[가-힣])|[ \t]*(?=\n))')
-    markers = list(marker.finditer(text))
-    shared_range = re.search(r'\[\s*(\d+)\s*[~～\-–]\s*(\d+)\s*\]', text)
-    # Parenthesized numbers are internal tasks unless the shared header says otherwise.
-    if not include_internal:
-        markers = [match for match in markers if match[2] or (
-            shared_range and int(shared_range[1]) <= int(match[1]) <= int(shared_range[2]))]
-    if len(markers) < 2:
-        return None
-    question = re.compile(r'[?？]|구하|구하여|구해|찾으|찾아|얼마|몇|고르|옳|바른|알맞|나타내|증명하|풀어|계산하')
-    blocks = []
-    for index, match in enumerate(markers):
-        end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
-        body = text[match.end():end].strip()
-        if question.search(body):
-            blocks.append((int(match[1] or match[2]), match))
-    numbers = [number for number, _ in blocks]
-    if len(blocks) < 2 or len(set(numbers)) != len(numbers) or numbers != sorted(numbers):
-        return None
-    if len(blocks) > MAX_CHOICES:
-        return _selection([], '문항이 너무 많아요. 필요한 공통 자료와 풀 문제들이 포함되도록 사진 범위를 줄여 주세요.')
-    shared = text[:blocks[0][1].start()].strip()
-    if re.search(r'다음\s*중|고르(?:시오|세요|면)|옳(?:은|지\s*않은).*?(?:것|설명)|바른.*?(?:것|설명)', shared):
-        # Numeric answer options are not independent questions.
-        if not re.search(r'\[\s*\d+\s*[~～\-–]\s*\d+\s*\]', shared):
-            return None
-    choices = []
-    for index, (number, match) in enumerate(blocks):
-        end = blocks[index + 1][1].start() if index + 1 < len(blocks) else len(text)
-        body = text[match.end():end].strip()
-        if not body or len(body) > MAX_CHOICE_TEXT:
-            return None
-        # Include only the chosen question after the common material, never its neighbour.
-        target = '\n\n'.join(part for part in (shared, f'{number}\n{body}') if part)
-        choices.append({**_subquestion(number, body, target), 'label': f'{number}번'})
-    return _selection(choices, '함께 사용하는 표·그림·공통 조건을 유지하고, 이번에 풀 문제를 선택해 주세요.')
-
-
 def _notation(text, *, expression=False, preserve_division=False):
     """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
     if len(text) > MAX_CHOICE_TEXT:
@@ -293,13 +246,17 @@ def _notation(text, *, expression=False, preserve_division=False):
     value = re.sub(r'\\(?:displaystyle|textstyle|qquad|quad)\b|\\[,;! ]', ' ', value)
     value = re.sub(r'\\(?:cdot|times)\b', '*', value)
     value = re.sub(r'\\div\b', '/', value)
+    # 숫자 바로 뒤 분수는 대분수인지 곱셈인지 확인 없이 정하지 않는다.
+    for match in _FRACTION.finditer(value):
+        before = value[:match.start()].rstrip()
+        if before and (before[-1].isdigit() or before[-1] == '.'):
+            return None
+
     def fraction(match):
         numerator, denominator = match.groups()
         if not re.fullmatch(_NUMBER, numerator):
             # 분자 전체를 묶어 x+1/2와 (x+1)/2를 구분한다.
             numerator = '(' + numerator + ')'
-        if not re.fullmatch(_NUMBER, denominator):
-            denominator = '(' + denominator + ')'
         before, after = value[:match.start()].rstrip(), value[match.end():].lstrip()
         grouped = '(' + numerator + '/' + denominator + ')'
         # LaTeX의 분수 계수만 명시 곱셈으로 옮긴다. 평문 4/3x는 그대로 보류한다.
@@ -309,20 +266,7 @@ def _notation(text, *, expression=False, preserve_division=False):
             return numerator + '/' + denominator
         return grouped
 
-    # Reduce innermost fraction notation first, then its containing fraction.
-    # This changes representation only; the verifier still rejects variable
-    # denominators, division by zero and expressions outside its supported scope.
-    for _ in range(MAX_DEPTH):
-        for match in _FRACTION.finditer(value):
-            before = value[:match.start()].rstrip()
-            if before and (before[-1].isdigit() or before[-1] == '.'):
-                return None  # A mixed numeral must never become a product.
-        converted = _FRACTION.sub(fraction, value)
-        if converted == value:
-            break
-        value = converted
-    if re.search(r'\\(?:dfrac|tfrac|frac)\b', value):
-        return None  # Unbalanced or over-nested notation is not a valid target.
+    value = _FRACTION.sub(fraction, value)
     value = expression_notation(value) if expression else value.translate(str.maketrans({'[': '(', ']': ')', '{': '(', '}': ')'}))
     value = value.strip()
     if not value or len(value) > MAX_TEXT:
@@ -534,15 +478,6 @@ class PreparedTarget:
 def prepare_target(text, *, confirmed_conditions=''):
     """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
     analysis = _analyze_target(text, confirmed_conditions=confirmed_conditions)
-    # Legacy arithmetic/substitution parsers also expose internal numbered
-    # tasks as choices. Keep their task boundaries, but never ask the student
-    # to split one exercise just to fit a single-expression verifier.
-    if (analysis['status'] == 'selection_required' and len(analysis.get('choices', [])) >= 2
-            and not _numbered_questions(text.strip().translate(_SUBQUESTION_NUMBERS))):
-        items = [{'id': f'item-{index + 1}', 'label': choice['label'],
-                  'question_text': choice['display_text']}
-                 for index, choice in enumerate(analysis['choices'])]
-        analysis = {**_open('한 문제 안의 물음을 같은 튜터에서 함께 풀어요.'), 'question_items': items}
     problem = analysis.pop('_problem', None)
     clarification = analysis.pop('_clarification', None)
     verification_target = None
@@ -578,8 +513,6 @@ def prepare_session_target(session):
                            and body == original.partition(VISUAL_CONDITIONS_HEADING)[0].strip())
     confirmed_notes = notes if same_confirmed_body else ''
     prepared = prepare_target(body, confirmed_conditions=confirmed_notes)
-    if prepared.analysis.get('question_items'):
-        return prepared
     if same_confirmed_body:
         construction, construction_question = prepare_triangle_construction_photo(body, confirmed_notes)
         if construction is not None:
@@ -680,7 +613,7 @@ def read_structured_reasoning(text):
 
 
 def _read_text_reasoning(text):
-    return (read_function_extension(text) or read_system_extension(text) or read_inequality_extension(text) or read_proportion_extension(text) or read_coordinate_extension(text) or read_unit2(text) or read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
+    return (read_triangle_construction(text) or read_radical_position(text) or read_statistical_inquiry(text)
             or read_data_investigation(text) or read_proportion_context(text)
             or read_curve_drawing(text) or read_graph_drawing(text) or read_statistics_drawing(text)
             or read_concept_decision(text) or read_basic_text(text) or read_core_207_text(text) or read_quadratic_kind(text)
@@ -693,16 +626,11 @@ def _read_text_reasoning(text):
             or read_radical_practice(text) or read_statistics(text) or read_algebra_practice(text) or read_quadratic(text))
 
 
-def _analyze_target(text, *, confirmed_conditions='', group_items=True):
+def _analyze_target(text, *, confirmed_conditions=''):
     """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
-    if choices := _numbered_questions(original, include_internal=not group_items):
-        return choices
-    from .question_items import question_items
-    if group_items and (items := question_items(original)):
-        return {**_open('한 문제 안의 물음을 같은 튜터에서 함께 풀어요.'), 'question_items': items}
     if structured := _read_text_reasoning(original):
         analysis = _instruction_analysis(STRUCTURED_REASONING_STATUS, structured.instruction)
         if isinstance(structured, DrawingProblem):
@@ -875,10 +803,3 @@ def _analyze_target(text, *, confirmed_conditions='', group_items=True):
         if after.startswith(('$', r'\(', r'\[')):
             return _single(after)
     return _single(_EXPRESSION_SUFFIX.sub('', original))
-
-
-def catalog_subquestion_target(text, number):
-    """Extract a pre-reviewed bank excerpt, without exposing an exercise picker to students."""
-    analysis = _analyze_target(text, group_items=False)
-    return next((item['target_text'] for item in analysis['choices']
-                 if item['id'] == f'subquestion-{number}'), None)
