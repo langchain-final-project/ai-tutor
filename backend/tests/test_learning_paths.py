@@ -92,6 +92,9 @@ def learner(tmp_path, monkeypatch):
     # These regressions intentionally assert reviewed bank IDs/answers and fallback exhaustion.
     # Generated-question lifecycles run with generation enabled in test_adaptive_linear.py.
     from app.tutor import adaptive_linear, adaptive_number_theory, adaptive_m1_foundations, adaptive_coordinates, adaptive_proportions, adaptive_inequalities, adaptive_systems, adaptive_functions
+    monkeypatch.setattr('app.submission_api.check_photo_quality', lambda _: {
+        'policy_version': 'test', 'status': 'no_warning', 'warnings': [],
+    })
     monkeypatch.setattr(adaptive_linear, 'generate', lambda **kwargs: None)
     monkeypatch.setattr(adaptive_number_theory, 'generate', lambda **kwargs: None)
     monkeypatch.setattr(adaptive_m1_foundations, 'generate', lambda **kwargs: None)

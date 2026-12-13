@@ -7,14 +7,29 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.db.submissions import save_student_input_version, submission_connection
-from app.tutor import vision_model
+from app.tutor import session_service, vision_model
 from app.tutor.session_model import TutorModelError
 from scripts.setup_solution_flow import prepare
+from test_visual_tutor import Solver
 from test_web_problem_package import Backend, HEADERS, app_for, photo, upload_and_read
 
 
 MULTIPLE = '다음 방정식을 풀어라.\n(1) x+2=3\n(2) x+5=9'
 HELP = '사진을 보고 정리한 참고 풀이입니다.'
+
+
+class TextOnlyLayout:
+    def detect(self, image):
+        width, height = image.size
+        return {'status': 'detected', 'layout': {'image_size': [width, height], 'regions': [
+            {'id': 'body', 'kind': 'text', 'bbox': [0, 0, width, height], 'reading_order': 0},
+        ]}}
+
+
+@pytest.fixture(autouse=True)
+def disable_live_terra(monkeypatch):
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '0')
+    monkeypatch.setenv('OPENAI_API_KEY', '')
 
 
 @pytest.fixture
@@ -106,9 +121,11 @@ def test_invalid_choice_and_stale_expected_version_never_call_provider(database,
         assert _ask(client, sid, target_choice_id='subquestion-2').status_code == 409
         assert _ask(client, sid, target_choice_id='subquestion-9', expected_input_version_number=version).status_code == 422
         assert not calls
-        response = _ask(client, sid, mode='hint', target_choice_id='subquestion-2', expected_input_version_number=version)
+        assert _ask(client, sid, mode='hint', target_choice_id='subquestion-2',
+            expected_input_version_number=version).status_code == 422
+        response = _ask(client, sid, mode='hint', expected_input_version_number=version)
         assert response.status_code == 200, response.text
-        assert response.json()['target_choice_id'] == 'subquestion-2'
+        assert response.json()['target_choice_id'] is None
         assert response.json()['input_version_number'] == version
         assert '조건' in response.json()['message']
         assert not calls
@@ -264,7 +281,7 @@ def test_photo_to_reference_to_recognized_and_checked_work(database, monkeypatch
     from app.tutor.work_photo import WorkPhotoLine
 
     body = '다음 방정식을 풀어라. 2x+6=12'
-    app = app_for(database, monkeypatch, Backend(body))
+    app = app_for(database, monkeypatch, Backend(body), layout=TextOnlyLayout())
     work_calls = []
 
     def read_work(_backend, image):
@@ -346,15 +363,8 @@ def test_pre_ocr_help_carries_into_confirmed_session(database, monkeypatch, call
 
 
 def test_photo_equation_accepts_ocr_problem_number_without_punctuation(database, monkeypatch):
-    from app.tutor import session_service
-
-    class Guide:
-        def generate(self, *_):
-            return {'message': '왼쪽의 문자항을 빠뜨리지 않았는지 확인해 볼까요?'}
-
-    monkeypatch.setattr(session_service, 'create_tutor_client', Guide)
     body = '08 다음 방정식을 풀어라.\nx + (x + x/2) / 2 = 6x - 4'
-    app = app_for(database, monkeypatch, Backend(body))
+    app = app_for(database, monkeypatch, Backend(body), layout=TextOnlyLayout())
     with TestClient(app) as client:
         sid, saved = upload_and_read(client, app)
         version = _confirm(client, sid, saved)
@@ -372,7 +382,7 @@ def test_photo_equation_accepts_ocr_problem_number_without_punctuation(database,
         assert wrong.status_code == 200, wrong.text
         snapshot = wrong.json()
         outcome = snapshot['events'][-1]['response']
-        assert outcome['action'] == 'error_hint'
+        assert outcome['action'] == 'retry' and outcome['reason'] == 'incorrect_work_without_hint'
         assert outcome['verification']['steps'][0]['judgement'] == 'correct'
         assert outcome['verification']['first_error_step_id'] == 'second'
 
@@ -384,9 +394,25 @@ def test_photo_equation_accepts_ocr_problem_number_without_punctuation(database,
         assert fixed.json()['events'][-1]['response']['action'] == 'complete'
 
 
-def test_unverified_photo_does_not_export_incorrect_learning_evidence(database, monkeypatch, calls):
+def test_unverified_photo_does_not_export_incorrect_learning_evidence(database, monkeypatch):
     body = ('그림의 직사각형 ABCD에서 M은 CD의 중점이다. BM을 접는 선으로 하여 C가 E에 오도록 접었다. '
             'E에서 AD에 내린 수선의 발이 F일 때 △DEF의 넓이를 구하여라.')
+
+    class FoldReview(Solver):
+        def generate(self, problem, context):
+            generated = super().generate(problem, context)
+            result = generated['result']
+            result['solution'].update(problem_summary='접은 직사각형의 삼각형 넓이',
+                                      solution_summary='접기 전후의 거리를 비교해 넓이를 구합니다.',
+                                      final_answer='1944/625')
+            result['review'].update(judgement='incorrect', first_error_step_id='first')
+            result['review']['steps'][0].update(judgement='incorrect', reason='넓이를 구한 근거를 보여 주세요.')
+            return generated
+
+    solver = FoldReview()
+    run_turn = session_service.run_turn
+    monkeypatch.setattr(session_service, 'run_turn',
+                        lambda *args, **kwargs: run_turn(*args, visual_client=solver, **kwargs))
     app = app_for(database, monkeypatch, Backend(body))
     with TestClient(app) as client:
         sid, saved = upload_and_read(client, app)
@@ -402,7 +428,11 @@ def test_unverified_photo_does_not_export_incorrect_learning_evidence(database, 
         event, = client.get(f"/tutor-sessions/{session['id']}/learning-evidence", headers=HEADERS).json()['events']
         assert event['verification']['tool_supported'] is False
         assert event['verification']['judgement'] == 'undetermined'
-        assert event['verification']['reason_code'] == 'unsupported_scope'
+        assert len(solver.contexts) == 1
+        assert event['visual_observation']['judgement'] == 'incorrect'
+        assert event['visual_observation']['verified'] is False
+        assert event['verification']['reason_code'] == 'visual_ai_review_only'
+        assert event['verification']['first_error_step_id'] is None
         assert event['verification']['verified_error_code'] is None
         assert not event['attempt']['independent_verified']
         with submission_connection(database, write=True) as connection:
@@ -411,9 +441,9 @@ def test_unverified_photo_does_not_export_incorrect_learning_evidence(database, 
         assert client.get(f"/tutor-sessions/{session['id']}/learning-evidence", headers=HEADERS).status_code == 409
 
 
-def test_evidence_distinguishes_an_automatic_hint_from_a_request(database, monkeypatch):
+def test_evidence_counts_hint_only_after_explicit_request(database, monkeypatch):
     body = '다음 방정식을 풀어라. 2x+6=12'
-    app = app_for(database, monkeypatch, Backend(body))
+    app = app_for(database, monkeypatch, Backend(body), layout=TextOnlyLayout())
     with TestClient(app) as client:
         sid, saved = upload_and_read(client, app)
         version = _confirm(client, sid, saved)
@@ -426,9 +456,18 @@ def test_evidence_distinguishes_an_automatic_hint_from_a_request(database, monke
         for _ in range(2):
             response = client.post(f'{endpoint}/turns', headers=HEADERS, json=payload)
             assert response.status_code == 200, response.text
-        event, = client.get(f'{endpoint}/learning-evidence', headers=HEADERS).json()['events']
-        assert event['verification']['judgement'] == 'incorrect'
-        assert event['verification']['first_error_step_id'] == 'first'
-        assert event['help']['hint_requests'] == 0
-        assert event['help']['hints_delivered'] == 1
-        assert event['attempt']['submit_count'] == 1
+        hint = {**payload, 'request_id': 'requested-verified-hint',
+                'expected_revision': response.json()['revision'], 'intent': 'hint'}
+        for _ in range(2):
+            response = client.post(f'{endpoint}/turns', headers=HEADERS, json=hint)
+            assert response.status_code == 200, response.text
+        submit_event, hint_event = client.get(f'{endpoint}/learning-evidence', headers=HEADERS).json()['events']
+        assert submit_event['verification']['judgement'] == 'incorrect'
+        assert submit_event['verification']['first_error_step_id'] == 'first'
+        assert submit_event['help']['hint_requests'] == 0
+        assert submit_event['help']['hints_delivered'] == 0
+        assert submit_event['attempt']['submit_count'] == 1
+        assert hint_event['intent'] == 'hint' and hint_event['verification'] is None
+        assert hint_event['help']['hint_requests'] == 1
+        assert hint_event['help']['hints_delivered'] == 1
+        assert hint_event['attempt']['submit_count'] == 1

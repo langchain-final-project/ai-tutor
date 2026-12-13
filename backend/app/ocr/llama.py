@@ -17,6 +17,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from app.performance import recognition_call
+
 
 class OCRError(RuntimeError):
     """모델 연결 또는 응답 오류."""
@@ -91,7 +93,7 @@ class LlamaClient:
         text, finish, usage = "", "incomplete", None
         started = time.monotonic()
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with recognition_call("ocr") as metric, urlopen(request, timeout=self.timeout) as response:
                 for data in _events(response):
                     if data == "[DONE]":
                         break
@@ -101,6 +103,7 @@ class LlamaClient:
                     if "error" in event:
                         raise OCRError("모델 서버가 오류 응답을 반환했습니다.")
                     usage = event.get("usage") or usage
+                    metric['usage'] = usage
                     for choice in event.get("choices", []):
                         if not isinstance(choice, dict) or not isinstance(choice.get("delta", {}), dict):
                             raise OCRError("모델 스트림의 토큰 형식이 올바르지 않습니다.")
@@ -117,6 +120,7 @@ class LlamaClient:
                     if len(text) > 24000 or time.monotonic() - started > self.timeout:
                         finish = "limit"
                         break
+                metric['complete'] = finish == 'stop'
         except HTTPError as error:
             raise OCRError(
                 "OCR 서버의 응답을 확인해 주세요.",

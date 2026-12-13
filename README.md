@@ -39,14 +39,10 @@ Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Ma
 .\.venv\api312\Scripts\python.exe -B -X utf8 backend/scripts/run_student_api.py --check-only
 ```
 
-기존 Compose와 `.env.example`을 사용하는 환경의 문제 OCR은 `DIDGO_OCR_PIPELINE=qwen-omniedu`입니다.
-두 모델이 같은 전체 문제 사진을 읽습니다. 본문·선택지·본문 수식은 Qwen,
-표·도형·수직선·그래프 설명은 OmniEdu의 판독을 우선 사용합니다.
-모델 간 차이와 판독 불가는 원문·출처와 함께 보존합니다. 설명을 검증된 수학 조건으로 자동 확정하지 않습니다.
-기본 학생 API Compose 구성은 `qwen-omniedu`를 사용합니다. 로컬 Python으로 직접 실행하는 경우에는 `.env`의 OCR 설정이 적용됩니다.
-Terra로 도형과 그래프를 따로 읽는 실험은 [Terra 설정](backend/WEB_PROBLEM_PACKAGE.md#모델-설정)에 따라 명시적으로 실행합니다.
-
-`DIDGO_OCR_PIPELINE=qwen-visual`은 Qwen 본문과 DocLayout, Terra 그림 판독을 사용합니다. 로컬에서 환경변수를 설정하지 않은 경우 이 모드를 사용합니다.
+현재 기본 OCR은 **Qwen 본문·수식·선택지·표 + DocLayout 크롭 + Terra 도형·그래프 판독**이다.
+기존 Qwen 설치와 R2의 추가학습 체크포인트를 재사용한다. Qwen 재설치·새 학습은 필요하지 않다.
+도형·그래프는 Qwen 입력에서 가리고 표는 보존한다. 선택된 Qwen 결과에 대해 Terra를 그림당 한 번 호출한다.
+Terra 조건은 검증 전 후보로 저장하며 원본 이미지를 대체하지 않는다. 실패·판독 불가·본문 충돌은 검토 상태로 남긴다.
 
 결과는 **`problem.json` + `figure-1.png`, `figure-2.png`, …** ZIP이다.
 JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 조건과 조건 근거 좌표가 들어간다.
@@ -57,6 +53,36 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 [OCR 팀 실행 안내](backend/OCR_TEAM_SETUP.md)를 따른다.**
 실제 API 키, R2 서명 URL, 모델 가중치, 사진 결과물은 Git에 포함하지 않는다.
 각 PC에서 기존 `.env`에 `OPENAI_API_KEY`와 모델 경로를 설정해야 한다.
+
+#### 풀이 검토와 힌트
+
+중1~중3 전 대단원 자동 평가, 보류 사유와 모델 사용량 집계, 웹·앱 화면 표시 시간 및 로컬 동시 요청 측정은 [튜터 성능 점검](backend/TUTOR_PERFORMANCE.md)에 정리했습니다.
+
+- 학생이 확인한 문제와 풀이를 수학 검증기로 먼저 대조합니다. 직접 입력과 필기 전사에 같은 검증 규칙을 적용합니다. 괄호와 사칙연산이 섞인 수식은 분수로 정확하게 계산하고, 모호한 분수와 생략된 연산은 추측하지 않습니다.
+- 풀이 확인 시 처음 틀린 줄과 확인이 필요한 줄을 구분합니다. 마지막 답이 맞아도 중간에 해결되지 않은 오류가 있으면 완료로 처리하지 않습니다. 연습에서 필수 풀이 과정이 빠지면 필요한 근거를 안내하며 독립·복습 평가에서는 자동 힌트를 주지 않습니다.
+- `DIDGO_TUTOR_PROVIDER=openai-compatible`과 `DIDGO_TUTOR_MODEL=qwen3vl-4b-base-tutor`를 함께 설정하면 수학 대화에 짧은 전용 프롬프트를 사용합니다. 정답 요청에서만 검증한 해와 계산 근거를 전달합니다.
+- 표의 도수가 원본에만 있거나 학생이 그린 도형과 분수의 범위를 확인해야 할 때 Terra로 원본을 검토합니다. 설정된 Terra는 검증기가 지원하지 않는 확인된 수학 문제의 텍스트 검토에도 쓰입니다. 이 선택은 사진을 처음 읽는 OCR 설정과 별개입니다.
+- 웹에서 초록은 수학 검증기가 확인한 줄이고 파랑은 AI가 맞다고 본 줄입니다. AI 검토 결과는 독립 풀이 검증 기록에 포함하지 않습니다. 도수는 학생이 제출한 풀이에서 가져오지 않습니다.
+
+검증 가능한 단일 일차방정식은 처음 정답을 열 때부터 현재 식으로 해와 계산 과정, 양변의 대입값을 구합니다. Terra의 연습 풀이 검토는 문제 버전, 풀이, 페이지·이미지, 검토 조건과 정책이 일치할 때 재사용합니다. 미확정 검토, 확인 질문이 남은 제출, 평가 제출은 재사용하지 않습니다.
+
+튜터를 확장할 때는 `backend/app/tutor/` 안에서 변경할 책임을 먼저 구분합니다.
+
+| 변경할 동작 | 담당 코드 |
+| --- | --- |
+| 수식 표기, 문제 해석, 새 유형의 검증 | `problem_target.py`, `step_verifier.py`와 각 유형의 `check_step` |
+| 풀이 원문과 줄 ID 보존, 검증기 연결, 오류 근거 구성 | `session_evidence.py` |
+| 제출 판정과 보완 요청, 세션 상태·도움 이력 | `submission_policy.py`, `session_service.py`, `learning_state.py` |
+| 검증기와 Terra의 역할 구분, 이전 검토 재사용 | `text_fallback.py`, `visual_service.py` |
+| Qwen 수학 프롬프트, 생성된 수식과 연산 설명 검산 | `qwen_tutor_prompt.py`, `response_math.py` |
+
+새 유형을 추가하면 수치나 문자를 바꾼 정답, 중간 오답, 미확인 입력, 독립 평가에서 답만 적은 경우를 함께 검사합니다. 모델과 외부 저장소 없이 공통 동작을 확인하려면 프로젝트 루트에서 다음 명령을 실행합니다.
+
+```bash
+python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/test_shared_tutor_policy.py backend/tests/test_selective_tutor.py backend/tests/test_selective_tutor_api.py backend/tests/test_visual_turn_reuse.py backend/tests/test_qwen_tutor_prompt.py
+```
+
+#### Windows에서 웹 실행
 
 ```powershell
 # 설정 검사: 네트워크·모델 로딩·추가학습·유료 호출 없음
@@ -72,41 +98,11 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-로그인 후 홈에서 사진 문제를 등록하면 인식·확인·유형분류·풀이·튜터로 이어집니다.
-사진 인식 화면의 직접 주소는 `/review`이며 `/review-preview`도 로그인 후 같은 화면으로 연결됩니다.
-`/health`의 `database`가 `postgresql`인지 확인한 뒤 새 사진으로 테스트합니다.
-`run_review_api.py`는 독립 OCR API를 점검하기 위한 예전 8001번 진입점으로만 유지합니다.
-
-관리자 화면에서 OCR 원문과 학생이 확인한 내용을 비교하고 별도의 관리자 수정본을 저장할 수 있습니다.
-Neon에 OCR 학습 자료용 마이그레이션을 적용한 환경에서는 검수본도 저장할 수 있습니다.
-검수본 저장으로 모델 학습이 시작되지는 않습니다. 독립 OCR API의 SQLite 점검은 `run_review_api.py --sqlite`로 실행합니다.
-
-원본 사진·잘라낸 그림 이미지·수정한 본문을 담은 문제 패키지도 다운로드할 수 있습니다.
-한 장을 CLI로 읽을 때도 `backend/scripts/recognize_problem.py 사진경로 --stream`으로 설정한 OCR을 사용합니다.
-Qwen 단독, 영역별 FormulaNet 조합, 그림 이미지만 보존하는 OCR, TikZ 도형 재생성 실험은
-로컬 보존 브랜치 `backup/didgo-ocr-all-methods-20261204`에 저장했습니다.
-공통 Qwen·OmniEdu 학습/서빙 코드와 검수 정답은 유지합니다. `.venv`의 모델·학습 결과는 Git 밖에서 그대로 보관합니다.
-
-팀 내부 실험 및 검증 진행할 때 공통된 환경에서 진행하기 위해 Docker Compose 로 진행 
-저장소 루트에서 다음 명령을 실행하면 API와 SQLite를 사용 가능 (로컬 개발 환경에서 검증 후 PostgreSQL로 전환 가능 compose.postgres.yaml)
-
-```bash
-docker compose up --build --wait
-curl --fail http://localhost:8000/health
-docker compose run --rm --no-deps api pytest -q
-docker compose down
-```
-
-`/health` 응답은 API와 실제 DB 연결을 확인하며, API 문서는 `http://localhost:8000/docs`
-기본 포트가 사용 중이면 `.env.example`을 `.env`로 복사하고 `API_PORT`를 변경
-Docker가 빌드 경로에 대해 `fs.read` 권한 오류를 표시하면 이미지를 직접 빌드한 뒤 Compose로 실행
-
-```bash
-docker build -f backend/Dockerfile -t ai-tutor-api .
-docker compose -p ai-tutor up --no-build --wait
-```
-
-같은 이미지를 PostgreSQL 검증에 쓸 때도 아래 시작 명령의 `--build`를 `--no-build`로 바꾸면 됩니다.
+`http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
+실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
+모델이 같은 이름이어도 실제 추가학습 파일은 `--check-only`와 `/health`의 `adapter_sha256`으로 확인한다.
+이번 커밋은 OCR 실행·JSON+PNG 계약·OCR 화면을 대상으로 하며 기존 튜터·분류·학습 기능은 유지한다.
+예전 OmniEdu 실험 코드와 체크포인트 배포 도구는 보존하고, 명시적 `--enable-omniedu` 실행에서만 사용한다.
 
 `http://127.0.0.1:5173/home`에서 로그인하고 새 사진으로 확인한다.
 실제 그림 판독에는 Terra 비용이 발생하며 프로젝트의 누적 $4 예산 장부를 적용한다.
@@ -125,6 +121,34 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 ```
 
 두 환경은 DB 연결 설정만 다르게 사용합니다. PostgreSQL은 Compose 내부에서 접속하며 로컬 검증용 계정을 사용합니다. 현재 단계의 검증 대상은 API 기동과 DB 연결입니다. 문항·세션 테이블과 마이그레이션은 첫 저장 기능과 함께 추가합니다.
+
+### Terra 유형 분류와 SOL 문제 풀이
+
+학생 API의 기본 생성 튜터는 `DIDGO_TUTOR_PROVIDER=openai`,
+`DIDGO_SOLVER_MODEL=gpt-6.2-sol`을 사용합니다. 기존 `.env`가
+`DIDGO_TUTOR_PROVIDER=openai-compatible`을 지정하면 로컬 텍스트 튜터 설정이 우선하므로,
+일반 텍스트 힌트도 SOL로 사용하려면 해당 값을 `openai`로 설정합니다.
+도형·텍스트 AI 보완 풀이의 모델은 별도의 `DIDGO_SOLVER_MODEL`로 선택합니다.
+
+OCR 파이프라인과 유형 분류 보완의 Terra 모델은 변경하지 않습니다.
+SOL에는 확인된 본문·도형 PNG·좌표·OCR 조건 후보와 학생의 현재 풀이를 전달합니다.
+Terra가 보완한 유형은 참고 정보로만 전달하고 SOL의 응답에서는 유형을 다시 분류하지 않습니다.
+유형 보완 결과가 없을 때만 Terra 분류기를 따로 호출하며, SOL이 반환한 유형으로 덮어쓰지 않습니다.
+풀이·해설·힌트와 학생 풀이의 AI 검토는 기존 구조화 JSON 및 근거 검증을 통과해야 합니다.
+계산 검증기의 판정·독립 수행 기록은 모델 의견과 계속 구분합니다.
+
+풀이 캐시는 제공자·모델·프롬프트·응답 스키마·입력 모드를 함께 확인합니다.
+Terra로 만든 예전 풀이 캐시는 SOL에 재사용하지 않지만, 같은 문제의 Terra 유형 보완은 유지합니다.
+기존 `.env`와 키를 Git에 넣지 않고 `OPENAI_API_KEY` 또는 별도 `DIDGO_SOLVER_API_KEY`를 사용합니다.
+`DIDGO_SOLVER_ENABLED`와 `DIDGO_SOLVER_TIMEOUT`은 풀이 전용이며,
+`DIDGO_TERRA_ENABLED`와 `DIDGO_TERRA_TIMEOUT`은 OCR·유형 보완의 기존 설정입니다.
+두 모델은 기존 `$4` 예산 장부를 공유하고 SOL 예약액·토큰 비용은 Terra의 2배 단가로 계산합니다.
+모델별 단가는 [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)와
+[SOL](https://developers.openai.com/api/docs/models/gpt-6.2-sol)의 Standard 단가 기준입니다.
+
+풀이만 되돌려 비교하려면 `DIDGO_SOLVER_MODEL=gpt-6.1-terra`를 적용하고 API를 재시작합니다.
+`DIDGO_TUTOR_MODEL`은 기존 로컬 튜터 설정으로 남아 있으며 `openai` 제공자는
+`DIDGO_SOLVER_MODEL`을 실제 모델 선택에 사용합니다.
 
 ### 사진 참고 풀이와 웹 필기판
 

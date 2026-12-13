@@ -5,6 +5,7 @@ No migrations, model calls, clocks, raw work/answers or mastery estimates are us
 """
 from copy import deepcopy
 from .learning_state import HINT_ACTIONS
+from .visual_classification import METHOD as VISUAL_TYPE_METHOD
 
 SCHEMA_VERSION = 'learning_evidence.v1'
 PERFORMANCE_VALUES = frozenset({'unknown','answer_seen','assisted','independent','self_corrected','repeated_error'})
@@ -25,6 +26,10 @@ def _mapping(session, type_code, concept_ids, mapping_source):
     context = session.get('learning_context') or {}
     adaptive = context.get('adaptive') or {}
     reference = session.get('type_match') or {}
+    if (reference.get('method') == VISUAL_TYPE_METHOD
+            and (reference.get('crosscheck') or {}).get('status') != 'agreed'):
+        return {'type_code': None, 'concept_ids': [], 'status': 'unknown',
+                'source': 'visual_type_pending', 'recorded_is_provisional': True}
     selected = reference.get('selected_type') or {}
     code = type_code or context.get('type_code') or selected.get('source_topic_code')
     if concept_ids is not None:
@@ -75,16 +80,15 @@ def _error_records(session, submitted):
 def performance_from_evidence(evidence):
     """Preserve the existing adaptive policy, including correct partial submissions.
 
-    A completed explicit help request remains conservative assistance even if its
-    response did not contain a hint. Requests and provided help stay separate in
-    the DTO; neither asserts that a student actually saw the response on screen.
+    Requests remain separate from delivered help. Confirmation and input-reading
+    questions do not become assistance merely because help was requested.
     """
     if evidence.get('schema_version') != SCHEMA_VERSION:
         raise ValueError('Unsupported learning evidence version')
     history=evidence['history'];helped=evidence['help'];outcome=evidence['outcome'];check=evidence['verification']
     if not history['submit_count']:return 'unknown'
     if helped['answer_revealed']:return 'answer_seen'
-    if helped['assistance_recorded'] or helped['help_requested'] or helped['hint_response_count']:
+    if helped['assistance_recorded'] or helped['hint_response_count']:
         return 'assisted'
     if (outcome['solved'] is True and check['tool_supported'] is True
             and check['judgement']=='correct' and check['completion']=='complete'):

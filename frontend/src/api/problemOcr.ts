@@ -2,7 +2,8 @@ import type {ContentPart, ProblemReview, ReviewBlock, } from "../types/problemRe
 import type { PhotoRegion } from "../types/photoRegion"
 import type { LayoutDetection } from "../types/problemLayout"
 import type { ConditionExtraction, VisualSection, VisualSources } from "../types/problemCondition"
-import { splitLooseLatex } from "../utils/reviewLatex"
+import { createLatexListFormatter, splitLooseLatex } from "../utils/reviewLatex"
+import { tableSourceParts } from "../utils/ocrTables"
 import { connectOcrStream, OcrStreamHttpError } from "./ocrStream"
 import { initialOcrProgress, updateOcrProgress } from "../utils/ocrProgress"
 import type { OcrProgress } from "../utils/ocrProgress"
@@ -139,7 +140,8 @@ export type UnitTypeMatch = {
   }
   error_code?: string
   status: "classified" | "candidates" | "needs_review" | "unsupported"
-  method: "exact_match" | "retrieval" | "hybrid" | "manual"
+  method: "exact_match" | "retrieval" | "hybrid" | "manual" | "terra_visual_crosscheck" | "confirmed_problem_rule"
+  crosscheck?: { status: string; observation?: { concept_name: string; task: string } }
   scope: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
   bank_question_count: number
   bank_type_count: number
@@ -342,6 +344,7 @@ export async function recognizeSubmission(
   onStatus: (phase: OcrPhase) => void,
   region: PhotoRegion,
   onProgress: (progress: OcrProgress) => void = () => {},
+  onJobCompleted?: () => void,
 ): Promise<Submission> {
   onStatus("queued")
   let progress = initialOcrProgress()
@@ -378,6 +381,7 @@ export async function recognizeSubmission(
     }
 
     if (job.status === "completed") {
+      onJobCompleted?.()
       const result = await request<Submission>(
         `/submissions/${submission.id}`,
         { signal },
@@ -456,7 +460,18 @@ export async function recognizeSubmission(
 
 // 구분 기호가 있는 수식만 분리하고, 나머지 본문과 줄바꿈은 보존합니다.
 function parseReviewContent(text: string): ReviewBlock[] {
+  const chunks = tableSourceParts(text)
+  if (chunks.some(chunk => chunk.kind === 'table')) {
+    const parts: ContentPart[] = []
+    for (const chunk of chunks) {
+      if (chunk.kind === 'table') parts.push({id:`part-${parts.length}`,kind:'table',text:chunk.text})
+      else for (const block of parseReviewContent(chunk.text)) if (block.kind === 'paragraph')
+        for (const part of block.parts) parts.push({...part,id:`part-${parts.length}`})
+    }
+    return [{id:'paragraph-1',kind:'paragraph',parts}]
+  }
   const parts: ContentPart[] = []
+  const formatListText = createLatexListFormatter()
   const mathPattern =
     /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$|(?<!\\)\$([^$\n]+)(?<!\\)\$/g
   let cursor = 0
@@ -466,10 +481,12 @@ function parseReviewContent(text: string): ReviewBlock[] {
       const id = `part-${parts.length}`
 
       if (piece.kind === "text") {
+        const displayed = formatListText(piece.text)
         parts.push({
           id,
           kind: "text",
-          text: piece.text,
+          text: displayed,
+          ...(displayed !== piece.text ? { source: { text: displayed, raw: piece.text } } : {}),
         })
       } else {
         parts.push({
@@ -517,8 +534,12 @@ export function serializeReviewContent(blocks: ReviewBlock[]): string {
       throw new Error("도형 조건을 포함한 문제의 저장은 아직 연결되지 않았습니다.")
     }
 
+    // Keep matched LaTeX list boundaries together. Editing a formatted list
+    // part saves readable labels throughout this block.
+    const editedList = block.parts.some(part => part.kind === "text" && part.source && part.source.text !== part.text)
     return block.parts.map((part) => {
-      if (part.kind === "text") return part.text
+      if (part.kind === 'table') return part.text
+      if (part.kind === "text") return !editedList && part.source?.text === part.text ? part.source.raw : part.text
       if (part.source?.latex === part.latex) return part.source.raw
       return `\\(${part.latex}\\)`
     }).join("")

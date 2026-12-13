@@ -422,56 +422,14 @@ def visual_conditions(package):
                         "content_accuracy_verified": False}
 
 
-@contextmanager
-def _verified_source(content, package):
-    if package.get("schema_version") != SCHEMA or sha256(content).hexdigest() != package.get("uploaded_image_sha256"):
-        raise ValueError("문제 자료와 원본 사진이 일치하지 않습니다.")
-    if sha256(package["problem_text"].encode("utf-8")).hexdigest() != package["text_sha256"]:
-        raise ValueError("문제 자료의 본문과 해시가 일치하지 않습니다.")
-    with package_source(content, package["selected_region"], package["rotation_ccw"]) as source:
-        if list(source.size) != package["coordinate_space"]["image_size"]:
-            raise ValueError("문제 자료와 원본 사진의 크기가 다릅니다.")
-        yield source
-
-
-def _legacy_package_archive(content, package):
-    text = package["problem_text"]
-    with BytesIO() as output, _verified_source(content, package) as source:
-        with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
-            for index, asset in enumerate(package["assets"]):
-                expected_path = ("images/source.png" if index == 0 else
-                                 f"images/regions/visual-{index:03d}-{asset['kind']}.png")
-                if asset["path"] != expected_path or (index and asset["kind"] not in VISUAL_KINDS):
-                    raise ValueError("문제 자료의 이미지 경로가 올바르지 않습니다.")
-                bbox = asset["bbox"]
-                if (len(bbox) != 4 or any(type(v) is not int for v in bbox)
-                        or not 0 <= bbox[0] < bbox[2] <= source.width
-                        or not 0 <= bbox[1] < bbox[3] <= source.height):
-                    raise ValueError("문제 자료의 이미지 좌표가 올바르지 않습니다.")
-                with source.crop(bbox) as cropped:
-                    data = png_bytes(cropped)
-                if sha256(data).hexdigest() != asset["sha256"]:
-                    raise ValueError("문제 자료의 이미지가 저장 당시와 다릅니다.")
-                archive.writestr(asset["path"], data)
-            archive.writestr("problem.txt", text.encode("utf-8"))
-            archive.writestr("problem.json", json.dumps(package, ensure_ascii=False, indent=2).encode("utf-8"))
-            pictures = "".join(f'<figure><img src="{escape(a["path"], quote=True)}"><figcaption>{escape(a["kind"])}</figcaption></figure>' for a in package["assets"])
-            warnings = "".join(f'<li>{escape(w["message"])}</li>' for w in package["warnings"])
-            page = ('<!doctype html><html lang="ko"><meta charset="utf-8"><title>문제 자료</title>'
-                    '<style>body{max-width:1000px;margin:24px auto;padding:16px;font-family:sans-serif}'
-                    'img{max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-                    '<h1>문제 자료</h1><p>본문·수식은 원본 사진과 비교해 확인해 주세요.</p>'
-                    f'<ul>{warnings}</ul><h2>본문·선택지·수식</h2><pre>{escape(text)}</pre>'
-                    f'<h2>원본과 그림·표</h2>{pictures}</html>')
-            archive.writestr("review.html", page.encode("utf-8"))
-        return output.getvalue()
-
-
 def package_archive(content, package):
     if package.get("ocr_pipeline") == "qwen-terra":
         return _legacy_package_archive(content, package)
-    with _verified_source(content, package):
-        pass
+    if package.get("schema_version") != SCHEMA or sha256(content).hexdigest() != package.get("uploaded_image_sha256"):
+        raise ValueError("문제 자료와 원본 사진이 일치하지 않습니다.")
+    text = package["problem_text"]
+    if sha256(text.encode("utf-8")).hexdigest() != package["text_sha256"]:
+        raise ValueError("문제 자료의 본문과 해시가 일치하지 않습니다.")
     # Validate historical paths even though exported names are generated locally.
     for index, asset in enumerate(package["assets"]):
         expected = "images/source.png" if index == 0 else f"images/regions/visual-{index:03d}-{asset['kind']}.png"
@@ -485,6 +443,18 @@ def package_archive(content, package):
             for record, image in zip(portable["visuals"], images, strict=True):
                 archive.writestr(record["image_ref"], image["data"])
         return output.getvalue()
+
+
+@contextmanager
+def _verified_source(content, package):
+    if package.get("schema_version") != SCHEMA or sha256(content).hexdigest() != package.get("uploaded_image_sha256"):
+        raise ValueError("문제 자료와 원본 사진이 일치하지 않습니다.")
+    if sha256(package["problem_text"].encode("utf-8")).hexdigest() != package["text_sha256"]:
+        raise ValueError("문제 자료의 본문과 해시가 일치하지 않습니다.")
+    with package_source(content, package["selected_region"], package["rotation_ccw"]) as source:
+        if list(source.size) != package["coordinate_space"]["image_size"]:
+            raise ValueError("문제 자료와 원본 사진의 크기가 다릅니다.")
+        yield source
 
 
 def two_file_package_archive(content, package):
@@ -537,3 +507,37 @@ def two_file_package_archive(content, package):
                 archive.writestr("source.png", data)
                 archive.writestr("problem.json", json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8"))
             return output.getvalue()
+
+
+
+def _legacy_package_archive(content, package):
+    text = package["problem_text"]
+    with BytesIO() as output, _verified_source(content, package) as source:
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+            for index, asset in enumerate(package["assets"]):
+                expected_path = ("images/source.png" if index == 0 else
+                                 f"images/regions/visual-{index:03d}-{asset['kind']}.png")
+                if asset["path"] != expected_path or (index and asset["kind"] not in VISUAL_KINDS):
+                    raise ValueError("문제 자료의 이미지 경로가 올바르지 않습니다.")
+                bbox = asset["bbox"]
+                if (len(bbox) != 4 or any(type(v) is not int for v in bbox)
+                        or not 0 <= bbox[0] < bbox[2] <= source.width
+                        or not 0 <= bbox[1] < bbox[3] <= source.height):
+                    raise ValueError("문제 자료의 이미지 좌표가 올바르지 않습니다.")
+                with source.crop(bbox) as cropped:
+                    data = png_bytes(cropped)
+                if sha256(data).hexdigest() != asset["sha256"]:
+                    raise ValueError("문제 자료의 이미지가 저장 당시와 다릅니다.")
+                archive.writestr(asset["path"], data)
+            archive.writestr("problem.txt", text.encode("utf-8"))
+            archive.writestr("problem.json", json.dumps(package, ensure_ascii=False, indent=2).encode("utf-8"))
+            pictures = "".join(f'<figure><img src="{escape(a["path"], quote=True)}"><figcaption>{escape(a["kind"])}</figcaption></figure>' for a in package["assets"])
+            warnings = "".join(f'<li>{escape(w["message"])}</li>' for w in package["warnings"])
+            page = ('<!doctype html><html lang="ko"><meta charset="utf-8"><title>문제 자료</title>'
+                    '<style>body{max-width:1000px;margin:24px auto;padding:16px;font-family:sans-serif}'
+                    'img{max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>'
+                    '<h1>문제 자료</h1><p>본문·수식은 원본 사진과 비교해 확인해 주세요.</p>'
+                    f'<ul>{warnings}</ul><h2>본문·선택지·수식</h2><pre>{escape(text)}</pre>'
+                    f'<h2>원본과 그림·표</h2>{pictures}</html>')
+            archive.writestr("review.html", page.encode("utf-8"))
+        return output.getvalue()

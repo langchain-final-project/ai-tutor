@@ -618,11 +618,10 @@ def _verified_equation(row):
 
 
 def _selected_target(text, subquestion):
-    parsed = analyze_target(text)
     if subquestion is None:
-        return parsed['normalized_text']
-    return next((choice['target_text'] for choice in parsed['choices']
-                 if choice['id'] == f'subquestion-{subquestion}'), None)
+        return analyze_target(text)['normalized_text']
+    from .problem_target import catalog_subquestion_target
+    return catalog_subquestion_target(text, subquestion)
 
 
 def _numbered_answer(answer, number):
@@ -1222,6 +1221,22 @@ def _authored_items(entries, registered):
             yield dict(_item(row, target), source_kind='authored')
         except (ArithmeticError, ValueError, KeyError, TypeError, AttributeError):
             logger.warning('별도 작성 문항을 제외했습니다. %s:%s', filename, index)
+
+
+@lru_cache(maxsize=4)
+def _scatterplot_type_options(path, generation):
+    # Use the same authored-question validation as recommendations, without
+    # loading the whole bank or exposing answers to the type reviewer.
+    codes = {SCATTER_PLOT, SCATTER_NO_ASSOCIATION}
+    entries = (entry for entry in _optional_manifests((path,)) if entry[2].get('type_code') in codes)
+    available = {item['type_code'] for item in _authored_items(entries, ())}
+    return tuple((code, TYPES[code].name, TYPES[code].unit) for code in sorted(available))
+
+
+def scatterplot_type_options():
+    """Return existing, validated scatterplot types missing from the imported bank."""
+    path = Path(__file__).with_name('learning_authored_data_investigations.json')
+    return _scatterplot_type_options(path, _file_generation(path))
 
 
 def load_catalog(bank_database=DEFAULT_BANK):

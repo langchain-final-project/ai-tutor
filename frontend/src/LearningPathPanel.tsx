@@ -157,7 +157,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
         <p className="solution-help">이번에 선택한 식에 맞는 연습 유형으로 이어가요. 원문의 참고 유형과 다를 수 있어요.</p>}
       <p className="solution-help">{path.next_action.reason}</p>
       {path.remediation && <div className="tutor-remediation">
-        <h3>{path.remediation.title}</h3><p>{path.remediation.text}</p>
+        <h3>{path.remediation.title}</h3><TutorText text={path.remediation.text}/>
         {path.remediation.concept_cards?.map((card) => <details key={card.concept_id} className="tutor-details">
           <summary>{card.title}</summary>
           <p>{card.definition}</p>
@@ -194,7 +194,11 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
           <p className="solution-help">현재 문제가 어렵다면 지원되는 유형에서 개념을 보충하고 다른 유사 문제로 연습할 수 있어요.</p>
           <button type="button" className="solution-button is-secondary" disabled={blocked} onClick={() => void advance()}>{pending ? "학습을 준비하고 있어요…" : "보충 학습 시작하기"}</button>
         </details>}
-    </> : <p className="solution-help" role="status">{availability.reason}</p>)}
+    </> : <p className="solution-help" role="status">
+      {snapshot.state.visual_tutoring?.status === "completed" && availability.reason?.startsWith("원본 표에서")
+        ? "이번 풀이의 AI 검토는 끝났어요. 비슷한 문제를 추천하려면 원본 표의 도수를 추가로 확인해야 해요."
+        : availability.reason}
+    </p>)}
   </section>;
 }
 

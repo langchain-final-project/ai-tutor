@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { MathfieldElement } from "mathlive"
+import type { MathfieldElement } from "mathlive"
 import katex from "katex"
 import "mathlive/fonts.css"
-
-// 폰트는 위에서 가져온 CSS를 통해 로딩합니다.
-MathfieldElement.fontsDirectory = null
-MathfieldElement.soundsDirectory = null
 
 type MathPadProps = {
   initialLatex: string
@@ -29,13 +25,28 @@ export function MathPad({
   const keyboardRef = useRef<HTMLDivElement>(null)
   const fieldRef = useRef<MathfieldElement | null>(null)
   const [error, setError] = useState("")
+  const [Editor, setEditor] = useState<typeof MathfieldElement | null>(null)
+
+  // Only the interactive keyboard needs the full MathLive browser runtime.
+  useEffect(() => {
+    let active = true
+    import("mathlive").then(({ MathfieldElement }) => {
+      if (!active) return
+      MathfieldElement.fontsDirectory = null
+      MathfieldElement.soundsDirectory = null
+      setEditor(() => MathfieldElement)
+    }).catch(() => {
+      if (active) setError("수식 키보드를 불러오지 못했어요. 잠시 후 다시 열어 주세요.")
+    })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const host = hostRef.current
     const keyboardHost = keyboardRef.current
-    if (!host || !keyboardHost) return
+    if (!Editor || !host || !keyboardHost) return
 
-    const field = new MathfieldElement()
+    const field = new Editor()
     field.value = initialLatex
     field.mathVirtualKeyboardPolicy = "manual"
     field.setAttribute("aria-label", "수식 입력")
@@ -78,7 +89,7 @@ export function MathPad({
       field.remove()
       fieldRef.current = null
     }
-  }, [initialLatex])
+  }, [Editor, initialLatex])
 
   function insertTemplate(template: string) {
     const field = fieldRef.current
@@ -122,8 +133,8 @@ export function MathPad({
       <div className="review-math-body">
         <h2 id="review-math-title">수식 수정</h2>
 
-        <p className="review-help">
-          수정할 위치나 빈칸을 누른 뒤 입력해 주세요.
+        <p className="review-help" role="status">
+          {Editor ? "수정할 위치나 빈칸을 누른 뒤 입력해 주세요." : !error && "수식 키보드를 준비하고 있어요."}
         </p>
 
         <div ref={hostRef} className="review-math-field" />
@@ -133,6 +144,7 @@ export function MathPad({
             <button
               key={label}
               type="button"
+              disabled={!Editor}
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => insertTemplate(template)}
             >
@@ -155,6 +167,7 @@ export function MathPad({
         <button
           type="button"
           className="review-apply"
+          disabled={!Editor}
           onClick={apply}
         >
           수정 적용

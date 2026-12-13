@@ -107,7 +107,8 @@ PHOTO_CASES = (
                          ids=[row[0] for row in PHOTO_CASES])
 def test_new_original_photo_needs_confirmation_and_reaches_review(learner, code, file, body, notes, wrong, work, work_for):
     _, app, client, _, clock = learner
-    endpoint, version = _upload_with_transcription(app, client, file, body, content=(_ASSETS / file).read_bytes())
+    endpoint, version = _upload_with_transcription(app, client, file, body, content=(_ASSETS / file).read_bytes(),
+                                                   legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     pending, _ = turn(client, incomplete['id'], lines=work)
     assert pending['events'][-1]['response']['action'] == 'ask_confirmation'

@@ -13,9 +13,10 @@ from uuid import uuid4
 from app.db.student_store import is_postgres
 
 from app.student_photo_r2 import read_photo_bytes
+from app.performance import StageTimer, emit
 from app.db.submissions import (
     create_initial_input_version,
-    get_submission,
+    get_submission_head,
     get_uploaded_photo,
     record_ocr_attempt,
     submission_connection,
@@ -134,12 +135,21 @@ class OCRJobManager:
         self.executor = None
 
     @contextmanager
-    def connection(self):
+    def connection(self, *, write=True):
         import sqlite3
 
-        with submission_connection(self.database, write=is_postgres(self.database)) as connection:
+        # SSE readers need a consistent snapshot, never the student-wide write lock.
+        with submission_connection(self.database, write=write and is_postgres(self.database)) as connection:
             connection.row_factory = sqlite3.Row
             yield connection
+
+    @staticmethod
+    def _require_photo_input(connection, submission_id, owner_id):
+        row = get_submission_head(connection, submission_id=submission_id, owner_id=owner_id)
+        if row["input_kind"] != "photo":
+            raise ValueError("사진 문제에만 OCR을 실행할 수 있습니다.")
+        if row["latest_id"] is not None:
+            raise ValueError("학생 수정 단계가 시작되어 OCR이 종료되었습니다.")
 
     def _job(self, connection, job_id, owner_id=None):
         sql = """
@@ -187,7 +197,7 @@ class OCRJobManager:
         )
 
     def get_job(self, job_id, owner_id):
-        with self.connection() as connection:
+        with self.connection(write=False) as connection:
             return self._job(connection, job_id, owner_id)
 
     def read_events(self, job_id, owner_id, after_id=0):
@@ -196,7 +206,7 @@ class OCRJobManager:
                 "이벤트 번호는 0 이상의 정수여야 합니다."
             )
 
-        with self.connection() as connection:
+        with self.connection(write=False) as connection:
             job = self._job(connection, job_id, owner_id)
 
             rows = connection.execute(
@@ -225,7 +235,7 @@ class OCRJobManager:
         if self.executor is not None:
             return
 
-        with self.connection() as connection:
+        with self.connection(write=False) as connection:
             running = [
                 row["id"]
                 for row in connection.execute(
@@ -259,7 +269,7 @@ class OCRJobManager:
         )
 
         for job_id in queued:
-            self.executor.submit(self._run, job_id)
+            self._enqueue(job_id)
 
     def shutdown(self):
         if self.executor is not None:
@@ -276,27 +286,13 @@ class OCRJobManager:
             )
 
         if selected_region is not None:
-            with self.connection() as connection:
+            with self.connection(write=False) as connection:
                 photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=owner_id)
             # 큰 사진의 디코딩은 DB 트랜잭션 밖에서 수행한다.
             selected_region = validate_photo_region(read_photo_bytes(photo), selected_region)
 
         with self.connection() as connection:
-            submission = get_submission(
-                connection,
-                submission_id=submission_id,
-                owner_id=owner_id,
-            )
-
-            if submission["input_kind"] != "photo":
-                raise ValueError(
-                    "사진 문제에만 OCR을 실행할 수 있습니다."
-                )
-
-            if submission["latest_input"] is not None:
-                raise ValueError(
-                    "학생 수정 단계가 시작되어 OCR이 종료되었습니다."
-                )
+            self._require_photo_input(connection, submission_id, owner_id)
 
             active = connection.execute(
                 """
@@ -338,7 +334,7 @@ class OCRJobManager:
             )
 
         try:
-            self.executor.submit(self._run, job_id)
+            self._enqueue(job_id)
 
         except RuntimeError:
             self._mark_failed(
@@ -356,16 +352,7 @@ class OCRJobManager:
             if job["status"] != "queued":
                 return None
 
-            submission = get_submission(
-                connection,
-                submission_id=job["submission_id"],
-                owner_id=job["owner_id"],
-            )
-
-            if submission["latest_input"] is not None:
-                raise ValueError(
-                    "이미 학생 수정 단계로 넘어간 문제입니다."
-                )
+            self._require_photo_input(connection, job["submission_id"], job["owner_id"])
 
             photo = get_uploaded_photo(
                 connection,
@@ -397,19 +384,22 @@ class OCRJobManager:
         if not events:
             return
 
+        # The stream flushes at most 20 events. Encode before entering the write lock
+        # and keep their order in a single parameterized INSERT on both backends.
+        parameters = []
+        for event in events:
+            parameters.extend((job_id, event["type"], json.dumps(event, ensure_ascii=False, allow_nan=False)))
+        values = ", ".join(["(?, ?, ?)"] * len(events))
         with self.connection() as connection:
             if self._job(connection, job_id)["status"] != "running":
                 raise ValueError(
                     "실행 중인 OCR 작업이 아닙니다."
                 )
 
-            for event in events:
-                self._event(
-                    connection,
-                    job_id,
-                    event["type"],
-                    event,
-                )
+            connection.execute(
+                "INSERT INTO problem_ocr_job_events (job_id, event_type, payload_json) VALUES " + values,
+                parameters,
+            ).close()
 
     def _record_attempt(self, job_id, result):
         with self.connection() as connection:
@@ -421,6 +411,14 @@ class OCRJobManager:
                 result={**result, "selected_region": job["selected_region"]},
             )
 
+    def _complete(self, job_id, result, source_image, selected_region, ocr_id=None):
+        # Use the exact owner-checked bytes acquired by _begin. No R2 round-trip or
+        # image rendering while holding a write transaction. _finish rechecks status.
+        result = {**result, "selected_region": selected_region}
+        if result["status"] == "needs_review":
+            result["problem_package"] = build_problem_package(source_image, result, package_id=job_id)
+        self._finish(job_id, result, ocr_id)
+
     def _finish(self, job_id, result, ocr_id=None):
         with self.connection() as connection:
             job = self._job(connection, job_id)
@@ -429,13 +427,6 @@ class OCRJobManager:
                 return
 
             result = {**result, "selected_region": job["selected_region"]}
-            if result["status"] == "needs_review":
-                photo = get_uploaded_photo(
-                    connection, submission_id=job["submission_id"], owner_id=job["owner_id"],
-                )
-                result["problem_package"] = build_problem_package(
-                    read_photo_bytes(photo), result, package_id=job_id,
-                )
             if ocr_id is None:
                 from_bank = bool(result.get("verified_reference"))
                 ocr_id = record_ocr_attempt(
@@ -563,24 +554,37 @@ class OCRJobManager:
             "error_kind": "missing_result",
         }
 
-    def _run(self, job_id):
+    def _enqueue(self, job_id):
+        self.executor.submit(self._run, job_id, StageTimer('ocr'))
+
+    def _run(self, job_id, timer=None):
+        timer = timer or StageTimer('ocr')
+        timer.mark('queue')
+        status = 'failed'
         try:
             job_input = self._begin(job_id)
 
+            timer.mark('load')
             if job_input is None:
+                status = 'skipped'
                 return
 
-            image, selected_region = job_input
+            source_image, selected_region = job_input
+            image = source_image
             if self.pipeline_factory is build_qwen_pipeline:
                 bank = os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))
                 reference = verified_photo_result(image, selected_region, bank)
                 if reference is not None:
-                    self._finish(job_id, reference)
+                    timer.mark('prepare')
+                    self._complete(job_id, reference, source_image, selected_region)
+                    timer.mark('save')
+                    status = 'reference'
                     return
             if selected_region is not None:
                 # 먼저 원본 좌표로 정확히 자른 뒤, 선택된 문제에 방향 보정·OCR을 적용한다.
                 image = crop_photo_region(image, selected_region)
 
+            timer.mark('prepare')
             results, result_ids = [], []
             deadline = monotonic() + OCR_BUDGET_SECONDS
             condition_pipeline = None
@@ -647,6 +651,7 @@ class OCRJobManager:
                 if not assessment["retry_reasons"]:
                     break
 
+            timer.mark('recognition')
             verified = None
             verification = "not_needed"
             if len(results) == 2 and all(assess_result(item)["usable"] for item in results) and (
@@ -676,6 +681,7 @@ class OCRJobManager:
                 } for index, item in enumerate(results)],
             })
             result = {**results[selected], "retry_summary": summary, "issues": list(results[selected].get("issues", []))}
+            timer.mark('verify')
             result["issues"].extend(warning["message"] for warning in summary["review_warnings"])
             if result["status"] == "needs_review":
                 if isinstance(condition_pipeline, QwenTerraOCRPipeline):
@@ -693,7 +699,10 @@ class OCRJobManager:
             if result["status"] == "needs_review" and isinstance(condition_pipeline, TextImageOCRPipeline):
                 result = read_problem_visuals(image, result, package_id=job_id,
                     on_asset=lambda asset_id: self._publish(job_id, [{"type": "stage", "stage": "terra", "asset_id": asset_id}]))
-            self._finish(job_id, result, result_ids[selected])
+            timer.mark('visual')
+            self._complete(job_id, result, source_image, selected_region, result_ids[selected])
+            timer.mark('save')
+            status = 'failed' if result['status'] == 'failed' else 'ok'
 
         except Exception as error:
             logger.exception("OCR 작업 실패: %s", job_id)
@@ -718,3 +727,5 @@ class OCRJobManager:
                     job_id,
                     "OCR 결과를 저장하지 못했습니다.",
                 )
+        finally:
+            emit(timer.sample(status))

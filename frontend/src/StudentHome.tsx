@@ -7,6 +7,7 @@ import { continueStudy, questionFrequency, todayStudy } from "./student-home-mod
 import type { HomeRecords, HomeStudyItem } from "./student-home-model";
 import "./student-home.css";
 import { WebStudyList } from "./WebStudyList";
+import { LearningMath } from './LearningMath';
 import { localStudyDraft } from "./web-study-draft";
 import { studyTutorHref } from "./web-study-navigation";
 
@@ -90,7 +91,7 @@ export function StudentHome({ view, typeCode, loginUrl, userId }: { view: HomeVi
       <p className="dashboard-description">직접 질문한 문제 수예요. 유형을 선택하면 관련 문제를 볼 수 있어요.</p>
       {!loading && !error && !groups.length && <Empty title="아직 질문한 문제가 없어요"/>}
       <div className="dashboard-type-list">{!error && groups.map(g => <a key={g.code} className={selected?.code === g.code ? "is-selected" : ""} aria-current={selected?.code === g.code ? "true" : undefined} href={`#home/types/${g.code}`}>{g.title}<span>{g.count}문제</span></a>)}</div>
-      {selected && <section className="dashboard-study-list"><h2>{selected.title}</h2>{selected.sessions.map(s => <a className="dashboard-study-item" href={`#tutor/${s.id}`} key={s.id}><span className="dashboard-stage">{s.state.solved ? "풀이 확인" : "풀이 중"}</span><p>{s.target_text}</p><span className="dashboard-open">문제와 기록 보기 →</span></a>)}</section>}
+      {selected && <section className="dashboard-study-list"><h2>{selected.title}</h2>{selected.sessions.map(s => <a className="dashboard-study-item" href={`#tutor/${s.id}`} key={s.id}><span className="dashboard-stage">{s.state.solved ? "풀이 확인" : "풀이 중"}</span><LearningMath text={s.target_text}/><span className="dashboard-open">문제와 기록 보기 →</span></a>)}</section>}
     <a className="dashboard-legacy" href="#history/solutions">사진·수식으로 등록한 기존 문제 기록 보기 →</a>
   </div>;
 }

@@ -309,10 +309,16 @@ def test_zero_winning_tickets_is_a_determinate_probability():
 def test_error_retry_fresh_independent_work_and_review(learner):
     _, _, client, _, clock = learner
     source = new_tutor(client, HOLDOUT)
-    wrong, _ = turn(client, source['id'], lines=('전체 경우의 수=8', '1/4'))
-    verification = wrong['events'][-1]['response']['verification']
-    assert verification['first_error_step_id'] == 'line-1'
-    assert not wrong['state']['solved']
+    lines = ('전체 경우의 수=8', '1/4')
+    wrong, _ = turn(client, source['id'], lines=lines)
+    feedback = wrong['events'][-1]['response']
+    assert feedback['action'] == 'retry'
+    assert feedback['verification']['first_error_step_id'] == 'line-1'
+    assert not wrong['state']['solved'] and not wrong['state']['assisted']
+    hint, _ = turn(client, source['id'], intent='hint', lines=lines)
+    assert hint['events'][-1]['response']['action'] == 'error_hint'
+    assert hint['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    assert hint['state']['assisted'] and not hint['state']['solved']
     fixed, _ = turn(client, source['id'], lines=('3/6 × 1/2 = 1/4',))
     assert fixed['state']['solved'] and fixed['state']['assisted']
 

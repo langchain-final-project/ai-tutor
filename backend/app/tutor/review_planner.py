@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import TypedDict
 
 from langgraph.graph import START, END, StateGraph
+from .learning_state import HINT_ACTIONS
 
 POLICY = 'help-review-1-3-7-v1'
 INTERVALS = (1, 3, 7)
@@ -13,11 +14,9 @@ CATEGORIES = ('formula_guidance', 'strategy_guidance', 'calculation_correction',
 def record_help(previous, state, request, response, type_code=None):
     summary = dict(previous.get('help_summary') or {})
     counts = dict(summary.get('counts') or {})
-    action, intent = response.get('action'), request.get('intent')
+    action = response.get('action')
     message = response.get('message', '')
-    guidance = response.get('guidance') or {}
-    delivered = bool(message and (guidance.get('kind') == 'hint' or
-        intent in {'hint', 'more_help'} and action not in {'ask_confirmation', 'retry', 'undetermined', 'request_attempt'}))
+    delivered = bool(message and action in HINT_ACTIONS)
     answer = action == 'answer' and bool(message)
     categories = []
     if answer:

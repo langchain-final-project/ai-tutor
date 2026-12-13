@@ -118,7 +118,8 @@ def test_intersection_photo_confirms_and_reaches_independent_and_review(learner)
     _, app, client, _, clock = learner
     filename = 'M1_2_05_00041_96066.png'
     assets = Path(__file__).resolve().parents[2] / 'data' / 'problem_bank' / 'geometry_assets'
-    endpoint, version = _upload_with_transcription(app, client, filename, FIGURE_BODY, content=(assets / filename).read_bytes())
+    endpoint, version = _upload_with_transcription(
+        app, client, filename, FIGURE_BODY, content=(assets / filename).read_bytes(), legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, FIGURE_BODY, version)
     missing, _ = turn(client, incomplete['id'], intent='hint')
     assert missing['events'][-1]['response']['action'] == 'ask_confirmation'

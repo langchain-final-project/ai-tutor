@@ -22,7 +22,6 @@ from app.db.postgres_jobs import (
     get_postgres_job,
     read_postgres_events,
 )
-from app.ocr.problem_package import build_problem_package
 from app.ocr.selection import validate_photo_region
 from app.ocr_jobs import (
     OCRJobManager,
@@ -114,7 +113,7 @@ class PostgresOCRJobManager(OCRJobManager):
             )
 
             for job_id in queued:
-                self.executor.submit(self._run, job_id)
+                self._enqueue(job_id)
 
     def shutdown(self):
         with self._lifecycle_lock:
@@ -153,7 +152,7 @@ class PostgresOCRJobManager(OCRJobManager):
 
             if created:
                 try:
-                    self.executor.submit(self._run, job["id"])
+                    self._enqueue(job["id"])
                 except RuntimeError:
                     self._mark_failed(
                         job["id"],
@@ -294,18 +293,6 @@ class PostgresOCRJobManager(OCRJobManager):
             "selected_region": initial["selected_region"],
         }
         succeeded = result["status"] == "needs_review"
-
-        if succeeded:
-            photo = get_cloud_photo(
-                self.engine,
-                submission_id=initial["submission_id"],
-                owner_id=initial["owner_id"],
-            )
-            result["problem_package"] = build_problem_package(
-                photo["image_content"],
-                result,
-                package_id=job_id,
-            )
 
         if ocr_id is None:
             ocr_id = self._record_attempt(job_id, result)

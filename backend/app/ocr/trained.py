@@ -199,7 +199,7 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                     yield {"type": "stage", "stage": "format_retry"}
                     prompt += "\n본문을 빠뜨리지 말고 출력 지시문의 항목 형식에 맞춰 다시 전사하세요. 보이지 않는 내용은 추측하지 마세요."
                 with backend.connect() as client:
-                    record = yield from _read(client, content, prompt, Region("problem"), "qwen", min(self.max_tokens, self.training_token_limit))
+                    record = yield from _read(client, content, prompt, Region("problem"), "qwen", min(self.max_tokens, 2048))
                 if record["usable"]:
                     try:
                         sections, extraction, parsed_warnings, repaired_format = self.parse_output(record["text"])
@@ -298,7 +298,6 @@ class TextImageOCRPipeline(TrainingAlignedOCRPipeline):
 
     def __init__(self, *args, visual_router=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.training_token_limit = 2048
         self.visual_router = visual_router
         self.visual_routing = None
 

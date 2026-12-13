@@ -159,7 +159,7 @@ def test_postgres_photo_ocr_job_events_and_input_confirmation(postgres, monkeypa
         'policy_version': 'test', 'status': 'no_warning', 'retake_required': False, 'warnings': []})
     app = create_student_app(postgres, pipeline_factory=OCR['FixturePipeline'])
     with TestClient(app) as client:
-        STUDENT['register_and_login'](client, 'photo@example.com')
+        owner = STUDENT['register_and_login'](client, 'photo@example.com')
         response = client.post('/submissions/photo', files={'files': ('math.png', OCR['image_bytes'](), 'image/png')})
         assert response.status_code == 201, response.text
         submission_id = response.json()['id']
@@ -170,6 +170,12 @@ def test_postgres_photo_ocr_job_events_and_input_confirmation(postgres, monkeypa
         job = client.get(f'/ocr-jobs/{job_id}')
         assert job.status_code == 200, job.text
         assert job.json()['status'] == 'completed', job.text
+        # Progress readers must not queue behind an unrelated student write.
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with record_connection(postgres, write=True):
+                future = executor.submit(app.state.ocr_jobs.read_events, job_id, owner)
+                saved, events = future.result(timeout=3)
+        assert saved["status"] == events[-1]["event_type"] == "completed"
         record = client.get(f'/submissions/{submission_id}')
         assert record.json()['latest_input']['content_text'] == '3x = 9'
         result = client.post(f'/submissions/{submission_id}/confirm', json={

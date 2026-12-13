@@ -19,6 +19,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.performance import recognition_call
 from app.tutor.session_model import TutorModelError
 from app.tutor.vision_model import generate_response
 
@@ -174,11 +175,13 @@ def _visual_nodes(layout):
 
 
 def _read_crop(data, *, size, model, timeout, api_key):
-    reply = generate_response(
-        provider="openai", model=model, instruction=_VISUAL_PROMPT,
-        text="첨부한 그림 영역에서 직접 보이는 표시만 기록해 주세요.",
-        images=(data,), api_key=api_key, timeout=timeout, max_output_tokens=1500, effort="low",
-    )
+    with recognition_call('terra') as metric:
+        reply = generate_response(
+            provider="openai", model=model, instruction=_VISUAL_PROMPT,
+            text="첨부한 그림 영역에서 직접 보이는 표시만 기록해 주세요.",
+            images=(data,), api_key=api_key, timeout=timeout, max_output_tokens=1500, effort="low",
+        )
+        metric.update(usage=reply.usage, complete=True)
     fenced = re.fullmatch(r"\s*```(?:json)?\s*(.*?)\s*```\s*", reply.text, flags=re.DOTALL)
     result = CropRead.model_validate_json(fenced[1] if fenced else reply.text)
     width, height = size
@@ -360,27 +363,31 @@ class TerraVisionClient:
     enabled: bool = True
     timeout: float = 120
     budget_path: str = ""
+    model: str = MODEL
 
     @classmethod
-    def from_env(cls):
+    def from_env(cls, *, prefix='DIDGO_TERRA', model=MODEL):
         local = dotenv_values(ROOT / ".env")
 
         def setting(name, default=""):
             return str(os.getenv(name, local.get(name) or default)).strip()
 
         try:
-            timeout = float(setting("DIDGO_TERRA_TIMEOUT", "120"))
+            timeout = float(setting(prefix + "_TIMEOUT", "120"))
             if not 1 <= timeout <= 180:
                 raise ValueError
         except ValueError:
-            raise TerraVisionError("DIDGO_TERRA_TIMEOUT은 1~180초로 설정해 주세요.") from None
+            raise TerraVisionError(prefix + "_TIMEOUT은 1~180초로 설정해 주세요.") from None
         config_path = ROOT / ".venv/terra-budget-config.json"
         try:
             shared = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
             budget_path = setting("DIDGO_TERRA_BUDGET_PATH", shared.get("budget_path", ""))
         except (ValueError, TypeError, AttributeError, OSError):
             raise TerraVisionError("Terra 예산 장부 설정을 확인해 주세요.") from None
-        return cls(setting("OPENAI_API_KEY"), setting("DIDGO_TERRA_ENABLED", "1") == "1", timeout, budget_path)
+        if model not in {'gpt-6.1-terra', 'gpt-6.2-sol'}:
+            raise TerraVisionError('지원하지 않는 시각 모델입니다.')
+        return cls(setting(prefix + '_API_KEY') or setting("OPENAI_API_KEY"),
+                   setting(prefix + "_ENABLED", "1") == "1", timeout, budget_path, model)
 
     def budget(self):
         return TerraBudget(ROOT / self.budget_path if self.budget_path else ROOT / ".venv/terra-vision-budget.sqlite3")
@@ -413,7 +420,11 @@ class TerraVisionClient:
         return result
 
     def analyze(self, bundle):
-        return self.generate_response(draft_vision_request(bundle, "terra"))
+        payload = draft_vision_request(bundle, "terra")
+        with recognition_call('terra') as metric:
+            result = self.generate_response(payload)
+            metric.update(usage=result.get('usage'), complete=result.get('status') == 'completed')
+            return result
 
     def generate_response(self, payload):
         """Shared budgeted transport for OCR experiments and visual tutor turns."""
@@ -421,7 +432,8 @@ class TerraVisionClient:
             raise TerraVisionError("Terra 그림 판독이 비활성화되어 있습니다.")
         if not self.api_key:
             raise TerraVisionError("프로젝트 .env의 OPENAI_API_KEY를 설정해 주세요.")
-        if payload.get("model") != MODEL or not 0 < payload.get("max_output_tokens", 0) <= 8192:
+        if (self.model not in {'gpt-6.1-terra', 'gpt-6.2-sol'} or payload.get("model") != self.model
+                or not 0 < payload.get("max_output_tokens", 0) <= 8192):
             raise TerraVisionError("시각 모델 또는 출력 토큰 설정을 확인해 주세요.")
         count_payload = {key: payload[key] for key in ("model", "input", "instructions", "text") if key in payload}
         count = self._request("/responses/input_tokens", count_payload).get("input_tokens")
@@ -429,13 +441,13 @@ class TerraVisionClient:
             raise TerraVisionError("그림 입력 토큰을 확인하지 못했거나 20,000개를 초과했습니다.")
         budget = self.budget()
         try:
-            ticket = budget.reserve()
+            ticket = budget.reserve(model=self.model)
         except TerraBudgetExceeded as error:
             raise TerraVisionError(str(error)) from None
         # A transport failure retains its reservation. Never retry automatically.
         response = self._request("/responses", payload)
         usage = response.get("usage")
-        budget.settle(ticket, usage)
+        budget.settle(ticket, usage, model=self.model)
         text = "\n".join(part["text"] for item in (response.get("output") or [])
                          if isinstance(item, dict) and item.get("type") == "message"
                          for part in (item.get("content") or [])

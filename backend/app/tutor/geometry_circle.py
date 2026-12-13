@@ -9,6 +9,7 @@ import re
 from .geometry_exact import (
     compact, expression, formula_key, spelling, square_root, uses_given_number, value, work_text, written_unit,
 )
+from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT
 
 
@@ -327,6 +328,7 @@ class CircleProblem:
             if claims is None:
                 return False, False, 'circle_wrong_relation', self.instruction
         elif self.chord_relation:
+            text = normalize_measurements(text, self.chord_relation.unit)
             text, claims = _circle_claims(_CHORD_PROOF_PREFIX.sub('', text), _CHORD_CLAIMS)
             if claims is None or '∠' in text:
                 return False, False, 'circle_wrong_relation', self.instruction

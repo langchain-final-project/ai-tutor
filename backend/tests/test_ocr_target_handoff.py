@@ -1,6 +1,7 @@
 """OCR review chooses the question without dropping its shared material."""
 
 from fastapi.testclient import TestClient
+import pytest
 
 from app.tutor.problem_target import analyze_target
 from app.db.solution_records import solution_connection
@@ -33,7 +34,27 @@ def test_one_question_with_multiple_answer_choices_does_not_need_target_selectio
     assert analyze_target(f'{SHARED}\n7\n{QUESTION_7}')['status'] != 'selection_required'
     assert analyze_target('다음 중 옳은 것은?\n① 교환법칙 ② 결합법칙 ③ 분배법칙')['choices'] == []
     assert analyze_target('다음 중 옳은 설명을 고르시오.\n1) 옳은 식은 이것이다.\n2) 옳은 식은 저것이다.')['choices'] == []
-    assert len(analyze_target('다음 방정식을 풀어라. (1) 2x=4 (2) 3x=9')['choices']) == 2
+    grouped = analyze_target('다음 방정식을 풀어라. (1) 2x=4 (2) 3x=9')
+    assert grouped['choices'] == [] and len(grouped['question_items']) == 2
+
+
+@pytest.mark.parametrize('ending', ['찾으시오.', '찾아라.', '찾아보세요.'])
+def test_scatterplot_find_questions_stay_in_one_exercise(ending):
+    shared = '01 다음 보기의 산점도를 보고 물음에 답하시오.\n[그림]'
+    questions = [f'{kind} 산점도를 모두 {ending}' for kind in (
+        '양의 상관관계가 있는', '음의 상관관계가 있는', '상관관계가 없는')]
+    source = shared + '\n\n' + '\n\n'.join(f'({i}) {body}' for i, body in enumerate(questions, 1))
+    result = analyze_target(source)
+    assert result['status'] == 'open_problem'
+    assert result['choices'] == []
+    assert [item['question_text'] for item in result['question_items']] == questions
+
+
+def test_find_word_in_multiple_choice_options_is_not_a_subquestion():
+    result = analyze_target('다음 중 옳은 설명을 고르시오.\n'
+                            '1) 두 변량에서 상관관계를 찾을 수 있다.\n'
+                            '2) 산점도에서 규칙을 찾아볼 수 없다.')
+    assert result['status'] != 'selection_required'
 
 
 def test_numeric_answer_options_are_retained_inside_the_selected_question():

@@ -53,9 +53,16 @@ def test_four_units_have_at_least_five_checked_originals_per_type():
 
 
 def _complete_path(client, clock, source, code, wrong, correction):
-    first, _ = turn(client, source['id'], lines=(wrong, *correction))
-    assert first['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
-    assert not first['state']['solved']
+    lines = (wrong, *correction)
+    first, _ = turn(client, source['id'], lines=lines)
+    feedback = first['events'][-1]['response']
+    assert feedback['action'] == 'retry'
+    assert feedback['verification']['first_error_step_id'] == 'line-1'
+    assert not first['state']['solved'] and not first['state']['assisted']
+    hint, _ = turn(client, source['id'], intent='hint', lines=lines)
+    assert hint['events'][-1]['response']['action'] == 'error_hint'
+    assert hint['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    assert hint['state']['assisted'] and not hint['state']['solved']
     fixed, _ = turn(client, source['id'], lines=correction)
     assert fixed['state']['solved'] and fixed['state']['assisted']
     signatures = {problem_key(source['target_text'])}

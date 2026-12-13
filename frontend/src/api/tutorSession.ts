@@ -22,8 +22,8 @@ export type TutorTurn = {
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
-  session_revision?: number;
   image_sha256?: string;
+  session_revision?: number;
 };
 export type TutorState = {
   review_enabled?: boolean;
@@ -62,12 +62,19 @@ export type TypeMatch = {
   reasons?: string[];
   status?: string;
   method?: string;
+  crosscheck?: {
+    policy_version: string;
+    status: "pending" | "agreed" | "corrected" | "conflict" | "unmapped" | "uncertain" | "catalog_unavailable";
+    verified: false;
+    observation?: { concept_name: string; task: string; representation?: string };
+  };
 };
 export type TutorTypeOption = {
   grade: number; semester: number;
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
 export type TutorResponse = {
+  review_mode?: 'text' | 'visual';
   action: string;
   reason: string;
   policy_version: string;
@@ -82,7 +89,7 @@ export type TutorResponse = {
   visual_answer_review?: { step_id: string; judgement: "correct" | "incorrect" | "undetermined"; verified: false };
   visual_diagnosis?: {
     verified: false;
-    error_kind: "none" | "visual_reading" | "calculation" | "concept_application" | "insufficient_evidence";
+    error_kind: "none" | "visual_reading" | "calculation" | "concept_application" | "insufficient_evidence" | "answer_format";
     step_id: string | null;
     concept_name: string | null;
     reason: string;
@@ -109,11 +116,14 @@ export type TutorResponse = {
     current_judgement?: "correct" | "incorrect" | "undetermined";
     current_completion?: string;
     current_first_error_step_id?: string | null;
+    item_reviews?: { item_id: string; label: string; judgement: 'correct' | 'incorrect' | 'not_answered' | 'undetermined';
+      complete: boolean; step_ids: string[]; reason: string }[];
     steps: { step_id: string; judgement: string; reason: string; image_ids: string[]; condition_ids?: string[];
       role?: "work" | "question" | "final_answer" | "ocr_candidate"; superseded_by_step_id?: string | null }[];
   };
 };
 export type TutorEvent = {
+  work_input_mode?: 'handwriting' | 'keyboard';
   id: number;
   request_id: string;
   intent: TutorIntent;
@@ -128,6 +138,7 @@ export type TutorTargetSelection = {
   status: "single_equation" | "linear_expression" | "integer_arithmetic" | "rational_arithmetic" | "word_problem" | "blank_equation" | "corrected_calculation" | "expression_recovery" | "linear_equation_transform" | "linear_inequality" | "linear_graph" | "substitution" | "rational_order" | "frequency_percentage" | "number_theory" | "structured_reasoning" | "selection_required" | "open_problem";
   work_instruction?: string;
   supports_final_answer?: boolean;
+  question_items?: { id: string; label: string; question_text: string }[];
   drawing?: TutorDrawing;
   word_type_code?: string;
   order_type_code?: string;
@@ -219,11 +230,17 @@ export const tutorApi = {
     if (typeof payload?.text !== "string" || !payload.text.trim()) throw new Error("질문을 알아듣지 못했어요. 다시 말해 주세요.");
     return payload;
   },
-  async workPhoto(id: number, file: File, revision: number, signal: AbortSignal, visualWork = false): Promise<TutorWorkPhoto> {
+  async workPhoto(id: number, file: File, signalOrRevision?: AbortSignal | number, signalOrVisual?: AbortSignal | boolean, visualWork = false): Promise<TutorWorkPhoto> {
+    const revision = typeof signalOrRevision === "number" ? signalOrRevision : undefined;
+    const signal = typeof signalOrRevision === "number"
+      ? (typeof signalOrVisual === "boolean" ? undefined : signalOrVisual)
+      : signalOrRevision;
+    if (typeof signalOrVisual === "boolean") visualWork = signalOrVisual;
     const body = new FormData();
     body.append("file", file);
     if (visualWork) body.append("visual_work", "true");
-    const response = await fetch(`/api/tutor-sessions/${id}/work-photo?expected_revision=${revision}`, {
+    const query = revision === undefined ? "" : `?expected_revision=${revision}`;
+    const response = await fetch(`/api/tutor-sessions/${id}/work-photo${query}`, {
       method: "POST", credentials: "same-origin", body, signal,
     });
     const payload = await response.json().catch(() => null);

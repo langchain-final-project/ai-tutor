@@ -362,6 +362,22 @@ def _latest_input(connection, submission_id, owner_id):
     )
 
 
+def get_submission_head(connection, *, submission_id: int, owner_id: str) -> dict:
+    """Check ownership and the latest version without loading OCR or classification data."""
+    if not owner_id.strip():
+        raise ValueError("학생 ID가 필요합니다.")
+    row = _fetch_one(connection, """
+        SELECT s.input_kind, v.id AS latest_id, v.confirmed_at
+        FROM problem_submissions s
+        LEFT JOIN problem_input_versions v ON v.submission_id = s.id
+        WHERE s.id = ? AND s.owner_id = ?
+        ORDER BY v.version_number DESC LIMIT 1
+    """, (submission_id, owner_id))
+    if row is None:
+        raise LookupError("문제가 없거나 접근 권한이 없습니다.")
+    return row
+
+
 def get_submission(
     connection,
     *,

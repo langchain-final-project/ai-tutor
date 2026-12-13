@@ -768,7 +768,7 @@ def create_submission_app(
             raise HTTPException(409, "문제 내용 확인 완료가 필요합니다.")
         return current, latest
 
-    def classify_confirmed_input(submission_id, student_id, expected):
+    def classify_confirmed_input(submission_id, student_id, expected, *, force=False):
         with submission_connection(database) as connection:
             current, latest = confirmed_type_input(
                 connection, submission_id, student_id, expected,
@@ -789,13 +789,28 @@ def create_submission_app(
                     and value.get("method") != "manual"
                 )
 
-            if reusable(cached):
+            from app.tutor.type_fallback import needs_type_fallback, review_input_type, verified_text_type
+            from app.tutor.visual_classification import POLICY as TYPE_REVIEW_POLICY
+            cached_review = bool(cached and cached.get('type_review_policy_version') == TYPE_REVIEW_POLICY)
+            if not force and reusable(cached) and (cached_review or not needs_type_fallback(cached, has_visuals)):
                 result = cached
             else:
                 result = classify_for_tutoring(
                     matcher, text, has_visuals=has_visuals,
                 )
                 result["input_context"] = classification_input_metadata(current)
+                if needs_type_fallback(result, has_visuals):
+                    original = result
+                    try:
+                        result = review_input_type(current, result, matcher, database, student_id)
+                    except (RuntimeError, ValueError, OSError, KeyError):
+                        logger.warning('유형 보완 응답을 받지 못함: submission_id=%s', submission_id)
+                        result = {**original, 'method':'terra_visual_crosscheck', 'status':'needs_review',
+                            'selected_type':None, 'scope':None, 'candidates':[], 'classifier_reference':original,
+                            'type_review_policy_version':TYPE_REVIEW_POLICY,
+                            'crosscheck':{'policy_version':TYPE_REVIEW_POLICY,'status':'pending','verified':False},
+                            'reasons':['유형 보완을 완료하지 못했어요. 유형 다시 확인으로 재시도할 수 있어요.']}
+                        result = verified_text_type(current, original, matcher) or result
         except Exception:
             logger.exception("내부 유형 분류 실패: submission_id=%s", submission_id)
             result = {
@@ -822,7 +837,7 @@ def create_submission_app(
             )
             existing = load_type_match(connection, latest["id"])
             if (
-                existing
+                not force and existing
                 and existing.get("selection_policy_version") == AUTOMATIC_POLICY_VERSION
                 and existing.get("classifier_version") == TYPE_MATCH_VERSION
                 and existing.get("data_version") is not None
@@ -832,6 +847,7 @@ def create_submission_app(
                     result["data_version"] is None
                     or existing["data_version"] == result["data_version"]
                 )
+                and existing.get('type_review_policy_version') == result.get('type_review_policy_version')
             ):
                 return existing
             return save_type_match(connection, latest, result)
@@ -843,7 +859,7 @@ def create_submission_app(
         student_id: Annotated[str, Depends(current_owner)],
     ):
         return classify_confirmed_input(
-            submission_id, student_id, body.expected_version_number,
+            submission_id, student_id, body.expected_version_number, force=True,
         )
 
     app.include_router(create_ocr_router(manager, current_owner))

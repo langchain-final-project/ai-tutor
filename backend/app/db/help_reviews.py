@@ -2,9 +2,12 @@
 import json
 
 from app.tutor.review_planner import record_help
+from app.tutor.visual_classification import classification_blocked
 
 
 def type_reference(source, problem):
+    if classification_blocked(problem, source.get('type_match') or problem.get('type_match')):
+        return None, None
     selected = (source.get('type_match') or {}).get('selected_type') or {}
     code = selected.get('source_topic_code')
     if code and len(code) == 7 and code.isdigit():
@@ -46,6 +49,7 @@ def on_session_saved(connection, *, session_id, owner_id, now=None):
     problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
     code, _ = type_reference(source, problem)
     summary = _summary(source, code)
+    summary = {**summary, 'type_code': code}
     state['help_summary'] = summary
     # Help evidence is observational. Only completion of the independent activity
     # in learning_paths.persist_outcome may start the review schedule.
@@ -57,6 +61,6 @@ def on_student_end(connection, *, session_id, owner_id):
     session = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     code, _ = type_reference(session, tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id))
     summary = dict(_summary(session, code))
-    summary.update(outcome='student_ended_unreviewed', solved_after_help=False)
+    summary.update(type_code=code, outcome='student_ended_unreviewed', solved_after_help=False)
     session['state']['help_summary'] = summary
     _save_state(connection, session_id, session['state'])

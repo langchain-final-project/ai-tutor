@@ -17,7 +17,6 @@ import {
 import type { OcrPhase, PhotoQuality, Submission } from "./api/problemOcr"
 import { MathPad } from "./components/MathPad"
 import { PhotoPicker } from "./components/PhotoPicker"
-import { PhotoVisualHelp } from "./components/PhotoVisualHelp"
 import { PhotoRegionSelector } from "./components/PhotoRegionSelector"
 import type { PhotoRegion } from "./types/photoRegion"
 import { isFullPhotoRegion, createPhotoRegionPreviewUrl } from "./utils/photoRegion"
@@ -28,17 +27,22 @@ import { displayLatexSpacing } from "./utils/reviewLatex"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
+import { startTiming, useDisplayTiming, type ClientTiming } from "./utils/clientTiming"
 import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
 import { VisualSourceComparison } from "./components/VisualSourceComparison"
-import { bodyCandidateText, candidateText, comparisonSection, previewVisualSources, sameVisualSources, usableCandidate, visualSourceLabels } from "./utils/visualSourceChoices"
+import { bodyCandidateText, candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
 import type { VisualSection, VisualSource, VisualSources } from "./types/problemCondition"
 import { tutorApi, tutorMessage } from "./api/tutorSession"
 import { ApiError } from "./auth"
 import type { TutorSnapshot, TutorTargetPreview, TutorTypeOption } from "./api/tutorSession"
 import { openReviewedTutor } from "./review-tutor"
 import { TutorText } from "./components/TutorText"
+import { ReadableContent } from './components/ReadableContent'
+import { OcrTableContent } from "./components/OcrTableContent"
+import { reviewDisplayBlocks } from "./utils/reviewDisplay"
 
 function PartContent({ part }: { part: ContentPart }) {
+  if (part.kind === 'table') return <OcrTableContent value={part.text} />
   if (part.kind === "math") {
     return <MathFormula latex={part.latex} />
   }
@@ -62,7 +66,7 @@ function ReviewText({ text }: { text: string }) {
               {part}
             </mark>
           ) : (
-            part
+            <ReadableContent key={index} text={part} inline />
           ),
       )}
     </>
@@ -128,6 +132,8 @@ const timing = useRecognitionTiming()
 const [ocrError, setOcrError] = useState("")
 const ocrControllerRef = useRef<AbortController | null>(null)
 const [submission, setSubmission] = useState<Submission | null>(null)
+const uploadTiming = useRef<ClientTiming | null>(null)
+const measureReview = useDisplayTiming(phase === "completed" ? submission?.id : undefined)
 const [pendingPhoto, setPendingPhoto] = useState<{
   file: File
   submission: Submission | null
@@ -214,6 +220,7 @@ useEffect(() => {
 const typeMatch = submission?.type_match
 const currentTypeMatch = !hasEdits && typeMatch?.input_version_number === submission?.latest_input?.version_number
 const visualPreview = previewVisualSources(submission, visualSources)
+const hasBodyTable = problem.draft.some((block) => block.kind === "paragraph" && block.parts.some((part) => part.kind === "table"))
 const clearedTable = savedVisualSources.table !== undefined && visualSources.table === undefined
 const clearedFigure = savedVisualSources.visual !== undefined && visualSources.visual === undefined
 const visibleExtraction = visualPreview.extraction && (clearedTable || clearedFigure)
@@ -231,7 +238,7 @@ function chooseVisualSource(section: VisualSection, source: VisualSource | null)
   })
   setSaveError("")
   const label = section === "table" ? "표" : "그림"
-  setSaveNotice(source ? `${visualSourceLabels[source]}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
+  setSaveNotice(source ? `${source === "qwen" ? "Qwen" : "OmniEdu"}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
     : `${label} 설명 선택을 해제했어요. 원본에서 직접 확인한 조건을 적고 변경 사항을 저장해 주세요.`)
 }
 
@@ -372,6 +379,7 @@ function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number)
   ocrControllerRef.current?.abort()
   ocrControllerRef.current = null
   timing.mark("photo-selected", selectedAt)
+  uploadTiming.current = null
   setPhase("region_review")
   setOcrProgress(null)
   setPendingPhoto({ file, submission: null, imageUrl })
@@ -399,11 +407,11 @@ async function recognizeUploadedPhoto(
   region: PhotoRegion,
 ) {
   const timeout = window.setTimeout(() => controller.abort(), 600_000)
+  const trace = uploadTiming.current ?? startTiming("ocr")
+  trace.resume()
   setPhase("queued")
   setOcrProgress(null)
   setOcrError("")
-
-  //let displayedUrl = imageUrl
 
   try {
     if (!isFullPhotoRegion(region)) {
@@ -418,19 +426,18 @@ async function recognizeUploadedPhoto(
         return
       }
 
-      // displayedUrl = previewUrl
-
       setProblem((current) => ({
         ...current,
         imageUrl: previewUrl,
       }))
     }
     timing.mark("ocr-started")
+    trace.step("prepare")
     const result = await recognizeSubmission(uploaded, controller.signal, (nextPhase) => {
       if (ocrControllerRef.current === controller) setPhase(nextPhase)
     }, region, (progress) => {
       if (ocrControllerRef.current === controller) setOcrProgress(progress)
-    })
+    }, () => trace.step("ocr"))
     if (ocrControllerRef.current !== controller) return
 
     timing.mark("ocr-finished")
@@ -442,6 +449,8 @@ async function recognizeUploadedPhoto(
     }
     if (ocrControllerRef.current !== controller) return
     originalTextRef.current = result.latest_input!.content_text
+    trace.step("fetch")
+    measureReview(result.id, trace)
     setProblem(createReviewProblem(result, originalTextRef.current, displayedUrl))
     setSubmission(result)
     setVisualSources(result.visual_selection?.choices ?? {})
@@ -452,7 +461,6 @@ async function recognizeUploadedPhoto(
   } catch (error) {
     if (ocrControllerRef.current !== controller) return
     timing.mark(controller.signal.aborted ? "cancelled" : "failed")
-    setSubmission(uploaded)
     setPhase("failed")
     setOcrError(
       controller.signal.aborted
@@ -489,8 +497,11 @@ async function continuePhotoRecognition() {
     // 범위를 확정한 뒤 업로드하고, 품질 경고 확인 후에는 업로드를 재사용합니다.
     if (!uploaded) {
       timing.mark("upload-started")
+      const trace = startTiming("ocr")
       uploaded = await uploadPhoto(pending.file, controller.signal)
       if (ocrControllerRef.current !== controller) return
+      trace.step("upload")
+      uploadTiming.current = trace
       timing.mark("upload-finished")
 
       const quality = uploaded.photo_quality
@@ -648,7 +659,7 @@ function selectPart(part: ContentPart) {
   if (locked) return
   setSelectedId(part.id)
 
-  if (part.kind === "text") {
+  if (part.kind !== "math") {
     setTextEdit({
       partId: part.id,
       value: displayLatexSpacing(part.text),
@@ -679,7 +690,7 @@ function applyTextEdit(event: FormEvent<HTMLFormElement>) {
       return {
         ...block,
         parts: block.parts.map((part) => {
-          if (part.id === partId && part.kind === "text") {
+          if (part.id === partId && part.kind !== "math") {
             return { ...part, text: value }
           }
 
@@ -843,16 +854,6 @@ function applyMathEdit(latex: string) {
               사진 방향을 확인해주세요. 인식된 내용과 맞으면 그대로 진행하세요.
             </p>
           )}
-          {submission && (phase === "completed" || phase === "failed") && (
-            <PhotoVisualHelp
-              key={submission.id + ":" + (submission.latest_input?.version_number ?? 0) + ":" + confirmed}
-              submissionId={submission.id}
-              version={submission.latest_input?.version_number ?? null}
-              confirmed={confirmed}
-              disabled={locked || (!!submission.latest_input && (hasEdits || needsReload))}
-              wholeOriginal={phase === "failed"}
-            />
-          )}
           {!showComparison && (
             <div className="review-photo-status">
               <p className="review-help" role="status">{phaseMessage[phase]}</p>
@@ -869,12 +870,6 @@ function applyMathEdit(latex: string) {
         >
           <div className="review-section-heading">
             <h2 id="review-content-title">인식한 내용</h2>
-            <p>
-              {phase === "completed"
-                ? "문장이나 수식을 눌러 수정해 주세요."
-                : liveReading ? "읽힌 내용이 실시간으로 표시돼요."
-                  : "문제 범위를 선택한 뒤 인식을 시작해 주세요."}
-            </p>
           </div>
 
           <p className="review-help" role="status">
@@ -883,11 +878,6 @@ function applyMathEdit(latex: string) {
                 : phaseMessage[phase]}
           </p>
           {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
-
-          {phase === "completed" && submission?.hybrid_transcription?.terra && (["table", "visual"] as const).map(section =>
-            usableCandidate(candidateText(submission, section, section === "table" ? "qwen" : "terra")) &&
-            <VisualSourceComparison key={section} section={section} submission={submission} choices={visualSources}
-              disabled={locked || needsReload} onChoose={chooseVisualSource} />)}
 
           {phase === "completed" && !!submission?.ocr_review?.review_warnings.length && (
             <div className="review-quality-warning" role="region" aria-labelledby="review-ocr-title">
@@ -931,12 +921,15 @@ function applyMathEdit(latex: string) {
                 {busy ? "인식 결과를 기다리고 있어요." : "인식한 내용이 아직 없습니다."}
               </p>
             )}
-            {problem.draft.map((block) => {
+            {reviewDisplayBlocks(problem.draft).map((block) => {
               if (block.kind !== "paragraph") return null
 
               return (
-                <p key={block.id} className="review-paragraph">
-                  {block.parts.map((part) => part.kind === "text" ? (
+                <div key={block.id} className="review-paragraph">
+                  {block.parts.map((part) => part.kind === 'table' ? (
+                    <div key={part.id} className="review-table-part"><OcrTableContent value={part.text}/>
+                    </div>
+                  ) : part.kind === "text" ? (
                     <span
                       key={part.id}
                       role="button"
@@ -966,7 +959,7 @@ function applyMathEdit(latex: string) {
                       <PartContent part={part} />
                     </button>
                   ))}
-                </p>
+                </div>
               )
             })}
               </>
@@ -992,6 +985,7 @@ function applyMathEdit(latex: string) {
           {(!!visibleExtraction?.conditions.length || !!visualPreview.tableText?.trim() && !/^(?:해당\s*)?없음\.?$/.test(visualPreview.tableText.trim())) && <ProblemConditions
             extraction={visibleExtraction}
             tableText={clearedTable ? undefined : visualPreview.tableText}
+            hideTables={hasBodyTable}
           />}
           <VisualConditionConfirmation submission={submission} choices={visualSources}
             disabled={locked || needsReload} onConfirm={chooseVisualSource} />
@@ -1011,8 +1005,9 @@ function applyMathEdit(latex: string) {
             ) : (
               <>
                 <p className="review-help">
-                  {typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
-                  {typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
+                  {typeMatch.selected_type && typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
+                  {typeMatch.crosscheck?.observation ? "본문과 자료를 보고 문제의 개념을 확인했어요."
+                    : typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
                     : typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
                     : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."
                       : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
@@ -1020,7 +1015,9 @@ function applyMathEdit(latex: string) {
                 {typeMatch.selected_type && (
                   <p className="review-help">학습 참고 유형: {typeCandidateLabel(typeMatch.selected_type)}</p>
                 )}
-                {!typeMatch.selected_type && <p className="review-help">유형 자동 선택을 보류했어요. 문제 내용을 확인하고 AI 튜터를 시작하면 ‘단원과 유형 직접 선택’에서 고를 수 있어요. 유형 선택 없이도 시작할 수 있어요.</p>}
+                {!typeMatch.selected_type && <p className="review-help">{typeMatch.crosscheck?.observation
+                  ? `문제에서 확인한 개념: ${typeMatch.crosscheck.observation.concept_name}. 현재 대응하는 문제은행 유형을 연결하지 못해 추천 연결을 보류했어요.`
+                  : '유형 자동 선택을 보류했어요. 유형 다시 확인으로 재시도하거나, 유형 선택 없이 풀이를 시작할 수 있어요.'}</p>}
                 {!!typeMatch.candidates?.length && (
                   <TypeCandidateList candidates={typeMatch.candidates} />
                 )}

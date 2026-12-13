@@ -637,10 +637,37 @@ class RadicalPractice:
             return self._check_classification(work, resolved, require_reasoning)
         return self._check_arithmetic(work, resolved, require_reasoning)
 
+    def _root_help(self, action):
+        if not self.exact[0]:
+            if action == 'scaffold':
+                return '어떤 수를 두 번 곱해 0이 되려면 그 수가 어떤 값이어야 할까요?'
+            return '0²=0이고, 0이 아닌 수를 제곱하면 항상 양수예요. 따라서 0의 제곱근은 0 하나예요.'
+
+        ((radicand, _), coefficient), = self.exact[0]
+        factor = abs(coefficient)
+        given = str(factor**2 * radicand)
+        magnitude = spelling({(radicand, 0): factor})
+        both = len(self.exact) == 2
+        sign = '음의' if coefficient < 0 else '양의'
+        if action == 'scaffold':
+            setup = f'제곱근을 x라고 하면 x²={given}입니다. '
+            if factor.denominator == 1 and factor > 1 and radicand > 1:
+                setup += f'{given}={factor**2}×{radicand}에서 제곱인수를 근호 밖으로 꺼내 보세요. '
+            return setup + ('부호를 바꿔도 제곱한 값은 같을까요?' if both else f'{sign} 값만 골라 보세요.')
+
+        if radicand == 1 or factor == 1:
+            proof = f'({magnitude})²={given}입니다.'
+        else:
+            square = str(factor**2) if factor.denominator == 1 else f'({factor})²'
+            proof = f'제곱인수를 분리하면 {given}={square}×{radicand}이므로 √({given})={magnitude}입니다.'
+        if both:
+            return f'{proof} 부호만 다른 두 수를 제곱하면 값이 같으므로 제곱근은 ±{magnitude}입니다.'
+        return f'{proof} 문제에서 {sign} 값만 구하므로 {sign} 제곱근은 {spelling(dict(self.exact[0]))}입니다.'
+
     def help(self, verification, action):
+        if self.type_code == ROOTS and action in {'answer', 'scaffold'}:
+            return self._root_help(action)
         if action == 'answer':
-            if self.type_code == ROOTS:
-                return '제곱근은 ' + ', '.join(spelling(dict(item)) for item in self.exact) + '예요.'
             if self.type_code == COMPARE:
                 if self.expression:
                     ordered = sorted(self.exact, key=cmp_to_key(lambda left, right: _compare(dict(left), dict(right))),

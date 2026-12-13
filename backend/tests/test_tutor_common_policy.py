@@ -101,7 +101,7 @@ def test_displayed_verified_answer_does_not_increment_hint_count(learner, model)
     assert answered['state']['answer_revealed'] and answered['state']['assisted']
     assert answered['state']['hint_count'] == 0
     assert not (answered['state']['solved'] or answered['state']['independent_verified'])
-    assert model.actions == ['answer']
+    assert response['source'] == 'verified_answer' and not model.actions
 
 
 def test_question_only_submit_preserves_the_previous_completed_work(learner, model):

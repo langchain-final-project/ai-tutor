@@ -1,5 +1,4 @@
-import { mathContent } from './web-learning-math';
-import 'katex/dist/katex.min.css';
+import { ReadableContent } from './components/ReadableContent';
 export function LearningMath({text}:{text:string}) {
-  return <div className="learning-math" dangerouslySetInnerHTML={{__html:mathContent(text)}}/>;
+  return <ReadableContent text={text} className="learning-math" />;
 }

@@ -84,15 +84,15 @@ type GuidanceEvent = {
 export function guidanceKind(event: GuidanceEvent | null | undefined): 'hint' | 'notice' | null {
   if (!event || event.intent === 'answer' || !event.response.message.trim()) return null;
   if (event.response.guidance) return event.response.guidance.kind;
-  if (event.intent === 'submit' && event.response.verification?.judgement === 'incorrect') return null;
   if (['ask_confirmation', 'unsupported', 'request_attempt', 'retry', 'undetermined', 'select_target', 'tutor_complete'].includes(event.response.action ?? '')) return 'notice';
-  if (event.intent === 'hint' || event.intent === 'more_help') return 'hint';
+  if (event.intent === 'hint' || event.intent === 'more_help' || ['error_hint', 'check_understanding'].includes(event.response.action ?? '') || event.response.verification?.judgement === 'incorrect') return 'hint';
   const { action, verification } = event.response;
   if (verification?.judgement === 'correct') {
     if (verification.completion === 'incomplete' && action === 'next_step') return 'hint';
     if (verification.completion === 'incomplete' && action === 'continue') return 'notice';
     return null;
   }
+  if (['next_step', 'scaffold'].includes(action ?? '') && verification?.judgement === 'undetermined') return 'hint';
   return 'notice';
 }
 

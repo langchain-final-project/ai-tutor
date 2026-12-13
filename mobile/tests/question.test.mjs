@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApi, ApiError } from '../src/api/client.ts';
 import { createQuestionApi, photoBody } from '../src/question/api.ts';
-import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, nextHintIntent, sameWork, reviewedPhotoLines } from '../src/question/state.ts';
+import { emptyDraft, parseDraft, reconcilePending, resumeWork, tombstone, currentVerification, solvedCurrent, guidanceKind, nextHintIntent, sameWork } from '../src/question/state.ts';
 import { mathContent, mathHtml } from '../src/question/math-html.ts';
 
 const step = { id: 'line-original', text: 'x = 4', state: 'active' };
@@ -17,7 +17,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 function authenticated(handler) {
   const calls = []; let saved = JSON.stringify({ token: 'qa-session-token', expiresAt: Date.now() + 120000 });
   const api = createApi('https://didgo.example.test', { read: async () => saved, save: async s => { saved = s; }, clear: async () => { saved = null; } }, async (url, init) => {
-    calls.push({ path: new URL(url).pathname, query: new URL(url).searchParams, init });
+    calls.push({ path: new URL(url).pathname, init });
     return url.endsWith('/me') ? json({ user_id: 'qa-user' }) : handler(new URL(url).pathname, init);
   });
   return { api, q: createQuestionApi(api), calls, saved: () => saved };
@@ -64,27 +64,12 @@ test('native multipart uses files for the problem and file for written work, wit
   t.mock.property(globalThis, 'FormData', NativeForm);
   const asset = { uri: 'file:///cache/chosen.jpg', fileName: 'chosen.jpg', mimeType: 'image/jpeg', width: 500, height: 300 };
   assert.deepEqual(photoBody(asset, 'files').entries[0], ['files', { uri: asset.uri, name: 'chosen.jpg', type: 'image/jpeg' }]);
-  const f = authenticated((_path, init) => { assert.equal(init.headers['Content-Type'], undefined); return json({ id: 13, session_revision: 3, lines: [{ text: '2x=8', state: 'uncertain' }] }); });
-  await f.api.restore(); await f.q.upload(asset); const work = await f.q.workPhoto(7, asset, 3);
+  const f = authenticated((_path, init) => { assert.equal(init.headers['Content-Type'], undefined); return json({ id: 13, lines: [{ text: '2x=8', state: 'uncertain' }] }); });
+  await f.api.restore(); await f.q.upload(asset); const work = await f.q.workPhoto(7, asset);
   assert.equal(work.lines[0].state, 'uncertain');
   assert.equal(f.calls[1].init.body.entries[0][0], 'files');
   assert.equal(f.calls[2].init.body.entries[0][0], 'file');
-  assert.equal(f.calls[2].query.get('expected_revision'), '3');
-  await assert.rejects(f.q.workPhoto(7, asset, 4), error => error instanceof ApiError && error.status === 409);
   assert.ok(f.calls.slice(1).every(x => x.init.headers.Cookie === 'didgo_session=qa-session-token'));
-});
-test('photo review waits for uncertain lines and excludes crossed-out and blank work', () => {
-  const first = { text: '2x=8', state: 'active' };
-  const crossedOut = { text: 'x=5', state: 'deleted' };
-  const uncertain = { text: 'x=?', state: 'uncertain' };
-  const blank = { text: ' ', state: 'active' };
-  const confirmed = { text: 'x=4', state: 'active' };
-  assert.equal(reviewedPhotoLines([first, crossedOut, uncertain]), null);
-  assert.equal(reviewedPhotoLines([first, { ...uncertain, text: confirmed.text }]), null);
-  assert.equal(reviewedPhotoLines([crossedOut, blank]), null);
-  assert.deepEqual(reviewedPhotoLines([first, crossedOut, confirmed, blank]), [first, confirmed]);
-  assert.deepEqual(reviewedPhotoLines([first, crossedOut]), [first]);
-  assert.equal(crossedOut.state, 'deleted');
 });
 test('photo retrieval uses authentication and session expiry still signs out', async () => {
   let expired = false;
@@ -142,11 +127,11 @@ test('native math keeps radicals/fractions and escapes model HTML without remote
   assert.equal((bundled.match(/url\(data:font\/woff2;base64,/g) ?? []).length, 20);
 });
 
-test('hints appear only for requested help; normal feedback stays out of hints',()=>{
+test('hints appear only for requested help or wrong work; normal feedback stays out of hints',()=>{
   const result=(intent,judgement,action='continue')=>guidanceKind({intent,response:{message:'선생님의 응답',action,verification:{judgement}}});
   assert.equal(result('submit','correct'),null);
-  assert.equal(result('submit','incorrect'),null);
-  assert.equal(result('submit','undetermined','error_hint'),'notice');
+  assert.equal(result('submit','incorrect'),'hint');
+  assert.equal(result('submit','undetermined','error_hint'),'hint');
   assert.equal(result('hint','correct'),'hint');
   assert.equal(result('more_help','undetermined','scaffold'),'hint');
   assert.equal(result('submit','undetermined','ask_confirmation'),'notice');
@@ -155,6 +140,14 @@ test('hints appear only for requested help; normal feedback stays out of hints',
   assert.equal(result('answer','correct','answer'),null);
   assert.equal(guidanceKind(null),null);
 });
+
+test('a newer correct submission clears an older hint for the same work',()=>{
+ const wrong={intent:'submit',steps:[step],response:{message:'다시 생각해요',action:'error_hint',verification:{judgement:'incorrect'}}};
+ const correct={...wrong,response:{message:'확인했어요',action:'continue',verification:{judgement:'correct'}}};
+ const latest=[wrong,correct].reverse().find(e=>e.intent!=='answer'&&sameWork(e.steps,[step]));
+ assert.equal(guidanceKind(latest),null);
+});
+
 
 test('verified incomplete work shows the next action and subsequent hints escalate once', () => {
   const turn = (intent, action, reason, verification) => ({
@@ -179,11 +172,4 @@ test('mobile uses the server guidance contract when available', () => {
   const turn = { intent: 'submit', response: { action: 'next_step', message: '안내', guidance } };
   assert.equal(guidanceKind(turn), 'notice');
   assert.equal(nextHintIntent(turn), null);
-});
-
-test('a newer correct submission clears an older hint for the same work',()=>{
- const wrong={intent:'submit',steps:[step],response:{message:'다시 생각해요',action:'error_hint',verification:{judgement:'incorrect'}}};
- const correct={...wrong,response:{message:'확인했어요',action:'continue',verification:{judgement:'correct'}}};
- const latest=[wrong,correct].reverse().find(e=>e.intent!=='answer'&&sameWork(e.steps,[step]));
- assert.equal(guidanceKind(latest),null);
 });

@@ -8,7 +8,7 @@ def response_guidance(intent, response):
     if intent == 'answer' or not response['message'].strip():
         kind = None
     elif action in {'ask_confirmation', 'unsupported', 'request_attempt', 'retry',
-                    'undetermined', 'select_target', 'tutor_complete'}:
+                    'undetermined', 'select_target', 'tutor_complete', 'work_confirmation'}:
         kind = 'notice'
     elif intent in {'hint', 'more_help'} or action in {'error_hint', 'check_understanding'} or proof.get('judgement') == 'incorrect':
         kind = 'hint'
@@ -19,5 +19,6 @@ def response_guidance(intent, response):
     else:
         kind = 'notice'
     completed = action in {'complete', 'tutor_complete'} or (response.get('visual_tutoring') or {}).get('status') == 'completed'
-    stopped = reason == 'scaffold_already_shown' or (action == 'scaffold' and reason not in follow_up)
+    progressive = (response.get('help_progress') or {}).get('can_request_more') is True
+    stopped = not progressive and (reason == 'scaffold_already_shown' or (action == 'scaffold' and reason not in follow_up))
     return {'kind': kind, 'next_hint_intent': None if completed or stopped else 'more_help' if kind == 'hint' else 'hint'}

@@ -61,11 +61,23 @@ def photo_tutor(app, client, text):
     return tutor.json()
 
 
+def request_error_hint(client, submitted, *, step):
+    response = submitted['events'][-1]['response']
+    assert response['action'] == 'retry'
+    assert response['verification']['first_error_step_id'] == step
+    hinted, _ = turn(client, submitted['id'], intent='hint')
+    feedback = hinted['events'][-1]['response']
+    assert feedback['action'] == 'error_hint'
+    assert feedback['verification']['first_error_step_id'] == step
+    assert hinted['state']['hint_count'] == submitted['state']['hint_count'] + 1
+    assert hinted['state']['assisted'] and not hinted['state']['answer_revealed']
+    return feedback
+
+
 def record_error(client, source, lines, *, step, reason):
     result, _ = turn(client, source['id'], lines=lines)
-    response = result['events'][-1]['response']
-    assert response['action'] == 'error_hint'
-    assert response['verification']['first_error_step_id'] == step
+    response = request_error_hint(client, result, step=step)
+    assert result['events'][-1]['response']['evidence']['reason_code'] == reason
     assert response['evidence']['reason_code'] == reason
     availability = client.get(f"/tutor-sessions/{source['id']}/learning-availability")
     assert availability.status_code == 200, availability.text
@@ -142,12 +154,11 @@ def test_photo_work_to_review_is_restored_in_shared_records(learner, monkeypatch
 
     lines = tuple(line['text'] for line in recognized.json()['lines'])
     first, first_request = turn(client, source_id, lines=lines)
-    first_response = first['events'][-1]['response']
-    assert first_response['action'] == 'error_hint'
-    assert first_response['verification']['first_error_step_id'] == 'line-2'
+    assert not first['state']['assisted'] and first['state']['hint_count'] == 0
     assert client.post(f'/tutor-sessions/{source_id}/turns', json=first_request).json() == first
     assert client.post(work_photo, files=files, params=params).status_code == 409
     assert len(calls) == 2
+    request_error_hint(client, first, step='line-2')
     turn(client, source_id, intent='more_help', lines=lines)
     fixed = solve(client, source, ('2x=6', 'x=3'))
     assert fixed['state']['assisted']
@@ -179,11 +190,12 @@ def test_photo_work_to_review_is_restored_in_shared_records(learner, monkeypatch
     assert read(client, independent) == scheduled
 
     with solution_connection(database) as connection:
-        error, help_event, corrected = completed_graph_events(
+        error, hint, help_event, corrected = completed_graph_events(
             connection, session_id=source_id, owner_id=owner_id)['events']
         unaided, = completed_graph_events(connection, session_id=independent_id, owner_id=owner_id)['events']
     assert error['verification']['first_error_step_id'] == 'line-2'
-    assert error['help']['hint_request_count'] == 0 and error['help']['hint_response_count'] == 1
+    assert error['help']['hint_request_count'] == 0 and error['help']['hint_response_count'] == 0
+    assert hint['help']['hint_request_count'] == 1 and hint['help']['hint_response_count'] == 1
     assert help_event['help']['more_help_request_count'] == 1 and help_event['help']['hint_response_count'] == 2
     assert corrected['attempt_history']['verified_error_count'] == 1 and corrected['performance'] == 'assisted'
     assert unaided['performance'] == 'independent' and unaided['help']['hint_response_count'] == 0

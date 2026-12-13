@@ -39,8 +39,7 @@ def assess_result(result: dict) -> dict:
     reasons = []
     if diagram_codegen:
         reasons.append('diagram_codegen')
-    finishes = {region.get("finish_reason") for region in regions
-                if region.get("validated_body_prefix") is not True}
+    finishes = {region.get("finish_reason") for region in regions}
     if "length" in finishes:
         reasons.append("output_truncated")
     if finishes & {"limit", "repetition", "incomplete"}:

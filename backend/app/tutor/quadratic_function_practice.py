@@ -475,6 +475,14 @@ class ParabolaPractice:
         raise ValueError('Unreadable quadratic-function step')
 
     def help(self, verification, action):
+        if self.type_code == FUNCTION_VALUE and len(self.inputs) == 2 and self.coefficients:
+            first, second = self.inputs
+            if action == 'answer':
+                before, after = (_evaluate(self.coefficients, x) for x in self.inputs)
+                return (f'y={self.formula}에 대입하면 f({first})={before}, f({second})={after}예요. '
+                        f'y의 증가량은 나중 값에서 처음 값을 뺀 {after}-({before})={after-before}예요.')
+            if action == 'scaffold' and verification.get('completion') == 'no_work':
+                return f'x에 {first}와 {second}를 각각 대입해 보세요. f({second})에서 f({first})를 빼면 어떤 값이 될까요?'
         if action == 'answer':
             if self.goal == 'formula':
                 h, k = _vertex(self.answer)

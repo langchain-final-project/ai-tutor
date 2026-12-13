@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { colors, fonts } from '../theme';
 import { pickPhoto, ProblemPhoto } from './Photo';
 import { questionApi } from './useQuestionFlow';
+import { startTiming, useDisplayTiming } from './clientTiming';
 import { questionMessage, type PhotoAsset } from './api';
 import { newId, reviewedPhotoLines } from './state';
 import type { Step } from './types';
@@ -22,6 +23,7 @@ export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirec
   const [asset, setAsset] = useState<PhotoAsset | null>(null);
   const [photoDraft, setPhotoDraft] = useState<{ revision: number; lines: PhotoLines } | null>(null);
   const lines = photoDraft?.lines;
+  const measurePhoto = useDisplayTiming(!!photoDraft);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const lock = useRef(false);
   const [reading, setReading] = useState(false);
   const request = useRef<{ controller: AbortController; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -55,6 +57,7 @@ export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirec
   }
   async function recognize() {
     if (!asset || lock.current) return; lock.current = true; setBusy(true); setError('');
+    const trace = startTiming('work-photo');
     setReading(true);
     const controller = new AbortController();
     const timer = setTimeout(() => cancelRead('풀이 읽기 시간이 초과됐어요. 다시 읽거나 직접 입력해 주세요.'), 135_000);
@@ -63,6 +66,8 @@ export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirec
       const result = await questionApi.workPhoto(sessionId, asset, revision, controller.signal);
       if (controller.signal.aborted) return;
       if (revision !== currentRevision.current) throw new ApiError(409, '풀이가 바뀌었어요.');
+      trace.step('handwriting');
+      measurePhoto(true, trace);
       setPhotoDraft({ revision, lines: result.lines.map(line => ({ ...line, id: newId() })) });
     } catch (failure) {
       if (controller.signal.aborted) return;
