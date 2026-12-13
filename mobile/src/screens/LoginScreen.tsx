@@ -35,9 +35,6 @@ export function LoginScreen({ onLogin, registrationComplete = false, notice }: {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={styles.title}>다시 만나 반가워요</Text>
-        {__DEV__ && <Pressable accessibilityRole="button" onPress={() => router.push('/tutor-preview')} style={styles.link}>
-          <Text style={styles.linkText}>튜터 화면 미리보기 · AI 호출 없음</Text>
-        </Pressable>}
         {!!message && <Text accessibilityLiveRegion="polite" style={styles.success}>{message}</Text>}
         {registrationComplete && <Text accessibilityLiveRegion="polite" style={styles.success}>회원가입이 완료됐어요. 가입한 계정으로 로그인해 주세요.</Text>}
         <Text style={styles.label}>아이디(이메일)</Text>

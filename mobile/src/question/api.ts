@@ -14,16 +14,26 @@ const idPath = (id: number) => {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid record ID');
   return String(id);
 };
-export function photoBody(asset: PhotoAsset, field: 'files' | 'file') {
+type PhotoFileReader = (asset: PhotoAsset) => Blob | Promise<Blob>;
+async function readPhotoFile(asset: PhotoAsset): Promise<Blob> {
+  const { File } = await import('expo-file-system');
+  const file = new File(asset.uri);
+  if (!file.exists) throw new Error('선택한 사진을 읽을 수 없어요. 사진을 다시 선택해 주세요.');
+  if (file.size > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
+  return file;
+}
+export async function photoBody(asset: PhotoAsset, field: 'files' | 'file', readFile: PhotoFileReader = readPhotoFile) {
   if (!asset.uri || (asset.fileSize ?? 0) > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
+  const file = await readFile(asset);
+  if (file.size > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
   const form = new FormData();
-  form.append(field, { uri: asset.uri, name: asset.fileName || 'problem.jpg', type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
+  form.append(field, file, asset.fileName || 'problem.jpg');
   return form;
 }
-export function createQuestionApi(api: Transport) {
+export function createQuestionApi(api: Transport, readFile: PhotoFileReader = readPhotoFile) {
   return {
     createText: (text: string, signal?: AbortSignal) => api.post<Submission>('/submissions/text', { content_text: text }, signal, 30000),
-    upload: (asset: PhotoAsset, signal?: AbortSignal) => api.upload<Submission>('/submissions/photo', photoBody(asset, 'files'), signal),
+    upload: async (asset: PhotoAsset, signal?: AbortSignal) => api.upload<Submission>('/submissions/photo', await photoBody(asset, 'files', readFile), signal),
     submission: (id: number, signal?: AbortSignal) => api.get<Submission>(`/submissions/${idPath(id)}`, signal),
     confirm: (submission: Submission, text: string, signal?: AbortSignal) => {
       if (!submission.latest_input) throw new Error('먼저 문제를 인식하거나 입력해 주세요.');
@@ -47,7 +57,7 @@ export function createQuestionApi(api: Transport) {
     session: (id: number, signal?: AbortSignal) => api.get<TutorSnapshot>(`/tutor-sessions/${idPath(id)}`, signal),
     turn: (id: number, body: TutorTurn, signal?: AbortSignal) => api.post<TutorSnapshot>(`/tutor-sessions/${idPath(id)}/turns`, body, signal),
     async workPhoto(id: number, asset: PhotoAsset, revision: number, signal?: AbortSignal) {
-      const data = await api.upload<TutorWorkPhoto>(`/tutor-sessions/${idPath(id)}/work-photo?expected_revision=${revision}`, photoBody(asset, 'file'), signal);
+      const data = await api.upload<TutorWorkPhoto>(`/tutor-sessions/${idPath(id)}/work-photo?expected_revision=${revision}`, await photoBody(asset, 'file', readFile), signal);
       if (!Array.isArray(data?.lines) || !data.lines.length) throw new ConnectionError('읽을 풀이를 찾지 못했어요. 다른 사진을 선택하거나 직접 입력해 주세요.');
       if ((data.session_revision ?? revision) !== revision) throw new ApiError(409, '풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.');
       return data;

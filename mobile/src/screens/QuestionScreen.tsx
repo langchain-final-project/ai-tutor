@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../auth/SessionProvider';
@@ -21,16 +21,21 @@ export function QuestionScreen() {
 
 export type QuestionScreenFlow = ReturnType<typeof useQuestionFlow>;
 
-export function QuestionScreenContent({ flow, preview = false }: { flow: QuestionScreenFlow; preview?: boolean }) {
+export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
   const {teacherName}=useSession();
   const { draft, snapshot, busy, locked } = flow;
   const insets = useSafeAreaInsets(); const params = useLocalSearchParams<{ resume?: string; session?: string; origin?: string; fresh?: string }>();
   const [photoSourceOpen, setPhotoSourceOpen] = useState(false);
-  const [photoSession, setPhotoSession] = useState<number | null>(null); const [original, setOriginal] = useState(false);
+  const [expandedProblemSession, setExpandedProblemSession] = useState<number | null>(null);
+  const entryInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const [photoSession, setPhotoSession] = useState<number | null>(null);
+  const [originalSession, setOriginalSession] = useState<number | null>(null);
+  const [zoomSession, setZoomSession] = useState<number | null>(null);
   const [answerSession, setAnswerSession] = useState<number | null>(null); const [historySession, setHistorySession] = useState<number | null>(null);
   const photoModal = !!snapshot && photoSession === snapshot.id;
   const answerOpen = !!snapshot && answerSession === snapshot.id;
   const historyOpen = !!snapshot && historySession === snapshot.id;
+  const originalOpen = !!snapshot && originalSession === snapshot.id;
   const setPhotoModal = (open: boolean) => setPhotoSession(open ? snapshot?.id ?? null : null);
   const setAnswerOpen = (open: boolean) => setAnswerSession(open ? snapshot?.id ?? null : null);
   const [resumeManual, setResumeManual] = useState(false);
@@ -48,18 +53,18 @@ export function QuestionScreenContent({ flow, preview = false }: { flow: Questio
   const openSession = flow.openSession;
   const updateDraft = flow.update;
   useEffect(() => {
-    if (preview || !flow.hydrated) return;
+    if (!flow.hydrated) return;
     if (params.origin === 'today' || params.origin === 'continue' || params.origin === 'question' || params.origin === 'learning') { updateDraft({ origin: params.origin }); router.setParams({ origin: '' }); }
     const id = Number(params.session);
     if (params.session && Number.isSafeInteger(id) && id > 0) { void openSession(id); router.setParams({ session: '' }); }
-  }, [preview, flow.hydrated, params.session, params.origin, openSession, updateDraft]);
+  }, [flow.hydrated, params.session, params.origin, openSession, updateDraft]);
   useEffect(() => {
-    if (preview || !resumeOpen) return; const c = new AbortController();
+    if (!resumeOpen) return; const c = new AbortController();
     questionApi.sessions(c.signal).then(items => {
       if (!c.signal.aborted) setResumeResult({ key: resumeKey, items: items.filter(s => s.is_current && !s.state.solved), error: '' });
     }).catch(e => { if (!c.signal.aborted) setResumeResult({ key: resumeKey, items: [], error: questionMessage(e) }); });
     return () => c.abort();
-  }, [preview, resumeOpen, resumeKey]);
+  }, [resumeOpen, resumeKey]);
   async function selectPhoto(camera = false) {
     if (busy || pickerLock.current) return; pickerLock.current = true;
     try { const photo = await pickPhoto(camera); if (photo) await flow.choosePhoto(photo); }
@@ -78,13 +83,13 @@ export function QuestionScreenContent({ flow, preview = false }: { flow: Questio
   }, [busy, draft, snapshot, flow.asset, flow.running, resetFlow, setFlowError, setFlowNotice, updateDraft]);
   const freshHandled = useRef(false);
   useEffect(() => {
-    if (preview || params.fresh !== '1') { freshHandled.current = false; return; }
+    if (params.fresh !== '1') { freshHandled.current = false; return; }
     if (!flow.hydrated || freshHandled.current) return;
     freshHandled.current = true;
     router.setParams({ fresh: '' });
     // Home explicitly starts a fresh input; per-session drafts remain resumable.
     void resetFlow(true).then(() => updateDraft({ origin: params.origin === 'learning' ? 'learning' : 'question' })).catch(e => setFlowError(questionMessage(e)));
-  }, [preview, params.fresh, params.origin, flow.hydrated, resetFlow, updateDraft, setFlowError]);
+  }, [params.fresh, params.origin, flow.hydrated, resetFlow, updateDraft, setFlowError]);
   function back() {
     if (draft.stage === 'review' && !busy) { flow.update({ stage: 'input' }); return; }
     router.navigate(draft.origin === 'today' ? '/(tabs)/today' : draft.origin === 'continue' ? '/(tabs)/continue' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)');
@@ -101,6 +106,7 @@ export function QuestionScreenContent({ flow, preview = false }: { flow: Questio
   const notice = guidance === 'notice' ? latestGuidance : null;
   const hintIntent = nextHintIntent(latestGuidance);
   const solving = draft.stage === 'solve';
+  const problemExpanded = !!snapshot && expandedProblemSession === snapshot.id;
   const today = solving && draft.origin === 'today';
   const path = flow.path;
   const completedSession = !!snapshot && (path?.mobile_review?.last_completed_session_id === snapshot.id ||
@@ -110,13 +116,14 @@ export function QuestionScreenContent({ flow, preview = false }: { flow: Questio
   const reviewRound = Math.max(1, Math.min(3, completedReviews + (completedSession ? 0 : 1)));
   const nextReview = formatStudyDate(path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at);
   const pathWaiting = flow.path?.phase === 'review_due' && !flow.path.next_action.available;
-  return <View style={styles.page}>
-    <View style={[styles.header, { paddingTop: insets.top, height: insets.top + 62 }]}><Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={back} style={styles.back}><Text style={styles.backText}>←</Text></Pressable><Text numberOfLines={1} style={[styles.headerText,{flexShrink:1}]}>{today ? '오늘 할 학습' : solving ? `${teacherName} 선생님` : '문제 내용 확인'}</Text></View>
+  return <View style={[styles.page, solving && styles.solvePage]}>
+    <View style={[styles.header, { paddingTop: insets.top, height: insets.top + 62 }]}><Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={back} style={styles.back}><Text style={styles.backText}>←</Text></Pressable><Text numberOfLines={1} style={[styles.headerText,{flex:1}]}>{today ? '오늘 할 학습' : solving ? `${teacherName} 선생님` : '문제 내용 확인'}</Text>{solving && <Pressable accessibilityRole="button" accessibilityLabel="새 문제 질문하기" accessibilityState={{ disabled: !!busy || !!draft.pending || !!flow.running }} disabled={!!busy || !!draft.pending || !!flow.running} onPress={() => newQuestion()} style={[styles.newQuestion, (!!busy || !!draft.pending || !!flow.running) && styles.disabled]}><Text style={styles.newQuestionText}>새 문제</Text></Pressable>}</View>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-        {__DEV__ && !preview && <Button label="튜터 화면 미리보기 · AI 호출 없음" onPress={() => router.push('/tutor-preview')} />}
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, solving && styles.solveContent]}>
+        {!solving && <>
         <Text style={styles.eyebrow}>{today ? '오늘의 복습 · 새 문제' : solving ? `${teacherName} 선생님 · ${snapshot?.state.solved ? '풀이 확인' : '학습 중'}` : '문제 등록'}</Text>
         <Text style={styles.title}>{today ? '배운 내용을 복습해봅시다' : solving ? snapshot?.attempt_mode === 'review' ? '배운 내용을 다시 풀어봐요' : snapshot?.attempt_mode === 'independent' ? '이번에는 혼자 풀어봐요' : '한 단계씩 풀어봐요' : '문제 내용 확인'}</Text>
+        </>}
         {(!flow.hydrated || solving && !snapshot && !flow.error) && <ActivityIndicator color={colors.navy} style={{ marginVertical: 24 }} />}
         {!!busy && <View accessibilityLiveRegion="polite" style={styles.progress}><ActivityIndicator color={colors.navy} /><Text style={styles.body}>{busy}</Text></View>}
         {!!flow.storageError && <Text accessibilityRole="alert" style={styles.error}>{flow.storageError}</Text>}
@@ -161,38 +168,39 @@ export function QuestionScreenContent({ flow, preview = false }: { flow: Questio
         {solving && snapshot && <>
           {!snapshot.is_current && <Text style={styles.error}>문제 내용이 변경되어 이전 풀이를 보고 있어요. 새 문제를 확인한 뒤 다시 시작해 주세요.</Text>}
           {snapshot.target_selection?.status === 'selection_required' && <View style={styles.card}><Text style={styles.cardTitle}>이번에 풀 소문항을 선택해 주세요</Text><Text style={styles.body}>{snapshot.target_selection.message}</Text>{snapshot.target_selection.choices.map(choice => <Pressable key={choice.id} accessibilityRole="button" disabled={!!busy || !snapshot.is_current} style={styles.choice} onPress={() => { void flow.chooseTarget(choice); }}><Text style={styles.small}>{choice.label}</Text><MathText text={choice.display_text} /></Pressable>)}</View>}
-          <Card number="01" title={today ? '오늘 복습할 문제' : '문제'}><View style={styles.mathBox}><MathText text={snapshot.target_text} /></View>
-            <Pressable accessibilityRole="button" onPress={() => setOriginal(true)} style={styles.link}><Text style={styles.linkText}>원본 문제와 입력 내용 확인 →</Text></Pressable>
+          <View style={[styles.card, styles.problemCard]}>
+            <View style={styles.problemHeading}><Text style={styles.problemLabel}>{today ? '오늘 복습할 문제' : '문제'}</Text><Pressable accessibilityRole="button" accessibilityLabel="문제 펼치기·접기" accessibilityState={{ expanded: problemExpanded }} onPress={() => setExpandedProblemSession(problemExpanded ? null : snapshot.id)} style={styles.problemToggle}><Text style={styles.linkText}>{problemExpanded ? '접기 ∧' : '펼치기 ∨'}</Text></Pressable></View>
+            <View testID="tutor-problem-body" style={!problemExpanded && styles.problemCollapsed}><MathText text={snapshot.target_text} /></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="원본 문제와 입력 내용" accessibilityState={{ expanded: originalOpen }} onPress={() => setOriginalSession(originalOpen ? null : snapshot.id)} style={styles.link}><Text style={styles.linkText}>{snapshot.input_kind === 'photo' ? '원본 사진' : '입력 원문'} {originalOpen ? '접기 ∧' : '보기 ∨'}</Text></Pressable>
+            {originalOpen && <View testID="inline-original" style={styles.originalPanel}>{snapshot.input_kind === 'photo' ? <Pressable accessibilityRole="button" accessibilityLabel="원본 사진 확대" onPress={() => setZoomSession(snapshot.id)}><ProblemPhoto id={snapshot.submission_id} /><Text style={styles.caption}>사진을 누르면 크게 볼 수 있어요.</Text></Pressable> : <MathText text={snapshot.source_text} />}</View>}
             {!!snapshot.type_match?.selected_type && <Text style={styles.caption}>{snapshot.type_match.selected_type.source_topic_name}</Text>}
             {snapshot.attempt_mode === 'review' && <View style={{ flexDirection: 'row', gap: 10 }}>{[1, 2, 3].map(round => <View key={round} style={{ flex: 1, minHeight: 30, borderRadius: 16, borderWidth: 1, borderColor: '#E8E7F4', backgroundColor: round === reviewRound ? '#FFF9DB' : colors.white, alignItems: 'center', justifyContent: 'center' }}><Text style={styles.small}>{round}차{round < reviewRound || completedSession && round === reviewRound ? ' 완료' : ''}</Text></View>)}</View>}
-          </Card>
-            <Card number="02" title={answerOpen ? '정답과 풀이' : '한 단계씩 풀어봐요'} action={<Pressable accessibilityRole="button" accessibilityLabel={answerOpen ? '내 풀이로 돌아가기' : '정답 보기'} disabled={!answerOpen && locked && !answer} onPress={() => {
-            if (answerOpen) setAnswerOpen(false); else { setAnswerOpen(true); if (!answer) void flow.send('answer'); }
-          }} hitSlop={7} style={styles.answerButton}><Text style={styles.answerText}>{answerOpen ? '내 풀이' : '정답 보기'}</Text></Pressable>}>
+          </View>
+          <View style={[styles.card, styles.workCard]}>
+            <View accessibilityRole="tablist" style={styles.workTabs}>
+              <Pressable accessibilityRole="tab" accessibilityLabel="내 풀이로 돌아가기" accessibilityState={{ selected: !answerOpen }} onPress={() => setAnswerOpen(false)} style={[styles.workTab, !answerOpen && styles.activeWorkTab]}><Text style={[styles.workTabText, !answerOpen && styles.activeWorkTabText]}>내 풀이</Text></Pressable>
+              <Pressable accessibilityRole="tab" accessibilityLabel="정답과 풀이 보기" accessibilityState={{ selected: answerOpen, disabled: !answerOpen && locked && !answer }} disabled={!answerOpen && locked && !answer} onPress={() => { setAnswerOpen(true); if (!answer && !answerOpen) void flow.send('answer'); }} style={[styles.workTab, answerOpen && styles.activeWorkTab, !answerOpen && locked && !answer && styles.disabled]}><Text style={[styles.workTabText, answerOpen && styles.activeWorkTabText]}>정답·해설</Text></Pressable>
+            </View>
             {answerOpen ? <>
               {answer ? <View style={styles.mathBox}><Text style={styles.caption}>정답과 단계별 풀이</Text><MathText text={answer.response.message} /></View> : currentResponse?.intent === 'answer' ? <MathText text={currentResponse.response.message} /> : <Text style={styles.body}>{busy ? '정답과 풀이를 불러오고 있어요…' : '아직 정답과 풀이를 받지 못했어요. 저장 상태를 확인한 뒤 다시 시도해 주세요.'}</Text>}
               <Text style={styles.body}>정답을 확인해도 자동으로 풀이 완료가 되지는 않아요.</Text>
-              <Button label="내 풀이로 돌아가기" onPress={() => setAnswerOpen(false)} />
             </> : <>
               {!!snapshot.target_selection?.work_instruction && <Text style={styles.body}>{snapshot.target_selection.work_instruction}</Text>}
               {steps.map((step, i) => {
                 const judged = check?.steps?.find(s => s.step_id === step.id); const wrong = judged?.judgement === 'incorrect';
-                return <View key={step.id} style={[styles.workLine, wrong && styles.wrongLine]}><View style={{ flex: 1 }}><Text style={styles.caption}>{i + 1}번째 풀이{wrong ? ' · 다시 확인해 주세요' : judged?.judgement === 'correct' ? ' · 확인했어요' : step.state === 'uncertain' ? ' · 읽기 확인 필요' : ''}</Text><MathText text={step.text} /></View><Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 풀이 지우기`} disabled={locked} onPress={() => flow.deleteStep(step.id)} hitSlop={8} style={styles.minus}><Icon name="minus" size={18} color="#D64050" /></Pressable></View>;
+                return <View key={step.id} style={[styles.workLine, wrong && styles.wrongLine]}><View style={{ flex: 1 }}><Text style={styles.caption}>{i + 1}번째 풀이{wrong ? ' · 다시 확인해 주세요' : judged?.judgement === 'correct' ? ' · 확인했어요' : step.state === 'uncertain' ? ' · 읽기 확인 필요' : ''}</Text><MathText text={step.text} /></View><Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 풀이 지우기`} accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => flow.deleteStep(step.id)} style={[styles.deleteStep, locked && styles.disabled]}><Text style={styles.deleteStepText}>삭제</Text></Pressable></View>;
               })}
               {!check && snapshot.events.some(e => e.intent === 'submit') && <Text style={styles.body}>풀이가 바뀌었어요. ‘풀이 확인’을 눌러 다시 확인해 주세요.</Text>}
-              <View style={styles.entryRow}><Pressable accessibilityRole="button" accessibilityLabel="풀이 사진 첨부" disabled={locked} onPress={() => setPhotoModal(true)} hitSlop={6} style={[styles.plus, locked && styles.disabled]}><Icon name="plus" size={20} color={colors.white} /></Pressable>
-                <TextInput testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
-              </View>
-              {!!draft.entry.trim() && <Text style={styles.caption}>입력 중인 줄을 힌트에 반영하려면 먼저 풀이 확인을 눌러 주세요.</Text>}
-              <View style={styles.row}>
-                <Button label="풀이 확인" navy disabled={locked || !draft.entry.trim() && !steps.length} onPress={() => { void flow.send('submit'); }} />
-                <Button label={hintIntent === 'hint' ? '힌트 보기' : '다음 힌트 보기'} yellow disabled={locked || !hintIntent} onPress={() => { if (hintIntent) void flow.send(hintIntent); }} />
-              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="다음 풀이 입력" disabled={locked} onPress={() => entryInput.current?.focus()} style={[styles.addLine, locked && styles.disabled]}><Text style={styles.linkText}>＋ 풀이 줄 추가</Text></Pressable>
+            </>}
+            {!answerOpen && <View style={styles.workFeedback}>
               {!!notice && <View style={styles.mathBox}><Text style={styles.cardTitle}>풀이 확인 안내</Text><MathText text={notice.response.message} /></View>}
               {!!hint && <View style={styles.hint}><Text style={styles.cardTitle}>{hint.response.action === 'next_step' ? '다음 풀이 안내' : hint.response.action === 'error_hint' || hint.response.verification?.judgement === 'incorrect' ? '다시 생각해 볼까요?' : hint.response.action === 'scaffold' ? '힌트를 조금 더 살펴봐요' : `${teacherName} 선생님의 힌트`}</Text><MathText text={hint.response.message} /></View>}
               {snapshot.state.answer_revealed && <Text style={styles.caption}>정답을 확인한 문제예요. 도움 없이 푼 기록과 구분해서 저장해요.</Text>}
-            </>}
-          </Card>
+            </View>}
+            <Pressable accessibilityRole="button" accessibilityLabel="이전 풀이와 안내" accessibilityState={{ expanded: historyOpen, disabled: !snapshot.events.length }} disabled={!snapshot.events.length} onPress={() => setHistorySession(historyOpen ? null : snapshot.id)} style={[styles.link, !snapshot.events.length && styles.disabled]}><Text style={styles.linkText}>이전 안내 {historyOpen ? '접기 ∧' : '보기 ∨'}</Text></Pressable>
+            {historyOpen && <View testID="inline-history">{snapshot.events.map(e => <View key={e.id} style={styles.history}><Text style={styles.caption}>{e.intent === 'submit' ? '풀이 확인' : e.intent === 'answer' ? '정답과 풀이' : e.intent === 'more_help' ? '추가 힌트' : '힌트'}</Text><MathText text={e.response.message} /></View>)}</View>}
+          </View>
           {(draft.pending || flow.running) && <View style={styles.card}><Text style={styles.cardTitle}>{flow.running ? '선생님이 확인하고 있어요' : '이전 요청을 확인해 주세요'}</Text><Text style={styles.body}>입력한 풀이는 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</Text><Button label="저장 상태 확인" disabled={!!busy} onPress={() => { void flow.refresh(); }} />
             {!flow.running && draft.pending && <><Button yellow label="같은 요청 다시 시도" disabled={!!busy} onPress={() => { setAnswerOpen(draft.pending!.intent === 'answer'); void flow.send(draft.pending!.intent, true); }} /><Button label="입력 수정하기" disabled={!!busy} onPress={flow.discardFailed} /></>}
           </View>}
@@ -207,16 +215,25 @@ export function QuestionScreenContent({ flow, preview = false }: { flow: Questio
             </>
             : flow.path ? <><Text style={styles.body}>{flow.path.next_action.reason}</Text>{flow.path.active_session_id && flow.path.active_session_id !== snapshot.id ? <Button yellow label="진행 중인 학습 이어서 풀기" disabled={!!busy} onPress={() => { void flow.openSession(flow.path!.active_session_id!); }} /> : pathWaiting ? <Button yellow label="홈으로 돌아가기" onPress={() => router.navigate('/(tabs)')} /> : <Button yellow label={flow.path.next_action.label} disabled={!!busy || !flow.path.next_action.available} onPress={() => { void flow.advance(); }} />}</> : flow.availability?.available || flow.availability?.remediation_suggestion ? <Button yellow label={flow.availability.remediation_suggestion ? '보충 학습 보기' : '비슷한 문제 풀기'} disabled={!!busy} onPress={() => { void flow.advance(); }} /> : <Text style={styles.body}>{flow.pathError || flow.availability?.reason || '다음 학습을 확인하고 있어요…'}</Text>}
 
-            <Button label="홈으로" onPress={() => router.navigate('/(tabs)')} />
           </View>}
-          {!!snapshot.events.length && <View style={styles.card}><Button label={historyOpen ? '이전 안내 접기' : '이전 풀이와 안내 보기'} onPress={() => setHistorySession(historyOpen ? null : snapshot.id)} />{historyOpen && snapshot.events.map(e => <View key={e.id} style={styles.history}><Text style={styles.caption}>{e.intent === 'submit' ? '풀이 확인' : e.intent === 'answer' ? '정답과 풀이' : e.intent === 'more_help' ? '추가 힌트' : '힌트'}</Text><MathText text={e.response.message} /></View>)}</View>}
-          <Button label="새 문제 질문하기" disabled={!!busy || !!draft.pending || !!flow.running} onPress={() => newQuestion()} />
         </>}
       </ScrollView>
+      {solving && snapshot && !answerOpen && <View testID="tutor-composer" style={styles.composer}>
+        {!answerOpen && <>
+              <View style={styles.entryRow}><Pressable accessibilityRole="button" accessibilityLabel="풀이 사진 첨부" disabled={locked} onPress={() => setPhotoModal(true)} hitSlop={6} style={[styles.plus, locked && styles.disabled]}><Icon name="image-plus" size={20} color={colors.navy} /></Pressable>
+                <TextInput ref={entryInput} testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
+              </View>
+              {!!draft.entry.trim() && <Text style={styles.caption}>입력 중인 줄을 힌트에 반영하려면 먼저 풀이 확인을 눌러 주세요.</Text>}
+              <View style={styles.primaryActions}>
+                <View style={styles.primaryAction}><Button label="풀이 확인" navy disabled={locked || !draft.entry.trim() && !steps.length} onPress={() => { void flow.send('submit'); }} /></View>
+                <View style={styles.primaryAction}><Button label={hintIntent === 'hint' ? '힌트 보기' : '다음 힌트 보기'} yellow disabled={locked || !hintIntent} onPress={() => { if (hintIntent) void flow.send(hintIntent); }} /></View>
+              </View>
+        </>}
+      </View>}
     </KeyboardAvoidingView>
     {photoSourceOpen && <Sheet title="문제 사진 올리기" close={() => setPhotoSourceOpen(false)}><Button label="사진 선택" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(); }} /><Button label="사진 촬영" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(true); }} /></Sheet>}
-    {photoModal && snapshot && (preview ? <Sheet title="개발용 미리보기" close={() => setPhotoModal(false)}><Text style={styles.body}>이 화면에서는 사진을 업로드하거나 AI를 호출하지 않아요.</Text></Sheet> : <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision} onConflict={() => { void flow.refresh(); }} onDirectEntry={() => setPhotoModal(false)} close={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />)}
-    {original && snapshot && <Sheet title="원본 문제와 입력 내용" close={() => setOriginal(false)}>{snapshot.input_kind === 'photo' && <ProblemPhoto id={snapshot.submission_id} />}<MathText text={snapshot.source_text} /><Text style={styles.caption}>이번에 풀 문제</Text><MathText text={snapshot.target_text} /></Sheet>}
+    {photoModal && snapshot && <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision} onConflict={() => { void flow.refresh(); }} onDirectEntry={() => setPhotoModal(false)} close={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />}
+    {snapshot && zoomSession === snapshot.id && <PhotoZoom key={snapshot.id} id={snapshot.submission_id} close={() => setZoomSession(null)} />}
     {resumeOpen && <Sheet title="이어서 풀기" close={() => setResumeOpen(false)}>{resumeLoading ? <ActivityIndicator color={colors.navy} /> : resumeError ? <Text style={styles.error}>{resumeError}</Text> : !sessions.length ? <Text style={styles.body}>아직 풀던 문제가 없어요. 새 문제를 질문해 보세요.</Text> : sessions.map(s => <Pressable key={s.id} accessibilityRole="button" disabled={!!busy} style={styles.choice} onPress={() => { setResumeOpen(false); void flow.openSession(s.id); }}><Text style={styles.caption}>{s.attempt_mode === 'review' ? '복습' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '학습 중'}</Text><MathText text={s.target_text} /><Text style={styles.linkText}>이어서 풀기 →</Text></Pressable>)}</Sheet>}
   </View>;
   function targetsForCurrent() { return !!flow.targets && flow.submission?.latest_input?.content_text === draft.reviewText.trim(); }
@@ -230,7 +247,36 @@ function Button({ label, onPress, disabled, yellow, navy, lavender, outline }: {
 function Sheet({ title, children, close }: { title: string; children: ReactNode; close(): void }) {
   return <Modal transparent animationType="slide" onRequestClose={close}><View style={styles.shade}><View accessibilityViewIsModal style={styles.sheet}><View style={styles.sheetHeading}><Text style={styles.cardTitle}>{title}</Text><Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={styles.back}><Text style={styles.cardTitle}>×</Text></Pressable></View><ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>{children}</ScrollView><View style={{ padding: 16 }}><Button label="닫기" onPress={close} /></View></View></View></Modal>;
 }
+function PhotoZoom({ id, close }: { id: number; close(): void }) {
+  const { width } = useWindowDimensions();
+  const [source, setSource] = useState(''); const [error, setError] = useState('');
+  const [scale, setScale] = useState(1); const [ratio, setRatio] = useState(1.5);
+  useEffect(() => {
+    const controller = new AbortController(); const reader = new FileReader();
+    reader.onload = () => { if (!controller.signal.aborted && typeof reader.result === 'string') setSource(reader.result); };
+    reader.onerror = () => { if (!controller.signal.aborted) setError('사진을 읽지 못했어요. 닫고 다시 열어 주세요.'); };
+    questionApi.photo(id, controller.signal).then(blob => { if (!controller.signal.aborted) reader.readAsDataURL(blob); }).catch(() => { if (!controller.signal.aborted) setError('원본 사진을 불러오지 못했어요. 닫고 다시 열어 주세요.'); });
+    return () => { controller.abort(); if (reader.readyState === 1) reader.abort(); };
+  }, [id]);
+  const imageWidth = Math.max(200, width - 40) * scale;
+  return <Sheet title="원본 사진 확대" close={close}>
+    <View style={styles.primaryActions}><View style={styles.primaryAction}><Button label="축소" disabled={scale <= 1} onPress={() => setScale(value => Math.max(1, value - 0.5))} /></View><View style={styles.primaryAction}><Button label="확대" disabled={scale >= 3} onPress={() => setScale(value => Math.min(3, value + 0.5))} /></View><View style={styles.primaryAction}><Button label="처음 크기" onPress={() => setScale(1)} /></View></View>
+    <Text style={styles.caption}>{Math.round(scale * 100)}% · 확대한 사진을 좌우·위아래로 움직여 확인하세요.</Text>
+    {error ? <Text style={styles.error}>{error}</Text> : !source ? <ActivityIndicator color={colors.navy} /> : <ScrollView horizontal><Image accessibilityLabel="확대된 원본 사진" source={{ uri: source }} resizeMode="contain" style={{ width: imageWidth, height: imageWidth / ratio }} onLoad={event => { const size = event.nativeEvent.source; if (size.width && size.height) setRatio(size.width / size.height); }} /></ScrollView>}
+  </Sheet>;
+}
 const styles = StyleSheet.create({
+  originalPanel: { paddingTop: 8, gap: 8 }, workTabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border }, workTab: { flex: 1, minHeight: 46, padding: 10, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' }, activeWorkTab: { borderBottomColor: colors.navy }, workTabText: { fontFamily: fonts.medium, color: colors.muted, fontSize: 14 }, activeWorkTabText: { fontFamily: fonts.bold, color: colors.navy },
+  workFeedback: { marginTop: 'auto', gap: 12 },
+  solvePage: { backgroundColor: colors.background }, solveContent: { flexGrow: 1, paddingBottom: 16 },
+  newQuestion: { minHeight: 40, borderWidth: 1, borderColor: colors.yellow, borderRadius: 12, paddingHorizontal: 13, marginLeft: 10, alignItems: 'center', justifyContent: 'center' }, newQuestionText: { color: colors.yellow, fontFamily: fonts.bold, fontSize: 12 },
+  problemCard: { backgroundColor: colors.white, gap: 4 }, problemHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, problemLabel: { color: colors.navy, fontFamily: fonts.bold, fontSize: 12 }, problemToggle: { minHeight: 44, minWidth: 70, alignItems: 'flex-end', justifyContent: 'center' }, problemCollapsed: { maxHeight: 74, overflow: 'hidden' },
+  workCard: { flexGrow: 1, minHeight: 240, backgroundColor: colors.white }, workHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, workTitle: { fontFamily: fonts.bold, color: colors.navy, fontSize: 20, lineHeight: 30 }, addLine: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  composer: { backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 8 },
+  primaryActions: { flexDirection: 'row', alignItems: 'stretch', gap: 10 }, primaryAction: { flex: 1 },
+  secondaryActions: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, gap: 8, paddingTop: 4 }, textAction: { flex: 1, minHeight: 44, paddingHorizontal: 4, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' }, textActionText: { fontFamily: fonts.medium, color: '#42628C', fontSize: 12, lineHeight: 22, textAlign: 'center' }, actionDivider: { height: 16, width: 1, backgroundColor: colors.border },
+  menuItem: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 12 }, menuText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 23, color: colors.navy }, menuPressed: { backgroundColor: '#EFF3F9' },
+  deleteStep: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, deleteStepText: { fontFamily: fonts.medium, fontSize: 12, color: colors.error },
   page: { flex: 1, backgroundColor: colors.white }, header: { backgroundColor: colors.navy, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, backText: { color: colors.white, fontSize: 24 }, headerText: { fontFamily: fonts.bold, fontSize: 14, color: colors.white },
   content: { padding: 16, paddingBottom: 32, gap: 16 }, eyebrow: { fontFamily: fonts.bold, color: '#42628C', fontSize: 11, marginTop: 8 }, title: { fontFamily: fonts.bold, color: colors.navy, fontSize: 22, lineHeight: 34, marginTop: -10, marginBottom: 10 },
   card: { borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 18, gap: 16 }, numberCard: { borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 18, paddingTop: 52, gap: 16, position: 'relative' }, badge: { position: 'absolute', top: 0, left: 24, height: 29, minWidth: 31, backgroundColor: colors.navy, borderBottomLeftRadius: 7, borderBottomRightRadius: 7, alignItems: 'center', justifyContent: 'center' }, badgeText: { color: colors.white, fontSize: 11, fontFamily: fonts.medium }, cardAction: { position: 'absolute', top: 12, right: 12 }, cardHeading: { minHeight: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }, cardTitle: { fontFamily: fonts.bold, color: colors.navy, fontSize: 15, lineHeight: 25, flexShrink: 1 },
@@ -238,6 +284,6 @@ const styles = StyleSheet.create({
   modeTabs: { backgroundColor: '#EFF3F9', padding: 4, borderRadius: 13, flexDirection: 'row', marginBottom: 8 }, mode: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 }, selectedMode: { backgroundColor: colors.white, elevation: 2 }, modeText: { fontFamily: fonts.medium, color: colors.text, fontSize: 13 },
   input: { borderColor: colors.border, borderWidth: 1, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 12, color: colors.text, fontFamily: fonts.regular, fontSize: 14, lineHeight: 24, minHeight: 48, textAlignVertical: 'top' }, problemInput: { minHeight: 100, maxHeight: 280 }, mathBox: { padding: 16, backgroundColor: '#EFF3F9', borderRadius: 14, gap: 6 }, upload: { minHeight: 175, borderColor: '#D6DCE8', borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, backgroundColor: '#F7F8FD', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 14 }, uploadIcon: { color: colors.navy, fontSize: 39 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }, button: { minHeight: 46, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }, yellow: { backgroundColor: colors.yellow, borderColor: colors.yellow }, navy: { backgroundColor: colors.navy, borderColor: colors.navy }, disabled: { opacity: 0.45 }, buttonText: { fontFamily: fonts.bold, color: colors.navy, fontSize: 12, lineHeight: 22, textAlign: 'center' },
-  link: { minHeight: 44, justifyContent: 'center' }, linkText: { color: '#42628C', fontFamily: fonts.medium, fontSize: 11, lineHeight: 21 }, answerButton: { borderWidth: 1, borderColor: '#DDE1F3', borderRadius: 20, minHeight: 30, paddingHorizontal: 14, justifyContent: 'center' }, answerText: { fontFamily: fonts.bold, fontSize: 11, color: colors.navy }, entryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 }, plus: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.navy, justifyContent: 'center', alignItems: 'center' }, plusText: { color: colors.white, fontSize: 24 }, minus: { backgroundColor: '#FFF8F8', width: 28, height: 28, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }, entry: { flex: 1, maxHeight: 150 }, workLine: { flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1, borderColor: colors.border, padding: 10, borderRadius: 14 }, wrongLine: { borderColor: '#D85A68', backgroundColor: '#FFF6F7' }, hint: { backgroundColor: '#FFFCEE', borderWidth: 1, borderColor: '#F4DEA1', padding: 14, borderRadius: 14, gap: 8 },
+  link: { minHeight: 44, justifyContent: 'center' }, linkText: { color: '#42628C', fontFamily: fonts.medium, fontSize: 11, lineHeight: 21 }, answerButton: { borderWidth: 1, borderColor: '#DDE1F3', borderRadius: 20, minHeight: 30, paddingHorizontal: 14, justifyContent: 'center' }, answerText: { fontFamily: fonts.bold, fontSize: 11, color: colors.navy }, entryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 }, plus: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.white, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.border }, plusText: { color: colors.white, fontSize: 24 }, minus: { backgroundColor: '#FFF8F8', width: 28, height: 28, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }, entry: { flex: 1, maxHeight: 150 }, workLine: { flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1, borderColor: colors.border, padding: 10, borderRadius: 14 }, wrongLine: { borderColor: '#D85A68', backgroundColor: '#FFF6F7' }, hint: { backgroundColor: '#FFFCEE', borderWidth: 1, borderColor: '#F4DEA1', padding: 14, borderRadius: 14, gap: 8 },
   error: { color: colors.error, fontFamily: fonts.regular, fontSize: 12, lineHeight: 22 }, errorBox: { backgroundColor: '#FFF1F3', borderRadius: 14, padding: 14, gap: 12 }, progress: { backgroundColor: '#EFF3F9', padding: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, choice: { borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 12, gap: 6 }, chosen: { borderColor: colors.navy, backgroundColor: '#EFF3F9' }, history: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 }, shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#12254C66' }, sheet: { maxHeight: '88%', backgroundColor: colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: 24 }, sheetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
 });
