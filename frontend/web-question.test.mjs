@@ -1,70 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { prepareWebTurn, sameWork, verifiedWebWork, reviewedWebCompletion, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent } from './src/web-question-state.ts';
-import { alignNotebookLines } from './src/notebook-work.ts';
-import { findStrokeHit } from './src/notebook-strokes.ts';
-const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";export {openReviewedTutor} from "./src/review-tutor";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
-const {createWebLearningFlow,learningPathApi,tutorApi,ApiError,openReviewedTutor}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+import { prepareWebTurn, sameWork, verifiedWebWork, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent, orderDrawingWork } from './src/web-question-state.ts';
+const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
+const {createWebLearningFlow,learningPathApi,tutorApi,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const step=(id,text,state='active')=>({id,text,state});
 const work=[step('a','2x=8')];
-
-test('voice question API sends audio using the owned session and preserves cancellation and server errors',async()=>{
-  const original=globalThis.fetch;
-  const signal=new AbortController().signal;
-  const audio=new Blob(['recording'],{type:'audio/webm;codecs=opus'});
-  const calls=[];
-  try {
-    globalThis.fetch=async(url,options)=>{
-      calls.push({url,options});
-      return new Response(JSON.stringify({text:'왜 양변에 2를 곱하나요?',model:'test-transcribe'}),{status:200});
-    };
-    const result=await tutorApi.voiceQuestion(22,audio,signal);
-    assert.equal(result.text,'왜 양변에 2를 곱하나요?');
-    assert.equal(calls[0].url,'/api/tutor-sessions/22/voice-question');
-    assert.equal(calls[0].options.credentials,'same-origin');assert.equal(calls[0].options.signal,signal);
-    assert.equal(await calls[0].options.body.get('file').text(),'recording');
-    globalThis.fetch=async()=>new Response(JSON.stringify({detail:'음성 질문이 비활성화되어 있습니다.'}),{status:503});
-    await assert.rejects(tutorApi.voiceQuestion(22,audio,signal),error=>error instanceof ApiError&&error.status===503);
-    globalThis.fetch=async()=>new Response(JSON.stringify({text:' '}),{status:200});
-    await assert.rejects(tutorApi.voiceQuestion(22,audio,signal),/알아듣지/);
-  } finally {globalThis.fetch=original;}
-});
-
-test('stroke eraser selects the entire touched stroke and leaves adjacent ink alone',()=>{
-  const strokes=[{width:3,points:[{x:0,y:0},{x:100,y:0}]},{width:3,points:[{x:0,y:30},{x:100,y:30}]}];
-  const before=structuredClone(strokes);
-  const hit=findStrokeHit(strokes,{x:50,y:1},{x:50,y:1},3);
-  assert.equal(hit,0);
-  assert.deepEqual(strokes,before,'Hit testing must not mutate ink or undo snapshots');
-  assert.deepEqual(strokes.filter((_,index)=>index!==hit),[before[1]]);
-});
-
-test('stroke eraser catches lines crossed between pointer events and single-point dots',()=>{
-  assert.equal(findStrokeHit([{width:2,points:[{x:50,y:0},{x:50,y:100}]}],{x:0,y:50},{x:100,y:50},1),0);
-  assert.equal(findStrokeHit([{width:4,points:[{x:5,y:5}]}],{x:5,y:6},{x:5,y:6},0),0);
-  assert.equal(findStrokeHit([{width:2,points:[{x:0,y:0},{x:10,y:0}]}],{x:20,y:0},{x:20,y:0},1),-1);
-});
-
-test('stroke eraser prefers nearest ink, chooses topmost at an exact overlap, and ignores legacy masks',()=>{
-  const line=y=>({width:2,points:[{x:0,y},{x:100,y}]});
-  assert.equal(findStrokeHit([line(0),line(4)],{x:50,y:0},{x:50,y:0},7),0);
-  assert.equal(findStrokeHit([line(0),line(0)],{x:50,y:0},{x:50,y:0},1),1);
-  assert.equal(findStrokeHit([{...line(0),tool:'eraser'}],{x:50,y:0},{x:50,y:0},7),-1);
-  assert.equal(findStrokeHit([line(0)],{x:50,y:50},{x:50,y:50},7),-1);
-});
-test('notebook alignment preserves unchanged and corrected rows without assigning insertions to old errors',()=>{
-  let next=0;
-  const makeId=()=>String(++next);
-  const lines=texts=>texts.map(text=>({text,state:'active'}));
-  const old=alignNotebookLines([],lines(['2x+3=11','2x=8','x=3']),'page',makeId);
-  const corrected=alignNotebookLines(old,lines(['2x+3=11','2x=8','x=4']),'page',makeId);
-  assert.deepEqual(corrected.map(line=>line.id),old.map(line=>line.id));
-  const inserted=alignNotebookLines(corrected,lines(['2x+3=11','양변에서 3을 뺀다','2x=8','x=4']),'page',makeId);
-  assert.equal(inserted[0].id,old[0].id);assert.equal(inserted[2].id,old[1].id);assert.equal(inserted[3].id,old[2].id);
-  assert.ok(!old.some(line=>line.id===inserted[1].id));
-  assert.deepEqual(old.map(line=>line.text),['2x+3=11','2x=8','x=3']);
-});
 const snapshot=(events=[],extra={})=>({id:10,revision:3,state:{solved:false},events,...extra});
 const event=(intent='submit',extra={})=>({id:1,intent,steps:work,student_text:'',response:{action:'next_step',message:'양변을 2로 나누어 보세요.',verification:{judgement:'correct',completion:'complete'}},...extra});
 const path=(extra={})=>({id:1,revision:7,phase:'independent',...extra});
@@ -75,13 +16,27 @@ test('only submit appends the next line; drafts and deleted lines remain intact'
   assert.deepEqual(body.steps,[...steps,step('entry','x=4')]);assert.equal(body.student_text,'생각');assert.equal(body.expected_revision,3);assert.equal(body.request_id,'request');assert.equal(steps.length,2);
   for(const intent of ['hint','more_help','answer'])assert.deepEqual(prepareWebTurn(snapshot(),steps,'x=4','',intent,'request','entry').steps,steps);
 });
-test('structured drawing work survives a typed addition and edits invalidate the old verification',()=>{
-  const drawing=step('figure','@drawing {"points":[["2","3"]]}');
-  const submitted=prepareWebTurn(snapshot(),[drawing],'점의 좌표를 표시했어요.','','submit','request','entry');
-  assert.deepEqual(submitted.steps,[drawing,step('entry','점의 좌표를 표시했어요.')]);
+test('a typed graph calculation reaches the verifier before the active drawing',()=>{
+  const drawing=step('figure','@drawing {"points":[["0","0"],["2/3","-2"]]}');
+  const evidence=step('entry','x=1일 때 y=-3*1');
+  const submitted=prepareWebTurn(snapshot(),[drawing],evidence.text,'','submit','request',evidence.id,drawing.id);
+  assert.deepEqual(submitted.steps,[evidence,drawing]);
   const solved=snapshot([event('submit',{steps:submitted.steps})],{state:{solved:true}});
   assert.equal(verifiedWebWork(solved,submitted.steps,'',''),true);
-  assert.equal(verifiedWebWork(solved,[{...drawing,text:'@drawing {"points":[["2","4"]]}'},submitted.steps[1]],'',''),false);
+  assert.equal(verifiedWebWork(solved,[evidence,{...drawing,text:'@drawing {"points":[["2","4"]]}'}],'',''),false);
+});
+test('handwritten evidence keeps original row states and order ahead of the active drawing',()=>{
+  const drawing=step('figure','@drawing {"endpoint":"-2","closed":false,"direction":"right"}');
+  const erased=step('erased',drawing.text,'deleted');
+  const confirmed=step('ocr1','-2x<4');
+  const uncertain=step('ocr2','x>?','uncertain');
+  const rows=[erased,drawing,confirmed,uncertain];
+  const ordered=[erased,confirmed,uncertain,drawing];
+  assert.deepEqual(orderDrawingWork(rows,drawing.id),ordered);
+  assert.deepEqual(prepareWebTurn(snapshot(),rows,'','','hint','request','entry',drawing.id).steps,ordered);
+  assert.deepEqual(rows,[erased,drawing,confirmed,uncertain]);
+  assert.equal(orderDrawingWork(rows,erased.id),rows);
+  assert.equal(orderDrawingWork(rows),rows);
 });
 test('empty/deleted-only work cannot be silently treated as a submitted solution',()=>{
   assert.throws(()=>prepareWebTurn(snapshot(),[step('a','x=4','deleted')],'','','submit','request','entry'),/풀이 한 줄/);
@@ -103,19 +58,6 @@ test('an answer response or an older successful submission cannot establish curr
   assert.equal(verifiedWebWork(snapshot([event('answer')],{state:{solved:true}}),work,'',''),false);
   const later=event('submit',{id:2,response:{verification:{judgement:'incorrect',completion:'incomplete'}}});
   assert.equal(verifiedWebWork(snapshot([event(),later],{state:{solved:true}}),work,'',''),false);
-});
-test('AI tutoring completion stays separate from verified work and is invalidated by edits',()=>{
-  const completion={status:'completed',source:'ai_review',verified:false};
-  const done=event('submit',{response:{action:'tutor_complete',message:'이번 문제를 마쳤어요.',visual_tutoring:completion}});
-  const saved=snapshot([done],{state:{solved:false,visual_tutoring:completion}});
-  assert.equal(reviewedWebCompletion(saved,work,'',''),true);
-  assert.equal(verifiedWebWork(saved,work,'',''),false);
-  assert.equal(reviewedWebCompletion(saved,[step('a','2x=9')],'',''),false);
-  assert.equal(reviewedWebCompletion(saved,work,'x=4',''),false);
-  assert.equal(reviewedWebCompletion(saved,work,'','새 질문'),false);
-  assert.equal(reviewedWebCompletion({...saved,is_current:false},work,'',''),false);
-  assert.equal(reviewedWebCompletion(snapshot([event('answer')],{state:saved.state}),work,'',''),false);
-  assert.equal(guidanceKind(done),'notice');
 });
 test('hints match the current work and answers stay separate',()=>{
   const first=event('hint'),answer=event('answer',{id:2});
@@ -166,33 +108,6 @@ test('existing tutor turn and mobile completion API contracts keep credentials a
   } finally {globalThis.fetch=original;}
 });
 
-test('bank practice opens an owned review submission without calling mastery or review completion',async()=>{
-  const original=globalThis.fetch,calls=[];
-  globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({submission_id:42}),{status:200});};
-  try {
-    const opened=await learningPathApi.openBankRecommendation(22,'M3_1_04_00043_65655.png');
-    assert.equal(opened.submission_id,42);
-    assert.equal(calls.length,1);
-    assert.equal(calls[0].url,'/api/tutor-sessions/22/bank-recommendations/M3_1_04_00043_65655.png/open');
-    assert.equal(calls[0].options.credentials,'same-origin');
-    assert.equal(calls[0].options.method,'POST');
-    assert.deepEqual(JSON.parse(calls[0].options.body),{});
-  } finally {globalThis.fetch=original;}
-});
-
-test('bank practice can request a direct tutor while keeping the review API compatible',async()=>{
-  const original=globalThis.fetch,calls=[];
-  globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({submission_id:42,session_id:31,review_required:false}),{status:200});};
-  try {
-    const opened=await learningPathApi.openBankRecommendation(22,'M3_1_04_00043_65655.png',undefined,true);
-    assert.equal(opened.session_id,31);
-    assert.equal(opened.review_required,false);
-    assert.equal(calls.length,1);
-    assert.deepEqual(JSON.parse(calls[0].options.body),{start_tutor:true});
-    assert.equal(calls[0].options.credentials,'same-origin');
-  } finally {globalThis.fetch=original;}
-});
-
 test('a server without the new policy endpoint keeps the existing web learning flow',async()=>{
   const api=port({adopt:async()=>{throw new ApiError(404,'Not Found');}});
   const result=await createWebLearningFlow(api).advance(10,null,false);
@@ -210,8 +125,6 @@ test('hints appear only for requested help or wrong work; normal feedback stays 
   assert.equal(result('submit','correct'),null);
   assert.equal(result('submit','incorrect'),'hint');
   assert.equal(result('submit','undetermined','error_hint'),'hint');
-  assert.equal(result('submit','undetermined','check_understanding'),'hint');
-  assert.equal(result('submit','undetermined','next_step'),'hint');
   assert.equal(result('hint','correct'),'hint');
   assert.equal(result('more_help','undetermined','scaffold'),'hint');
   assert.equal(result('submit','undetermined','ask_confirmation'),'notice');
@@ -220,21 +133,6 @@ test('hints appear only for requested help or wrong work; normal feedback stays 
   assert.equal(result('answer','correct','answer'),null);
   assert.equal(guidanceKind(null),null);
 });
-
-test('the latest matching correct response clears stale hints',()=>{
- const wrong=event('submit',{response:{action:'error_hint',message:'다시 생각해요',verification:{judgement:'incorrect'}}});
- const correct=event('submit');
- assert.equal(guidanceKind(matchingResponse(snapshot([wrong,correct]),work,'')),null);
- assert.equal(guidanceKind(matchingResponse(snapshot([correct,wrong]),work,'')),'hint');
-});
-
-test('explicit fresh Home entry ignores old input while Continue can still restore it',()=>{
- const saved={question:'2x+3=11',mode:'text',reviewingInput:true,sourceId:31};
- assert.deepEqual(readQuestionEntry(saved,true),{question:'',mode:'photo'});
- assert.deepEqual(readQuestionEntry(saved),saved);
- assert.equal(saved.sourceId,31);
-});
-
 
 test('verified incomplete work shows the next action and subsequent hints escalate once', () => {
   const turn = (intent, action, reason, verification) => ({
@@ -261,52 +159,16 @@ test('web uses the server guidance contract when available', () => {
   assert.equal(nextHintIntent(turn), null);
 });
 
-test('correct-work confirmation is a notice and keeps the next actual hint at its first level', () => {
-  const response = { action: 'work_confirmation', reason: 'correct_incomplete_without_help',
-    message: '여기까지 맞아요. 풀이를 이어가 보세요.',
-    verification: { judgement: 'undetermined', completion: 'unknown' } };
-  const current = { intent: 'submit', response };
-  assert.equal(guidanceKind(current), 'notice');
-  assert.equal(nextHintIntent(current), 'hint');
-  assert.equal(guidanceKind({ intent: 'hint', response }), 'notice');
-  const oldHint = event('hint', { response: { action: 'first_hint', message: '이전 힌트' } });
-  const confirmed = event('submit', { response });
-  assert.equal(guidanceKind(matchingResponse(snapshot([oldHint, confirmed]), work, '')), 'notice');
+test('the latest matching correct response clears stale hints',()=>{
+ const wrong=event('submit',{response:{action:'error_hint',message:'다시 생각해요',verification:{judgement:'incorrect'}}});
+ const correct=event('submit');
+ assert.equal(guidanceKind(matchingResponse(snapshot([wrong,correct]),work,'')),null);
+ assert.equal(guidanceKind(matchingResponse(snapshot([correct,wrong]),work,'')),'hint');
 });
 
-test('review starts a single confirmed problem directly and validates the saved version', async () => {
-  const submission={id:71,latest_input:{version_number:2,confirmed_at:'confirmed',content_text:'원본 본문과 공통 조건'}};
-  const calls=[];
-  const api={targets:async()=>({submission_id:71,input_version_number:2,status:'open_problem',choices:[]}),
-    start:async(...args)=>{calls.push(args);return {id:22};}};
-  assert.equal((await openReviewedTutor(submission,null,undefined,api)).id,22);
-  assert.deepEqual(calls[0],[71,2,submission.latest_input.content_text,undefined]);
-  await assert.rejects(openReviewedTutor({...submission,latest_input:{...submission.latest_input,confirmed_at:null}},null,undefined,api),/먼저 확인/);
-  await assert.rejects(openReviewedTutor(submission,null,undefined,{...api,targets:async()=>({submission_id:71,input_version_number:1})}),/변경/);
-  assert.equal(calls.length,1);
-});
-
-test('review selects only question 7 while retaining common context and rejects stale choices', async () => {
-  const choice={id:'subquestion-7',label:'7번',display_text:'계급값은?',target_text:'공통 도수분포표\n7번 계급값은?'};
-  const submission={id:72,latest_input:{version_number:1,confirmed_at:'confirmed',content_text:'공통 도수분포표\n6번 질문\n7번 계급값은?'}};
-  const calls=[];
-  const api={targets:async()=>({submission_id:72,input_version_number:1,status:'selection_required',choices:[choice]}),
-    start:async(...args)=>{calls.push(args);return {id:23};}};
-  assert.equal((await openReviewedTutor(submission,choice,undefined,api)).id,23);
-  assert.deepEqual(calls[0],[72,1,choice.target_text,undefined,{choiceId:'subquestion-7'}]);
-  assert.ok(!calls[0][2].includes('6번 질문'));
-  await assert.rejects(openReviewedTutor(submission,null,undefined,api),/선택/);
-  await assert.rejects(openReviewedTutor(submission,{...choice,target_text:'이전 내용'},undefined,api),/선택/);
-  assert.equal(calls.length,1);
-});
-
-test('one exercise with several internal tasks opens one tutor with the full text', async () => {
-  const text='1 다음 산점도를 보고 답하시오.\n(1) 양의 상관관계를 찾으시오.\n(2) 음의 상관관계를 찾으시오.';
-  const submission={id:73,latest_input:{version_number:1,confirmed_at:'confirmed',content_text:text}};
-  const calls=[];
-  const api={targets:async()=>({submission_id:73,input_version_number:1,status:'open_problem',choices:[],
-    question_items:[{id:'item-1',label:'(1)'},{id:'item-2',label:'(2)'}]}),
-    start:async(...args)=>{calls.push(args);return {id:24};}};
-  assert.equal((await openReviewedTutor(submission,null,undefined,api)).id,24);
-  assert.deepEqual(calls,[[73,1,text,undefined]]);
+test('explicit fresh Home entry ignores old input while Continue can still restore it',()=>{
+ const saved={question:'2x+3=11',mode:'text',reviewingInput:true,sourceId:31};
+ assert.deepEqual(readQuestionEntry(saved,true),{question:'',mode:'photo'});
+ assert.deepEqual(readQuestionEntry(saved),saved);
+ assert.equal(saved.sourceId,31);
 });

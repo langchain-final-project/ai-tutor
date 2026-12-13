@@ -2,7 +2,6 @@
 
 from contextlib import asynccontextmanager
 from io import BytesIO
-from hashlib import sha256
 import logging
 import os
 from pathlib import Path
@@ -13,7 +12,7 @@ from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 import warnings
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from PIL import Image, UnidentifiedImageError
@@ -41,14 +40,10 @@ from app.ocr_training_api import create_training_review_router, training_review_
 from app.db.ocr_training_reviews import ensure_training_review_schema, try_collect_confirmed, collect_existing_confirmed
 from app.db.ocr_auto_training import ensure_schema as ensure_auto_training_schema
 from app.ocr.problem_package import package_archive, package_source, png_bytes, two_file_package_archive
-from app.db.problem_bank_candidates import ensure_candidate_schema
 from app.ocr_jobs import OCRJobManager, build_qwen_backend, build_qwen_pipeline
 from app.solution_api import create_solution_router
 from app.tutor_api import create_tutor_router
 from app.learning_api import create_learning_router
-from app.diagnostic_api import create_diagnostic_router
-from app.db import diagnostics, level_tests
-from app.level_test_api import create_level_test_router
 from app.mobile_learning_api import create_mobile_learning_router
 from app.ocr.llama import OCRError
 from app.ocr.quality import check_photo_quality, requires_photo_retake
@@ -63,7 +58,7 @@ from app.tutor.unit_type_matcher import (
     get_unit_matcher,
 )
 from app.tutor.problem_target import analyze_target
-from app.tutor.classification_input import classification_input, classification_input_metadata
+from app.tutor.classification_input import classification_input
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 from app.tutor.work_photo import read_student_work
 
@@ -253,13 +248,9 @@ def create_submission_app(
         from app.db.photo_help import ensure_schema as ensure_photo_help_schema
 
         with submission_connection(database, write=True) as connection:
-            ensure_candidate_schema(connection)
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
             ensure_photo_help_schema(connection)
-            diagnostics.migrate(connection)
-            level_tests.migrate(connection)
-            level_tests.link_submitted_evidence(connection)
             recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)
@@ -438,48 +429,36 @@ def create_submission_app(
         finally:
             upload.file.close()
 
-    def work_photo_revision(session_id: int, student_id: str, expected_revision: int | None) -> int:
-        try:
-            with submission_connection(database) as connection:
-                session = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=student_id)
-        except LookupError as error:
-            raise HTTPException(404, "튜터 기록을 찾을 수 없어요.") from error
-        if expected_revision is not None and session["revision"] != expected_revision:
-            raise HTTPException(409, "풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.")
-        if not session["can_submit"] or (session["pending_request"] or {}).get("status") == "running":
-            raise HTTPException(409, "현재 풀이를 확인한 뒤 사진을 올려 주세요.")
-        return session["revision"]
-
     @app.post("/tutor-sessions/{session_id}/work-photo")
     def recognize_work_photo(
         session_id: int,
         file: Annotated[UploadFile, File()],
         student_id: Annotated[str, Depends(current_owner)],
-        expected_revision: Annotated[int | None, Query(ge=0)] = None,
-        visual_work: Annotated[bool, Form()] = False,
     ):
         try:
-            revision = work_photo_revision(session_id, student_id, expected_revision)
+            with submission_connection(database) as connection:
+                session = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=student_id)
+        except LookupError as error:
+            raise HTTPException(404, "튜터 기록을 찾을 수 없어요.") from error
+        if not session["can_submit"] or (session["pending_request"] or {}).get("status") == "running":
+            raise HTTPException(409, "현재 풀이를 확인한 뒤 사진을 올려 주세요.")
+
+        try:
             content = file.file.read(MAX_IMAGE_BYTES + 1)
         finally:
             file.file.close()
         validate_photo(content)
         started = monotonic()
         try:
-            lines = (read_student_work(build_qwen_backend(), content, visual_work=True) if visual_work
-                     else read_student_work(build_qwen_backend(), content))
+            lines = read_student_work(build_qwen_backend(), content)
         except (OCRError, ValueError) as error:
             logger.warning("풀이 사진 인식 실패: session=%s, reason=%s", session_id, error)
-            if not visual_work:
-                raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
-            lines = []
-        work_photo_revision(session_id, student_id, revision)
-        if not lines and not visual_work:
+            raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
+        if not lines:
             raise HTTPException(422, "읽을 풀이를 찾지 못했어요. 풀이가 잘 보이는 사진으로 다시 올려 주세요.")
 
-        # Recognition alone saves no turn; notebook submissions retain the original separately.
-        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3),
-                "image_sha256": sha256(content).hexdigest(), "session_revision": revision}
+        # 사진은 저장하지 않고, 학생이 확인한 줄을 기존 튜터 제출에서 저장한다.
+        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3)}
 
     @app.post("/submissions/{submission_id}/equation", status_code=201)
     def submit_photo_equation(
@@ -766,7 +745,7 @@ def create_submission_app(
             raise HTTPException(409, "문제 내용 확인 완료가 필요합니다.")
         return current, latest
 
-    def classify_confirmed_input(submission_id, student_id, expected, *, force=False):
+    def classify_confirmed_input(submission_id, student_id, expected):
         with submission_connection(database) as connection:
             current, latest = confirmed_type_input(
                 connection, submission_id, student_id, expected,
@@ -787,28 +766,12 @@ def create_submission_app(
                     and value.get("method") != "manual"
                 )
 
-            from app.tutor.type_fallback import needs_type_fallback, review_input_type, verified_text_type
-            from app.tutor.visual_classification import POLICY as TYPE_REVIEW_POLICY
-            cached_review = bool(cached and cached.get('type_review_policy_version') == TYPE_REVIEW_POLICY)
-            if not force and reusable(cached) and (cached_review or not needs_type_fallback(cached, has_visuals)):
+            if reusable(cached):
                 result = cached
             else:
                 result = classify_for_tutoring(
                     matcher, text, has_visuals=has_visuals,
                 )
-                result["input_context"] = classification_input_metadata(current)
-                if needs_type_fallback(result, has_visuals):
-                    original = result
-                    try:
-                        result = review_input_type(current, result, matcher, database, student_id)
-                    except (RuntimeError, ValueError, OSError, KeyError):
-                        logger.warning('유형 보완 응답을 받지 못함: submission_id=%s', submission_id)
-                        result = {**original, 'method':'terra_visual_crosscheck', 'status':'needs_review',
-                            'selected_type':None, 'scope':None, 'candidates':[], 'classifier_reference':original,
-                            'type_review_policy_version':TYPE_REVIEW_POLICY,
-                            'crosscheck':{'policy_version':TYPE_REVIEW_POLICY,'status':'pending','verified':False},
-                            'reasons':['유형 보완을 완료하지 못했어요. 유형 다시 확인으로 재시도할 수 있어요.']}
-                        result = verified_text_type(current, original, matcher) or result
         except Exception:
             logger.exception("내부 유형 분류 실패: submission_id=%s", submission_id)
             result = {
@@ -835,7 +798,7 @@ def create_submission_app(
             )
             existing = load_type_match(connection, latest["id"])
             if (
-                not force and existing
+                existing
                 and existing.get("selection_policy_version") == AUTOMATIC_POLICY_VERSION
                 and existing.get("classifier_version") == TYPE_MATCH_VERSION
                 and existing.get("data_version") is not None
@@ -845,7 +808,6 @@ def create_submission_app(
                     result["data_version"] is None
                     or existing["data_version"] == result["data_version"]
                 )
-                and existing.get('type_review_policy_version') == result.get('type_review_policy_version')
             ):
                 return existing
             return save_type_match(connection, latest, result)
@@ -857,17 +819,15 @@ def create_submission_app(
         student_id: Annotated[str, Depends(current_owner)],
     ):
         return classify_confirmed_input(
-            submission_id, student_id, body.expected_version_number, force=True,
+            submission_id, student_id, body.expected_version_number,
         )
 
     app.include_router(create_ocr_router(manager, current_owner))
+    if not is_postgres(database):
+        app.include_router(create_training_review_router(database, current_owner))
     app.include_router(create_solution_router(database, current_owner))
     app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
-    if not is_postgres(database):
-        app.include_router(create_training_review_router(database, current_owner))
-    app.include_router(create_diagnostic_router(database, current_owner, bank_database=type_bank))
-    app.include_router(create_level_test_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_mobile_learning_router(database, current_owner, bank_database=type_bank))
 
     return app

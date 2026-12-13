@@ -139,32 +139,3 @@ def test_proof_identifies_the_given_quadrilateral():
     assert problem.check_step('사각형 WXYZ는 평행사변형', resolved, require_reasoning=True)[:2] == (False, False)
     assert problem.check_step('사각형 ACBD는 평행사변형', resolved, require_reasoning=True)[:2] == (False, False)
     assert problem.check_step('사각형 DABC는 평행사변형', resolved, require_reasoning=True)[:2] == (True, True)
-
-
-@pytest.mark.parametrize('declaration', [None, 'OB=x', 'x=BO'])
-def test_circumcenter_work_accepts_student_defined_radius_without_changing_givens(declaration):
-    target = next(entry['target_text'] for entry in json.loads(MANIFEST.read_text(encoding='utf-8'))
-                  if entry['question_id'] == 'M2_2_06_00043_43350.png')
-    problem, clarification = prepare_properties(target)
-    assert clarification is None
-    original = repr(problem.facts)
-    resolved = set()
-    if declaration:
-        assert problem.check_step(declaration, resolved, require_reasoning=True)[:2] == (True, False)
-    for line in ('AO=BO=CO', 'AO+CO+AC=30', 'x+x+14=30'):
-        assert problem.check_step(line, resolved, require_reasoning=True)[:2] == (True, False), line
-    assert problem.check_step('x=8', resolved, require_reasoning=True)[:2] == (True, True)
-    assert problem.check_step('OB=8cm', resolved, require_reasoning=True)[:2] == (True, True)
-    assert problem.check_step('x=9', resolved, require_reasoning=True)[0] is False
-    assert problem.check_step('AC=x', resolved, require_reasoning=True)[2] == 'geometry_alias_conflict'
-    assert repr(problem.facts) == original
-
-
-def test_unexplained_geometry_symbol_is_not_a_confirmed_math_error():
-    from app.tutor.step_verifier import _ExpressionIssue
-    target = next(entry['target_text'] for entry in json.loads(MANIFEST.read_text(encoding='utf-8'))
-                  if entry['question_id'] == 'M2_2_06_00043_43350.png')
-    problem, _ = prepare_properties(target)
-    with pytest.raises(_ExpressionIssue) as raised:
-        problem.check_step('x+y=30', set(), require_reasoning=True)
-    assert raised.value.code == 'geometry_alias_unresolved'

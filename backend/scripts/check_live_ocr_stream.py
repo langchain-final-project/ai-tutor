@@ -2,7 +2,6 @@
 
 import argparse
 from contextlib import closing
-from html import parser
 from io import BytesIO
 import json
 import os
