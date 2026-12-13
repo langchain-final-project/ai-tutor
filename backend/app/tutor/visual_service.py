@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import logging
 import re
 
 from .learning_state import WORK_CONFIRMATION_MESSAGE, has_received_help, record_response
@@ -16,9 +17,12 @@ from .answer_format import (FRACTION_MESSAGE, FRACTION_REASON, check_visual_fina
 from .progressive_help import help_context, plan_help, repeated_hint, save_help_progress
 from .notebook_input import manifest, notebook_key
 from .problem_target import prepare_session_target
-from .visual_solver import SCHEMA, TerraTextSolver, TerraVisualSolver, input_key, validate_result
+from .visual_solver import (SCHEMA, input_key, validate_result,
+                            create_problem_solver, solver_identity)
+from .solver_config import SOL_MODEL, TERRA_MODEL
 from .visual_classification import (classification_context, needs_visual_classification,
-                                    reconcile_classification)
+                                    reconcile_classification, reference_for_problem,
+                                    with_saved_classification, classification_blocked)
 from .visual_policy import (apply_diagnosis, current_diagnosis, current_review, learning_context,
                             numeric_checks, record_corrections, record_notebook_corrections, record_formula_support, select_action)
 
@@ -26,6 +30,40 @@ from .visual_policy import (apply_diagnosis, current_diagnosis, current_review, 
 POLICY_VERSION = "visual-tutor-policy-v13"
 TEXT_POLICY_VERSION = 'terra-text-tutor-policy-v4'
 PRIVATE_STATE_KEYS = {"visual_solution", "visual_diagnosis", "visual_learning", "_session_end", "_help_progress", "_visual_type_review"}
+logger = logging.getLogger(__name__)
+
+
+def _prepare_terra_type(problem, current, updated, context):
+    """Only Terra may update the type reference; solver changes do not invalidate it."""
+    problem = with_saved_classification(problem, current)
+    key = input_key(problem)
+    previous = current.get('_visual_type_review') or {}
+    reference = reference_for_problem(problem)
+    observation = previous.get('observation')
+    already_attempted = (previous.get('input_key') == key and previous.get('model') == TERRA_MODEL
+                         and previous.get('attempted'))
+    if classification_blocked(problem, reference) and not already_attempted:
+        from .type_fallback import TerraTypeReviewer
+
+        images = [image for image in problem.get('_visual_images', [])
+                  if image.get('kind') != 'student_work' and image.get('source') != 'student_handwriting']
+        try:
+            classified = TerraTypeReviewer.from_env().classify(problem, context['visual_type_context'], images)
+            reference = reconcile_classification(problem, classified, context['visual_type_context'],
+                                                  image_ids={image['id'] for image in images})
+            observation = classified.model_dump()
+            if classified.status == 'ready' and reference['crosscheck']['status'] in {'agreed','corrected','unmapped'}:
+                reference['crosscheck']['observation'] = classified.model_dump(include={'concept_name','task','representation'})
+        except (RuntimeError, ValueError, OSError, KeyError):
+            # Missing type advice must not turn a solver opinion into a classified type.
+            logger.warning('Terra 유형 보완을 완료하지 못해 참고 유형을 보류합니다.')
+    updated['_visual_type_review'] = {'input_key': key, 'type_match': reference,
+                                     'observation': observation, 'model': TERRA_MODEL, 'attempted': True}
+    selected = reference.get('selected_type') or {}
+    updated.update(goal_concept=selected.get('source_topic_name'),
+                   goal_concept_source='visual_type_reference' if selected else 'unassigned',
+                   goal_concept_is_provisional=True)
+    return {**problem, 'type_match': reference}
 
 
 def public_state(state):
@@ -46,6 +84,13 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
 
     current = initial_state()
     current.update(deepcopy(state))
+    identity = solver_identity(text_only=input_mode == 'text', model=getattr(client, 'model', None))
+    old_solution = current.get('visual_solution') or {}
+    if old_solution and old_solution.get('solver_identity') != identity:
+        # Keep student input, assistance history and Terra type advice, but never reuse another solver's plan.
+        for field in ('visual_solution','visual_learning','visual_diagnosis','visual_tutoring',
+                      'visual_progress','visual_help_fingerprint','_help_progress'):
+            current.pop(field, None)
     key = input_key(problem)
     text_mode = input_mode == 'text'
     policy_version = TEXT_POLICY_VERSION if text_mode else POLICY_VERSION
@@ -166,7 +211,9 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                          "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
                                    "model_request_seconds": 0, "cache_hit": True}}
         else:
-            provider = client or (TerraTextSolver() if text_mode else TerraVisualSolver())
+            provider = client or create_problem_solver(text_only=text_mode)
+            if getattr(provider, 'model', None) == SOL_MODEL and needs_visual_classification(problem):
+                problem = _prepare_terra_type(problem, current, updated, context)
             generated = provider.generate(problem, context)
             if intent in {'hint', 'more_help'} and help_plan['step'] > 1:
                 candidate = (generated.get('result', {}).get('guidance') or {}).get('scaffold', '')
@@ -186,7 +233,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         except (ValueError, KeyError, TypeError) as error:
             raise TutorModelError("풀이의 단계·근거를 확인하지 못했습니다.") from error
         solution, review = result.solution, result.review
-        if needs_visual_classification(problem):
+        if needs_visual_classification(problem) and generated['model'] != SOL_MODEL:
             reference = reconcile_classification(problem, result.classification, context.get('visual_type_context'),
                 image_ids={image['id'] for image in images if image.get('kind') != 'student_work'
                            and image.get('source') != 'student_handwriting'})
@@ -232,6 +279,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         policy_checks = [check for check in checks if check["step_id"] not in historical_ids | ocr_ids]
         updated["visual_diagnosis"] = {"input_key": key, "verified": False, **result.diagnosis.model_dump()}
         updated["visual_solution"] = {"schema_version": SCHEMA, "input_key": key,
+                                      'solver_identity': identity,
                                       "policy_version": policy_version,
                                       "input_version_number": problem.get("input_version_number"),
                                       "model": generated["model"], "content_accuracy_verified": False,

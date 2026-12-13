@@ -94,9 +94,9 @@ def test_terra_text_does_not_bypass_verification_or_required_input_confirmation(
     assert not needs_terra_text(value, observed)
 
 
-def test_default_route_calls_terra_and_never_constructs_an_ollama_client(monkeypatch):
+def test_default_route_calls_configured_solver_and_never_constructs_an_ollama_client(monkeypatch):
     solver = TextReview()
-    monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', lambda: solver)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', lambda **kwargs: solver)
     def no_ollama():
         raise AssertionError('Unsupported text must not depend on Ollama')
     monkeypatch.setattr('app.tutor.session_service.create_tutor_client', no_ollama)
@@ -167,9 +167,9 @@ def test_failed_terra_response_does_not_consume_a_hint_or_change_the_input():
 
 
 def test_supported_equation_keeps_its_existing_verifier(monkeypatch):
-    def unexpected():
+    def unexpected(**kwargs):
         raise AssertionError('Verified equations do not need a Terra solve')
-    monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', unexpected)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', unexpected)
     monkeypatch.setattr('app.tutor.session_service.create_tutor_client', unexpected)
     checked = run_turn({'target_text': '2x+3=7', 'target_confirmed': True}, initial_state(), [], request('submit', [
         {'id': 'w', 'text': '2x=4', 'state': 'active'}, {'id': 'a', 'text': 'x=2', 'state': 'active'}]))
@@ -199,7 +199,7 @@ def test_text_transport_sends_confirmed_math_without_images_or_ollama_configurat
 def test_api_failed_hint_can_retry_on_terra_once_without_touching_ocr(tutor, monkeypatch):
     _, _, client, runner, _ = tutor
     solver = TextReview(); solver.fail = True
-    monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', lambda: solver)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', lambda **kwargs: solver)
     monkeypatch.setattr(type(runner), '__call__', lambda self, p, s, e, r: run_turn(p, s, e, r))
     uploaded = client.post('/submissions/text', json={'content_text': QUESTION})
     assert uploaded.status_code == 201, uploaded.text

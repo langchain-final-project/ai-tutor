@@ -1,4 +1,4 @@
-"""Atomic USD 4 cap for Terra calls, including uncertain/failed requests."""
+"""Shared atomic USD 4 cap for Terra and SOL, including uncertain/failed calls."""
 
 from contextlib import closing
 from decimal import Decimal, ROUND_CEILING
@@ -10,6 +10,14 @@ from uuid import uuid4
 LIMIT_NANOS = 4_000_000_000
 # At most 20k input tokens (even all 12h cache writes) + 8192 output tokens.
 RESERVATION_NANOS = 150_000_000
+MODEL_RATE_FACTORS = {'gpt-6.1-terra': 1, 'gpt-6.2-sol': 2}
+
+
+def model_rate_factor(model):
+    try:
+        return MODEL_RATE_FACTORS[model]
+    except (KeyError, TypeError):
+        raise ValueError('지원하지 않는 모델의 비용은 추정하지 않습니다.') from None
 
 
 class TerraBudgetExceeded(RuntimeError):
@@ -38,25 +46,27 @@ class TerraBudget:
             connection.execute("INSERT OR IGNORE INTO terra_vision_spend VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
                                ("prior:" + reference, amount, "reserved" if reserved else "imported"))
 
-    def reserve(self):
+    def reserve(self, *, model='gpt-6.1-terra'):
+        reservation = RESERVATION_NANOS * model_rate_factor(model)
         with closing(self.connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             used = connection.execute("SELECT COALESCE(SUM(amount_nanos),0) FROM terra_vision_spend").fetchone()[0]
-            if used + RESERVATION_NANOS > self.limit:
+            if used + reservation > self.limit:
                 connection.rollback()
-                raise TerraBudgetExceeded("Terra $4 예산 한도에 도달해 그림 판독을 중단했습니다.")
+                raise TerraBudgetExceeded("모델 공유 $4 예산 한도에 도달해 요청을 중단했습니다.")
             ticket = uuid4().hex
             connection.execute("INSERT INTO terra_vision_spend(id,amount_nanos,state) VALUES (?,?,'reserved')",
-                               (ticket, RESERVATION_NANOS))
+                               (ticket, reservation))
             connection.commit()
             return ticket
 
-    def settle(self, ticket, usage):
+    def settle(self, ticket, usage, *, model='gpt-6.1-terra'):
         """Unknown billing retains the reservation. Rates: USD per million tokens.
 
         Input 1, cached .05, 30m write 1.25, 12h write 2.50, output 5.
         See https://developers.openai.com/api/docs/models/gpt-6.1-terra
         """
+        factor = model_rate_factor(model)
         if not isinstance(usage, dict):
             return
         incoming, outgoing = usage.get("input_tokens"), usage.get("output_tokens")
@@ -79,11 +89,14 @@ class TerraBudget:
         long += written - short - long
         amount = ((incoming - cached - written) * 1000 + cached * 50
                   + short * 1250 + long * 2500 + outgoing * 5000)
-        if amount > RESERVATION_NANOS:
+        # SOL Standard rates are twice Terra's, including cached input and writes.
+        # https://developers.openai.com/api/docs/models/gpt-6.2-sol
+        amount *= factor
+        if amount > RESERVATION_NANOS * factor:
             return
         with closing(self.connect()) as connection:
-            connection.execute("UPDATE terra_vision_spend SET amount_nanos=?,state='settled' WHERE id=? AND state='reserved'",
-                               (amount, ticket))
+            connection.execute("UPDATE terra_vision_spend SET amount_nanos=?,state='settled' WHERE id=? AND state='reserved' AND amount_nanos>=?",
+                               (amount, ticket, amount))
 
     def snapshot(self):
         with closing(self.connect()) as connection:

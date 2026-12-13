@@ -11,9 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.ocr.terra import MODEL, TerraVisionClient, TerraVisionError
 from .session_model import TutorModelError
 from .visual_classification import VisualClassification
+from .solver_config import SOL_MODEL, solver_model, solver_transport, strict_output_schema
 
 
 SCHEMA = "visual-solution-v5"
+SOLVER_PROMPT_VERSION = 'separate-solver-v1'
 
 
 class Contract(BaseModel):
@@ -257,6 +259,22 @@ assessment_submission=true이면 message는 풀이 검토 여부만 안내하고
 """
 
 
+def solver_identity(*, text_only=False, model=None):
+    return {'provider': 'openai', 'model': model or solver_model(), 'schema': SCHEMA,
+            'prompt_version': SOLVER_PROMPT_VERSION, 'input_mode': 'text' if text_only else 'visual',
+            'prompt_sha256': sha256((INSTRUCTIONS + TEXT_INSTRUCTIONS + FOLLOWUP_INSTRUCTIONS
+                                     + SEPARATE_TYPE_INSTRUCTIONS).encode()).hexdigest()}
+
+
+SEPARATE_TYPE_INSTRUCTIONS = """
+유형 분류 보완은 별도의 Terra 분류기가 담당합니다. type_reference는 그 분류기의 참고 의견이며
+정답이나 도형 조건을 증명한 사실이 아닙니다. 분류 후보에 맞추려고 원문의 조건을 바꾸지 마세요.
+문제 본문, 실제 문제 이미지, OCR 판독 후보를 대조하여 선택한 문제를 풀이하세요.
+문제에 주어진 조건과 정리로 도출한 조건을 구분하고, 사진의 외형만으로 길이·각도를 추측하지 마세요.
+이번 풀이 응답의 classification은 반드시 null입니다. 새로운 유형 코드를 제안하거나 기존 분류를 덮어쓰지 마세요.
+"""
+
+
 def input_key(problem):
     from app.ocr.problem_package import solver_image_assets
     package = problem.get("visual_problem_package") or {}
@@ -406,10 +424,20 @@ def _validate_item_reviews(review, expected_items, *, active_steps, has_work):
         review.completion = 'complete'
 
 
+class SolTutorResponse(VisualTutorResponse):
+    classification: None = Field(...)
+
+
+class SolTutorFollowupResponse(VisualTutorFollowupResponse):
+    classification: None = Field(...)
+
+
 class TerraVisualSolver:
     text_only = False
-    def __init__(self, transport=None):
-        self.transport = transport or TerraVisionClient.from_env()
+    def __init__(self, transport=None, *, model=MODEL):
+        self.model = model
+        self.transport = transport or (TerraVisionClient.from_env(prefix='DIDGO_SOLVER', model=model)
+                                       if model == SOL_MODEL else TerraVisionClient.from_env())
 
     def generate(self, problem, context):
         images = problem.get("_visual_images") or []
@@ -427,6 +455,13 @@ class TerraVisualSolver:
         if metadata.get('visual_type_context'):
             metadata['visual_type_context'] = {k:v for k,v in metadata['visual_type_context'].items() if not k.startswith('_')}
         metadata['input_mode'] = 'text' if self.text_only else 'visual'
+        separate_type_review = self.model == SOL_MODEL
+        if separate_type_review:
+            metadata.pop('visual_type_context', None)
+            metadata.pop('previous_classification', None)
+            reference = problem.get('type_match') or {}
+            metadata['type_reference'] = {key: reference.get(key) for key in (
+                'method', 'status', 'selected_type', 'scope', 'is_provisional', 'crosscheck')}
         content = [{"type": "input_text", "text": json.dumps(metadata, ensure_ascii=False, allow_nan=False)}]
         for image in images:
             data = image["data"]
@@ -440,21 +475,25 @@ class TerraVisualSolver:
             ])
         followup = context.get("previous_solution") is not None
         contract = VisualTutorFollowupResponse if followup else VisualTutorResponse
-        payload = {"model": MODEL, "instructions": INSTRUCTIONS + (TEXT_INSTRUCTIONS if self.text_only else "") + (FOLLOWUP_INSTRUCTIONS if followup else ""),
+        if separate_type_review:
+            contract = SolTutorFollowupResponse if followup else SolTutorResponse
+        payload = {"model": self.model, "instructions": INSTRUCTIONS + (TEXT_INSTRUCTIONS if self.text_only else "") + (FOLLOWUP_INSTRUCTIONS if followup else "") + (SEPARATE_TYPE_INSTRUCTIONS if separate_type_review else ''),
                    "input": [{"role": "user", "content": content}], "store": False,
                    "max_output_tokens": 8192, "reasoning": {"effort": "medium"}, "service_tier": "default",
                    "text": {"verbosity": "low", "format": {"type": "json_schema", "name": "visual_tutor_followup" if followup else "visual_tutor_result",
-                                        "strict": True, "schema": contract.model_json_schema()}}}
+                                        "strict": True, "schema": strict_output_schema(contract) if separate_type_review else contract.model_json_schema()}}}
         started = monotonic()
         try:
             response = self.transport.generate_response(payload)
             if response.get("status") != "completed":
                 reason = (response.get("incomplete_details") or {}).get("reason")
                 detail = "출력 토큰 한도에 도달했습니다." if reason == "max_output_tokens" else "응답이 완료되지 않았습니다."
-                raise TutorModelError("Terra 응답 미완료: " + detail)
-            if response.get("model") != MODEL:
-                raise TutorModelError("Terra 응답의 모델 식별자가 요청과 다릅니다.")
+                raise TutorModelError(f"{self.model} 응답 미완료: " + detail)
+            if response.get("model") != self.model:
+                raise TutorModelError(f"{self.model} 응답의 모델 식별자가 요청과 다릅니다.")
             parsed = json.loads(response["text"])
+            if separate_type_review:
+                contract.model_validate(parsed)
             if followup:
                 partial = VisualTutorFollowup.model_validate(parsed)
                 parsed = {"solution": partial.solution_update.model_dump() if partial.solution_update is not None else context["previous_solution"],
@@ -467,7 +506,7 @@ class TerraVisualSolver:
                                      step_order=[step["id"] for step in context["steps"] if step["id"] in active],
                                      checked_steps=context.get("numeric_checks", []), expected_items=context.get('question_items', []))
         except TerraVisionError as error:
-            raise TutorModelError("Terra 호출 실패: " + str(error)) from error
+            raise TutorModelError(f"{self.model} 호출 실패: " + str(error)) from error
         except ValidationError as error:
             # Schema locations and error types only; never log student work or response values.
             fields = {name for model in (VisualTutorResult, VisualTutorFollowup, Solution, Goal, VisualCondition, DerivedCondition,
@@ -476,18 +515,24 @@ class TerraVisualSolver:
             for issue in error.errors(include_input=False, include_context=False, include_url=False)[:4]:
                 location = ".".join(str(part) if isinstance(part, int) or part in fields else "?" for part in issue["loc"])
                 details.append(f"{location}:{issue['type']}")
-            raise TutorModelError("Terra 응답 형식 오류: " + ", ".join(details)) from error
+            raise TutorModelError(f"{self.model} 응답 형식 오류: " + ", ".join(details)) from error
         except json.JSONDecodeError as error:
-            raise TutorModelError("Terra 응답 JSON을 읽지 못했습니다.") from error
+            raise TutorModelError(f"{self.model} 응답 JSON을 읽지 못했습니다.") from error
         except ValueError as error:
-            raise TutorModelError("Terra 응답 근거 검증 실패: " + str(error)) from error
+            raise TutorModelError(f"{self.model} 응답 근거 검증 실패: " + str(error)) from error
         except (KeyError, TypeError) as error:
-            raise TutorModelError("Terra 응답의 필수 데이터 구조가 올바르지 않습니다.") from error
-        return {"result": result.model_dump(), "model": MODEL,
-                **({'source': 'terra_text_model'} if self.text_only else {}),
-                "usage": {**(response.get("usage") or {}), "model_request_seconds": round(monotonic() - started, 4)}}
+            raise TutorModelError(f"{self.model} 응답의 필수 데이터 구조가 올바르지 않습니다.") from error
+        return {"result": result.model_dump(), "model": self.model,
+                **({'source': 'sol_text_model' if separate_type_review else 'terra_text_model'} if self.text_only else {}),
+                "usage": {**(response.get("usage") or {}), "model_request_seconds": round(monotonic() - started, 4),
+                          'solver_identity': solver_identity(text_only=self.text_only, model=self.model)}}
 
 
 class TerraTextSolver(TerraVisualSolver):
     """Use the existing Terra transport and tutor contract with text input only."""
     text_only = True
+
+
+def create_problem_solver(*, text_only=False):
+    cls = TerraTextSolver if text_only else TerraVisualSolver
+    return cls(solver_transport(), model=solver_model())
