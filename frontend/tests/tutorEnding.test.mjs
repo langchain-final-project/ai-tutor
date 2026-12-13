@@ -23,7 +23,9 @@ test('history shows latest questions first and distinguishes automatic and stude
   const items=questionHistory([session(1),closed,visual,session(4,{}, {attempt_mode:'review',learning_context:{path_id:1}})]);
   assert.deepEqual(items.map(item=>item.session.id),[3,2,1]);
   assert.deepEqual(items.map(item=>[item.status,item.explanation]),[
-    ['완료','풀이 확인 완료'],['완료','학생이 직접 종료'],['진행중','튜터링을 이어서 할 수 있어요']]);
+    ['완료','튜터링 종료 · 정답 미확정'],['완료','학생이 직접 종료'],['진행중','튜터링을 이어서 할 수 있어요']]);
+  const verified=session(6,{solved:true},{events:[{intent:'submit',response:{verification:{judgement:'correct',completion:'complete'}}}]});
+  assert.equal(questionHistory([verified])[0].explanation,'풀이 확인 완료');
   assert.equal(tutoringStatus(session(5,{solved:true})).status,'in_progress','A solved flag without verification cannot invent completion');
 });
 

@@ -210,8 +210,8 @@ test('item reviews retain separate decisions on the same line; numeric errors wi
   ]};
   response.numeric_checks=['incorrect','correct'].map(judgement=>({step_id:step.id,judgement,scope:'numeric_equality_only',verified:true}));
   const review=practiceReview(source,draft);
-  assert.equal(review.labels.get(step.id),'계산 결과 확인 필요');
-  assert.deepEqual(review.items.map(i=>i.result),['수정 필요','맞음','아직 답하지 않음']);
+  assert.deepEqual(review.lines.get(step.id),{status:'review',label:'계산 결과 확인 필요'});
+  assert.deepEqual(review.items.map(i=>i.result),['다시 확인 필요','풀이가 타당해 보여요','아직 답하지 않음']);
   for (const mode of ['independent','review']) assert.equal(practiceReview({...source,attempt_mode:mode},draft),null);
   assert.equal(practiceReview(source,{...draft,entry:'new'}),null);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { prepareWebTurn, sameWork, verifiedWebWork, reviewedWebCompletion, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent } from './src/web-question-state.ts';
+import { prepareWebTurn, sameWork, matchingSubmission, practiceStepResponse, verifiedWebWork, reviewedWebCompletion, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent } from './src/web-question-state.ts';
 import { alignNotebookLines } from './src/notebook-work.ts';
 import { findStrokeHit } from './src/notebook-strokes.ts';
 const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";export {openReviewedTutor} from "./src/review-tutor";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
@@ -103,6 +103,31 @@ test('an answer response or an older successful submission cannot establish curr
   assert.equal(verifiedWebWork(snapshot([event('answer')],{state:{solved:true}}),work,'',''),false);
   const later=event('submit',{id:2,response:{verification:{judgement:'incorrect',completion:'incomplete'}}});
   assert.equal(verifiedWebWork(snapshot([event(),later],{state:{solved:true}}),work,'',''),false);
+});
+test('inconsistent or unsupported verification cannot establish success even with green lines',()=>{
+  for (const conflict of [{action:'unsupported'},{first_error_step_id:'a'},{earliest_unresolved_step_id:'a'},{}]) {
+    const response={verification:{judgement:'correct',completion:'complete',...conflict},
+      tool_supported:!!Object.keys(conflict).length,step_feedback:[{step_id:'a',status:'correct',label:'확인한 식은 맞음'}]};
+    assert.equal(verifiedWebWork(snapshot([event('submit',{response})],{state:{solved:true}}),work,'',''),false);
+  }
+});
+test('only an unchanged, idle practice submission may supply line feedback',()=>{
+  const response={verification:null,step_feedback:[{step_id:'a',status:'correct',label:'확인한 식은 맞음'}]};
+  const submitted=event('submit',{response});
+  const sheet=snapshot([submitted,event('hint')],{is_current:true,attempt_mode:'practice'});
+  const current=(value=sheet,steps=work,thought='',paused=false)=>
+    practiceStepResponse(value,matchingSubmission(value,steps,thought),paused);
+  assert.equal(current(),response);
+  assert.equal(verifiedWebWork(sheet,work,'',''),false);
+  assert.equal(reviewedWebCompletion(sheet,work,'',''),false);
+  for (const attempt_mode of ['independent','review']) assert.equal(current({...sheet,attempt_mode}),undefined);
+  assert.equal(current({...sheet,is_current:false}),undefined);
+  assert.equal(current(sheet,work,'',true),undefined);
+  assert.equal(current(sheet,[step('a','2x=9')]),undefined);
+  assert.equal(current(sheet,[step('a','2x=8','uncertain')]),undefined);
+  assert.equal(current(sheet,work,'수정한 생각'),undefined);
+  assert.equal(current({...sheet,events:[submitted,event('submit',{steps:[step('a','2x=9')]})]}),undefined);
+  assert.equal(current({...sheet,events:[event('hint')]}),undefined);
 });
 test('AI tutoring completion stays separate from verified work and is invalidated by edits',()=>{
   const completion={status:'completed',source:'ai_review',verified:false};

@@ -156,7 +156,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   }
   return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>
     <h2>{path?.mobile_review?.status === "completed" ? "복습을 모두 마쳤어요" : "다음 학습"}</h2>
-    {alternative && <p className="solution-help">AI가 검토한 풀이는 독립 성공이나 복습 완료로 기록하지 않아요. 새 문제로 직접 확인할 수 있어요.</p>}
+    {alternative && <p className="solution-help">새 문제를 직접 풀어 보세요. 이번 검토만으로 복습이 완료되지는 않아요.</p>}
     {path && <p className="solution-help">개념 보충 → 유사 문제 → 독립 풀이 → 복습을 작은 학습 경로로 이어가요.</p>}
     {loading && <p role="status">저장된 학습 경로를 확인하고 있어요…</p>}
     {error && <div className="solution-notice is-error" role="alert"><p>{error}</p>
@@ -207,7 +207,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
         </details>}
     </> : <p className="solution-help" role="status">
       {snapshot.state.visual_tutoring?.status === "completed" && availability.reason?.startsWith("원본 표에서")
-        ? "이번 풀이의 AI 검토는 끝났어요. 비슷한 문제를 추천하려면 원본 표의 도수를 추가로 확인해야 해요."
+        ? "비슷한 문제를 추천하려면 원본 표의 도수를 추가로 확인해야 해요."
         : availability.reason}
     </p>)}
   </section>;

@@ -64,7 +64,9 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 - 풀이 확인 시 처음 틀린 줄과 확인이 필요한 줄을 구분합니다. 마지막 답이 맞아도 중간에 해결되지 않은 오류가 있으면 완료로 처리하지 않습니다. 연습에서 필수 풀이 과정이 빠지면 필요한 근거를 안내하며 독립·복습 평가에서는 자동 힌트를 주지 않습니다.
 - 릴리스의 일반 튜터는 SOL입니다. 별도 로컬 실험에서만 `DIDGO_TUTOR_PROVIDER=openai-compatible`과 `DIDGO_TUTOR_MODEL=qwen3vl-4b-base-tutor`를 함께 설정하면 수학 대화에 짧은 전용 프롬프트를 사용합니다. 정답 요청에서만 검증한 해와 계산 근거를 전달합니다.
 - Terra는 시각 정보 판독과 유형 검토를 담당합니다. SOL은 검증기가 처리할 수 없는 텍스트 풀이와 시각 자료가 필요한 풀이를 검토합니다. 이 선택은 사진을 처음 읽는 OCR 설정과 별개입니다.
-- 웹에서 초록은 수학 검증기가 확인한 줄이고 파랑은 AI가 맞다고 본 줄입니다. AI 검토 결과는 독립 풀이 검증 기록에 포함하지 않습니다. 도수는 학생이 제출한 풀이에서 가져오지 않습니다.
+- 웹과 모바일의 일반 연습에서 초록은 검증한 줄, 빨강은 처음 확인된 오류, 노랑은 입력이나 조건을 다시 확인해야 하는 줄입니다. 앞줄에 오류가 있으면 그 줄에 의존하는 뒷줄도 노랑으로 표시합니다. 질문과 수정 전 기록은 회색입니다. 풀이를 고치면 다시 제출할 때까지 이전 색을 숨깁니다.
+- 사진에서 확인한 단일 수식이 서버에 저장한 식과 같고 추가 시각 조건이 필요 없으면 풀이 제출 시 검증기를 먼저 사용합니다. 그림 검토가 필요해도 직접 확인한 텍스트의 수식은 줄별로 검증할 수 있습니다. 미확정 필기 전사나 모델 의견만으로 정오를 확정하지 않습니다. 도수는 학생이 제출한 풀이에서 가져오지 않습니다.
+- 일반 연습의 제출 응답에 포함하는 `step_feedback`은 각 줄의 `step_id`, `status`, `label`을 담습니다. 웹과 앱은 이 값을 표시하고, 전체 정답과 학습 성취는 기존 `verification`과 세션 상태로 확인합니다. 일부 식의 검증, 튜터링 종료, 힌트 사용을 각각 구분합니다. 독립·복습 평가에는 이 줄별 표시를 제공하지 않습니다.
 
 검증 가능한 단일 일차방정식은 처음 정답을 열 때부터 현재 식으로 해와 계산 과정, 양변의 대입값을 구합니다. AI의 연습 풀이 검토는 문제 버전, 풀이, 페이지·이미지, 검토 조건과 정책이 일치할 때 재사용합니다. 미확정 검토, 확인 질문이 남은 제출, 평가 제출은 재사용하지 않습니다.
 
@@ -74,6 +76,7 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 | --- | --- |
 | 수식 표기, 문제 해석, 새 유형의 검증 | `problem_target.py`, `step_verifier.py`와 각 유형의 `check_step` |
 | 풀이 원문과 줄 ID 보존, 검증기 연결, 오류 근거 구성 | `session_evidence.py` |
+| 일반 연습의 줄별 표시, 확인할 줄과 후속 줄 구분 | `step_feedback.py` |
 | 제출 판정과 보완 요청, 세션 상태·도움 이력 | `submission_policy.py`, `session_service.py`, `learning_state.py` |
 | 검증기와 AI의 역할 구분, 이전 검토 재사용 | `text_fallback.py`, `visual_service.py` |
 | 공통 교육 지시와 생성 수식 검산 | `teaching_policy.py`, `response_math.py` |
@@ -82,7 +85,7 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 새 유형을 추가하면 수치나 문자를 바꾼 정답, 중간 오답, 미확인 입력, 독립 평가에서 답만 적은 경우를 함께 검사합니다. 모델과 외부 저장소 없이 공통 동작을 확인하려면 프로젝트 루트에서 다음 명령을 실행합니다.
 
 ```bash
-python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/test_shared_tutor_policy.py backend/tests/test_selective_tutor.py backend/tests/test_selective_tutor_api.py backend/tests/test_visual_turn_reuse.py backend/tests/test_qwen_tutor_prompt.py
+python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/test_shared_tutor_policy.py backend/tests/test_selective_tutor.py backend/tests/test_selective_tutor_api.py backend/tests/test_visual_turn_reuse.py backend/tests/test_qwen_tutor_prompt.py backend/tests/test_step_feedback.py backend/tests/test_verified_photo_route.py
 ```
 
 #### Windows에서 웹 실행

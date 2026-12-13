@@ -6,10 +6,12 @@ import { useSession } from '../auth/SessionProvider';
 import { colors, fonts } from '../theme';
 import { Icon } from '../components/Icon';
 import { MathText } from '../question/MathText';
+import { WorkLine } from '../question/WorkLine';
 import { pickPhoto, ProblemPhoto } from '../question/Photo';
 import { WorkPhotoModal } from '../question/WorkPhotoModal';
 import { questionMessage } from '../question/api';
-import { alternativeCurrent, lastSubmitted, practiceReview, emptyDraft, sameWork, solvedCurrent, guidanceKind, nextHintIntent } from '../question/state';
+import { alternativeCurrent, completionTitle, lastSubmitted, practiceReview, emptyDraft, sameWork, solvedCurrent, guidanceKind, nextHintIntent } from '../question/state';
+import { visibleWork } from '../question/stepFeedback';
 import { questionApi, useQuestionFlow } from '../question/useQuestionFlow';
 import { newQuestionAction, type QuestionDraft } from '../question/state';
 import type { TutorSnapshot } from '../question/types';
@@ -83,11 +85,11 @@ export function QuestionScreen() {
     if (draft.stage === 'review' && !busy) { flow.update({ stage: 'input' }); return; }
     router.navigate(draft.origin === 'today' ? '/(tabs)/today' : draft.origin === 'continue' ? '/(tabs)/continue' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)');
   }
-  const steps = draft.steps.filter(s => s.state !== 'deleted');
+  const steps = draft.steps.filter(visibleWork);
   const review = practiceReview(snapshot, draft);
   const submission = snapshot && lastSubmitted(snapshot);
   const alternative = alternativeCurrent(snapshot, draft);
-  const solved = solvedCurrent(snapshot, draft.steps, draft.entry);
+  const solved = snapshot?.id === draft.sessionId && !draft.pending && !flow.running && solvedCurrent(snapshot, draft.steps, draft.entry);
   const last = snapshot?.events.at(-1);
   const currentResponse = last && sameWork(last.steps, draft.steps) ? last : null;
   const answer = [...(snapshot?.events ?? [])].reverse().find(e => e.intent === 'answer' && e.response.action === 'answer');
@@ -99,9 +101,11 @@ export function QuestionScreen() {
   const solving = draft.stage === 'solve';
   const today = solving && draft.origin === 'today';
   const path = flow.path;
-  const completedSession = !!snapshot && (path?.mobile_review?.last_completed_session_id === snapshot.id ||
-    path?.history.some(item => item.session_id === snapshot.id && item.status === 'completed' &&
-      (item.outcome.code === 'review_tutoring_complete' || item.outcome.code === 'independent_pass' || item.outcome.code === 'independent_assisted_complete' || item.outcome.code === 'review_pass' || item.outcome.code === 'review_assisted_complete')));
+  const outcome = path?.history.find(item => item.session_id === snapshot?.id && item.status === 'completed')?.outcome;
+  const reviewedOnly = outcome?.code === 'review_tutoring_complete';
+  const completedSession = !!snapshot && (path?.mobile_review?.last_completed_session_id === snapshot.id || reviewedOnly ||
+    outcome?.code === 'independent_pass' || outcome?.code === 'independent_assisted_complete' ||
+    outcome?.code === 'review_pass' || outcome?.code === 'review_assisted_complete');
   const completedReviews = path?.mobile_review?.review_count ?? path?.review_count ?? 0;
   const reviewRound = Math.max(1, Math.min(3, completedReviews + (completedSession ? 0 : 1)));
   const nextReview = formatStudyDate(path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at);
@@ -174,24 +178,11 @@ export function QuestionScreen() {
               <Button label="내 풀이로 돌아가기" onPress={() => setAnswerOpen(false)} />
             </> : <>
               {!!snapshot.target_selection?.work_instruction && <Text style={styles.body}>{snapshot.target_selection.work_instruction}</Text>}
-              {steps.map((step, i) => {
-                const label = review?.labels.get(step.id) ?? (step.state === 'uncertain' ? '읽기 확인 필요' : '');
-                const wrong = review?.numeric.get(step.id) === 'incorrect' ||
-                  review?.verification?.steps?.some(row => row.step_id === step.id && row.judgement === 'incorrect');
-                return <View key={step.id} style={[styles.workLine, wrong && styles.wrongLine]}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.caption}>{i + 1}번째 풀이{label && ` · ${label}`}</Text>
-                    <MathText text={step.text} />
-                  </View>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 풀이 지우기`} disabled={locked}
-                    onPress={() => flow.deleteStep(step.id)} hitSlop={8} style={styles.minus}>
-                    <Icon name="minus" size={18} color="#D64050" />
-                  </Pressable>
-                </View>;
-              })}
-              {!!review?.items.length && <View style={styles.mathBox}><Text style={styles.caption}>AI 검토 · 물음별 확인</Text>
-                {review.items.map(item => <Text key={item.id} style={styles.body}>{item.label} · {item.result}</Text>)}
-              </View>}
+              {steps.map((step, i) => (
+                <WorkLine key={step.id} step={step} position={i + 1} feedback={review?.lines.get(step.id)}
+                  locked={locked} onDelete={() => flow.deleteStep(step.id)} />
+              ))}
+              {!!review?.items.length && <ReviewDetails key={submission?.request_id} items={review.items} />}
               {submission && !sameWork(submission.steps, draft.steps) && <Text style={styles.body}>풀이가 바뀌었어요. ‘풀이 확인’을 눌러 다시 확인해 주세요.</Text>}
               <View style={styles.entryRow}><Pressable accessibilityRole="button" accessibilityLabel="풀이 사진 첨부" disabled={locked} onPress={() => setPhotoModal(true)} hitSlop={6} style={[styles.plus, locked && styles.disabled]}><Icon name="plus" size={20} color={colors.white} /></Pressable>
                 <TextInput testID="work-entry" accessibilityLabel="다음 풀이 한 줄" multiline maxLength={10000} value={draft.entry} editable={!locked} onChangeText={entry => flow.update({ entry })} placeholder="다음 풀이 한 줄을 입력해 주세요" placeholderTextColor="#8893A9" style={[styles.input, styles.entry]} />
@@ -213,13 +204,14 @@ export function QuestionScreen() {
           {(draft.pending || flow.running) && <View style={styles.card}><Text style={styles.cardTitle}>{flow.running ? '선생님이 확인하고 있어요' : '이전 요청을 확인해 주세요'}</Text><Text style={styles.body}>입력한 풀이는 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</Text><Button label="저장 상태 확인" disabled={!!busy} onPress={() => { void flow.refresh(); }} />
             {!flow.running && draft.pending && <><Button yellow label="같은 요청 다시 시도" disabled={!!busy} onPress={() => { setAnswerOpen(draft.pending!.intent === 'answer'); void flow.send(draft.pending!.intent, true); }} /><Button label="입력 수정하기" disabled={!!busy} onPress={flow.discardFailed} /></>}
           </View>}
-          {(solved || completedSession || alternative) && <View style={styles.card}><Text style={styles.cardTitle}>{alternative ? '대체 문제로 검산하기' : snapshot.state.assisted ? '도움을 받아 해결했어요!' : '문제를 해결했어요!'}</Text>
-            {alternative && <Text style={styles.body}>AI가 검토한 풀이는 독립 성공이나 복습 완료로 기록하지 않아요. 새 문제로 직접 확인할 수 있어요.</Text>}
+          {(solved || completedSession || alternative) && <View style={styles.card}><Text style={styles.cardTitle}>{alternative ? '다른 문제로 확인해요' : completionTitle(snapshot.state, solved, reviewedOnly)}</Text>
+            {(alternative || reviewedOnly) && <Text style={styles.body}>풀이 전체를 수학적으로 검증하지 못해 독립 성공으로 기록하지 않아요.</Text>}
             {flow.path?.remediation && <><Text style={styles.body}>{flow.path.remediation.text}</Text>{flow.path.remediation.concept_cards.map(card => <View key={card.concept_id} style={styles.mathBox}><Text style={styles.cardTitle}>{card.title}</Text><MathText text={[card.definition, ...(card.rules ?? [])].join('\n')} /></View>)}</>}
             {completedSession && (path?.phase === 'review_due' || path?.status === 'completed') ? <>
               <Text style={styles.body}>{path?.mobile_review?.status === 'completed' || path?.status === 'completed'
                 ? '세 번의 복습을 모두 마쳤어요!'
-                : snapshot.attempt_mode === 'review' ? `${completedReviews}차 복습을 마쳤어요.` : '독립 풀이를 마쳤어요.'}</Text>
+                : snapshot.attempt_mode === 'review' ? `${completedReviews}차 복습을 마쳤어요.`
+                : outcome?.independent_verified ? '독립 풀이를 마쳤어요.' : '다음 복습 일정을 확인해 주세요.'}</Text>
               {nextReview && <Text style={styles.caption}>다음 복습 예정일 · {nextReview}</Text>}
               <Button yellow label={today ? '오늘 할 학습으로' : draft.origin === 'learning' ? '내 학습으로' : '이어서 풀기 목록으로'} onPress={() => router.navigate(today ? '/(tabs)/today' : draft.origin === 'learning' ? '/(tabs)/learning' : '/(tabs)/continue')} />
             </>
@@ -241,6 +233,19 @@ export function QuestionScreen() {
   </View>;
   function targetsForCurrent() { return !!flow.targets && flow.submission?.latest_input?.content_text === draft.reviewText.trim(); }
 }
+function ReviewDetails({ items }: { items: NonNullable<ReturnType<typeof practiceReview>>['items'] }) {
+  const [expanded, setExpanded] = useState(false);
+  return <View>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.link}>
+      <Text style={styles.small}>물음별 참고 의견 {expanded ? '접기' : '보기'}</Text>
+    </Pressable>
+    {expanded && <>
+      <Text style={styles.body}>AI가 검토한 내용이에요. 줄별 판정은 수학 검증 결과를 따라요.</Text>
+      {items.map(item => <Text key={item.id} style={styles.small}>{item.label} · {item.result}</Text>)}
+    </>}
+  </View>;
+}
+
 function Card({ number, title, action, children }: { number: string; title: string; action?: ReactNode; children: ReactNode }) {
   return <View style={styles.numberCard}><View style={styles.badge}><Text style={styles.badgeText}>{number}</Text></View>{action && <View style={styles.cardAction}>{action}</View>}<View style={styles.cardHeading}><Text style={styles.cardTitle}>{title}</Text></View>{children}</View>;
 }
@@ -258,6 +263,6 @@ const styles = StyleSheet.create({
   modeTabs: { backgroundColor: '#EFF3F9', padding: 4, borderRadius: 13, flexDirection: 'row', marginBottom: 8 }, mode: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 }, selectedMode: { backgroundColor: colors.white, elevation: 2 }, modeText: { fontFamily: fonts.medium, color: colors.text, fontSize: 13 },
   input: { borderColor: colors.border, borderWidth: 1, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 12, color: colors.text, fontFamily: fonts.regular, fontSize: 14, lineHeight: 24, minHeight: 48, textAlignVertical: 'top' }, problemInput: { minHeight: 100, maxHeight: 280 }, mathBox: { padding: 16, backgroundColor: '#EFF3F9', borderRadius: 14, gap: 6 }, upload: { minHeight: 175, borderColor: '#D6DCE8', borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, backgroundColor: '#F7F8FD', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 14 }, uploadIcon: { color: colors.navy, fontSize: 39 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }, button: { minHeight: 46, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }, yellow: { backgroundColor: colors.yellow, borderColor: colors.yellow }, navy: { backgroundColor: colors.navy, borderColor: colors.navy }, disabled: { opacity: 0.45 }, buttonText: { fontFamily: fonts.bold, color: colors.navy, fontSize: 12, lineHeight: 22, textAlign: 'center' },
-  link: { minHeight: 44, justifyContent: 'center' }, linkText: { color: '#42628C', fontFamily: fonts.medium, fontSize: 11, lineHeight: 21 }, answerButton: { borderWidth: 1, borderColor: '#DDE1F3', borderRadius: 20, minHeight: 30, paddingHorizontal: 14, justifyContent: 'center' }, answerText: { fontFamily: fonts.bold, fontSize: 11, color: colors.navy }, entryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 }, plus: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.navy, justifyContent: 'center', alignItems: 'center' }, plusText: { color: colors.white, fontSize: 24 }, minus: { backgroundColor: '#FFF8F8', width: 28, height: 28, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }, entry: { flex: 1, maxHeight: 150 }, workLine: { flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1, borderColor: colors.border, padding: 10, borderRadius: 14 }, wrongLine: { borderColor: '#D85A68', backgroundColor: '#FFF6F7' }, hint: { backgroundColor: '#FFFCEE', borderWidth: 1, borderColor: '#F4DEA1', padding: 14, borderRadius: 14, gap: 8 },
+  link: { minHeight: 44, justifyContent: 'center' }, linkText: { color: '#42628C', fontFamily: fonts.medium, fontSize: 11, lineHeight: 21 }, answerButton: { borderWidth: 1, borderColor: '#DDE1F3', borderRadius: 20, minHeight: 30, paddingHorizontal: 14, justifyContent: 'center' }, answerText: { fontFamily: fonts.bold, fontSize: 11, color: colors.navy }, entryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 }, plus: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.navy, justifyContent: 'center', alignItems: 'center' }, plusText: { color: colors.white, fontSize: 24 }, entry: { flex: 1, maxHeight: 150 }, hint: { backgroundColor: '#FFFCEE', borderWidth: 1, borderColor: '#F4DEA1', padding: 14, borderRadius: 14, gap: 8 },
   error: { color: colors.error, fontFamily: fonts.regular, fontSize: 12, lineHeight: 22 }, errorBox: { backgroundColor: '#FFF1F3', borderRadius: 14, padding: 14, gap: 12 }, progress: { backgroundColor: '#EFF3F9', padding: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, choice: { borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 12, gap: 6 }, chosen: { borderColor: colors.navy, backgroundColor: '#EFF3F9' }, history: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 }, shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#12254C66' }, sheet: { maxHeight: '88%', backgroundColor: colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: 24 }, sheetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
 });

@@ -27,6 +27,7 @@ export type TutorState = {
   independent_verified?: boolean;
   needs_independent_check?: boolean;
   learning_status?: string;
+  visual_tutoring?: { status: 'in_progress' | 'completed' };
 };
 export type TutorVerification = {
   judgement: "correct" | "incorrect" | "undetermined";
@@ -50,8 +51,17 @@ export type TutorTypeOption = {
   grade: number; semester: number;
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
+export const feedbackStatuses = ['correct', 'first_error', 'review', 'uncertain', 'unreviewed'] as const;
+export type StepFeedback = {
+  step_id: string;
+  status: typeof feedbackStatuses[number];
+  label: string;
+};
 export type TutorResponse = {
-  numeric_checks?: { step_id: string | null; judgement: 'correct' | 'incorrect'; scope: 'numeric_equality_only'; verified: true }[];
+  tool_supported?: boolean;
+  step_feedback?: StepFeedback[];
+  numeric_checks?: { step_id: string | null; judgement: 'correct' | 'incorrect'; scope: 'numeric_equality_only';
+    verified: true; ignored_as_ocr_mismatch?: boolean; input_source?: 'ocr_transcription' }[];
   visual_review?: {
     verified: false;
     item_reviews?: { item_id: string; label: string; judgement: 'correct' | 'incorrect' | 'not_answered' | 'undetermined';

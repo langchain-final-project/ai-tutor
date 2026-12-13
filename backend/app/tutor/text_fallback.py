@@ -1,18 +1,52 @@
-"""Choose Terra only when the confirmed problem needs additional evidence."""
+"""확인된 조건과 검증 결과로 원본 또는 추가 모델 검토가 필요한지 결정한다."""
 
 import re
+
+
+_VISUAL_SOURCE = re.compile(r'그림|도형|그래프|수직선|작도|도표|산점도|도수분포표|표에서|표의|표를|아래\s*표|다음\s*표')
+_FORMULA_TARGETS = {'single_equation', 'linear_expression', 'integer_arithmetic', 'rational_arithmetic'}
 
 
 def _same_target(source, target, status):
     """줄바꿈·연산자 주변 공백만 무시한다. 수의 경계나 표·그림의 위치는 바꾸지 않는다."""
     if source == target:
         return True
-    if status not in {'single_equation', 'linear_expression', 'linear_inequality',
-                      'integer_arithmetic', 'rational_arithmetic'}:
+    if status not in _FORMULA_TARGETS | {'linear_inequality'}:
         return False
     operators = r'[=＝+＋\-−×÷*/<>≤≥]'
     spacing = rf'(?<={operators})\s+|(?<!\s)\s+(?={operators})'
     return re.sub(spacing, '', source) == re.sub(spacing, '', target)
+
+
+def _verified_normalized_target(problem, observation):
+    """세션 생성 시 발문·수식 표기를 정리한 경우, 확인 원문에서 같은 단일 식이 다시 나와야 한다."""
+    from .problem_target import analyze_target
+    from .visual_classification import matches_review
+
+    status = observation['target_analysis']['status']
+    verification = observation['verification']
+    if (status not in _FORMULA_TARGETS | {'substitution', 'rational_order'}
+            or not observation['tool_supported'] or verification['action'] != 'continue'
+            or verification['judgement'] not in {'correct', 'incorrect'}
+            or not verification.get('steps') or verification.get('earliest_unresolved_step_id')
+            or any(step['state'] == 'uncertain' for step in observation['steps'])):
+        return False
+
+    source = problem['source_text'].strip()
+    if (not problem.get('target_confirmed') or problem.get('target_choice_id')
+            or problem.get('target_input_text') != source or _VISUAL_SOURCE.search(source)
+            or (problem.get('visual_selection') or {}).get('choices')
+            or (problem.get('visual_context') or {}).get('confirmed_conditions')
+            or problem['visual_problem_package'].get('input_version_number') is None):
+        return False
+    reference = problem.get('type_match') or {}
+    check = reference.get('crosscheck') or {}
+    if check and (not matches_review(problem, reference)
+                  or check.get('status') not in {'agreed', 'corrected'}
+                  or (check.get('observation') or {}).get('representation') != 'text'):
+        return False
+    parsed = analyze_target(source)
+    return parsed['status'] == status and parsed['normalized_text'] == problem['target_text']
 
 
 def confirmed_photo_data(problem, parsed):
@@ -30,7 +64,7 @@ def confirmed_photo_data(problem, parsed):
     return bool(original and original == problem['target_text'].partition(VISUAL_CONDITIONS_HEADING)[0].strip())
 
 
-def can_verify_without_image(problem, observation):
+def can_verify_without_image(problem, observation, *, is_submission=False):
     """Allow only problems whose required givens come from confirmed text."""
     from .visual_context import VISUAL_CONDITIONS_HEADING
 
@@ -38,11 +72,10 @@ def can_verify_without_image(problem, observation):
             or observation['visual_question'] or problem.get('input_kind') != 'photo'):
         return False
     target = problem['target_text'].partition(VISUAL_CONDITIONS_HEADING)[0].strip()
-    original = problem.get('source_text') or ''
-    if not target or not _same_target(original.partition(VISUAL_CONDITIONS_HEADING)[0].strip(),
-                                      target, observation['target_analysis']['status']):
+    original = (problem.get('source_text') or '').partition(VISUAL_CONDITIONS_HEADING)[0].strip()
+    if not target or not original:
         return False
-    if re.search(r'사진|그림|도형|그래프|도표|표에서|표를|표의|표시', observation['student_text']):
+    if _VISUAL_SOURCE.search(observation['student_text']) or re.search(r'사진|표시', observation['student_text']):
         return False
     package = problem['visual_problem_package']
     if (package.get('input_version_number') is not None
@@ -56,6 +89,10 @@ def can_verify_without_image(problem, observation):
     if (package.get('visual_conditions') or assessment.get('visual_facts')
             or (package.get('visual_routing') or {}).get('groups')):
         return False
+    if (not _same_target(original, target, observation['target_analysis']['status'])
+            and (not is_submission or assessment.get('content_type') in {'visual', 'mixed'}
+                 or not _verified_normalized_target(problem, observation))):
+        return False
     if (assessment.get('content_type') == 'text_only'
             and assessment.get('vision_input_required') is False
             and package.get('vision_input_required') is False and not package.get('visuals')):
@@ -66,7 +103,7 @@ def can_verify_without_image(problem, observation):
             or (problem.get('visual_context') or {}).get('confirmed_conditions')
             or (assessment.get('vision_input_required') and assessment.get('content_type') != 'uncertain')):
         return False
-    return not re.search(r'그림|도형|그래프|수직선|작도|도표|산점도|도수분포표|표에서|표의|표를|아래\s*표|다음\s*표', target)
+    return not _VISUAL_SOURCE.search(target)
 
 
 def configured_terra_timeout():
@@ -100,7 +137,7 @@ def needs_terra_text(problem, observation):
 
 
 def select_route(problem, observation, *, student_images, assessment_submission,
-                 allow_text_fallback, text_client_available, configured=None):
+                 allow_text_fallback, text_client_available, configured=None, is_submission=False):
     """한 번 확인한 근거를 바탕으로 입력 확인, 원본 검토, 텍스트 검토를 구분한다."""
     from .visual_classification import needs_visual_classification
 
@@ -108,7 +145,8 @@ def select_route(problem, observation, *, student_images, assessment_submission,
         return 'local'
     if student_images or (problem.get('geometry_image') and needs_visual_classification(problem)):
         return 'visual'
-    if problem.get('visual_problem_package') and not can_verify_without_image(problem, observation):
+    if (problem.get('visual_problem_package')
+            and not can_verify_without_image(problem, observation, is_submission=is_submission)):
         return 'visual'
     if not assessment_submission and allow_text_fallback and needs_terra_text(problem, observation):
         if configured is None and not text_client_available:

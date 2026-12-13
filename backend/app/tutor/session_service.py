@@ -45,12 +45,13 @@ from .word_problem import ConsecutiveSum
 from .student_request import asks_for_confirmation, current_request_text, submit_requests_help
 from .learning_state import WORK_CONFIRMATION_MESSAGE
 from .session_evidence import collect_evidence
+from .step_feedback import attach_step_feedback
 from .tutor_hint_guard import unsafe_hint
 from .visual_answer_guard import exposes_answer
 from .verified_scaffold import next_setup
 
 
-POLICY_VERSION = "didgo-tutor-policy-v50"
+POLICY_VERSION = "didgo-tutor-policy-v51"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 
@@ -1404,6 +1405,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
             fraction_steps = observed['steps']
     student_images = notebook_images(notebook, fraction_steps)
     route = select_route(problem, observed, student_images=student_images,
+                         is_submission=request['intent'] == 'submit',
                          assessment_submission=assessment_submission, configured=configured,
                          allow_text_fallback=model_client is None or text_client is not None,
                          text_client_available=text_client is not None)
@@ -1446,4 +1448,6 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
                                           problem.get('session_id'))
     elif request.get('notebook_reset'):
         state.pop('last_notebook', None)
+    if request['intent'] == 'submit' and not assessment_submission:
+        attach_step_feedback(response, observed['steps'], mode=request.get('work_input_mode'))
     return {"response": response, "state": state}

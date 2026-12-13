@@ -73,6 +73,11 @@ export type TutorTypeOption = {
   grade: number; semester: number;
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
+export type TutorStepFeedback = {
+  step_id: string;
+  status: "correct" | "first_error" | "review" | "uncertain" | "unreviewed";
+  label: string;
+};
 export type TutorResponse = {
   review_mode?: 'text' | 'visual';
   action: string;
@@ -81,6 +86,9 @@ export type TutorResponse = {
   message: string;
   guidance?: { kind: "hint" | "notice" | null; next_hint_intent: "hint" | "more_help" | null };
   verification: TutorVerification | null;
+  text_verification?: TutorVerification & { scope: "confirmed_text_only" | "ocr_transcription_only" };
+  tool_supported?: boolean;
+  step_feedback?: TutorStepFeedback[];
   model: string | null;
   usage: Record<string, unknown>;
   output_verification?: { scope: string; status: string; prose_verified: false };
@@ -104,7 +112,7 @@ export type TutorResponse = {
     verified: false; status: "help_received" | "applied_with_help"; support_received: boolean;
     independent_recall: "not_checked"; application_source: "ai_review" | null }[];
   numeric_checks?: { step_id: string | null; judgement: "correct" | "incorrect";
-    scope: "numeric_equality_only"; verified: true }[];
+    scope: "numeric_equality_only"; verified: true; ignored_as_ocr_mismatch?: boolean; input_source?: "ocr_transcription" }[];
   visual_review?: {
     schema_version: "visual-work-review-v1";
     verified: false;

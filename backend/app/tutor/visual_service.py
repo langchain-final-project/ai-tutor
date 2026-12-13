@@ -6,7 +6,8 @@ from hashlib import sha256
 import json
 import logging
 
-from .learning_state import HINT_ACTIONS, WORK_CONFIRMATION_MESSAGE, has_received_help, record_response
+from .learning_state import HINT_ACTIONS, has_received_help, record_response
+from .step_feedback import attach_step_feedback
 from .student_request import asks_for_help, current_request_text, submit_requests_help
 from .session_model import TutorModelError, _student_message
 from .guidance import response_guidance
@@ -32,8 +33,8 @@ from .visual_policy import (apply_diagnosis, current_diagnosis, current_review, 
                             record_notebook_corrections, record_formula_support, select_action)
 
 
-POLICY_VERSION = "visual-tutor-policy-v16"
-TEXT_POLICY_VERSION = 'sol-text-tutor-policy-v7'
+POLICY_VERSION = "visual-tutor-policy-v17"
+TEXT_POLICY_VERSION = 'sol-text-tutor-policy-v8'
 PRIVATE_STATE_KEYS = {"visual_solution", "visual_diagnosis", "visual_learning", "_session_end", "_help_progress", "_visual_type_review"}
 logger = logging.getLogger(__name__)
 
@@ -399,7 +400,11 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             action = select_action(intent=policy_intent, has_work=has_work, assessment=assessment,
                                    review=policy_review, decision=decision, help_requested=help_requested)
             if action == 'work_confirmation':
-                reason, message = 'correct_incomplete_without_help', WORK_CONFIRMATION_MESSAGE
+                reason = 'correct_incomplete_without_help'
+                if confirmed_work and text_verification and text_verification['judgement'] == 'correct':
+                    message = '입력한 식은 맞아요. 문제 조건을 확인하며 풀이를 이어가 보세요.'
+                else:
+                    message = '여기까지 풀이를 저장했어요. 사용한 조건을 짚으며 풀이를 이어가 보세요.'
             elif action == 'ask_confirmation':
                 reason, message = 'student_input_uncertain', decision['question']
             elif action == "check_understanding":
@@ -413,17 +418,18 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             elif action in type(result.guidance).model_fields:
                 reason, message = "visual_policy_guidance", _student_message(getattr(result.guidance, action))
             elif action == "ai_review":
-                reason, message = "visual_complete_ai_review", "입력한 풀이를 AI가 검토했어요. 정답과 개념 이해의 자동 확정은 아직 보류했어요."
+                reason, message = "visual_complete_ai_review", "풀이를 저장했어요. 아직 전체 풀이의 정오를 확인하지 못했어요."
             elif action == 'undetermined' and calculation_conflict:
                 reason, message = 'calculation_scope_conflict', '계산값은 맞아요. 이 식에 사용한 문제 조건을 적어 주세요.'
             elif action == "undetermined":
-                reason, message = "visual_partial_review", "풀이를 저장했지만 일부 줄의 AI 검토를 확정하지 못해 전체 판정을 보류했어요. 힌트를 요청하거나 풀이를 보완해 이어갈 수 있어요."
+                reason, message = "visual_partial_review", "풀이를 저장했어요. 표시된 줄에서 어떤 조건을 사용했는지 적어 주세요."
             elif action == "tutor_complete":
-                reason, message = "visual_tutoring_complete", "최종 답과 현재 풀이를 AI 검토 기준으로 확인했어요. 이번 문제의 튜터링을 마쳤어요."
+                reason, message = "visual_tutoring_complete", "이번 문제의 튜터링을 마쳤어요."
                 if has_received_help(updated):
-                    message = "도움을 받아 풀이와 답을 올바르게 완성했어요. 이번 문제의 튜터링을 마쳤어요."
+                    message = "도움을 받아 이번 문제의 튜터링을 마쳤어요."
                 if historical_ids:
-                    message = "이전에 잘못 쓴 부분을 뒤에서 올바르게 수정했어요. 최종 답과 수정된 풀이를 AI 검토 기준으로 확인했고, 이번 문제의 튜터링을 마쳤어요."
+                    message = "수정한 풀이를 반영해 이번 문제의 튜터링을 마쳤어요."
+                message += " 전체 풀이를 검증하지 못해 독립 성공으로 기록하지 않아요."
                 if answer_format and not fraction_required:
                     message += ' ' + FRACTION_SUGGESTION
                 updated["visual_tutoring"].update(status="completed")
@@ -435,7 +441,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             if (final_step and final_step.judgement == "correct"
                     and not any(check["step_id"] == final_step.step_id and check["judgement"] == "incorrect" for check in policy_checks)
                     and action in {"retry", "error_hint", "scaffold", "check_understanding"} and not answer_format):
-                message = "마지막 답은 AI 검토상 맞아요. 다만 풀이 과정에 확인할 부분이 남아 있어요. " + message
+                message = "마지막 답에 이르는 과정도 확인해 주세요. " + message
         if action == "answer":
             if not solution.final_answer or not solution.solution_summary:
                 action, reason, message = "ask_confirmation", "visual_answer_unavailable", "문제 조건만으로 답을 확정하지 못했어요. 원본 조건을 확인해 주세요."
@@ -568,4 +574,6 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     response["visual_tutoring"] = deepcopy(updated["visual_tutoring"])
     save_help_progress(updated, help_plan, response, question=text if intent in {'hint', 'more_help'} else '')
     response['guidance'] = response_guidance(intent, response)
+    if submitted and not assessment_mode:
+        attach_step_feedback(response, steps, mode=text_source)
     return {"state": updated, "response": response}

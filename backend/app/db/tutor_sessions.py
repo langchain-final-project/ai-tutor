@@ -28,6 +28,7 @@ from app.tutor.radical_position import RADICAL_POSITION_TYPES
 from app.tutor.statistical_inquiry import INQUIRY_TYPES
 from app.tutor.statistics_drawing import STATISTICS_DRAWING_TYPES
 from app.tutor.statistics_visual import STATISTICS_VISUAL_TYPES, VisualStatisticsProblem
+from app.tutor.step_feedback import attach_step_feedback
 from app.tutor.triangle_construction import CONSTRUCTION_TYPES
 from app.tutor.unit_type_matcher import (
     DEFAULT_BANK,
@@ -239,6 +240,7 @@ def target_options(connection, *, owner_id, submission_id):
 
 def _hide_assessment_diagnostics(response):
     # 학생에게는 입력 확인과 판정 위치만 공개한다. 풀이 단서는 도움을 요청할 때 제공한다.
+    response.pop('step_feedback', None)
     response.pop('evidence', None)
     if response.get('visual_review') and response.get('tool_supported') is False:
         # Keep the public shape and the AI-review notice. A tentative AI guess,
@@ -305,6 +307,9 @@ def _turn_history(connection, row, *, include_diagnostics, hide_diagnostics=Fals
             response = json.loads(turn['response_json'])
             if hide_diagnostics and request['intent'] == 'submit':
                 _hide_assessment_diagnostics(response)
+            elif not include_diagnostics and request['intent'] == 'submit' and 'step_feedback' not in response:
+                # 이전 세션도 당시 저장한 근거만 사용한다. 재채점하거나 기록을 변경하지 않는다.
+                attach_step_feedback(response, request['steps'], mode=request.get('work_input_mode'))
             state = _visible_state(json.loads(turn['state_after_json']), include_diagnostics=include_diagnostics,
                                    hide_diagnostics=hide_diagnostics)
             events.append({

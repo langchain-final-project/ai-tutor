@@ -58,7 +58,8 @@ export function questionHistory(sessions: TutorSnapshot[]) {
   return originalSessions(sessions).map(session => {
     const completion = tutoringStatus(session);
     return { session, status: completion.status === 'completed' ? '완료' : '진행중',
-      explanation: completion.reason === 'student' ? '학생이 직접 종료' : completion.reason === 'solved' ? '풀이 확인 완료'
+      explanation: completion.reason === 'student' ? '학생이 직접 종료' : completion.reason === 'solved'
+        ? session.state.visual_tutoring?.status === 'completed' && !session.state.solved ? '튜터링 종료 · 정답 미확정' : '풀이 확인 완료'
         : session.is_current ? '튜터링을 이어서 할 수 있어요' : '이전 버전의 문제 기록' };
   });
 }

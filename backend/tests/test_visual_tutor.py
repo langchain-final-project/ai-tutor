@@ -445,7 +445,8 @@ def test_a_correct_final_answer_does_not_erase_unrepaired_process_errors():
     checked = run_turn(problem(), initial_state(), [], request("submit", RECTANGLE_STEPS), visual_client=Unrepaired())
     assert checked["response"]["action"] == "retry"
     assert checked["state"]["hint_count"] == 0 and not checked["state"]["assisted"]
-    assert "마지막 답은 AI 검토상 맞아요" in checked["response"]["message"]
+    assert "마지막 답에 이르는 과정" in checked["response"]["message"]
+    assert "맞아요" not in checked["response"]["message"]
     assert checked["response"]["visual_answer_review"]["judgement"] == "correct"
     assert checked["state"]["visual_tutoring"]["status"] == "in_progress"
 

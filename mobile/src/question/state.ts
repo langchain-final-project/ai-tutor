@@ -1,4 +1,5 @@
-import type { Step, TutorEvent, TutorIntent, TutorResponse, TutorSnapshot, TutorTurn } from './types';
+import { practiceFeedback } from './stepFeedback.ts';
+import type { Step, TutorEvent, TutorIntent, TutorResponse, TutorSnapshot, TutorState, TutorTurn } from './types';
 export type QuestionDraft = {
   version: 1; stage: 'input' | 'review' | 'solve'; mode: 'photo' | 'text';
   text: string; reviewText: string; submissionId?: number; jobId?: string; sessionId?: number;
@@ -35,11 +36,20 @@ export function lastSubmitted(snapshot: TutorSnapshot): TutorEvent | undefined {
 export function currentVerification(snapshot: TutorSnapshot | null, steps: Step[]) {
   if (!snapshot) return null;
   const event = lastSubmitted(snapshot);
-  return event && sameWork(event.steps, steps) ? event.response.verification : null;
+  return event && sameWork(event.steps, steps) && event.response.tool_supported !== false ? event.response.verification : null;
 }
 export function solvedCurrent(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
   const check = currentVerification(snapshot, steps);
-  return !!snapshot?.state.solved && !entry.trim() && check?.judgement === 'correct' && check.completion === 'complete';
+  return !!snapshot?.is_current && !!snapshot.state.solved && !entry.trim() &&
+    check?.judgement === 'correct' && check.completion === 'complete' && check.action !== 'unsupported' &&
+    !check.first_error_step_id && !check.earliest_unresolved_step_id;
+}
+export function completionTitle(state: TutorState, solved: boolean, reviewOnly: boolean) {
+  if (reviewOnly || (!state.solved && state.visual_tutoring?.status === 'completed')) return '튜터링 종료 · 정답 미확정';
+  if (!solved) return '이번 학습을 마쳤어요';
+  const assisted = !['solved_without_recorded_help', 'independent_verified', 'review_verified'].includes(state.learning_status ?? '')
+    && (state.assisted || state.answer_revealed || (state.hint_count ?? 0) > 0);
+  return assisted ? '도움을 받아 해결했어요' : '현재 문제의 풀이를 확인했어요';
 }
 export function prepareTurn(snapshot: TutorSnapshot, draft: QuestionDraft, intent: TutorIntent, question = false): TutorTurn {
   if (snapshot.id !== draft.sessionId) throw new Error('현재 문제의 풀이를 다시 불러와 주세요.');
@@ -63,48 +73,14 @@ export function alternativeCurrent(snapshot: TutorSnapshot | null, draft: Questi
     event?.intent === 'submit' && sameWork(event.steps, draft.steps);
 }
 
-// A checked equality does not prove the rest of a line or a whole answer.
-// Keep AI observations separate from tool checks, and never reveal assessment feedback.
+// Line feedback is presentation only. Completion and independent success come from the session.
 export function practiceReview(snapshot: TutorSnapshot | null, draft: QuestionDraft) {
-  if (!snapshot?.is_current || snapshot.id !== draft.sessionId || draft.pending || draft.entry.trim() ||
-      snapshot.attempt_mode === 'independent' || snapshot.attempt_mode === 'review') return null;
+  if (!snapshot?.is_current || snapshot.id !== draft.sessionId || snapshot.pending_request?.status === 'running' ||
+      draft.pending || draft.entry.trim() ||
+      (snapshot.attempt_mode ?? 'practice') !== 'practice') return null;
   const event = lastSubmitted(snapshot);
   if (!event || !sameWork(event.steps, draft.steps)) return null;
-  const response = event.response;
-  const numeric = new Map<string, 'correct' | 'incorrect'>();
-  for (const check of response.numeric_checks ?? []) {
-    if (check.verified && check.scope === 'numeric_equality_only' && check.step_id && numeric.get(check.step_id) !== 'incorrect')
-      numeric.set(check.step_id, check.judgement);
-  }
-  const review = response.visual_review;
-  const showAi = review?.verified === false && response.action !== 'ask_confirmation'
-    && response.verification?.action === 'unsupported' && !response.verification.steps?.length;
-  const items = (showAi ? review.item_reviews ?? [] : []).map(item => ({
-    id: item.item_id, label: item.label,
-    result: item.judgement === 'not_answered' ? '아직 답하지 않음'
-      : item.judgement === 'incorrect' ? '수정 필요'
-      : item.judgement !== 'correct' ? '판단 보류' : item.complete ? '맞음' : '답은 맞음 · 풀이 확인 필요',
-  }));
-  const labels = new Map<string, string>();
-  const checked = response.verification;
-  let blocked = false;
-  for (const step of draft.steps) {
-    if (step.state === 'deleted') continue;
-    const row = checked?.steps?.find(r => r.step_id === step.id);
-    const ai = showAi ? review.steps.find(r => r.step_id === step.id) : undefined;
-    if (step.state === 'uncertain' || ai?.role === 'ocr_candidate') labels.set(step.id, '인식 내용 확인 필요');
-    else if (ai?.superseded_by_step_id || ai?.role === 'question') labels.set(step.id, ai.superseded_by_step_id ? '수정 전 기록' : '질문');
-    else if (numeric.get(step.id) === 'incorrect') labels.set(step.id, '계산 결과 확인 필요');
-    else if (row?.judgement === 'undetermined' || step.id === checked?.earliest_unresolved_step_id)
-      labels.set(step.id, '인식·판정 확인 필요');
-    else if (blocked && !showAi) labels.set(step.id, '앞줄 확인 후 재검토');
-    else if (row?.judgement === 'incorrect' || step.id === checked?.first_error_step_id) labels.set(step.id, '다시 확인해 주세요');
-    else if (row?.judgement === 'correct' && !row.skipped) labels.set(step.id, '여기까지 맞음');
-    else if (numeric.get(step.id) === 'correct') labels.set(step.id, '계산식만 확인했어요');
-    else if (ai) labels.set(step.id, ai.judgement === 'incorrect' ? 'AI 검토 · 다시 확인' : ai.judgement === 'correct' ? 'AI 검토 · 맞음' : 'AI 판정 보류');
-    if (row?.judgement !== 'correct' && !row?.skipped || numeric.get(step.id) === 'incorrect') blocked = true;
-  }
-  return { numeric, items, labels, verification: checked };
+  return practiceFeedback(draft.steps, event.response);
 }
 
 export function reconcilePending(snapshot: TutorSnapshot, pending: TutorTurn | null, ignored?: string): TutorTurn | null {

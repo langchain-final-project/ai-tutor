@@ -2,7 +2,6 @@
 
 import pytest
 
-from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 from app.tutor.review_planner import plan_review, record_help
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.student_request import asks_for_help, current_request_text
@@ -50,7 +49,8 @@ def test_correct_geometry_progress_confirms_without_help_or_another_call(work):
     checked = run_turn(problem(), initial_state(), [], request('submit', [row(work)]), visual_client=client)
     state, response = checked['state'], checked['response']
     assert response['action'] == 'work_confirmation'
-    assert response['message'] == WORK_CONFIRMATION_MESSAGE
+    assert '맞아요' not in response['message'] and '이어가' in response['message']
+    assert response['step_feedback'][0]['status'] == 'uncertain'
     assert response['guidance'] == {'kind': 'notice', 'next_hint_intent': 'hint'}
     assert state['hint_count'] == 0 and not state['assisted']
     assert state['visual_tutoring']['status'] == 'in_progress'

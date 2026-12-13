@@ -1,5 +1,5 @@
 import type { Step } from "./api/solutionFlow";
-import type { TutorIntent, TutorResponse, TutorSnapshot, TutorTurn } from "./api/tutorSession";
+import type { TutorEvent, TutorIntent, TutorResponse, TutorSnapshot, TutorTurn } from "./api/tutorSession";
 
 export const writtenWork = (steps: Step[]) => steps.filter(s => s.text.trim() || s.state === "uncertain");
 export function sameWork(a: Step[], b: Step[]) {
@@ -23,18 +23,27 @@ export function prepareWebTurn(snapshot: TutorSnapshot, steps: Step[], entry: st
 export function matchingResponse(snapshot: TutorSnapshot, steps: Step[], studentText: string) {
   return [...snapshot.events].reverse().find(e => e.intent !== "answer" && sameWork(e.steps,steps) && e.student_text.trim() === studentText.trim());
 }
+// Unlike a hint, grading must never fall back to a matching but older submission.
+export function matchingSubmission(snapshot: TutorSnapshot | null, steps: Step[], studentText: string) {
+  const event = [...(snapshot?.events ?? [])].reverse().find(e => e.intent === "submit");
+  return event && sameWork(event.steps, steps) && event.student_text.trim() === studentText.trim() ? event : null;
+}
+export function practiceStepResponse(snapshot: TutorSnapshot | null, submission: TutorEvent | null, paused: boolean) {
+  if (!snapshot?.is_current || (snapshot.attempt_mode ?? "practice") !== "practice" || paused) return undefined;
+  const response = submission?.response;
+  return response?.verification || Array.isArray(response?.step_feedback) ? response : undefined;
+}
 export function verifiedWebWork(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string) {
-  if (!snapshot.state.solved || entry.trim()) return false;
-  const event = [...snapshot.events].reverse().find(e => e.intent === "submit");
-  return !!event && sameWork(event.steps,steps) && event.student_text.trim() === studentText.trim()
-    && event.response.verification?.judgement === "correct" && event.response.verification.completion === "complete";
+  if (!snapshot.state.solved || entry.trim() || snapshot.is_current === false) return false;
+  const response = matchingSubmission(snapshot, steps, studentText)?.response;
+  const verdict = response?.verification;
+  return response?.tool_supported !== false && verdict?.judgement === "correct" && verdict.completion === "complete"
+    && verdict.action !== "unsupported" && !verdict.first_error_step_id && !verdict.earliest_unresolved_step_id;
 }
 
 export function reviewedWebCompletion(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string) {
   if (entry.trim() || snapshot.is_current === false || snapshot.state.visual_tutoring?.status !== "completed") return false;
-  const event = [...snapshot.events].reverse().find(e => e.intent === "submit");
-  return !!event && event.response.visual_tutoring?.status === "completed" && sameWork(event.steps, steps)
-    && event.student_text.trim() === studentText.trim();
+  return matchingSubmission(snapshot, steps, studentText)?.response.visual_tutoring?.status === "completed";
 }
 export function readQuestionEntry(value: unknown, fresh = false) {
   const item = !fresh && value && typeof value === "object" ? value as Record<string,unknown> : {};

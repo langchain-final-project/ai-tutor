@@ -1,7 +1,7 @@
 import type { Step } from "./api/solutionFlow";
-import type { TutorResponse, TutorVerification } from "./api/tutorSession";
+import type { TutorResponse, TutorStepFeedback, TutorVerification } from "./api/tutorSession";
 
-export type StepFeedback = { tone: "correct" | "first-error" | "review" | "uncertain" | "unreviewed" | "ai-positive"; label: string };
+export type StepFeedback = { tone: "correct" | "first-error" | "review" | "uncertain" | "unreviewed"; label: string };
 
 // Keep the model's row-level observations separate from proof and learning credit.
 // Only the submission that still matches the editor can supply this review.
@@ -13,67 +13,76 @@ export function currentAiReview(verification: TutorVerification | null, response
   return review;
 }
 
-function aiStepFeedback(steps: Step[], review: NonNullable<TutorResponse["visual_review"]>, checks: TutorResponse["numeric_checks"]) {
+const tones: Record<TutorStepFeedback["status"], StepFeedback["tone"]> = {
+  correct: "correct", first_error: "first-error", review: "review", uncertain: "uncertain", unreviewed: "unreviewed",
+};
+
+export function visibleStep(step: Step) {
+  return step.state !== "deleted" && !step.id.startsWith("ink-image-") && (!!step.text.trim() || step.state === "uncertain");
+}
+
+// The server resolves dependencies, subquestions and conflicting evidence. Missing or
+// ambiguous rows in this response must not inherit a judgement from an older policy.
+function policyFeedback(steps: Step[], rows: TutorStepFeedback[]) {
   const feedback = new Map<string, StepFeedback>();
-  const rows = new Map(review.steps.map(row => [row.step_id, row]));
-  const numericErrors = new Set(checks?.filter(check => check.judgement === "incorrect").map(check => check.step_id));
-  const firstError = review.current_first_error_step_id === undefined ? review.first_error_step_id : review.current_first_error_step_id;
-  let blocked = false;
-  for (const step of steps) {
-    if (step.state === "deleted" || !step.text.trim() && step.state !== "uncertain") continue;
-    const row = rows.get(step.id);
-    let value: StepFeedback;
-    if (row?.role === "ocr_candidate") {
-      value = { tone: "uncertain", label: "인식 내용 확인 필요" };
-    } else if (step.state === "uncertain") {
-      value = { tone: "uncertain", label: "인식 내용 확인 필요" };
-      blocked = true;
-    } else if (row?.superseded_by_step_id || row?.role === "question") {
-      value = { tone: "unreviewed", label: row.superseded_by_step_id ? "수정 전 기록" : "질문" };
-    } else if (!row || row.judgement === "undetermined") {
-      value = { tone: "uncertain", label: "AI 판정 보류" };
-      blocked = true;
-    } else if (blocked) {
-      value = { tone: "review", label: "앞줄 확인 후 재검토" };
-    } else if (numericErrors.has(step.id)) {
-      value = { tone: "review", label: "계산 결과 확인 필요" };
-      blocked = true;
-    } else if (row.judgement === "correct" && step.id !== firstError) {
-      value = { tone: "ai-positive", label: "AI 검토 · 맞음" };
-    } else {
-      value = { tone: "review", label: "AI 검토 · 다시 확인" };
-      blocked = true;
-    }
-    feedback.set(step.id, value);
+  const byId = new Map<string, TutorStepFeedback | null>();
+  for (const row of rows) {
+    if (row?.step_id) byId.set(row.step_id, byId.has(row.step_id) ? null : row);
   }
-  // Independent subquestions retain their own dependency chain.
-  if (review.item_reviews?.length) {
-    const membership = new Map<string, number>();
-    for (const item of review.item_reviews) for (const id of new Set(item.step_ids))
-      membership.set(id, (membership.get(id) ?? 0) + 1);
-    for (const item of review.item_reviews) {
-      const ids = new Set(item.step_ids);
-      const scoped = aiStepFeedback(steps.filter(step => ids.has(step.id)), {...review, item_reviews: undefined}, checks);
-      for (const [id, value] of scoped) {
-        if (membership.get(id) !== 1) continue;
-        feedback.set(id, item.judgement === 'undetermined' || item.judgement === 'incorrect' && value.tone === 'ai-positive'
-          ? {tone: 'uncertain', label: '이 물음의 풀이 확인 필요'} : value);
-      }
+  for (const step of steps.filter(visibleStep)) {
+    const row = byId.get(step.id);
+    if (row && Object.hasOwn(tones, row.status) && typeof row.label === "string" && row.label.trim()) {
+      feedback.set(step.id, { tone: tones[row.status], label: row.label });
+    } else {
+      feedback.set(step.id, { tone: "unreviewed", label: "검토 전" });
     }
   }
   return feedback;
 }
 
-// A later correct answer does not repair earlier active errors. Missing/unreadable
-// evidence also prevents a later row from being shown as a verified green prefix.
+// Legacy AI opinions do not prove a line. A checked arithmetic equality has only
+// numeric scope, even if a model independently marked the whole solution correct.
+function legacyReviewFeedback(steps: Step[], review: NonNullable<TutorResponse["visual_review"]>, checks: TutorResponse["numeric_checks"]) {
+  const feedback = new Map<string, StepFeedback>();
+  const rows = new Map(review.steps.map(row => [row.step_id, row]));
+  const numeric = new Map<string, "correct" | "incorrect" | "ocr">();
+  for (const check of checks ?? []) {
+    if (check.verified !== true || check.scope !== "numeric_equality_only" || !check.step_id) continue;
+    const previous = numeric.get(check.step_id);
+    if (check.ignored_as_ocr_mismatch || check.input_source === "ocr_transcription") numeric.set(check.step_id, "ocr");
+    else if (!previous || previous === "correct") numeric.set(check.step_id, check.judgement);
+  }
+  for (const step of steps.filter(visibleStep)) {
+    const row = rows.get(step.id);
+    const calculation = numeric.get(step.id);
+    let value: StepFeedback;
+    if (step.state === "uncertain" || row?.role === "ocr_candidate" || calculation === "ocr") {
+      value = { tone: "uncertain", label: "인식 내용 확인 필요" };
+    } else if (row?.superseded_by_step_id || row?.role === "question") {
+      value = { tone: "unreviewed", label: row.superseded_by_step_id ? "수정 전 기록" : "질문" };
+    } else if (calculation) {
+      value = { tone: "review", label: calculation === "incorrect" ? "계산 결과 확인 필요" : "계산식만 확인했어요" };
+    } else {
+      value = { tone: !row || row.judgement === "undetermined" ? "uncertain" : "review", label: "확인 필요" };
+    }
+    feedback.set(step.id, value);
+  }
+  return feedback;
+}
+
+// Only pass the response for the current, unchanged practice submission. A server
+// may supply step feedback even when it has no whole-solution verdict.
 export function tutorStepFeedback(steps: Step[], verification: TutorVerification | null, response?: TutorResponse): Map<string, StepFeedback> {
+  if (response?.step_feedback !== undefined) {
+    return policyFeedback(steps, Array.isArray(response.step_feedback) ? response.step_feedback : []);
+  }
   const review = currentAiReview(verification, response);
-  if (review) return aiStepFeedback(steps, review, response?.numeric_checks);
+  if (review) return legacyReviewFeedback(steps, review, response?.numeric_checks);
+  // Legacy verifications need a conservative prefix when earlier evidence is missing.
   const feedback = new Map<string, StepFeedback>();
   const rows = new Map(verification?.steps?.map(row => [row.step_id, row]) ?? []);
   let blocked = false;
-  for (const step of steps) {
-    if (step.state === "deleted" || !step.text.trim() && step.state !== "uncertain") continue;
+  for (const step of steps.filter(visibleStep)) {
     const row = rows.get(step.id);
     let value: StepFeedback;
     if (!verification) {
@@ -82,9 +91,9 @@ export function tutorStepFeedback(steps: Step[], verification: TutorVerification
       value = { tone: "uncertain", label: "인식·판정 확인 필요" };
       blocked = true;
     } else if (!row || row.skipped) {
-      value = { tone: "unreviewed", label: "확인된 판정 없음" };
+      value = { tone: "unreviewed", label: "검토 전" };
       if (!row) blocked = true;
-    } else if (step.id === verification.first_error_step_id && !blocked) {
+    } else if (step.id === verification.first_error_step_id && row.judgement === "incorrect" && !blocked) {
       value = { tone: "first-error", label: "처음 틀린 줄" };
       blocked = true;
     } else if (blocked) {

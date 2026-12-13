@@ -17,7 +17,8 @@ import type { NotebookPage } from "./api/tutorSession";
 import { TutorWorkPhoto } from "./components/TutorWorkPhoto";
 import { TutorVoiceQuestion } from "./components/TutorVoiceQuestion";
 import { drawingSummary, isDrawingStep } from "./tutor-drawing";
-import { currentAiReview, tutorStepFeedback } from "./tutor-step-feedback";
+import { TutorStepReview } from "./components/TutorStepReview";
+import { currentAiReview, tutorStepFeedback, visibleStep } from "./tutor-step-feedback";
 import { LearningPathList, LearningPathPanel } from "./LearningPathPanel";
 import "./tutor-workspace.css";
 import "./web-question.css";
@@ -25,7 +26,7 @@ import { MathPad } from "./components/MathPad";
 import { StudentIcon } from "./StudentIcon";
 import { ProblemReviewPage } from "./ProblemReviewPage";
 import { QuestionDialog } from "./QuestionDialog";
-import { prepareWebTurn, matchingResponse, verifiedWebWork, reviewedWebCompletion, readQuestionEntry, savedWebAnswer, guidanceKind, nextHintIntent, writtenWork, sameWork } from "./web-question-state";
+import { prepareWebTurn, matchingResponse, verifiedWebWork, reviewedWebCompletion, readQuestionEntry, savedWebAnswer, guidanceKind, nextHintIntent, writtenWork, matchingSubmission, practiceStepResponse } from "./web-question-state";
 import { studyTutorHref, studyListHref, type StudyOrigin } from "./web-study-navigation";
 import "./web-study.css";
 import { homeApi } from "./student-home-api";
@@ -151,9 +152,8 @@ function verdict(event: TutorEvent, assessmentSubmission: boolean) {
   if (event.response.action === "select_target") return { label: "풀 소문항을 선택해 주세요", tone: "is-warning" };
   if (event.response.action === "ask_confirmation" || value?.action === "ask_confirmation") return { label: "입력 확인 필요", tone: "is-warning" };
   if (value?.completion === "no_work" || event.response.visual_review?.completion === "no_work") return { label: "", tone: "" };
-  if (event.response.visual_review) return { label: "AI 풀이 검토 · 자동 검증과 구분", tone: "is-warning" };
   if (!value || value.action === "unsupported") return {
-    label: event.response.model && event.response.action !== "request_attempt" ? "판정 보류 · 모델 안내" : "판정 보류", tone: "is-warning",
+    label: "풀이 전체는 확인이 필요해요", tone: "is-warning",
   };
   const reason = assessmentSubmission ? undefined : value.reason_code;
   if (reason === "word_setup_required" || reason === "word_setup_unreadable") {
@@ -174,7 +174,7 @@ const responseLabels: Record<string, string> = {
   check_understanding: "개념 확인 질문",
   first_hint: "풀이 시작 힌트", scaffold: "추가 도움", error_hint: "오류를 고치는 힌트",
   work_confirmation: "풀이 확인", next_step: "다음 풀이 안내", guide: "풀이 안내", answer: "답과 해설", request_attempt: "다음 시도",
-  ai_review: "AI 풀이 검토",
+  ai_review: "풀이 검토",
 };
 
 export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId, origin, freshStart = false }: Props) {
@@ -603,13 +603,18 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const last = snapshot?.events?.at(-1);
   const writtenSteps = writtenWork(steps);
   const lastSubmission = [...(snapshot?.events ?? [])].reverse().find((event) => event.intent === "submit");
-  const currentSubmission = !photoSteps && lastSubmission && sameWork(lastSubmission.steps, writtenSteps)
-    && lastSubmission.student_text.trim() === studentText.trim() ? lastSubmission : null;
-  const currentCheck = currentSubmission?.response.verification ?? null;
-  const drawingWrong = !!drawingStep && !independentAttempt && currentCheck?.first_error_step_id === drawingStep.id;
-  const drawingUnresolved = !!drawingStep && currentCheck?.earliest_unresolved_step_id === drawingStep.id;
+  const activePadDirty = inputMode === "handwriting" && padDirty;
+  const currentSubmission = photoSteps ? null : matchingSubmission(snapshot, writtenSteps, studentText);
+  const reviewResponse = practiceStepResponse(snapshot, currentSubmission,
+    activePadDirty || !!pending || !!running || !!retry || readingPhoto || (inputMode === "keyboard" && !!entry.trim()));
+  const currentCheck = reviewResponse?.verification ?? null;
+  const stepFeedback = tutorStepFeedback(writtenSteps, currentCheck, reviewResponse);
+  const aiReview = currentAiReview(currentCheck, reviewResponse);
+  const drawingTone = drawingStep && stepFeedback.get(drawingStep.id)?.tone;
+  const drawingWrong = drawingTone === "first-error";
+  const drawingUnresolved = drawingTone === "uncertain" && currentCheck?.earliest_unresolved_step_id === drawingStep?.id;
   const drawingFeedback = drawingWrong
-    ? currentCheck?.steps?.find((step) => step.step_id === drawingStep?.id)?.reason
+    ? currentCheck?.steps?.find((step) => step.step_id === drawingStep?.id && step.judgement === "incorrect")?.reason
     : drawingUnresolved ? lastSubmission?.response.message : undefined;
   const drawingProps = { text: drawingStep?.text ?? "", onChange: changeDrawing,
     disabled: submittingDisabled, feedback: drawingFeedback, wrong: drawingWrong };
@@ -626,19 +631,15 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const guidanceNotice = guidanceKind(response) === 'notice' ? response : null;
   const hintIntent = nextHintIntent(response);
   const answer = savedWebAnswer(snapshot);
-  const verified = !(inputMode === "handwriting" && padDirty) && !!snapshot && verifiedWebWork(snapshot, steps, entry, studentText);
-  const reviewedComplete = !(inputMode === "handwriting" && padDirty) && !!snapshot && reviewedWebCompletion(snapshot, steps, entry, studentText);
+  const verified = !photoSteps && !activePadDirty && !!snapshot && verifiedWebWork(snapshot, steps, entry, studentText);
+  const reviewedComplete = !verified && !photoSteps && !activePadDirty && !!snapshot && reviewedWebCompletion(snapshot, steps, entry, studentText);
+  const completedReview = reviewedComplete ? currentSubmission?.response.visual_tutoring : undefined;
+  const reviewHintCount = completedReview?.hints_delivered ?? snapshot?.state.hint_count ?? 0;
+  const reviewWithHelp = completedReview?.outcome ? completedReview.outcome === "completed_with_help" : solvedWithHelp;
   const manuallyEnded = snapshot?.state.session_end?.reason === "student";
   const tutoringFinished = manuallyEnded || verified || reviewedComplete;
-  const activePadDirty = inputMode === "handwriting" && padDirty;
   const alternative = !!snapshot?.alternative_practice && !activePadDirty && !entry.trim() && currentSubmission === last && !!last;
-  const colorReview = snapshot?.is_current && !independentAttempt && !activePadDirty && !pending && !running &&
-    (inputMode === "handwriting" || !entry.trim()) ? currentCheck : null;
-  const colorAiReview = currentAiReview(colorReview, currentSubmission?.response);
-  const aiReview = colorAiReview;
-  const stepFeedback = tutorStepFeedback(writtenSteps, colorReview, currentSubmission?.response);
-  const currentFirstError = colorAiReview ? colorAiReview.current_first_error_step_id ?? null : colorReview?.first_error_step_id;
-  const visibleSteps = workSteps.map((step,index) => ({step,index})).filter(({step}) => !step.id.startsWith('ink-image-') && step.state !== "deleted" && (step.text.trim() || step.state === "uncertain"));
+  const visibleSteps = workSteps.map((step,index) => ({step,index})).filter(({step}) => visibleStep(step));
   const answerControl = <button type="button" className="q-answer" disabled={!answer && submittingDisabled} onClick={() => {
     if (answerOpen) { setAnswerOpen(false); return; }
     setAnswerOpen(true); if (!answer) void send("answer");
@@ -647,7 +648,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     {snapshot?.review_goal && <aside className="q-notice" aria-label="이번 복습 목표"><strong>{snapshot.review_goal.round}차 복습 · {snapshot.review_goal.title}</strong><p>{snapshot.review_goal.description}</p></aside>}
     <div className="q-heading"><div className="q-return-links"><a href={studyListHref(origin)}>{origin === "today" ? "← 오늘 할 학습으로" : origin === "continue" ? "← 이어서 풀기 목록으로" : origin === "learning" ? "← 내 학습으로" : "← 홈으로"}</a>{id && <a href="#tutor/new">새 문제 질문하기</a>}</div>
       <p className="q-eyebrow">{snapshot ? origin === "today" ? "오늘의 복습 · 새 문제" : `${teacherName} 선생님 · ${tutoringFinished ? "튜터링 완료" : "학습 중"}` : "문제 등록"}</p>
-      <h2>{snapshot ? tutoringFinished ? "이번 문제를 마쳤어요" : origin === "today" ? "배운 내용을 복습해봅시다" : snapshot.attempt_mode === "review" ? "배운 내용을 다시 풀어봐요" : snapshot.attempt_mode === "independent" ? "이번에는 혼자 풀어봐요" : "한 단계씩 풀어봐요" : reviewingInput ? "문제 내용 확인" : "어떤 문제를 풀어볼까요?"}</h2>
+      <h2>{snapshot ? reviewedComplete ? "풀이를 다시 살펴보세요" : tutoringFinished ? "이번 문제를 마쳤어요" : origin === "today" ? "배운 내용을 복습해봅시다" : snapshot.attempt_mode === "review" ? "배운 내용을 다시 풀어봐요" : snapshot.attempt_mode === "independent" ? "이번에는 혼자 풀어봐요" : "한 단계씩 풀어봐요" : reviewingInput ? "문제 내용 확인" : "어떤 문제를 풀어볼까요?"}</h2>
     </div>
     {error && <div className="q-error" role="alert"><p>{error}</p><button type="button" className="q-button" disabled={disabled} onClick={() => void (id === null && selectedSource ? chooseSource(selectedSource) : load(true))}>저장 상태 다시 확인</button></div>}
     {notice && <p className="q-notice" role="status">{notice}</p>}
@@ -764,7 +765,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           {!independentAttempt && <TypeReference match={snapshot.type_match}/>}
         </details>
       </section><div className="q-work-column">
-        <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : manuallyEnded ? "저장한 풀이" : tutoringFinished ? "풀이 확인 완료" : "내 풀이"}</h3><div className="q-session-actions">{!tutoringFinished && snapshot.is_current && <button type="button" className="q-text-button" disabled={disabled || readingPhoto || voiceBusy} onClick={() => void endTutoring()}>튜터링 종료</button>}{answerControl}</div></div>
+        <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : manuallyEnded ? "저장한 풀이" : verified ? "정답 확인" : "내 풀이"}</h3><div className="q-session-actions">{!tutoringFinished && snapshot.is_current && <button type="button" className="q-text-button" disabled={disabled || readingPhoto || voiceBusy} onClick={() => void endTutoring()}>튜터링 종료</button>}{answerControl}</div></div>
           {!answerOpen && !manuallyEnded && <div className="q-notebook-modes" role="group" aria-label="풀이 입력 방법">
             <button type="button" className="q-text-button" aria-pressed={inputMode === "handwriting"} disabled={editingDisabled}
               onClick={() => {setInputMode("handwriting");setPadCollapsed(false);}}>손글씨</button>
@@ -809,44 +810,45 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {!snapshot.state.last_notebook && !visibleSteps.length && !studentText && <p className="q-caption">작성한 풀이 없이 튜터링을 종료했어요.</p>}
           </div>}
           {answerOpen ? <div ref={responseAnchor} className="q-answer-body" aria-live="polite">{answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></> : last?.intent === "answer" ? <TutorText text={last.response.message} generated/> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}</div> : manuallyEnded ? null : <>
-            {!!colorAiReview?.item_reviews?.length && <section className="tutor-item-review" aria-label="물음별 풀이 검토" aria-live="polite">
-              <h4>물음별 확인</h4>
-              <ul>{colorAiReview.item_reviews.map(item => <li key={item.item_id}>
-                <span>{item.label}</span><span>{item.judgement === 'correct' ? item.complete ? '맞음' : '답은 맞음 · 풀이 확인 필요'
-                  : item.judgement === 'incorrect' ? '수정 필요' : item.judgement === 'not_answered' ? '아직 답하지 않음' : '판단 보류'}</span>
-              </li>)}</ul>
-            </section>}
-            {inputMode === "handwriting" && (colorReview || colorAiReview) && visibleSteps.length > 0 && <section className="tutor-step-review" aria-label="줄별 풀이 검토" aria-live="polite">
-              <ol className="tutor-reviewed-lines">{visibleSteps.map(({ step, index }) => {
-                const feedback = stepFeedback.get(step.id);
-                return <li key={step.id} className={`tutor-reviewed-line is-${feedback?.tone ?? "unreviewed"}`}>
-                  <span className="tutor-review-number">{index + 1}번 줄</span>
-                  <div className="tutor-review-expression"><TutorText text={step.text} /></div>
-                  <strong className="tutor-review-label">{feedback?.label ?? "검토 전"}</strong>
-                </li>;
-              })}</ol>
-              {currentFirstError && <p className="q-caption">뒤쪽 줄은 앞의 오류 영향을 받을 수 있어요. 빨간 줄부터 수정하고 다시 확인해 주세요.</p>}
-            </section>}
+            {reviewResponse && visibleSteps.length > 0 && <TutorStepReview
+              lines={visibleSteps} feedback={stepFeedback} handwriting={inputMode === "handwriting"}
+              onConfirmText={!submittingDisabled && !studentText.trim() && !drawingStep &&
+                reviewResponse.text_verification?.scope === "ocr_transcription_only" &&
+                reviewResponse.reason !== "visual_input_uncertain" ? () => {
+                  correctedNotebookText.current = true;
+                  void sendCurrent("submit");
+                } : undefined} />}
             {inputMode === "handwriting" && activePadDirty && lastSubmission && <p className="q-caption" role="status">필기를 수정했어요. ‘풀이 확인’을 누르면 바뀐 풀이에 맞춰 색 표시를 갱신해요.</p>}
             <div hidden={inputMode !== "keyboard"}><ol className="q-work-lines">{visibleSteps.map(({step,index}) => {
+              const feedback = stepFeedback.get(step.id);
               const checked = currentCheck?.steps?.find(value => value.step_id === step.id);
-              const wrong = !independentAttempt && currentCheck?.first_error_step_id === step.id;
-              const uncertain = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id || checked?.reason_code === "word_setup_unreadable";
+              const wrong = feedback?.tone === "first-error";
+              const uncertain = step.state === "uncertain" || feedback?.tone === "uncertain" &&
+                (currentCheck?.earliest_unresolved_step_id === step.id || checked?.reason_code === "word_setup_unreadable");
               const supportsFinalAnswer = snapshot.target_selection?.supports_final_answer && step.state === "active";
               const finalAnswer = supportsFinalAnswer && finalAnswerPrefix.test(step.text);
-              const lineMessage = step.state === "uncertain" ? undefined : uncertain ? lastSubmission?.response.message : wrong ? checked?.reason : undefined;
+              const lineMessage = step.state === "uncertain" ? undefined : uncertain ? reviewResponse?.message : wrong && checked?.judgement === "incorrect" ? checked.reason : undefined;
               const lineMessageId = lineMessage ? `tutor-line-result-${step.id}` : undefined;
-              const feedback = stepFeedback.get(step.id);
-              return <li className={`q-work-line${wrong ? " is-wrong" : ""}${uncertain ? " is-uncertain" : ""}${colorReview ? ` has-step-review is-step-${feedback?.tone ?? "unreviewed"}` : ""}`} key={step.id}>
-                <span className="q-line-number">{index+1}</span><label className="q-line-field"><span className="q-sr-only">풀이 {index+1}번째 줄</span><input className="q-input" value={step.text} maxLength={maxStepLength} disabled={editingDisabled || !!photoSteps} aria-invalid={wrong || undefined} aria-describedby={lineMessageId} onChange={event => updateStep(step.id,{text:event.target.value})}/></label>
+              const labelId = reviewResponse ? `tutor-line-label-${step.id}` : undefined;
+              const describedBy = [labelId, lineMessageId].filter(Boolean).join(" ") || undefined;
+              return <li className={`q-work-line${wrong ? " is-wrong" : ""}${uncertain ? " is-uncertain" : ""}${reviewResponse ? ` has-step-review is-step-${feedback?.tone ?? "unreviewed"}` : ""}`} key={step.id}>
+                <span className="q-line-number">{index+1}</span><label className="q-line-field"><span className="q-sr-only">풀이 {index+1}번째 줄</span><input className="q-input" value={step.text} maxLength={maxStepLength} disabled={editingDisabled || !!photoSteps} aria-invalid={wrong || undefined} aria-describedby={describedBy} onChange={event => updateStep(step.id,{text:event.target.value})}/></label>
                 <button type="button" className="q-minus" aria-label={`풀이 ${index+1}번째 줄 지우기`} disabled={editingDisabled || !!photoSteps} onClick={() => updateStep(step.id,{state:"deleted"})}><StudentIcon name="minus"/></button>
                 {uncertain && <label className="q-line-note">사진과 대조한 줄 상태<select value={step.state} disabled={editingDisabled || !!photoSteps} onChange={event => updateStep(step.id,{state:event.target.value as Step["state"]})}><option value="uncertain">확인 필요</option><option value="active">사용</option><option value="deleted">지운 줄</option></select></label>}
                 {supportsFinalAnswer && <label className="q-line-note"><input type="checkbox" checked={finalAnswer} disabled={editingDisabled || !!photoSteps || !step.text.trim() || !finalAnswer && step.text.trim().length > maxStepLength - 3}
                   onChange={event => updateStep(step.id, {text: event.target.checked ? `답: ${step.text.trim()}` : step.text.replace(finalAnswerPrefix, "")})} /> 최종 답</label>}
                 {lineMessage && <p className="q-line-note" id={lineMessageId}>{lineMessage}</p>}
-                {colorReview && <span className="q-line-note tutor-keyboard-review-label">{feedback?.label ?? "검토 전"}</span>}
+                {reviewResponse && <span id={labelId} className="q-line-note tutor-keyboard-review-label">{feedback?.label ?? "검토 전"}</span>}
               </li>;
             })}</ol></div>
+            {!!aiReview?.item_reviews?.length && <details className="tutor-item-review tutor-details">
+              <summary>물음별 참고 의견</summary>
+              <p className="q-caption">AI가 검토한 내용이에요. 줄별 판정은 수학 검증 결과를 따라요.</p>
+              <ul>{aiReview.item_reviews.map(item => <li key={item.item_id}>
+                <span>{item.label}</span><span>{item.judgement === 'correct' ? item.complete ? '풀이가 타당해 보여요' : '풀이 과정 확인 필요'
+                  : item.judgement === 'not_answered' ? '아직 답하지 않음' : '다시 확인 필요'}</span>
+              </li>)}</ul>
+            </details>}
             {inputMode === "handwriting" && workSteps.some(step => !step.id.startsWith("ink-image-") && step.state !== "deleted") &&
               <details className="q-extra q-transcription" open={workSteps.some(step => step.state === "uncertain") || undefined}>
                 <summary>인식된 글자 확인·수정</summary>
@@ -860,8 +862,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                     setSteps([...revised, ...workSteps.filter(step => step.id.startsWith("ink-image-") || step.state === "deleted"), ...(drawingStep ? [drawingStep] : [])]);
                   }}/>
               </details>}
-            <div ref={responseAnchor}>{hint && !tutoringFinished && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.visual_answer_review?.judgement === "correct" ? "최종 답은 맞아요 · 풀이 과정 확인" : hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
-            {guidanceNotice && !tutoringFinished && !(padDirty && guidanceNotice.response.action === "tutor_complete") && <div className="q-notice" aria-live="polite"><h4>{guidanceNotice.response.action === "work_confirmation" ? "풀이 확인" : ["uncertain_step", "student_input_uncertain"].includes(guidanceNotice.response.reason) ? "인식된 글자를 확인해 주세요" : guidanceNotice.response.reason === "visual_partial_review" ? "풀이 검토를 보류했어요" : "검토 결과"}</h4><TutorText text={guidanceNotice.response.message} generated/></div>}
+            <div ref={responseAnchor}>{hint && !tutoringFinished && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
+            {guidanceNotice && !tutoringFinished && !(padDirty && guidanceNotice.response.action === "tutor_complete") && <div className="q-notice" aria-live="polite"><h4>{guidanceNotice.response.action === "work_confirmation" ? "풀이 확인" : ["uncertain_step", "student_input_uncertain"].includes(guidanceNotice.response.reason) ? "인식된 글자를 확인해 주세요" : guidanceNotice.response.reason === "visual_partial_review" ? "확인이 필요한 줄이 있어요" : "검토 결과"}</h4><TutorText text={guidanceNotice.response.message} generated/></div>}
             </div>
             <form onSubmit={event => {event.preventDefault();void sendCurrent("submit");}} className="q-work-form">
               <div hidden={inputMode !== "keyboard"}>
@@ -890,12 +892,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           </>}
         </section>
         {manuallyEnded && <section className="q-notice" aria-live="polite"><h3>튜터링을 종료했어요</h3><p>작성한 풀이와 받은 도움을 저장했어요. 검토받지 않은 풀이는 정답으로 처리하지 않아요.</p><a className="q-text-button" href="#history/analysis">학습 기록 보기</a></section>}
-        {verified && !manuallyEnded && <p className="q-notice">{solvedWithHelp ? "도움을 받아 현재 문제를 해결했어요." : "현재 문제의 풀이를 확인했어요."}</p>}
+        {verified && !manuallyEnded && <p className="q-notice">{solvedWithHelp ? "도움을 받아 정답을 구했어요." : "최종 답이 맞아요."}</p>}
         {reviewedComplete && !manuallyEnded && <section className="q-notice" aria-live="polite"><h3>이번 문제의 튜터링을 마쳤어요</h3>
-          <p>{solvedWithHelp ? "도움을 받아 완성한 풀이와 최종 답을 AI가 검토했어요." : "AI가 풀이와 최종 답을 검토했어요."}
-            {(snapshot.state.hint_count ?? 0) > 0 && ` 힌트 ${snapshot.state.hint_count}회를 사용했어요.`}</p>
+          <p>아직 풀이 전체가 맞는지 확인할 수 없어 혼자 해결한 문제로 기록하지 않아요.</p>
+          {reviewHintCount > 0 ? <p>힌트 {reviewHintCount}회를 사용했어요.</p> : reviewWithHelp && <p>도움을 받은 기록이 있어요.</p>}
           {lastSubmission?.response.visual_learning_support?.some(need => need.status === "applied_with_help") &&
-            <p className="q-caption">기억나지 않았던 공식은 안내 후 올바르게 적용했어요. 도움 없이 기억하고 적용할 수 있는지는 다음 복습에서 확인해요.</p>}
+            <p className="q-caption">안내를 받은 공식을 풀이에 적용한 것으로 보여요. 도움 없이 기억하고 적용할 수 있는지는 다음 복습에서 확인해요.</p>}
           <a href="#tutor/new" className="q-text-button">새 문제 풀기</a>
           <p className="q-caption">풀이를 수정하면 다시 확인할 수 있어요. 정답과 해설도 언제든 볼 수 있어요.</p>
         </section>}
