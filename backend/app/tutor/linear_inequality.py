@@ -100,6 +100,10 @@ def _parse(expression, variable):
 
 def read_linear_inequality(text):
     text = source_text = text.strip()
+    number = re.match(r'^[1-9]\d?(?:[.)]|번)?[ \t]*\n', text)
+    if number and INEQUALITY_HEADER.match(text[number.end():]):
+        # A selected numbered exercise retains its label in the saved source.
+        text = text[number.end():].lstrip()
     if not any(symbol in text for symbol in ('<', '>', '≤', '≥', '＜', '＞', '≦', '≧', r'\le', r'\ge', r'\lt', r'\gt')):
         return None
     if question := _QUESTION.fullmatch(text):

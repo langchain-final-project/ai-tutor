@@ -129,7 +129,7 @@ def turn(request_id="tutor-request-001", *, revision=0, intent="hint"):
             "steps": []}
 
 
-def test_type_picker_validates_catalog_and_keeps_each_subquestion_selection(tutor):
+def test_type_picker_validates_catalog_and_keeps_each_independent_question_selection(tutor):
     _, app, client, _, _ = tutor
     with TestClient(app) as anonymous:
         assert anonymous.get('/tutor-types').status_code == 401
@@ -139,35 +139,39 @@ def test_type_picker_validates_catalog_and_keeps_each_subquestion_selection(tuto
     assert {row['grade'] for row in rows if row['unit_code'] == '03'} == {1, 2, 3}
     assert all(set(row) == {'grade','semester','unit_code','unit_name','source_topic_code','source_topic_name'} for row in rows)
 
-    text = '다음 방정식을 풀어라.\n(1) 2x=8\n(2) 2x=8'
+    text = '1\n다음 방정식을 풀어라. 2x=8\n2\n다음 방정식을 풀어라. 2x=8'
     submitted = client.post('/submissions/text', json={'content_text': text}).json()
     ident = submitted['id']
     confirmed = client.post(f'/submissions/{ident}/confirm', json={'expected_version_number': 1, 'content_text': text})
     assert confirmed.status_code == 200
     automatic = confirmed.json()['type_match']
     target_url = f'/submissions/{ident}/tutor-sessions'
-    first_request = dict(expected_input_version_number=1, target_text='2x=8',
+    targets = client.get(f'/submissions/{ident}/tutor-targets').json()['choices']
+    first_request = dict(expected_input_version_number=1, target_text=targets[0]['target_text'],
                          target_choice_id='subquestion-1', unit_code='03', topic_code='7103047')
     assert client.post(target_url, json=dict(first_request, unit_code='02')).status_code == 422
     assert client.post(target_url, json=dict(first_request, target_text='2x=9')).status_code == 422
-    middle2 = dict(first_request, grade=2, semester=1, topic_code='8103016', target_choice_id='subquestion-2')
+    middle2 = dict(first_request, target_text=targets[1]['target_text'], grade=2, semester=1,
+                   topic_code='8103016', target_choice_id='subquestion-2')
     assert client.post(target_url, json=dict(middle2, grade=1)).status_code == 422
     assert client.post(target_url, json=dict(middle2, semester=2)).status_code == 422
     assert client.post(target_url, json=dict(middle2, semester=None)).status_code == 422
     first = client.post(target_url, json=first_request)
     assert first.status_code == 201, first.text
-    other = client.post(target_url, json=dict(first_request, target_choice_id='subquestion-2', unit_code='02', topic_code='7102026'))
+    other = client.post(target_url, json=dict(first_request, target_text=targets[1]['target_text'],
+        target_choice_id='subquestion-2', unit_code='02', topic_code='7102026'))
     assert other.status_code == 201, other.text
     assert first.json()['id'] != other.json()['id']
     for result, code in ((first, '7103047'), (other, '7102026')):
         snapshot = client.get(f"/tutor-sessions/{result.json()['id']}").json()
         assert snapshot['type_match']['method'] == 'manual'
         assert snapshot['type_match']['selected_type']['source_topic_code'] == code
+        assert snapshot['can_submit']
         # 선택한 이름으로 수식의 실제 판정 프로필을 바꾸지 않는다.
         assert snapshot['target_selection']['status'] == 'single_equation'
     assert client.post(target_url, json=first_request).json()['id'] == first.json()['id']
     assert client.get(f'/submissions/{ident}').json()['type_match'] == automatic
-    separate = r'다음 일차부등식을 풀어라. (1) $2x>8$ (2) $\frac{1}{2}x<1$'
+    separate = '1\n다음 일차부등식을 풀어라. $2x>8$\n2\n다음 일차부등식을 풀어라. $\\frac{1}{2}x<1$'
     ident = client.post('/submissions/text', json={'content_text': separate}).json()['id']
     assert client.post(f'/submissions/{ident}/confirm', json={'content_text': separate, 'expected_version_number': 1}).status_code == 200
     choices = client.get(f'/submissions/{ident}/tutor-targets').json()
@@ -714,51 +718,63 @@ MULTI_QUESTION = r'''다음 방정식을 풀어라.
 (3) \(\frac{2}{3}x-\frac{1}{6}=\frac{3}{2}x\)'''
 
 
-def confirmed_multi_problem(client):
-    response = client.post('/submissions/text', json={'content_text': MULTI_QUESTION})
+def confirmed_multi_problem(client, text=MULTI_QUESTION):
+    response = client.post('/submissions/text', json={'content_text': text})
     assert response.status_code == 201
     ident = response.json()['id']
     assert client.post(f'/submissions/{ident}/confirm', json={
-        'content_text': MULTI_QUESTION, 'expected_version_number': 1}).status_code == 200
+        'content_text': text, 'expected_version_number': 1}).status_code == 200
     return ident
 
 
-def test_target_choices_preserve_source_and_keep_cookie_ownership(tutor):
+
+def test_grouped_items_preserve_source_and_keep_cookie_ownership(tutor):
     _, app, client, runner, _ = tutor
     ident = confirmed_multi_problem(client)
     endpoint = f'/submissions/{ident}/tutor-targets'
-    choices = client.get(endpoint)
-    assert choices.status_code == 200, choices.text
-    value = choices.json()
+    preview = client.get(endpoint)
+    assert preview.status_code == 200, preview.text
+    value = preview.json()
     assert value['submission_id'] == ident and value['input_version_number'] == 1
-    assert value['status'] == 'selection_required' and len(value['choices']) == 3
-    assert value['choices'][0]['target_text'] == '(4/3)*x-3=x+6'
-    assert client.post(f'/submissions/{ident}/tutor-sessions', json={
-        'expected_input_version_number': 1, 'target_text': MULTI_QUESTION}).status_code == 422
-    selected = client.post(f'/submissions/{ident}/tutor-sessions', json={
-        'expected_input_version_number': 1, 'target_text': value['choices'][0]['target_text']})
+    assert value['status'] == 'open_problem' and value['choices'] == []
+    assert len(value['question_items']) == 3
+    body = {'expected_input_version_number': 1, 'target_text': MULTI_QUESTION}
+    # Internal item IDs cannot be used to silently drop other required tasks.
+    for number in (1, 2, 9):
+        rejected = client.post(f'/submissions/{ident}/tutor-sessions',
+            json={**body, 'target_choice_id': f'subquestion-{number}'})
+        assert rejected.status_code == 422
+    selected = client.post(f'/submissions/{ident}/tutor-sessions', json=body)
     assert selected.status_code == 201, selected.text
-    assert selected.json()['source_text'] == MULTI_QUESTION
-    assert selected.json()['target_selection']['status'] == 'single_equation'
+    session = selected.json()
+    assert session['source_text'] == session['target_text'] == MULTI_QUESTION
+    assert session['can_submit'] and len(session['target_selection']['question_items']) == 3
+    assert client.post(f'/submissions/{ident}/tutor-sessions', json=body).json()['id'] == session['id']
     with TestClient(app) as other:
         assert other.get(endpoint).status_code == 401
+        assert other.get(f"/tutor-sessions/{session['id']}").status_code == 401
         login(other, 'target-other@example.com')
         assert other.get(endpoint).status_code == 404
+        assert other.get(f"/tutor-sessions/{session['id']}").status_code == 404
     assert runner.calls == []
 
 
-def test_legacy_multi_target_can_recover_without_changing_its_history(tutor):
+@pytest.mark.parametrize('split_item', [False, True])
+def test_legacy_whole_exercise_resumes_without_changing_its_history(tutor, split_item):
     database, _, client, runner, owner = tutor
     ident = confirmed_multi_problem(client)
     # 수정 전 저장 형식의 세션과 공개 이력을 임시 DB에 그대로 재현한다.
     from app.tutor.session_service import initial_state
+    target = '(4/3)*x-3=x+6' if split_item else MULTI_QUESTION
     with submission_connection(database, write=True) as connection:
         version_id = connection.execute('SELECT id FROM problem_input_versions WHERE submission_id=?', (ident,)).fetchone()[0]
-        problem_json = {'source_text': MULTI_QUESTION, 'target_text': MULTI_QUESTION,
+        problem_json = {'source_text': MULTI_QUESTION, 'target_text': target,
                         'input_version_number': 1, 'input_kind': 'text', 'subject': 'mathematics'}
+        if split_item:
+            problem_json.update(target_input_text=target, target_choice_id='subquestion-1')
         cursor = connection.execute('''INSERT INTO tutor_sessions(submission_id,input_version_id,
             subject,target_text,target_sha256,problem_json,state_json) VALUES(?,?,?,?,?,?,?)''',
-            (ident, version_id, 'mathematics', MULTI_QUESTION, hashlib.sha256(MULTI_QUESTION.encode()).hexdigest(),
+            (ident, version_id, 'mathematics', target, hashlib.sha256(target.encode()).hexdigest(),
              json.dumps(problem_json), json.dumps(initial_state())))
         old_id = cursor.lastrowid
         request = turn('legacy-multi-001')
@@ -768,40 +784,53 @@ def test_legacy_multi_target_can_recover_without_changing_its_history(tutor):
             VALUES(?,?,?,?,?,'completed',?,0,?,?)''', (old_id, request['request_id'], 'legacy', 0,
             json.dumps(request), 'legacy', json.dumps(response), json.dumps(initial_state())))
     legacy = client.get(f'/tutor-sessions/{old_id}').json()
-    assert legacy['is_current'] is True and legacy['can_submit'] is False
-    assert legacy['target_selection']['status'] == 'selection_required'
+    assert legacy['is_current'] is True and legacy['can_submit'] is (not split_item)
+    if split_item:
+        assert client.post(f'/tutor-sessions/{old_id}/turns', json=turn()).status_code == 409
+    else:
+        assert legacy['target_selection']['status'] == 'open_problem'
+        assert len(legacy['target_selection']['question_items']) == 3
     assert len(legacy['events']) == 1
-    assert client.post(f'/tutor-sessions/{old_id}/turns', json=turn()).status_code == 409
     recovered = client.post(f'/submissions/{ident}/tutor-sessions', json={
-        'expected_input_version_number': 1, 'target_text': '(4/3)*x-3=x+6'})
+        'expected_input_version_number': 1, 'target_text': MULTI_QUESTION})
     assert recovered.status_code == 201, recovered.text
-    assert recovered.json()['id'] != old_id and recovered.json()['events'] == []
+    current = recovered.json()
+    assert current['target_text'] == MULTI_QUESTION and current['can_submit']
+    assert len(current['target_selection']['question_items']) == 3
+    if split_item:
+        assert current['id'] != old_id and current['events'] == []
+    else:
+        assert current['id'] == old_id and current['events'] == legacy['events']
     assert client.get(f'/tutor-sessions/{old_id}').json() == legacy
     assert runner.calls == []
 
 
-def test_selected_fraction_work_is_verified_without_calling_the_model(tutor):
-    database, _, client, _, _ = tutor
-    from app.tutor.session_service import run_turn
 
+def test_selected_independent_fraction_work_is_verified_without_calling_the_model(tutor):
+    database, _, client, _, _ = tutor
     class NoModel:
         def generate(self, *_args):
             raise AssertionError('완성한 풀이 검산에서 모델을 호출하면 안 됩니다.')
-
     def exact_runner(problem, state, events, request):
         return run_turn(problem, state, events, request, model_client=NoModel())
-
-    ident = confirmed_multi_problem(client)
+    source = ('1\n다음 방정식을 풀어라. \\(\\frac{4}{3}x-3=x+6\\)\n'
+              '2\n다음 방정식을 풀어라. \\(2x=8\\)')
+    ident = confirmed_multi_problem(client, source)
     with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=exact_runner)) as checked:
         login(checked, register=False)
         targets = checked.get(f'/submissions/{ident}/tutor-targets').json()['choices']
-        session = checked.post(f'/submissions/{ident}/tutor-sessions', json={
-            'expected_input_version_number': 1, 'target_text': targets[0]['display_text']}).json()
+        assert len(targets) == 2
+        started = checked.post(f'/submissions/{ident}/tutor-sessions', json={
+            'expected_input_version_number': 1, 'target_text': targets[0]['display_text'],
+            'target_choice_id': targets[0]['id']})
+        assert started.status_code == 201, started.text
+        session = started.json()
         body = {**turn('fraction-complete-001', intent='submit'), 'student_text': '', 'steps': [
             {'id': 's1', 'text': '4x-9=3x+18', 'state': 'active'},
             {'id': 's2', 'text': 'x=27', 'state': 'active'}]}
         result = checked.post(f"/tutor-sessions/{session['id']}/turns", json=body)
         assert result.status_code == 200, result.text
         assert result.json()['state']['solved'] is True
-        assert result.json()['events'][-1]['response']['model'] is None
-        assert result.json()['events'][-1]['response']['verification']['judgement'] == 'correct'
+        response = result.json()['events'][-1]['response']
+        assert response['model'] is None and response['verification']['judgement'] == 'correct'
+        assert result.json()['target_text'] == '(4/3)*x-3=x+6'

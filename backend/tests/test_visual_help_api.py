@@ -121,9 +121,11 @@ def test_invalid_choice_and_stale_expected_version_never_call_provider(database,
         assert _ask(client, sid, target_choice_id='subquestion-2').status_code == 409
         assert _ask(client, sid, target_choice_id='subquestion-9', expected_input_version_number=version).status_code == 422
         assert not calls
-        response = _ask(client, sid, mode='hint', target_choice_id='subquestion-2', expected_input_version_number=version)
+        assert _ask(client, sid, mode='hint', target_choice_id='subquestion-2',
+            expected_input_version_number=version).status_code == 422
+        response = _ask(client, sid, mode='hint', expected_input_version_number=version)
         assert response.status_code == 200, response.text
-        assert response.json()['target_choice_id'] == 'subquestion-2'
+        assert response.json()['target_choice_id'] is None
         assert response.json()['input_version_number'] == version
         assert '조건' in response.json()['message']
         assert not calls

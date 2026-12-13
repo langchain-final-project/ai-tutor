@@ -398,8 +398,10 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         raise ValueError(target_selection['message'])
     target_text = target_selection['normalized_text'] or target_text
     digest_text = target_text
-    # 식이 똑같은 소문항만 번호를 함께 써서 기존 풀이와 충돌하지 않게 저장한다.
-    if target_choice_id and sum(item['target_text'] == target_text for item in source_target['choices']) > 1:
+    # 같은 식으로 정규화되는 독립 문항도 문제 번호별로 세션을 구분한다.
+    if target_choice_id and sum(
+            (_target_info(item['target_text'], subject)['normalized_text'] or item['target_text']) == target_text
+            for item in source_target['choices']) > 1:
         digest_text = target_choice_id + '\n' + target_text
     digest = hashlib.sha256(digest_text.encode()).hexdigest()
     previous = query_one(connection, '''SELECT id FROM tutor_sessions
