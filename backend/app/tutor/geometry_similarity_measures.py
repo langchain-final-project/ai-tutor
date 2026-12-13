@@ -6,6 +6,7 @@ from fractions import Fraction
 from itertools import permutations
 
 from .geometry_exact import compact, formula_key, rational
+from .measurement_units import normalize_measurements
 from .geometry_triangles import (
     _criteria,
     _described_pair,
@@ -157,6 +158,7 @@ class SimilarMeasure:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         work = re.sub(r'^(?:정답|답|따라서|그러므로|∴)(?:은|는)?[:=]?', '', _measure_text(text)).rstrip('.。\\')
+        work = normalize_measurements(work, self.unit)
         if similarity := _RELATION.search(work):
             if not self.mapping or not _same_mapping(self.mapping, *similarity.groups()):
                 return False, False, 'similar_measure_wrong_correspondence', '두 삼각형의 대응 꼭짓점 순서를 다시 확인해 보세요.'

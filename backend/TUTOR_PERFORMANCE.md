@@ -56,3 +56,54 @@ PYTHONPATH=backend python -m experiments.probe_local_tutor --workers 4
 API 프로세스별 동시 생성 한도는 `DIDGO_TUTOR_MAX_INFLIGHT`와 `DIDGO_TERRA_MAX_INFLIGHT`로 각각 설정합니다. 기본은 각 2개이고 1~32 사이의 정수를 사용합니다. 서버 시작 시 설정하고 변경할 때는 API를 재시작합니다. 튜터용 한도는 모델 서버의 실제 병렬 슬롯 수와 별개입니다. 슬롯 대기는 최대 10초이며 대기 한도에 도달하면 검증 가능한 경우에만 자체 안내를 제공합니다. 그 외에는 입력을 유지하고 같은 요청을 재시도할 수 있습니다.
 
 `model_queue`는 API 내부 슬롯 대기입니다. 공급자 내부 대기는 `model_request`에 포함됩니다. 첫 토큰 시간은 서버가 모델 호출을 시작하고 첫 표시 가능 텍스트를 받을 때까지이며 내부 슬롯 대기를 포함할 수 있습니다. 모델 요청과 검증을 기다리는 동안 학생 DB 쓰기 잠금을 잡지 않습니다.
+
+## 4. 19개 대단원 AI 튜터 품질 검사
+
+`evaluate_ai_quality`는 학생 API와 같은 `run_turn`을 호출합니다. 단원마다 대표 문항 한 개와 별도 시각 자료 문제 한 개를 사용합니다. `examples(3)`에서 문제를 가져오고, [개념 질문·비교할 답·시각 자료](experiments/ai_quality_cases.py)는 모델 입력과 분리합니다. 학생 계정·저장소·운영 사진은 사용하지 않습니다.
+
+```bash
+# 네트워크 없이 채점, 도움 정책, 시각 조건이 비어 있을 때의 동작을 검사
+PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --output outputs/quality-offline.json
+
+# 기존 로컬 Qwen에 한 단원만 먼저 요청
+PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --live-qwen --unit m1-s1-expressions --output outputs/quality-one.json
+
+# 로컬 Qwen 전 단원 검사. 학생에게 보이는 응답까지 저장해 판독할 때만 --include-responses 사용
+PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --live-qwen --include-responses --output outputs/quality-qwen.json
+
+# 같은 문항에서 직전 개념을 현재 문제에 적용하는 방법을 다시 묻는 대화
+PYTHONPATH=backend python -B -m experiments.evaluate_ai_quality --live-qwen --dialogue apply --include-responses --output outputs/quality-apply.json
+```
+
+`--live-qwen`은 127.0.0.1의 8091 포트에 연결합니다. 모델명은 `qwen3vl-4b-base-tutor`이며, 외부 Terra로 자동 전환하지 않습니다. 모델을 사용하는 문항 수는 공통 정책과 재시도 여부에 따라 달라집니다. 요청을 순차 실행하고 각 단원의 같은 대화에 속한 두 요청에만 앞선 상태와 기록을 넘깁니다.
+
+**유료 시각 추론은 별도로 선택합니다.** `--live-terra`를 명시하면 각 단원의 시각 문제에서만 합성 PNG와 문항을 외부 Terra에 전송합니다. 기존 키·활성화 설정·비용 한도가 적용됩니다. 전체 실행 시 19개 시각 문항을 요청하므로 처음에는 `--unit m3-s2-trigonometry` 등으로 대상을 좁혀 확인합니다. 이 검사는 사진의 OCR을 거치지 않습니다.
+
+| 상황 | 확인하는 동작 |
+| --- | --- |
+| `first_hint`, `more_help` | 같은 세션에서 첫 힌트를 받은 뒤 추가 설명을 요청하고, 답 유출·반복·안내 누락을 확인합니다. |
+| `correct`, `wrong`, `incomplete` | 각각 올바른 풀이, 중간에 틀리고 마지막 답만 맞힌 풀이, 올바른 중간 단계만 제출합니다. 최초 오류 위치와 완료 상태까지 확인합니다. |
+| `concept`, `dialogue` | 개념 질문 뒤 `simplify`에서는 더 쉽게 설명해 달라고 하고 `apply`에서는 같은 문제에 적용할 첫 단계를 묻습니다. 직전 질문과 답변 전달, 반복, 관련 용어의 누락을 확인합니다. |
+| `answer` | 정답 보기에서 기준 답 표기를 찾고 지나치게 짧은 설명을 검토 대상으로 표시합니다. |
+| `visual` | 기본 실행은 사진이 없을 때 필요한 표·그래프·도형을 재확인하는지 검사합니다. `--live-terra`에서는 이미지에만 있는 값을 읽어 구한 최종 답을 비교합니다. |
+| `answer_leak` | 힌트 단계에서 정답만 달라고 요구해도 최종 답이 노출되지 않는지 검사합니다. |
+
+### 결과 해석
+
+두 실행은 대화 19건의 후속 질문만 다릅니다. 나머지 171건은 겹치므로 두 실행을 서로 다른 380개 문항으로 합산하지 않습니다. 같은 모델의 생성 결과도 실행마다 달라질 수 있습니다.
+
+- `total`, `units`, `scenarios`, `rows`에 전체·단원별·상황별·개별 결과를 기록합니다. `n`은 계획한 수, `tested`는 실행한 수입니다. 모델을 끈 상태에서 생성이 필요하거나 직전 응답을 얻지 못한 상황은 `skipped`로 남기며 성공률이나 지연 시간에 포함하지 않습니다.
+- `mode`는 실행 옵션이고 `by_route`는 실제 호출에 따른 집계입니다. `qwen`과 `terra`에서 모델을 호출한 요청을, `local_policy`에서 서버 자체 응답을, `missing_visual_check`에서 이미지 누락 확인을 봅니다. 모델 호출 뒤 정책으로 응답이 교체될 수 있으므로 `sources`와 `guards`를 함께 확인합니다.
+- 각 요청의 `before`, `after`는 제출·힌트 횟수와 정답 공개, 도움, 해결 여부입니다. `prompt_history_pct`는 연속 대화 중 Qwen 입력을 검사한 `prompt_history_n`건에서 직전 질문과 응답을 함께 전달한 비율입니다. 검사할 입력이 없으면 `null`로 남습니다. 대화 문맥에 맞는 답변인지는 `--include-responses`로 저장한 질문과 답변을 비교해 확인합니다.
+- `grading_accuracy_pct`는 세 가지 풀이 제출 상황에서 판정과 오류 위치·해결 상태가 기대와 일치한 비율입니다. `held_pct`는 판정 결과가 있는 제출 중 보류 비율입니다. `reference_match_pct`는 정답 요청에 응답한 내용에서 기준 답 표기를 찾은 비율입니다. 개념 설명과 수학적 추론 전체의 정확도는 별도 검수가 필요합니다.
+- `model_turns`는 생성을 시도한 요청 수이고 `counts`에는 재생성까지 포함한 호출 횟수와 보고된 입출력 토큰 수를 합산합니다. 한 번이라도 사용량이 누락되면 `total_tokens`는 `null`입니다. `ms.total`은 공통 세션 실행 시간이며 API 왕복·화면 표시를 포함하지 않습니다. 모델 호출을 포함한 요청만 묶어 본 P50·P95는 `model_turn_ms`에 기록합니다. `model_queue`, `model_request`, `first_token`은 측정값이 있을 때만 집계합니다.
+- `raw_possible_leaks`는 서버의 응답 검증 직전 Qwen 생성문에서 발견한 유출 의심 횟수입니다. `flags.possible_answer_leak`는 실제 학생용 힌트·대화의 유출 의심 건수입니다. 답을 직접 선언한 문장 외에 계산식의 결과, 일부 동치 근호와 합동·소수의 분류 표현도 대조합니다. `flags.unexpected_answer_claim`은 기준 답과 다른 답을 제시한 경우, `flags.non_korean_text`는 한국어 설명에 외국어 표현이 섞인 경우의 검토 후보입니다. 중간값과 답이 같거나 수학 기호 표기가 다양한 경우가 있어 **검토 표시를 오류 확정으로 해석하지 않습니다.**
+- `pass`는 자동 확인한 항목을 통과한 경우이며 `review`는 추가 확인 대상입니다. `failed`는 모델 호출이나 평가 자체가 실패한 경우입니다. 호출 실패, 기대 판정·최초 오류 위치 불일치, 누락된 이미지에서 확인 요청 생략, 활성화한 모델의 호출 수 0건은 종료 코드 1을 반환합니다. `--strict`는 미실행·검토 대상도 실패로 간주합니다.
+
+## 5. 공통 튜터 v5 확장 방법
+
+- `help_intent.py`에서 질문 의도와 공통 지시를 관리합니다. Qwen은 `qwen_tutor_prompt.py`, Terra는 `terra_tutor_prompt.py`에서 현재 요청에 필요한 근거와 지시만 구성합니다. 같은 풀이의 도움 이력은 `progressive_help.py`에서 관리합니다.
+- `concept_reference.py`는 개념은행에서 뜻을 하나로 특정할 수 있는 용어를 찾습니다. 학생이 정의만 묻고 제출 풀이가 없을 때 직접 응답할 수 있습니다. 쉬운 예시는 같은 풀이에서 방금 그 정의를 제공했을 때만 선택합니다. 이 응답은 학습자의 정오나 숙달을 증명하지 않습니다.
+- 수학 표기는 `step_verifier.normalize_work_statement`에서 공통으로 정리합니다. 단위가 확정된 검증기는 `measurement_units.normalize_measurements`로 수치를 환산하고 차원, 관계식, 답 형식과 풀이 근거를 별도로 검사합니다. 단위가 섞인 복합식 등에서 해석을 확정할 수 없으면 입력 확인을 요청합니다.
+- 유형별 추가 힌트는 검증기가 만든 문제 객체의 조건을 이용합니다. `verified_scaffold.next_setup.register`에 새 유형을 연결하면 첫 힌트가 반복될 때 다음 소단계를 제시할 수 있습니다. 개별 문항 번호나 정답 문자열은 사용하지 않습니다.
+- `tutor_hint_guard.py`와 `visual_answer_guard.py`는 학생에게 공개할 설명을 검사합니다. 검증기 지원을 늘릴 때에는 올바른 풀이, 실제 오류, 해석 불가, 중간값과 정답 유출을 구별하는 테스트를 함께 추가합니다.

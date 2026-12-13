@@ -200,12 +200,20 @@ def test_followup_reuses_solution_and_accepts_explicit_plan_corrections(update):
 
 
 def test_unchanged_work_uses_saved_guidance_without_model_calls_and_edits_invalidate_it():
-    solver = Solver()
+    class DistinctGuidance(Solver):
+        def generate(self, problem, context):
+            generated = super().generate(problem, context)
+            if not context['has_work']:
+                generated['result']['guidance']['scaffold'] = '중점에서 양 끝까지의 길이를 각각 표시해 보세요.'
+            return generated
+
+    solver = DistinctGuidance()
     value = problem()
     first = run_turn(value, initial_state(), [], request(), visual_client=solver)
     second = run_turn(value, first["state"], [], request(), visual_client=solver)
     assert len(solver.contexts) == 1
     assert second["response"]["action"] == "scaffold"
+    assert second["response"]["message"] != first["response"]["message"]
     assert second["state"]["help_level"] == 2
     assert second["response"]["source"] == "saved_visual_turn"
     assert second["response"]["usage"]["total_tokens"] == 0

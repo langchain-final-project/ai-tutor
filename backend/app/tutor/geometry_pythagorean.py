@@ -6,6 +6,7 @@ from fractions import Fraction
 
 from .formula_text import unwrap_parentheses
 from .geometry_exact import length_unit, rational_square_root
+from .measurement_units import normalize_measurements
 from .quadratic import _polynomial
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 
@@ -359,7 +360,10 @@ class PythagoreanProblem:
             raise ValueError('The step is too long')
         text = re.sub(r'^(?:답|해)(?:은)?[:：]?', '', _compact(text)).rstrip('.。')
         text = re.sub(r'^(?:피타고라스정리(?:로|에따라|에의하여)|가장긴변의제곱과비교하면)[:,]?', '', text)
+        original = text
+        text = normalize_measurements(text, self.unit)
         measures = re.findall(rf'(?<=[\d)])({_UNIT})(\^2)?(?=[=+*/^<>,.;)-]|$)', text)
+        converted = text != original
         if self.unit and any(length_unit(unit) != self.unit for unit, _ in measures):
             return False, False, 'pythagorean_wrong_unit', '그림에 표시된 길이의 단위를 확인해 보세요.'
         text = re.sub(rf'{_UNIT}(?:\^2)?(?=[=+*/^<>,.;)-]|$)', '', text)
@@ -374,6 +378,8 @@ class PythagoreanProblem:
             if any(power for _, power in measures):
                 return False, False, 'pythagorean_wrong_unit', '제곱한 값에서 구한 길이는 제곱 단위로 적지 않아요.'
             if answers != self.answers:
+                if converted:
+                    return False, False, 'pythagorean_wrong_unit', '단위를 바꾸어 계산한 길이를 확인해 보세요.'
                 return False, False, 'pythagorean_wrong_length', self.incorrect_length_hint
             if (require_reasoning or self.type_code == PYTHAGOREAN_UNKNOWN) and 'relation' not in resolved:
                 return True, False, 'pythagorean_reasoning_required', self.relation_hint

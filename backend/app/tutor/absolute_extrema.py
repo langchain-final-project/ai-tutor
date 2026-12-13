@@ -9,7 +9,8 @@ from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 
 
 _QUESTION = (r'절댓값이(?:가장큰수와(?:절댓값이)?가장작은수|가장작은수와(?:절댓값이)?가장큰수)'
-             r'의합(?:을구(?:하시오|하여라|하세요)|은)[.。?？:：]?')
+             r'의합(?:을구(?:하시오|하여라|하세요|하라|해보세요|해보자|해주세요)|은(?:얼마인가요)?)'
+             r'[.。?？:：]?')
 _AMONG = r'(?:유리)?수(?:들)?중(?:에서)?'
 _TITLE = re.compile(r'절댓값(?:의)?(?:크기)?(?:순서)?(?:대로|로)?(?:줄세우기|나열하기|비교하기|비교|정렬)')
 _NUMBER = r'(?:\d+/\d+|\d+(?:\.\d+)?|\.\d+)'
@@ -106,7 +107,7 @@ class AbsoluteExtremaSum:
         if _TITLE.fullmatch(work):
             return True, False, 'absolute_plan', '절댓값을 비교하는 방법으로 시작했어요.'
         if '<' in work or '>' in work or '|' in work:
-            order = re.sub(r'^절댓값(?:의?(?:크기)?순서는?|을비교하면)[:=]?', '', work)
+            order = re.sub(r'^절댓값(?:의?(?:크기)?순서는?|의?크기는|(?:의?크기)?[을를]비교하면)[:,=]?', '', work)
             comparisons = [self._check_comparison(part) for part in order.split(',')]
             if not all(valid for valid, _ in comparisons):
                 return False, False, 'absolute_order_error', '각 수에서 0까지의 거리와 비교 기호를 확인해 보세요.'

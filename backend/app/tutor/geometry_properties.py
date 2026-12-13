@@ -8,6 +8,7 @@ import re
 
 from .formula_text import unwrap_parentheses
 from .geometry_triangles import _compact, _shape_angle, _side
+from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT
 
 
@@ -445,7 +446,7 @@ def _model(text, goal, triangles, quad, center, diagonal):
 
 
 def _work(text):
-    text = re.sub(r'^답(?:은|이)?[:=]?', '', _clean(text)).strip('∴')
+    text = re.sub(r'^답(?:은|이)?[:=]?', '', text).strip('∴')
     text = re.sub(r'^(?:따라서|정리하면|그러므로|그러면)[:,]?', '', text)
     reason_head = re.match(
         r'^(?P<reason>[가-힣A-Z0-9∠/+°]+?(?:으므로|이므로|라서|아서|어서|하므로|때문에))[:,]?', text)
@@ -552,8 +553,32 @@ class PropertyProblem:
                     return formula, chord, Fraction(length), Fraction(total)
         return None
 
+    def _radius_alias(self, resolved, parts, values, length, total):
+        """An explicit definition or a proven perimeter can ground a local unknown."""
+        for variable in 'xyz':
+            if ('radius_alias', variable) in resolved:
+                return variable
+        variables = set(parts).intersection('xyz')
+        if len(variables) == 1 and len(parts) >= 2:
+            variable, = variables
+            labels = [part for part in parts if part != variable]
+            if labels and all(re.fullmatch(_SIDE, p) and self.facts.part(p) in self.facts.radii for p in labels):
+                return variable
+        if not {'geometry_properties_justified', 'radius_perimeter'} <= resolved:
+            return None
+        # Accept switching sides, combining like terms and subtracting the chord.
+        # A matching final value or an equation with different givens is insufficient.
+        for variable in 'xyz':
+            if ({variable: 2, '': length} in values and {'': total} in values
+                    or {variable: 2} in values and {'': total - length} in values):
+                return variable
+        return None
+
     def check_step(self, text, resolved, *, require_reasoning=False):
-        work, phrases = _work(text)
+        normalized = normalize_measurements(_clean(text), self.unit)
+        if re.search(r'(?<=\d)(?:cm|mm|m|㎝)\^[23]', normalized):
+            return False, False, 'geometry_properties_wrong_unit', '선분의 길이에는 길이 단위를 사용해 주세요.'
+        work, phrases = _work(normalized)
         if re.fullmatch(rf'{_SIDE}//{_SIDE}', work):
             pairs = _opposite_pairs(self.facts.shape) if len(self.facts.shape) == 4 else ()
             valid = frozenset(map(self.facts.part, work.split('//'))) in pairs
@@ -564,7 +589,6 @@ class PropertyProblem:
         parts = work.split('=')
         if any(not part for part in parts) or len(parts) > 6:
             raise ValueError('Unsupported geometry equation')
-        normalized = _clean(text)
         length_units = {match.replace('㎝', 'cm') for match in re.findall(r'(?<=\d)(?:cm|mm|m|㎝)', normalized)}
         angle_units = '°' in normalized
         has_lengths = bool(re.search(_SIDE, work))
@@ -581,15 +605,10 @@ class PropertyProblem:
             formula, _, length, total = perimeter
             if self.facts.linear(formula) in values and {'': total} in values:
                 evidence.add('radius_perimeter')
-            # 반지름의 등식과 둘레식을 먼저 확인한 뒤, 2x + 현의 길이 = 둘레인 경우에만
-            # 임시 문자를 연결한다. 학생이 마지막에 구한 선분을 썼는지는 원래 표기로 확인한다.
-            if {'geometry_properties_justified', 'radius_perimeter'} <= resolved:
-                alias = next((v for v in 'xyz' if ('radius_alias', v) in resolved), None)
-                if not alias and {'': total} in values:
-                    alias = next((v for v in 'xyz' if {v: 2, '': length} in values), None)
-                if alias and alias in work:
-                    checked = tuple(self.facts.linear(part.replace(alias, self.goal)) for part in parts)
-                    evidence.add(('radius_alias', alias))
+            alias = self._radius_alias(resolved, parts, values, length, total)
+            if alias and alias in work:
+                checked = tuple(self.facts.linear(part.replace(alias, self.goal)) for part in parts)
+                evidence.add(('radius_alias', alias))
         if any(not self.facts.implies(_add(a, b, -1)) for a, b in zip(checked, checked[1:])):
             return False, False, 'geometry_properties_wrong_relation', '확인한 각이나 선분을 이 관계에 다시 짝지어 보세요.'
         final = (len(parts) == 1 and set(values[0]) <= {''} or
@@ -704,7 +723,7 @@ class CriterionProblem:
             re.search(r'[A-Z]{2}|평행|이등분|∥|//|SSS|SAS|대각', text))
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        work, phrases = _work(text)
+        work, phrases = _work(_clean(text))
         kind, relation, other = self.goal
         target = (relation, '//')
         relations = _relations(work, self.facts)

@@ -12,6 +12,7 @@ from app.tutor.session_model import (
     PROMPT_VERSION, QWEN_PROMPT_VERSION, OpenAICompatibleTutorClient, _messages,
 )
 from app.tutor.session_service import run_turn
+from experiments.tutor_curriculum import examples, problem as example_problem
 
 
 PROBLEM = {"subject": "mathematics", "target_text": "7-3(2x-1)=4x-20"}
@@ -233,3 +234,109 @@ def test_long_rejected_previous_hint_does_not_block_progressive_help():
     body = json.loads(messages[1]['content'])['context']
     assert 'rejected_repeated_hint' not in body and 'previous_help' not in body
     assert body['scaffold_strategy'] == '한 단계만'
+
+
+@pytest.mark.parametrize(('question', 'kind'), [
+    ('기울기의 뜻을 쉽게 설명해 줘.', 'concept'),
+    ('그게 왜 그래요?', 'reasoning'),
+    ('무엇부터 하면 될까요?', 'direction'),
+    ('제가 어느 줄에서 왜 틀렸나요?', 'error'),
+])
+def test_follow_up_addresses_the_question_without_accepting_a_false_premise(question, kind):
+    model = Mock()
+    model.generate.return_value = {'message': '등식은 양쪽 값이 같다는 뜻이에요.'}
+    request = {'intent': 'more_help', 'student_text': question,
+               'steps': [{'id': 's1', 'state': 'active', 'text': '10-6x=4x-20'}]}
+    turn = run_turn(PROBLEM, {}, [], request, model_client=model)
+    assert turn['response']['reason'] == 'student_follow_up'
+    p, c, a = model.generate.call_args.args
+    system, data = _messages(p, c, a, qwen=True)
+    ctx = json.loads(data['content'])['context']
+    assert ctx['question_kind'] == kind
+    assert '여기까지 맞습니다' in system['content']
+    assert '첫 오류' not in system['content']
+    assert 'AI 설명을 검증 근거로 쓰지 마세요' in system['content']
+    if '쉽게' in question:
+        assert '쉬운 비유' in system['content']
+    assert turn['response']['output_verification']['prose_verified'] is False
+
+
+@pytest.mark.parametrize('example', examples(1), ids=lambda ex: ex.unit)
+def test_first_step_follow_up_retains_hint_but_never_requests_an_error_on_verified_work(example):
+    problem = example_problem(example)
+    model = Mock()
+    model.generate.return_value = {'message': '문제에서 주어진 조건을 찾아볼까요?'}
+    opening = {'intent': 'hint', 'student_text': '', 'steps': []}
+    first = run_turn(problem, {}, [], opening, model_client=model)
+    assert first['response']['action'] == 'first_hint'
+    events = [{'request': opening, 'response': first['response']}]
+    model.generate.return_value = {'message': '그 조건을 다음 단계에서 이용할 수 있기 때문이에요.'}
+    follow = {'intent': 'more_help', 'student_text': '그게 왜 그래요?',
+              'steps': [{'id': 's1', 'state': 'active', 'text': example.work[0]}]}
+    turn = run_turn(problem, first['state'], events, follow, model_client=model)
+    assert turn['response']['verification']['judgement'] == 'correct'
+    p, c, a = model.generate.call_args.args
+    system, data = _messages(p, c, a, qwen=True)
+    ctx = json.loads(data['content'])['context']
+    assert ctx['question_kind'] == 'reasoning'
+    assert ctx['recent_dialogue'][-1]['message'] == first['response']['message']
+    assert '첫 오류' not in system['content']
+    assert '맞습니다' in system['content']
+    assert 'verified_solution' not in ctx
+
+
+def test_followup_reuses_conversation_but_not_after_reveal_or_changed_work_or_target():
+    model = Mock()
+    model.generate.return_value = {'message': '두 식의 값이 같도록 저울을 떠올려 보세요.'}
+    opening = {'intent': 'more_help', 'student_text': '등식이란 무슨 뜻인가요?',
+               'steps': [{'id': 's1', 'state': 'active', 'text': '9-6x=4x-20'}]}
+    first = run_turn(PROBLEM, {}, [], opening, model_client=model)
+    events = [{'request': opening, 'response': first['response']}]
+    model.generate.return_value = {'message': '양쪽을 같은 기준으로 비교할 수 있기 때문이에요.'}
+    follow = dict(opening, student_text='그게 왜 그래요?')
+
+    def ask(target, request, history):
+        run_turn(target, first['state'], history, request, model_client=model)
+        _, data = _messages(*model.generate.call_args.args, qwen=True)
+        return json.loads(data['content'])['context']
+
+    current = ask(PROBLEM, follow, events)
+    assert current['recent_dialogue'] == [{'message': first['response']['message'],
+                                          'student_text': opening['student_text']}]
+    assert current['must_add_support'] and current['scaffold_strategy']
+    assert current['verification']['first_error_step_id'] == 's1'
+    corrected = dict(follow, steps=[dict(opening['steps'][0], text='10-6x=4x-20')])
+    context = ask(PROBLEM, corrected, events)
+    assert 'recent_dialogue' not in context and 'error_evidence' not in context
+    assert 'recent_dialogue' not in ask(dict(PROBLEM, input_version_number=2), follow, events)
+    revealed = [*events, {'request': opening, 'response': {'action': 'answer', 'message': '정답 x=3'}}]
+    assert 'recent_dialogue' not in ask(PROBLEM, follow, revealed)
+
+
+def test_repeated_follow_up_gets_only_one_regeneration_then_preserves_the_hint_count():
+    model = Mock()
+    hint = '양쪽 값이 같다는 뜻이에요.'
+    model.generate.return_value = {'message': hint}
+    opening = {'intent': 'more_help', 'student_text': '등식이란 무슨 뜻인가요?', 'steps': []}
+    first = run_turn(PROBLEM, {}, [], opening, model_client=model)
+    events = [{'request': opening, 'response': first['response']}]
+    follow = dict(opening, student_text='그게 왜 그래요?')
+    turn = run_turn(PROBLEM, first['state'], events, follow, model_client=model)
+    assert model.generate.call_count == 3
+    assert model.generate.call_args.args[1]['rejected_repeated_hint'] == hint
+    assert turn['response']['usage']['generation_calls'] == 2
+    assert turn['response']['output_guard'] == 'repeated_hint_replaced'
+    assert hint not in turn['response']['message']
+    assert turn['state']['hint_count'] == first['state']['hint_count']
+
+
+def test_model_cannot_mark_correct_work_wrong_in_a_follow_up():
+    model = Mock()
+    model.generate.return_value = {'message': '첫째 줄부터 틀렸어요. 전개를 다시 해 보세요.'}
+    follow = {'intent': 'more_help', 'student_text': '어디가 틀렸나요?',
+              'steps': [{'id': 's1', 'text': '10-6x=4x-20', 'state': 'active'}]}
+    result = run_turn(PROBLEM, {}, [], follow, model_client=model)
+    assert result['response']['verification']['judgement'] == 'correct'
+    assert result['response']['output_guard'] == 'current_verified_work_preserved'
+    assert '틀렸' not in result['response']['message']
+    assert result['state']['hint_count'] == 0

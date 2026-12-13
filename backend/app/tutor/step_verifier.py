@@ -20,7 +20,7 @@ from string import ascii_letters, digits
 from .formula_text import top_level_separators, unwrap_parentheses
 
 
-VERIFIER_VERSION = "linear-equation-v1.0.6"
+VERIFIER_VERSION = "linear-equation-v1.0.7"
 EXPRESSION_PROFILE = "linear-expression-v1"
 INTEGER_PROFILE = "integer-arithmetic-v1"
 RATIONAL_PROFILE = "rational-arithmetic-v1"
@@ -289,9 +289,26 @@ def normalize_math_text(text, *, formula_only=False):
 
 
 _STEP_LABEL = re.compile(r"^(?:풀이|[1-9][0-9]{0,2}\s*단계)\s*[:：]\s*")
-_ANSWER_PREFIX = re.compile(r"^(?:따라서\s+|∴\s*|(?P<label>(?:정답|답)\s*(?:은|는|[:：])\s*))")
+_ANSWER_PREFIX = re.compile(r"^(?P<label>(?:정답|답)\s*(?:은|는|[:：])\s*)")
 _ANSWER_SUFFIX = re.compile(r"\s*(?:입니다|이에요|예요|이다)\s*\.?$")
 _SINGLE_NUMBER = re.compile(rf"{_RATIONAL_ANSWER}|[+-]?\({_RATIONAL_ANSWER}\)")
+_TRANSITION = re.compile(r'^(?:∴|따라서|그러므로|정리하면|계산하면|결국)\s*[,，:：]?\s*')
+_STATEMENT = re.compile(
+    r'^(?P<label>[a-z](?:\s*의\s*값)?|[A-Z]{2}(?:\s*의\s*길이)?|'
+    r'겉넓이|밑넓이|옆넓이|넓이|부피|높이|반지름|지름)\s*(?:은|는)\s*(?=[+\-−(\dπ√$\\])'
+)
+
+
+def normalize_work_statement(text):
+    """Strip neutral framing only. Keep claims, uncertainty and operation descriptions."""
+    body = _TRANSITION.sub('', _STEP_LABEL.sub('', text.strip()))
+    body = _ANSWER_PREFIX.sub('', body).strip()
+    formula = _ANSWER_SUFFIX.sub('', body).strip()
+    if statement := _STATEMENT.match(formula):
+        label = statement['label'].split('의')[0].strip()
+        return label + '=' + formula[statement.end():]
+    # A predicate such as “해이다” or “자연수이다” is itself evidence.
+    return body if re.search('[가-힣]', formula) else formula
 
 
 def _math_line(text, *, answer=False):
@@ -300,7 +317,7 @@ def _math_line(text, *, answer=False):
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
     math = text.strip()
     if answer:
-        math = _ANSWER_SUFFIX.sub("", _ANSWER_PREFIX.sub("", _STEP_LABEL.sub("", math))).strip()
+        math = normalize_work_statement(math)
     for opening, closing in (("$$", "$$"), ("$", "$"), (r"\(", r"\)"), (r"\[", r"\]")):
         if math.startswith(opening) and math.endswith(closing):
             math = math[len(opening):-len(closing)].strip()
@@ -341,7 +358,7 @@ def _linear_step(text, variable):
     """명시한 양변 연산과 단독 정답을 구분해 풀이 근거를 보존한다."""
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue("expression_limit", "한 줄의 수식이 너무 깁니다.")
-    normalized = _STEP_LABEL.sub("", text.strip()).translate(_MATH_GLYPHS)
+    normalized = _TRANSITION.sub('', _STEP_LABEL.sub("", text.strip())).translate(_MATH_GLYPHS)
     if match := (_BOTH_SIDES_WORK.fullmatch(normalized) or _PARENTHETICAL_WORK.fullmatch(normalized)):
         operations = tuple((_WORK_VERBS[item["verb"]], item["amount"])
                            for item in _WORK_OPERATION.finditer(match["operations"]))
@@ -875,7 +892,7 @@ def verify(problem: dict, work: dict, *, prepared_problem=None, prepared_target=
                 elif structured is not None:
                     try:
                         matches, complete, code, reason = structured.check_step(
-                            step['text'], resolved, require_reasoning=require_reasoning)
+                            normalize_work_statement(step['text']), resolved, require_reasoning=require_reasoning)
                     except _ExpressionIssue:
                         raise
                     except ValueError as error:

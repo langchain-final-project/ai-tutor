@@ -30,7 +30,9 @@ from .response_math import (
 )
 from .visual_context import visual_confirmation_question
 from .guidance import response_guidance
+from .help_intent import asks_only_for_answer, explicit_help_request, question_kind
 from .answer_format import FRACTION_SUGGESTION
+from .concept_reference import asks_to_rephrase, definition_only, simpler_example
 from .submission_policy import can_explain_equation, decide_verification, input_check_message, question_only_submission
 from .progressive_help import help_context, plan_help, repeated_hint, save_help_progress
 from .scaffold_help import (
@@ -40,12 +42,13 @@ from .scaffold_help import (
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import ConsecutiveSum
 from .session_evidence import collect_evidence
+from .tutor_hint_guard import unsafe_hint
+from .verified_scaffold import next_setup
 
 
-POLICY_VERSION = "didgo-tutor-policy-v47"
+POLICY_VERSION = "didgo-tutor-policy-v48"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
-_HELP_QUESTION = re.compile(r'[?？]|왜|이유|어떻게|무엇|(?:나요|까요)\s*[.!。]?\s*$')
 
 
 def initial_state():
@@ -600,9 +603,12 @@ def _policy(turn):
     student_text = observed['student_text']
     question_only = question_only_submission(intent, student_text, assessment=assessment, has_steps=bool(active))
     submitted_work = intent == 'submit' and not question_only
-    explicit_question = intent in {'hint', 'more_help'} and bool(
-        _HELP_QUESTION.search(student_text) or re.search(r'궁금|(?:어느|어떤)\s+.+모르겠', student_text))
+    explicit_question = intent in {'hint', 'more_help'} and explicit_help_request(student_text)
     concept_help_requested = question_only or explicit_question
+    # A hint must not become an answer reveal by following the student's wording.
+    if intent in {'hint', 'more_help'} and observed['tool_supported'] and asks_only_for_answer(student_text):
+        concept_help_requested = False
+        intent = 'more_help'
     has_work = bool(active or (submitted_work and student_text and not observed['help_comment']))
     new_attempt = (submitted_work and has_work and not needs_selection
                    and observed["fingerprint"] != state.get("last_work_fingerprint"))
@@ -734,14 +740,19 @@ def _policy(turn):
         else:
             action, reason, needs_model, message = 'scaffold', 'student_follow_up', True, ''
             fresh_follow_up = True
-            if explanation := _verified_concept_explanation(observed):
+            if (not has_work and observed['tool_supported'] and (structured or graph or table or number_theory)
+                    and (definition := definition_only(student_text) or simpler_example(student_text, _follow_up_history(turn)))
+                    and not unsafe_hint(definition, observed)):
+                message, needs_model = definition, False
+                reason, response_source = 'verified_concept_follow_up', 'concept_reference'
+            elif explanation := _verified_concept_explanation(observed):
                 message = explanation
                 if graph and not verified_complete:
                     progress = slope_progress(graph, verification) if graph.type_code == SLOPE_TYPE else None
                     if hint := graph_help(graph, verification, action, progress=progress):
                         message = f'{explanation} {hint}'
                 reason, response_source, needs_model = 'verified_concept_follow_up', 'verified_scaffold', False
-    elif request["intent"] == "more_help":
+    elif intent == "more_help":
         # 유형별 첫 힌트보다 학생의 추가 도움 요청을 먼저 반영한다.
         action, reason = "scaffold", "additional_help_requested"
         message = _verified_type_hint(observed, action, explicit_more_help=True)
@@ -819,10 +830,15 @@ def _policy(turn):
                    if verification["judgement"] == "incorrect" else
                    "세운 식은 문장의 조건과 맞아요. 양변에 같은 계산을 해서 문자를 혼자 남겨 보세요.")
         needs_model, response_source = False, "verified_scaffold"
-    if needs_model and request["intent"] == "more_help" and observed["tool_supported"] and not fresh_follow_up:
+    if needs_model and intent == "more_help" and observed["tool_supported"] and not fresh_follow_up:
         message = _replacement_hint(observed)
         needs_model, response_source, reason = False, 'verified_scaffold', 'verified_one_step_scaffold'
     help_plan = turn.get('help_plan')
+    if (intent == 'more_help' and action == 'scaffold' and help_plan and not has_work
+            and not assessment and not concept_help_requested and not needs_model
+            and observed['tool_supported'] and repeated_hint(message, help_plan)):
+        task = observed['structured_reasoning'] or observed['graph'] or observed['table'] or observed['number_theory']
+        message = next_setup(task) or message
     # A finer model hint is appropriate when the text policy already needs a model.
     # Preserve verified explanations, assessment decisions, and explicit questions.
     progressive = bool(help_plan and help_plan['step'] > 1 and intent in {'hint', 'more_help'}
@@ -831,7 +847,8 @@ def _policy(turn):
                        and needs_model and action in HINT_ACTIONS)
     if action in HINT_ACTIONS and not concept_help_requested and not new_attempt and not progressive:
         prior_responses = (event.get('response') or {} for event in _events_for_work(turn))
-        if any(prior.get('action') in HINT_ACTIONS and prior.get('reason') not in _FOLLOW_UP_REASONS
+        if (help_plan and message and repeated_hint(message, help_plan)) or any(
+               prior.get('action') in HINT_ACTIONS and prior.get('reason') not in _FOLLOW_UP_REASONS
                and (prior['action'] == 'scaffold' or action != 'scaffold' or (message and prior.get('message') == message))
                for prior in prior_responses):
             action, response_source, reason = "request_attempt", "policy", "scaffold_already_shown"
@@ -860,24 +877,54 @@ def _policy(turn):
             "response": response}
 
 
+def _follow_up_history(turn):
+    """직전 설명을 가리키는 질문을 위해 같은 문항과 풀이에 속한 도움만 연결한다."""
+    plan = turn.get('help_plan') or {}
+    previous = turn['state'].get('_help_progress') or {}
+    if previous and previous.get('problem_key') != plan.get('problem_key'):
+        return []
+    if previous and previous.get('work_key') != plan.get('work_key'):
+        # 첫 도움 직후 새 줄을 써서 되묻는 경우에는 학생 풀이를 평가하지 않은
+        # 첫 힌트만 남긴다. 지우거나 바꾼 풀이에 대한 진단은 다시 전달하지 않는다.
+        last = (turn['events'][-1].get('response') or {}) if turn['events'] else {}
+        if (last.get('action') == 'first_hint' and last.get('message')
+                and not (last.get('verification') or {}).get('steps')):
+            return [{'action': 'first_hint', 'message': last['message']}]
+        return []
+    if not turn['events']:
+        # 입력이 바뀌면 plan_help에서 이전 풀이를 제외한다.
+        return [] if turn['state'].get('answer_revealed') else plan.get('history', [])[-2:]
+    recent = []
+    for event in _events_for_work(turn):
+        response = event.get('response') or {}
+        action = response.get('action')
+        if action == 'answer':
+            break
+        if action not in HINT_ACTIONS or not response.get('message'):
+            continue
+        item = {'action': action, 'message': response['message']}
+        if response.get('reason') in _FOLLOW_UP_REASONS:
+            item['student_text'] = (event.get('request') or event).get('student_text', '')
+        recent.append(item)
+        if len(recent) == 2:
+            break
+    return recent[::-1]
+
+
 def _model_context(turn, state, action, reason, *, has_work, fresh_follow_up, concept_help_requested):
     observed = turn['observation']
     verification = observed['verification']
     intent = turn['request']['intent']
     help_plan = turn.get('help_plan')
-    history = []
-    for event in turn["events"][-6:]:
-        response = event.get("response") or {}
-        event_request = event.get("request") or {}
-        history.append({"student_text": str(event.get("student_text", event_request.get("student_text", "")))[:1500],
-                        "action": response.get("action"), "message": str(response.get("message", ""))[:2000]})
-    # 수정된 풀이가 확인됐으면 예전 오답 문구를 모델에 다시 주지 않는다.
-    # 과거 도움 이력은 상태에 남기되 현재 정오 판단의 근거는 새 풀이로 한정한다.
-    if action == "next_step" or fresh_follow_up:
-        history = [{"action": item["action"], "status": "historical_help_not_current_work"} for item in history]
+    if action == "next_step":
+        # 수정된 풀이가 확인됐으면 예전 오답 문구를 모델에 다시 주지 않는다.
+        history = [{"action": (event.get("response") or {}).get("action"), "status": "historical_help_not_current_work"}
+                   for event in turn["events"][-6:]]
     elif action == "answer":
         # 이전 소크라테스식 힌트의 문체가 명시적인 해설 요청을 덮어쓰지 않도록 분리한다.
         history = []
+    else:
+        history = _follow_up_history(turn)
     if not has_work:
         work_status = 'not_submitted'
     elif verification['action'] == 'ask_confirmation':
@@ -906,6 +953,18 @@ def _model_context(turn, state, action, reason, *, has_work, fresh_follow_up, co
     }
     if help_plan and intent in {'hint', 'more_help'} and not concept_help_requested:
         context.update(help_context(help_plan))
+    elif help_plan and fresh_follow_up and history:
+        # 같은 풀이에서 계속 질문하면 이미 보여 준 설명보다 더 구체적으로 돕는다.
+        strategy = help_plan['strategy']
+        if not has_work and asks_to_rephrase(observed['student_text']):
+            strategy = '직전 질문의 핵심 용어를 한 번 쓰고 그 뜻이나 이유를 일상적인 말로 풀어 주세요. 문제 풀이는 진행하지 마세요.'
+        elif not has_work and observed['tool_supported'] and question_kind(observed['student_text']) == 'direction':
+            # Keep a single safe next operation, never the worked solution.
+            step = _verified_type_hint(observed, 'first_hint') or _replacement_hint(observed)
+            if step != _UNCONFIRMED_WORK_PROMPT and not repeated_hint(step, help_plan):
+                context['grounded_next_operation'] = step
+                strategy = '직전 개념이 grounded_next_operation에 어떻게 쓰이는지 한 문장으로 연결하세요. 계산하기 전에 멈추세요.'
+        context.update(must_add_support=True, scaffold_strategy=strategy)
     if observed['tool_supported'] and action != 'answer':
         preceding, first_error = guided_feedback.verified_hint_steps(verification)
         if preceding or first_error:
@@ -954,6 +1013,10 @@ _ANSWER_NOT_VERIFIED = "이 문제의 답은 아직 확인하지 못했어요."
 def _replacement_hint(observed):
     """모델 문장을 보내지 못할 때 확인된 풀이에서 이어갈 계산을 고른다."""
     result, source = observed["verification"], observed["source"]
+    if observed["tool_supported"] and result['completion'] == 'no_work':
+        task = observed['structured_reasoning'] or observed['graph'] or observed['table'] or observed['number_theory']
+        if task and (hint := next_setup(task) or _verified_type_hint(observed, 'scaffold', explicit_more_help=True)):
+            return hint
     if not observed["tool_supported"] or source is None or result["action"] == "ask_confirmation":
         return _UNCONFIRMED_WORK_PROMPT
     if observed['inequality'] and result['completion'] != 'complete':
@@ -1136,14 +1199,18 @@ def _guard_output(response, observed, *, target_text=None):
                 terminal = terminal or step_verifier._equation(text, variable)["complete"]
             except (ValueError, StopIteration):
                 pass
-        if terminal:
+        extra_guard = None if terminal or response.get('output_guard') else unsafe_hint(check_text, observed)
+        if terminal or extra_guard:
             replacement = _replacement_hint(observed)
             if line_task and replacement == _UNCONFIRMED_WORK_PROMPT:
                 replacement = '같은 직선을 나타내는 식은 여러 형태로 쓸 수 있어요. y만 한쪽에 남기면 기울기와 y절편이 어떻게 보일까요?'
-            response.update(message=replacement,
-                            source="guarded_model", output_guard="terminal_answer_removed", answer_exposure_blocked=True)
+            guard = extra_guard or 'terminal_answer_removed'
+            response.update(message=replacement, source="guarded_model", output_guard=guard)
+            if guard == 'terminal_answer_removed':
+                response['answer_exposure_blocked'] = True
             if replacement == _UNCONFIRMED_WORK_PROMPT:
-                response.update(action="request_attempt", reason="terminal_answer_blocked")
+                response.update(action="request_attempt",
+                                reason="terminal_answer_blocked" if guard == 'terminal_answer_removed' else guard)
             response["output_verification"]["status"] = "replaced"
         if response.get("reason") == "answer_not_verified" and not preliminary_question(output_text):
             response.update(action="request_attempt", reason="guidance_not_verified", source="guarded_model",
@@ -1153,6 +1220,19 @@ def _guard_output(response, observed, *, target_text=None):
 
 
 def _without_repeated_hint(turn, response):
+    if response['action'] in HINT_ACTIONS and response.get('output_guard') and repeated_hint(
+            response['message'], turn['help_plan']):
+        # Two different unsafe outputs can resolve to the very same safe hint.
+        # Compare the final student-visible text, after all replacements.
+        observed = turn['observation']
+        alternative = (_verified_type_hint(observed, 'first_hint')
+                       if observed['verification']['completion'] == 'no_work' else None)
+        if alternative and not repeated_hint(alternative, turn['help_plan']):
+            response.update(message=alternative, source='verified_scaffold')
+        else:
+            response.update(action='request_attempt', reason='scaffold_already_shown',
+                            message=REQUEST_ATTEMPT_MESSAGE, source='policy')
+        return response
     if response["action"] in HINT_ACTIONS and response["reason"] not in _FOLLOW_UP_REASONS:
         if response['reason'] == 'progressive_help':
             repeated = repeated_hint(response['message'], turn['help_plan'])
@@ -1168,19 +1248,43 @@ def _without_repeated_hint(turn, response):
     return response
 
 
+def _generate_message(client, turn, context):
+    generated = measured_generate('tutor', client, turn['problem'], context, turn['response']['action'])
+    raw = generated.get('message')
+    message = _student_message(raw) if isinstance(raw, str) else ''
+    if not message or len(message) > 16000:
+        raise TutorModelError('학생에게 보여줄 튜터 답변을 받지 못했어요.')
+    return generated, message
+
+
+def _claims_error(message):
+    """현재 맞는 줄에 대한 오류 단정을 차단하되 '틀린 부분이 없다'는 보존한다."""
+    text = re.sub(r'\s+', '', message)
+    text = re.sub(r'(?:틀린(?:부분|줄|곳|점)|오류|오답|실수)(?:이|가|은|는)?(?:전혀)?없|'
+                  r'틀리(?:지|진)않|잘못(?:된|한)(?:부분|점|곳)(?:이|은)?없', '', text)
+    return bool(re.search(r'틀렸(?:어|습|네)|틀린(?:줄|부분)(?:은|이)|잘못(?:했|됐|되었)|'
+                          r'오답(?:이|입)|오류가?(?:있|발생|났|생겼)|(?:맞|옳)지않', text))
+
+
 def _generate(turn):
     response = dict(turn["response"])
     observed = turn["observation"]
     try:
         client = turn.get("model_client") or create_tutor_client()
-        generated = measured_generate('tutor', client, turn["problem"], turn["context"], response["action"])
-        if response['reason'] == 'progressive_help' and repeated_hint(generated.get('message', ''), turn['help_plan']):
-            context = {**turn['context'], 'rejected_repeated_hint': generated.get('message', '')}
-            generated = measured_generate('tutor', client, turn['problem'], context, response['action'])
-        message = generated.get("message", "")
-        message = _student_message(message) if isinstance(message, str) else ""
-        if not message or len(message) > 16000:
-            raise TutorModelError("학생에게 보여줄 튜터 답변을 받지 못했어요.")
+        generated, message = _generate_message(client, turn, turn['context'])
+        # 질문에 같은 힌트를 돌려준 경우에도 한 번만 다시 요청한다.
+        if response['reason'] in {'student_follow_up', 'progressive_help'}:
+            plan = turn['help_plan']
+            if response['reason'] == 'student_follow_up':
+                plan = {'history': turn['context']['recent_dialogue']}
+            if repeated_hint(message, plan):
+                context = {**turn['context'], 'rejected_repeated_hint': message}
+                generated, message = _generate_message(client, turn, context)
+                if repeated_hint(message, plan):
+                    response.update(action="request_attempt", reason="scaffold_already_shown",
+                                    message=REQUEST_ATTEMPT_MESSAGE, source="policy",
+                                    output_guard="repeated_hint_replaced")
+                    return {"response": response}
     except TutorModelError:
         if response["action"] == "answer" and observed["solution"] is not None:
             response.update(message=_verified_answer(observed), source="verified_answer",
@@ -1203,6 +1307,12 @@ def _generate(turn):
         )
         return {"response": response}
     response.update(message=message, model=generated.get("model"), usage=generated.get("usage", {}), source="model")
+    if (response['reason'] == 'student_follow_up' and observed['tool_supported']
+            and observed['verification']['judgement'] == 'correct'
+            and _claims_error(message)):
+        response.update(message='적은 줄까지는 맞아요. 어느 줄의 원리나 계산이 궁금한지 짚어 줄래요?',
+                        action='request_attempt', reason='current_verified_work_preserved',
+                        source='guarded_model', output_guard='current_verified_work_preserved')
     if response["action"] == "next_step" and observed["tool_supported"] and observed["verification"]["judgement"] == "correct":
         normalized_message = re.sub(r"\\(?:left|right)|[\s\\${}]", "", message).replace("−", "-")
         current_texts = {re.sub(r"\s+", "", step["text"]).replace("−", "-") for step in observed["steps"]}
@@ -1213,7 +1323,7 @@ def _generate(turn):
                 text = re.sub(r"\s+", "", step.get("text", "")).replace("−", "-")
                 if step.get("judgement") == "incorrect" and text and text not in current_texts:
                     old_errors.append(text)
-        contradicts_current = bool(re.search(r"틀|잘못|오류|다시\s*계산|맞지\s*않|옳지\s*않", message))
+        contradicts_current = _claims_error(message) or bool(re.search(r'다시\s*계산', message))
         repeats_old_error = any(text in normalized_message for text in old_errors)
         if contradicts_current or repeats_old_error:
             variable = observed["source"]["variable"]
@@ -1317,6 +1427,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
         if not answer_format['required'] and response['verification'].get('completion') == 'complete':
             response['message'] = (response['message'] + ' ' + FRACTION_SUGGESTION).strip()
     save_help_progress(result['state'], result['help_plan'], response,
+                       question=request.get('student_text', '') if response['reason'] in _FOLLOW_UP_REASONS else '',
                        can_request_more=response['reason'] == 'progressive_help')
     response['guidance'] = response_guidance(request['intent'], response)
     state = record_response(result["state"], action=response["action"], submitted_work=result["submitted_work"],

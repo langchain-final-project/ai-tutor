@@ -6,7 +6,6 @@ import pytest
 
 from app.tutor.answer_format import final_fraction_issues, numeric_final_value
 from app.tutor.geometry_solids import prepare_solids
-from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.visual_service import public_state
 from test_tutor_policy import Model, PROBLEM, request as text_request
@@ -171,12 +170,16 @@ def test_a_repeated_generated_hint_is_regenerated_once_without_counting_two_hint
     assert second['response']['message'] != first['response']['message']
 
 
-def test_repeated_provider_failure_does_not_consume_a_hint_or_mutate_saved_work():
+def test_repeated_explanation_returns_notice_without_consuming_another_hint():
     solver = Solver()
     first = run_turn(problem(), initial_state(), [], request('hint'), visual_client=solver)
     saved = deepcopy(first['state'])
-    with pytest.raises(TutorModelError, match='새로운 추가 설명'):
-        run_turn(problem(), saved, [], request('more_help'), visual_client=solver)
+    retry = run_turn(problem(), saved, [], request('more_help'), visual_client=solver)
+    assert retry['response']['action'] == 'request_attempt'
+    assert retry['response']['message'] != first['response']['message']
+    assert retry['response']['usage']['terra_calls'] == 2
+    assert retry['state']['hint_count'] == saved['hint_count'] == 1
+    assert retry['state']['_help_progress'] == saved['_help_progress']
     assert saved == first['state']
 
 

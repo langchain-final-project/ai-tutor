@@ -4,11 +4,10 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
-import re
 
 from .inference import measured_generate
 from .learning_state import HINT_ACTIONS, has_received_help, record_response
-from .response_math import terminal_answer_claim
+from .visual_answer_guard import exposes_answer as _answer_leak
 from .submission_policy import is_submitted_question, question_only_submission
 from .session_model import TutorModelError, _student_message
 from .guidance import response_guidance
@@ -23,22 +22,14 @@ from .visual_policy import (apply_diagnosis, current_diagnosis, current_review, 
                             numeric_checks, record_corrections, record_notebook_corrections, record_formula_support, select_action)
 
 
-POLICY_VERSION = "visual-tutor-policy-v11"
-TEXT_POLICY_VERSION = 'terra-text-tutor-policy-v2'
+POLICY_VERSION = "visual-tutor-policy-v12"
+TEXT_POLICY_VERSION = 'terra-text-tutor-policy-v3'
 PRIVATE_STATE_KEYS = {"visual_solution", "visual_diagnosis", "visual_learning", "_session_end", "_help_progress", "_visual_type_review"}
 
 
 def public_state(state):
     """Never expose the cached answer or future-step hints in a session snapshot."""
     return {key: value for key, value in state.items() if key not in PRIVATE_STATE_KEYS}
-
-
-def _answer_leak(message, answer, target):
-    if terminal_answer_claim(message, target, include_unlabeled=True):
-        return True
-    normalize = lambda value: re.sub(r"[\s\\${}]|(?:left|right)", "", value)
-    expected = normalize(answer or "")
-    return len(expected) >= 3 and expected in normalize(message)
 
 
 def _scaffold(generated):
@@ -173,9 +164,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                    "numeric_checks": checks, "pending_check": learning.get("pending_check"),
                    "student_notebook": visual_pages,
                    "student_text_source": request.get('work_input_mode') or ('handwriting' if visual_pages else 'keyboard'),
-                   "recent_dialogue": [{"action": (event.get("response") or {}).get("action"),
-                                        "message": str((event.get("response") or {}).get("message", ""))[:2000]}
-                                       for event in events[-6:]]}
+                   "help_question": bool(text and intent in {"hint", "more_help"})}
         classify = needs_visual_classification(problem)
         if classify:
             context['visual_type_context'] = problem.get('_visual_type_context') or classification_context(problem)
@@ -211,9 +200,6 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                 if repeated_hint(candidate, help_plan):
                     context['rejected_repeated_hint'] = candidate
                     generated = measured_generate('terra', provider, problem, context)
-                    candidate = _scaffold(generated)
-                    if repeated_hint(candidate, help_plan):
-                        raise TutorModelError('새로운 추가 설명을 받지 못했어요. 입력은 보존했으니 다시 시도해 주세요.')
         try:
             result = validate_result(generated["result"], image_ids={image["id"] for image in images},
                                      student_image_ids={image['id'] for image in images if image.get('kind') == 'student_work'},
@@ -346,6 +332,11 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             # Confirmation descriptions are also untrusted model output.
             action, reason = "ask_confirmation", "visual_answer_leak_blocked"
             message = "문제의 조건과 현재 풀이를 확인해 주세요. 정답은 답·해설 요청에서 확인할 수 있어요."
+        # Only after validating the solution and the selected guidance. A repeated
+        # explanation is not a transport failure and must not consume another hint.
+        if intent in {"hint", "more_help"} and action in {"scaffold", "guide", "next_step", "first_hint"} and repeated_hint(message, help_plan):
+            action, reason = "request_attempt", "scaffold_already_shown"
+            message = "어느 부분이 어려운가요? 조건을 읽는 부분과 식을 세우는 부분 중 하나를 골라 질문해 주세요."
         if action != "check_understanding":
             pending = updated["visual_learning"].get("pending_check")
             previous_pending = learning.get("pending_check")
@@ -444,6 +435,6 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             action=action, message=message, fingerprint=fingerprint,
         )
     response["visual_tutoring"] = deepcopy(updated["visual_tutoring"])
-    save_help_progress(updated, help_plan, response)
+    save_help_progress(updated, help_plan, response, question=text if intent in {'hint', 'more_help'} else '')
     response['guidance'] = response_guidance(intent, response)
     return {"state": updated, "response": response}
