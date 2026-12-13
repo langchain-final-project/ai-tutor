@@ -1,7 +1,7 @@
 import type { Step } from "./api/solutionFlow";
 import type { TutorResponse, TutorStepFeedback, TutorVerification } from "./api/tutorSession";
 
-export type StepFeedback = { tone: "correct" | "first-error" | "review" | "uncertain" | "unreviewed"; label: string };
+export type StepFeedback = { tone: "correct" | "first-error" | "ai-correct" | "ai-incorrect" | "review" | "uncertain" | "unreviewed"; label: string };
 
 // Keep the model's row-level observations separate from proof and learning credit.
 // Only the submission that still matches the editor can supply this review.
@@ -15,6 +15,7 @@ export function currentAiReview(verification: TutorVerification | null, response
 
 const tones: Record<TutorStepFeedback["status"], StepFeedback["tone"]> = {
   correct: "correct", first_error: "first-error", review: "review", uncertain: "uncertain", unreviewed: "unreviewed",
+  ai_correct: "ai-correct", ai_incorrect: "ai-incorrect",
 };
 
 export function visibleStep(step: Step) {

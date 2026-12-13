@@ -270,7 +270,7 @@ test('the web review renders accessible labels, shows errors only from policy, a
   response.visual_review.current_first_error_step_id='s1';
   const legacy=render(tutorStepFeedback(steps,response.verification,response));
   assert.doesNotMatch(legacy,/is-first-error|is-correct|AI 검토|is-ai-positive|고친 뒤/);
-  assert.match(legacy,/노란 줄/);
+  assert.match(legacy,/aria-label="확인 필요"/);
   const feedback=tutorStepFeedback(steps,null,{step_feedback:[
     {step_id:'s1',status:'correct',label:'확인한 식은 맞음'},
     {step_id:'s2',status:'first_error',label:'처음 틀린 줄'},
@@ -279,13 +279,15 @@ test('the web review renders accessible labels, shows errors only from policy, a
     {step_id:'s5',status:'unreviewed',label:'질문'},
   ]});
   const html=render(feedback);
-  assert.match(html,/2번 줄부터 고친 뒤/);
-  for (const {tone,label} of feedback.values()) {
+  assert.doesNotMatch(html,/고친 뒤|AI 검토|확인한 식은 맞음|처음 틀린 줄|앞줄 확인 후/);
+  for (const {tone} of feedback.values()) {
     assert.ok(html.includes('tutor-reviewed-line is-'+tone));
-    assert.ok(html.includes(label));
   }
+  assert.match(html,/aria-label="맞음">O<\/span>/);
+  assert.match(html,/aria-label="틀림">X<\/span>/);
+  assert.match(html,/aria-label="확인 필요">\?<\/span>/);
   const keyboard=render(feedback,false);
-  assert.match(keyboard,/2번 줄부터 고친 뒤/);
+  assert.doesNotMatch(keyboard,/고친 뒤|AI 검토/);
   assert.doesNotMatch(keyboard,/<ol>/);
   const confirm=(handwriting,rows)=>renderToStaticMarkup(createElement(TutorStepReview,
     {lines:rows,feedback,handwriting,onConfirmText:()=>{}}));
@@ -293,4 +295,16 @@ test('the web review renders accessible labels, shows errors only from policy, a
   assert.doesNotMatch(confirm(false,lines), /인식한 글자가 맞아요/);
   assert.doesNotMatch(confirm(true,[{step:{...steps[0],state:'uncertain'},index:0}]), /인식한 글자가 맞아요/);
   assert.doesNotMatch(html, /인식한 글자가 맞아요/);
+
+  const aiRows = steps.map(step => ({step_id:step.id,status:'ai_correct',label:'AI 검토: 맞음'}));
+  const ai = render(tutorStepFeedback(steps,null,{step_feedback:aiRows}));
+  assert.equal((ai.match(/is-ai-correct/g) ?? []).length, steps.length);
+  assert.equal((ai.match(/aria-label="맞음">O<\/span>/g) ?? []).length,steps.length);
+  assert.doesNotMatch(ai,/AI 검토/);
+  assert.doesNotMatch(ai,/노란 줄|고친 뒤|is-correct/);
+  aiRows[1] = {...aiRows[1],status:'ai_incorrect',label:'AI 검토: 수정 필요'};
+  const aiError = render(tutorStepFeedback(steps,null,{step_feedback:aiRows}));
+  assert.match(aiError,/is-ai-incorrect/);
+  assert.match(aiError,/aria-label="틀림">X<\/span>/);
+  assert.doesNotMatch(aiError,/고친 뒤|AI 검토/);
 });

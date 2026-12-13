@@ -1,1 +1,1 @@
-export { QuestionScreen as default } from '../../screens/QuestionScreen';
+export { TutorWebScreen as default } from '../../tutor-web/TutorWebScreen';

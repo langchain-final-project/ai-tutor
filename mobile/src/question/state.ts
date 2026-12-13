@@ -1,3 +1,4 @@
+import type { PhotoAsset } from './api';
 import { practiceFeedback } from './stepFeedback.ts';
 import type { Step, TutorEvent, TutorIntent, TutorResponse, TutorSnapshot, TutorState, TutorTurn } from './types';
 export type QuestionDraft = {
@@ -6,9 +7,11 @@ export type QuestionDraft = {
   choiceId?: string; targetText: string; steps: Step[]; entry: string; followUp: string;
   pending: TutorTurn | null; ignoredRequestId?: string;
   origin?: 'question' | 'today' | 'continue' | 'learning';
+  photoAsset?: PhotoAsset; photoRequestedAt?: number; photoRecovered?: boolean; photoRecoveryNotice?: string;
 };
 export const emptyDraft = (): QuestionDraft => ({ version: 1, stage: 'input', mode: 'photo', text: '', reviewText: '', targetText: '', steps: [], entry: '', followUp: '', pending: null,
-  submissionId: undefined, sessionId: undefined, jobId: undefined, choiceId: undefined, ignoredRequestId: undefined, origin: 'question' });
+  submissionId: undefined, sessionId: undefined, jobId: undefined, choiceId: undefined, ignoredRequestId: undefined, origin: 'question',
+  photoAsset: undefined, photoRequestedAt: undefined, photoRecovered: undefined, photoRecoveryNotice: undefined });
 export const newId = () => `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
 export function parseDraft(raw: string | null): QuestionDraft {
   try {
@@ -18,11 +21,22 @@ export function parseDraft(raw: string | null): QuestionDraft {
     if (![d.text, d.reviewText, d.targetText, d.entry].every(x => typeof x === 'string' && x.length <= 24000)) return emptyDraft();
     if (d.followUp !== undefined && (typeof d.followUp !== 'string' || d.followUp.length > 10000)) return emptyDraft();
     if (!validSteps(d.steps) || [d.submissionId, d.sessionId].some(x => x !== undefined && (!Number.isSafeInteger(x) || x < 1))) return emptyDraft();
+    if (d.photoAsset !== undefined && !validPhotoAsset(d.photoAsset)) d.photoAsset = undefined;
+    if (d.photoRequestedAt !== undefined && (!Number.isSafeInteger(d.photoRequestedAt) || d.photoRequestedAt < 0)) d.photoRequestedAt = undefined;
+    if (d.photoRecovered !== true) d.photoRecovered = undefined;
+    if (typeof d.photoRecoveryNotice !== 'string' || d.photoRecoveryNotice.length > 1000) d.photoRecoveryNotice = undefined;
     if (d.stage === 'solve' && !d.sessionId || d.stage === 'review' && !d.submissionId) return emptyDraft();
     if (d.pending && (!/^[A-Za-z0-9_-]{8,100}$/.test(d.pending.request_id) || !validSteps(d.pending.steps) ||
       !['submit', 'hint', 'more_help', 'answer'].includes(d.pending.intent) || !Number.isSafeInteger(d.pending.expected_revision) || d.pending.expected_revision < 0 || typeof d.pending.student_text !== 'string')) return emptyDraft();
     return { ...emptyDraft(), ...d };
   } catch { return emptyDraft(); }
+}
+export function validPhotoAsset(value: unknown): value is PhotoAsset {
+  if (!value || typeof value !== 'object') return false;
+  const photo = value as PhotoAsset;
+  return typeof photo.uri === 'string' && /^(file|content):\/\//.test(photo.uri) && photo.uri.length <= 8000
+    && Number.isFinite(photo.width) && photo.width > 0 && Number.isFinite(photo.height) && photo.height > 0
+    && (photo.fileSize === undefined || photo.fileSize === null || Number.isFinite(photo.fileSize) && photo.fileSize >= 0 && photo.fileSize <= 30 * 1024 * 1024);
 }
 function validSteps(steps: Step[]) {
   return Array.isArray(steps) && steps.length <= 100 && steps.every(s => s && typeof s.id === 'string' && s.id.length > 0 && s.id.length <= 100 && typeof s.text === 'string' && s.text.length <= 10000 && ['active', 'deleted', 'uncertain'].includes(s.state)) && new Set(steps.map(s => s.id)).size === steps.length;
@@ -44,8 +58,25 @@ export function solvedCurrent(snapshot: TutorSnapshot | null, steps: Step[], ent
     check?.judgement === 'correct' && check.completion === 'complete' && check.action !== 'unsupported' &&
     !check.first_error_step_id && !check.earliest_unresolved_step_id;
 }
+
+// Older mobile consumers can open the server-approved alternative practice,
+// but AI line feedback by itself cannot establish completion.
+export function reviewedCurrent(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
+  const completion = snapshot?.state.visual_tutoring;
+  if (!snapshot?.is_current || snapshot.alternative_practice !== true || entry.trim() || completion?.status !== 'completed') return false;
+  const event = lastSubmitted(snapshot), reviewed = event?.response.visual_tutoring;
+  return !!event && sameWork(event.steps, steps) && reviewed?.status === 'completed'
+    && reviewed.input_key === completion.input_key && reviewed.work_fingerprint === completion.work_fingerprint;
+}
+export function tutoringCompleteCurrent(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
+  return solvedCurrent(snapshot, steps, entry) || reviewedCurrent(snapshot, steps, entry);
+}
+export function nextLearningReady(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
+  return tutoringCompleteCurrent(snapshot, steps, entry);
+}
+
 export function completionTitle(state: TutorState, solved: boolean, reviewOnly: boolean) {
-  if (reviewOnly || (!state.solved && state.visual_tutoring?.status === 'completed')) return '튜터링 종료 · 정답 미확정';
+  if (reviewOnly || (!state.solved && state.visual_tutoring?.status === 'completed')) return 'AI 검토를 마쳤어요';
   if (!solved) return '이번 학습을 마쳤어요';
   const assisted = !['solved_without_recorded_help', 'independent_verified', 'review_verified'].includes(state.learning_status ?? '')
     && (state.assisted || state.answer_revealed || (state.hint_count ?? 0) > 0);
@@ -127,7 +158,7 @@ export function newQuestionAction(draft: QuestionDraft, snapshot: TutorSnapshot 
   if (draft.pending || snapshot?.pending_request?.status === 'running') return 'blocked';
   if (draft.followUp.trim()) return 'confirm';
   if (snapshot?.id === draft.sessionId && solvedCurrent(snapshot, draft.steps, draft.entry)) return 'reset';
-  if (draft.stage === 'input' && !draft.text.trim() && !draft.entry.trim() && !draft.submissionId && !draft.jobId && !draft.sessionId && !hasPhoto) return 'reset';
+  if (draft.stage === 'input' && !draft.text.trim() && !draft.entry.trim() && !draft.submissionId && !draft.jobId && !draft.sessionId && !hasPhoto && !draft.photoAsset && !draft.photoRequestedAt) return 'reset';
   return 'confirm';
 }
 

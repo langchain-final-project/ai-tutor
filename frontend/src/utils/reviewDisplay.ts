@@ -1,5 +1,5 @@
 import type { ReviewBlock } from "../types/problemReview"
-import { parseOcrTables, tableSourceParts } from "./ocrTables"
+import { parseOcrTables, tableSourceParts } from "./ocrTables.ts"
 
 // Filter only the rendered copy. The draft and serialized OCR source stay intact.
 export function reviewDisplayBlocks(blocks: ReviewBlock[]): ReviewBlock[] {

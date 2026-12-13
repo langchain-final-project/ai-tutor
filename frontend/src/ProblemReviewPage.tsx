@@ -168,6 +168,9 @@ function remember(id: number | null) {
 }
 const liveReading = phase === "queued" || phase === "running"
 const retakeRequired = phase === "quality_review" && photoQuality?.retake_required === true
+const visibleReviewWarnings = (submission?.ocr_review?.review_warnings ?? []).filter(
+  warning => !["orientation_uncertain", "orientation_unavailable"].includes(warning.code),
+)
 const showComparison = liveReading || phase === "restoring" || !!submission?.latest_input
 const currentStep = submission?.latest_input ? 2 : liveReading || phase === "restoring" ? 1 : 0
 
@@ -848,12 +851,6 @@ function applyMathEdit(latex: string) {
           {submission?.image_orientation?.status === "corrected" && (
             <p className="review-help">사진 방향을 자동으로 보정했어요.</p>
           )}
-          {(submission?.image_orientation?.status === "uncertain" ||
-            submission?.image_orientation?.status === "unavailable") && (
-            <p className="review-error" role="status">
-              사진 방향을 확인해주세요. 인식된 내용과 맞으면 그대로 진행하세요.
-            </p>
-          )}
           {!showComparison && (
             <div className="review-photo-status">
               <p className="review-help" role="status">{phaseMessage[phase]}</p>
@@ -873,17 +870,18 @@ function applyMathEdit(latex: string) {
           </div>
 
           <p className="review-help" role="status">
-            {confirmed && phase === "completed" ? "문제 내용 확인이 완료됐어요."
+            {embedded && phase === "completed" ? "문제 내용이 맞는지 확인하고, 잘못 읽은 부분을 고쳐 주세요."
+              : confirmed && phase === "completed" ? "문제 내용 확인이 완료됐어요."
               : phase === "completed" && hasEdits ? "수정한 내용을 저장하거나 확인을 완료해 주세요."
                 : phaseMessage[phase]}
           </p>
           {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
 
-          {phase === "completed" && !!submission?.ocr_review?.review_warnings.length && (
-            <div className="review-quality-warning" role="region" aria-labelledby="review-ocr-title">
+          {phase === "completed" && submission !== null && visibleReviewWarnings.length > 0 && (
+            <div hidden className="review-quality-warning" role="region" aria-labelledby="review-ocr-title">
               <h3 id="review-ocr-title">원본과 비교해서 확인할 부분이 있어요</h3>
               <ul>
-                {submission.ocr_review.review_warnings.map((warning, index) => (
+                {visibleReviewWarnings.map((warning, index) => (
                   <li key={`${warning.code}-${index}`}>
                     {warning.message}
                     {comparisonSection(warning) !== null ? (
@@ -992,7 +990,7 @@ function applyMathEdit(latex: string) {
           </>
         )}
         {phase === "completed" && typeMatch && (
-          <section className="review-section" aria-labelledby="review-type-title">
+          <section hidden className="review-section" aria-labelledby="review-type-title">
             <div className="review-section-heading">
               <h2 id="review-type-title">유형 후보 · 확인 필요</h2>
               <button type="button" disabled={locked || hasEdits || needsReload || !submission?.latest_input?.confirmed_at}
@@ -1048,12 +1046,12 @@ function applyMathEdit(latex: string) {
           <summary>단원과 유형 직접 선택 (선택)</summary>{tutorOptions}
         </details>}
         {submission?.latest_input && (
-          <section className="review-completion" aria-label="수정본 저장과 확인 완료" aria-busy={saving !== null || startingTutor}>
-            <p className="review-help">
+          <section className={`review-completion${onTutor ? " is-tutor-entry" : ""}`} aria-label={onTutor ? "문제 확인과 풀이 시작" : "수정본 저장과 확인 완료"} aria-busy={saving !== null || startingTutor}>
+            {!onTutor && <p className="review-help">
               {hasEdits ? "아직 저장하지 않은 수정 내용이 있어요."
                 : confirmed ? "확인 완료한 내용이 저장되어 있어요."
-                  : "원본과 비교한 뒤 문제 내용 확인을 완료해 주세요."}
-            </p>
+                  : "문제 내용이 맞는지 확인하고, 잘못 읽은 부분을 고쳐 주세요."}
+            </p>}
             {draftError && <p className="review-error" role="alert">{draftError}</p>}
             {saveError && <p className="review-error" role="alert">{saveError}</p>}
             {saveNotice && <p className="review-help" role="status">{saveNotice}</p>}
@@ -1064,19 +1062,19 @@ function applyMathEdit(latex: string) {
                 최신 내용 불러오기
               </button>
             )}
-            <button type="button" className="review-save"
+            {!onTutor && <button type="button" className="review-save"
               disabled={locked || !hasEdits || !!draftError || needsReload}
               onClick={() => void persistReview(false)}>
               {saving === "save" ? "저장 중…" : "수정본 저장"}
-            </button>
+            </button>}
             {!onTutor && <button type="button" className="review-confirm"
               disabled={locked || confirmed || !!draftError || needsReload}
               onClick={() => void persistReview(true)}>
               {saving === "confirm" ? "확인 완료 처리 중…" : confirmed ? "확인 완료됨" : "문제 내용 확인 완료"}
             </button>}
-            {onTutor && <button type="button" className="review-confirm" disabled={locked || !!draftError || needsReload || !targetOptions || targetSelectionRequired && !selectedTarget}
+            {onTutor && <button type="button" className="review-confirm review-start q-button is-navy" disabled={locked || !!draftError || needsReload || !targetOptions || targetSelectionRequired && !selectedTarget}
               onClick={() => void startReviewedProblem()}>
-              {startingTutor ? "튜터 준비 중…" : "이 문제로 풀기"}
+              {startingTutor ? "풀이 준비 중…" : "풀이 시작"}
             </button>}
             {confirmed && onConfirmed && <button type="button" className="review-confirm" disabled={locked}
               onClick={() => submission && onConfirmed(submission)}>

@@ -40,9 +40,6 @@ export function OcrLivePreview({ progress }: { progress: OcrProgress | null }) {
         <span className="review-live-spinner" aria-hidden="true" />
         <span>{progress ? ocrProgressMessage(progress) : "문제 인식을 준비하고 있어요."}</span>
       </div>
-      <p className="review-live-notice">
-        인식 중인 임시 내용이에요. 내용이 바뀔 수 있으며 완료 후 수정할 수 있어요.
-      </p>
       {showWaitingNotice && (
         <div className="review-live-notice" role="status">
           <strong>
@@ -53,7 +50,7 @@ export function OcrLivePreview({ progress }: { progress: OcrProgress | null }) {
           <p className="review-live-notice">
             {waitingForFirstText
               ? "아직 글자를 전달받지 못했어요. 사진을 처리하는 데 시간이 걸릴 수 있어요."
-              : "새 진행 내용을 기다리고 있어요. 이것만으로 인식 실패를 의미하지는 않아요."}
+              : "새 진행 내용을 기다리고 있어요."}
           </p>
         </div>
       )}

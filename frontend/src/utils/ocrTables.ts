@@ -159,7 +159,7 @@ function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[]
 
 // Parse layout commands as a table, never as individual KaTeX expressions.
 function latexTable(source: string): OcrTable | null {
-  const begin = /\\begin\{(tabular\*?|longtable|array)\}/.exec(source);
+  const begin = /\\begin\{(tabular\*?|tabularx|longtable|array)\}/.exec(source);
   if (!begin) return null;
   let position = begin.index + begin[0].length;
   function group(): string | null {
@@ -176,7 +176,7 @@ function latexTable(source: string): OcrTable | null {
   }
   const optional = /^\s*\[[^\]]*\]/.exec(source.slice(position));
   if (optional) position += optional[0].length;
-  if (begin[1] === 'tabular*' && group() === null) return null;
+  if ((begin[1] === 'tabular*' || begin[1] === 'tabularx') && group() === null) return null;
   if (group() === null) return null;
   const end = source.lastIndexOf('\\end{' + begin[1] + '}');
   if (end < position) return null;
@@ -186,7 +186,7 @@ function latexTable(source: string): OcrTable | null {
   const rows: OcrTableCell[][] = []; let row: OcrTableCell[] = [], value = '', depth = 0;
   function clean(text: string) {
     return text.replace(/\\(?:hline|toprule|midrule|bottomrule)\b/g, '')
-      .replace(/\\cline\{\d+-\d+\}/g, '').trim();
+      .replace(/\\(?:cline|cmidrule)(?:\([^)]*\))?\{\d+-\d+\}/g, '').trim();
   }
   function flushRow() {
     row.push(cell(clean(value))); value = '';
@@ -199,7 +199,7 @@ function latexTable(source: string): OcrTable | null {
       if (body[i+1] === '\\' && depth === 0) {
         flushRow(); i++;
         // Some OCR outputs a third slash at the end of a row.
-        if (body[i+1] === '\\' && /\s|$/.test(body[i+2] ?? '')) i++;
+        if (body[i+1] === '\\' && /^(?:\s|$)/.test(body[i+2] ?? '')) i++;
         continue;
       }
       if (body[i+1] === '&' || body[i+1] === '{' || body[i+1] === '}') { value += body.slice(i,i+2); i++; continue; }
@@ -211,9 +211,48 @@ function latexTable(source: string): OcrTable | null {
   }
   if (depth) return null;
   if (row.length || clean(value)) flushRow();
-  if (rows.length < 2 || rows[0].length < 2) return null;
-  rows[0] = rows[0].map(entry => ({...entry, header:true, scope:'col'}));
-  return validateTable(rows);
+  if (!rows.length) return null;
+  const normalized: OcrTableCell[][] = [], occupied: boolean[][] = Array.from({length:rows.length},()=>[]);
+  for (let r=0;r<rows.length;r++) {
+    let column=0; const entries: OcrTableCell[]=[];
+    for (const sourceCell of rows[r]) {
+      const entry={...sourceCell};
+      for (let depth=0;depth<4;depth++) {
+        const wrapper=/^\\(multicolumn|multirow)(?:\[[^\]]*\])?/.exec(entry.text);
+        if (!wrapper) break;
+        const groups:string[]=[];let at=wrapper[0].length;
+        while(groups.length<3) {
+          while(/\s/.test(entry.text[at]??'') && at<entry.text.length) at++;
+          if(entry.text[at++]!=='{') return null;
+          const start=at;let nesting=1;
+          while(at<entry.text.length && nesting) {
+            if(entry.text[at]==='\\') { at+=2;continue; }
+            if(entry.text[at]==='{') nesting++;
+            if(entry.text[at]==='}') nesting--;
+            if(nesting) at++;
+          }
+          if(nesting) return null;
+          groups.push(entry.text.slice(start,at++));
+        }
+        if(entry.text.slice(at).trim() || !/^[1-9]\d{0,2}$/.test(groups[0])) return null;
+        if(wrapper[1]==='multicolumn') entry.colSpan=Number(groups[0]);else entry.rowSpan=Number(groups[0]);
+        entry.text=groups[2].trim();
+      }
+      if(column+entry.colSpan>MAX_COLUMNS || r+entry.rowSpan>rows.length) return null;
+      if(occupied[r][column]) {
+        if(entry.text || entry.rowSpan!==1 || !Array.from({length:entry.colSpan},(_,i)=>occupied[r][column+i]).every(Boolean)) return null;
+        column+=entry.colSpan;continue;
+      }
+      for(let rr=r;rr<r+entry.rowSpan;rr++) for(let cc=column;cc<column+entry.colSpan;cc++) {
+        if(occupied[rr][cc]) return null;
+        occupied[rr][cc]=true;
+      }
+      entries.push({...entry,header:r===0,...(r===0?{scope:'col' as const}:{})});column+=entry.colSpan;
+    }
+    normalized.push(entries);
+  }
+  const table=validateTable(normalized);
+  return table && table.columns>=2 ? table : null;
 }
 
 export function tableSourceParts(source: string): {kind:'text'|'table'; text:string}[] {
@@ -230,7 +269,7 @@ export function tableSourceParts(source: string): {kind:'text'|'table'; text:str
 }
 
 export function completeTablePreview(text: string): string {
-  const starts = [...text.matchAll(/\\begin\{(tabular\*?|longtable)\}/g)];
+  const starts = [...text.matchAll(/\\begin\{(tabular\*?|tabularx|longtable)\}/g)];
   const start = starts.at(-1);
   if (!start || text.slice(start.index).includes('\\end{'+start[1]+'}')) return text;
   const rows = [...text.slice(start.index).matchAll(/\\\\(?=\s|$)/g)];
@@ -269,7 +308,7 @@ export function parseOcrTables(source: string, allowBareRows = false): OcrTableB
   const fenced = /^\s*```(?:markdown|md|html)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(source);
   const text = fenced?.[1] ?? source, blocks: OcrTableBlock[] = [];
   let cursor = 0;
-  const pattern = /<table\b[^>]*>[\s\S]*?<\/table\s*>|(?:\\\[\s*|\$\$\s*)?\\begin\{(tabular\*?|longtable|array)\}[\s\S]*?\\end\{\1\}(?:\s*\\\]|\s*\$\$)?/gi;
+  const pattern = /<table\b[^>]*>[\s\S]*?<\/table\s*>|(?:\\\[\s*|\$\$\s*)?\\begin\{(tabular\*?|tabularx|longtable|array)\}[\s\S]*?\\end\{\1\}(?:\s*\\\]|\s*\$\$)?/gi;
   for (const match of text.matchAll(pattern)) {
     blocks.push(...markdownBlocks(text.slice(cursor, match.index), allowBareRows));
     const table = match[0].trimStart().startsWith('<') ? htmlTable(match[0]) : latexTable(match[0]);

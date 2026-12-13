@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import ts from 'typescript';
 import { canRetryType } from '../src/question/api.ts';
 import * as state from '../src/question/state.ts';
+import { selectedProblemPhoto } from '../src/question/photo-recovery.ts';
 
 // Exercise the real hooks with an in-memory draft, deterministic frames and no native modules.
 function compile(name) {
@@ -71,6 +72,7 @@ function mount(api, initial = {}) {
       appListeners.add(fn); return {remove: () => appListeners.delete(fn)};
     } } },
     react, '../api': { api }, './state': state, './clientTiming': timing,
+    './photo-recovery': { selectedProblemPhoto },
     './api': { canRetryType, createQuestionApi: () => api, questionMessage: e => e.message },
     './QuestionProvider': { useQuestionDraft: () => store },
     '../auth/SessionProvider': { useSession: () => ({ teacherName: '테스트' }) },
@@ -87,7 +89,7 @@ test('mobile OCR uses the received submission once and reports timings only afte
     async startOcr() { tick(550); return { id: 'job', status: 'completed' }; },
     async submission(id) { reads++; tick(35); return { id, latest_input: { content_text: '원문' } }; },
   });
-  await render().choosePhoto({ uri: 'private-photo' });
+  await render().choosePhoto({ uri: 'file:///cache/private-photo.jpg', width: 1200, height: 1600 });
   await render().recognize();
   assert.equal(render().draft.reviewText, '원문');
   assert.equal(reads, 1);

@@ -58,6 +58,8 @@ type Props = {
   onRead?: (steps: Step[]) => void;
   expanded?: boolean;
   collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  collapseDisabled?: boolean;
   storageKey?: string;
   initialNotebook?: NotebookSummary;
   previousSteps?: Step[];
@@ -69,7 +71,7 @@ export type NotebookReading = { steps: Step[]; notebook: NotebookPage[] };
 export type TutorHandwritingPadHandle = { read: () => Promise<NotebookReading | null>; capture: () => Promise<NotebookPage[]>; hasInk: () => boolean; markReviewed: (requestId?: string) => void };
 
 export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled = false, reviewing, onReading, onRead,
-  expanded = false, collapsed = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
+  expanded = false, collapsed = false, onToggleCollapsed, collapseDisabled = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
   const padRef = useRef<HTMLDivElement>(null);
   const pageMenuRef = useRef<HTMLDetailsElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -223,6 +225,15 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
     } catch { setError("화면을 크게 열지 못했어요. 브라우저의 전체 화면 설정을 확인해 주세요."); }
   }
 
+  async function toggleCollapsed() {
+    if (collapseDisabled) return;
+    finishStroke(); saveScroll(); closePageMenu();
+    try {
+      if (document.fullscreenElement === padRef.current) await document.exitFullscreen();
+      onToggleCollapsed?.();
+    } catch { setError("필기판을 접지 못했어요. 다시 시도해 주세요."); }
+  }
+
   function chooseTool(value: typeof tool) { finishStroke(); setTool(value); setEditNotice(""); }
 
   function saveScroll() {
@@ -322,7 +333,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
       pageMenuRef.current.open = false; pageMenuRef.current.querySelector('summary')?.focus();
       event.preventDefault(); return;
     }
-    if (!open || locked || event.defaultPrevented || event.altKey ||
+    if (!open || collapsed || locked || event.defaultPrevented || event.altKey ||
         !(event.ctrlKey || event.metaKey) || !["z", "y"].includes(event.key.toLowerCase()) || activePointer.current) return;
     if (event.target instanceof HTMLElement && event.target.closest(
       'input, textarea, select, [contenteditable]:not([contenteditable="false"]), math-field',
@@ -484,21 +495,38 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   return <div ref={padRef} className="tutor-handwriting-pad" onKeyDown={handleKeyDown}>
     {!expanded && <button type="button" className="solution-button is-secondary" disabled={locked}
       aria-expanded={open} onClick={toggleOpen}>{open ? "필기판 닫기" : "손글씨로 입력"}</button>}
-    <div className="handwriting-content" hidden={!open || collapsed}>
-      <div className="handwriting-heading">
-        {pageCount === 1 ? <span className="handwriting-page-label">1페이지</span> : <label className="handwriting-page-picker">
-          <select aria-label="필기 페이지 선택" value={pageIndex} disabled={locked}
-            onChange={event => showPage(Number(event.target.value))}>
-            {Array.from({ length: pageCount }, (_, index) => <option key={index} value={index}>{index + 1} / {pageCount}페이지</option>)}
-          </select>
-        </label>}
+    <div className="handwriting-content" hidden={!open}>
+      <div className="handwriting-toolbar" role="group" aria-label="필기 도구">
+        <div className="handwriting-modes">
+          <button type="button" className="handwriting-tool" aria-label="펜" aria-pressed={tool === "pen"} disabled={locked || collapsed} onClick={() => chooseTool("pen")}><StudentIcon name="pen"/></button>
+          <button type="button" className="handwriting-tool" aria-label="지우개" aria-pressed={tool === "eraser"} disabled={locked || collapsed} onClick={() => chooseTool("eraser")}><StudentIcon name="eraser"/></button>
+          <button type="button" className="handwriting-tool" aria-label="필기 이동" aria-pressed={tool === "scroll"} disabled={locked || collapsed} onClick={() => chooseTool("scroll")} title="필기를 남기지 않고 위아래로 이동"><StudentIcon name="hand"/></button>
+        </div>
+        <div className="handwriting-history-tools">
+          <button type="button" className="handwriting-tool" disabled={locked || collapsed || !canUndo} onClick={undoEdit} title="마지막 작업 되돌리기 (Ctrl+Z / ⌘Z)"><StudentIcon name="undo"/></button>
+          <button type="button" className="handwriting-tool" disabled={locked || collapsed || !canRedo} onClick={redoEdit} title="취소한 작업 다시 실행 (Ctrl+Shift+Z / Ctrl+Y)"><StudentIcon name="redo"/></button>
+        </div>
         <div className="handwriting-page-actions">
-          {document.fullscreenEnabled && <button type="button" className="handwriting-text-button" onClick={() => void toggleLarge()}
-            aria-pressed={large} title="필기판을 화면 가득 열기"><StudentIcon name="expand"/>{large ? "원래 크기로" : "크게 보기"}</button>}
+          {onToggleCollapsed && <button type="button" className="handwriting-tool handwriting-collapse" onClick={() => void toggleCollapsed()}
+            aria-label={collapsed ? "필기 다시 열기" : "필기 접기"} title={collapsed ? "필기 다시 열기" : "필기 접기"}
+            aria-expanded={!collapsed} aria-controls={`handwriting-sheet-${sessionId}`} disabled={collapseDisabled}>
+            <StudentIcon name={collapsed ? "plus" : "minus"}/>
+          </button>}
+          {document.fullscreenEnabled && <button type="button" className="handwriting-tool" onClick={() => void toggleLarge()}
+            disabled={collapsed} aria-label={large ? "필기판 원래 크기로" : "필기판 확대"}
+            aria-pressed={large} title="필기판을 화면 가득 열기"><StudentIcon name="expand"/></button>}
+          <span className="handwriting-page-label" aria-label={`현재 ${pageIndex + 1} / ${pageCount}페이지`}>{pageIndex + 1}페이지</span>
           <details className="handwriting-page-menu" ref={pageMenuRef}>
-            <summary aria-disabled={locked} onClick={event => { if (locked) event.preventDefault(); }}>페이지 관리 <span aria-hidden="true">⌄</span></summary>
+            <summary aria-label="페이지 관리" title="페이지 관리" aria-disabled={locked || collapsed}
+              onClick={event => { if (locked || collapsed) event.preventDefault(); }}><span aria-hidden="true">⌄</span></summary>
             <div className="handwriting-page-options">
               <span className="handwriting-menu-note">최대 5페이지 · 삭제도 되돌릴 수 있어요</span>
+              {pageCount > 1 && <label className="handwriting-page-picker">페이지 이동
+                <select aria-label="필기 페이지 선택" value={pageIndex} disabled={locked || collapsed}
+                  onChange={event => showPage(Number(event.target.value))}>
+                  {Array.from({ length: pageCount }, (_, index) => <option key={index} value={index}>{index + 1} / {pageCount}페이지</option>)}
+                </select>
+              </label>}
               <button type="button" disabled={locked || pageCount >= 5} onClick={addPage}>+ 페이지 추가</button>
               <button type="button" disabled={locked || !hasInk} onClick={clearPage}>이 페이지 비우기</button>
               <button type="button" disabled={locked || pageCount === 1} onClick={deletePage}>이 페이지 삭제</button>
@@ -507,34 +535,23 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
           </details>
         </div>
       </div>
-      <div className="handwriting-toolbar" role="group" aria-label="필기 도구">
-        <div className="handwriting-modes">
-          <button type="button" className="handwriting-tool" aria-pressed={tool === "pen"} disabled={locked} onClick={() => chooseTool("pen")}><StudentIcon name="pen"/></button>
-          <button type="button" className="handwriting-tool" aria-pressed={tool === "eraser"} disabled={locked} onClick={() => chooseTool("eraser")}><StudentIcon name="eraser"/></button>
-          <button type="button" className="handwriting-tool" aria-pressed={tool === "scroll"} disabled={locked} onClick={() => chooseTool("scroll")} title="필기를 남기지 않고 위아래로 이동"><StudentIcon name="hand"/></button>
-        </div>
-        <div className="handwriting-history-tools">
-          <button type="button" className="handwriting-tool" disabled={locked || !canUndo} onClick={undoEdit} title="마지막 작업 되돌리기 (Ctrl+Z / ⌘Z)"><StudentIcon name="undo"/></button>
-          <button type="button" className="handwriting-tool" disabled={locked || !canRedo} onClick={redoEdit} title="취소한 작업 다시 실행 (Ctrl+Shift+Z / Ctrl+Y)"><StudentIcon name="redo"/></button>
-        </div>
-      </div>
-      <div ref={surfaceRef} className="handwriting-viewport" onScroll={() => { if (open) saveScroll(); }}>
+      <div ref={surfaceRef} id={`handwriting-sheet-${sessionId}`} className="handwriting-viewport" hidden={collapsed} onScroll={() => { if (open) saveScroll(); }}>
         <canvas ref={canvasRef} width={PAGE_WIDTH} height={PAGE_HEIGHT} aria-label={`${pageIndex + 1}페이지 손글씨 필기판`} tabIndex={0}
           onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={stopDrawing}
           onPointerCancel={stopDrawing} onLostPointerCapture={stopDrawing}
           style={{ touchAction: tool === "scroll" ? "pan-y" : "none", cursor: locked ? "not-allowed" : tool === "scroll" ? "grab" : tool === "eraser" ? "cell" : "crosshair" }} />
       </div>
-      <div className="handwriting-footer">
-        <label className="handwriting-visual-toggle" title="현재 페이지에 직접 그린 도형·그래프가 있을 때 선택하세요"><input type="checkbox" checked={hasDiagram} disabled={locked}
-          onChange={event => { rememberEdit(); pages.current[currentPage.current].hasDiagram = event.target.checked; setHasDiagram(event.target.checked); markDirty(); }} /> 직접 그린 도형·그래프도 확인</label>
+      <div className="handwriting-footer" hidden={collapsed}>
+        {/* <label className="handwriting-visual-toggle" title="현재 페이지에 직접 그린 도형·그래프가 있을 때 선택하세요"><input type="checkbox" checked={hasDiagram} disabled={locked}
+          onChange={event => { rememberEdit(); pages.current[currentPage.current].hasDiagram = event.target.checked; setHasDiagram(event.target.checked); markDirty(); }} /> 직접 그린 도형·그래프도 확인</label> */}
         <span className="handwriting-save-state" role="status">{recognizing ? "필기 읽는 중…" : checking ? "풀이 검토 중…" : draftSaved ? "기기에 임시 저장됨" : initialNotebook ? "저장된 필기" : ""}</span>
       </div>
-      {editNotice && <p className="handwriting-edit-notice" role="status">{editNotice}</p>}
-      <div className="handwriting-actions">
+      {editNotice && !collapsed && <p className="handwriting-edit-notice" role="status">{editNotice}</p>}
+      <div className="handwriting-actions" hidden={collapsed}>
         {!expanded && <button type="button" className="solution-button" disabled={locked || !hasInk}
           onClick={() => void readNotebook().then(value => { if(value) onRead?.(value.steps); })}>{recognizing ? "필기 인식 중…" : "필기 인식"}</button>}
       </div>
-      {error && <p className="solution-error" role="alert">{error}</p>}
+      {error && <p className="solution-error" role="alert" hidden={collapsed}>{error}</p>}
     </div>
   </div>;
 });

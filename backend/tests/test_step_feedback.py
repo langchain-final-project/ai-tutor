@@ -8,7 +8,7 @@ import pytest
 
 from app.db.tutor_sessions import _hide_assessment_diagnostics
 from app.tutor.session_service import run_turn
-from app.tutor.step_feedback import attach_step_feedback
+from app.tutor.step_feedback import STEP_FEEDBACK_POLICY, attach_step_feedback
 from test_selective_tutor import ABS, ABS_WORK, CIRCLE, CIRCLE_WORK, CONFIRMED, TABLE, TABLE_WORK, page, photo
 from test_tutor_api import Runner, problem, start, turn, tutor
 from test_tutor_policy import PROBLEM, request
@@ -67,7 +67,9 @@ def test_confirming_unchanged_transcription_rechecks_the_lines_without_counting_
 def test_student_and_provider_agreement_cannot_supply_missing_table_conditions():
     item, load = photo(TABLE)
     result = run_turn(item, {}, [], request('submit', *TABLE_WORK), visual_client=Solver(), load_problem_images=load)
-    assert set(statuses(result['response'])) <= {'uncertain', 'review'}
+    assert set(statuses(result['response'])) <= {'ai_correct', 'uncertain', 'review'}
+    assert result['response']['verification']['judgement'] == 'undetermined'
+    assert result['response']['visual_review']['verified'] is False
     assert '맞아요' not in result['response']['message']
     assert not result['state']['solved'] and not result['state']['assisted']
 
@@ -94,6 +96,63 @@ def test_same_id_with_different_text_does_not_reuse_proof():
     attach_step_feedback(response, body['steps'])
     assert statuses(response) == ['uncertain', 'review']
     assert response['verification'] == before
+
+
+def ai_response(steps):
+    return {'action': 'tutor_complete', 'reason': 'visual_tutoring_complete',
+            'verification': {'action': 'unsupported', 'judgement': 'undetermined', 'steps': []},
+            'visual_review': {'verified': False, 'judgement': 'correct', 'completion': 'complete',
+                              'steps': [{'step_id': step['id'], 'role': 'work', 'judgement': 'correct'}
+                                        for step in steps]}}
+
+
+def test_complete_geometry_ai_review_displays_all_eight_rows_without_creating_proof():
+    steps = request('submit', '각 COB=90', '각 COD=a', '각 AOB=5a', '세 각의 합=180',
+                    '90+a+5a=180', '6a=90', 'a=15', '각 AOB=75')['steps']
+    response = ai_response(steps)
+    before = deepcopy(response)
+    attach_step_feedback(response, steps, mode='handwriting')
+    assert statuses(response) == ['ai_correct'] * 8
+    assert all(row['label'] == 'AI 검토: 맞음' for row in response['step_feedback'])
+    assert response['verification'] == before['verification']
+    assert response['visual_review'] == before['visual_review']
+    assert response['step_feedback_policy_version'] == STEP_FEEDBACK_POLICY
+
+
+@pytest.mark.parametrize('judgement,status', [('undetermined', 'uncertain'), ('incorrect', 'ai_incorrect')])
+def test_real_uncertainty_and_ai_errors_still_block_dependent_rows(judgement, status):
+    steps = request('submit', '그림 조건', '사용한 관계', '마지막 답')['steps']
+    response = ai_response(steps)
+    response['visual_review']['steps'][1]['judgement'] = judgement
+    attach_step_feedback(response, steps)
+    assert statuses(response) == ['ai_correct', status, 'review']
+
+
+@pytest.mark.parametrize('reason', ['transcription_conflict', 'calculation_scope_conflict', 'visual_conditions_missing'])
+def test_ai_positive_does_not_hide_input_or_calculation_conflicts(reason):
+    steps = request('submit', '첫 줄', '둘째 줄')['steps']
+    response = ai_response(steps)
+    response['reason'] = reason
+    attach_step_feedback(response, steps)
+    assert not any(row['status'].startswith('ai_') for row in response['step_feedback'])
+
+
+def test_ai_completion_stays_distinct_from_independent_success():
+    from test_visual_tutor import Solver as VisualSolver, problem as visual_problem, request as visual_request
+
+    class Complete(VisualSolver):
+        def generate(self, problem, context):
+            output = super().generate(problem, context)
+            output['result']['review'].update(judgement='correct', completion='complete')
+            output['result']['review']['steps'][-1]['role'] = 'final_answer'
+            return output
+
+    steps = [{'id': 's1', 'text': '마주 보는 변의 길이가 같아요.', 'state': 'active'},
+             {'id': 's2', 'text': 'AB=12', 'state': 'active'}]
+    result = run_turn(visual_problem(), {}, [], visual_request('submit', steps), visual_client=Complete())
+    assert statuses(result['response']) == ['ai_correct', 'ai_correct']
+    assert result['response']['action'] == 'tutor_complete'
+    assert not result['state']['solved'] and not result['state']['independent_verified']
 
 
 def test_independent_questions_and_confirmed_arithmetic_only():
@@ -151,4 +210,16 @@ def test_api_and_legacy_replay_use_saved_evidence_without_writing_or_calling_pro
         assert replay['step_feedback'] == expected
         stored, = connection.execute('SELECT response_json FROM tutor_turns WHERE session_id=?', (session['id'],)).fetchone()
         assert 'step_feedback' not in json.loads(stored)
+        # Already stored legacy yellow labels must also refresh without another model call or DB write.
+        legacy = ai_response(body['steps'])
+        legacy['step_feedback'] = [{'step_id': step['id'], 'status': 'uncertain', 'label': '풀이 확인 필요'}
+                                   for step in body['steps']]
+        encoded = json.dumps(legacy)
+        connection.execute('UPDATE tutor_turns SET response_json=? WHERE session_id=?', (encoded, session['id']))
+        connection.commit()
+        replay = client.get(url).json()['events'][-1]['response']
+        assert statuses(replay) == ['ai_correct'] * len(body['steps'])
+        assert replay['step_feedback_policy_version'] == STEP_FEEDBACK_POLICY
+        stored, = connection.execute('SELECT response_json FROM tutor_turns WHERE session_id=?', (session['id'],)).fetchone()
+        assert stored == encoded
     assert len(runner.calls) == 1

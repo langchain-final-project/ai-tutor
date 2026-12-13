@@ -14,7 +14,7 @@ function snapshot(overrides = {}) {
 }
 
 test('practice lines use the shared status and label by id, independent of AI, arithmetic or completion', () => {
-  const statuses = ['correct', 'first_error', 'review', 'uncertain', 'unreviewed', 'correct'];
+  const statuses = ['correct', 'first_error', 'review', 'uncertain', 'unreviewed', 'ai_correct', 'ai_incorrect'];
   const steps = statuses.map((_, i) => ({ ...step, id: `s${i}` }));
   const draft = { ...emptyDraft(), sessionId: 7, steps };
   const source = snapshot({ state: { solved: false } });
@@ -114,7 +114,7 @@ test('completion notices separate review-only progress, assisted work and verifi
   response.tool_supported = true;
   response.verification.earliest_unresolved_step_id = step.id;
   assert.equal(solvedCurrent(source, [step], ''), false);
-  assert.equal(completionTitle({}, false, true), '튜터링 종료 · 정답 미확정');
+  assert.equal(completionTitle({}, false, true), 'AI 검토를 마쳤어요');
   assert.equal(completionTitle({ assisted: true }, false, false), '이번 학습을 마쳤어요');
   assert.equal(completionTitle({ hint_count: 1 }, true, false), '도움을 받아 해결했어요');
   assert.equal(completionTitle({ assisted: true, learning_status: 'solved_without_recorded_help' }, true, false), '현재 문제의 풀이를 확인했어요');

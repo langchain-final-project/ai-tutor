@@ -45,6 +45,11 @@ export function TutorVoiceQuestion({ sessionId, disabled, onBusy, onQuestion }: 
     if (disabled && recorder.current && ["permission", "recording", "transcribing"].includes(recorder.current.state.phase))
       recorder.current.cancel();
   }, [disabled]);
+  useEffect(() => {
+    const visibility = () => { if (document.hidden) recorder.current?.cancel(); };
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, []);
   const { phase, message } = state;
   return <div className="tutor-voice-question">
     <div className="q-actions">

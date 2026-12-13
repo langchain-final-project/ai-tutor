@@ -51,6 +51,19 @@ export function createApi(origin: string, vault: Vault, transport: typeof fetch 
     return { data: data as T, response };
   }
   return {
+    // The bundled student UI uses this transport; the session cookie stays native.
+    async webResponse(path: string, init: RequestInit = {}) {
+      if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path');
+      if (session && session.expiresAt <= Date.now()) { await forget(); invalidated(); throw new ApiError(401,'Session expired'); }
+      const requestingSession = session;
+      const headers: Record<string,string> = {};
+      new Headers(init.headers).forEach((value,key) => { if (key === 'accept' || key === 'content-type') headers[key] = value; });
+      const response = await transport(`${base}${path}`, { ...init, credentials: 'omit', redirect: 'error',
+        headers: { ...headers, ...(requestingSession ? { Cookie: `didgo_session=${requestingSession.token}` } : {}) } });
+      if (requestingSession !== session) throw new ConnectionError('로그인 계정이 변경되어 이전 응답을 표시하지 않았어요.');
+      if (response.status === 401) { await forget(); invalidated(); }
+      return response;
+    },
     async endSession() { await forget(); invalidated(); },
     async patch<T>(path: string, body: unknown, signal?: AbortSignal) { return (await request<T>(path, {method:'PATCH',body:JSON.stringify(body),signal})).data; },
     async publicPost<T>(path: string, body: unknown, signal?: AbortSignal) { return (await request<T>(path, {method:'POST',body:JSON.stringify(body),signal},false,30000)).data; },

@@ -99,7 +99,7 @@ class EndTutorBody(TutorTurnBody):
     intent: Literal['end'] = 'end'
 
 
-def create_tutor_router(database, current_owner, *, runner=None, bank_database=DEFAULT_BANK):
+def create_tutor_router(database, current_owner, *, runner=None, bank_database=DEFAULT_BANK, preparation=None):
     router = APIRouter(tags=['공통 튜터'])
 
     def call(function, owner_id, *, write=False, **values):
@@ -168,7 +168,10 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             if len(matches) != 1:
                 raise HTTPException(422, '선택한 단원에서 유형을 찾을 수 없어요.')
             values['manual_type'] = matches[0]
-        return call(records.create, owner_id, write=True, submission_id=submission_id, bank_database=bank_database, **values)
+        session = call(records.create, owner_id, write=True, submission_id=submission_id, bank_database=bank_database, **values)
+        if preparation is not None and session['can_submit']:
+            preparation.schedule(session['id'], owner_id, session['revision'])
+        return session
 
     @router.get('/tutor-sessions')
     def sessions(owner_id: Annotated[str, Depends(current_owner)],
@@ -253,6 +256,10 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
 
         started = monotonic()
         try:
+            if preparation is not None:
+                prepared = preparation.for_turn(session_id, owner_id, reservation)
+                if prepared is not None:
+                    reservation['state']['visual_solution'] = prepared
             # 외부 모델 응답을 기다리는 동안 DB 연결·쓰기 잠금을 보유하지 않는다.
             reservation['problem']['session_id'] = session_id
             # Injected runners receive the original image list. The default tutor

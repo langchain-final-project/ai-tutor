@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../api/client';
 import { colors, fonts } from '../theme';
 import { pickPhoto, ProblemPhoto } from './Photo';
+import { CameraCaptureModal } from './CameraCaptureModal';
+import { ReadableEditor } from './ReadableEditor';
 import { questionApi } from './useQuestionFlow';
 import { startTiming, useDisplayTiming } from './clientTiming';
 import { questionMessage, type PhotoAsset } from './api';
@@ -21,6 +23,7 @@ type Props = {
 
 export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirectEntry, apply }: Props) {
   const [asset, setAsset] = useState<PhotoAsset | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [photoDraft, setPhotoDraft] = useState<{ revision: number; lines: PhotoLines } | null>(null);
   const lines = photoDraft?.lines;
   const measurePhoto = useDisplayTiming(!!photoDraft);
@@ -49,9 +52,9 @@ export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirec
     setReading(false);
     setError(message);
   }
-  async function select(camera: boolean) {
+  async function select() {
     if (lock.current) return; lock.current = true; setBusy(true); setError('');
-    try { const photo = await pickPhoto(camera); if (photo) { setAsset(photo); setPhotoDraft(null); } }
+    try { const photo = await pickPhoto(); if (photo) { setAsset(photo); setPhotoDraft(null); } }
     catch (e) { setError(questionMessage(e)); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -94,17 +97,17 @@ export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirec
   function editLines(update: (previous: PhotoLines) => PhotoLines) {
     setPhotoDraft(previous => previous && { ...previous, lines: update(previous.lines) });
   }
-  return <Modal transparent animationType="fade" onRequestClose={() => { if (reading) cancelRead(); else if (!busy) close(); }}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.shade}>
+  return <><Modal transparent animationType="fade" onRequestClose={() => { if (reading) cancelRead(); else if (!busy) close(); }}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.shade}>
     <View accessibilityViewIsModal style={styles.modal}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <View style={styles.heading}><Text style={styles.title}>풀이 사진 첨부</Text><Pressable accessibilityRole="button" accessibilityLabel="닫기" disabled={busy} onPress={close} style={styles.close}><Text style={styles.title}>×</Text></Pressable></View>
       <Text style={styles.body}>직접 쓴 풀이를 올려 주세요.{`\n`}문제 사진이 아닌, 풀이가 적힌 사진이에요.</Text>
       {asset && <ProblemPhoto uri={asset.uri} />}
-      <View style={styles.row}><Button label="사진 선택" disabled={busy} onPress={() => { void select(false); }} /><Button label="사진 촬영" disabled={busy} onPress={() => { void select(true); }} /></View>
+      <View style={styles.row}><Button label="사진 선택" disabled={busy} onPress={() => { void select(); }} /><Button label="사진 촬영" disabled={busy} onPress={() => setCameraOpen(true)} /></View>
       {lines && <View style={{ gap: 12 }}><Text style={styles.title}>읽어온 풀이 확인</Text><Text style={styles.body}>원본과 비교해 확인이 필요한 줄을 고친 뒤 ‘이 줄 사용하기’를 눌러 주세요. 풀이에 쓰지 않을 줄은 제외해 주세요.</Text>
         {lines.map((line, i) => <View key={line.id} style={{ gap: 4 }}>
           <Text style={styles.body}>{i + 1}번째 줄{line.state === 'uncertain' ? ' · 읽기 확인 필요' : line.state === 'deleted' ? ' · 지운 줄' : ''}</Text>
-          <TextInput accessibilityLabel={`${i + 1}번째 인식된 풀이`} multiline value={line.text} editable={!busy} maxLength={10000}
-            onChangeText={text => editLines(current => current.map((s, n) => n === i ? { ...s, text } : s))} style={styles.input} />
+          <ReadableEditor label={`${i + 1}번째 풀이 수정`} value={line.text} disabled={busy}
+            change={text => editLines(current => current.map((s, n) => n === i ? { ...s, text } : s))} />
           <View style={styles.row}>
             {line.state !== 'active' && <Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}번째 줄 사용하기`} disabled={busy || !line.text.trim()} style={styles.remove}
               onPress={() => editLines(current => current.map((s, n) => n === i && s.text.trim() ? { ...s, state: 'active' } : s))}><Text style={styles.body}>이 줄 사용하기</Text></Pressable>}
@@ -117,7 +120,9 @@ export function WorkPhotoModal({ sessionId, revision, close, onConflict, onDirec
       {reading && <Button label="읽기 중단" onPress={() => cancelRead()} />}
       <Button label="직접 입력하기" disabled={busy && !reading} onPress={() => { cancelRead(); onDirectEntry(); }} />
     </ScrollView></View>
-  </KeyboardAvoidingView></Modal>;
+  </KeyboardAvoidingView></Modal>
+    {cameraOpen && <CameraCaptureModal purpose="work" close={() => setCameraOpen(false)} select={async photo => { setAsset(photo); setPhotoDraft(null); setError(''); }} />}
+  </>;
 }
 function Button({ label, yellow, disabled, onPress }: { label: string; yellow?: boolean; disabled?: boolean; onPress(): void }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button, yellow && { backgroundColor: colors.yellow, borderColor: colors.yellow }, disabled && { opacity: 0.45 }]}><Text style={styles.buttonText}>{label}</Text></Pressable>;

@@ -27,7 +27,8 @@ export type TutorState = {
   independent_verified?: boolean;
   needs_independent_check?: boolean;
   learning_status?: string;
-  visual_tutoring?: { status: 'in_progress' | 'completed' };
+  visual_tutoring?: { status: 'in_progress' | 'completed'; input_key?: string; work_fingerprint?: string; source?: 'ai_review'; verified?: false; outcome?: 'completed_with_help' | 'completed_without_recorded_help' };
+  session_end?: { reason: 'student'; ended_at: string; request_id: string; work_reviewed: false };
 };
 export type TutorVerification = {
   judgement: "correct" | "incorrect" | "undetermined";
@@ -51,22 +52,24 @@ export type TutorTypeOption = {
   grade: number; semester: number;
   unit_code: string; unit_name: string; source_topic_code: string; source_topic_name: string;
 };
-export const feedbackStatuses = ['correct', 'first_error', 'review', 'uncertain', 'unreviewed'] as const;
+export const feedbackStatuses = ['correct', 'first_error', 'ai_correct', 'ai_incorrect', 'review', 'uncertain', 'unreviewed'] as const;
 export type StepFeedback = {
   step_id: string;
   status: typeof feedbackStatuses[number];
   label: string;
 };
 export type TutorResponse = {
+  visual_tutoring?: TutorState['visual_tutoring'];
   tool_supported?: boolean;
   step_feedback?: StepFeedback[];
   numeric_checks?: { step_id: string | null; judgement: 'correct' | 'incorrect'; scope: 'numeric_equality_only';
     verified: true; ignored_as_ocr_mismatch?: boolean; input_source?: 'ocr_transcription' }[];
   visual_review?: {
     verified: false;
+    completion?: string; current_first_error_step_id?: string | null;
     item_reviews?: { item_id: string; label: string; judgement: 'correct' | 'incorrect' | 'not_answered' | 'undetermined';
-      complete: boolean; step_ids: string[] }[];
-    steps: { step_id: string; judgement: string; role?: string; superseded_by_step_id?: string | null }[];
+      complete: boolean; step_ids: string[]; reason?: string }[];
+    steps: { step_id: string; judgement: string; role?: string; reason?: string; superseded_by_step_id?: string | null }[];
   };
   action: string;
   reason: string;
@@ -105,6 +108,7 @@ export type TutorTargetPreview = TutorTargetSelection & {
   saved_sessions?: { id: number; target_text: string; target_choice_id?: string | null }[];
 };
 export type TutorSnapshot = {
+  tutoring_status?: { status: 'in_progress' | 'completed'; reason: 'student' | 'solved' | null };
   alternative_practice?: boolean;
   id: number;
   submission_id: number;
@@ -140,7 +144,11 @@ export type LearningAvailability = { available: boolean; reason: string; remedia
   bank_recommendations?: { items: {question_id: string}[] };
 };
 
+export type BankPracticeOpening = { submission_id: number; session_id?: number; review_required?: boolean };
+
 export type LearningPath = {
+  policy_version?: string;
+  review_goal?: { round: number; title: string; description: string } | null;
   id: number;
   revision: number;
   source_session_id: number;

@@ -240,6 +240,8 @@ def create_submission_app(
 
     type_bank = configured_problem_bank(database, type_bank_database)
     manager = OCRJobManager(database, pipeline_factory=pipeline_factory, bank_database=type_bank)
+    from app.tutor.preparation import TutorPreparation
+    preparation = TutorPreparation(database) if tutor_runner is None else None
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -265,10 +267,13 @@ def create_submission_app(
         try:
             yield
         finally:
+            if preparation is not None:
+                await run_in_threadpool(preparation.shutdown)
             await run_in_threadpool(manager.shutdown)
 
     app = FastAPI(title="딛고 질문·풀이 검증 API", lifespan=lifespan)
     app.state.ocr_jobs = manager
+    app.state.tutor_preparation = preparation
 
     @app.exception_handler(PhotoStorageError)
     async def unavailable_photos(_request, error):
@@ -861,7 +866,8 @@ def create_submission_app(
 
     app.include_router(create_ocr_router(manager, current_owner))
     app.include_router(create_solution_router(database, current_owner))
-    app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank))
+    app.include_router(create_tutor_router(database, current_owner, runner=tutor_runner, bank_database=type_bank,
+                                         preparation=preparation))
     app.include_router(create_learning_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_diagnostic_router(database, current_owner, bank_database=type_bank))
     app.include_router(create_level_test_router(database, current_owner, bank_database=type_bank))

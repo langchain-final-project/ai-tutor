@@ -7,6 +7,10 @@
   color: var(--navy);
 }
 
+.review-page [hidden] {
+  display: none !important;
+}
+
 .review-header {
   display: flex;
   align-items: center;
@@ -268,6 +272,10 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.review-completion.is-tutor-entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .review-completion button,
 .review-package button {
   width: 100%;
@@ -285,6 +293,29 @@
   border-color: var(--navy);
   background: var(--navy);
   color: var(--paper);
+}
+
+.review-completion .review-confirm.review-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 16px;
+  border: 1px solid #12254C;
+  border-radius: 13px;
+  background: #12254C;
+  color: white;
+  font: inherit;
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review-completion .review-confirm.review-start:disabled {
+  opacity: .45;
+  cursor: default;
 }
 
 .review-completion button:disabled,

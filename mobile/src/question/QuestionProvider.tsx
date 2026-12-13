@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { apiOrigin } from '../api';
 import { useSession } from '../auth/SessionProvider';
 import { emptyDraft, parseDraft, type QuestionDraft } from './state';
 import { readSessionDraft, saveQuestionDraft } from './draft-storage';
+import { recoverProblemPhoto } from './photo-recovery';
 
 type Store = { draft: QuestionDraft; hydrated: boolean; storageError: string; read(): QuestionDraft; restoreSession(id: number): Promise<QuestionDraft | null>; commit(update: Partial<QuestionDraft>): Promise<void> };
 const Context = createContext<Store | null>(null);
@@ -17,12 +19,20 @@ function ScopedStore({ children, storageKey, signedIn }: { children: ReactNode; 
   const [draft, setDraft] = useState<QuestionDraft>(emptyDraft); const current = useRef(draft);
   const [hydrated, setHydrated] = useState(false); const [storageError, setStorageError] = useState('');
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const restoring = useRef<Promise<QuestionDraft> | null>(null);
   const read = useCallback(() => current.current, []);
   const restoreSession = useCallback(async (id: number) => { await queue.current.catch(() => {}); return readSessionDraft(AsyncStorage, storageKey, id); }, [storageKey]);
   useEffect(() => {
     let alive = true;
-    (signedIn ? AsyncStorage.getItem(storageKey) : Promise.resolve(null)).then(raw => {
-      if (alive) { const value = parseDraft(raw); current.current = value; setDraft(value); setHydrated(true); }
+    // Reuse the native result when development Strict Mode mounts the effect twice.
+    const task = restoring.current ??= (signedIn ? AsyncStorage.getItem(storageKey) : Promise.resolve(null)).then(async raw => {
+      const saved = parseDraft(raw);
+      const value = signedIn ? await recoverProblemPhoto(saved, ImagePicker.getPendingResultAsync) : saved;
+      if (value !== saved) await saveQuestionDraft(AsyncStorage, storageKey, value);
+      return value;
+    });
+    task.then(value => {
+      if (alive) { current.current = value; setDraft(value); setHydrated(true); }
     }).catch(() => { if (alive) { setHydrated(true); setStorageError('작성 중인 내용을 불러오지 못했어요.'); } });
     return () => { alive = false; };
   }, [signedIn, storageKey]);

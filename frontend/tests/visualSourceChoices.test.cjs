@@ -19,7 +19,7 @@ function load(file) {
     if (name === 'mathlive/ssr') return { convertAsciiMathToLatex: (...args) => mathlive.convertAsciiMathToLatex(...args) };
     if (!name.startsWith('.')) return require(name);
     const relative = path.resolve(path.dirname(file), name);
-    return load(fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
+    return load(fs.existsSync(relative) ? relative : fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
   });
   return module.exports;
 }

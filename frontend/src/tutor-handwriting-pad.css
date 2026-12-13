@@ -8,9 +8,11 @@
   gap: .5rem;
 }
 .tutor-handwriting-pad .handwriting-toolbar { margin-block: .65rem .4rem; gap:.65rem; }
+.tutor-handwriting-pad [hidden] { display:none !important; }
 .tutor-handwriting-pad .handwriting-actions:empty { display:none; }
 .handwriting-heading, .handwriting-page-actions { display:flex; align-items:center; gap:.65rem; }
 .handwriting-heading { justify-content:space-between; margin-top:.5rem; }
+.handwriting-page-actions { margin-left:auto; flex-wrap:nowrap; white-space:nowrap; gap:.25rem; }
 .handwriting-page-label { font-size:13px; font-weight:600; color:#52627f; }
 .handwriting-page-picker { display: flex; align-items: center; gap: .4rem; }
 .handwriting-page-picker select {
@@ -40,6 +42,9 @@
 .handwriting-page-menu { position:relative; }
 .handwriting-page-menu summary { list-style:none; }
 .handwriting-page-menu summary::-webkit-details-marker { display:none; }
+.handwriting-page-menu summary { min-width:36px; padding:7px; background:#f1f4f9; font-size:18px; }
+.handwriting-page-options .handwriting-page-picker { padding:6px 12px 10px; flex-wrap:wrap; font-size:12px; color:#52627f; }
+.handwriting-page-options .handwriting-page-picker select { width:100%; min-height:44px; }
 .handwriting-page-options {
   position:absolute; right:0; top:calc(100% + 5px); z-index:8; width:260px; max-width:calc(100vw - 48px);
   padding:8px; border:1px solid #dce4f0; border-radius:12px; background:#fff; box-shadow:0 8px 28px #14285020;
@@ -75,7 +80,7 @@
 .tutor-handwriting-pad:fullscreen .handwriting-content:not([hidden]) { display:flex; flex-direction:column; height:100%; max-width:1100px; margin-inline:auto; }
 .tutor-handwriting-pad:fullscreen .handwriting-viewport { flex:1; min-height:0; height:0; }
 @media(max-width:600px) {
-  .tutor-handwriting-pad .handwriting-toolbar { flex-wrap:nowrap; gap:6px; }
+  .tutor-handwriting-pad .handwriting-toolbar { flex-wrap:wrap; gap:6px; }
   .tutor-handwriting-pad .handwriting-modes, .handwriting-history-tools { gap:2px; }
   .handwriting-tool { flex-direction:column; gap:3px; min-width:46px; padding:6px; font-size:11px; white-space:nowrap; }
   .handwriting-history-tools { padding-left:6px; }

@@ -9,10 +9,13 @@
     "@react-navigation/native": "^7.5.2",
     "@react-navigation/native-stack": "^7.21.1",
     "expo": "~58.1.1",
+    "expo-audio": "~58.0.12",
+    "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",
     "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
+    "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.34",
@@ -44,6 +47,7 @@
     "test": "node --test tests/*.test.mjs",
     "lint": "expo lint",
     "build:practice": "node scripts/build-practice-web.mjs",
+    "build:tutor": "node scripts/build-tutor-web.mjs",
     "test:practice-render": "node scripts/verify-practice-rendering.mjs"
   },
   "private": true

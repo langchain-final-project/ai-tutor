@@ -8,6 +8,7 @@ import { canRetryType, createQuestionApi, questionMessage, type OcrJob, type Pho
 import { useQuestionDraft } from './QuestionProvider';
 import { startTiming, useDisplayTiming, type ClientTiming } from './clientTiming';
 import { studyApi } from '../study/client';
+import { selectedProblemPhoto } from './photo-recovery';
 import { alternativeCurrent, emptyDraft, lastSubmitted, prepareTurn, reconcilePending, retryPayload, resumeWork, reviewedPhotoLines, solvedCurrent, tombstone, type QuestionDraft } from './state';
 import type { LearningAvailability, LearningPath, Step, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview } from './types';
 
@@ -24,7 +25,7 @@ export function useQuestionFlow() {
   const [snapshot, setSnapshot] = useState<TutorSnapshot | null>(null);
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [targets, setTargets] = useState<TutorTargetPreview | null>(null);
-  const [asset, setAsset] = useState<PhotoAsset | null>(null);
+  const asset = draft.photoAsset ?? null;
   const [busy, setBusy] = useState(''); const lock = useRef(false);
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const [path, setPath] = useState<LearningPath | null>(null);
@@ -179,7 +180,8 @@ export function useQuestionFlow() {
     sent.current = null;
     received.current = { id: value.id, revision: value.revision };
     const savedDraft = commit({ stage: 'solve', sessionId: value.id, submissionId: value.submission_id, mode: value.input_kind,
-      reviewText: value.source_text, targetText: value.target_text, ...work, jobId: undefined });
+      reviewText: value.source_text, targetText: value.target_text, ...work, jobId: undefined,
+      photoAsset: current.submissionId === value.submission_id ? current.photoAsset : undefined });
     setSnapshot(value); setTargets(null); setPath(selectedPath); setAvailability(null);
     await savedDraft;
   }, [commit, readDraft, restoreSession]);
@@ -191,8 +193,9 @@ export function useQuestionFlow() {
   const choosePhoto = async (photo: PhotoAsset) => {
     if (lock.current) return;
     if ((photo.fileSize ?? 0) > 30 * 1024 * 1024) { setError('사진은 30MB 이하로 선택해 주세요.'); return; }
-    setAsset(photo); setSubmission(null); setTargets(null); setError('');
-    await commit({ ...emptyDraft(), mode: 'photo', origin: readDraft().origin });
+    const selected = selectedProblemPhoto(readDraft(), photo);
+    setSubmission(null); setTargets(null); setError('');
+    await commit(selected);
   };
   const textReview = () => run('문제 내용을 저장하고 있어요…', async signal => {
     const d = readDraft(); if (!d.text.trim()) return;
@@ -317,7 +320,7 @@ export function useQuestionFlow() {
     if (fresh) { controller.current?.abort(); controller.current = null; lock.current = false; setBusy(''); }
     if (lock.current) return;
     received.current = null; sent.current = null; reviewReady.current = null;
-    setSnapshot(null); setSubmission(null); setTargets(null); setAsset(null); setError(''); setNotice(''); setPath(null); setAvailability(null);
+    setSnapshot(null); setSubmission(null); setTargets(null); setError(''); setNotice(''); setPath(null); setAvailability(null);
     await commit(emptyDraft());
   }, [commit]);
   const serverPending = snapshot?.pending_request;
@@ -325,6 +328,8 @@ export function useQuestionFlow() {
   return { ...store, update, snapshot, submission, targets, asset, busy, error, notice, path, availability, pathError,
     running, locked: !!busy || !!draft.pending || !!running || !snapshot?.is_current || snapshot.can_submit === false,
     setError, setNotice, retryType, retryableType, run, choosePhoto, textReview, recognize, confirm, chooseTarget, send, sendFollowUp: () => send('more_help', false, true), openSession, refresh, discardFailed, advance, reset,
+    preparePhoto: () => commit({ photoRequestedAt: Date.now(), photoRecovered: undefined, photoRecoveryNotice: undefined }),
+    finishPhoto: () => commit({ photoRequestedAt: undefined }),
     deleteStep: (id: string) => update({ steps: tombstone(readDraft().steps, id) }),
     addPhotoSteps: async (sessionId: number, revision: number, lines: Step[]) => {
       const reviewed = reviewedPhotoLines(lines);

@@ -1,5 +1,6 @@
 // Keep analysis evidence consistent with frontend/src/web-learning-model.ts.
 import type { LearningPath, TutorEvent, TutorSnapshot } from '../question/types';
+import { tutoringStatus } from '../../../frontend/src/tutoring-status.ts';
 import { continueItems, dateKey, formatStudyDate, isReviewFinished, todayItems, type StudyItem } from '../study/model.ts';
 const reviewDueAt = (path?: LearningPath) => path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at;
 export type SemesterFilter = 'all' | 'unknown' | `m${number}-s${number}`;
@@ -79,13 +80,20 @@ export function notes(sessions: TutorSnapshot[], paths: LearningPath[], now=Date
     const ready = !archived && !!path && due.has(path.id);
     const date = reviewDueAt(path);
     return { session, path, status: finished ? '복습 완료' : ready ? '복습할 차례' : '저장한 문제',
-      description: finished ? '3차 복습까지 마쳤어요' : archived ? '이전 버전의 문제 기록' : ready ? `${Math.min(3,(path?.mobile_review?.review_count ?? path?.review_count ?? 0)+1)}차 복습 · ${date && dateKey(recordTimestamp(date))<dateKey(now) ? '지난 복습' : '오늘 예정'}` : date ? `${formatRecordDate(date)} 복습 예정` : session.state.solved ? '다음 학습을 이어갈 수 있어요' : session.is_current ? '문제 풀이 진행 중' : '이전 버전의 문제 기록' };
+      description: finished ? '3차 복습까지 마쳤어요' : archived ? '이전 버전의 문제 기록' : ready ? `${Math.min(3,(path?.mobile_review?.review_count ?? path?.review_count ?? 0)+1)}차 복습 · ${date && dateKey(recordTimestamp(date))<dateKey(now) ? '지난 복습' : '오늘 예정'}` : date ? `${formatRecordDate(date)} 복습 예정` : session.state.solved || session.state.visual_tutoring?.status === 'completed' ? '다음 학습을 이어갈 수 있어요' : session.is_current ? '문제 풀이 진행 중' : '이전 버전의 문제 기록' };
   });
 }
 export function performance(s: TutorSnapshot) {
+  if (s.state.session_end?.reason === 'student') return '튜터링 종료 · 제출 풀이 미검토';
   const events = ordered(s);
   const solved = events.find(complete);
-  return solved ? outcomeLabels[solveOutcome(events, solved)] : '풀이 중';
+  return solved ? outcomeLabels[solveOutcome(events, solved)] : s.state.visual_tutoring?.status === 'completed' ? 'AI 검토 완료' : '풀이 중';
+}
+export function questionHistory(sessions:TutorSnapshot[]){
+  return originalSessions(sessions).map(session=>{
+    const completion=tutoringStatus(session);
+    return {session,status:completion.status==='completed'?'완료':'진행중',explanation:completion.reason==='student'?'학생이 직접 종료':completion.reason==='solved'?'풀이 확인 완료':session.is_current?'튜터링을 이어서 할 수 있어요':'이전 버전의 문제 기록'};
+  });
 }
 export function independentSuccess(s: TutorSnapshot, paths: LearningPath[]) {
   if (s.attempt_mode !== 'independent') return false;

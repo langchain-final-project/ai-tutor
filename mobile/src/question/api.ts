@@ -1,6 +1,6 @@
 import { createLearningRecordsApi } from '../learning/api.ts';
 import { ApiError, ConnectionError, type createApi } from '../api/client.ts';
-import type { LearningAvailability, LearningPath, TutorSnapshot, TutorTargetPreview, TutorTurn, TutorWorkPhoto } from './types';
+import type { BankPracticeOpening, LearningAvailability, LearningPath, TutorSnapshot, TutorTargetPreview, TutorTurn, TutorWorkPhoto } from './types';
 
 export type PhotoAsset = { uri: string; width: number; height: number; fileName?: string | null; mimeType?: string | null; fileSize?: number };
 export type Submission = {
@@ -25,6 +25,7 @@ async function readPhotoFile(asset: PhotoAsset): Promise<Blob> {
 export async function photoBody(asset: PhotoAsset, field: 'files' | 'file', readFile: PhotoFileReader = readPhotoFile) {
   if (!asset.uri || (asset.fileSize ?? 0) > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
   const file = await readFile(asset);
+  if ('exists' in file && file.exists === false) throw new Error('사진 파일을 찾지 못했어요. 다시 선택하거나 촬영해 주세요.');
   if (file.size > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
   const form = new FormData();
   form.append(field, file, asset.fileName || 'problem.jpg');
@@ -93,6 +94,18 @@ export function createQuestionApi(api: Transport, readFile: PhotoFileReader = re
     openBank: (id: number, questionId: string, signal?: AbortSignal) =>
       api.post<{submission_id: number; session_id?: number; review_required?: boolean}>(
         `/tutor-sessions/${idPath(id)}/bank-recommendations/${encodeURIComponent(questionId)}/open`, {start_tutor: true}, signal),
+    async learning(id: number, signal?: AbortSignal) {
+      const [path, availability] = await Promise.all([
+        api.get<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, signal).catch(error => {
+          if (error instanceof ApiError && error.status === 404) return null;
+          throw error;
+        }),
+        api.get<LearningAvailability>(`/tutor-sessions/${idPath(id)}/learning-availability`, signal),
+      ]);
+      return { path, availability };
+    },
+    openBankRecommendation: (id: number, questionId: string, signal?: AbortSignal) =>
+      api.post<BankPracticeOpening>(`/tutor-sessions/${idPath(id)}/bank-recommendations/${encodeURIComponent(questionId)}/open`, { start_tutor: true }, signal),
     startPath: (id: number, signal?: AbortSignal) => api.post<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, {}, signal),
     next: (path: LearningPath, signal?: AbortSignal) => api.post<LearningPath>(`/learning-paths/${idPath(path.id)}/next`, { expected_revision: path.revision }, signal),
   };

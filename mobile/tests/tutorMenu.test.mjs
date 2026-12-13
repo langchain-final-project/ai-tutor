@@ -153,8 +153,8 @@ test('Gil layout retains local verified feedback, follow-up and hides stale colo
     response:{action:'retry',message:'다시 확인해 주세요',verification:{action:'unsupported',steps:[]},step_feedback:['correct','first_error','review'].map((status,i)=>({status,step_id:'s'+i,label:status}))}}];
   const statuses=()=>nodes(screen.render()).filter(n=>n.props?.accessibilityLabel?.includes('풀이 지우기')).length;
   assert.equal(statuses(),3);
-  const labels=()=>nodes(screen.render()).flatMap(n=>n.props?.children??[]).filter(n=>typeof n==='string' && n.startsWith(' · '));
-  assert.deepEqual(labels(),[' · correct',' · first_error',' · review']);
+  const labels=()=>nodes(screen.render()).filter(n=>['맞음','틀림','확인 필요','검토 전'].includes(n.props?.accessibilityLabel)).map(n=>n.props.children);
+  assert.deepEqual(labels(),['O','X','?']);
   assert.ok(find(screen.render(),'궁금한 점 물어보기'));
   snapshot.attempt_mode='independent';
   assert.deepEqual(labels(),[]);

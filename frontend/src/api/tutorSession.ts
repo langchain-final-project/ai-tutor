@@ -75,7 +75,7 @@ export type TutorTypeOption = {
 };
 export type TutorStepFeedback = {
   step_id: string;
-  status: "correct" | "first_error" | "review" | "uncertain" | "unreviewed";
+  status: "correct" | "first_error" | "ai_correct" | "ai_incorrect" | "review" | "uncertain" | "unreviewed";
   label: string;
 };
 export type TutorResponse = {

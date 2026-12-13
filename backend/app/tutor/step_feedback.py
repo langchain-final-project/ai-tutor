@@ -2,6 +2,8 @@
 
 from collections import defaultdict
 
+STEP_FEEDBACK_POLICY = 'math-and-ai-review-v2'
+
 
 def _by_step(rows):
     indexed = {}
@@ -32,7 +34,7 @@ def _numeric_results(response):
     return results
 
 
-def _line(step, proof, row, review, calculations, *, blocked, scope, unconfirmed, handwriting):
+def _line(step, proof, row, review, calculations, *, blocked, scope, unconfirmed, handwriting, ai_review):
     key = step['id']
     if step['state'] != 'active' or review.get('role') == 'ocr_candidate' or 'unconfirmed' in calculations:
         return 'uncertain', '인식 내용 확인 필요'
@@ -64,6 +66,11 @@ def _line(step, proof, row, review, calculations, *, blocked, scope, unconfirmed
         return 'correct', '확인한 식은 맞음' if scope else '여기까지 맞음'
     if 'correct' in calculations and not handwriting:
         return 'uncertain', '계산은 맞음 · 조건 확인 필요'
+    if ai_review and review.get('role') in {'work', 'final_answer'}:
+        if review.get('judgement') == 'correct':
+            return 'ai_correct', 'AI 검토: 맞음'
+        if review.get('judgement') == 'incorrect':
+            return 'ai_incorrect', 'AI 검토: 수정 필요'
     return 'uncertain', '풀이 확인 필요'
 
 
@@ -80,6 +87,11 @@ def attach_step_feedback(response, steps, *, mode=None):
     rows = _by_step(proof.get('steps'))
     review = response.get('visual_review') or {}
     opinions = _by_step(review.get('steps'))
+    # Display the saved current-work opinion without promoting it to mathematical proof.
+    ai_review = (review.get('verified') is False and response.get('action') != 'ask_confirmation'
+                 and (response.get('verification') or {}).get('action') == 'unsupported'
+                 and not (response.get('verification') or {}).get('steps')
+                 and response.get('reason') not in {'transcription_conflict', 'calculation_scope_conflict'})
     groups = _item_groups(review)
     numeric = _numeric_results(response)
     # unconfirmed_input은 문제 자체가 불확실할 때와 특정 줄이 모호할 때 모두 쓰인다.
@@ -95,9 +107,10 @@ def attach_step_feedback(response, steps, *, mode=None):
         group = groups.get(key) or {None}
         status, label = _line(step, proof, rows.get(key, {}), opinions.get(key, {}), numeric.get(key, ()),
                               blocked=bool(group & blocked), scope=scope, unconfirmed=unconfirmed,
-                              handwriting=mode == 'handwriting')
-        if status in {'first_error', 'uncertain', 'review'}:
+                              handwriting=mode == 'handwriting', ai_review=ai_review)
+        if status in {'first_error', 'ai_incorrect', 'uncertain', 'review'}:
             blocked.update(group)
         feedback.append({'step_id': key, 'status': status, 'label': label})
     if feedback:
         response['step_feedback'] = feedback
+        response['step_feedback_policy_version'] = STEP_FEEDBACK_POLICY

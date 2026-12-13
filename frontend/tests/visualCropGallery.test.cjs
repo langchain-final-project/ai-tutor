@@ -14,7 +14,7 @@ function load(file) {
   new Function('exports', 'require', compiled)(loaded.exports, name => {
     if (!name.startsWith('.')) return require(name);
     const relative = path.resolve(path.dirname(file), name);
-    return load(fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
+    return load(fs.existsSync(relative) ? relative : fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
   });
   return loaded.exports;
 }

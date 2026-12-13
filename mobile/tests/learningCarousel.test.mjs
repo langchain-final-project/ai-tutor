@@ -99,3 +99,17 @@ test('resizing preserves the selected card and hides inactive cards from interac
   assert.equal(inactive.length, 2);
   assert.ok(inactive.every(node => node.props.pointerEvents === 'none' && node.props.accessibilityElementsHidden));
 });
+
+test('cards have visible space before measurement and expand for wrapped content without navigation', () => {
+  const screen = setup(slides());
+  const height = () => nodes(screen.render()).find(node => node.props.onLayout).props.style
+    .reduce((style, value) => ({ ...style, ...value }), {}).height;
+  assert.ok(height() > 0);
+  pager(screen.render()).props.onContentSizeChange(960, 487.5);
+  assert.ok(height() >= 487.5);
+  screen.measure(600);
+  pager(screen.render()).props.onContentSizeChange(1800, 0);
+  assert.ok(height() >= 487.5);
+  assert.equal(tabs(screen.render())[1].props.accessibilityState.selected, true);
+  assert.deepEqual(screen.calls, []);
+});

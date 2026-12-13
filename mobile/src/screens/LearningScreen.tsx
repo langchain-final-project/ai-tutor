@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StudyHeader } from '../components/StudyHeader';
 import { Button, EvidenceModal, Pill, ui } from '../learning/components';
-import { completedActivities, growthCards, independentSuccess, notes, recommendation, semesterOf, weekDays, type Evidence, type SemesterFilter } from '../learning/model';
+import { readablePlainText } from '../question/math-html';
+import { questionHistory, formatRecordDate, completedActivities, growthCards, independentSuccess, notes, recommendation, semesterOf, weekDays, type Evidence, type SemesterFilter } from '../learning/model';
 import { useRecords } from '../learning/useRecords';
 import { LearningActivityCarousel, type ActivitySlide } from '../learning/LearningActivityCarousel';
 import { ReviewNotebook } from '../learning/ReviewNotebook';
@@ -23,6 +24,7 @@ export function LearningScreen(){
   const [opening,setOpening]=useState(false);const [openError,setOpenError]=useState('');const openLock=useRef(false);const gate=useRef<AbortController|null>(null);
   useFocusEffect(useCallback(()=>{const c=new AbortController();gate.current=c;return()=>c.abort();},[]));
   const sessions=data?.sessions??[],paths=data?.paths??[];const slides: ActivitySlide[] = ([{id:'next',label:'오늘의 한 문제'},{id:'continue',label:'이어서 풀기'},{id:'today',label:'오늘 복습'}] as const).map(slide=>({...slide,recommendation:recommendation(sessions,paths,slide.id,now)}));
+  const history=[...questionHistory(sessions).map(item=>({kind:'tutor' as const,at:item.session.created_at,item})),...(levelHistory.data?.results??[]).map(item=>({kind:'test' as const,at:item.submitted_at??item.created_at,item}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   const week=weekDays(now);const activities=completedActivities(sessions,paths);const selected=activities.filter(a=>dateKey(a.at)===day);
   const today=dateKey(now);
   const diagnostics = levelHistory.data?.results ?? [];
@@ -89,6 +91,7 @@ export function LearningScreen(){
         {growth&&<View style={ui.card}><Pill text="성장 발자국"/><Text style={ui.h3}>{growth.title}</Text>{growth.evidence.map((e,i)=><Pressable accessibilityRole="button" accessibilityLabel={`${e.title}, 풀이 근거 보기`} key={`${e.sessionId}-${i}`} onPress={()=>setEvidence(e)} style={styles.growthRow}><Text style={styles.dot}>●</Text><Text style={ui.caption}>{formatStudyDate(e.at)}</Text><Text style={[ui.body,{flex:1}]}>{e.title}</Text><Text style={ui.link}>›</Text></Pressable>)}<Text style={ui.caption}>단계를 누르면 당시 쓴 식과 받은 안내를 확인할 수 있어요.</Text></View>}
         <Pressable accessibilityRole="button" onPress={()=>router.push('/(tabs)/learning-growth')} style={ui.card}><Text style={ui.h3}>이번 주 새 문제 무힌트 첫 제출 성공 {independent}개</Text><Text style={ui.link}>성장 기록 더 보기 →</Text></Pressable>
         {!growth&&!!sessions.length&&<View style={ui.card}><Text style={ui.h3}>성장 발자국을 쌓고 있어요</Text><Text style={ui.caption}>확인된 풀이와 복습 결과가 쌓이면 변화 과정을 보여드려요.</Text></View>}
+      {!notebook&&<View style={ui.card}><Text accessibilityRole="header" style={ui.h3}>학습 기록 · {history.length}건</Text><Text style={ui.caption}>질문한 문제와 레벨테스트를 최신순으로 확인해요.</Text>{!history.length&&<Text style={ui.body}>문제를 질문하면 학습 기록이 여기에 모여요.</Text>}{history.map(entry=>entry.kind==='test'?<Pressable key={`test-${entry.item.id}`} accessibilityRole="button" onPress={()=>openLevelRound(entry.item.id)} style={ui.card}><Pill text="레벨테스트"/><Text style={ui.body}>{entry.item.number}회차 테스트 결과</Text><Text style={ui.caption}>{formatRecordDate(entry.at)} · 결과 보기 ›</Text></Pressable>:<Pressable key={`tutor-${entry.item.session.id}`} accessibilityRole="button" onPress={()=>router.navigate({pathname:'/(tabs)/question',params:{session:String(entry.item.session.id),origin:'learning',fresh:''}})} style={ui.card}><View style={ui.row}><Pill text={entry.item.status}/><Text style={ui.caption}>{formatRecordDate(entry.at)}</Text></View><Text numberOfLines={3} style={ui.body}>{readablePlainText(entry.item.session.target_text)}</Text><Text style={ui.caption}>{entry.item.explanation} · {entry.item.status==='완료'?'기록 보기':'이어서 풀기'} ›</Text></Pressable>)}</View>}
       </>}
     </>}
     </>}

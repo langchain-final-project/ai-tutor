@@ -6,6 +6,8 @@ import { useSession } from '../auth/SessionProvider';
 import { colors, fonts } from '../theme';
 import { Icon } from '../components/Icon';
 import { MathText } from '../question/MathText';
+import { ReadableEditor } from '../question/ReadableEditor';
+import { CameraCaptureModal } from '../question/CameraCaptureModal';
 import { WorkLine } from '../question/WorkLine';
 import { pickPhoto, ProblemPhoto } from '../question/Photo';
 import { WorkPhotoModal } from '../question/WorkPhotoModal';
@@ -28,6 +30,7 @@ export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
   const { draft, snapshot, busy, locked } = flow;
   const insets = useSafeAreaInsets(); const params = useLocalSearchParams<{ resume?: string; session?: string; origin?: string; fresh?: string }>();
   const [photoSourceOpen, setPhotoSourceOpen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [expandedProblemSession, setExpandedProblemSession] = useState<number | null>(null);
   const entryInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [followUpPanel, setFollowUpPanel] = useState<{ sessionId: number; open: boolean } | null>(null);
@@ -69,11 +72,11 @@ export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
     }).catch(e => { if (!c.signal.aborted) setResumeResult({ key: resumeKey, items: [], error: questionMessage(e) }); });
     return () => c.abort();
   }, [resumeOpen, resumeKey]);
-  async function selectPhoto(camera = false) {
+  async function selectPhoto() {
     if (busy || pickerLock.current) return; pickerLock.current = true;
-    try { const photo = await pickPhoto(camera); if (photo) await flow.choosePhoto(photo); }
+    try { await flow.preparePhoto(); const photo = await pickPhoto(); if (photo) await flow.choosePhoto(photo); }
     catch (e) { flow.setError(questionMessage(e)); }
-    finally { pickerLock.current = false; }
+    finally { pickerLock.current = false; try { await flow.finishPhoto(); } catch (e) { flow.setError(questionMessage(e)); } }
   }
   const resetFlow = flow.reset, setFlowError = flow.setError, setFlowNotice = flow.setNotice;
   const newQuestion = useCallback((origin: QuestionDraft['origin'] = 'question') => {
@@ -164,9 +167,8 @@ export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
         {draft.stage === 'review' && <>
           <Text style={styles.body}>문제 내용이 맞는지 확인하고, 잘못 읽은 부분을 고쳐 주세요.</Text>
           <Card number="01" title={draft.mode === 'photo' ? '원본 사진' : '입력한 문제'}>{draft.mode === 'photo' ? <ProblemPhoto id={draft.submissionId} uri={flow.asset?.uri} /> : <View style={styles.mathBox}><MathText text={draft.text} /></View>}</Card>
-          <Card number="02" title="확인할 문제"><MathText text={draft.reviewText} /><Text style={styles.small}>문제 내용 수정</Text>
-            <TextInput accessibilityLabel="확인할 문제 내용" multiline value={draft.reviewText} editable={!busy} maxLength={24000} style={[styles.input, styles.problemInput]}
-              onChangeText={reviewText => flow.update({ reviewText, choiceId: undefined, targetText: '' })} />
+          <Card number="02" title="확인할 문제"><ReadableEditor label="문제 내용 수정" value={draft.reviewText} disabled={!!busy}
+              change={reviewText => flow.update({ reviewText, choiceId: undefined, targetText: '' })} />
             {targetsForCurrent() && flow.targets!.status === 'selection_required' && <View style={{ gap: 8 }}><Text style={styles.cardTitle}>이번에 풀 소문항을 골라 주세요</Text>{flow.targets!.choices.map(choice => <Pressable key={choice.id} accessibilityRole="radio" accessibilityState={{ checked: draft.choiceId === choice.id }} disabled={!!busy}
               onPress={() => flow.update({ choiceId: choice.id, targetText: choice.target_text })} style={[styles.choice, draft.choiceId === choice.id && styles.chosen]}><Text style={styles.small}>{choice.label}</Text><MathText text={choice.display_text} /></Pressable>)}</View>}
             <Button yellow label={targetsForCurrent() && flow.targets!.status === 'selection_required' ? '선택한 문제 풀기' : '문제 내용이 맞아요 · 풀이 시작'} disabled={!!busy || !draft.reviewText.trim() || !!(targetsForCurrent() && flow.targets!.status === 'selection_required' && !draft.choiceId)} onPress={() => { void flow.confirm(); }} />
@@ -231,7 +233,8 @@ export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
             {!flow.running && draft.pending && <><Button yellow label="같은 요청 다시 시도" disabled={!!busy} onPress={() => { setAnswerOpen(draft.pending!.intent === 'answer'); void flow.send(draft.pending!.intent, true); }} /><Button label="입력 수정하기" disabled={!!busy} onPress={flow.discardFailed} /></>}
           </View>}
           {(solved || completedSession || alternative) && <View style={styles.card}><Text style={styles.cardTitle}>{alternative ? '다른 문제로 확인해요' : completionTitle(snapshot.state, solved, reviewedOnly)}</Text>
-            {(alternative || reviewedOnly) && <Text style={styles.body}>풀이 전체를 수학적으로 검증하지 못해 독립 성공으로 기록하지 않아요.</Text>}
+            {reviewedOnly ? <Text style={styles.body}>AI가 문제와 풀이를 대조해 맞다고 판단했어요. 독립 풀이 성공 여부는 다음 문제에서 확인해요.</Text>
+              : alternative && <Text style={styles.body}>풀이 전체를 수학적으로 검증하지 못해 독립 성공으로 기록하지 않아요.</Text>}
             {flow.path?.remediation && <><Text style={styles.body}>{flow.path.remediation.text}</Text>{flow.path.remediation.concept_cards.map(card => <View key={card.concept_id} style={styles.mathBox}><Text style={styles.cardTitle}>{card.title}</Text><MathText text={[card.definition, ...(card.rules ?? [])].join('\n')} /></View>)}</>}
             {completedSession && (path?.phase === 'review_due' || path?.status === 'completed') ? <>
               <Text style={styles.body}>{path?.mobile_review?.status === 'completed' || path?.status === 'completed'
@@ -257,7 +260,8 @@ export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
         </View>
       </View>}
     </KeyboardAvoidingView>
-    {photoSourceOpen && <Sheet title="문제 사진 올리기" close={() => setPhotoSourceOpen(false)}><Button label="사진 선택" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(); }} /><Button label="사진 촬영" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(true); }} /></Sheet>}
+    {photoSourceOpen && <Sheet title="문제 사진 올리기" close={() => setPhotoSourceOpen(false)}><Button label="사진 선택" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(); }} /><Button label="사진 촬영" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); setCameraOpen(true); }} /></Sheet>}
+    {cameraOpen && <CameraCaptureModal select={flow.choosePhoto} close={() => setCameraOpen(false)} />}
     {photoModal && snapshot && <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision} onConflict={() => { void flow.refresh(); }} onDirectEntry={() => setPhotoModal(false)} close={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />}
     {snapshot && zoomSession === snapshot.id && <PhotoZoom key={snapshot.id} id={snapshot.submission_id} close={() => setZoomSession(null)} />}
     {resumeOpen && <Sheet title="이어서 풀기" close={() => setResumeOpen(false)}>{resumeLoading ? <ActivityIndicator color={colors.navy} /> : resumeError ? <Text style={styles.error}>{resumeError}</Text> : !sessions.length ? <Text style={styles.body}>아직 풀던 문제가 없어요. 새 문제를 질문해 보세요.</Text> : sessions.map(s => <Pressable key={s.id} accessibilityRole="button" disabled={!!busy} style={styles.choice} onPress={() => { setResumeOpen(false); void flow.openSession(s.id); }}><Text style={styles.caption}>{s.attempt_mode === 'review' ? '복습' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '학습 중'}</Text><MathText text={s.target_text} /><Text style={styles.linkText}>이어서 풀기 →</Text></Pressable>)}</Sheet>}

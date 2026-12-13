@@ -28,7 +28,7 @@ function needsLogin(error: unknown, loginUrl: string) {
   return error instanceof Error && error.name === "AbortError";
 }
 
-export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = false, alternative = false, origin }: { origin?: StudyOrigin; snapshot: TutorSnapshot; disabled: boolean; loginUrl: string; verified?: boolean; alternative?: boolean }) {
+export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = false, alternative = false, compact = false, origin }: { origin?: StudyOrigin; snapshot: TutorSnapshot; disabled: boolean; loginUrl: string; verified?: boolean; alternative?: boolean; compact?: boolean }) {
   const [path, setPath] = useState<LearningPath | null>(null);
   const [availability, setAvailability] = useState<LearningAvailability | null>(null);
   const [loading, setLoading] = useState(true);
@@ -141,6 +141,34 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
     path?.history.some(item => item.session_id === snapshot.id && item.status === "completed" &&
       (item.outcome.code === "review_tutoring_complete" || item.outcome.code === "independent_pass" || item.outcome.code === "independent_assisted_complete" || item.outcome.code === "review_pass" || item.outcome.code === "review_assisted_complete"));
+  if (compact) {
+    const finished = !loading && path && finishedHere && (path.phase === "review_due" || path.status === "completed");
+    const bankQuestion = availability?.bank_recommendations?.items[0];
+    const continuing = path?.active_session_id && path.active_session_id !== snapshot.id;
+    const canAdvance = path ? (eligible || path.phase === "remediation") && path.next_action.available
+      : !!bankQuestion || !!availability?.remediation_suggestion || !!availability?.available;
+    return <div className="q-learning-actions" aria-busy={loading || pending}>
+      {loading && <p className="q-caption" role="status">저장된 학습 경로를 확인하고 있어요…</p>}
+      {error && <div role="alert"><p>{error}</p><button type="button" className="q-text-button" disabled={pending} onClick={() => setRefresh(value => value + 1)}>학습 경로 다시 확인</button></div>}
+      {information && <p className="q-caption" role="status">{information}</p>}
+      {finished ? <>
+        <p className="q-caption">{path.status === "completed" || path.mobile_review?.status === "completed" ? "이 학습의 복습 일정이 모두 끝났어요." : dueAt ? `다음 복습 예정일 · ${studyDateLabel(dueAt)}` : "이번 풀이를 저장했어요."}</p>
+        <a className="q-button is-yellow" href={studyListHref(origin ?? (snapshot.attempt_mode === "review" ? "today" : undefined))}>{origin === "learning" ? "내 학습으로" : origin === "continue" ? "이어서 풀기 목록으로" : snapshot.attempt_mode === "review" ? "오늘 할 학습으로" : "홈으로"}</a>
+      </> : <>
+        {path?.phase === "remediation" && path.remediation && <div className="tutor-remediation">
+          <h3>{path.remediation.title}</h3><TutorText text={path.remediation.text}/>
+          {path.remediation.concept_cards?.map(card => <details key={card.concept_id} className="tutor-details"><summary>{card.title}</summary><p>{card.definition}</p>
+            {!!card.rules?.length && <ul>{card.rules.map(rule => <li key={rule}>{rule}</li>)}</ul>}
+            <ConceptLink conceptId={card.concept_id} sessionId={snapshot.id} origin={origin}/>
+          </details>)}
+        </div>}
+        {continuing ? <a className="q-button is-yellow" href={studyTutorHref(path.active_session_id!, origin)}>비슷한 문제 더 풀어보기</a>
+          : !loading && canAdvance && <button type="button" className="q-button is-yellow" disabled={blocked} onClick={() => void (bankQuestion && !path ? openBank(bankQuestion.question_id) : advance())}>{pending ? "문제를 준비하고 있어요…" : "비슷한 문제 더 풀어보기"}</button>}
+        {!loading && !error && !canAdvance && !continuing && <p className="q-caption" role="status">{path?.next_action.reason ?? (snapshot.state.visual_tutoring?.status === "completed" && availability?.reason?.startsWith("원본 표에서") ? "비슷한 문제를 추천하려면 원본 표의 도수를 추가로 확인해야 해요." : availability?.reason)}</p>}
+        {path && !path.next_action.available && <button type="button" className="q-text-button" disabled={loading || pending} onClick={() => setRefresh(value => value + 1)}>학습 경로 새로 확인</button>}
+      </>}
+    </div>;
+  }
   if (!loading && path && finishedHere && (path.phase === "review_due" || path.status === "completed")) {
     const review = snapshot.attempt_mode === "review";
     const count = path.mobile_review?.review_count ?? path.review_count ?? 0;

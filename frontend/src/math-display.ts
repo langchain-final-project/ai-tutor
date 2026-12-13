@@ -1,5 +1,5 @@
 import { convertAsciiMathToLatex } from "mathlive/ssr";
-import { displayLatexSpacing, splitLooseLatex } from "./learning-loose-latex";
+import { displayLatexSpacing, splitLooseLatex } from "./learning-loose-latex.ts";
 
 type MathPart = { kind: "text"; text: string } |
   { kind: "math"; latex: string; displayMode: boolean };

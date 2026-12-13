@@ -27,6 +27,8 @@ export function LearningActivityCarousel({ slides, opening, error, open, selecti
   const selectedRef = useRef(selected);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const [width, setWidth] = useState(0);
+  // Android cannot infer a horizontal pager's height inside a vertical ScrollView.
+  const [height, setHeight] = useState(320);
   const [moving, setMoving] = useState(false);
 
   function remember(index: number) {
@@ -58,12 +60,16 @@ export function LearningActivityCarousel({ slides, opening, error, open, selecti
         <Text style={[styles.tabText, selected === index && styles.selectedTabText]}>{slide.label}</Text>
       </Pressable>)}
     </View>
-    <View style={styles.viewport} onLayout={event => {
+    <View style={[styles.viewport, { height }]} onLayout={event => {
       const measured = event.nativeEvent.layout.width;
       if (measured > 0 && measured !== width) { setWidth(measured); setMoving(false); }
     }}>
       {width > 0 && <ScrollView key={width} ref={pager} horizontal pagingEnabled nestedScrollEnabled
-        style={styles.pager} showsHorizontalScrollIndicator={false} bounces={false}
+        style={styles.pager} contentContainerStyle={styles.pagerContent}
+        onContentSizeChange={(_width, measuredHeight) => {
+          if (Number.isFinite(measuredHeight) && measuredHeight > 0) setHeight(Math.ceil(measuredHeight));
+        }}
+        showsHorizontalScrollIndicator={false} bounces={false}
         contentOffset={{ x: selected * width, y: 0 }}
         onScrollBeginDrag={() => setMoving(true)} onMomentumScrollBegin={() => setMoving(true)}
         onMomentumScrollEnd={settled} onScrollEndDrag={event => {
@@ -117,7 +123,8 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   selectedTabText: { fontFamily: fonts.bold, color: colors.navy },
   viewport: { overflow: 'hidden', borderRadius: 20 },
-  pager: { flexGrow: 0 },
+  pager: { flexGrow: 0, height: '100%' },
+  pagerContent: { alignItems: 'flex-start' },
   slide: { flexDirection: 'row' },
   card: { flex: 1, backgroundColor: '#DDE1F3', borderRadius: 20, padding: 20, gap: 14 },
   title: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 31, color: colors.navy },

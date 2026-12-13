@@ -39,6 +39,7 @@ export function continueItems(paths: LearningPath[], sessions: TutorSnapshot[], 
     covered.add(p.source_session_id); p.history.forEach(h => covered.add(h.session_id));
     if (isReviewFinished(p) || ['source_changed', 'activity_changed'].includes(p.status)) continue;
     const active = p.active_session_id;
+    if (active && sessions.find(s => s.id === active)?.state.session_end?.reason === 'student') continue;
     if (active) {
       const history = p.history.find(h => h.session_id === active);
       if (history?.status === 'active') {
@@ -54,9 +55,10 @@ export function continueItems(paths: LearningPath[], sessions: TutorSnapshot[], 
     }
   }
   for (const s of sessions) {
-    if (covered.has(s.id) || !s.is_current || s.can_submit === false || s.state.solved) continue;
+    if (covered.has(s.id) || !s.is_current || s.can_submit === false || s.state.session_end?.reason === 'student') continue;
+    if (s.state.solved && (s.learning_context || s.attempt_mode && s.attempt_mode !== 'practice')) continue;
     items.push({ key: `session-${s.id}`, sessionId: s.id, title: s.type_match?.selected_type?.source_topic_name || '질문한 문제', text: s.target_text,
-      stage: s.attempt_mode === 'review' ? '복습 중' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '문제 풀이 중' });
+      stage: s.state.solved || s.state.visual_tutoring?.status === 'completed' ? '다음 학습 확인' : s.attempt_mode === 'review' ? '복습 중' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '문제 풀이 중' });
   }
   if (draft && draft.stage !== 'solve' && (draft.text.trim() || draft.submissionId || draft.jobId)) {
     items.unshift({ key: 'local-draft', title: '작성 중인 문제', text: draft.reviewText || draft.text || '문제 사진 인식 중', stage: draft.stage === 'review' ? '문제 내용 확인' : draft.jobId ? '문제 인식 확인' : '문제 입력 중' });

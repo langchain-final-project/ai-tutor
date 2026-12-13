@@ -159,7 +159,10 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     text_verification = observed["verification"] if observed["tool_supported"] else None
     # A follow-up restores the synthetic response row but has no duplicate inline text.
     text_source = request.get('work_input_mode') or ('handwriting' if visual_pages else 'keyboard')
-    fingerprint_data = {"steps": steps, "text": "" if inline_work else text, "text_source": text_source}
+    # Before any work exists, the input-mode toggle is not mathematical evidence.
+    # A background first hint can therefore serve an empty S Pen or keyboard pad.
+    fingerprint_data = {"steps": steps, "text": "" if inline_work else text,
+                        "text_source": text_source if has_work else "no_work"}
     if visual_pages:
         fingerprint_data['notebook'] = visual_pages
     fingerprint = sha256(json.dumps(fingerprint_data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
