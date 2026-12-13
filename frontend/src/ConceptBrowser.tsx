@@ -318,50 +318,50 @@ export function ConceptBrowser() {
       <div className="concept-unit-list">
         {semester === "m3-s2" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-trigonometry`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 삼각비</h3><p>삼각비 · 삼각비의 활용</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>삼각비</h3><p>삼각비 · 삼각비의 활용</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-circles`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 원의 성질</h3><p>원과 직선 · 원주각</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>원의 성질</h3><p>원과 직선 · 원주각</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-statistics`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 통계</h3><p>대푯값과 산포도 · 산점도</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>통계</h3><p>대푯값과 산포도 · 산점도</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m3-s1" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-real`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 실수와 그 연산</h3><p>제곱근과 실수 · 근호를 포함한 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>실수와 그 연산</h3><p>제곱근과 실수 · 근호를 포함한 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-equations`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 인수분해와 이차방정식</h3><p>다항식의 곱셈과 인수분해 · 이차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>인수분해와 이차방정식</h3><p>다항식의 곱셈과 인수분해 · 이차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-u04`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 이차함수</h3><p>이차함수와 그래프 · 평행이동 · 이차함수의 식 구하기</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>이차함수</h3><p>이차함수와 그래프 · 평행이동 · 이차함수의 식 구하기</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m2-s2" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-shapes`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 도형의 성질</h3><p>삼각형의 성질 · 사각형의 성질</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>도형의 성질</h3><p>삼각형의 성질 · 사각형의 성질</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-similarity`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 도형의 닮음과 피타고라스 정리</h3><p>도형의 닮음 · 피타고라스 정리</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>도형의 닮음과 피타고라스 정리</h3><p>도형의 닮음 · 피타고라스 정리</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-probability`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 확률</h3><p>경우의 수 · 확률</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>확률</h3><p>경우의 수 · 확률</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m2-s1" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-numbers`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 수와 계산</h3><p>유리수와 순환소수 · 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>수와 계산</h3><p>유리수와 순환소수 · 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-equations`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 부등식과 연립방정식</h3><p>일차부등식 · 연립일차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>부등식과 연립방정식</h3><p>일차부등식 · 연립일차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-u05`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 일차함수</h3><p>함수와 그래프 · 일차함수의 식과 활용 · 일차방정식과의 관계</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>일차함수</h3><p>함수와 그래프 · 일차함수의 식과 활용 · 일차방정식과의 관계</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m1-s2" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/geometry`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 기본 도형</h3><p>기본 도형 · 작도와 합동</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>기본 도형</h3><p>기본 도형 · 작도와 합동</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/plane`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 평면도형</h3><p>다각형 · 원과 부채꼴</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>평면도형</h3><p>다각형 · 원과 부채꼴</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/solid`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 입체도형</h3><p>다면체와 회전체 · 겉넓이와 부피</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>입체도형</h3><p>다면체와 회전체 · 겉넓이와 부피</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/u08`}>
-            <span className="concept-unit-number">04</span><div><h3>4. 통계</h3><p>대푯값 · 자료의 정리와 해석 · 상대도수</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">04</span><div><h3>통계</h3><p>대푯값 · 자료의 정리와 해석 · 상대도수</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : <>
         <a className="concept-unit-option concept-unit-option--ready" href={numbersUrl}>
-          <span className="concept-unit-number">01</span><div><h3>1. 수와 계산</h3>
+          <span className="concept-unit-number">01</span><div><h3>수와 계산</h3>
             <p>소인수분해 · 정수와 유리수</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/u03`}>
           <span className="concept-unit-number">02</span><div><h3>문자와 식</h3>
             <p>문자의 사용과 식 · 일차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         <a className="concept-unit-option concept-unit-option--ready" href={coordinatesUrl}>
-          <span className="concept-unit-number">03</span><div><h3>3. 좌표평면과 그래프</h3>
+          <span className="concept-unit-number">03</span><div><h3>좌표평면과 그래프</h3>
             <p>좌표평면과 그래프 · 정비례와 반비례</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </>}
       </div>

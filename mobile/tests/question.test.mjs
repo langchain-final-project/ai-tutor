@@ -14,13 +14,13 @@ function snapshot(overrides = {}) {
       response: { message: '확인했어요.', verification: { judgement: 'correct', completion: 'complete', steps: [] } } }], ...overrides };
 }
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
-function authenticated(handler) {
+function authenticated(handler, readPhotoFile) {
   const calls = []; let saved = JSON.stringify({ token: 'qa-session-token', expiresAt: Date.now() + 120000 });
   const api = createApi('https://didgo.example.test', { read: async () => saved, save: async s => { saved = s; }, clear: async () => { saved = null; } }, async (url, init) => {
     calls.push({ path: new URL(url).pathname, init });
     return url.endsWith('/me') ? json({ user_id: 'qa-user' }) : handler(new URL(url).pathname, init);
   });
-  return { api, q: createQuestionApi(api), calls, saved: () => saved };
+  return { api, q: createQuestionApi(api, readPhotoFile), calls, saved: () => saved };
 }
 test('text → confirmation version → selected target → tutor uses the existing authenticated API', async () => {
   const submission = { id: 13, input_kind: 'text', latest_input: { version_number: 2, content_text: '2x+3=11', confirmed_at: null } };
@@ -59,17 +59,32 @@ test('hint, extra explanation and answer remain distinct server intents', async 
   }
   assert.deepEqual(f.calls.slice(1).map(x => JSON.parse(x.init.body).intent), ['hint', 'more_help', 'answer']);
 });
-test('native multipart uses files for the problem and file for written work, without JSON content type', async t => {
-  class NativeForm { entries = []; append(...entry) { this.entries.push(entry); } }
-  t.mock.property(globalThis, 'FormData', NativeForm);
+test('photo multipart sends readable blobs, preserves fields and auth, and omits JSON content type', async () => {
   const asset = { uri: 'file:///cache/chosen.jpg', fileName: 'chosen.jpg', mimeType: 'image/jpeg', width: 500, height: 300 };
-  assert.deepEqual(photoBody(asset, 'files').entries[0], ['files', { uri: asset.uri, name: 'chosen.jpg', type: 'image/jpeg' }]);
-  const f = authenticated((_path, init) => { assert.equal(init.headers['Content-Type'], undefined); return json({ id: 13, lines: [{ text: '2x=8', state: 'uncertain' }] }); });
+  const bytes = new Uint8Array([255, 216, 255, 0, 7]);
+  const readFile = input => { assert.equal(input.uri, asset.uri); return new Blob([bytes], { type: input.mimeType }); };
+  const file = (await photoBody(asset, 'files', readFile)).get('files');
+  assert.equal(file.name, 'chosen.jpg');
+  assert.equal(file.type, 'image/jpeg');
+  assert.deepEqual(new Uint8Array(await file.arrayBuffer()), bytes);
+  const f = authenticated((_path, init) => { assert.equal(init.headers['Content-Type'], undefined); return json({ id: 13, lines: [{ text: '2x=8', state: 'uncertain' }] }); }, readFile);
   await f.api.restore(); await f.q.upload(asset); const work = await f.q.workPhoto(7, asset);
   assert.equal(work.lines[0].state, 'uncertain');
-  assert.equal(f.calls[1].init.body.entries[0][0], 'files');
-  assert.equal(f.calls[2].init.body.entries[0][0], 'file');
+  assert.deepEqual([...f.calls[1].init.body.keys()], ['files']);
+  assert.deepEqual([...f.calls[2].init.body.keys()], ['file']);
+  assert.match(f.calls[2].path, /work-photo$/);
   assert.ok(f.calls.slice(1).every(x => x.init.headers.Cookie === 'didgo_session=qa-session-token'));
+});
+
+test('photo upload rejects oversize or unreadable files before making a server request', async () => {
+  let requests = 0;
+  const asset = { uri: 'file:///photo.jpg', width: 100, height: 100 };
+  const api = { upload() { requests++; } };
+  const oversized = createQuestionApi(api, () => ({ size: 30 * 1024 * 1024 + 1 }));
+  await assert.rejects(oversized.upload(asset), /30MB/);
+  const missing = createQuestionApi(api, () => { throw Error('사진을 다시 선택해 주세요.'); });
+  await assert.rejects(missing.upload(asset), /다시 선택/);
+  assert.equal(requests, 0);
 });
 test('photo retrieval uses authentication and session expiry still signs out', async () => {
   let expired = false;
