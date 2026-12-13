@@ -3,7 +3,6 @@ from fractions import Fraction
 
 import pytest
 from app.tutor import learning_catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.number_properties import (
     COMMON_DIVISORS,
     DIVISOR_COUNT,
@@ -32,7 +31,6 @@ def test_checked_number_reasoning(code, text, wrong, bare, evidence):
     problem = read_number_property(text)
     assert problem.type_code == code
     assert prepare_target(text).problem.key == problem.key
-    assert question_focus(text)[0] == code
     assert problem.check_step(wrong, set(), require_reasoning=True)[:2] == (False, False)
     seen = set()
     assert problem.check_step(bare, seen, require_reasoning=True)[:2] == (True, False)
@@ -74,7 +72,6 @@ def test_basic_least_common_multiple_target(text, answer):
     problem = read_number_property(text)
     assert problem.type_code == LEAST_COMMON_MULTIPLE
     assert prepare_target(text).problem.key == problem.key
-    assert question_focus(text)[0] == LEAST_COMMON_MULTIPLE
     assert matches_number_property_answer(problem, str(answer))
     assert not matches_number_property_answer(problem, str(2 * answer))
 
@@ -187,7 +184,6 @@ def test_recurring_notation_shows_shortest_period_and_preserves_leading_zero():
     text = '다음 수를 순환소수로 나타내어라. 1.30707…'
     problem = read_recurring_notation(text)
     assert prepare_target(text).learning_type_code == RECURRING_NOTATION_TYPE
-    assert question_focus(text)[0] == RECURRING_NOTATION_TYPE
     assert problem.answer == Fraction(647, 495)
     seen = set()
     assert problem.check_step('순환마디=7', seen, require_reasoning=True)[:2] == (False, False)

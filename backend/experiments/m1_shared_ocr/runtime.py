@@ -73,6 +73,10 @@ def versions():
 
 
 def model_directory(name):
+    configured = os.getenv("DIDGO_" + name.upper() + "_MODEL_DIR", "").strip()
+    if configured:
+        directory = Path(configured).expanduser()
+        return directory if directory.is_absolute() else data.ROOT / directory
     return data.ROOT / ".venv/finetune-models" / MODELS[name]["folder"]
 
 

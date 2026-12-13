@@ -39,6 +39,8 @@ _LAW_REASON = {
     '분배': r'(?:괄호(?:안의)?|두항|각항|합이나차).*?(?:각각|모두|마다).*?곱',
 }
 _LAW_MARK = re.compile(r'(교환|결합|분배)(?:법칙)?')
+_LAW_OPTION = re.compile(r'[①-⑩]')
+_CHOICE_ANSWER = re.compile(r'(?:(?:정답|답)(?:은|는)?[:=：]?)?([①-⑩]|\d{1,2})(?:번)?(?:입니다|이에요|예요|이다)?')
 _FUNCTION_START = re.compile(r'(?:y(?:가|는)?x의함수|함수인지|함수인가|함수입니까|함수이(?:다|는지)|함수여부)')
 _COUNT_QUERY = re.compile(r'(?:해(?:의|는)?개수|해가무수히많다.{0,18}해가없다|평행.{0,20}일치.{0,12}교차)')
 _COUNT_ANSWER = re.compile(r'^(?:연립방정식의)?(?:해의개수(?:는|가|:|=)?)?(?:해(?:가|는)?)?'
@@ -156,10 +158,33 @@ def _law(before, after):
     return None
 
 
+def _law_options(text, labels):
+    """원문에 순서대로 있는 보기를 각 변형의 법칙 이름에 연결한다. 누락된 보기는 추측하지 않는다."""
+    markers = list(_LAW_OPTION.finditer(text))
+    if len(markers) < 2 or [ord(marker[0]) - ord('①') + 1 for marker in markers] != list(range(1, len(markers) + 1)):
+        return ()
+    options = []
+    for index, marker in enumerate(markers):
+        body = _compact(text[marker.end():markers[index + 1].start() if index + 1 < len(markers) else len(text)])
+        groups = list(_LAW_GROUP.finditer(body))
+        if len(groups) != len(labels) or groups[0].start() or tuple(group[1] for group in groups) != labels:
+            return ()
+        laws = []
+        for position, group in enumerate(groups):
+            claim = body[group.end():groups[position + 1].start() if position + 1 < len(groups) else len(body)].strip(',')
+            match = _LAW_MARK.fullmatch(claim)
+            if match is None:
+                return ()
+            laws.append(match[1])
+        options.append(tuple(laws))
+    return tuple(options) if len(set(options)) == len(options) else ()
+
+
 @dataclass(frozen=True)
 class LawIdentification(ConceptDecisionProblem):
     changes: tuple
     labels: tuple[str, ...]
+    answer_options: tuple[tuple[str, ...], ...] = ()
 
     type_code = MULTIPLICATION_LAW
 
@@ -172,7 +197,19 @@ class LawIdentification(ConceptDecisionProblem):
         return tuple(_law(before, after) for before, after in self.changes)
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        work = _PREFIX.sub('', _compact(text))
+        original = _compact(text)
+        choice = _CHOICE_ANSWER.fullmatch(original)
+        if choice:
+            if not self.answer_options:
+                raise ValueError('선택지 번호와 법칙을 연결할 수 없습니다. 법칙 이름을 적어 주세요.')
+            token = choice[1]
+            number = ord(token) - ord('①') + 1 if _LAW_OPTION.fullmatch(token) else int(token)
+            if not 1 <= number <= len(self.answer_options):
+                return _error('multiplication_law_choice_range', '문제에 있는 보기 번호를 선택해 주세요.')
+            # Reuse law and reasoning checks; a choice number is not reasoning evidence.
+            work = ','.join(law + '법칙' for law in self.answer_options[number - 1])
+        else:
+            work = _PREFIX.sub('', original)
         markers = list(_LAW_GROUP.finditer(work))
         if markers:
             if markers[0].start() or any(marker[1] not in self.labels for marker in markers):
@@ -206,7 +243,10 @@ class LawIdentification(ConceptDecisionProblem):
         return _success('multiplication_law_checked', named)
 
     def explain(self):
-        return ', '.join(f'({label}) {_LAW_NAMES[law]}' for label, law in zip(self.labels, self.laws, strict=True)) + '이에요.'
+        answer = ', '.join(f'({label}) {_LAW_NAMES[law]}' for label, law in zip(self.labels, self.laws, strict=True)) + '이에요.'
+        if self.answer_options and self.laws in self.answer_options:
+            answer = chr(ord('①') + self.answer_options.index(self.laws)) + ', ' + answer
+        return answer
 
 
 _DISTRIBUTION_GIVENS = re.compile(rf'a\*?c=({_NUM})(?:,|이고)?a\*?\(b([+-])c\)=({_NUM})')
@@ -306,7 +346,7 @@ def _law_problem(text, compact):
             changes.append((before, after))
             labels.append('1')
     if changes and len(labels) == len(set(labels)):
-        return LawIdentification(tuple(changes), tuple(labels))
+        return LawIdentification(tuple(changes), tuple(labels), _law_options(text, tuple(labels)))
     return _law_original(text)
 
 _FUNCTION_ASK = re.compile(r'함수(?:인지|인가|입니까|여부|인지아닌지|가되는지)')
@@ -619,7 +659,7 @@ def _law_original(text):
     if not all(_law(*change) for change in changes):
         return None
     labels = ('가', '나') if '(가)' in text and '(나)' in text else ('1', '2')
-    return LawIdentification(changes, labels)
+    return LawIdentification(changes, labels, _law_options(text, labels))
 
 
 def _selected_original(text, number):

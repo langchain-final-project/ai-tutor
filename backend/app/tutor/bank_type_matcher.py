@@ -43,6 +43,15 @@ from .recurring_decimal import read_recurring_decimal, read_recurring_notation
 from .statistics_drawing import read_statistics_drawing
 from .statistics_practice import read_statistics
 from .triangle_construction import read_triangle_construction
+from .question_intent import (
+    compatible_relation_type, intent_scope, question_parts, relation_choice_kind, requested_target, target_priority,
+)
+from .classification_math import normalize_search
+from .classification_semantics import (
+    analyze_question, topic_evidence, reference_label_issues, REFERENCE_CONCEPTS,
+    unestablished_type_conditions,
+)
+from app.ocr.body_quality import missing_question_stem
 from .unit_type_matcher import (
     MIN_SIMILARITY,
     SEARCH_SCOPE,
@@ -57,10 +66,12 @@ from .unit_type_matcher import (
 
 def query_text(text):
     text = re.sub(r"</?(?:table|tbody|thead|tr|td|th|p|br|div|span)\b[^>]*>", " ", text, flags=re.I)
-    return canonical(text).lower()
+    return normalize_search(text).lower()
 
 
-def requested_scope(text):
+def _legacy_requested_scope(text):
+    if scope := intent_scope(text):
+        return scope
     body = canonical(stem(text))
     if (re.search(r'사분면|(?:[xy]축|원점)에대하여(?:서로)?대칭', body)
             and '점' in body and not re.search(r'함수|그래프|직선|포물선', body)):
@@ -92,6 +103,13 @@ def requested_scope(text):
         if re.search(r"방정식|등식|대입|식의값", body) or (re.search(r"계산|값을구|값은", body) and re.search(r"[a-z]\s*(?:=|[+\-])|\d\s*[a-z]", without_commands)):
             return (1, 1, "03")
     return None
+
+
+def requested_scope(text):
+    profile = analyze_question(text)
+    if profile.scopes:
+        return profile.scopes[0] if len(profile.scopes) == 1 else None
+    return _legacy_requested_scope(text)
 
 
 def question_focus(text):
@@ -172,19 +190,25 @@ class BankTypeMatcher:
         self.catalog = {row["source_topic_code"]: row["source_topic_name"] for row in self.rows}
         self.scopes, self.unit_counts = {}, Counter()
         self.exact, self.by_code = defaultdict(list), defaultdict(list)
+        self.concept_references = {key: [] for key in REFERENCE_CONCEPTS}
         for index, row in enumerate(self.rows):
             scope = {key: row[key] for key in ("grade", "semester", "unit_code", "unit_name")}
             self.scopes[row["source_topic_code"]] = scope
             self.unit_counts[self.scope_key(scope)] += 1
             self.exact[canonical(row["question_text"])].append(index)
             self.by_code[row["source_topic_code"]].append(index)
+            reference_text = normalize_search(row["question_text"])
+            for concept, pattern in REFERENCE_CONCEPTS.items():
+                if pattern.search(reference_text):
+                    self.concept_references[concept].append(index)
         self.data_version = hashlib.sha256(json.dumps(self.rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         self.lock = RLock()
         self.search = sqlite3.connect(":memory:", check_same_thread=False)
         try:
             self.search.execute("CREATE VIRTUAL TABLE docs USING fts5(body, topic, shape, scope UNINDEXED, tokenize='trigram')")
             self.search.executemany("INSERT INTO docs(rowid,body,topic,shape,scope) VALUES(?,?,?,?,?)", (
-                (index + 1, query_text(row["question_text"]), query_text(row["source_topic_name"]), template(row["question_text"]).lower(),
+                (index + 1, query_text(row["question_text"] + "\n" + (row.get("figure_text") or "")),
+                 query_text(row["source_topic_name"]), template(normalize_search(row["question_text"])).lower(),
                  f"{row['grade']}:{row['semester']}:{row['unit_code']}")
                 for index, row in enumerate(self.rows)
             ))
@@ -216,8 +240,16 @@ class BankTypeMatcher:
         return cls(rows)
 
     def _retrieve(self, text, focus, requested=None):
-        value = query_text(text)
-        shaped = template(text).lower()
+        primary, confirmed = question_parts(text)
+        # Retrieve by the task first. A rare noun inside an answer choice must
+        # not evict all questions about the actual mathematical relation.
+        search_text = primary + "\n" + confirmed
+        substance = re.sub(r"다음|중|옳지않은|옳은|것은|것을|모두|고르면|바른|계산하여라|[\W_]", "", primary)
+        if len(substance) < 3:
+            # With a generic stem, choices contain the actual comparison.
+            search_text = text
+        value = query_text(search_text)
+        shaped = template(normalize_search(search_text)).lower()
         terms = sorted({value[index:index+3] for index in range(len(value)-2)} |
                        {shaped[index:index+3] for index in range(len(shaped)-2)})
         terms = [term for term in terms if re.search(r"[가-힣A-Za-z0-9]", term)][:800]
@@ -231,14 +263,30 @@ class BankTypeMatcher:
             if not terms:
                 return []
             expression = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
-            scope_value = ":".join(map(str, requested)) if requested else None
+            scopes = (requested,) if requested and isinstance(requested[0], int) else (requested or ())
+            scope_values = [":".join(map(str, scope)) for scope in scopes]
+            scope_sql = " AND scope IN (" + ",".join("?" for _ in scope_values) + ")" if scope_values else ""
             indices = [row[0] - 1 for row in self.search.execute(
-                "SELECT rowid FROM docs WHERE docs MATCH ? AND (? IS NULL OR scope=?) "
-                "ORDER BY bm25(docs,1.0,0.7,0.4),rowid LIMIT 180", (expression, scope_value, scope_value)
+                "SELECT rowid FROM docs WHERE docs MATCH ?" + scope_sql +
+                " ORDER BY bm25(docs,1.0,0.7,0.4),rowid LIMIT 180", (expression, *scope_values)
             )]
         # 명시적인 요구가 있으면 해당 유형의 실제 참고 문항도 함께 비교한다.
         if focus in self.by_code:
             indices.extend(self.by_code[focus][:20])
+        profile = analyze_question(text)
+        preferred = []
+        for code, name in self.catalog.items():
+            if scopes and self.scope_key(self.scopes[code]) not in scopes:
+                continue
+            allowed, priority, _ = topic_evidence(profile, name, self.scope_key(self.scopes[code]))
+            if allowed and priority > 0:
+                preferred.append((priority, code))
+        for _, code in sorted(preferred, key=lambda item: (-item[0], item[1]))[:8]:
+            indices.extend(self.by_code[code][:12])
+        for concept in profile.concepts.intersection(REFERENCE_CONCEPTS):
+            supporting = [index for index in self.concept_references[concept]
+                          if not scopes or self.scope_key(self.rows[index]) in scopes]
+            indices.extend(supporting[:24])
         return list(dict.fromkeys(indices))
 
     def predict(self, text, *, has_visuals=False, excluded_templates=frozenset(), minimum_similarity=MIN_SIMILARITY):
@@ -250,6 +298,13 @@ class BankTypeMatcher:
         if not text.strip() or re.search(r"\[UNREADABLE\]|\[판독\s*불가\]", text, re.I):
             result["reasons"] = ["문제 내용과 판독하지 못한 부분을 먼저 확인해 주세요."]
             return result
+        if re.fullmatch(r"다음(?:네|4)항목으로출력하고마치세요[.!]?", canonical(text)):
+            result["input_quality"] = {"status": "invalid", "reason": "ocr_instruction_echo"}
+            result["reasons"] = ["OCR이 문제 본문 대신 출력 지시문을 반환해 유형을 분류하지 않았습니다."]
+            return result
+        if missing_question_stem(text):
+            result["reasons"] = ["문제 본문이 누락되고 선택지만 남아 있어 유형을 선택하지 않았습니다."]
+            return result
         if len(text) > 16000:
             result["reasons"] = ["문제 한 개의 본문과 수식을 넣어 주세요."]
             return result
@@ -257,48 +312,116 @@ class BankTypeMatcher:
         if not substance or not re.search(r"[가-힣A-Za-z0-9]", substance):
             result["reasons"] = ["계산할 식이나 문제의 조건이 필요합니다."]
             return result
+        profile = analyze_question(text)
+        result["question_profile"] = profile.as_dict()
+        main, _ = question_parts(text)
+        primary = re.sub(r"^\s*\d{1,3}(?:[.)][ \t]+|\s*\n+)", "", main)
+        empty_choices = bool(re.search(r"[①②③④⑤]", text) and
+                             not re.search(r"[^\s①②③④⑤.,]", re.split(r"[①②③④⑤]", text, maxsplit=1)[1]))
+        missing_choice_figures = empty_choices and bool(re.search(r"도형|다각형|그림|그래프|표", primary))
+        missing_expression = (bool(re.search(r"계산하|계산하여|계산해", primary)) and
+                              not re.search(r"[0-9A-Za-z]|sqrt|√", primary))
+        missing_equations = bool(re.search(r"다음\s*(?:연립|이차|일차)?방정식", primary) and "=" not in canonical(primary))
+        if (empty_choices and not missing_choice_figures) or missing_expression or missing_equations:
+            result["input_quality"] = {"status": "incomplete", "reason": "missing_choices" if empty_choices else "missing_equations" if missing_equations else "missing_expression"}
+            result["reasons"] = ["선택지 또는 계산할 식이 빠져 있어 문제 내용을 먼저 확인해야 합니다."]
+            return result
+        result["score_interpretation"] = "문자·수식 유사도이며 유형 정답 확률이 아닙니다."
         exact = [index for index in self.exact.get(canonical(text), []) if template(self.rows[index]["question_text"]) not in excluded_templates]
-        proportion = read_proportion_focus(text)
+        proportion = (None if profile.task in {"represent_expression", "represent_equality"}
+                      else read_proportion_focus(text))
         label_conflict = bool(proportion and proportion.type_code and exact and any(
             self.rows[index]["source_topic_code"] != proportion.type_code for index in exact))
         if label_conflict:
             exact = []
         focus, reason = question_focus(text)
         requested = requested_scope(text)
+        scope_candidates = profile.scopes or ((requested,) if requested else ())
+        if focus in self.scopes and scope_candidates and self.scope_key(self.scopes[focus]) not in scope_candidates:
+            focus, reason = None, None
+        if focus in self.catalog and not topic_evidence(profile, self.catalog[focus], self.scope_key(self.scopes[focus]))[0]:
+            focus, reason = None, None
+        relation_kind = relation_choice_kind(text) if requested == PROPORTION_UNIT else None
         if exact and requested == COORDINATE_UNIT:
             requested = None
-        if not exact and requested is None and focus in self.scopes:
+        if not exact and not scope_candidates and focus in self.scopes:
             # 요구를 통해 단원을 찾았다면 보조 후보도 동일 범위에서 검색한다.
             # 본문에 '유리수'가 없는 대소 비교 등에서도 다른 학년이 섞이지 않는다.
             requested = self.scope_key(self.scopes[focus])
-        indices = exact or self._retrieve(text, focus, requested)
-        if requested:
-            indices = [index for index in indices if self.scope_key(self.rows[index]) == requested]
+            scope_candidates = (requested,)
+        indices = exact or self._retrieve(text, focus, scope_candidates)
+        if scope_candidates and not exact:
+            indices = [index for index in indices if self.scope_key(self.rows[index]) in scope_candidates]
         if proportion:
             compatible = {proportion.type_code} if proportion.type_code else APPLICATION_TYPES
             indices = [index for index in indices if self.rows[index]["source_topic_code"] in compatible]
-        filtered = [index for index in indices if suspect_rational_label(self.rows[index])]
+        if relation_kind:
+            indices = [index for index in indices if compatible_relation_type(
+                relation_kind, self.rows[index]["source_topic_code"], self.rows[index]["source_topic_name"])]
+        label_issues = {index: reference_label_issues(self.rows[index]) for index in indices}
+        filtered = [index for index, issues in label_issues.items() if any(issue.endswith("conflict") for issue in issues)]
+        incompatible = [index for index in indices if not topic_evidence(profile, self.rows[index]["source_topic_name"], self.scope_key(self.rows[index]))[0]]
         if not exact:
-            indices = [index for index in indices if index not in set(filtered)]
+            rejected = set(filtered) | set(incompatible)
+            indices = [index for index in indices if index not in rejected]
         indices = [index for index in indices if template(self.rows[index]["question_text"]) not in excluded_templates]
         if not indices:
             result["reasons"] = ["문제은행에서 비교 가능한 문항을 찾지 못했습니다. 본문·수식 또는 문제은행 유형 자료를 확인해 주세요."]
             if requested:
                 result["status"] = "unsupported"
+            result["coverage"] = {"status": "no_compatible_reference", "topic_invented": False,
+                                  "filtered_label_conflicts": len(filtered), "incompatible_references": len(incompatible)}
             return result
+        document_priorities = defaultdict(int)
+        for concept in profile.concepts.intersection(REFERENCE_CONCEPTS):
+            support = set(self.concept_references[concept])
+            supported_codes = {self.rows[index]["source_topic_code"] for index in indices if index in support}
+            for code in supported_codes:
+                document_priorities[code] += 2
+        document_priorities = {code: min(2, value) for code, value in document_priorities.items()}
         reranker = UnitTypeMatcher([self.rows[index] for index in indices], scope=SEARCH_SCOPE,
-                                  focus_selector=lambda _text: (focus, reason), extra_features=True)
+                                  focus_selector=lambda _text: (focus, reason), extra_features=True,
+                                  type_priority=lambda code: target_priority(text, self.catalog[code])
+                                  + topic_evidence(profile, self.catalog[code], self.scope_key(self.scopes[code]))[1]
+                                  + document_priorities.get(code, 0))
         ranked = reranker.predict(text, has_visuals=has_visuals, minimum_similarity=minimum_similarity)
         result.update(ranked, classifier_version=VERSION, data_version=self.data_version,
                       searched_bank_question_count=len(self.rows), searched_bank_type_count=len(self.catalog),
                       retrieval_candidate_count=len(indices), auto_select_allowed=True)
         if not exact:
             result["candidates"] = [candidate for candidate in result["candidates"]
-                if candidate["source_topic_code"] == focus or candidate["score"] >= max(MIN_SIMILARITY, minimum_similarity)]
+                if candidate["source_topic_code"] == focus or candidate["score"] >= max(MIN_SIMILARITY, minimum_similarity)
+                or (profile.scopes and candidate.get("semantic_priority", 0) >= 2)]
             if not result["candidates"]:
                 result.update(status="needs_review", selected_type=None, matched_question_id=None, auto_select_allowed=False)
+                result["reasons"] = ["해당 단원에서 질문의 조건에 맞는 참고 유형을 충분한 근거로 찾지 못했습니다."]
+                if len(scope_candidates) == 1:
+                    recognized = next((scope for scope in self.scopes.values() if self.scope_key(scope) == scope_candidates[0]), None)
+                    if recognized:
+                        result["scope"] = dict(recognized)
         for candidate in result["candidates"]:
             candidate["scope"] = dict(self.scopes[candidate["source_topic_code"]])
+            allowed, priority, evidence = topic_evidence(profile, candidate["source_topic_name"], self.scope_key(candidate["scope"]))
+            candidate["semantic_compatible"] = allowed
+            candidate["semantic_reasons"] = evidence
+            if document_priorities.get(candidate["source_topic_code"], 0):
+                candidate["semantic_reasons"] = evidence + ["질문의 핵심 개념을 다루는 실제 참고 문항을 함께 비교했습니다."]
+            candidate["reasons"] = candidate["semantic_reasons"] + candidate["reasons"]
+            required_goals = profile.concepts.intersection({
+                "reciprocal", "area_optimization", "probability_target", "solution_count", "distinct_roots", "word_comparison", "simultaneous_solutions",
+                "fractional_part", "quadrant", "inverse_proportion", "cuboid_surface_path",
+                "capacity_system",
+            })
+            # Topic-wide support alone can rank a type whose nearest references
+            # ask a different question. Check the references actually displayed.
+            reference_texts = [normalize_search(ref["question_text"]) for ref in candidate["reference_questions"]]
+            candidate["task_evidence"] = {
+                "required": sorted(required_goals),
+                "supported": sorted(concept for concept in required_goals if any(
+                    REFERENCE_CONCEPTS[concept].search(ref) for ref in reference_texts)),
+                "jointly_supported": not required_goals or any(all(
+                    REFERENCE_CONCEPTS[concept].search(ref) for concept in required_goals) for ref in reference_texts),
+            }
         if result["candidates"]:
             result["scope"] = dict(result["candidates"][0]["scope"])
             key = self.scope_key(result["scope"])
@@ -313,7 +436,9 @@ class BankTypeMatcher:
             elif exact and len({self.rows[index]["source_topic_code"] for index in exact}) > 1:
                 result.update(status="candidates", selected_type=None, matched_question_id=None, auto_select_allowed=False)
                 result["reasons"] = ["같은 본문에 서로 다른 문제은행 유형이 등록되어 있어 유형 확인이 필요합니다."]
-            elif not exact and not focus and len(result["candidates"]) > 1 and result["candidates"][0]["score"] - result["candidates"][1]["score"] < 0.03:
+            elif (not exact and not focus and len(result["candidates"]) > 1
+                  and result["candidates"][0].get("semantic_priority", 0) == result["candidates"][1].get("semantic_priority", 0)
+                  and result["candidates"][0]["score"] - result["candidates"][1]["score"] < 0.03):
                 result["auto_select_allowed"] = False
                 result["reasons"] = ["서로 다른 유형의 유사도가 비슷해 자동 선택을 보류했습니다."]
         body = canonical(stem(text))
@@ -335,7 +460,70 @@ class BankTypeMatcher:
                           selected_type=None, matched_question_id=None, auto_select_allowed=False)
             result["reasons"] = ["같은 본문의 문제은행 유형과 수학적 관계가 달라 유형 라벨 확인이 필요합니다."
                                  if label_conflict else proportion.reason]
+        if relation_kind:
+            concept = "정비례" if relation_kind == "direct" else "반비례"
+            covered = any(re.search(concept + r".*(?:뜻|의미|판별)", name) for name in self.catalog.values())
+            if not covered:
+                result.update(status="candidates" if result["candidates"] else "needs_review",
+                              selected_type=None, matched_question_id=None, auto_select_allowed=False)
+                result["reasons"] = [concept + " 관계를 판별하는 세부 유형이 문제은행에 없어 같은 단원의 관련 후보만 표시했습니다."]
+        if result["candidates"] and not exact and not focus:
+            name = result["candidates"][0]["source_topic_name"]
+            primary, _ = question_parts(text)
+            target = requested_target(text)
+            wrong_quantity = (
+                target is not None and not target_priority(text, name)
+                and re.search(r"기울기|넓이|부피|둘레|좌표|중앙값|최빈값", name)
+            )
+            unsupported_gradient = "기울기" in name and "기울기" not in canonical(primary)
+            if wrong_quantity or unsupported_gradient:
+                result.update(status="candidates", selected_type=None,
+                              matched_question_id=None, auto_select_allowed=False)
+                result["reasons"] = ["같은 단원의 후보지만 문제에서 구하는 값과 세부 유형이 일치하는지 확인이 필요합니다."]
         result["reference_quality"] = {"suspect_labels_filtered": 0 if exact else len(filtered),
                                        "invalid_scope_metadata_excluded": self.invalid_metadata_count,
+                                       "mixed_representation_references": sum("mixed_representations" in value for value in label_issues.values()),
                                        "source_labels_semantically_verified": False}
+        missing_concepts = [concept for concept in sorted(profile.concepts.intersection(REFERENCE_CONCEPTS))
+                            if not any(not scope_candidates or self.scope_key(self.rows[index]) in scope_candidates
+                                       for index in self.concept_references[concept])]
+        result["coverage"] = {"status": "related_candidates" if result["candidates"] else "no_compatible_reference",
+                              "topic_invented": False, "incompatible_references": len(incompatible),
+                              "missing_reference_concepts": missing_concepts,
+                              "missing_topic_concepts": ["reciprocal"] if "reciprocal" in profile.concepts and not any("역수" in name for name in self.catalog.values()) else []}
+        # Apply the same checks to rule-prioritized and exact candidates too.
+        if result["candidates"]:
+            first = result["candidates"][0]
+            unsupported_goals = sorted(set(first["task_evidence"]["required"]) - set(first["task_evidence"]["supported"]))
+            result["coverage"]["missing_task_reference_concepts"] = unsupported_goals
+            hold = None
+            unestablished = unestablished_type_conditions(profile, first["source_topic_name"])
+            first["unestablished_conditions"] = unestablished
+            if not first["semantic_compatible"]:
+                hold = "추천 유형이 문제의 대상·질문 목적과 일치하지 않습니다."
+            elif unestablished:
+                hold = "세부 유형의 필수 조건(" + ", ".join(unestablished) + ")을 확인하지 못해 자동 선택을 보류했습니다."
+            elif profile.missing_visuals or missing_choice_figures:
+                hold = "본문만으로 필요한 그림 조건을 구분하기 어려워, 선택한 그림·표 조건 확인이 필요합니다."
+            elif profile.ambiguous_math_layout:
+                hold = "배열형 수식이 여러 줄의 텍스트로 읽혔어요. 수식의 행·열 관계를 확인해 주세요."
+            elif missing_concepts:
+                hold = "핵심 조건을 다루는 참고 문항이 해당 단원에서 확인되지 않아 관련 후보만 표시했습니다."
+            elif unsupported_goals:
+                hold = "가장 가까운 참고 문항이 최종 질문의 목적까지 다루는지 확인되지 않아 자동 선택을 보류했습니다."
+            elif not first["task_evidence"]["jointly_supported"]:
+                hold = "여러 핵심 조건을 한꺼번에 다루는 참고 문항이 확인되지 않아 자동 선택을 보류했습니다."
+            elif profile.task == "count_solutions" and not profile.scopes and not exact:
+                hold = "해의 개수를 묻지만 방정식의 단원·구조를 확정하기 어려워 참고 후보만 표시했습니다."
+            elif "geometry" in profile.concepts and profile.target == "길이" and not exact and not focus and first.get("semantic_priority", 0) <= 2 and first["score"] < 0.20:
+                hold = "도형 단원은 관련되지만 선분의 조건을 대조할 근거가 부족해 자동 선택을 보류했습니다."
+            elif not exact and not focus and first["score"] < (0.12 if first.get("semantic_priority", 0) >= 2 else 0.20):
+                hold = "후보는 있지만 자동 선택에 필요한 문항 유사도 근거가 부족합니다."
+            if hold:
+                result.update(status="candidates", selected_type=None, matched_question_id=None, auto_select_allowed=False)
+                result["reasons"] = list(dict.fromkeys(gaps + [hold]))
+            result["selection_evidence"] = {"kind": "exact" if exact else "rule" if focus else "structured" if first.get("semantic_priority", 0) else "lexical",
+                                            "similarity": first["score"], "semantic_priority": first.get("semantic_priority", 0),
+                                            "rule_reason": reason,
+                                            "probability_calibrated": False}
         return result

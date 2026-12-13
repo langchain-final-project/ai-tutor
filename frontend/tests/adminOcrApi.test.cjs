@@ -15,6 +15,20 @@ function load(file) {
 const { listOcrReviews, initialOcrSearch, addOcrTrainingSample, saveOcrReviewedSections, saveOcrReview } =
   load(path.join(__dirname, '../src/adminOcrApi.ts'));
 
+test('candidate list requests only unclassified uploads with the existing session', async () => {
+  const previous = global.fetch;
+  global.fetch = async (url, options) => {
+    const parsed = new URL(url, 'http://localhost');
+    assert.equal(parsed.pathname, '/api/admin/ocr-reviews');
+    assert.equal(parsed.searchParams.get('candidate_status'), 'unclassified');
+    assert.equal(options.credentials, 'same-origin');
+    return new Response(JSON.stringify({ items: [], next_cursor: null }));
+  };
+  try {
+    await listOcrReviews('all', null, new AbortController().signal, initialOcrSearch, true);
+  } finally { global.fetch = previous; }
+});
+
 test('sends combined name, date, modification, sort and cursor with session credentials', async () => {
   const previous = global.fetch;
   let request;

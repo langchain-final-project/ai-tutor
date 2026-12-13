@@ -2,7 +2,8 @@ import type {ContentPart, ProblemReview, ReviewBlock, } from "../types/problemRe
 import type { PhotoRegion } from "../types/photoRegion"
 import type { LayoutDetection } from "../types/problemLayout"
 import type { ConditionExtraction, VisualSection, VisualSources } from "../types/problemCondition"
-import { splitLooseLatex } from "../utils/reviewLatex"
+import { createLatexListFormatter, splitLooseLatex } from "../utils/reviewLatex"
+import { tableSourceParts } from "../utils/ocrTables"
 import { connectOcrStream, OcrStreamHttpError } from "./ocrStream"
 import { initialOcrProgress, updateOcrProgress } from "../utils/ocrProgress"
 import type { OcrProgress } from "../utils/ocrProgress"
@@ -54,13 +55,29 @@ export type Submission = {
     source_ocr_result_id: number
     sections: Record<string, string>
   } | null
-  trained_transcription?: { sections?: Record<string, string> | null } | null
+  trained_transcription?: { prompt_version?: string; sections?: Record<string, string> | null } | null
   training_collection_available?: boolean
   problem_package?: {
     schema_version: "web-problem-package-v1"
     status: "ready" | "source_only"
     input_version_number: number
-    visuals: { id: string; kind: "figure" | "graph" | "table"; asset_id: string }[]
+    coordinate_space?: { name: "ocr_image"; image_size: [number, number] }
+    visuals: { id: string; kind: "figure" | "graph" | "table"; asset_id: string; bbox?: [number, number, number, number] }[]
+    visual_facts?: unknown[]
+    visual_conditions?: { id: string; image_id: string; image_ref: string; kind: string; target: string;
+      value: string | null; unit: string | null; status: "candidate" | "uncertain"; evidence: string;
+      evidence_region: { image_id: string; coordinate_space: "normalized_crop_0_1"; bbox: number[] } | null;
+      content_accuracy_verified: false }[]
+    visual_condition_extraction?: { schema_version: "visual-condition-extraction-v1"; status: string;
+      condition_count: number; review_status: string; content_accuracy_verified: false }
+    visual_readings?: { asset_id: string; status: string; message?: string }[]
+    visual_review_status?: "needs_review" | "not_applicable"
+    validation?: {
+      status: string
+      content_accuracy_verified: false
+      solver_ready: false
+      issues: { code: string; message: string; asset_id?: string }[]
+    }
   } | null
   photo_quality?: PhotoQuality
   type_match?: UnitTypeMatch | null
@@ -112,12 +129,19 @@ export type Submission = {
 }
 
 export type UnitTypeMatch = {
+  coverage?: { status: string; missing_reference_concepts?: string[] }
   selection_policy_version?: string
   purpose?: "tutoring_reference"
   is_provisional?: boolean
+  input_context?: {
+    confirmed: boolean
+    selected_visual_sources: Record<string, string>
+    classification_text_sha256: string
+  }
   error_code?: string
   status: "classified" | "candidates" | "needs_review" | "unsupported"
-  method: "exact_match" | "retrieval" | "hybrid" | "manual"
+  method: "exact_match" | "retrieval" | "hybrid" | "manual" | "terra_visual_crosscheck" | "confirmed_problem_rule"
+  crosscheck?: { status: string; observation?: { concept_name: string; task: string } }
   scope: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
   bank_question_count: number
   bank_type_count: number
@@ -131,6 +155,8 @@ export type UnitTypeMatch = {
     scope?: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
     score: number
     score_name: string
+    semantic_reasons?: string[]
+    semantic_compatible?: boolean
     reasons: string[]
     reference_questions: { id: string; question_text: string }[]
   }[]
@@ -432,7 +458,18 @@ export async function recognizeSubmission(
 
 // 구분 기호가 있는 수식만 분리하고, 나머지 본문과 줄바꿈은 보존합니다.
 function parseReviewContent(text: string): ReviewBlock[] {
+  const chunks = tableSourceParts(text)
+  if (chunks.some(chunk => chunk.kind === 'table')) {
+    const parts: ContentPart[] = []
+    for (const chunk of chunks) {
+      if (chunk.kind === 'table') parts.push({id:`part-${parts.length}`,kind:'table',text:chunk.text})
+      else for (const block of parseReviewContent(chunk.text)) if (block.kind === 'paragraph')
+        for (const part of block.parts) parts.push({...part,id:`part-${parts.length}`})
+    }
+    return [{id:'paragraph-1',kind:'paragraph',parts}]
+  }
   const parts: ContentPart[] = []
+  const formatListText = createLatexListFormatter()
   const mathPattern =
     /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$|(?<!\\)\$([^$\n]+)(?<!\\)\$/g
   let cursor = 0
@@ -442,10 +479,12 @@ function parseReviewContent(text: string): ReviewBlock[] {
       const id = `part-${parts.length}`
 
       if (piece.kind === "text") {
+        const displayed = formatListText(piece.text)
         parts.push({
           id,
           kind: "text",
-          text: piece.text,
+          text: displayed,
+          ...(displayed !== piece.text ? { source: { text: displayed, raw: piece.text } } : {}),
         })
       } else {
         parts.push({
@@ -494,7 +533,8 @@ export function serializeReviewContent(blocks: ReviewBlock[]): string {
     }
 
     return block.parts.map((part) => {
-      if (part.kind === "text") return part.text
+      if (part.kind === 'table') return part.text
+      if (part.kind === "text") return part.source?.text === part.text ? part.source.raw : part.text
       if (part.source?.latex === part.latex) return part.source.raw
       return `\\(${part.latex}\\)`
     }).join("")

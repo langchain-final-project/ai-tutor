@@ -7,7 +7,6 @@ from datetime import timedelta
 import pytest
 from app.db.student_store import bank_connection
 from app.tutor import learning_catalog as catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.geometry_exact import expression, spelling
 from app.tutor.geometry_trig import AxisTrig
 from app.tutor.graph_drawing import PointDrawing, RayDrawing
@@ -36,7 +35,7 @@ def test_new_drawing_and_text_types_have_five_distinct_verified_questions():
         for item in selected:
             target, code = item['target_text'], item['type_code']
             prepared = prepare_target(target)
-            assert prepared.learning_type_code == question_focus(target)[0] == code
+            assert prepared.learning_type_code == code
             assert ('drawing' in prepared.analysis) == (code in catalog.DRAWING_TYPES)
             assert 'answer' not in item and 'expected_answer' not in item
             if item.get('source_kind') != 'authored':

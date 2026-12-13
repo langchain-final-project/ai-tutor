@@ -118,6 +118,12 @@ def test_assisted_submission_returns_to_practice_without_a_review(study, mode):
     path, _ = submit(client, active)
     outcome = path['history'][-1]['outcome']
     assert outcome['assisted'] is True and outcome['independent_verified'] is False
+    if mode == 'review':
+        assert outcome['code'] == 'review_assisted_complete'
+        assert path['phase'] == 'review_due' and path['review_count'] == 2
+        assert path['review_due_at'] == path['mobile_review']['due_at']
+        assert complete(client,path,sid).status_code == 200
+        return
     assert outcome['code'] == 'assisted_complete'
     assert path['phase'] == 'remediation'
     assert path['review_count'] == (1 if mode == 'review' else 0)

@@ -1,0 +1,46 @@
+{
+  "model": "gpt-6.1-terra",
+  "purpose": "statement transcription and figure localization, not solving",
+  "source_image": "C:\\Users\\gkoh\\Desktop\\수업\\랭체인\\최종프로젝트\\data\\InputData\\파인튜닝 작업\\중2\\도형의닮음_4.jpg",
+  "source_size": [
+    1380,
+    770
+  ],
+  "normalized_bbox": {
+    "left": 650,
+    "top": 228,
+    "right": 924,
+    "bottom": 818
+  },
+  "raw_pixel_bbox": [
+    897,
+    175,
+    1276,
+    630
+  ],
+  "padding_px": 16,
+  "crop_bbox": [
+    881,
+    159,
+    1292,
+    646
+  ],
+  "image_operation": "lossless PNG crop of the source pixels; no image generation",
+  "uncertain": [],
+  "usage": {
+    "input_tokens": 1608,
+    "input_tokens_details": {
+      "cache_write_tokens": 1605,
+      "cached_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 1605
+      }
+    },
+    "output_tokens": 352,
+    "output_tokens_details": {
+      "reasoning_tokens": 243
+    },
+    "total_tokens": 1960
+  }
+}

@@ -1,0 +1,17 @@
+# Paddle을 포함한 학생 API에서 Terra를 별도로 검증할 때 추가한다.
+services:
+  api:
+    environment:
+      DIDGO_OCR_PIPELINE: qwen-terra
+      DIDGO_LAYOUT_MODEL_DIR: /opt/didgo/doclayout-model
+      DIDGO_TERRA_MODEL: ${DIDGO_TERRA_MODEL:-gpt-6.1-terra}
+      DIDGO_TERRA_TIMEOUT: ${DIDGO_TERRA_TIMEOUT:-35}
+      DIDGO_TERRA_API_KEY: ${DIDGO_TERRA_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - type: bind
+        source: ${DIDGO_LAYOUT_MODEL_DIR:?Set DIDGO_LAYOUT_MODEL_DIR to the host DocLayout model directory}
+        target: /opt/didgo/doclayout-model
+        read_only: true
+        bind:
+          create_host_path: false

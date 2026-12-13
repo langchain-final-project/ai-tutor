@@ -6,7 +6,6 @@ from datetime import timedelta
 import pytest
 from app.db.student_store import bank_connection
 from app.tutor import learning_catalog as catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.geometry_exact import spelling
 from app.tutor.geometry_plane import PlaneProblem
 from app.tutor.geometry_pythagorean import RightTriangleChoices
@@ -110,7 +109,7 @@ def test_each_new_type_has_five_distinct_eligible_originals_with_verified_answer
             assert 'answer' not in item and 'expected_answer' not in item
             target = item['target_text']
             problem = prepare_target(target).problem
-            assert problem.type_code == question_focus(target)[0] == item['type_code']
+            assert problem.type_code == item['type_code']
             *evidence, answer = _work(problem, item['source_question_id'])
             assert problem.check_step(answer, set(), require_reasoning=True)[:2] == (True, False)
             resolved = set()

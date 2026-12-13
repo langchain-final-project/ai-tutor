@@ -1,9 +1,12 @@
 // 본문과 수식을 문장 안에서도 구분할 수 있게 합니다.
 export type ContentPart =
+  | { id: string; kind: "table"; text: string }
   | {
       id: string
       kind: "text"
       text: string
+      // List labels are presentation only; unedited text keeps the OCR source.
+      source?: { text: string; raw: string }
     }
   | {
       id: string

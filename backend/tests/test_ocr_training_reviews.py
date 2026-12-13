@@ -180,7 +180,7 @@ def test_already_used_reviews_are_not_counted_as_new_data(database,manifest):
         assert reviews.progress(c,manifest=manifest)['approved_problem_count']==0
 
 
-def test_api_collects_on_confirmation_without_separate_approval(database,manifest,monkeypatch):
+def test_student_confirmation_does_not_enqueue_legacy_sqlite_training(database,manifest,monkeypatch):
     monkeypatch.setenv('DIDGO_OCR_TRAINING_MANIFEST',str(manifest))
     with submission_connection(database) as c:
         sid,v=sample(c,confirmed=False)
@@ -189,19 +189,15 @@ def test_api_collects_on_confirmation_without_separate_approval(database,manifes
     body={'expected_version_number':v,'content_text':'correct reading problem A'}
     endpoint=f'/submissions/{sid}/training-review'
     with TestClient(app) as client:
-        assert client.get(endpoint).status_code==401
-        assert client.get(endpoint,headers=headers).json()['progress']['approved_problem_count']==0
+        assert client.get(endpoint,headers=headers).status_code==404
         assert client.post(endpoint+'/approve',headers=headers,json={}).status_code==404
         assert client.post(f'/submissions/{sid}/confirm',headers=headers,json=body).status_code==200
-        assert client.get(endpoint,headers=headers).json()['status']=='approved'
-        assert client.get('/ocr-training/progress',headers=headers).json()['approved_problem_count']==1
-        assert client.post(endpoint+'/revoke',headers=headers,json={'expected_version_number':v}).json()['status']=='revoked'
-    other=create_submission_app(database,dev_token='other',owner_id='B')
-    with TestClient(other) as client:
-        assert client.get(endpoint,headers={'Authorization':'Bearer other'}).status_code==404
+        assert client.get('/ocr-training/progress',headers=headers).status_code==404
+    with submission_connection(database) as connection:
+        assert connection.execute("SELECT count(*) FROM ocr_training_reviews").fetchone()[0] == 0
 
 
-def test_startup_collects_existing_corrected_confirmed_data_idempotently(database,manifest,monkeypatch):
+def test_startup_does_not_collect_legacy_sqlite_training_data(database,manifest,monkeypatch):
     monkeypatch.setenv('DIDGO_OCR_TRAINING_MANIFEST',str(manifest))
     with submission_connection(database) as c:
         sample(c)
@@ -210,9 +206,9 @@ def test_startup_collects_existing_corrected_confirmed_data_idempotently(databas
     for _ in range(2):
         app=create_submission_app(database,dev_token='review-token',owner_id='A')
         with TestClient(app) as client:
-            state=client.get('/ocr-training/progress',headers={'Authorization':'Bearer review-token'}).json()
-            assert state['collected_problem_count']==1
-            assert not state['automatic_training_enabled']
+            assert client.get('/ocr-training/progress',headers={'Authorization':'Bearer review-token'}).status_code==404
+    with submission_connection(database) as connection:
+        assert connection.execute("SELECT count(*) FROM ocr_training_reviews").fetchone()[0] == 0
 
 
 def test_auto_collection_groups_renamed_rephotos_and_numeric_variants(database,manifest):

@@ -9,6 +9,12 @@ import sqlite3
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import closing
+from .m1_unit2 import UNIT2_TYPES, matches_unit2_answer
+from .m2_functions import EXTENSION_TYPES as M2_FUNCTION_EXTENSION_TYPES, SUPPORTED as M2_FUNCTION_ADAPTIVE_TYPES, FunctionTask, FunctionLineDrawing, FunctionAxisDrawing, matches_function_authored
+from .m2_systems import EXTENSION_TYPES as M2_SYSTEM_EXTENSION_TYPES, SUPPORTED as M2_SYSTEM_ADAPTIVE_TYPES, SystemTask, matches_system_authored
+from .m2_inequalities import EXTENSION_TYPES as M2_INEQUALITY_EXTENSION_TYPES, SUPPORTED as M2_INEQUALITY_ADAPTIVE_TYPES, InequalityTask, LinearInequality, RayDrawing, matches_inequality_authored
+from .m1_proportions import EXTENSION_TYPES as PROPORTION_EXTENSION_TYPES, SUPPORTED as PROPORTION_ADAPTIVE_TYPES, matches_proportion_authored
+from .m1_coordinates import EXTENSION_TYPES as COORDINATE_EXTENSION_TYPES, SUPPORTED as COORDINATE_ADAPTIVE_TYPES, matches_coordinate_authored
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
@@ -315,6 +321,8 @@ class _AuthoredFamily:
 
 
 _AUTHORED_FAMILIES = (
+    _AuthoredFamily(COORDINATE_EXTENSION_TYPES, matches_coordinate_authored, 'm1_coordinates', authored_codes=COORDINATE_ADAPTIVE_TYPES),
+    _AuthoredFamily(UNIT2_TYPES, matches_unit2_answer, 'm1_unit2'),
     _AuthoredFamily(CURVE_TYPES, matches_graph_drawing_answer, 'curves', concept_ids=(
         (PARABOLA_TRANSLATED_DRAWING, ('m3.s1.u04.c008', 'm3.s1.u04.c009')),
     )),
@@ -345,6 +353,10 @@ _AUTHORED_FAMILIES = (
         (CIRCUMCENTER_LOCATION, ('m2.s2.u06.c007',)),
         (INCENTER_DISTANCE, ('m2.s2.u06.c010',)),
     )),
+    _AuthoredFamily(PROPORTION_EXTENSION_TYPES, matches_proportion_authored, 'm1_proportions', authored_codes=PROPORTION_ADAPTIVE_TYPES),
+    _AuthoredFamily(M2_INEQUALITY_EXTENSION_TYPES, matches_inequality_authored, 'm2_inequalities', authored_codes=M2_INEQUALITY_ADAPTIVE_TYPES),
+    _AuthoredFamily(M2_SYSTEM_EXTENSION_TYPES, matches_system_authored, 'm2_systems', authored_codes=M2_SYSTEM_ADAPTIVE_TYPES),
+    _AuthoredFamily(M2_FUNCTION_EXTENSION_TYPES, matches_function_authored, 'm2_functions', authored_codes=M2_FUNCTION_ADAPTIVE_TYPES),
 )
 _NEW_TEXT_TYPES = {
     **ALGEBRA_TYPES, **NUMBER_PROPERTY_TYPES, **RECURRING_NOTATION_TYPES, **QUADRATIC_METHOD_TYPES,
@@ -606,11 +618,10 @@ def _verified_equation(row):
 
 
 def _selected_target(text, subquestion):
-    parsed = analyze_target(text)
     if subquestion is None:
-        return parsed['normalized_text']
-    return next((choice['target_text'] for choice in parsed['choices']
-                 if choice['id'] == f'subquestion-{subquestion}'), None)
+        return analyze_target(text)['normalized_text']
+    from .problem_target import catalog_subquestion_target
+    return catalog_subquestion_target(text, subquestion)
 
 
 def _numbered_answer(answer, number):
@@ -1162,6 +1173,10 @@ def _authored_items(entries, registered):
     comparable_types = _AUTHORED_TYPES | QUADRATIC_TYPES | QUADRATIC_METHOD_TYPES.keys()
     keys = {_catalog_problem_key(item['target_text']) for item in registered
             if item['type_code'] in comparable_types}
+    function_keys = {}
+    for item in registered:
+        if item['type_code'] in M2_FUNCTION_ADAPTIVE_TYPES:
+            function_keys.setdefault(item['type_code'],set()).add(_catalog_problem_key(item['target_text']))
     for filename, index, entry in entries:
         try:
             code, source, target = entry['type_code'], entry['id'], entry['target_text']
@@ -1172,7 +1187,17 @@ def _authored_items(entries, registered):
             if prepared.learning_type_code != code:
                 continue
             expected = entry['expected_answer']
-            if matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
+            if code in M2_FUNCTION_ADAPTIVE_TYPES and isinstance(prepared.problem,(FunctionTask,FunctionLineDrawing,FunctionAxisDrawing)):
+                correct = matches_function_authored(prepared.problem, expected)
+            elif code in M2_SYSTEM_ADAPTIVE_TYPES and isinstance(prepared.problem,SystemTask):
+                correct = matches_system_authored(prepared.problem, expected)
+            elif code in M2_INEQUALITY_ADAPTIVE_TYPES and isinstance(prepared.problem,(InequalityTask,LinearInequality,RayDrawing)):
+                correct = matches_inequality_authored(prepared.problem, expected)
+            elif code in PROPORTION_ADAPTIVE_TYPES:
+                correct = matches_proportion_authored(prepared.problem, expected)
+            elif code in COORDINATE_ADAPTIVE_TYPES:
+                correct = matches_coordinate_authored(prepared.problem, expected)
+            elif matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
                 correct = matches_answer(prepared.problem, expected)
             else:
                 if code == WORD_PROBLEM_TYPE:
@@ -1181,8 +1206,14 @@ def _authored_items(entries, registered):
                     _, computed = expression_value(prepared.analysis['normalized_text'], 'x')
                 correct = computed == Fraction(expected)
             key = _catalog_problem_key(target)
-            if key is None or key in keys or not correct:
+            # Keep each new function type represented even when its geometric
+            # answer matches another curriculum task. Selection still uses the
+            # shared semantic key to prevent repeating a previously drawn line.
+            function_entry = code in M2_FUNCTION_ADAPTIVE_TYPES and isinstance(prepared.problem,(FunctionTask,FunctionLineDrawing,FunctionAxisDrawing))
+            existing_keys = function_keys.setdefault(code,set()) if function_entry else keys
+            if key is None or key in existing_keys or not correct:
                 continue
+            if function_entry:existing_keys.add(key)
             keys.add(key)
             sources.add(source)
             row = {'id': source, 'source_id': source, 'question_filename': None, 'question_text': target,
@@ -1190,6 +1221,22 @@ def _authored_items(entries, registered):
             yield dict(_item(row, target), source_kind='authored')
         except (ArithmeticError, ValueError, KeyError, TypeError, AttributeError):
             logger.warning('별도 작성 문항을 제외했습니다. %s:%s', filename, index)
+
+
+@lru_cache(maxsize=4)
+def _scatterplot_type_options(path, generation):
+    # Use the same authored-question validation as recommendations, without
+    # loading the whole bank or exposing answers to the type reviewer.
+    codes = {SCATTER_PLOT, SCATTER_NO_ASSOCIATION}
+    entries = (entry for entry in _optional_manifests((path,)) if entry[2].get('type_code') in codes)
+    available = {item['type_code'] for item in _authored_items(entries, ())}
+    return tuple((code, TYPES[code].name, TYPES[code].unit) for code in sorted(available))
+
+
+def scatterplot_type_options():
+    """Return existing, validated scatterplot types missing from the imported bank."""
+    path = Path(__file__).with_name('learning_authored_data_investigations.json')
+    return _scatterplot_type_options(path, _file_generation(path))
 
 
 def load_catalog(bank_database=DEFAULT_BANK):
@@ -1348,10 +1395,18 @@ def problem_key(text):
     return None
 
 
-@lru_cache(maxsize=2048)
+def _problem_key_or_none(text):
+    try:
+        return problem_key(text)
+    except ValueError:
+        # Some reviewed bank notation has no safe equivalence key. Exact ID and body matching still apply.
+        return None
+
+
+# Keep the reviewed inventory and its signatures between requests.
+@lru_cache(maxsize=8192)
 def _catalog_problem_key(text):
-    # 문항의 수학적 키는 문항 본문에만 의존한다. 학생의 이력은 요청마다 계산한다.
-    return problem_key(text)
+    return _problem_key_or_none(text)
 
 
 @dataclass(frozen=True)
@@ -1372,7 +1427,9 @@ class CatalogIndex:
         self.by_id = {}
         for index, item in enumerate(items):
             target = item['target_text']
-            signature = self.keys.setdefault(target, _catalog_problem_key(target))
+            if target not in self.keys:
+                self.keys[target] = _catalog_problem_key(target)
+            signature = self.keys[target]
             candidate = _Candidate(item, signature)
             candidates.append(candidate)
             self.by_id[item['id']] = candidate
@@ -1466,7 +1523,7 @@ class CatalogSelection:
             signature = index.keys[target_text]
         else:
             if target_text not in self._history_keys:
-                self._history_keys[target_text] = problem_key(target_text)
+                self._history_keys[target_text] = _problem_key_or_none(target_text)
             signature = self._history_keys[target_text]
         matched = set(index.by_target.get(canonical(target_text), ()))
         matched.update(index.by_signature.get(signature, ()))

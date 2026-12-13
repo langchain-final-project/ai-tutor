@@ -15,7 +15,7 @@ def body(text):
     return text.strip(),False
 
 
-def gate(before, after, *, minimum_cer_gain=0.002, minimum_samples=12):
+def gate(before, after, *, minimum_cer_gain=0.002, minimum_samples=12, full_review=False):
     from m1_shared_ocr.runtime import edit_distance
     from app.tutor.unit_type_matcher import canonical
     if len(before)<minimum_samples or [r['sample_id'] for r in before]!=[r['sample_id'] for r in after]:
@@ -25,12 +25,13 @@ def gate(before, after, *, minimum_cer_gain=0.002, minimum_samples=12):
     for old,new in zip(before,after):
         if old['reference']!=new['reference']:
             return {'promote':False,'reasons':['전후 평가 정답이 다릅니다.']}
-        ref,_=body(old['reference'])
+        ref=old['reference'] if full_review else body(old['reference'])[0]
         reference=canonical(ref).replace('×','*').replace('÷','/')
         expected=re.findall(r'\\[a-zA-Z]+|\d+(?:\.\d+)?|[a-zA-Z]|[+\-*/=<>≤≥^{}()|]',reference)
         critical=[]
         for phase,record in [('active',old),('candidate',new)]:
-            predicted,valid=body(record['text'])
+            parsed,valid=body(record['text'])
+            predicted=record['text'] if full_review else parsed
             value=canonical(predicted).replace('×','*').replace('÷','/')
             errors=edit_distance(reference,value)
             math=edit_distance(expected,re.findall(r'\\[a-zA-Z]+|\d+(?:\.\d+)?|[a-zA-Z]|[+\-*/=<>≤≥^{}()|]',value))

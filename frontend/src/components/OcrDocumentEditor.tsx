@@ -1,9 +1,8 @@
 import { useId, useState } from "react";
 import type { OcrBlockKind, OcrCorrectionDocument, OcrDocumentBlock } from "../types/adminOcrDocument";
-import { cloneOcrDocument, diagramConditions, readEditableRows, replaceFormula, tableText } from "../utils/adminOcrDocument";
+import { cloneOcrDocument, readEditableRows, replaceFormula, tableText } from "../utils/adminOcrDocument";
 import { MathFormula } from "./MathFormula";
 import { MathPad } from "./MathPad";
-import { DiagramPreview } from "./DiagramPreview";
 
 const kinds: { value: OcrBlockKind; label: string }[] = [
   { value: "text", label: "글·선택지" }, { value: "formula", label: "수식" }, { value: "table", label: "표" },
@@ -95,10 +94,9 @@ export function OcrDocumentEditor({ document, onChange, disabled = false }: {
             onChange={(event) => update(index, { conditions: event.target.value.split("\n") })} /></label>
           <label className="admin-ocr-editor-label">함수식 · 한 줄에 하나<textarea rows={2} value={block.formulas.join("\n")} disabled={disabled}
             onChange={(event) => update(index, { formulas: event.target.value.split("\n") })} /></label>
-          <p className="admin-ocr-help">축·눈금·범위·관계 등 모든 설명은 위 내용에 보존하세요. 아래 미리보기는 지원되는 명시적 조건만 표시하며, 표시되지 않은 설명도 저장됩니다.</p>
+          <p className="admin-ocr-help">축·눈금·범위·관계 등 모든 설명은 위 내용에 보존하고, 원본 사진과 대조해 주세요.</p>
         </> : <>{!!block.conditions.length && <pre className="admin-ocr-transcription">{block.conditions.join("\n")}</pre>}
           {block.formulas.map((formula, i) => <div key={i}><pre className="admin-ocr-transcription">{formula}</pre><MathFormula latex={formula} /></div>)}</>}
-        {diagramConditions(block).trim() && <DiagramPreview sourceText={diagramConditions(block)} />}
       </>}
     </section>)}
     {editing && <div className="admin-ocr-add-blocks" role="group" aria-label="관리자 교정 항목 추가">

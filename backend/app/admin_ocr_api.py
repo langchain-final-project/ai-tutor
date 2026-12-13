@@ -51,6 +51,8 @@ class AdminOcrAttempt(BaseModel):
 
 class AdminOcrReviewSummary(BaseModel):
     review_id: str
+    candidate_status: Literal['unclassified', 'classified'] | None = None
+    type_match: dict | None = None
     created_at: str
     original_filename: str
     student_name: str | None
@@ -206,6 +208,7 @@ def create_admin_ocr_router(*, database, auth_engine):
     @router.get('', response_model=AdminOcrReviewPage)
     def read_reviews(
         modified: bool | None = None,
+        candidate_status: Literal['unclassified', 'classified'] | None = None,
         cursor: int | None = Query(default=None, gt=0, le=9223372036854775807),
         status: Literal['pending', 'failed'] | None = None,
         q: str = '',
@@ -229,6 +232,7 @@ def create_admin_ocr_router(*, database, auth_engine):
         return read_record(lambda connection: list_ocr_reviews(
             connection, modified=modified, cursor=cursor, page_size=page_size,
             status=status,
+            candidate_status=candidate_status,
             q=q, date_from=start, date_until=until, sort=sort,
         ))
 

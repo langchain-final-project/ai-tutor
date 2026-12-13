@@ -208,7 +208,9 @@ export function QuestionScreen() {
       </ScrollView>
     </KeyboardAvoidingView>
     {photoSourceOpen && <Sheet title="문제 사진 올리기" close={() => setPhotoSourceOpen(false)}><Button label="사진 선택" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(); }} /><Button label="사진 촬영" disabled={!!busy} onPress={() => { setPhotoSourceOpen(false); void selectPhoto(true); }} /></Sheet>}
-    {photoModal && snapshot && <WorkPhotoModal sessionId={snapshot.id} close={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />}
+    {photoModal && snapshot && <WorkPhotoModal key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision}
+      close={() => setPhotoModal(false)} onConflict={() => { void flow.refresh(); }}
+      onDirectEntry={() => setPhotoModal(false)} apply={flow.addPhotoSteps} />}
     {original && snapshot && <Sheet title="원본 문제와 입력 내용" close={() => setOriginal(false)}>{snapshot.input_kind === 'photo' && <ProblemPhoto id={snapshot.submission_id} />}<MathText text={snapshot.source_text} /><Text style={styles.caption}>이번에 풀 문제</Text><MathText text={snapshot.target_text} /></Sheet>}
     {resumeOpen && <Sheet title="이어서 풀기" close={() => setResumeOpen(false)}>{resumeLoading ? <ActivityIndicator color={colors.navy} /> : resumeError ? <Text style={styles.error}>{resumeError}</Text> : !sessions.length ? <Text style={styles.body}>아직 풀던 문제가 없어요. 새 문제를 질문해 보세요.</Text> : sessions.map(s => <Pressable key={s.id} accessibilityRole="button" disabled={!!busy} style={styles.choice} onPress={() => { setResumeOpen(false); void flow.openSession(s.id); }}><Text style={styles.caption}>{s.attempt_mode === 'review' ? '복습' : s.attempt_mode === 'independent' ? '힌트 없이 풀기' : '학습 중'}</Text><MathText text={s.target_text} /><Text style={styles.linkText}>이어서 풀기 →</Text></Pressable>)}</Sheet>}
   </View>;

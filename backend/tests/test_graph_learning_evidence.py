@@ -88,15 +88,18 @@ def test_graph_exports_verified_independent_self_correction_without_miscounting_
     assert (first['activity']['review_round'], second['activity']['review_round']) == (1, 2)
 
 
-def test_graph_keeps_automatic_hint_separate_from_request(learner):
+def test_graph_keeps_wrong_answer_separate_from_requested_help(learner):
     database, _, client, source, _ = learner
-    assisted, _ = turn(client, source['id'], lines=('2x=99', 'x=99/2'))
-    assert assisted['state']['assisted']
+    wrong_turn, _ = turn(client, source['id'], lines=('2x=99', 'x=99/2'))
+    assert not wrong_turn['state']['assisted']
+    turn(client, source['id'], intent='hint', lines=('2x=99', 'x=99/2'))
     turn(client, source['id'], lines=('2x=14', 'x=7'))
     owner_id = _owner(database, source['submission_id'])
-    wrong, fixed = _read_graph(database, source['id'], owner_id)['events']
+    wrong, hint, fixed = _read_graph(database, source['id'], owner_id)['events']
     assert wrong['help']['hint_request_count'] == 0
-    assert wrong['help']['hint_response_count'] == 1
+    assert wrong['help']['hint_response_count'] == 0
+    assert hint['help']['hint_request_count'] == 1
+    assert hint['help']['hint_response_count'] == 1
     assert fixed['performance'] == 'assisted'
     assert not fixed['attempt_history']['independent_verified']
 

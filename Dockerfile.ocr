@@ -1,0 +1,22 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libgomp1 ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements-finetune.txt /tmp/requirements-finetune.txt
+
+RUN python -m pip install --no-cache-dir \
+    -r /tmp/requirements-finetune.txt
+
+COPY backend/experiments /app/backend/experiments
+
+EXPOSE 8091
+
+ENTRYPOINT ["python", "-B", "-u", "backend/experiments/serve_qwen_beta.py"]

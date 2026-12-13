@@ -6,7 +6,7 @@ import { AdminOcrReviewList } from "./AdminOcrReviewList";
 import { AdminOcrReviewDetail } from "./AdminOcrReviewDetail";
 import "./admin-ocr-review.css";
 
-export function AdminOcrReview() {
+export function AdminOcrReview({ candidatesOnly = false }: { candidatesOnly?: boolean }) {
   const [filter, setFilter] = useState<ModifiedFilter>("all");
   const [search, setSearch] = useState(initialOcrSearch);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -25,13 +25,13 @@ export function AdminOcrReview() {
     if (selectedId) return;
     const controller = new AbortController();
     setLoading(true); setError(""); setPage(null);
-    listOcrReviews(filter, cursor, controller.signal, search).then((result) => {
+    listOcrReviews(filter, cursor, controller.signal, search, candidatesOnly).then((result) => {
       if (!controller.signal.aborted) setPage(result);
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setError(adminError(error, "목록을 불러오지 못했어요."));
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filter, cursor, selectedId, retry, search]);
+  }, [filter, cursor, selectedId, retry, search, candidatesOnly]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -60,6 +60,7 @@ export function AdminOcrReview() {
   }, [selectedId, photoRetry]);
 
   return <div className="admin-ocr">
+    {candidatesOnly && <p className="admin-ocr-help">업로드한 문제와 기존 유형분류 결과를 함께 보관합니다. 원본과 OCR 결과를 대조해 검수하세요. 난이도·정답·해설은 미확정으로 둘 수 있으며, 기존 문제은행과의 중복 여부는 아직 확정되지 않았습니다.</p>}
     {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry((value) => value + 1)}>다시 시도</button></div>}
     {selectedId ? <>
       {loading && <p role="status">문제를 불러오고 있어요.</p>}

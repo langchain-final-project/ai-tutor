@@ -5,12 +5,10 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.tutor import learning_catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.problem_target import prepare_session_target, prepare_target
 from app.tutor.quadratic import QUADRATIC_FACTOR_TYPE
 from app.tutor.recurring_decimal import RECURRING_DECIMAL_TYPE, read_recurring_decimal
 from app.tutor.session_service import run_turn
-from app.tutor.unit_type_matcher import classify_for_tutoring, get_unit_matcher
 from test_learning_paths import learner, login, new_tutor, next_activity, read, start, turn
 
 
@@ -34,7 +32,6 @@ def test_photo_ocr_asks_which_digits_repeat_before_checking(numeral):
     session = {'input_kind': 'photo', 'subject': 'mathematics',
                'target_text': f'순환소수 {numeral}을 분수로 바꾸시오.'}
     assert prepare_session_target(session).problem is None
-    assert question_focus(session['target_text'])[0] is None
     result = run_turn(session, {}, [], {'intent': 'submit', 'student_text': '1/6'})
     assert result['response']['action'] == 'ask_confirmation'
     assert '반복되나요' in result['response']['message']
@@ -44,11 +41,11 @@ def test_photo_ocr_asks_which_digits_repeat_before_checking(numeral):
     assert prepare_session_target(session).problem.answer == Fraction(1, 6)
 
 
-def test_bank_reference_selects_unseen_supported_factorization():
+def test_solver_routes_unseen_supported_factorization():
     text = 'x^2-9x+14를 인수분해하시오.'
-    result = classify_for_tutoring(get_unit_matcher(), text)
-    assert result['status'] == 'classified'
-    assert result['selected_type']['source_topic_code'] == QUADRATIC_FACTOR_TYPE
+    problem = prepare_target(text).problem
+    assert problem is not None
+    assert problem.type_code == QUADRATIC_FACTOR_TYPE
 
 
 def test_alternative_subtraction_formula_and_reduced_fraction():

@@ -113,7 +113,10 @@ def test_followup_advances_after_a_verified_setup_through_the_common_tutor(targe
     setup_step = {'id': 'setup', 'text': setup, 'state': 'active'}
     result = run_turn(problem, hint['state'], [], {'intent': 'submit', 'steps': [setup_step]},
                       model_client=NoModel())
-    assert next_hint in result['response']['message']
+    assert result['response']['action']=='continue'
+    assert '다음 풀이를 입력' in result['response']['message']
+    followup=run_turn(problem,result['state'],[],{'intent':'hint','steps':[setup_step]},model_client=NoModel())
+    assert next_hint in followup['response']['message']
     assert not result['state']['solved']
     final = {'id': 'solution', 'text': answer, 'state': 'active'}
     solved = run_turn(problem, result['state'], [], {'intent': 'submit', 'steps': [setup_step, final]},
