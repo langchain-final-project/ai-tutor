@@ -1,9 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../auth/SessionProvider';
-import { StudyHeader } from '../components/StudyHeader';
+import { AppHeader } from '../components/AppHeader';
+import { LevelPageHeading, levelStyles } from './presentation';
 import { Button, Dropdown, ui } from '../learning/components';
 import { MathText } from '../question/MathText';
 import { newId } from '../question/state';
@@ -15,6 +15,10 @@ import { LevelImage } from './LevelImage';
 import { useLevelOverview } from './useLevelOverview';
 import { useLevelRound } from './useLevelRound';
 
+function openHistory() {
+  router.navigate({ pathname: '/(tabs)/learning', params: { view: 'level-test' } });
+}
+
 export function LevelTestScreen() {
   const { round, from } = useLocalSearchParams<{ round?: string; from?: string }>();
   const owner = useSession().profile?.user_id;
@@ -25,7 +29,7 @@ export function LevelTestScreen() {
   }, []));
   if (!owner) return null;
   const back = () => {
-    if (from === 'learning') router.navigate({ pathname: '/(tabs)/learning', params: { view: 'level-test' } });
+    if (from === 'learning') openHistory();
     else router.navigate('/(tabs)');
   };
   const open = (id: string) => { if (focused.current) router.setParams({ round: id }); };
@@ -58,11 +62,13 @@ function StartScreen({ open, back }: { open(id: string): void; back(): void }) {
   }
 
   return <View style={ui.page}>
-    <StudyHeader title="레벨테스트" back={back} />
+    <AppHeader />
     <ScrollView contentContainerStyle={[ui.content, styles.content]}>
-      <View style={[ui.card, styles.intro]}>
-        <Text accessibilityRole="header" style={styles.introTitle}>지금까지 배운 수학을 확인해요</Text>
-        <Text style={styles.introBody}>선택한 대단원까지 10문제를 풀고, 전체 해설과 관련 개념을 확인할 수 있어요.</Text>
+      <LevelPageHeading title="레벨 테스트" back={back} history={openHistory} />
+      <View style={styles.intro}>
+        <Text style={ui.caption}>중학 수학</Text>
+        <Text accessibilityRole="header" style={styles.introTitle}>배운 범위에서 지금 실력을 확인해요</Text>
+        <Text style={styles.introBody}>10문제에 답하고, 제출 후 정답과 풀이를 확인해요.</Text>
       </View>
       {!!error && <LoadError message={error} retry={refresh} />}
       {!data && !error && loading && <ActivityIndicator accessibilityLabel="레벨테스트 불러오는 중" color={colors.navy} />}
@@ -80,11 +86,10 @@ function StartScreen({ open, back }: { open(id: string): void; back(): void }) {
           <Text style={ui.caption}>{selected ? `중1 첫 대단원부터 ${selected.label}까지 출제해요.`
             : savedUnavailable ? '저장한 대단원에서 새 문항을 준비하고 있어요. 다른 대단원을 선택할 수 있어요.'
             : '지금 배우는 대단원까지 포함해요.'}</Text>
-          <Button text={starting ? '시험지 준비 중…' : '10문제 시작하기'} disabled={!selected || starting} onPress={() => { void start(); }} />
+          <Button text={starting ? '시험지 준비 중…' : '레벨테스트 시작 →'} disabled={!selected || starting} onPress={() => { void start(); }} />
         </> : <Text style={ui.body}>출제할 문항을 준비하고 있어요. 잠시 후 다시 확인해 주세요.</Text>}
         {!!failure && <Text accessibilityRole="alert" style={ui.error}>{failure}</Text>}
       </View>}
-      {!!data?.results.length && <Button plain text="지난 테스트 결과 보기" onPress={() => router.navigate({ pathname: '/(tabs)/learning', params: { view: 'level-test' } })} />}
     </ScrollView>
   </View>;
 }
@@ -99,7 +104,6 @@ function LoadError({ message, retry }: { message: string; retry(): void }) {
 function RoundScreen({ id, open, back }: { id: string; open(id: string): void; back(): void }) {
   const flow = useLevelRound(id);
   const [position, setPosition] = useState<number | null>(null);
-  const safe = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { round } = flow;
   const items = round?.items ?? [];
@@ -131,17 +135,30 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
   }
 
   return <KeyboardAvoidingView style={ui.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <StudyHeader title={round?.state === 'submitted' ? '테스트 결과' : '레벨테스트'} back={() => { void leave(); }} />
+    <AppHeader />
     {!round ? <ScrollView contentContainerStyle={[ui.content, styles.content]}>
+      <LevelPageHeading title="레벨 테스트" back={back} />
       {flow.error ? <LoadError message={flow.error} retry={flow.reload} /> : <ActivityIndicator accessibilityLabel="문항 불러오는 중" color={colors.navy} />}
-    </ScrollView> : round.state === 'submitted' ? <RoundResult round={round} busy={flow.busy} error={flow.error} next={async () => {
+    </ScrollView> : round.state === 'submitted' ? <RoundResult round={round} back={back} busy={flow.busy} error={flow.error} next={async () => {
       const followup = await flow.next();
       if (followup) open(followup.id);
     }} /> : item && <>
       <ScrollView ref={scroll} contentContainerStyle={[ui.content, styles.content]} keyboardShouldPersistTaps="handled">
-        <View style={ui.card}>
-          <Text accessibilityRole="header" style={ui.h3}>{round.number}회차 · {round.scope_label}</Text>
-          <Text style={ui.caption}>{items.length - remaining}/{items.length}문제 답안 입력</Text>
+        <LevelPageHeading title="레벨 테스트" back={() => { void leave(); }} />
+        <View style={styles.roundHeading}>
+          <View style={styles.flex}>
+            <Text accessibilityRole="header" style={ui.h3}>{round.number}회차</Text>
+            <Text style={ui.body}>{round.scope_label}</Text>
+          </View>
+          <View style={styles.progressArea}>
+            <Text style={styles.progressLabel}>{items.length - remaining} / {items.length} 답변</Text>
+            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: items.length, now: items.length - remaining }} style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${items.length ? (items.length - remaining) / items.length * 100 : 0}%` }]} />
+            </View>
+          </View>
+        </View>
+        <View style={styles.navigation}>
+          <Text style={ui.caption}>문항 이동</Text>
           <View style={styles.grid}>{items.map((entry, index) => <Pressable accessibilityRole="button"
             accessibilityLabel={`${index + 1}번 문제, ${entry.answer.trim() ? '입력함' : '미입력'}`}
             accessibilityState={{ selected: index === current, disabled: flow.busy }} disabled={flow.busy}
@@ -151,10 +168,13 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
           </Pressable>)}</View>
         </View>
         <View style={ui.card}>
-          <Text accessibilityRole="header" style={ui.h2}>{current + 1}번 문제</Text>
+          <View style={ui.row}>
+            <Text accessibilityRole="header" style={ui.h3}>{current + 1}번 문제</Text>
+            <Text style={ui.caption}>{current + 1} / {items.length}</Text>
+          </View>
           <MathText key={`question-${item.id}`} text={item.question_text} />
           {item.image_url && <LevelImage key={item.image_url} path={item.image_url} />}
-          <Text style={ui.h3}>최종 답</Text>
+          <Text style={ui.h3}>내 답</Text>
           <TextInput key={`answer-${item.id}`} accessibilityLabel={`${current + 1}번 문제의 최종 답`} style={styles.input}
             maxLength={1000} value={item.answer} editable={!flow.busy} onChangeText={answer => {
               setPosition(current);
@@ -170,71 +190,93 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
             <Button text="다른 기기에 저장된 답 불러오기" plain onPress={flow.restore} />
           </>}
           {!!flow.error && <Text accessibilityRole="alert" style={ui.error}>{flow.error}</Text>}
+          <View style={styles.questionActions}>
+            <Button text="이전 문제" plain disabled={current === 0 || flow.busy} onPress={() => move(current - 1)} />
+            <Button text="다음 문제" plain disabled={current >= items.length - 1 || flow.busy} onPress={() => move(current + 1)} />
+          </View>
+        </View>
+        <View style={styles.submitArea}>
+          <Button text={flow.busy ? '제출 중…' : '전체 제출'} disabled={flow.busy || flow.saveState === 'conflict'} onPress={finish} />
         </View>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(10, safe.bottom) }]}>
-        <Button text="이전" plain disabled={current === 0 || flow.busy} onPress={() => move(current - 1)} />
-        {current < items.length - 1 && <Button text="다음" plain disabled={flow.busy} onPress={() => move(current + 1)} />}
-        <View style={styles.flex}><Button text={flow.busy ? '제출 중…' : '전체 제출'} disabled={flow.busy} onPress={finish} /></View>
-      </View>
     </>}
   </KeyboardAvoidingView>;
 }
 
 const judgements = { correct: '정답', incorrect: '오답', unanswered: '미응답', pending: '판정 보류' };
 
-function RoundResult({ round, error, busy, next }: { round: LevelRound; error: string; busy: boolean; next(): Promise<void> }) {
+function RoundResult({ round, error, busy, back, next }: { round: LevelRound; error: string; busy: boolean; back(): void; next(): Promise<void> }) {
   const [wrongOnly, setWrongOnly] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [concept, setConcept] = useState<LevelConcept | null>(null);
-  const safe = useSafeAreaInsets();
   const { remediation, score } = round;
-  const targets = remediation?.types?.map(type => ({concept_id: '', title: type.name,
+  const [tab, setTab] = useState<'concepts' | 'questions'>(remediation?.concepts.length || remediation?.types?.length ? 'concepts' : 'questions');
+  const targets = remediation?.types?.length ? remediation.types.map(type => ({concept_id: '', title: type.name,
     type_code: type.code, status: type.completed ? 'practiced' : 'needs_practice', answered: type.answered,
     completed_type_count: type.completed ? 1 : 0, type_codes: [type.code]}))
-    ?? remediation?.concepts.map(concept => ({...concept, type_code: undefined})) ?? [];
+    : remediation?.concepts.map(concept => ({...concept, type_code: undefined})) ?? [];
   const resultItems = round.items.map((item, index) => ({ item, index })).filter(({ item }) =>
     !wrongOnly || item.judgement === 'incorrect' || item.judgement === 'unanswered');
 
   return <>
     <ScrollView contentContainerStyle={[ui.content, styles.content]}>
-      <View style={[ui.card, styles.intro]}>
-        <Text style={styles.introBody}>{round.number}회차 · {round.scope_label}</Text>
-        <Text accessibilityRole="header" style={styles.introTitle}>{score ? `${score.total}문제 중 ${score.correct}문제 정답` : '제출을 완료했어요'}</Text>
-        {score && <Text style={styles.introBody}>오답 {score.incorrect} · 미응답 {score.unanswered} (오답에 포함) · 판정 보류 {score.pending}</Text>}
-      </View>
-      {!!remediation?.concepts.length && <View style={ui.card}>
-        <Text accessibilityRole="header" style={ui.h3}>틀린 유형 연습</Text>
-        {targets.map(entry => <View key={entry.type_code ?? entry.concept_id} style={styles.remediation}>
-          <Text style={ui.h3}>{entry.title}</Text>
-          {entry.status === 'unavailable'
-            ? <Text style={ui.caption}>연습 문항을 준비하고 있어요.</Text>
-            : <Text style={ui.caption}>{entry.answered}문제 풀이 · {entry.completed_type_count}/{entry.type_codes.length}개 유형 완료</Text>}
-          {entry.status !== 'practiced' && <Button plain text={entry.status === 'unavailable' ? '문항 다시 확인하기' : '틀린 유형 연습하기'}
-            onPress={() => openLevelPractice(remediation.assessment_id, entry.concept_id, entry.type_code)} />}
-        </View>)}
-      </View>}
-      <View style={styles.filter}>
-        <View style={styles.flex}><Button plain={wrongOnly} text="전체 문제" onPress={() => setWrongOnly(false)} /></View>
-        <View style={styles.flex}><Button plain={!wrongOnly} text="틀린 문제·해설 보기" onPress={() => setWrongOnly(true)} /></View>
-      </View>
-      {!resultItems.length && <View style={ui.card}><Text style={ui.body}>복습할 오답이 없어요.</Text></View>}
-      {resultItems.map(({ item, index }) => <View key={item.id} style={ui.card}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === item.id }}
-          style={[ui.row, styles.resultHeader]} onPress={() => setExpanded(previous => previous === item.id ? null : item.id)}>
+      <LevelPageHeading title="레벨 테스트" back={back} />
+      <View style={[ui.card, styles.summary]}>
+        <View style={ui.row}>
           <View style={styles.flex}>
-            <Text style={ui.h3}>{index + 1}번{item.type_name ? ` · ${item.type_name}` : ''}</Text>
-            <Text style={ui.caption}>{item.judgement ? judgements[item.judgement] : '해설 보기'}</Text>
+            <Text style={ui.caption}>{round.scope_label}</Text>
+            <Text accessibilityRole="header" style={ui.h3}>{round.number}회차 테스트 결과</Text>
           </View>
-          <Text style={ui.link}>{expanded === item.id ? '접기 ▲' : '보기 ▼'}</Text>
-        </Pressable>
-        {expanded === item.id && <ResultItem item={item} openConcept={setConcept} />}
-      </View>)}
+          {score && <View style={styles.scoreRow}>
+            <Text style={styles.score}>{score.correct}</Text><Text style={ui.caption}>/ {score.total} 정답</Text>
+          </View>}
+        </View>
+        {score && <>
+          <Text style={ui.caption}>정답 {score.correct} · 오답 {score.incorrect} · 오답 중 미응답 {score.unanswered} · 판정 보류 {score.pending}</Text>
+        </>}
+        <View style={styles.nextAction}><Button text={busy ? '다음 회차 준비 중…' : '다음 10문제 →'} disabled={busy} onPress={() => { void next(); }} /></View>
+        {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+      </View>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {([{ id: 'concepts', label: '개념별 보충 학습' }, { id: 'questions', label: '문항별 풀이' }] as const).map(entry =>
+          <Pressable key={entry.id} accessibilityRole="tab" accessibilityState={{ selected: tab === entry.id }}
+            onPress={() => setTab(entry.id)} style={[styles.tab, tab === entry.id && styles.activeTab]}>
+            <Text style={[styles.tabText, tab === entry.id && styles.activeTabText]}>{entry.label}</Text>
+          </Pressable>)}
+      </View>
+      {tab === 'concepts' ? <>
+        {!targets.length && <View style={ui.card}><Text style={ui.body}>현재 보충할 개념이 없어요. 문항별 풀이에서 결과를 확인해 주세요.</Text></View>}
+        {targets.map(entry => <View key={entry.type_code ?? entry.concept_id} style={[ui.card, styles.conceptCard]}>
+          <View style={styles.flex}>
+            <Text style={styles.conceptTitle}>{entry.title}</Text>
+            <Text style={ui.caption}>{entry.status === 'practiced' ? '연습 완료' : entry.status === 'unavailable' ? '문항 준비 중' : '보충할 개념'}</Text>
+            {entry.answered > 0 && <Text style={ui.caption}>{entry.answered}문제 연습</Text>}
+          </View>
+          {remediation && entry.status !== 'practiced' && <Pressable accessibilityRole="button" accessibilityLabel={`${entry.title} 추천 문제 풀기`}
+            onPress={() => openLevelPractice(remediation.assessment_id, entry.concept_id, entry.type_code)} style={styles.practiceButton}>
+            <Text style={styles.practiceText}>{entry.status === 'unavailable' ? '문항 확인' : '추천 문제 풀기'} →</Text>
+          </Pressable>}
+        </View>)}
+      </> : <>
+        <View style={styles.filter}>
+          <View style={styles.flex}><Button plain={wrongOnly} text="전체 문제" onPress={() => setWrongOnly(false)} /></View>
+          <View style={styles.flex}><Button plain={!wrongOnly} text="오답 복습" onPress={() => setWrongOnly(true)} /></View>
+        </View>
+        {!resultItems.length && <View style={ui.card}><Text style={ui.body}>복습할 오답이 없어요.</Text></View>}
+        {resultItems.map(({ item, index }) => <View key={item.id} style={ui.card}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === item.id }}
+            style={[ui.row, styles.resultHeader]} onPress={() => setExpanded(previous => previous === item.id ? null : item.id)}>
+            <View style={styles.flex}><Text style={styles.conceptTitle}>{index + 1}번 {item.type_name ?? ''}</Text></View>
+            <Text style={styles.status}>{item.judgement ? judgements[item.judgement] : '해설 보기'}</Text>
+            <Text style={ui.link}>{expanded === item.id ? '⌃' : '›'}</Text>
+          </Pressable>
+          {expanded === item.id && <ResultItem item={item} openConcept={setConcept} />}
+        </View>)}
+      </>}
+      <Pressable accessibilityRole="button" style={styles.historyLink} onPress={openHistory}>
+        <Text style={ui.link}>테스트 결과 목록으로 →</Text>
+      </Pressable>
     </ScrollView>
-    <View style={[styles.footer, styles.resultFooter, { paddingBottom: Math.max(10, safe.bottom) }]}>
-      {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
-      <Button text={busy ? '다음 회차 준비 중…' : '다음 테스트 10문제 풀기'} disabled={busy} onPress={() => { void next(); }} />
-    </View>
     <ConceptDetails concept={concept} close={() => setConcept(null)} />
   </>;
 }
@@ -257,24 +299,43 @@ function ResultItem({ item, openConcept }: { item: LevelItem; openConcept(concep
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 620, alignSelf: 'center' },
-  intro: { backgroundColor: colors.navy, borderColor: colors.navy, padding: 20 },
-  introTitle: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 33, color: colors.white },
-  introBody: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 23, color: '#E9F0FD' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  number: { width: '18%', minHeight: 45, borderRadius: 10, borderWidth: 1, borderColor: colors.border,
+  content: levelStyles.content,
+  intro: { gap: 6, paddingHorizontal: 4, paddingVertical: 8 },
+  introTitle: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 29, color: colors.navy },
+  introBody: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 23, color: colors.muted },
+  roundHeading: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 4 },
+  progressArea: { width: '32%', gap: 8 },
+  progressLabel: { fontFamily: fonts.bold, fontSize: 13, color: colors.navy, textAlign: 'right' },
+  progressTrack: { height: 5, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 5, backgroundColor: colors.navy },
+  navigation: { gap: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  number: { width: '18.5%', minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
   entered: { backgroundColor: colors.paleYellow, borderColor: colors.yellow },
   selected: { backgroundColor: colors.navy, borderColor: colors.navy },
-  numberText: { fontFamily: fonts.bold, color: colors.navy, fontSize: 13 },
+  numberText: { fontFamily: fonts.bold, color: colors.navy, fontSize: 14 },
   selectedText: { color: colors.white },
-  input: { minHeight: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12,
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12,
     fontSize: 16, fontFamily: fonts.medium, color: colors.text, backgroundColor: colors.white },
-  footer: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1,
-    borderColor: colors.border, backgroundColor: colors.white, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  resultFooter: { flexDirection: 'column' },
+  questionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 4 },
+  submitArea: { paddingTop: 8 },
+  summary: { backgroundColor: colors.background, gap: 16, padding: 20 },
+  scoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
+  score: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 52, color: colors.navy },
+  nextAction: { alignSelf: 'flex-start' },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border },
+  tab: { flex: 1, minHeight: 50, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent', paddingHorizontal: 4 },
+  activeTab: { borderBottomColor: colors.navy },
+  tabText: { fontFamily: fonts.regular, fontSize: 14, color: colors.navy },
+  activeTabText: { fontFamily: fonts.bold },
+  conceptCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  conceptTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 23, color: colors.navy },
+  practiceButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 11, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  practiceText: { fontFamily: fonts.bold, color: colors.navy, fontSize: 12 },
+  historyLink: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 4 },
+  status: { backgroundColor: colors.paleYellow, color: colors.navy, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 4, fontFamily: fonts.medium, fontSize: 10 },
   filter: { flexDirection: 'row', gap: 8 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   resultHeader: { minHeight: 44 },
-  remediation: { gap: 6, borderTopWidth: 1, borderColor: colors.border, paddingTop: 10 },
 });

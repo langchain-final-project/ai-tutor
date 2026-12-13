@@ -12,6 +12,7 @@ import {
 import { formatRecordDate } from "./web-learning-model";
 import { useLevelTestRound } from "./useLevelTestRound";
 import "./level-test.css";
+import "./level-result-view.css";
 
 export function useLevelTestOverview(loginUrl: string, refreshKey = 0) {
   const [data, setData] = useState<LevelTestOverview | null>(null);
@@ -75,11 +76,13 @@ function Start({ loginUrl }: { loginUrl: string }) {
   }
 
   return <div className="level-layout">
-    <section className="level-banner">
-      <div><p className="level-caption">중학 수학</p><h2>배운 범위에서 지금 실력을 확인해요</h2>
-        <p>10문제에 답을 쓰고, 제출한 뒤 정답과 풀이를 확인해요.</p></div>
-      <span className="level-banner-icon"><StudentIcon name="history" /></span>
-    </section>
+    <header className="level-page-heading">
+      <div className="level-intro">
+        <h2>배운 범위에서 지금 실력을 확인해요</h2>
+        <p>10문제에 답하고, 제출 후 정답과 풀이를 확인해요.</p>
+      </div>
+      <a className="level-history-button" href="#history/tests">지난 결과 보기</a>
+    </header>
     {overview.error && <Trouble message={overview.error} retry={overview.retry} />}
     {!data && !overview.error && <p className="level-notice" role="status">시험 범위를 불러오고 있어요.</p>}
     {data?.active_round && <section className="level-card level-start">
@@ -104,7 +107,6 @@ function Start({ loginUrl }: { loginUrl: string }) {
         {busy ? "시험지를 준비하고 있어요…" : "레벨테스트 시작"} <StudentIcon name="arrow" />
       </button>
     </section>}
-    <a className="level-text-link" href="#history/tests">지난 테스트 결과 보기 <StudentIcon name="arrow" /></a>
   </div>;
 }
 
@@ -170,15 +172,27 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
     conflict: "다른 기기에서 수정한 답안이 있어요.",
   }[saveStatus];
 
-  return <div className="level-layout">
-    <header className="level-card level-round-header">
+  return <div className="level-layout level-taking">
+    <header className="level-round-header">
       <div><h2>{round.number}회차</h2><p>{round.scope_label}</p></div>
       <div className="level-progress"><strong>{answered} / {round.items.length} 답변</strong>
         <progress aria-label="답변한 문항" max={round.items.length} value={answered} /></div>
     </header>
-    <div className="level-question-layout">
+    <nav className="level-question-nav" aria-labelledby="level-nav-title">
+      <h2 id="level-nav-title">문항 이동</h2>
+      <ol>{round.items.map((value, position) => <li key={value.id}>
+        <button type="button" className={answers[position]?.trim() ? "has-answer" : ""}
+          aria-label={`${position + 1}번 ${answers[position]?.trim() ? "답변함" : "미응답"}`}
+          aria-current={position === index ? "step" : undefined} disabled={submitting} onClick={() => move(position)}>
+          {position + 1}
+        </button>
+      </li>)}</ol>
+    </nav>
       <section className="level-card level-question" aria-labelledby="level-question-heading">
-        <h2 id="level-question-heading" ref={questionHeading} tabIndex={-1}>{index + 1}번 문제</h2>
+        <div className="level-row">
+          <h2 id="level-question-heading" ref={questionHeading} tabIndex={-1}>{index + 1}번 문제</h2>
+          <span className="level-question-position">{index + 1} / {round.items.length}</span>
+        </div>
         <Prompt roundId={round.id} item={item} />
         <label className="level-field" htmlFor="level-answer">내 답
           <input id="level-answer" name="answer" type="text" autoComplete="off" spellCheck={false} maxLength={1000}
@@ -194,24 +208,13 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
         </div>
         <div className="level-row">
           <button className="level-button" type="button" disabled={index === 0 || submitting} onClick={() => move(index - 1)}>이전 문제</button>
-          <button className="level-button" type="button" disabled={index + 1 === round.items.length || submitting} onClick={() => move(index + 1)}>다음 문제</button>
+          <button className="level-button" type="button" disabled={index + 1 === round.items.length || submitting} onClick={() => move(index + 1)}>다음 문제 <StudentIcon name="arrow" /></button>
         </div>
       </section>
-      <aside className="level-card level-question-nav" aria-labelledby="level-nav-title">
-        <h2 id="level-nav-title">문항 이동</h2>
-        <ol>{round.items.map((value, position) => <li key={value.id}>
-          <button type="button" className={answers[position]?.trim() ? "has-answer" : ""}
-            aria-label={`${position + 1}번 ${answers[position]?.trim() ? "답변함" : "미응답"}`}
-            aria-current={position === index ? "step" : undefined} disabled={submitting} onClick={() => move(position)}>
-            {position + 1}
-          </button>
-        </li>)}</ol>
-        <button className="level-button is-primary" type="button" disabled={submitting || saveStatus === "conflict"}
+    <button className="level-button is-primary level-submit" type="button" disabled={submitting || saveStatus === "conflict"}
           onClick={() => { if (empty) setConfirm(true); else void flow.submit(); }}>
           {submitting ? "채점하고 있어요…" : "전체 제출"}
-        </button>
-      </aside>
-    </div>
+    </button>
     {error && <Trouble message={error} />}
     <QuestionDialog open={confirm} title="빈 답이 있어요" close={() => setConfirm(false)} locked={submitting}>
       <p>빈 답 {empty}개는 미응답으로 표시되고 오답에 포함돼요.</p>
@@ -227,14 +230,14 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
 
 const judgementLabels = { correct: "정답", incorrect: "오답", unanswered: "미응답", pending: "판정 보류" } as const;
 
-export function LevelTestRemediationPanel({ round }: { round: LevelTestRound }) {
+export function LevelTestRemediationPanel({ round, showHeading = true }: { round: LevelTestRound; showHeading?: boolean }) {
   const remediation = round.remediation;
-  if (!remediation?.concepts.length) return null;
-  const targets = remediation.types?.map(type => ({concept_id: '', title: type.name,
+  if (!remediation?.concepts.length && !remediation?.types?.length) return null;
+  const targets = remediation.types?.length ? remediation.types.map(type => ({concept_id: '', title: type.name,
     type_code: type.code, status: type.completed ? 'practiced' : 'needs_practice', answered: type.answered}))
-    ?? remediation.concepts.map(concept => ({...concept, type_code: undefined}));
-  return <section className="level-results" aria-labelledby="level-remediation-title">
-    <h2 id="level-remediation-title">틀린 유형 연습</h2>
+    : remediation.concepts.map(concept => ({...concept, type_code: undefined}));
+  return <section className="level-results" aria-labelledby={showHeading ? "level-remediation-title" : undefined} aria-label={showHeading ? undefined : "개념별 보충 학습"}>
+    {showHeading && <h2 id="level-remediation-title">개념별 보충 학습</h2>}
     <ul className="level-history-list">
       {targets.map(concept => {
         const href = levelTestPracticeHref(remediation.assessment_id, round.id, concept.concept_id, concept.type_code);
@@ -257,6 +260,8 @@ export function LevelTestRemediationPanel({ round }: { round: LevelTestRound }) 
 }
 
 function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginUrl: string; returnItem?: string }) {
+  const hasPractice = Boolean(round.remediation?.concepts.length || round.remediation?.types?.length);
+  const [resultView, setResultView] = useState<"concepts" | "questions">(() => returnItem || !hasPractice ? "questions" : "concepts");
   const [expanded, setExpanded] = useState<string | undefined>(returnItem);
   const [onlyWrong, setOnlyWrong] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -268,7 +273,13 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
   const questions = round.items.map((item, index) => ({ item, number: index + 1 }));
   const wrong = questions.filter(({ item }) => item.judgement === "incorrect" || item.judgement === "unanswered");
   useEffect(() => {
-    if (returnItem) document.getElementById(`level-result-${returnItem}`)?.scrollIntoView({ block: "nearest" });
+    if (returnItem) {
+      setResultView("questions");
+      setExpanded(returnItem);
+      setOnlyWrong(false);
+      const frame = window.requestAnimationFrame(() => document.getElementById(`level-result-${returnItem}`)?.scrollIntoView({ block: "nearest" }));
+      return () => window.cancelAnimationFrame(frame);
+    }
     else {
       heading.current?.closest("main")?.scrollTo({ top: 0 });
       heading.current?.focus({ preventScroll: true });
@@ -308,8 +319,29 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
       </button>
     </header>
     {error && <Trouble message={error} />}
-    <LevelTestRemediationPanel round={round} />
-    <section className="level-results" aria-labelledby="level-results-title">
+    <div className="level-result-tabs" role="tablist" aria-label="테스트 결과 보기" onKeyDown={event => {
+      const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      const target = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+        : event.key === "ArrowRight" ? (current + 1) % tabs.length
+        : event.key === "ArrowLeft" ? (current - 1 + tabs.length) % tabs.length : -1;
+      if (target < 0) return;
+      event.preventDefault();
+      setResultView(target === 0 ? "concepts" : "questions");
+      tabs[target].focus();
+    }}>
+      <button type="button" role="tab" id="level-concepts-tab" aria-selected={resultView === "concepts"}
+        aria-controls="level-concepts-panel" tabIndex={resultView === "concepts" ? 0 : -1}
+        onClick={() => setResultView("concepts")}>개념별 보충 학습</button>
+      <button type="button" role="tab" id="level-questions-tab" aria-selected={resultView === "questions"}
+        aria-controls="level-questions-panel" tabIndex={resultView === "questions" ? 0 : -1}
+        onClick={() => setResultView("questions")}>문항별 풀이</button>
+    </div>
+    {resultView === "concepts" && <div className="level-result-concepts" id="level-concepts-panel" role="tabpanel" aria-labelledby="level-concepts-tab">
+      {hasPractice ? <LevelTestRemediationPanel round={round} showHeading={false} />
+        : <p className="level-notice">보충 학습으로 연결된 개념이 없어요.</p>}
+    </div>}
+    {resultView === "questions" && <section className="level-results" id="level-questions-panel" role="tabpanel" aria-labelledby="level-questions-tab">
       <header className="level-row"><h2 id="level-results-title">문항별 풀이</h2>
         {!!wrong.length && <button type="button" className="level-button" aria-pressed={onlyWrong} onClick={() => {
           setOnlyWrong(value => !value);
@@ -347,7 +379,7 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
           </div>
         </article>;
       })}
-    </section>
+    </section>}
     <a className="level-text-link" href="#history/tests">← 테스트 결과 목록</a>
   </div>;
 }
