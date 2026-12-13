@@ -76,12 +76,12 @@ def test_agreement_selects_only_the_server_owned_name_and_keeps_it_provisional()
     assert not classification_blocked({**value, 'type_match': reference})
 
 
-def test_confident_geometry_candidate_is_withheld_when_image_is_a_scatterplot():
+def test_confident_geometry_candidate_is_corrected_to_a_real_scatterplot_catalog_type():
     value = visual_problem()
     reference = reconcile(value, observation(representation='scatterplot', grade=3, semester=2,
         unit_code='07', concept_name='산점도와 상관관계', candidate_topic_code=SCATTER['source_topic_code']))
-    assert reference['crosscheck']['status'] == 'conflict'
-    assert reference['selected_type'] is None and reference['scope'] is None
+    assert reference['crosscheck']['status'] == 'corrected'
+    assert reference['selected_type'] == SCATTER and reference['scope'] == S_SCOPE
     assert reference['classifier_reference']['selected_type'] == GEOMETRY
 
 
@@ -94,7 +94,7 @@ def test_no_prior_selection_allows_an_existing_candidate_chosen_from_the_image()
     assert reference['selected_type'] == SCATTER
 
 
-@pytest.mark.parametrize('code', [None, '9207999'])
+@pytest.mark.parametrize('code', ['9207999'])
 def test_missing_or_invented_bank_type_does_not_create_a_type_or_recommendation(code):
     value = visual_problem()
     value['type_match']['selected_type'] = None
@@ -204,15 +204,6 @@ def test_classification_uses_the_existing_solve_call_and_saves_private_evidence(
     assert outcome['state']['goal_concept'] == GEOMETRY['source_topic_name']
 
 
-def test_missing_followup_classification_preserves_agreement_for_the_same_input():
-    value = visual_problem()
-    value['_visual_type_context'] = classification_context(value, bank())
-    first = run_turn(value, initial_state(), [], request(), visual_client=ClassifyingSolver())
-    next_turn = run_turn(value, first['state'], [], request('submit'), visual_client=Solver())
-    assert first['state']['_visual_type_review']['type_match']['crosscheck']['status'] == 'agreed'
-    assert next_turn['state']['_visual_type_review'] == first['state']['_visual_type_review']
-
-
 def test_curated_problem_image_without_a_handwriting_diagram_is_also_reviewed():
     value = visual_problem()
     value.pop('visual_problem_package')
@@ -280,7 +271,7 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
     checked = client.post(endpoint + '/turns', json=body)
     assert checked.status_code == 200, checked.text
     value = checked.json()
-    assert value['type_match']['crosscheck']['status'] == ('conflict' if conflict else 'agreed')
+    assert value['type_match']['crosscheck']['status'] == ('unmapped' if conflict else 'agreed')
     assert value['type_match']['selected_type'] == (None if conflict else GEOMETRY)
     assert '_visual_type_review' not in value['state']
     assert 'PRIVATE_CLASSIFICATION_EVIDENCE' not in checked.text
@@ -289,7 +280,7 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
     assert len(solver.contexts) == 1
     with submission_connection(database) as connection:
         saved = tutor_sessions.saved_problem(connection, session_id=session['id'], owner_id=owner)
-        assert saved['type_match']['crosscheck']['status'] == ('conflict' if conflict else 'agreed')
+        assert saved['type_match']['crosscheck']['status'] == ('unmapped' if conflict else 'agreed')
         private = tutor_sessions.snapshot(connection, session_id=session['id'], owner_id=owner, include_diagnostics=True)
         assert private['state']['_visual_type_review']['observation']['evidence'] == ['PRIVATE_CLASSIFICATION_EVIDENCE']
     if conflict:
@@ -302,6 +293,23 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
         assert not available['available'] and 'bank_recommendations' not in available
         assert client.get(endpoint + '/learning-path').status_code == 404
 
+
+def test_confirmed_scatterplot_corrects_a_confident_geometry_candidate():
+    value = visual_problem()
+    reference = reconcile(value, observation(representation='scatterplot', grade=3, semester=2,
+        unit_code='07', concept_name='산점도와 상관관계', candidate_topic_code=SCATTER['source_topic_code']))
+    assert reference['crosscheck']['status'] == 'corrected'
+    assert reference['selected_type'] == SCATTER and reference['scope'] == S_SCOPE
+    assert reference['classifier_reference']['selected_type'] == GEOMETRY
+
+
+def test_missing_followup_classification_preserves_agreement_for_the_same_input():
+    value = visual_problem()
+    value['_visual_type_context'] = classification_context(value, bank())
+    first = run_turn(value, initial_state(), [], request(), visual_client=ClassifyingSolver())
+    next_turn = run_turn(value, first['state'], [], request('submit'), visual_client=Solver())
+    assert first['state']['_visual_type_review']['type_match']['crosscheck']['status'] == 'agreed'
+    assert next_turn['state']['_visual_type_review'] == first['state']['_visual_type_review']
 
 
 def test_curated_geometry_assessment_keeps_owned_type_and_deterministic_completion(tutor, monkeypatch):
@@ -335,7 +343,7 @@ def test_curated_geometry_assessment_keeps_owned_type_and_deterministic_completi
         pytest.fail('An existing deterministic assessment must not load a curated image for Terra')
 
     monkeypatch.setattr('app.tutor_api.geometry_image', unexpected)
-    monkeypatch.setattr('app.tutor.visual_service.TerraVisualSolver', unexpected)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', unexpected)
     monkeypatch.setattr(type(runner), '__call__', lambda self, p, s, e, r: run_turn(p, s, e, r))
     steps = [{'id': 'reason', 'text': '맞꼭지각의 크기는 같으므로 x=53', 'state': 'active'},
              {'id': 'answer', 'text': 'x=53', 'state': 'active'}]

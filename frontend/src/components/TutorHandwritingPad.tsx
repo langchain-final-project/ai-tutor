@@ -50,13 +50,13 @@ function paintPage(canvas: HTMLCanvasElement, strokes: Stroke[], background?: HT
 
 type Props = {
   sessionId: number;
-  revision: number;
   loginUrl: string;
   disabled?: boolean;
   reviewing: boolean;
   onReading: (reading: boolean) => void;
   onRead?: (steps: Step[]) => void;
   expanded?: boolean;
+  collapsed?: boolean;
   storageKey?: string;
   initialNotebook?: NotebookSummary;
   previousSteps?: Step[];
@@ -67,8 +67,8 @@ type Props = {
 export type NotebookReading = { steps: Step[]; notebook: NotebookPage[] };
 export type TutorHandwritingPadHandle = { read: () => Promise<NotebookReading | null>; capture: () => Promise<NotebookPage[]>; hasInk: () => boolean; markReviewed: (requestId?: string) => void };
 
-export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, revision, loginUrl, disabled = false, reviewing, onReading, onRead,
-  expanded = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
+export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(function TutorHandwritingPad({ sessionId, loginUrl, disabled = false, reviewing, onReading, onRead,
+  expanded = false, collapsed = false, storageKey, initialNotebook, previousSteps = [], onDirtyChange, checking = false }: Props, ref) {
   const padRef = useRef<HTMLDivElement>(null);
   const pageMenuRef = useRef<HTMLDetailsElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -256,8 +256,8 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   }, []);
 
   useEffect(() => {
-    if (open) { resizeCanvas(); redrawCanvas(); restoreScroll(); }
-  }, [open]);
+    if (open && !collapsed) { resizeCanvas(); redrawCanvas(); restoreScroll(); }
+  }, [open, collapsed]);
 
   function toggleOpen() {
     if (locked) return;
@@ -452,7 +452,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
           output.toBlob(value => value ? resolve(value) : reject(new Error("필기 이미지를 만들지 못했어요.")), "image/png");
         });
         if (controller.signal.aborted) return null;
-        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), revision, controller.signal, page.hasDiagram);
+        const result = await tutorApi.workPhoto(sessionId, new File([blob], `handwriting-${page.id}.png`, {type:"image/png"}), controller.signal, page.hasDiagram);
         if (controller.signal.aborted) return null;
         if (!result.image_sha256) throw new Error("필기 자료를 준비하지 못했어요. 새로고침 후 다시 시도해 주세요.");
         const data_url = await new Promise<string>((resolve,reject) => {
@@ -483,7 +483,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   return <div ref={padRef} className="tutor-handwriting-pad" onKeyDown={handleKeyDown}>
     {!expanded && <button type="button" className="solution-button is-secondary" disabled={locked}
       aria-expanded={open} onClick={toggleOpen}>{open ? "필기판 닫기" : "손글씨로 입력"}</button>}
-    <div className="handwriting-content" hidden={!open}>
+    <div className="handwriting-content" hidden={!open || collapsed}>
       <div className="handwriting-heading">
         {pageCount === 1 ? <span className="handwriting-page-label">1페이지</span> : <label className="handwriting-page-picker">
           <select aria-label="필기 페이지 선택" value={pageIndex} disabled={locked}

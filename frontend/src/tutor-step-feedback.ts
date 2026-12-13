@@ -46,6 +46,21 @@ function aiStepFeedback(steps: Step[], review: NonNullable<TutorResponse["visual
     }
     feedback.set(step.id, value);
   }
+  // Independent subquestions retain their own dependency chain.
+  if (review.item_reviews?.length) {
+    const membership = new Map<string, number>();
+    for (const item of review.item_reviews) for (const id of new Set(item.step_ids))
+      membership.set(id, (membership.get(id) ?? 0) + 1);
+    for (const item of review.item_reviews) {
+      const ids = new Set(item.step_ids);
+      const scoped = aiStepFeedback(steps.filter(step => ids.has(step.id)), {...review, item_reviews: undefined}, checks);
+      for (const [id, value] of scoped) {
+        if (membership.get(id) !== 1) continue;
+        feedback.set(id, item.judgement === 'undetermined' || item.judgement === 'incorrect' && value.tone === 'ai-positive'
+          ? {tone: 'uncertain', label: '이 물음의 풀이 확인 필요'} : value);
+      }
+    }
+  }
   return feedback;
 }
 

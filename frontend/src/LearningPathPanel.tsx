@@ -144,7 +144,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
       {path.review_goal && <div className="q-notice"><strong>{path.review_goal.round}차 복습 목표 · {path.review_goal.title}</strong><p>{path.review_goal.description}</p></div>}
       {snapshot.attempt_mode !== "review" && !!availability?.bank_recommendations?.items.length && <>
         <p className="solution-help">지금 비슷한 유형의 문제를 한 번 더 풀어볼 수도 있어요.</p>
-        <button type="button" className="solution-button" disabled={blocked} onClick={() => void openBank(availability.bank_recommendations!.items[0].question_id)}>{pending ? "문제를 준비하고 있어요…" : "비슷한 문제 풀기"}</button>
+        <button type="button" className="solution-button" disabled={blocked} onClick={() => void openBank(availability.bank_recommendations!.items[0].question_id)}>{pending ? "문제를 준비하고 있어요…" : "비슷한 문제 더 풀기"}</button>
       </>}
       {!completed && <p className="solution-help">{path.next_action.reason}</p>}
       {!completed && path.next_action.available && <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>예약한 복습 시작하기</button>}
@@ -179,7 +179,7 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
         <p className="solution-help">이번에 선택한 식에 맞는 연습 유형으로 이어가요. 원문의 참고 유형과 다를 수 있어요.</p>}
       <p className="solution-help">{path.next_action.reason}</p>
       {path.remediation && <div className="tutor-remediation">
-        <h3>{path.remediation.title}</h3><p>{path.remediation.text}</p>
+        <h3>{path.remediation.title}</h3><TutorText text={path.remediation.text}/>
         {path.remediation.concept_cards?.map((card) => <details key={card.concept_id} className="tutor-details">
           <summary>{card.title}</summary>
           <p>{card.definition}</p>

@@ -80,16 +80,15 @@ def _error_records(session, submitted):
 def performance_from_evidence(evidence):
     """Preserve the existing adaptive policy, including correct partial submissions.
 
-    A completed explicit help request remains conservative assistance even if its
-    response did not contain a hint. Requests and provided help stay separate in
-    the DTO; neither asserts that a student actually saw the response on screen.
+    Requests remain separate from delivered help. Confirmation and input-reading
+    questions do not become assistance merely because help was requested.
     """
     if evidence.get('schema_version') != SCHEMA_VERSION:
         raise ValueError('Unsupported learning evidence version')
     history=evidence['history'];helped=evidence['help'];outcome=evidence['outcome'];check=evidence['verification']
     if not history['submit_count']:return 'unknown'
     if helped['answer_revealed']:return 'answer_seen'
-    if helped['assistance_recorded'] or helped['help_requested'] or helped['hint_response_count']:
+    if helped['assistance_recorded'] or helped['hint_response_count']:
         return 'assisted'
     if (outcome['solved'] is True and check['tool_supported'] is True
             and check['judgement']=='correct' and check['completion']=='complete'):

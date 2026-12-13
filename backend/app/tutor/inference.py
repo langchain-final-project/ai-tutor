@@ -35,10 +35,10 @@ _current = ContextVar('current_generation', default=None)
 _init_lock = Lock()
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _slots(provider):
     # Limits are per API process. Configure before starting the server.
-    key = 'DIDGO_TUTOR_MAX_INFLIGHT' if provider == 'tutor' else 'DIDGO_TERRA_MAX_INFLIGHT'
+    key = {'tutor': 'DIDGO_TUTOR_MAX_INFLIGHT', 'sol': 'DIDGO_SOLVER_MAX_INFLIGHT', 'terra': 'DIDGO_TERRA_MAX_INFLIGHT'}[provider]
     try:
         limit = int(os.getenv(key, '2'))
         if 1 <= limit <= 32:
@@ -85,6 +85,8 @@ def record_tokens(incoming, outgoing):
 
 def measured_generate(provider, client, *args):
     """Count each generation, including a rejected explanation or a retry."""
+    if getattr(client, 'model', None) == 'gpt-6.2-sol':
+        provider = 'sol'
     attempt = _Attempt(provider)
     calls = _attempts.get()
     if calls is not None:
@@ -111,6 +113,7 @@ def summarize_calls(attempts):
     return {
         'generation_calls': len(calls),
         'tutor_calls': sum(c.provider == 'tutor' for c in calls),
+        'sol_calls': sum(c.provider == 'sol' for c in calls),
         'terra_calls': sum(c.provider == 'terra' for c in calls),
         'failed_calls': sum(c.failed for c in calls),
         'queue_rejections': len(attempts) - len(calls),

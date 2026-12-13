@@ -34,8 +34,8 @@ def _submit(database, monkeypatch, target, lines, **options):
         unexpected = Mock(side_effect=AssertionError('Unexpected text model call'))
         monkeypatch.setattr('app.student_photo_r2.read_photo_bytes', load)
         monkeypatch.setattr('app.tutor.text_fallback.configured_terra_timeout', lambda: 30)
-        monkeypatch.setattr('app.tutor.visual_service.TerraVisualSolver', lambda: terra)
-        monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', unexpected)
+        monkeypatch.setattr('app.tutor.visual_service.create_problem_solver',
+                            lambda *, text_only=False: unexpected() if text_only else terra)
         monkeypatch.setattr('app.tutor.session_service.create_tutor_client', unexpected)
         endpoint = f"/tutor-sessions/{session['id']}"
         body = dict(request('submit', *lines), request_id='selective-submit',

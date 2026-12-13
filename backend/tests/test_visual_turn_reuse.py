@@ -10,11 +10,19 @@ from app.tutor import visual_service
 from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import initial_state, run_turn
 from test_terra_text_fallback import TextReview, problem as text_problem
-from test_visual_tutor import Solver, problem, request
+from test_visual_tutor import Solver as BaseSolver, problem, request
+
+
+class Solver(BaseSolver):
+    def generate(self, problem, context):
+        generated = super().generate(problem, context)
+        generated['result']['review']['request_kind'] = 'help'
+        return generated
+
 
 
 def submit(text='DM=3'):
-    return request('submit', [{'id': 's1', 'state': 'active', 'text': text}])
+    return request('submit', [{'id': 's1', 'state': 'active', 'text': text}], text='help me with the next step')
 
 
 @pytest.mark.parametrize('work', ['DM=3', '6/2=6'])
@@ -131,6 +139,12 @@ def test_failed_review_preserves_previous_work_and_can_retry():
 
 def test_inline_text_reuses_synthetic_row_but_only_reveals_on_answer_request():
     value, solver = text_problem(), TextReview()
+    class HelpTextReview(TextReview):
+        def generate(self, problem, context):
+            generated = super().generate(problem, context)
+            generated['result']['review']['request_kind'] = 'help'
+            return generated
+    solver = HelpTextReview()
     payload = request('submit', text='1/2')
     first = run_turn(value, initial_state(), [], payload, text_client=solver)
     assert first['response']['action'] == 'next_step'

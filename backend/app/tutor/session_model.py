@@ -306,4 +306,8 @@ def create_tutor_client() -> TutorModelClient:
         return OllamaTutorClient()
     if provider == "openai-compatible":
         return OpenAICompatibleTutorClient()
-    raise TutorModelError("지원하는 튜터 제공자는 ollama 또는 openai-compatible이에요.")
+    if provider == 'openai':
+        from .solver_text import SolverTextTutorClient
+
+        return SolverTextTutorClient()
+    raise TutorModelError("지원하는 튜터 제공자는 ollama, openai-compatible 또는 openai예요.")

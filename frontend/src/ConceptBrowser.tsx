@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import katex from "katex";
+import { MathFormula } from './components/MathFormula';
 import { MathText } from "./MathText";
 import "katex/dist/katex.min.css";
 import numberConcepts from "./data/m1_s1_u01_concepts.json";
@@ -165,15 +165,7 @@ const lessons = {
 type LessonKey = keyof typeof lessons;
 
 function MathExpression({ latex }: { latex: string }) {
-  const element = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!element.current) return;
-    // One source string contains JSON's form-feed escape instead of \\frac.
-    // Restore only its display spelling; retain the original data file unchanged.
-    const display = latex.replace(/\u000crac/g, "\\frac");
-    katex.render(display, element.current, { displayMode: true, throwOnError: false, trust: false });
-  }, [latex]);
-  return <div ref={element} className="concept-math" />;
+  return <div className="concept-math"><MathFormula latex={latex} displayMode /></div>;
 }
 
 function ConceptTable({ table }: { table: TableVisualData }) {

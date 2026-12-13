@@ -3,6 +3,7 @@ import type { PhotoRegion } from "../types/photoRegion"
 import type { LayoutDetection } from "../types/problemLayout"
 import type { ConditionExtraction, VisualSection, VisualSources } from "../types/problemCondition"
 import { createLatexListFormatter, splitLooseLatex } from "../utils/reviewLatex"
+import { tableSourceParts } from "../utils/ocrTables"
 import { connectOcrStream, OcrStreamHttpError } from "./ocrStream"
 import { initialOcrProgress, updateOcrProgress } from "../utils/ocrProgress"
 import type { OcrProgress } from "../utils/ocrProgress"
@@ -139,7 +140,8 @@ export type UnitTypeMatch = {
   }
   error_code?: string
   status: "classified" | "candidates" | "needs_review" | "unsupported"
-  method: "exact_match" | "retrieval" | "hybrid" | "manual"
+  method: "exact_match" | "retrieval" | "hybrid" | "manual" | "terra_visual_crosscheck" | "confirmed_problem_rule"
+  crosscheck?: { status: string; observation?: { concept_name: string; task: string } }
   scope: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
   bank_question_count: number
   bank_type_count: number
@@ -458,6 +460,16 @@ export async function recognizeSubmission(
 
 // 구분 기호가 있는 수식만 분리하고, 나머지 본문과 줄바꿈은 보존합니다.
 function parseReviewContent(text: string): ReviewBlock[] {
+  const chunks = tableSourceParts(text)
+  if (chunks.some(chunk => chunk.kind === 'table')) {
+    const parts: ContentPart[] = []
+    for (const chunk of chunks) {
+      if (chunk.kind === 'table') parts.push({id:`part-${parts.length}`,kind:'table',text:chunk.text})
+      else for (const block of parseReviewContent(chunk.text)) if (block.kind === 'paragraph')
+        for (const part of block.parts) parts.push({...part,id:`part-${parts.length}`})
+    }
+    return [{id:'paragraph-1',kind:'paragraph',parts}]
+  }
   const parts: ContentPart[] = []
   const formatListText = createLatexListFormatter()
   const mathPattern =
@@ -526,6 +538,7 @@ export function serializeReviewContent(blocks: ReviewBlock[]): string {
     // part saves readable labels throughout this block.
     const editedList = block.parts.some(part => part.kind === "text" && part.source && part.source.text !== part.text)
     return block.parts.map((part) => {
+      if (part.kind === 'table') return part.text
       if (part.kind === "text") return !editedList && part.source?.text === part.text ? part.source.raw : part.text
       if (part.source?.latex === part.latex) return part.source.raw
       return `\\(${part.latex}\\)`

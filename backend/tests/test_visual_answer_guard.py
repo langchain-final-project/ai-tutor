@@ -4,6 +4,10 @@ import pytest
 
 from app.tutor.session_service import run_turn
 from app.tutor.visual_service import _answer_leak
+
+
+def test_final_count_after_an_arithmetic_chain_is_still_an_answer_disclosure():
+    assert _answer_leak('전체 학생 수는 10÷0.4=25명입니다.', '25명', '전체 학생 수를 구하여라.')
 from test_visual_tutor import Solver, problem, request
 
 

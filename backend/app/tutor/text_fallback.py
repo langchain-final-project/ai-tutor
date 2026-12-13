@@ -70,11 +70,12 @@ def can_verify_without_image(problem, observation):
 
 
 def configured_terra_timeout():
-    from app.ocr.terra import TerraVisionClient, TerraVisionError
+    from app.ocr.terra import TerraVisionError
+    from .solver_config import solver_transport
 
     try:
-        transport = TerraVisionClient.from_env()
-    except TerraVisionError:
+        transport = solver_transport()
+    except (TerraVisionError, ValueError):
         return None
     return transport.timeout if transport.enabled and transport.api_key else None
 
@@ -86,14 +87,16 @@ def needs_terra_text(problem, observation):
         return False
     if observation.get('target_analysis', {}).get('status') == 'selection_required':
         return False
-    if observation.get('problem_supported') or observation.get('tool_supported'):
+    unresolved_alias = any(row.get('reason_code') == 'geometry_alias_unresolved'
+                           for row in observation.get('verification', {}).get('steps', []))
+    if not unresolved_alias and (observation.get('problem_supported') or observation.get('tool_supported')):
         return False
     if observation.get('visual_question'):
         return False
     visual = problem.get('visual_context')
     if visual and not visual.get('confirmed_conditions'):
         return False  # A missing diagram must not become a text-only guess.
-    return observation.get('verification', {}).get('action') == 'unsupported'
+    return unresolved_alias or observation.get('verification', {}).get('action') == 'unsupported'
 
 
 def select_route(problem, observation, *, student_images, assessment_submission,

@@ -579,6 +579,53 @@ class PropertyProblem:
         if re.search(r'(?<=\d)(?:cm|mm|m|㎝)\^[23]', normalized):
             return False, False, 'geometry_properties_wrong_unit', '선분의 길이에는 길이 단위를 사용해 주세요.'
         work, phrases = _work(normalized)
+        # Student-defined symbols belong to this submission, not the problem's
+        # immutable givens. Never mutate self.facts (shared between checks).
+        aliases = {item[1]: item[2] for item in resolved
+                   if isinstance(item, tuple) and len(item) == 3 and item[0] == 'geometry_alias'}
+        given_symbols = {term for expression in self.facts.basis.values() for term in expression if term in 'xyz' and term}
+        declaration = re.fullmatch(rf'({_LABEL})=({_LABEL})', work)
+        if declaration:
+            left, right = declaration.groups()
+            variable, label = (left, right) if left in 'xyz' else (right, left)
+            if variable in 'xyz' and label not in 'xyz':
+                quantity = self.facts.linear(label)
+                if variable in aliases:
+                    if not self.facts.implies(_add(quantity, self.facts.linear(aliases[variable]), -1)):
+                        return False, False, 'geometry_alias_conflict', '앞에서 정한 문자가 어떤 길이나 각을 뜻하는지 확인해 주세요.'
+                elif variable in given_symbols:
+                    # A symbol already defined in the question cannot be rebound.
+                    if not self.facts.implies(_add(quantity, {variable: Fraction(1)}, -1)):
+                        return False, False, 'geometry_alias_conflict', '문제에서 정한 문자의 의미를 확인해 주세요.'
+                else:
+                    resolved.add(('geometry_alias', variable, label))
+                return True, False, 'geometry_alias_definition', '문자가 나타내는 길이나 각을 확인했어요.'
+        unbound = {term for term in _ATOM.findall(work) if term in 'xyz' and term not in aliases and term not in given_symbols
+                   and self.facts.known_value({term: Fraction(1)}) is None}
+        if unbound:
+            # The target is a conventional implicit x only when a previously
+            # justified property and the substituted relation both support it.
+            if (len(unbound) == 1 and 'geometry_properties_justified' in resolved
+                    and re.fullmatch(rf'(?:{_SIDE}|{_ANGLE})', self.goal)):
+                variable = next(iter(unbound))
+                candidate = re.sub(rf'(?<![A-Za-z]){variable}(?![A-Za-z])', f'({self.goal})', work)
+                try:
+                    values = list(map(self.facts.linear, candidate.split('=')))
+                    valid = len(values) > 1 and all(self.facts.implies(_add(a, b, -1))
+                                                   for a, b in zip(values, values[1:]))
+                except ValueError:
+                    valid = False
+                if valid:
+                    aliases[variable] = self.goal
+                    resolved.add(('geometry_alias', variable, self.goal))
+                else:
+                    from .step_verifier import _ExpressionIssue
+                    raise _ExpressionIssue('geometry_alias_unresolved', '학생이 정한 문자를 전체 풀이와 함께 검토해야 해요.')
+            else:
+                from .step_verifier import _ExpressionIssue
+                raise _ExpressionIssue('geometry_alias_unresolved', '학생이 정한 문자를 전체 풀이와 함께 검토해야 해요.')
+        work = re.sub(r'(?<![A-Za-z])[xyz](?![A-Za-z])',
+                      lambda match: '(' + aliases[match[0]] + ')' if match[0] in aliases else match[0], work)
         if re.fullmatch(rf'{_SIDE}//{_SIDE}', work):
             pairs = _opposite_pairs(self.facts.shape) if len(self.facts.shape) == 4 else ()
             valid = frozenset(map(self.facts.part, work.split('//'))) in pairs

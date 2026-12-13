@@ -104,10 +104,17 @@ function plainParts(text: string): MathPart[] {
 
 export function mathDisplayParts(text: string): MathPart[] {
   const parts: MathPart[] = [];
-  const delimited = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$)/g;
+  const delimited = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$|\\begin\{(?:aligned|align\*?|equation\*?|gathered|gather\*?|cases|[bpvBV]?matrix|array)\}[\s\S]*?\\end\{(?:aligned|align\*?|equation\*?|gathered|gather\*?|cases|[bpvBV]?matrix|array)\})/g;
   for (const part of text.split(delimited)) {
     if (!part) continue;
-    const delimiter = part.startsWith("$$") || part.startsWith("\\[") || part.startsWith("\\(") ? 2 : part.startsWith("$") ? 1 : 0;
+    const environment = /^\\begin\{(aligned|align\*?|equation\*?|gathered|gather\*?|cases|[bpvBV]?matrix|array)\}/.exec(part);
+    if (environment && part.endsWith('\\end{'+environment[1]+'}')) {
+      parts.push({kind:'math',latex:part,displayMode:true});
+      continue;
+    }
+    const pair = [["$$", "$$"], ["\\[", "\\]"], ["\\(", "\\)"], ["$", "$"]]
+      .find(([start,end]) => part.startsWith(start) && part.endsWith(end) && part.length > start.length + end.length);
+    const delimiter = pair?.[0].length ?? 0;
     if (delimiter) {
       const expression = part.slice(delimiter, -delimiter);
       try {

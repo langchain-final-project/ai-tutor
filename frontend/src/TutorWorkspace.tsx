@@ -4,11 +4,12 @@ import { ApiError } from "./auth";
 import { solutionApi } from "./api/solutionFlow";
 import type { Step, Submission } from "./api/solutionFlow";
 import { tutorApi, tutorMessage } from "./api/tutorSession";
-import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TutorWorkPhoto as WorkPhotoResult, TypeMatch } from "./api/tutorSession";
-import { MathFormula } from "./components/MathFormula";
+import type { TutorEvent, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview, TutorTurn, TutorTypeOption, TypeMatch } from "./api/tutorSession";
+import { readableTextPreview } from './content-display';
 import { TutorText } from "./components/TutorText";
 import { VisualDiagnosisDetails } from "./components/VisualDiagnosisDetails";
 import { ProblemConditions } from "./components/ProblemConditions";
+import { reviewTextDisplayParts } from "./utils/reviewDisplay";
 import { TutorVisualAnswer } from "./components/TutorVisualAnswer";
 import { TutorHandwritingPad } from "./components/TutorHandwritingPad";
 import type { TutorHandwritingPadHandle } from "./components/TutorHandwritingPad";
@@ -24,7 +25,7 @@ import { MathPad } from "./components/MathPad";
 import { StudentIcon } from "./StudentIcon";
 import { ProblemReviewPage } from "./ProblemReviewPage";
 import { QuestionDialog } from "./QuestionDialog";
-import { prepareWebTurn, matchingResponse, verifiedWebWork, reviewedWebCompletion, readQuestionEntry, savedWebAnswer, guidanceKind, nextHintIntent, writtenWork, reviewedWebPhotoLines, orderDrawingWork, sameWork } from "./web-question-state";
+import { prepareWebTurn, matchingResponse, verifiedWebWork, reviewedWebCompletion, readQuestionEntry, savedWebAnswer, guidanceKind, nextHintIntent, writtenWork, sameWork } from "./web-question-state";
 import { studyTutorHref, studyListHref, type StudyOrigin } from "./web-study-navigation";
 import "./web-study.css";
 import { homeApi } from "./student-home-api";
@@ -59,9 +60,10 @@ function timeLabel(value: string) {
 }
 function TypeReference({ match }: { match?: TypeMatch | null }) {
   if (!match) return null;
-  if (match.crosscheck && match.crosscheck.status !== "agreed") {
+  if (match.crosscheck && !['agreed','corrected'].includes(match.crosscheck.status)) {
     return <div className="tutor-type-reference">
       <strong>{match.crosscheck.status === "pending" ? "유형 확인 중" : "유형 연결 보류"}</strong>
+      {match.crosscheck.observation && <p>문제에서 확인한 개념: {match.crosscheck.observation.concept_name}</p>}
       <p>{match.reasons?.[0] || "본문과 그림으로 학습 유형을 확인하고 있어요."}</p>
       <p className="solution-help">문제 풀이는 계속할 수 있어요. 유형이 확인되면 같은 유형의 추천·복습을 연결해요.</p>
     </div>;
@@ -80,9 +82,7 @@ function TargetChoices({ choices, selectedId, disabled, onSelect }: {
   return <div className="tutor-target-choices" role="group" aria-label="이번에 풀 소문항 선택">{choices.map((choice) =>
     <button key={choice.id} type="button" className="solution-button is-secondary" disabled={disabled}
       aria-pressed={selectedId === choice.id} onClick={() => onSelect(choice)}>
-      <strong>{choice.label}</strong>{/\$|\\[([]/.test(choice.display_text)
-        ? <TutorText text={choice.display_text} inline />
-        : /\\[a-zA-Z]+/.test(choice.display_text) ? <MathFormula latex={choice.display_text} /> : <span>{choice.display_text}</span>}
+      <strong>{choice.label}</strong><TutorText text={choice.display_text} inline />
     </button>)}</div>;
 }
 function TutorTypePicker({ value, onChange, disabled }: {
@@ -173,7 +173,7 @@ const responseLabels: Record<string, string> = {
   tutor_complete: "이번 문제 튜터링 완료",
   check_understanding: "개념 확인 질문",
   first_hint: "풀이 시작 힌트", scaffold: "추가 도움", error_hint: "오류를 고치는 힌트",
-  next_step: "다음 풀이 안내", guide: "풀이 안내", answer: "답과 해설", request_attempt: "다음 시도",
+  work_confirmation: "풀이 확인", next_step: "다음 풀이 안내", guide: "풀이 안내", answer: "답과 해설", request_attempt: "다음 시도",
   ai_review: "AI 풀이 검토",
 };
 
@@ -206,13 +206,13 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const [manualType, setManualType] = useState<TutorTypeOption | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [steps, setSteps] = useState<Step[]>([newStep()]);
-  const [photoDraft, setPhotoDraft] = useState<{ sessionId: number; revision: number; steps: Step[] } | null>(null);
-  const photoSteps = photoDraft?.steps ?? null;
-  const reviewedSteps = photoSteps && reviewedWebPhotoLines(photoSteps);
+  const [photoSteps, setPhotoSteps] = useState<Step[] | null>(null);
   const [readingPhoto, setReadingPhoto] = useState(false);
-  const [checkingPhoto, setCheckingPhoto] = useState(false);
   const [inputMode, setInputMode] = useState<"handwriting" | "keyboard">("handwriting");
   const [padDirty, setPadDirty] = useState(false);
+  const [padCollapsed, setPadCollapsed] = useState(false);
+  const collapseAfterReview = useRef<{sessionId:number;requestId:string}|null>(null);
+  const feedbackAnchor = useRef<HTMLDivElement | null>(null);
   const padRef = useRef<TutorHandwritingPadHandle>(null);
   const [studentText, setStudentText] = useState("");
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -235,7 +235,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const controller = useRef<AbortController | null>(null);
   const hydrated = useRef(false);
   const responseAnchor = useRef<HTMLDivElement | null>(null);
-  const entryInput = useRef<HTMLInputElement | null>(null);
+  const correctedNotebookText = useRef(false);
   const sourceRequest = useRef(0);
   const recordsRequest = useRef(0);
 
@@ -245,6 +245,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     setError(tutorMessage(reason));
   }
   function apply(value: TutorSnapshot, keepDraft: boolean) {
+    if (value.id !== snapshot?.id) {
+      correctedNotebookText.current = value.events.at(-1)?.work_input_mode === 'keyboard';
+      setPadCollapsed(false);
+    }
     const waiting = sent.current;
     if (waiting && value.events.some(event => event.request_id === waiting.requestId)) {
       waiting.timing.step("turn");
@@ -252,11 +256,20 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       sent.current = null;
     }
     setSnapshot(value);
+    const collapse = collapseAfterReview.current;
+    if (collapse?.sessionId === value.id && value.events.some(event => event.request_id === collapse.requestId)) {
+      setPadCollapsed(true);
+      collapseAfterReview.current = null;
+      window.requestAnimationFrame(() => feedbackAnchor.current?.scrollIntoView({behavior:'smooth',block:'start'}));
+    } else if (collapse?.sessionId === value.id && value.pending_request?.request_id === collapse.requestId
+               && value.pending_request.status === 'failed') {
+      setPadCollapsed(false);
+    }
     if (value.state.session_end?.reason === "student") {
       setSteps(value.state.last_steps?.length ? value.state.last_steps : [newStep()]);
       setStudentText(value.state.last_student_text ?? ""); setEntry("");
       setInputMode(value.state.session_end.work_input_mode ?? (value.state.last_notebook ? "handwriting" : "keyboard"));
-      setRetry(null); setPhotoDraft(null); setPadDirty(false);
+      setRetry(null); setPhotoSteps(null); setPadDirty(false);
       store(`${storagePrefix}:pending`, null); store(`${storagePrefix}:draft`, null);
       store(`${storagePrefix}:notebook`, null);
       return;
@@ -453,36 +466,40 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       const activeSteps = notebookWork?.steps ?? (inputMode === "keyboard" && !snapshot.state.last_notebook
         ? steps.filter(step => !step.id.startsWith("ink-image-")) : steps);
       request = saved ? { ...saved, startedAt: Date.now() } : { body: {
-        ...prepareWebTurn(snapshot, activeSteps, inputMode === "handwriting" ? "" : entry, questionText, intent, crypto.randomUUID(), crypto.randomUUID(), drawingStep?.id),
+        ...prepareWebTurn(snapshot, activeSteps, inputMode === "handwriting" ? "" : entry, questionText, intent, crypto.randomUUID(), crypto.randomUUID()),
         ...binding,
-        work_input_mode: inputMode,
+        work_input_mode: inputMode === 'handwriting' && correctedNotebookText.current && !notebookWork ? 'keyboard' : inputMode,
         schedule_review: true,
       }, startedAt: Date.now() };
     } catch (reason) { setError(reason instanceof Error ? reason.message : "풀이를 확인해 주세요."); return false; }
-    if (!saved) {
-      if (intent === "submit" || notebookWork || !sameWork(steps, request.body.steps)) setSteps(request.body.steps);
-      if (intent === "submit" || notebookWork) setEntry("");
-    }
+    if (!saved && (intent === "submit" || notebookWork)) { setSteps(request.body.steps); setEntry(""); }
     const label = request.body.intent === "submit" && independentAttempt ? "풀이 확인" : intentLabel[request.body.intent];
     cancelSessionRead();
     busy.current = true; setPending(`${label}을 준비하고 있어요…`); setError(""); setNotice("");
     setClock(Date.now()); setRetry(request); store(`${storagePrefix}:pending`, request);
     const started = performance.now();
+    if (inputMode === 'handwriting' && request.body.intent === 'submit')
+      collapseAfterReview.current = {sessionId:snapshot.id,requestId:request.body.request_id};
     trace.step("prepare");
     sent.current = { requestId: request.body.request_id, timing: trace };
     try {
       const value = await tutorApi.turn(snapshot.id, request.body, controller.current?.signal);
       if (!alive.current) return false;
+      const folding = collapseAfterReview.current?.sessionId === value.id
+        && collapseAfterReview.current.requestId === request.body.request_id;
       apply(value, true);
       if (value.events.some((event) => event.request_id === request.body.request_id)) {
         if (request.body.notebook || request.body.notebook_reset || request.body.notebook_ref && !padDirty)
           padRef.current?.markReviewed(value.state.last_notebook?.request_id);
         setArrival((performance.now() - started) / 1000);
         setNotice("응답과 학습 상태를 저장했어요.");
-        window.requestAnimationFrame(() => responseAnchor.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        if (!folding) window.requestAnimationFrame(() => responseAnchor.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
       } else setNotice("같은 요청이 처리 중이에요. 저장된 결과를 확인하고 있어요.");
       return true;
-    } catch (reason) { fail(reason); if (alive.current) void load(true); return false; }
+    } catch (reason) {
+      if (alive.current && inputMode === 'handwriting' && request.body.intent === 'submit') setPadCollapsed(false);
+      fail(reason); if (alive.current) void load(true); return false;
+    }
     finally { busy.current = false; if (alive.current) setPending(""); }
   }
   async function sendCurrent(intent: TutorIntent, questionText = studentText): Promise<boolean> {
@@ -495,6 +512,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       }
       const trace = startTiming(intent);
       const reading = await padRef.current.read();
+      if (!reading) setPadCollapsed(false);
       trace.step("handwriting");
       return reading ? send(intent, undefined, reading, questionText, trace) : false;
     } else return send(intent, undefined, undefined, questionText);
@@ -520,7 +538,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   }
   function updateStep(id: string, changes: Partial<Step>) {
     const update = (current: Step[]) => current.map((step) => step.id === id ? { ...step, ...changes } : step);
-    if (photoDraft) setPhotoDraft({ ...photoDraft, steps: update(photoDraft.steps) });
+    if (photoSteps) setPhotoSteps(update(photoSteps));
     else setSteps(update);
   }
   const disabled = loading || pending !== "" || mode === "photo" && inputPhotoBusy;
@@ -564,75 +582,29 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const last = snapshot?.events?.at(-1);
   const writtenSteps = writtenWork(steps);
   const lastSubmission = [...(snapshot?.events ?? [])].reverse().find((event) => event.intent === "submit");
-  const currentCheck = !photoSteps && lastSubmission && lastSubmission.steps.length === writtenSteps.length &&
-    lastSubmission.steps.every((saved, index) => {
-      const current = writtenSteps[index];
-      return saved.id === current.id && saved.text === current.text && saved.state === current.state;
-    }) && lastSubmission.student_text.trim() === studentText.trim() ? lastSubmission.response.verification : null;
-  const drawingWrong = !!drawingStep && currentCheck?.first_error_step_id === drawingStep.id;
+  const currentSubmission = !photoSteps && lastSubmission && sameWork(lastSubmission.steps, writtenSteps)
+    && lastSubmission.student_text.trim() === studentText.trim() ? lastSubmission : null;
+  const currentCheck = currentSubmission?.response.verification ?? null;
+  const drawingWrong = !!drawingStep && !independentAttempt && currentCheck?.first_error_step_id === drawingStep.id;
   const drawingUnresolved = !!drawingStep && currentCheck?.earliest_unresolved_step_id === drawingStep.id;
   const drawingFeedback = drawingWrong
-    ? '다시 확인해 주세요.'
+    ? currentCheck?.steps?.find((step) => step.step_id === drawingStep?.id)?.reason
     : drawingUnresolved ? lastSubmission?.response.message : undefined;
   const drawingProps = { text: drawingStep?.text ?? "", onChange: changeDrawing,
     disabled: submittingDisabled, feedback: drawingFeedback, wrong: drawingWrong };
 
-  function receivePhoto(result: WorkPhotoResult, revision: number) {
-    if (!snapshot) return;
-    setPhotoDraft({ sessionId: snapshot.id, revision, steps: result.lines.map(line => ({ ...line, id: crypto.randomUUID() })) });
-  }
-
-  function enterWorkDirectly() {
-    setPhotoDraft(null);
-    setPhotoOpen(false);
-    window.requestAnimationFrame(() => entryInput.current?.focus());
-  }
-
-  async function adoptPhoto(replace: boolean) {
-    if (!photoDraft || !reviewedSteps || editingDisabled || busy.current) return;
-    const next = replace ? [...reviewedSteps, ...(drawingStep ? [drawingStep] : [])] : [...writtenSteps, ...reviewedSteps];
+  function adoptPhoto(replace: boolean) {
+    if (!photoSteps) return;
+    const next = replace ? [...photoSteps, ...(drawingStep ? [drawingStep] : [])] : [...writtenSteps, ...photoSteps];
     if (next.length > 100 || next.reduce((n,s) => n+s.text.length,0) > 24000) { setPhotoError("풀이를 100줄, 24,000자 이내로 정리해 주세요."); return; }
-    const signal = controller.current?.signal;
-    const request = new AbortController();
-    const abort = () => request.abort();
-    signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted) abort();
-    const timeout = window.setTimeout(abort, 15_000);
-    busy.current = true;
-    setCheckingPhoto(true);
-    setPhotoError("");
-    try {
-      const latest = await tutorApi.get(photoDraft.sessionId, request.signal);
-      if (!alive.current || signal?.aborted) return;
-      if (latest.revision !== photoDraft.revision || !latest.is_current || latest.can_submit === false || latest.pending_request?.status === "running") {
-        apply(latest, true);
-        setPhotoDraft(null);
-        setPhotoError("풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.");
-        return;
-      }
-      setSteps(orderDrawingWork(next, drawingStep?.id));
-      setPhotoDraft(null);
-      setPhotoOpen(false);
-      setNotice("읽어온 풀이를 추가했어요. 풀이 확인을 눌러 주세요.");
-    } catch (reason) {
-      if (!alive.current || signal?.aborted) return;
-      if (reason instanceof ApiError && reason.status === 401) { location.replace(loginUrl); return; }
-      setPhotoError("최신 풀이 상태를 확인하지 못했어요. 읽어온 줄은 보관했으니 다시 시도해 주세요.");
-    } finally {
-      window.clearTimeout(timeout);
-      signal?.removeEventListener("abort", abort);
-      busy.current = false;
-      if (alive.current && !signal?.aborted) setCheckingPhoto(false);
-    }
+    setSteps(next); setPhotoSteps(null); setPhotoError(""); setPhotoOpen(false);
+    setNotice(next.some(s => s.state === "uncertain") ? "사진과 대조하고 확인이 필요한 줄을 수정해 주세요." : "사진 풀이를 입력했어요. 풀이 확인을 눌러 주세요.");
   }
   const response = snapshot ? matchingResponse(snapshot, steps, studentText) : null;
   const hint = guidanceKind(response) === 'hint' ? response : null;
   const guidanceNotice = guidanceKind(response) === 'notice' ? response : null;
   const hintIntent = nextHintIntent(response);
   const answer = savedWebAnswer(snapshot);
-  const photoReferenceLink = snapshot?.input_kind === "photo" && snapshot.is_current && !independentAttempt && !requiresTarget
-    ? <a className="q-text-button" href={`/review?submission=${snapshot.submission_id}`} target="_blank" rel="noopener">사진 참고 풀이 화면 열기 →</a>
-    : null;
   const verified = !(inputMode === "handwriting" && padDirty) && !!snapshot && verifiedWebWork(snapshot, steps, entry, studentText);
   const reviewedComplete = !(inputMode === "handwriting" && padDirty) && !!snapshot && reviewedWebCompletion(snapshot, steps, entry, studentText);
   const manuallyEnded = snapshot?.state.session_end?.reason === "student";
@@ -640,9 +612,11 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const activePadDirty = inputMode === "handwriting" && padDirty;
   const colorReview = snapshot?.is_current && !independentAttempt && !activePadDirty && !pending && !running &&
     (inputMode === "handwriting" || !entry.trim()) ? currentCheck : null;
-  const aiReview = currentAiReview(colorReview, lastSubmission?.response);
-  const stepFeedback = tutorStepFeedback(writtenSteps, colorReview, lastSubmission?.response);
-  const visibleSteps = workSteps.map((step,index) => ({step,index})).filter(({step}) => step.state !== "deleted" && (step.text.trim() || step.state === "uncertain"));
+  const colorAiReview = currentAiReview(colorReview, currentSubmission?.response);
+  const aiReview = colorAiReview;
+  const stepFeedback = tutorStepFeedback(writtenSteps, colorReview, currentSubmission?.response);
+  const currentFirstError = colorAiReview ? colorAiReview.current_first_error_step_id ?? null : colorReview?.first_error_step_id;
+  const visibleSteps = workSteps.map((step,index) => ({step,index})).filter(({step}) => !step.id.startsWith('ink-image-') && step.state !== "deleted" && (step.text.trim() || step.state === "uncertain"));
   const answerControl = <button type="button" className="q-answer" disabled={!answer && submittingDisabled} onClick={() => {
     if (answerOpen) { setAnswerOpen(false); return; }
     setAnswerOpen(true); if (!answer) void send("answer");
@@ -734,7 +708,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       <details className="q-card q-saved"><summary>풀던 문제 이어서 풀기</summary>
         {recordsLoading && <p className="q-caption" role="status">저장된 기록을 불러오고 있어요…</p>}
         {recordsError && <div role="alert"><p className="q-caption">{recordsError}</p><button type="button" className="q-text-button" disabled={recordsLoading} onClick={() => void loadRecords()}>기록 다시 불러오기</button></div>}
-        <label className="q-label">저장한 문제 선택<select className="q-input" value={selectedSource} disabled={disabled || recordsLoading} onChange={event => void chooseSource(event.target.value)}><option value="">문제를 선택하세요</option>{questions.map(item => <option value={item.id} key={item.id}>{item.latest_input?.content_text.slice(0,55) ?? item.original_filename ?? "사진 인식 대기"}</option>)}</select></label>
+        <label className="q-label">저장한 문제 선택<select className="q-input" value={selectedSource} disabled={disabled || recordsLoading} onChange={event => void chooseSource(event.target.value)}><option value="">문제를 선택하세요</option>{questions.map(item => <option value={item.id} key={item.id}>{readableTextPreview(item.latest_input?.content_text ?? item.original_filename ?? "사진 인식 대기",55)}</option>)}</select></label>
         {limitedRecords && <p className="q-caption">서버가 제공하는 최근 100개 기록을 표시해요.</p>}<ul className="q-saved-list">{sessions.map(item => <li key={item.id}><a href={`#tutor/${item.id}`}><TutorText text={item.target_text} inline /><small>{item.state.solved ? "풀이 확인" : "학습 중"} · {timeLabel(item.created_at)}</small></a></li>)}</ul>
         {!recordsLoading && !recordsError && !sessions.length && <p className="q-caption">아직 저장된 풀이가 없어요.</p>}
         <a className="q-text-button" href="#history/solutions">기존 사진·수식 풀이 기록 보기 →</a>
@@ -744,12 +718,10 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     {!loading && snapshot && <>
             {!snapshot.is_current && <div className="solution-notice is-warning">문제 내용이 바뀌어 이 기록은 이전 버전이에요. <a href={`#tutor/from-submission/${snapshot.submission_id}`}>현재 문제로 다시 시작하기</a></div>}
       {requiresTarget && <section className="solution-notice is-warning tutor-target-recovery" aria-labelledby="tutor-target-recovery-title">
-        <h2 id="tutor-target-recovery-title">이번에 풀 소문항을 선택해 주세요</h2>
-        <p>{snapshot.target_selection!.message}</p>
-        <p>이전 입력과 받은 도움은 이 기록에 그대로 보관해요. 소문항을 선택하면 해당 문제의 새 튜터에서 시작해요.</p>
-        <TargetChoices choices={snapshot.target_selection!.choices} disabled={disabled || !snapshot.is_current}
-          onSelect={(choice) => void restartWithTarget(choice)} />
-        <a className="solution-inline-link" href={`#tutor/from-submission/${snapshot.submission_id}`}>직접 풀 부분을 입력해 새로 시작하기 →</a>
+        <h2 id="tutor-target-recovery-title">풀 문제를 먼저 확인해 주세요</h2>
+        <p>여러 문제가 함께 있는 이전 기록이에요. 입력 화면에서 풀 문제를 선택해 주세요. 작성한 풀이와 도움 기록은 보관돼요.</p>
+        <a className="solution-inline-link" href={`#tutor/from-submission/${snapshot.submission_id}`}>
+          {snapshot.input_kind === 'photo' ? 'OCR 화면에서 문제 선택하기 →' : '입력 화면에서 문제 선택하기 →'}</a>
       </section>}
       {snapshot.is_current && !canSubmit && !requiresTarget && !snapshot.state.solved && !manuallyEnded && <p className="solution-notice">이 학습 시도는 더 이상 제출할 수 없어요. 저장된 풀이를 확인하고 다음 학습 경로에서 이어가 주세요.</p>}
 
@@ -765,14 +737,15 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         {snapshot.input_kind === "photo" && !snapshot.problem_visuals?.length && <img className="tutor-source-photo" src={`/api/submissions/${snapshot.submission_id}/photo`} alt="업로드한 원본 문제 사진" />}
         <details className="q-origin"><summary>원본 문제와 입력 내용 확인 →</summary><TutorText text={snapshot.source_text}/>
           {snapshot.input_kind === "photo" && <a href={`/review?submission=${snapshot.submission_id}`}>문제 내용 수정하기 →</a>}
-          {snapshot.condition_extraction && <ProblemConditions extraction={snapshot.condition_extraction}/>}
+          {snapshot.condition_extraction && <ProblemConditions extraction={snapshot.condition_extraction}
+            hideTables={reviewTextDisplayParts(snapshot.source_text).some(part => part.kind === "table")}/>}
           {!independentAttempt && <TypeReference match={snapshot.type_match}/>}
         </details>
       </section><div className="q-work-column">
         <section className="q-card q-work-card"><span className="q-card-number">02</span><div className="q-card-heading"><h3>{answerOpen ? "정답과 풀이" : manuallyEnded ? "저장한 풀이" : tutoringFinished ? "풀이 확인 완료" : "내 풀이"}</h3><div className="q-session-actions">{!tutoringFinished && snapshot.is_current && <button type="button" className="q-text-button" disabled={disabled || readingPhoto || voiceBusy} onClick={() => void endTutoring()}>튜터링 종료</button>}{answerControl}</div></div>
           {!answerOpen && !manuallyEnded && <div className="q-notebook-modes" role="group" aria-label="풀이 입력 방법">
             <button type="button" className="q-text-button" aria-pressed={inputMode === "handwriting"} disabled={editingDisabled}
-              onClick={() => setInputMode("handwriting")}>손글씨</button>
+              onClick={() => {setInputMode("handwriting");setPadCollapsed(false);}}>손글씨</button>
             <button type="button" className="q-text-button" aria-pressed={inputMode === "keyboard"} disabled={editingDisabled}
               onClick={() => setInputMode("keyboard")}>직접 입력</button>
             <button type="button" className="q-text-button" disabled={editingDisabled}
@@ -780,18 +753,24 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           </div>}
           {inputMode === "keyboard" && padDirty && <p className="q-caption">필기판에 제출하지 않은 내용이 있어요. 지금은 키보드 입력을 확인하며, 필기는 그대로 보관해요.</p>}
           <div hidden={answerOpen || (manuallyEnded ? !snapshot.state.last_notebook : inputMode !== "handwriting")} inert={voiceBusy}>
+          <div className="q-notebook-toggle">
+            <button type="button" className="q-text-button" aria-expanded={!padCollapsed}
+              aria-controls={`notebook-${snapshot.id}`} disabled={disabled || readingPhoto || voiceBusy || !!running}
+              onClick={() => setPadCollapsed(value => !value)}>{padCollapsed ? '필기 다시 열기' : '필기 접기'}</button>
+          </div>
+          <div id={`notebook-${snapshot.id}`}>
           <TutorHandwritingPad
             ref={padRef}
             key={`handwriting-${snapshot.id}-${snapshot.state.session_end?.request_id ?? "active"}`}
             expanded
+            collapsed={padCollapsed}
             storageKey={`${storagePrefix}:notebook`}
             initialNotebook={snapshot.state.last_notebook ?? (retry?.body.notebook ? {
               request_id: retry.body.request_id, pages: retry.body.notebook.map(page => ({...page,image_url:page.data_url})),
             } : undefined)}
             previousSteps={steps}
-            onDirtyChange={setPadDirty}
+            onDirtyChange={dirty => { if (dirty) correctedNotebookText.current = false; setPadDirty(dirty); }}
             sessionId={snapshot.id}
-            revision={snapshot.revision}
             loginUrl={loginUrl}
             disabled={baseEditingDisabled}
             reviewing={photoSteps !== null}
@@ -799,17 +778,22 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             onReading={setReadingPhoto}
           />
           </div>
+          </div>
+          <div ref={feedbackAnchor} className="q-feedback-anchor" />
           {manuallyEnded && !answerOpen && <div className="q-saved-work" aria-label="종료할 때 저장한 풀이">
             {visibleSteps.map(({step}) => <TutorText key={step.id} text={step.text} />)}
             {studentText && <TutorText text={studentText} />}
             {!snapshot.state.last_notebook && !visibleSteps.length && !studentText && <p className="q-caption">작성한 풀이 없이 튜터링을 종료했어요.</p>}
           </div>}
-          {answerOpen ? <div ref={responseAnchor} className="q-answer-body" aria-live="polite">{answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></> : last?.intent === "answer" ? <><TutorText text={last.response.message} generated/>{last.response.reason === "visual_conditions_missing" && photoReferenceLink}</> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}</div> : manuallyEnded ? null : <>
-            {inputMode === "handwriting" && colorReview && visibleSteps.length > 0 && <section className="tutor-step-review" aria-label="줄별 풀이 검토" aria-live="polite">
-              <h4>어디까지 맞았는지 확인해 보세요</h4>
-              <p className="q-caption">{aiReview
-                ? "AI가 검토한 풀이예요. 파란색은 맞다고 본 줄이고, 주황색은 확인이 필요한 줄이에요."
-                : "초록은 확인된 구간, 빨강은 처음 틀린 줄이에요. 주황색은 앞줄부터 확인해 주세요."}</p>
+          {answerOpen ? <div ref={responseAnchor} className="q-answer-body" aria-live="polite">{answer ? <><div className="q-math-box"><TutorText text={answer.response.message} generated/></div><p className="q-caption">정답을 확인한 기록은 도움 없이 푼 기록과 구분해요.</p></> : last?.intent === "answer" ? <TutorText text={last.response.message} generated/> : <p className="q-caption">{pending || running ? "정답과 풀이를 준비하고 있어요…" : "정답 요청 결과를 확인하지 못했어요. 아래에서 저장 상태를 확인해 주세요."}</p>}</div> : manuallyEnded ? null : <>
+            {!!colorAiReview?.item_reviews?.length && <section className="tutor-item-review" aria-label="물음별 풀이 검토" aria-live="polite">
+              <h4>물음별 확인</h4>
+              <ul>{colorAiReview.item_reviews.map(item => <li key={item.item_id}>
+                <span>{item.label}</span><span>{item.judgement === 'correct' ? item.complete ? '맞음' : '답은 맞음 · 풀이 확인 필요'
+                  : item.judgement === 'incorrect' ? '수정 필요' : item.judgement === 'not_answered' ? '아직 답하지 않음' : '판단 보류'}</span>
+              </li>)}</ul>
+            </section>}
+            {inputMode === "handwriting" && (colorReview || colorAiReview) && visibleSteps.length > 0 && <section className="tutor-step-review" aria-label="줄별 풀이 검토" aria-live="polite">
               <ol className="tutor-reviewed-lines">{visibleSteps.map(({ step, index }) => {
                 const feedback = stepFeedback.get(step.id);
                 return <li key={step.id} className={`tutor-reviewed-line is-${feedback?.tone ?? "unreviewed"}`}>
@@ -818,12 +802,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   <strong className="tutor-review-label">{feedback?.label ?? "검토 전"}</strong>
                 </li>;
               })}</ol>
-              {colorReview.first_error_step_id && <p className="q-caption">뒤쪽 줄은 앞의 오류 영향을 받을 수 있어요. 빨간 줄부터 수정하고 다시 확인해 주세요.</p>}
+              {currentFirstError && <p className="q-caption">뒤쪽 줄은 앞의 오류 영향을 받을 수 있어요. 빨간 줄부터 수정하고 다시 확인해 주세요.</p>}
             </section>}
             {inputMode === "handwriting" && activePadDirty && lastSubmission && <p className="q-caption" role="status">필기를 수정했어요. ‘풀이 확인’을 누르면 바뀐 풀이에 맞춰 색 표시를 갱신해요.</p>}
             <div hidden={inputMode !== "keyboard"}><ol className="q-work-lines">{visibleSteps.map(({step,index}) => {
               const checked = currentCheck?.steps?.find(value => value.step_id === step.id);
-              const wrong = currentCheck?.first_error_step_id === step.id;
+              const wrong = !independentAttempt && currentCheck?.first_error_step_id === step.id;
               const uncertain = step.state === "uncertain" || currentCheck?.earliest_unresolved_step_id === step.id || checked?.reason_code === "word_setup_unreadable";
               const supportsFinalAnswer = snapshot.target_selection?.supports_final_answer && step.state === "active";
               const finalAnswer = supportsFinalAnswer && finalAnswerPrefix.test(step.text);
@@ -846,6 +830,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 <textarea className="q-input" aria-label="인식한 풀이 수정" rows={5} disabled={editingDisabled}
                   value={workSteps.filter(step => !step.id.startsWith("ink-image-") && step.state !== "deleted").map(step => step.text).join("\n")}
                   onChange={event => {
+                    correctedNotebookText.current = true;
                     const previous = workSteps.filter(step => !step.id.startsWith("ink-image-") && step.state !== "deleted");
                     const revised = event.target.value.split("\n").map((text,index): Step => ({id: previous[index]?.id ?? crypto.randomUUID(),text,
                       state: /[?□�]/.test(text) ? "uncertain" : "active"}));
@@ -853,13 +838,13 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                   }}/>
               </details>}
             <div ref={responseAnchor}>{hint && !tutoringFinished && <div className={`q-hint${hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? " is-error" : ""}`} aria-live="polite"><h4>{hint.response.visual_answer_review?.judgement === "correct" ? "최종 답은 맞아요 · 풀이 과정 확인" : hint.response.verification?.judgement === "incorrect" || hint.response.action === "error_hint" ? "다시 생각해 볼까요?" : `${teacherName} 선생님의 힌트`}</h4><TutorText text={hint.response.message} generated/></div>}
-            {guidanceNotice && !tutoringFinished && !(padDirty && guidanceNotice.response.action === "tutor_complete") && <div className="q-notice" aria-live="polite"><h4>{guidanceNotice.response.reason === "uncertain_step" ? "인식된 글자를 확인해 주세요" : guidanceNotice.response.reason === "visual_partial_review" ? "풀이 검토를 보류했어요" : "검토 결과"}</h4><TutorText text={guidanceNotice.response.message} generated/>{guidanceNotice.response.reason === "visual_conditions_missing" && photoReferenceLink}</div>}
+            {guidanceNotice && !tutoringFinished && !(padDirty && guidanceNotice.response.action === "tutor_complete") && <div className="q-notice" aria-live="polite"><h4>{guidanceNotice.response.action === "work_confirmation" ? "풀이 확인" : ["uncertain_step", "student_input_uncertain"].includes(guidanceNotice.response.reason) ? "인식된 글자를 확인해 주세요" : guidanceNotice.response.reason === "visual_partial_review" ? "풀이 검토를 보류했어요" : "검토 결과"}</h4><TutorText text={guidanceNotice.response.message} generated/></div>}
             </div>
             <form onSubmit={event => {event.preventDefault();void sendCurrent("submit");}} className="q-work-form">
               <div hidden={inputMode !== "keyboard"}>
               {drawing && <TutorVisualAnswer key={`${snapshot.id}-${drawing.kind}-${drawing.statistics?.mode ?? ""}`} drawing={drawing} {...drawingProps} />}
               <div className="q-entry-row">
-                <label className="q-entry-field"><span className="q-sr-only">다음 풀이 한 줄</span><input ref={entryInput} className="q-input" value={entry} maxLength={10000} disabled={submittingDisabled} placeholder="다음 풀이 한 줄을 입력해 주세요" onChange={event => setEntry(event.target.value)}/></label>
+                <label className="q-entry-field"><span className="q-sr-only">다음 풀이 한 줄</span><input className="q-input" value={entry} maxLength={10000} disabled={submittingDisabled} placeholder="다음 풀이 한 줄을 입력해 주세요" onChange={event => setEntry(event.target.value)}/></label>
               </div>
               </div>
               <div className="q-actions"><button className="q-button is-navy" disabled={submittingDisabled || tutoringFinished || !activePadDirty && !entry.trim() && !writtenSteps.some(s => s.state !== "deleted") && !studentText.trim()}>풀이 확인</button>
@@ -876,7 +861,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
                 {inputMode === "handwriting" && <button type="button" className="q-text-button" disabled={submittingDisabled || !studentText.trim()} onClick={() => void sendCurrent("more_help")}>질문 보내기</button>}
               </details>
             </form>
-            {photoSteps && <div className="q-notice">읽어온 풀이가 있어요. <button className="q-text-button" type="button" onClick={() => setPhotoOpen(true)}>읽어온 풀이 확인</button></div>}
+            {photoSteps && <div className="q-notice">확인할 사진 풀이가 있어요. <button className="q-text-button" type="button" onClick={() => setPhotoOpen(true)}>사진 풀이 확인</button></div>}
 
             {workSteps.some(step => step.state === "deleted") && <details className="q-extra"><summary>지운 풀이 줄 보기</summary>{workSteps.map(step => step.state === "deleted" && <p className="q-deleted" key={step.id}><span>{step.text}</span><button type="button" className="q-text-button" disabled={editingDisabled || !!photoSteps} onClick={() => updateStep(step.id,{state:"active"})}>복원</button></p>)}</details>}
           </>}
@@ -946,19 +931,12 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
             {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
 </details>
       </div></div>
-      <QuestionDialog open={photoOpen} title="풀이 사진 첨부"
-        locked={readingPhoto || checkingPhoto} close={() => setPhotoOpen(false)}>
+      <QuestionDialog open={photoOpen} title="풀이 사진 첨부" locked={readingPhoto} close={() => setPhotoOpen(false)}>
         {photoError && <p className="q-dialog-error" role="alert">{photoError}</p>}
-        <div>
-          <p className="q-caption">손으로 쓴 풀이를 한 줄씩 읽어요. 원본과 비교하고 사용할 줄을 확인해 주세요.</p>
-          <TutorWorkPhoto key={snapshot.id} sessionId={snapshot.id} revision={snapshot.revision} loginUrl={loginUrl}
-            disabled={editingDisabled} reviewing={photoSteps !== null} onReading={setReadingPhoto}
-            onRead={receivePhoto} onConflict={() => void load(true)} onDirectEntry={enterWorkDirectly}/>
-        </div>
-        {photoSteps && <><p className="q-caption">원본과 비교해 확인이 필요한 줄은 수정한 뒤 ‘사용’ 또는 ‘지운 줄’로 바꿔 주세요.</p>
-          <ol className="q-photo-lines">{photoSteps.map((step,index) => <li key={step.id}><label className="q-label">풀이 {index+1}<input className="q-input" value={step.text} maxLength={10000} disabled={checkingPhoto} onChange={event => updateStep(step.id,{text:event.target.value})}/></label><label className="q-label">줄 상태<select className="q-input" value={step.state} disabled={checkingPhoto} onChange={event => updateStep(step.id,{state:event.target.value as Step["state"]})}><option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label></li>)}</ol>
-          {checkingPhoto && <p className="q-caption" role="status">최신 풀이 상태를 확인하고 있어요.</p>}
-          <div className="q-actions"><button type="button" className="q-button is-yellow" disabled={!reviewedSteps || checkingPhoto || editingDisabled} onClick={() => void adoptPhoto(false)}>풀이에 추가</button><button type="button" className="q-button" disabled={!reviewedSteps || checkingPhoto || editingDisabled} onClick={() => void adoptPhoto(true)}>기존 줄 대신 사용</button><button type="button" className="q-button" disabled={checkingPhoto} onClick={enterWorkDirectly}>직접 입력하기</button></div>
+        <p className="q-caption">손으로 쓴 풀이를 한 줄씩 읽어요. 원본과 비교하고 사용할 줄을 확인해 주세요.</p>
+        <TutorWorkPhoto key={`work-photo-${snapshot.id}`} sessionId={snapshot.id} loginUrl={loginUrl} disabled={editingDisabled && !readingPhoto} reviewing={photoSteps !== null} onReading={setReadingPhoto} onRead={setPhotoSteps}/>
+        {photoSteps && <><ol className="q-photo-lines">{photoSteps.map((step,index) => <li key={step.id}><label className="q-label">풀이 {index+1}<input className="q-input" value={step.text} maxLength={10000} onChange={event => updateStep(step.id,{text:event.target.value})}/></label><label className="q-label">줄 상태<select className="q-input" value={step.state} onChange={event => updateStep(step.id,{state:event.target.value as Step["state"]})}><option value="active">사용</option><option value="uncertain">확인 필요</option><option value="deleted">지운 줄</option></select></label></li>)}</ol>
+          <div className="q-actions"><button type="button" className="q-button is-yellow" onClick={() => adoptPhoto(false)}>풀이에 추가</button><button type="button" className="q-button" onClick={() => adoptPhoto(true)}>기존 줄 대신 사용</button><button type="button" className="q-button" onClick={() => {setPhotoSteps(null);setPhotoOpen(false);}}>취소</button></div>
         </>}
       </QuestionDialog>
     </>}

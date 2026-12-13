@@ -70,6 +70,8 @@ def _variable_denominator_in_stem(text):
 
 def _is_inline_work(student_text, analysis, parsed):
     """직접 입력한 한 줄도 steps와 같은 표기 규칙으로 검사하되 원문은 보존한다."""
+    if analysis.get('question_items'):
+        return False
     if not student_text:
         return False
     status = analysis['status']

@@ -91,6 +91,9 @@ def exposes_answer(message, answer, target):
         if not _ASSERTION.match(text, candidate.end()) or not _same_amount(candidate, scalar):
             continue
         prefix = text[max(0, candidate.start() - 64):candidate.start()]
+        # A concluding calculation can precede the final scalar: "전체 학생 수는 10÷0.4=25명".
+        # Preserve the named quantity while removing only an arithmetic chain ending in '='.
+        prefix = re.sub(r'[+\-]?\d[\d\s.+*/÷×−()=\-]*=\s*$', '', prefix)
         if any(m[1] in names and m.end() == len(prefix) for m in _LABEL.finditer(prefix)):
             return True
         if claim := _CONCLUSION.search(prefix):

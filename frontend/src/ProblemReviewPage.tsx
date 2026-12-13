@@ -37,8 +37,12 @@ import { ApiError } from "./auth"
 import type { TutorSnapshot, TutorTargetPreview, TutorTypeOption } from "./api/tutorSession"
 import { openReviewedTutor } from "./review-tutor"
 import { TutorText } from "./components/TutorText"
+import { ReadableContent } from './components/ReadableContent'
+import { OcrTableContent } from "./components/OcrTableContent"
+import { reviewDisplayBlocks } from "./utils/reviewDisplay"
 
 function PartContent({ part }: { part: ContentPart }) {
+  if (part.kind === 'table') return <OcrTableContent value={part.text} />
   if (part.kind === "math") {
     return <MathFormula latex={part.latex} />
   }
@@ -62,7 +66,7 @@ function ReviewText({ text }: { text: string }) {
               {part}
             </mark>
           ) : (
-            part
+            <ReadableContent key={index} text={part} inline />
           ),
       )}
     </>
@@ -216,6 +220,7 @@ useEffect(() => {
 const typeMatch = submission?.type_match
 const currentTypeMatch = !hasEdits && typeMatch?.input_version_number === submission?.latest_input?.version_number
 const visualPreview = previewVisualSources(submission, visualSources)
+const hasBodyTable = problem.draft.some((block) => block.kind === "paragraph" && block.parts.some((part) => part.kind === "table"))
 const clearedTable = savedVisualSources.table !== undefined && visualSources.table === undefined
 const clearedFigure = savedVisualSources.visual !== undefined && visualSources.visual === undefined
 const visibleExtraction = visualPreview.extraction && (clearedTable || clearedFigure)
@@ -654,7 +659,7 @@ function selectPart(part: ContentPart) {
   if (locked) return
   setSelectedId(part.id)
 
-  if (part.kind === "text") {
+  if (part.kind !== "math") {
     setTextEdit({
       partId: part.id,
       value: displayLatexSpacing(part.text),
@@ -685,7 +690,7 @@ function applyTextEdit(event: FormEvent<HTMLFormElement>) {
       return {
         ...block,
         parts: block.parts.map((part) => {
-          if (part.id === partId && part.kind === "text") {
+          if (part.id === partId && part.kind !== "math") {
             return { ...part, text: value }
           }
 
@@ -865,12 +870,6 @@ function applyMathEdit(latex: string) {
         >
           <div className="review-section-heading">
             <h2 id="review-content-title">인식한 내용</h2>
-            <p>
-              {phase === "completed"
-                ? "문장이나 수식을 눌러 수정해 주세요."
-                : liveReading ? "읽힌 내용이 실시간으로 표시돼요."
-                  : "문제 범위를 선택한 뒤 인식을 시작해 주세요."}
-            </p>
           </div>
 
           <p className="review-help" role="status">
@@ -922,12 +921,15 @@ function applyMathEdit(latex: string) {
                 {busy ? "인식 결과를 기다리고 있어요." : "인식한 내용이 아직 없습니다."}
               </p>
             )}
-            {problem.draft.map((block) => {
+            {reviewDisplayBlocks(problem.draft).map((block) => {
               if (block.kind !== "paragraph") return null
 
               return (
-                <p key={block.id} className="review-paragraph">
-                  {block.parts.map((part) => part.kind === "text" ? (
+                <div key={block.id} className="review-paragraph">
+                  {block.parts.map((part) => part.kind === 'table' ? (
+                    <div key={part.id} className="review-table-part"><OcrTableContent value={part.text}/>
+                    </div>
+                  ) : part.kind === "text" ? (
                     <span
                       key={part.id}
                       role="button"
@@ -957,7 +959,7 @@ function applyMathEdit(latex: string) {
                       <PartContent part={part} />
                     </button>
                   ))}
-                </p>
+                </div>
               )
             })}
               </>
@@ -983,6 +985,7 @@ function applyMathEdit(latex: string) {
           {(!!visibleExtraction?.conditions.length || !!visualPreview.tableText?.trim() && !/^(?:해당\s*)?없음\.?$/.test(visualPreview.tableText.trim())) && <ProblemConditions
             extraction={visibleExtraction}
             tableText={clearedTable ? undefined : visualPreview.tableText}
+            hideTables={hasBodyTable}
           />}
           <VisualConditionConfirmation submission={submission} choices={visualSources}
             disabled={locked || needsReload} onConfirm={chooseVisualSource} />
@@ -1003,7 +1006,8 @@ function applyMathEdit(latex: string) {
               <>
                 <p className="review-help">
                   {typeMatch.selected_type && typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
-                  {typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
+                  {typeMatch.crosscheck?.observation ? "본문과 자료를 보고 문제의 개념을 확인했어요."
+                    : typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
                     : typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
                     : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."
                       : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
@@ -1011,7 +1015,9 @@ function applyMathEdit(latex: string) {
                 {typeMatch.selected_type && (
                   <p className="review-help">학습 참고 유형: {typeCandidateLabel(typeMatch.selected_type)}</p>
                 )}
-                {!typeMatch.selected_type && <p className="review-help">유형 자동 선택을 보류했어요. 문제 내용을 확인하고 AI 튜터를 시작하면 ‘단원과 유형 직접 선택’에서 고를 수 있어요. 유형 선택 없이도 시작할 수 있어요.</p>}
+                {!typeMatch.selected_type && <p className="review-help">{typeMatch.crosscheck?.observation
+                  ? `문제에서 확인한 개념: ${typeMatch.crosscheck.observation.concept_name}. 현재 대응하는 문제은행 유형을 연결하지 못해 추천 연결을 보류했어요.`
+                  : '유형 자동 선택을 보류했어요. 유형 다시 확인으로 재시도하거나, 유형 선택 없이 풀이를 시작할 수 있어요.'}</p>}
                 {!!typeMatch.candidates?.length && (
                   <TypeCandidateList candidates={typeMatch.candidates} />
                 )}

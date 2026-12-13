@@ -122,6 +122,34 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 
 두 환경은 DB 연결 설정만 다르게 사용합니다. PostgreSQL은 Compose 내부에서 접속하며 로컬 검증용 계정을 사용합니다. 현재 단계의 검증 대상은 API 기동과 DB 연결입니다. 문항·세션 테이블과 마이그레이션은 첫 저장 기능과 함께 추가합니다.
 
+### Terra 유형 분류와 SOL 문제 풀이
+
+학생 API의 기본 생성 튜터는 `DIDGO_TUTOR_PROVIDER=openai`,
+`DIDGO_SOLVER_MODEL=gpt-6.2-sol`을 사용합니다. 기존 `.env`가
+`DIDGO_TUTOR_PROVIDER=openai-compatible`을 지정하면 로컬 텍스트 튜터 설정이 우선하므로,
+일반 텍스트 힌트도 SOL로 사용하려면 해당 값을 `openai`로 설정합니다.
+도형·텍스트 AI 보완 풀이의 모델은 별도의 `DIDGO_SOLVER_MODEL`로 선택합니다.
+
+OCR 파이프라인과 유형 분류 보완의 Terra 모델은 변경하지 않습니다.
+SOL에는 확인된 본문·도형 PNG·좌표·OCR 조건 후보와 학생의 현재 풀이를 전달합니다.
+Terra가 보완한 유형은 참고 정보로만 전달하고 SOL의 응답에서는 유형을 다시 분류하지 않습니다.
+유형 보완 결과가 없을 때만 Terra 분류기를 따로 호출하며, SOL이 반환한 유형으로 덮어쓰지 않습니다.
+풀이·해설·힌트와 학생 풀이의 AI 검토는 기존 구조화 JSON 및 근거 검증을 통과해야 합니다.
+계산 검증기의 판정·독립 수행 기록은 모델 의견과 계속 구분합니다.
+
+풀이 캐시는 제공자·모델·프롬프트·응답 스키마·입력 모드를 함께 확인합니다.
+Terra로 만든 예전 풀이 캐시는 SOL에 재사용하지 않지만, 같은 문제의 Terra 유형 보완은 유지합니다.
+기존 `.env`와 키를 Git에 넣지 않고 `OPENAI_API_KEY` 또는 별도 `DIDGO_SOLVER_API_KEY`를 사용합니다.
+`DIDGO_SOLVER_ENABLED`와 `DIDGO_SOLVER_TIMEOUT`은 풀이 전용이며,
+`DIDGO_TERRA_ENABLED`와 `DIDGO_TERRA_TIMEOUT`은 OCR·유형 보완의 기존 설정입니다.
+두 모델은 기존 `$4` 예산 장부를 공유하고 SOL 예약액·토큰 비용은 Terra의 2배 단가로 계산합니다.
+모델별 단가는 [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)와
+[SOL](https://developers.openai.com/api/docs/models/gpt-6.2-sol)의 Standard 단가 기준입니다.
+
+풀이만 되돌려 비교하려면 `DIDGO_SOLVER_MODEL=gpt-6.1-terra`를 적용하고 API를 재시작합니다.
+`DIDGO_TUTOR_MODEL`은 기존 로컬 튜터 설정으로 남아 있으며 `openai` 제공자는
+`DIDGO_SOLVER_MODEL`을 실제 모델 선택에 사용합니다.
+
 ### 사진 참고 풀이와 웹 필기판
 
 사진 검토 화면의 **사진으로 첫 힌트**와 **사진 참고 풀이 보기**는 OCR과 별도로 저장된

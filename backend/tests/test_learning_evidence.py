@@ -35,7 +35,7 @@ def sample(events=None,**state):
     ([event('hint',action='first_hint'),event(id=2)],{},'assisted'),
     ([event('more_help',action='guide'),event(id=2)],{},'assisted'),
     ([event('answer',action='answer'),event(id=2)],{'answer_revealed':True},'answer_seen'),
-    ([event('hint',action='ask_confirmation'),event(id=2)],{},'assisted'),
+    ([event('hint',action='ask_confirmation'),event(id=2)],{},'independent'),
     ([event()],{'hint_count':1},'assisted'),([event()],{'assisted':True},'assisted'),
     ([event(judgement='undetermined',completion='incomplete')],{'solved':False},'unknown'),
 ])
@@ -61,7 +61,7 @@ def test_requests_responses_state_and_screen_display_are_distinct():
     assert e['help']['hint_request_count']==1 and e['help']['hint_response_count']==0
     assert e['help']['recorded_hint_count']==0 and not e['help']['assistance_recorded']
     assert e['help']['hint_display_count'] is None and e['active_solve_seconds'] is None
-    assert e['outcome']['performance']=='assisted'  # preserve conservative existing request policy
+    assert e['outcome']['performance']=='independent'  # A clarification request delivered no learning support.
     assert 'mastery_score' not in json.dumps(e)
 
 

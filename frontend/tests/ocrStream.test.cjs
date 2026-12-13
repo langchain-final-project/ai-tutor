@@ -26,6 +26,28 @@ const { initialOcrProgress, updateOcrProgress, completeMathPrefix, studentOcrPre
 const { recognizeSubmission, createReviewProblem, serializeReviewContent } = load("api/problemOcr.ts")
 const katex = require("katex")
 const encoder = new TextEncoder()
+
+test('LaTeX table inside recognized content stays a table and round-trips untouched',()=>{
+  const text=String.raw`본문과 수식 \frac{1}{2}
+[표]
+\begin{tabular}{|c|c|}
+\hline
+기록 & 도수 \\
+\hline
+16 ~ 18 & 12 \\
+\hline
+합계 & [빈칸] \\
+\end{tabular}
+마지막 문장`;
+  const review=createReviewProblem({id:125,latest_input:{content_text:text}});
+  const parts=review.draft.flatMap(b=>b.parts??[]);
+  assert.equal(parts.filter(p=>p.kind==='table').length,1);
+  assert.ok(!parts.some(p=>p.kind==='math' && /tabular|hline/.test(p.latex)));
+  assert.equal(serializeReviewContent(review.draft),text);
+  const table=parts.find(p=>p.kind==='table'); table.text=table.text.replace('16 ~ 18','14 ~ 18');
+  assert.ok(serializeReviewContent(review.draft).includes('14 ~ 18'));
+  assert.equal(serializeReviewContent(review.original),text);
+});
 const region = { coordinate_space: "exif_transposed", image_size: [100, 100], bbox: [0, 0, 100, 100] }
 
 function frame(id, event, data) {

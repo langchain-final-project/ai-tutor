@@ -41,6 +41,8 @@ from .scaffold_help import (
 )
 from .session_model import create_tutor_client, TutorModelError, _student_message
 from .word_problem import ConsecutiveSum
+from .student_request import asks_for_confirmation, asks_for_help, current_request_text
+from .learning_state import WORK_CONFIRMATION_MESSAGE
 from .session_evidence import collect_evidence
 from .tutor_hint_guard import unsafe_hint
 from .verified_scaffold import next_setup
@@ -604,7 +606,9 @@ def _policy(turn):
     question_only = question_only_submission(intent, student_text, assessment=assessment, has_steps=bool(active))
     submitted_work = intent == 'submit' and not question_only
     explicit_question = intent in {'hint', 'more_help'} and explicit_help_request(student_text)
-    concept_help_requested = question_only or explicit_question
+    confirmation_requested = asks_for_confirmation(current_request_text(request, previous))
+    submitted_help = intent == 'submit' and asks_for_help(current_request_text(request, previous))
+    concept_help_requested = question_only or explicit_question or submitted_help
     # A hint must not become an answer reveal by following the student's wording.
     if intent in {'hint', 'more_help'} and observed['tool_supported'] and asks_only_for_answer(student_text):
         concept_help_requested = False
@@ -719,6 +723,13 @@ def _policy(turn):
             else:
                 message = _verified_answer(observed)
             needs_model, response_source = False, "verified_answer"
+    elif ((intent == 'submit' or confirmation_requested) and not assessment
+          and observed['tool_supported'] and active
+          and verification['judgement'] == 'correct' and verification['completion'] == 'incomplete'
+          and (not concept_help_requested or confirmation_requested)):
+        action, reason, needs_model = 'work_confirmation', 'correct_incomplete_without_help', False
+        message = WORK_CONFIRMATION_MESSAGE
+        state.update(consecutive_errors=0, last_error_signature=None)
     elif decision := decide_verification(observed, intent=intent, assessment=assessment,
                                          requires_submission=requires_submission,
                                          concept_help=concept_help_requested, has_work=has_work):
@@ -1368,7 +1379,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
         raise ValueError("지원하지 않는 튜터 요청입니다.")
     if not isinstance(problem.get("target_text"), str) or not problem["target_text"].strip():
         raise ValueError("튜터와 풀 문제를 먼저 확인해 주세요.")
-    from .handwriting_math import needs_fraction_review
+    from .handwriting_math import needs_fraction_review, needs_original_review
     from .notebook_input import notebook_images
     from .text_fallback import configured_terra_timeout, select_route
     from .visual_classification import has_curated_reference
@@ -1389,7 +1400,9 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     answer_from_problem = request['intent'] == 'answer' and can_explain_equation(observed)
     if (notebook and request.get('work_input_mode') != 'keyboard' and not assessment_submission
             and not answer_from_problem and not has_curated_reference(problem)
-            and needs_fraction_review(observed['steps'])):
+            and (needs_fraction_review(observed['steps'])
+                 or observed['verification']['judgement'] != 'correct'
+                 and any(needs_original_review(step) for step in observed['steps']))):
         if visual_client is None:
             configured = configured_terra_timeout() is not None
         if visual_client is not None or configured:

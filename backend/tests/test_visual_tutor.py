@@ -304,7 +304,7 @@ def test_hint_cache_review_and_answer_use_existing_help_state_without_false_tool
         {"id": "old", "text": "잘못 쓴 줄", "state": "deleted"},
     ]), visual_client=solver)
     assert solver.contexts[-1]["previous_solution"] is not None
-    assert reviewed["response"]["action"] == "next_step"
+    assert reviewed["response"]["action"] == "work_confirmation"
     assert reviewed["response"]["visual_review"]["steps"][0]["step_id"] == "s1"
     assert reviewed["response"]["verification"]["judgement"] == "undetermined"
     assert not reviewed["state"]["solved"] and not reviewed["state"]["independent_verified"]
@@ -482,7 +482,7 @@ def test_only_a_correct_final_answer_without_work_is_not_tutoring_completion():
 
     checked = run_turn(problem(), initial_state(), [], request("submit", [{"id": "s1", "text": "답: AB=12", "state": "active"}]), visual_client=AnswerOnly())
     assert checked["state"]["visual_tutoring"]["status"] == "in_progress"
-    assert checked["response"]["action"] == "next_step"
+    assert checked["response"]["action"] == "work_confirmation"
 
 
 @pytest.mark.parametrize("fixed, completed", [("6/2=3", True), ("6/2=4", False)])
@@ -530,7 +530,7 @@ def test_correction_of_previous_concept_error_updates_provisional_progress_witho
     assert second["state"]["visual_learning"]["pending_check"] is None
 
 
-def test_visual_conditions_error_candidate_check_response_and_policy_learning_update():
+def test_visual_conditions_error_candidate_closes_on_correct_work_without_optional_check_credit():
     solver = DiagnosingSolver()
     first = run_turn(problem(), initial_state(), [], request("submit", [
         {"id": "s1", "text": "DM = 6", "state": "active"},
@@ -545,17 +545,17 @@ def test_visual_conditions_error_candidate_check_response_and_policy_learning_up
     assert first["state"]["visual_solution"]["solution"]["derived_conditions"][0]["statement"] == "DM = 3"
     assert not ({"visual_learning", "visual_diagnosis", "visual_solution"} & public_state(first["state"]).keys())
 
-    corrected = request("submit", [{"id": "s1", "text": "DM = 3", "state": "active"}])
+    corrected = request("submit", [{"id": "s1", "text": "DM = 6", "state": "active"}], text="DM = 3, CD의 절반입니다.")
     second = run_turn(problem(), first["state"], [], corrected, visual_client=solver)
     assert solver.contexts[-1]["pending_check"]["id"] == learning["pending_check"]["id"]
-    assert second["response"]["action"] == "next_step"
+    assert second["response"]["action"] == "work_confirmation"
     concept = second["state"]["visual_learning"]["concepts"]["midpoint"]
-    assert concept["status"] == "provisional_progress" and concept["check_count"] == 1
+    assert concept["status"] == "provisional_progress" and concept["check_count"] == 0
     assert not concept["verified"] and not second["state"]["solved"] and not second["state"]["independent_verified"]
     assert second["state"]["visual_learning"]["pending_check"] is None
     assert second["response"]["visual_understanding"][0]["status"] == "provisional_progress"
     repeated = run_turn(problem(), second["state"], [], corrected, visual_client=solver)
-    assert repeated["state"]["visual_learning"]["concepts"]["midpoint"]["check_count"] == 1
+    assert repeated["state"]["visual_learning"]["concepts"]["midpoint"]["check_count"] == 0
 
 
 def test_repeated_visual_error_uses_common_scaffold_policy_and_assessment_never_asks_a_hint():
@@ -656,7 +656,7 @@ def test_incorrect_check_response_records_recheck_without_claiming_a_concept_def
             generated["result"]["diagnosis"].update(check_id=context["pending_check"]["id"], check_judgement="incorrect")
             return generated
 
-    second = run_turn(problem(), first["state"], [], request("submit", [{"id": "s1", "text": "DM=2", "state": "active"}]), visual_client=WrongAnswer())
+    second = run_turn(problem(), first["state"], [], request("submit", [{"id": "s1", "text": "DM=6", "state": "active"}], text="CD의 두 배입니다."), visual_client=WrongAnswer())
     concept = second["state"]["visual_learning"]["concepts"]["midpoint"]
     assert concept["status"] == "recheck_needed" and concept["check_count"] == 1
     assert not concept["verified"] and not second["state"]["solved"]
@@ -707,7 +707,7 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
                     {"asset_id": "figure-1", "kind": "segment_length", "target": "CD", "value": "6",
                      "unit": None, "status": "candidate", "evidence": "인쇄된 치수선의 6"}]})}
 
-    monkeypatch.setattr("app.ocr.terra.TerraVisionClient.from_env", lambda: OCRTerra(api_key="test-key"))
+    monkeypatch.setattr("app.ocr.terra.TerraVisionClient.from_env", lambda **kwargs: OCRTerra(api_key="test-key", **({"model": kwargs["model"]} if "model" in kwargs else {})))
     uploaded = client.post("/submissions/photo", files={"files": ("figure.png", photo(), "image/png")})
     assert uploaded.status_code == 201, uploaded.text
     sid = uploaded.json()["id"]

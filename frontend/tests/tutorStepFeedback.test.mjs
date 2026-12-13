@@ -174,3 +174,33 @@ test('a legacy error marker remains provisional even if the AI row claims succes
   assert.equal(feedback.get('r4').tone,'review');
   assert.equal(feedback.get('r5').tone,'review');
 });
+
+test('a failed first subquestion does not block a separate correct subquestion',()=>{
+  const work=steps.slice(0,4);
+  const response=reviewed(work);
+  response.visual_review.current_first_error_step_id='s1';
+  response.visual_review.steps[0].judgement='incorrect';
+  response.visual_review.item_reviews=[
+    {item_id:'one',label:'(1)',judgement:'incorrect',complete:false,step_ids:['s1','s2']},
+    {item_id:'two',label:'(2)',judgement:'correct',complete:true,step_ids:['s3','s4']},
+  ];
+  const feedback=tutorStepFeedback(work,response.verification,response);
+  assert.equal(feedback.get('s1').tone,'review');
+  assert.equal(feedback.get('s2').tone,'review');
+  assert.equal(feedback.get('s3').tone,'ai-positive');
+  assert.equal(feedback.get('s4').tone,'ai-positive');
+});
+
+test('numeric evidence still overrides AI inside a separately reviewed subquestion',()=>{
+  const work=steps.slice(0,4);
+  const response=reviewed(work);
+  response.visual_review.item_reviews=[
+    {item_id:'one',label:'(1)',judgement:'correct',complete:true,step_ids:['s1','s2']},
+    {item_id:'two',label:'(2)',judgement:'correct',complete:true,step_ids:['s3','s4']},
+  ];
+  response.numeric_checks=[{step_id:'s1',judgement:'incorrect',verified:true}];
+  const feedback=tutorStepFeedback(work,response.verification,response);
+  assert.equal(feedback.get('s1').tone,'review');
+  assert.equal(feedback.get('s2').tone,'review');
+  assert.equal(feedback.get('s3').tone,'ai-positive');
+});

@@ -53,6 +53,7 @@ class LegacyTransport:
 
 
 def test_photo_voice_question_and_followup_save_hints_without_grading(database, monkeypatch):
+    monkeypatch.setenv('DIDGO_SOLVER_MODEL', MODEL)
     matcher = UnitTypeMatcher([{'id': 'midpoints', 'question_text': TARGET, 'figure_text': None,
                                'source_topic_code': TRIANGLE_MIDSEGMENT, 'source_topic_name': '중점 연결 정리'}])
     monkeypatch.setattr('app.submission_api.get_unit_matcher', lambda _path: matcher)

@@ -3,10 +3,11 @@
 from copy import deepcopy
 import json
 from time import time
+from app.db.submissions import submission_connection
+from test_tutor_policy import Model
 
 import pytest
 
-from app.db.submissions import submission_connection
 from app.tutor.session_model import TutorModelError
 from app.tutor.session_service import _evidence, initial_state, run_turn
 from app.tutor.text_fallback import configured_terra_timeout, needs_terra_text
@@ -14,7 +15,6 @@ from app.tutor.visual_service import public_state
 from app.tutor.visual_solver import TerraTextSolver, TerraVisualSolver
 from app.ocr.terra import MODEL
 from test_tutor_api import tutor
-from test_tutor_policy import Model
 from test_visual_tutor import result, request
 
 
@@ -97,11 +97,11 @@ def test_terra_text_does_not_bypass_verification_or_required_input_confirmation(
     assert not needs_terra_text(value, observed)
 
 
-def test_default_route_calls_terra_and_never_constructs_an_ollama_client(monkeypatch):
+def test_default_route_calls_configured_solver_and_never_constructs_an_ollama_client(monkeypatch):
+    monkeypatch.setenv('DIDGO_SOLVER_API_KEY', 'test-key')
+    monkeypatch.setenv('DIDGO_SOLVER_ENABLED', '1')
     solver = TextReview()
-    monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
-    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
-    monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', lambda: solver)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', lambda **kwargs: solver)
     def no_ollama():
         raise AssertionError('Unsupported text must not depend on Ollama')
     monkeypatch.setattr('app.tutor.session_service.create_tutor_client', no_ollama)
@@ -172,9 +172,9 @@ def test_failed_terra_response_does_not_consume_a_hint_or_change_the_input():
 
 
 def test_supported_equation_keeps_its_existing_verifier(monkeypatch):
-    def unexpected():
+    def unexpected(**kwargs):
         raise AssertionError('Verified equations do not need a Terra solve')
-    monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', unexpected)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', unexpected)
     monkeypatch.setattr('app.tutor.session_service.create_tutor_client', unexpected)
     checked = run_turn({'target_text': '2x+3=7', 'target_confirmed': True}, initial_state(), [], request('submit', [
         {'id': 'w', 'text': '2x=4', 'state': 'active'}, {'id': 'a', 'text': 'x=2', 'state': 'active'}]))
@@ -202,11 +202,11 @@ def test_text_transport_sends_confirmed_math_without_images_or_ollama_configurat
 
 
 def test_api_failed_hint_can_retry_on_terra_once_without_touching_ocr(tutor, monkeypatch):
+    monkeypatch.setenv('DIDGO_SOLVER_API_KEY', 'test-key')
+    monkeypatch.setenv('DIDGO_SOLVER_ENABLED', '1')
     _, _, client, runner, _ = tutor
     solver = TextReview(); solver.fail = True
-    monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
-    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
-    monkeypatch.setattr('app.tutor.visual_service.TerraTextSolver', lambda: solver)
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', lambda **kwargs: solver)
     monkeypatch.setattr(type(runner), '__call__', lambda self, p, s, e, r: run_turn(p, s, e, r))
     uploaded = client.post('/submissions/text', json={'content_text': QUESTION})
     assert uploaded.status_code == 201, uploaded.text
@@ -230,19 +230,38 @@ def test_api_failed_hint_can_retry_on_terra_once_without_touching_ocr(tutor, mon
     assert len(solver.contexts) == 2
 
 
+def test_default_route_calls_terra_and_never_constructs_an_ollama_client(monkeypatch):
+    solver = TextReview()
+    monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
+    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
+    monkeypatch.setattr('app.tutor.visual_service.create_problem_solver', lambda **kwargs: solver)
+    def no_ollama():
+        raise AssertionError('Unsupported text must not depend on Ollama')
+    monkeypatch.setattr('app.tutor.session_service.create_tutor_client', no_ollama)
+    checked = run_turn(problem(), initial_state(), [], request())
+    assert checked['response']['action'] == 'first_hint'
+    assert checked['response']['source'] == 'terra_text_model'
+    assert checked['response']['review_mode'] == 'text'
+    assert checked['state']['hint_count'] == 1
+    assert not checked['response']['tool_supported']
+    assert 'a=1' not in json.dumps(checked['response'], ensure_ascii=False)
+    assert 'visual_solution' not in public_state(checked['state'])
+
+
 @pytest.mark.parametrize('key, enabled, timeout, expected', [
     ('test-key', '1', '180', 180), ('test-key', '0', '180', None),
     ('', '1', '180', None), ('test-key', '1', 'invalid', None),
 ])
 def test_optional_terra_configuration(key, enabled, timeout, expected, monkeypatch):
     monkeypatch.setenv('OPENAI_API_KEY', key)
-    monkeypatch.setenv('DIDGO_TERRA_ENABLED', enabled)
-    monkeypatch.setenv('DIDGO_TERRA_TIMEOUT', timeout)
+    monkeypatch.setenv('DIDGO_SOLVER_ENABLED', enabled)
+    monkeypatch.setenv('DIDGO_SOLVER_TIMEOUT', timeout)
+    monkeypatch.setenv('DIDGO_SOLVER_API_KEY', '')
     assert configured_terra_timeout() == expected
 
 
 def test_disabled_terra_preserves_existing_text_route(monkeypatch):
-    monkeypatch.setenv('DIDGO_TERRA_ENABLED', '0')
+    monkeypatch.setenv('DIDGO_SOLVER_ENABLED', '0')
     model = Model('주어진 두 식에서 같은 항을 살펴보세요.')
     monkeypatch.setattr('app.tutor.session_service.create_tutor_client', lambda: model)
     checked = run_turn(problem(), initial_state(), [], request())
@@ -264,6 +283,8 @@ def test_terra_turn_lease_covers_token_counts_and_one_repeated_generation(tutor,
     monkeypatch.setenv('OPENAI_API_KEY', 'test-key')
     monkeypatch.setenv('DIDGO_TERRA_ENABLED', '1')
     monkeypatch.setenv('DIDGO_TERRA_TIMEOUT', '180')
+    monkeypatch.setenv('DIDGO_SOLVER_ENABLED', '1')
+    monkeypatch.setenv('DIDGO_SOLVER_TIMEOUT', '180')
     remaining = []
 
     def check_lease(problem, state, events, request):

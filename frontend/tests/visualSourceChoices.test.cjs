@@ -5,6 +5,8 @@ const path = require('node:path');
 const ts = require('typescript');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
+let mathlive;
+test.before(async () => { mathlive = await import('mathlive/ssr'); });
 
 function load(file) {
   const module = { exports: {} };
@@ -14,6 +16,7 @@ function load(file) {
   }).outputText;
   new Function('exports', 'require', code)(module.exports, (name) => {
     if (name.endsWith('.css')) return {};
+    if (name === 'mathlive/ssr') return { convertAsciiMathToLatex: (...args) => mathlive.convertAsciiMathToLatex(...args) };
     if (!name.startsWith('.')) return require(name);
     const relative = path.resolve(path.dirname(file), name);
     return load(fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
