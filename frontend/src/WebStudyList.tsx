@@ -2,7 +2,7 @@ import type { HomeStudyItem } from "./student-home-model";
 import { studyDateLabel } from "./student-home-model";
 import { ReviewRounds } from "./ReviewRounds";
 import { StudentIcon } from "./StudentIcon";
-import { MathText } from "./MathText";
+import { LearningMath } from "./LearningMath";
 import "./web-study.css";
 export function WebStudyList({kind,items,loading,error,limited,opening,openError,onRefresh,onOpen}:{
   kind:"today"|"continue";items:HomeStudyItem[];loading:boolean;error:string;limited?:boolean;
@@ -26,7 +26,8 @@ export function WebStudyList({kind,items,loading,error,limited,opening,openError
       return <article key={item.key} className="study-card"><span className="study-card-number">{String(index+1).padStart(2,"0")}</span>
         <div className="study-card-heading"><h3>{today?"오늘 복습할 문제":item.title}</h3><span className={`study-stage${item.overdue?" is-overdue":""}`}>{item.overdue?"지난 복습":item.stage}</span></div>
         {today&&<p className="study-concept">{item.title}</p>}
-        {item.text&&<div className="study-problem"><MathText text={item.text}/></div>}
+        {item.reviewGoal&&<p className="study-caption">이번 복습 목표 · {item.reviewGoal}</p>}
+        {item.text&&<div className="study-problem"><LearningMath text={item.text}/></div>}
         {today&&!item.text&&<p className="study-caption">복습을 시작하면 같은 개념의 문제를 준비해요.</p>}
         {item.reviewRound&&<ReviewRounds completed={item.completedReviews??0} current={item.reviewRound}/>}
         {date&&<p className="study-caption">복습 예정일 · {date}</p>}

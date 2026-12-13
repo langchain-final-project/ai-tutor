@@ -72,9 +72,9 @@ function bareMathEnd(text: string, start: number): number {
   return end
 }
 
-export function splitLooseLatex(text: string): LatexPiece[] {
+export function splitLooseLatex(text: string, commandsOnly = false): LatexPiece[] {
   const pieces: LatexPiece[] = []
-  const marker = /\\[A-Za-z]+|[A-Za-z0-9]+\s*[_^]/g
+  const marker = commandsOnly ? /\\[A-Za-z]+/g : /\\[A-Za-z]+|[A-Za-z0-9]+\s*[_^]/g
   let cursor = 0
 
   for (const match of text.matchAll(marker)) {

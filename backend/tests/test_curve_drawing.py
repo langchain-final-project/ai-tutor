@@ -100,12 +100,20 @@ def test_translated_parabola_uses_the_horizontal_symmetry_of_its_vertex():
     assert higher.drawing['y_max'] == 15
 
 
-def test_curve_catalog_has_distinct_questions_per_kind():
+def test_curve_catalog_has_distinct_questions_per_kind(monkeypatch):
     catalog_items, error = catalog.load_catalog()
     assert error is None
     expected = {RECIPROCAL_DRAWING: 5, PARABOLA_DRAWING: 5, PARABOLA_TRANSLATED_DRAWING: 6}
     items = [item for item in catalog_items if item['type_code'] in expected]
-    assert Counter(item['type_code'] for item in items) == expected
+    with monkeypatch.context() as legacy:
+        legacy.setattr(catalog, 'AUTHORED_EXPANSIONS', tuple(p for p in catalog.AUTHORED_EXPANSIONS if p.stem!='learning_authored_m1_proportions'))
+        original, original_error=catalog.load_catalog()
+    assert original_error is None
+    old=[item for item in original if item['type_code'] in expected]
+    assert Counter(item['type_code'] for item in old)==expected
+    current={item['id']:item for item in items}
+    assert all(item['id'] in current and current[item['id']]['target_text']==item['target_text'] for item in old)
+    assert Counter(item['type_code'] for item in items)[RECIPROCAL_DRAWING]>expected[RECIPROCAL_DRAWING]
     assert len({item['source_id'] for item in items}) == len(items)
     assert len({catalog.problem_key(item['target_text']) for item in items}) == len(items)
     assert Counter(item['type_code'] for item in items if item.get('source_kind') != 'authored') == {

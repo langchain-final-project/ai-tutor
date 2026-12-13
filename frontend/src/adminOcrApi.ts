@@ -1,8 +1,11 @@
 import { ApiError, send } from "./auth";
 import type { OcrCorrectionDocument, OcrSource, OcrCorrectionHistory } from "./types/adminOcrDocument";
+import type { UnitTypeMatch } from "./api/problemOcr";
 
 export type OcrReview = {
   review_id: string;
+  candidate_status?: "unclassified" | "classified" | null;
+  type_match?: UnitTypeMatch | null;
   created_at: string;
   original_filename: string;
   student_name: string | null;
@@ -54,8 +57,9 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function listOcrReviews(filter: ModifiedFilter, cursor: string | null, signal: AbortSignal, search: OcrSearch) {
+export function listOcrReviews(filter: ModifiedFilter, cursor: string | null, signal: AbortSignal, search: OcrSearch, candidatesOnly = false) {
   const query = new URLSearchParams();
+  if (candidatesOnly) query.set("candidate_status", "unclassified");
   if (filter !== "all") query.set("modified", String(filter === "modified"));
   if (cursor) query.set("cursor", cursor);
   if (search.name.trim()) query.set("q", search.name.trim());

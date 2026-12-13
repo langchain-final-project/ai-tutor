@@ -46,9 +46,10 @@ export function createQuestionApi(api: Transport) {
     },
     session: (id: number, signal?: AbortSignal) => api.get<TutorSnapshot>(`/tutor-sessions/${idPath(id)}`, signal),
     turn: (id: number, body: TutorTurn, signal?: AbortSignal) => api.post<TutorSnapshot>(`/tutor-sessions/${idPath(id)}/turns`, body, signal),
-    async workPhoto(id: number, asset: PhotoAsset, signal?: AbortSignal) {
-      const data = await api.upload<TutorWorkPhoto>(`/tutor-sessions/${idPath(id)}/work-photo`, photoBody(asset, 'file'), signal);
+    async workPhoto(id: number, asset: PhotoAsset, revision: number, signal?: AbortSignal) {
+      const data = await api.upload<TutorWorkPhoto>(`/tutor-sessions/${idPath(id)}/work-photo?expected_revision=${revision}`, photoBody(asset, 'file'), signal);
       if (!Array.isArray(data?.lines) || !data.lines.length) throw new ConnectionError('읽을 풀이를 찾지 못했어요. 다른 사진을 선택하거나 직접 입력해 주세요.');
+      if ((data.session_revision ?? revision) !== revision) throw new ApiError(409, '풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.');
       return data;
     },
     photo: (id: number, signal?: AbortSignal) => api.photo(`/submissions/${idPath(id)}/photo?corrected=true&selected=true`, signal),

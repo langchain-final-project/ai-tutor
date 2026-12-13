@@ -125,6 +125,46 @@ def test_region_limit_does_not_silently_truncate_detections():
     assert len(raw["boxes"]) == 256
 
 
+def test_visual_only_keeps_original_visual_boxes_and_excludes_prose_formulas_and_titles():
+    raw = {"boxes": [
+        box("text", [0, 0, 200, 200]),
+        box("formula", [10, 20, 80, 40]),
+        box("figure_title", [80, 40, 180, 55]),
+        box("image", [90, 60, 180, 180]),
+        box("chart", [10, 60, 80, 110]),
+        box("table", [10, 120, 80, 180]),
+    ]}
+    before = deepcopy(raw)
+    layout, report = convert_detections(raw, (200, 200), visual_only=True)
+    visuals = [r for r in layout.regions if r.kind != "group"]
+    assert {r.kind for r in visuals} == {"figure", "graph", "table"}
+    assert {r.bbox for r in visuals} == {(90, 60, 180, 180), (10, 60, 80, 110), (10, 120, 80, 180)}
+    assert report["selected_count"] == report["ignored_count"] == 3
+    assert report["merged_count"] == 0
+    assert source_ids(report) == [3, 4, 5]
+    assert report["raw_detections"] == before == raw
+
+
+def test_visual_only_does_not_create_a_full_page_crop_when_no_image_is_found():
+    layout, report = convert_detections({"boxes": [box("formula", [10, 10, 80, 40])]}, (100, 100), visual_only=True)
+    assert len(layout.regions) == 1
+    assert layout.regions[0].kind == "group"
+    assert report["selected_count"] == report["merged_count"] == 0
+
+
+def test_visual_only_excludes_low_confidence_numeric_box_and_duplicate_graph():
+    raw = {"boxes": [
+        box("image", [10, 10, 190, 40], 0.32),
+        box("image", [10, 60, 190, 180], 0.92),
+        box("image", [10, 60, 90, 180], 0.33),
+    ]}
+    layout, report = convert_detections(raw, (200, 200), visual_only=True)
+    assert [(r.kind, r.bbox) for r in layout.regions if r.kind != "group"] == [("figure", (10, 60, 190, 180))]
+    assert report["ignored_count"] == 2
+    assert source_ids(report) == [1]
+    assert report["raw_detections"] == raw
+
+
 def test_cli_writes_separate_outputs_without_overwriting_open_preview(tmp_path):
     source = tmp_path / "detections.json"
     raw = {"res": {"boxes": [box("formula", [20, 20, 80, 60])]}}

@@ -18,6 +18,12 @@
 .dashboard-heading h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 25px; }
 .dashboard-heading > a { font-size: 12px; }
 .dashboard-frequency { min-width: 0; }
+.dashboard-review { min-width: 0; }
+.dashboard-review .dashboard-frequency-card { display: grid; gap: 12px; min-height: 0; }
+.dashboard-review h3 { margin: 0; font-size: 16px; line-height: 26px; }
+.dashboard-review p { margin: 0; font-size: 13px; line-height: 24px; }
+.dashboard-review button { border: 0; cursor: pointer; }
+.dashboard-review button:disabled { opacity: .6; cursor: default; }
 .dashboard-frequency-card { margin-top: 12px; padding: 16px; background: white; border: 1px solid #E2E7F2; border-radius: 19px; }
 .dashboard-frequency ol { list-style: none; padding: 0; margin: 0; }
 .dashboard-frequency li + li { border-top: 1px solid #F1F3F8; }
@@ -54,6 +60,8 @@ a.dashboard-study-item:hover { text-decoration: none; border-color: #AAB8D4; }
   .dashboard-problem { grid-area: problem; min-height: 235px; padding: 26px; }
   .dashboard-shortcuts { grid-area: shortcuts; }
   .dashboard-frequency { grid-area: frequency; }
+  .student-dashboard.has-review { grid-template-areas: "review review" "problem frequency" "shortcuts frequency"; }
+  .dashboard-review { grid-area: review; }
   .dashboard-frequency-card { min-height: 250px; }
   .dashboard-study-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .dashboard-study-list > h2 { grid-column: 1 / -1; }

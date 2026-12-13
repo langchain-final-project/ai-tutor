@@ -16,6 +16,7 @@ const groups = [
   {
     id: "problem-management", label: "문제 관리", items: [
       { id: "problems", label: "문제 목록" },
+      { id: "problem-candidates", label: "업로드 문제 후보" },
       { id: "problem-types", label: "유형·난이도 관리" },
     ],
   },
@@ -134,6 +135,7 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
         {selection.category.id === "inquiries" && <AdminInquiries />}
         {selection.category.id === "member-edit" && <AdminMembers />}
         {selection.category.id === "ocr-failures" && <AdminOcrReview />}
+        {selection.category.id === "problem-candidates" && <AdminOcrReview key="candidates" candidatesOnly />}
         {selection.category.id === "problems" && <AdminProblemManagement key="problems" />}
         {selection.category.id === "problem-types" && <AdminProblemManagement key="problem-types" classification />}
       </main>

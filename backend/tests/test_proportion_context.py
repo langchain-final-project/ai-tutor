@@ -79,7 +79,7 @@ def test_proportion_rejects_wrong_rule_or_row_and_can_finish_with_a_blank_last()
 def test_proportion_path_uses_new_originals_and_records_three_reviews(learner):
     _, _, client, _, clock = learner
     bank = Path(catalog.__file__).with_name('learning_authored_proportion_context.json')
-    expected = {row['target_text']: row['expected_answer'] for row in json.loads(bank.read_text())}
+    expected = {row['target_text']: row['expected_answer'] for row in json.loads(bank.read_text(encoding='utf-8'))}
     source = new_tutor(client, DIRECT_PROMPT)
     wrong, _ = turn(client, source['id'], lines=('반비례',))
     assert wrong['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'

@@ -1,3 +1,8 @@
+[이전 하이브리드 실험 안내]
+현재 didgo-ocr 기본 방식은 Qwen 본문·수식·선택지·표 + Terra 도형·그래프 판독입니다.
+현재 실행 방법은 backend/OCR_TEAM_SETUP.md를 보세요.
+아래 내용은 --enable-omniedu를 명시한 이전 실험용 설명이며 기본 웹 경로에는 적용하지 않습니다.
+
 Qwen + OmniEdu 하이브리드 OCR — didgo-ocr
 =======================================
 

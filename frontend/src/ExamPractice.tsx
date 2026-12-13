@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gradeExam } from "./exam-grading";
 import { webExamStorageId } from "./web-exam-storage";
-import katex from "katex";
+import { MathFormula } from './components/MathFormula';
 import "katex/dist/katex.min.css";
 import data from "./data/m1_s1_exams.json";
 import gradeThreeSecond from "./data/m3_s2_exams.json";
@@ -38,7 +38,7 @@ const semesters=[
 ];
 const labels=['①','②','③','④','⑤'];
 function Formula({text}:{text:string}) {
-  return <div className="exam-math" dangerouslySetInnerHTML={{__html:katex.renderToString(text,{displayMode:true,throwOnError:false,trust:false})}} />;
+  return <div className="exam-math"><MathFormula latex={text} displayMode /></div>;
 }
 function Answer({q}:{q:Question}) {
   return <MathText text={q.choices.length?`${labels[Number(q.answer)]} ${q.choices[Number(q.answer)]}`:String(q.answer)} />;
@@ -93,7 +93,7 @@ function Paper({exam,solutions,userId}:{exam:Exam;solutions:boolean;userId?:stri
       {q.plot&&<ExamPlot plot={q.plot} />}
       {q.choices.length>0&&(solutions?<ol className="exam-static-choices">{q.choices.map((c,i)=><li key={i}>{labels[i]} <MathText text={c} /></li>)}</ol>:<fieldset className="exam-choices"><legend className="exam-sr-only">{q.number}번 답 고르기</legend>{q.choices.map((c,i)=><label key={i} className={answers[q.id]===String(i)?'selected':''}><input type="radio" name={q.id} value={i} checked={answers[q.id]===String(i)} onChange={()=>change(q.id,String(i))}/><span>{labels[i]}</span><MathText text={c} /></label>)}</fieldset>)}
       {!solutions&&!q.choices.length&&<label className="exam-short-answer">나의 답<input type="text" autoComplete="off" value={answers[q.id]??''} onChange={e=>change(q.id,e.target.value)} placeholder={/[a-z]/i.test(String(q.answer))?"수식은 x^2처럼 입력하세요":"답을 입력하세요"} /></label>}
-      {solutions&&<div className="exam-solution"><p className={`exam-result-label ${result.statuses[q.id]}`}>{result.statuses[q.id]==='correct'?'정답입니다.':result.statuses[q.id]==='incorrect'?'오답입니다.':'답을 작성하지 않았어요.'}</p><p><strong>나의 답</strong> {answers[q.id]?.trim()?(q.choices.length?`${labels[Number(answers[q.id])]} ${q.choices[Number(answers[q.id])]}`:answers[q.id]):'미작성'}</p><p className="exam-correct-answer"><strong>정답</strong> <Answer q={q}/></p><h4>풀이</h4><ol>{q.solution.map((s,i)=><li key={i}><p><MathText text={s.text}/></p>{s.latex&&<Formula text={s.latex}/>}</li>)}</ol><p className="exam-note">관련 개념 · {q.topic}</p></div>}
+      {solutions&&<div className="exam-solution"><p className={`exam-result-label ${result.statuses[q.id]}`}>{result.statuses[q.id]==='correct'?'정답입니다.':result.statuses[q.id]==='incorrect'?'오답입니다.':'답을 작성하지 않았어요.'}</p><p><strong>나의 답</strong> <MathText text={answers[q.id]?.trim()?(q.choices.length?`${labels[Number(answers[q.id])]} ${q.choices[Number(answers[q.id])]}`:answers[q.id]):'미작성'}/></p><p className="exam-correct-answer"><strong>정답</strong> <Answer q={q}/></p><h4>풀이</h4><ol>{q.solution.map((s,i)=><li key={i}><p><MathText text={s.text}/></p>{s.latex&&<Formula text={s.latex}/>}</li>)}</ol><p className="exam-note">관련 개념 · {q.topic}</p></div>}
     </article>)}</div>
     <footer className="exam-footer"><a className="exam-action" href={solutions?path:`${path}/answers`} onClick={solutions?undefined:grade}>{solutions?'문제지로 돌아가기':'정답과 풀이 보기 →'}</a><a href={`${base}/${exam.semester}`} className="exam-back">← 시험 선택</a></footer>
   </div>;

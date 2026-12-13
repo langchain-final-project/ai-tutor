@@ -36,8 +36,11 @@ class MemoryConnection:
 
     def execute(self, statement, parameters=None):
         if isinstance(statement, TextClause):
-            # SQLite에는 PG 행 잠금 문법이 없으므로 이것만 제거한다.
-            statement = text(re.sub(r"\s+FOR UPDATE(?: OF j)?\s*$", "", str(statement)))
+            # 실제 PostgreSQL과 다른 SQLite 문법만 변환한다.
+            sql = re.sub(r"\s+FOR UPDATE(?: OF j)?\s*$", "", str(statement))
+            # SQLite foreign keys resolve inside the attached table's database.
+            sql = sql.replace('REFERENCES didgo_app.', 'REFERENCES ')
+            statement = text(sql)
         return self.connection.execute(statement, parameters if parameters is not None else {})
 
 
@@ -218,6 +221,8 @@ def test_upload_ocr_edit_confirm_and_classification(environment):
     with e.raw_engine.connect() as connection:
         row = connection.execute(text("SELECT * FROM didgo_app.uploaded_problems")).mappings().one()
         assert row["image_content"] is None and row["r2_bucket"] == "offline-bucket"
+        candidate = connection.execute(text('SELECT submission_id, classification_status FROM didgo_app.problem_bank_candidates')).one()
+        assert tuple(candidate) == (sid, 'unclassified')
 
     job_id = recognize(e, sid)
     original = e.client.get(f"/submissions/{sid}").json()
@@ -244,6 +249,8 @@ def test_upload_ocr_edit_confirm_and_classification(environment):
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["review_status"] == "confirmed"
     assert confirmed.json()["type_match"]["input_version_number"] == 2
+    with e.raw_engine.connect() as connection:
+        assert connection.scalar(text('SELECT classification_status FROM didgo_app.problem_bank_candidates')) == 'unclassified'
     assert e.client.post(f"/submissions/{sid}/confirm", json=body).status_code == 200
     assert e.predictions == [body["content_text"]]
     versions = e.client.get(f"/submissions/{sid}/input/history").json()
@@ -253,6 +260,19 @@ def test_upload_ocr_edit_confirm_and_classification(environment):
     attempts = e.client.get(f"/submissions/{sid}/ocr/history").json()
     assert attempts[0]["ocr_text"] == original["latest_input"]["content_text"]
     assert "attempt_response" in attempts[0]["raw_response"]
+
+
+def test_candidate_registration_failure_rolls_back_postgres_submission(environment):
+    e = environment
+    with e.raw_engine.begin() as connection:
+        connection.exec_driver_sql('''CREATE TRIGGER didgo_app.reject_candidate
+            BEFORE INSERT ON problem_bank_candidates
+            BEGIN SELECT RAISE(ABORT, 'candidate unavailable'); END''')
+    response = e.client.post('/submissions/photo', files={'files': ('new.png', e.content, 'image/png')})
+    assert response.status_code == 503, response.text
+    with e.raw_engine.connect() as connection:
+        for table in ('problem_submissions', 'uploaded_problems', 'problem_bank_candidates'):
+            assert connection.scalar(text(f'SELECT COUNT(*) FROM didgo_app.{table}')) == 0
 
 
 def test_authentication_and_owner_guards(environment):

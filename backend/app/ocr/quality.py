@@ -16,7 +16,7 @@ QUALITY_POLICY_VERSION = "experimental-v3"
 # 같은 문제를 촬영한 초기 샘플로 정했으며 다른 촬영 조건은 추가 검증한다.
 BLUR_THRESHOLD = 30
 RETAKE_WARNING_CODES = frozenset({
-    "possibly_blurred", "possibly_occluded", "possibly_cropped",
+    "possibly_blurred", "possibly_occluded", #"possibly_cropped",
 })
 
 

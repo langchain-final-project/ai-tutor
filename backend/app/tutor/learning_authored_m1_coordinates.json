@@ -1,0 +1,640 @@
+[
+  {
+    "id": "didgo-authored-7104001-01",
+    "type_code": "7104001",
+    "target_text": "수직선에서 기준점의 좌표는 2이고 한 칸의 간격은 3이다. 기준점에서 오른쪽으로 4칸 이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "변화량=1*3*4",
+      "2+(12)=14",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104001-02",
+    "type_code": "7104001",
+    "target_text": "수직선에서 기준점의 좌표는 6이고 한 칸의 간격은 5이다. 기준점에서 오른쪽으로 4칸 이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "변화량=1*5*4",
+      "6+(20)=26",
+      "26"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104001-03",
+    "type_code": "7104001",
+    "target_text": "수직선에서 기준점의 좌표는 4이고 한 칸의 간격은 5이다. 기준점에서 오른쪽으로 1칸 이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "변화량=1*5*1",
+      "4+(5)=9",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104001-04",
+    "type_code": "7104001",
+    "target_text": "수직선에서 기준점의 좌표는 1이고 한 칸의 간격은 4이다. 기준점에서 오른쪽으로 5칸 이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "변화량=1*4*5",
+      "1+(20)=21",
+      "21"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104001-05",
+    "type_code": "7104001",
+    "target_text": "수직선에서 기준점의 좌표는 6이고 한 칸의 간격은 2이다. 기준점에서 오른쪽으로 4칸 이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "변화량=1*2*4",
+      "6+(8)=14",
+      "14"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104001-06",
+    "type_code": "7104001",
+    "target_text": "수직선에서 기준점의 좌표는 6이고 한 칸의 간격은 1이다. 기준점에서 오른쪽으로 2칸 이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "변화량=1*1*2",
+      "6+(2)=8",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104002-01",
+    "type_code": "7104002",
+    "target_text": "순서쌍에서 첫 번째 수는 -3, 두 번째 수는 4이다. 이 순서쌍을 적어라.",
+    "expected_answer": [
+      "x=-3",
+      "y=4",
+      "(-3, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104002-02",
+    "type_code": "7104002",
+    "target_text": "순서쌍에서 첫 번째 수는 -4, 두 번째 수는 3이다. 이 순서쌍을 적어라.",
+    "expected_answer": [
+      "x=-4",
+      "y=3",
+      "(-4, 3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104002-03",
+    "type_code": "7104002",
+    "target_text": "순서쌍에서 첫 번째 수는 -5, 두 번째 수는 1이다. 이 순서쌍을 적어라.",
+    "expected_answer": [
+      "x=-5",
+      "y=1",
+      "(-5, 1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104002-04",
+    "type_code": "7104002",
+    "target_text": "순서쌍에서 첫 번째 수는 -5, 두 번째 수는 2이다. 이 순서쌍을 적어라.",
+    "expected_answer": [
+      "x=-5",
+      "y=2",
+      "(-5, 2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104002-05",
+    "type_code": "7104002",
+    "target_text": "순서쌍에서 첫 번째 수는 -4, 두 번째 수는 1이다. 이 순서쌍을 적어라.",
+    "expected_answer": [
+      "x=-4",
+      "y=1",
+      "(-4, 1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104002-06",
+    "type_code": "7104002",
+    "target_text": "순서쌍에서 첫 번째 수는 -2, 두 번째 수는 4이다. 이 순서쌍을 적어라.",
+    "expected_answer": [
+      "x=-2",
+      "y=4",
+      "(-2, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104003-01",
+    "type_code": "7104003",
+    "target_text": "좌표평면에서 x축의 한 칸은 2, y축의 한 칸은 3이다. 원점에서 오른쪽 4칸, 위쪽 2칸인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=2*4",
+      "y=3*2",
+      "(8, 6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104003-02",
+    "type_code": "7104003",
+    "target_text": "좌표평면에서 x축의 한 칸은 6, y축의 한 칸은 1이다. 원점에서 오른쪽 6칸, 위쪽 5칸인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=6*6",
+      "y=1*5",
+      "(36, 5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104003-03",
+    "type_code": "7104003",
+    "target_text": "좌표평면에서 x축의 한 칸은 6, y축의 한 칸은 3이다. 원점에서 오른쪽 4칸, 위쪽 4칸인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=6*4",
+      "y=3*4",
+      "(24, 12)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104003-04",
+    "type_code": "7104003",
+    "target_text": "좌표평면에서 x축의 한 칸은 4, y축의 한 칸은 4이다. 원점에서 오른쪽 4칸, 위쪽 3칸인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=4*4",
+      "y=4*3",
+      "(16, 12)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104003-05",
+    "type_code": "7104003",
+    "target_text": "좌표평면에서 x축의 한 칸은 5, y축의 한 칸은 4이다. 원점에서 오른쪽 3칸, 위쪽 6칸인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=5*3",
+      "y=4*6",
+      "(15, 24)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104003-06",
+    "type_code": "7104003",
+    "target_text": "좌표평면에서 x축의 한 칸은 6, y축의 한 칸은 2이다. 원점에서 오른쪽 2칸, 위쪽 2칸인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=6*2",
+      "y=2*2",
+      "(12, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104004-01",
+    "type_code": "7104004",
+    "target_text": "x축 위에 있고 x좌표가 -3인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-3, 0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104004-02",
+    "type_code": "7104004",
+    "target_text": "x축 위에 있고 x좌표가 -4인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-4, 0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104004-03",
+    "type_code": "7104004",
+    "target_text": "x축 위에 있고 x좌표가 -2인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-2, 0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104004-04",
+    "type_code": "7104004",
+    "target_text": "x축 위에 있고 x좌표가 -6인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-6, 0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104004-05",
+    "type_code": "7104004",
+    "target_text": "x축 위에 있고 x좌표가 -5인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-5, 0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104004-06",
+    "type_code": "7104004",
+    "target_text": "x축 위에 있고 x좌표가 -1인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-1, 0)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104005-01",
+    "type_code": "7104005",
+    "target_text": "점 찍기: 점 A(-3, 4)를 좌표평면에 직접 표시하여라.",
+    "expected_answer": [
+      "@drawing {\"points\": {\"A\": [\"-3\", \"4\"]}}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104005-02",
+    "type_code": "7104005",
+    "target_text": "점 찍기: 점 A(-2, 4)를 좌표평면에 직접 표시하여라.",
+    "expected_answer": [
+      "@drawing {\"points\": {\"A\": [\"-2\", \"4\"]}}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104005-03",
+    "type_code": "7104005",
+    "target_text": "점 찍기: 점 A(-6, 2)를 좌표평면에 직접 표시하여라.",
+    "expected_answer": [
+      "@drawing {\"points\": {\"A\": [\"-6\", \"2\"]}}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104005-04",
+    "type_code": "7104005",
+    "target_text": "점 찍기: 점 A(-1, 2)를 좌표평면에 직접 표시하여라.",
+    "expected_answer": [
+      "@drawing {\"points\": {\"A\": [\"-1\", \"2\"]}}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104005-05",
+    "type_code": "7104005",
+    "target_text": "점 찍기: 점 A(-6, 1)를 좌표평면에 직접 표시하여라.",
+    "expected_answer": [
+      "@drawing {\"points\": {\"A\": [\"-6\", \"1\"]}}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104005-06",
+    "type_code": "7104005",
+    "target_text": "점 찍기: 점 A(-5, 4)를 좌표평면에 직접 표시하여라.",
+    "expected_answer": [
+      "@drawing {\"points\": {\"A\": [\"-5\", \"4\"]}}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104006-01",
+    "type_code": "7104006",
+    "target_text": "좌표평면에서 네 꼭짓점이 A(-3, -2), B(4, -2), C(4, 3), D(-3, 3)인 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "4-(-3)=7",
+      "3-(-2)=5",
+      "가로=7",
+      "세로=5",
+      "넓이=7*5",
+      "35"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104006-02",
+    "type_code": "7104006",
+    "target_text": "좌표평면에서 네 꼭짓점이 A(-2, -1), B(2, -1), C(2, 4), D(-2, 4)인 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "2-(-2)=4",
+      "4-(-1)=5",
+      "가로=4",
+      "세로=5",
+      "넓이=4*5",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104006-03",
+    "type_code": "7104006",
+    "target_text": "좌표평면에서 네 꼭짓점이 A(-3, -6), B(3, -6), C(3, 4), D(-3, 4)인 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "3-(-3)=6",
+      "4-(-6)=10",
+      "가로=6",
+      "세로=10",
+      "넓이=6*10",
+      "60"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104006-04",
+    "type_code": "7104006",
+    "target_text": "좌표평면에서 네 꼭짓점이 A(-3, -3), B(2, -3), C(2, 2), D(-3, 2)인 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "2-(-3)=5",
+      "2-(-3)=5",
+      "가로=5",
+      "세로=5",
+      "넓이=5*5",
+      "25"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104006-05",
+    "type_code": "7104006",
+    "target_text": "좌표평면에서 네 꼭짓점이 A(-3, -3), B(4, -3), C(4, 2), D(-3, 2)인 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "4-(-3)=7",
+      "2-(-3)=5",
+      "가로=7",
+      "세로=5",
+      "넓이=7*5",
+      "35"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104006-06",
+    "type_code": "7104006",
+    "target_text": "좌표평면에서 네 꼭짓점이 A(-2, -6), B(4, -6), C(4, 1), D(-2, 1)인 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "4-(-2)=6",
+      "1-(-6)=7",
+      "가로=6",
+      "세로=7",
+      "넓이=6*7",
+      "42"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104007-01",
+    "type_code": "7104007",
+    "target_text": "점 (-3, 4)은 제 몇 사분면인지 구하여라.",
+    "expected_answer": [
+      "제2사분면"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104007-02",
+    "type_code": "7104007",
+    "target_text": "점 (-4, 6)은 제 몇 사분면인지 구하여라.",
+    "expected_answer": [
+      "제2사분면"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104007-03",
+    "type_code": "7104007",
+    "target_text": "점 (-3, 2)은 제 몇 사분면인지 구하여라.",
+    "expected_answer": [
+      "제2사분면"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104007-04",
+    "type_code": "7104007",
+    "target_text": "점 (-2, 4)은 제 몇 사분면인지 구하여라.",
+    "expected_answer": [
+      "제2사분면"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104007-05",
+    "type_code": "7104007",
+    "target_text": "점 (-4, 5)은 제 몇 사분면인지 구하여라.",
+    "expected_answer": [
+      "제2사분면"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104007-06",
+    "type_code": "7104007",
+    "target_text": "점 (-6, 6)은 제 몇 사분면인지 구하여라.",
+    "expected_answer": [
+      "제2사분면"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104008-01",
+    "type_code": "7104008",
+    "target_text": "점 (a, b)가 제2사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+    "expected_answer": [
+      "음수, 양수"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104008-02",
+    "type_code": "7104008",
+    "target_text": "점 (a, b)가 제4사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+    "expected_answer": [
+      "양수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104008-03",
+    "type_code": "7104008",
+    "target_text": "점 (a, b)가 제3사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+    "expected_answer": [
+      "음수, 음수"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104008-04",
+    "type_code": "7104008",
+    "target_text": "점 (a, b)가 제1사분면 위에 있을 때 a와 b의 부호를 각각 구하여라.",
+    "expected_answer": [
+      "양수, 양수"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104009-01",
+    "type_code": "7104009",
+    "target_text": "점 (-3, 4)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-3, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104009-02",
+    "type_code": "7104009",
+    "target_text": "점 (-6, 5)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-6, -5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104009-03",
+    "type_code": "7104009",
+    "target_text": "점 (-5, 2)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-5, -2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104009-04",
+    "type_code": "7104009",
+    "target_text": "점 (-5, 1)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-5, -1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104009-05",
+    "type_code": "7104009",
+    "target_text": "점 (-6, 4)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-6, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104009-06",
+    "type_code": "7104009",
+    "target_text": "점 (-5, 6)을 x축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(-5, -6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104010-01",
+    "type_code": "7104010",
+    "target_text": "점 (-3, 4)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(3, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104010-02",
+    "type_code": "7104010",
+    "target_text": "점 (-4, 3)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(4, 3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104010-03",
+    "type_code": "7104010",
+    "target_text": "점 (-5, 4)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(5, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104010-04",
+    "type_code": "7104010",
+    "target_text": "점 (-1, 6)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(1, 6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104010-05",
+    "type_code": "7104010",
+    "target_text": "점 (-6, 4)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(6, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104010-06",
+    "type_code": "7104010",
+    "target_text": "점 (-6, 1)을 y축에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(6, 1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104011-01",
+    "type_code": "7104011",
+    "target_text": "점 (-3, 4)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(3, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104011-02",
+    "type_code": "7104011",
+    "target_text": "점 (-4, 3)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(4, -3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104011-03",
+    "type_code": "7104011",
+    "target_text": "점 (-2, 3)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(2, -3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104011-04",
+    "type_code": "7104011",
+    "target_text": "점 (-2, 6)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(2, -6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104011-05",
+    "type_code": "7104011",
+    "target_text": "점 (-5, 5)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(5, -5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104011-06",
+    "type_code": "7104011",
+    "target_text": "점 (-2, 4)을 원점에 대하여 대칭이동한 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "(2, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104012-01",
+    "type_code": "7104012",
+    "target_text": "점 (-3, 4)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x축대칭=(-3,-4)",
+      "y축대칭=(3,-4)",
+      "(3, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104012-02",
+    "type_code": "7104012",
+    "target_text": "점 (-2, 4)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x축대칭=(-2,-4)",
+      "y축대칭=(2,-4)",
+      "(2, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104012-03",
+    "type_code": "7104012",
+    "target_text": "점 (-5, 4)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x축대칭=(-5,-4)",
+      "y축대칭=(5,-4)",
+      "(5, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104012-04",
+    "type_code": "7104012",
+    "target_text": "점 (-6, 4)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x축대칭=(-6,-4)",
+      "y축대칭=(6,-4)",
+      "(6, -4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104012-05",
+    "type_code": "7104012",
+    "target_text": "점 (-1, 5)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x축대칭=(-1,-5)",
+      "y축대칭=(1,-5)",
+      "(1, -5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104012-06",
+    "type_code": "7104012",
+    "target_text": "점 (-2, 2)을 x축에 대하여 대칭이동하고, 그 결과를 다시 y축에 대하여 대칭이동하였다. 마지막 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x축대칭=(-2,-2)",
+      "y축대칭=(2,-2)",
+      "(2, -2)"
+    ]
+  }
+]

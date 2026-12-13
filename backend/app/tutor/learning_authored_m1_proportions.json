@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "didgo-authored-7104014-51",
+    "type_code": "7104014",
+    "target_text": "y가 x에 정비례한다. x가 2에서 6로 바뀌면 y는 처음의 몇 배가 되는가?",
+    "expected_answer": [
+      "6/(2)=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104014-52",
+    "type_code": "7104014",
+    "target_text": "y가 x에 정비례한다. x가 2에서 2로 바뀌면 y는 처음의 몇 배가 되는가?",
+    "expected_answer": [
+      "2/(2)=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104014-53",
+    "type_code": "7104014",
+    "target_text": "y가 x에 정비례한다. x가 6에서 7로 바뀌면 y는 처음의 몇 배가 되는가?",
+    "expected_answer": [
+      "7/(6)=7/6",
+      "7/6"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104014-54",
+    "type_code": "7104014",
+    "target_text": "y가 x에 정비례한다. x가 1에서 1로 바뀌면 y는 처음의 몇 배가 되는가?",
+    "expected_answer": [
+      "1/(1)=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104014-55",
+    "type_code": "7104014",
+    "target_text": "y가 x에 정비례한다. x가 4에서 3로 바뀌면 y는 처음의 몇 배가 되는가?",
+    "expected_answer": [
+      "3/(4)=3/4",
+      "3/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104014-56",
+    "type_code": "7104014",
+    "target_text": "y가 x에 정비례한다. x가 2에서 1로 바뀌면 y는 처음의 몇 배가 되는가?",
+    "expected_answer": [
+      "1/(2)=1/2",
+      "1/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104015-51",
+    "type_code": "7104015",
+    "target_text": "정비례 y=(3)x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=1,y=3",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"3\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104015-52",
+    "type_code": "7104015",
+    "target_text": "정비례 y=(6)x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=1,y=6",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"6\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104015-53",
+    "type_code": "7104015",
+    "target_text": "정비례 y=(1)x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=1,y=1",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"1\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104015-54",
+    "type_code": "7104015",
+    "target_text": "정비례 y=(2)x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=1,y=2",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"2\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104015-55",
+    "type_code": "7104015",
+    "target_text": "정비례 y=(5)x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=1,y=5",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"5\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104015-56",
+    "type_code": "7104015",
+    "target_text": "정비례 y=(4)x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=1,y=4",
+      "@drawing {\"points\": [[\"0\", \"0\"], [\"1\", \"4\"]]}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104016-51",
+    "type_code": "7104016",
+    "target_text": "그래프 특징: y=(3)x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=3",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104016-52",
+    "type_code": "7104016",
+    "target_text": "그래프 특징: y=(5)x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=5",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104016-53",
+    "type_code": "7104016",
+    "target_text": "그래프 특징: y=(2)x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=2",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104016-54",
+    "type_code": "7104016",
+    "target_text": "그래프 특징: y=(1)x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=1",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104016-55",
+    "type_code": "7104016",
+    "target_text": "그래프 특징: y=(6)x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=6",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104016-56",
+    "type_code": "7104016",
+    "target_text": "그래프 특징: y=(4)x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=4",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104018-51",
+    "type_code": "7104018",
+    "target_text": "정비례 그래프 활용: y=(3)x와 직선 x=4가 만나는 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "y=(3)*(4)",
+      "y=12",
+      "(4, 12)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104018-52",
+    "type_code": "7104018",
+    "target_text": "정비례 그래프 활용: y=(6)x와 직선 x=2가 만나는 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "y=(6)*(2)",
+      "y=12",
+      "(2, 12)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104018-53",
+    "type_code": "7104018",
+    "target_text": "정비례 그래프 활용: y=(5)x와 직선 x=5가 만나는 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "y=(5)*(5)",
+      "y=25",
+      "(5, 25)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104018-54",
+    "type_code": "7104018",
+    "target_text": "정비례 그래프 활용: y=(1)x와 직선 x=6가 만나는 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "y=(1)*(6)",
+      "y=6",
+      "(6, 6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104018-55",
+    "type_code": "7104018",
+    "target_text": "정비례 그래프 활용: y=(2)x와 직선 x=6가 만나는 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "y=(2)*(6)",
+      "y=12",
+      "(6, 12)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104018-56",
+    "type_code": "7104018",
+    "target_text": "정비례 그래프 활용: y=(2)x와 직선 x=4가 만나는 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "y=(2)*(4)",
+      "y=8",
+      "(4, 8)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104020-51",
+    "type_code": "7104020",
+    "target_text": "정비례 그래프의 점: y=(3)x 위의 점 P의 x좌표가 4이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=(3)*(4)",
+      "(3)*(4)=12",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104020-52",
+    "type_code": "7104020",
+    "target_text": "정비례 그래프의 점: y=(3)x 위의 점 P의 x좌표가 1이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=(3)*(1)",
+      "(3)*(1)=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104020-53",
+    "type_code": "7104020",
+    "target_text": "정비례 그래프의 점: y=(6)x 위의 점 P의 x좌표가 4이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=(6)*(4)",
+      "(6)*(4)=24",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104020-54",
+    "type_code": "7104020",
+    "target_text": "정비례 그래프의 점: y=(1)x 위의 점 P의 x좌표가 2이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=(1)*(2)",
+      "(1)*(2)=2",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104020-55",
+    "type_code": "7104020",
+    "target_text": "정비례 그래프의 점: y=(3)x 위의 점 P의 x좌표가 5이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=(3)*(5)",
+      "(3)*(5)=15",
+      "15"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104020-56",
+    "type_code": "7104020",
+    "target_text": "정비례 그래프의 점: y=(4)x 위의 점 P의 x좌표가 5이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=(4)*(5)",
+      "(4)*(5)=20",
+      "20"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104021-51",
+    "type_code": "7104021",
+    "target_text": "정비례 상수: y=ax의 그래프가 점 (3, 12)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "12/(3)=4",
+      "a=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104021-52",
+    "type_code": "7104021",
+    "target_text": "정비례 상수: y=ax의 그래프가 점 (3, 8)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "8/(3)=8/3",
+      "a=8/3",
+      "8/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104021-53",
+    "type_code": "7104021",
+    "target_text": "정비례 상수: y=ax의 그래프가 점 (1, 6)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "6/(1)=6",
+      "a=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104021-54",
+    "type_code": "7104021",
+    "target_text": "정비례 상수: y=ax의 그래프가 점 (5, 7)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "7/(5)=7/5",
+      "a=7/5",
+      "7/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104021-55",
+    "type_code": "7104021",
+    "target_text": "정비례 상수: y=ax의 그래프가 점 (2, 2)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "2/(2)=1",
+      "a=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104021-56",
+    "type_code": "7104021",
+    "target_text": "정비례 상수: y=ax의 그래프가 점 (2, 3)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "3/(2)=3/2",
+      "a=3/2",
+      "3/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104022-51",
+    "type_code": "7104022",
+    "target_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (3, 12)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "12/(3)=4",
+      "a=4",
+      "y=(4)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104022-52",
+    "type_code": "7104022",
+    "target_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (1, 2)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "2/(1)=2",
+      "a=2",
+      "y=(2)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104022-53",
+    "type_code": "7104022",
+    "target_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (3, 7)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "7/(3)=7/3",
+      "a=7/3",
+      "y=(7/3)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104022-54",
+    "type_code": "7104022",
+    "target_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (6, 7)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "7/(6)=7/6",
+      "a=7/6",
+      "y=(7/6)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104022-55",
+    "type_code": "7104022",
+    "target_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (6, 2)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "2/(6)=1/3",
+      "a=1/3",
+      "y=(1/3)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104022-56",
+    "type_code": "7104022",
+    "target_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (1, 9)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "9/(1)=9",
+      "a=9",
+      "y=(9)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104023-51",
+    "type_code": "7104023",
+    "target_text": "정비례 넓이: y=(3)x 위의 점 P의 y좌표는 6이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "x=6/(3)",
+      "밑변=2",
+      "높이=6",
+      "넓이=(2)*(6)/2",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104023-52",
+    "type_code": "7104023",
+    "target_text": "정비례 넓이: y=(2)x 위의 점 P의 y좌표는 2이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "x=2/(2)",
+      "밑변=1",
+      "높이=2",
+      "넓이=(1)*(2)/2",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104023-53",
+    "type_code": "7104023",
+    "target_text": "정비례 넓이: y=(4)x 위의 점 P의 y좌표는 6이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "x=6/(4)",
+      "밑변=3/2",
+      "높이=6",
+      "넓이=(3/2)*(6)/2",
+      "9/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104023-54",
+    "type_code": "7104023",
+    "target_text": "정비례 넓이: y=(6)x 위의 점 P의 y좌표는 1이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "x=1/(6)",
+      "밑변=1/6",
+      "높이=1",
+      "넓이=(1/6)*(1)/2",
+      "1/12"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104023-55",
+    "type_code": "7104023",
+    "target_text": "정비례 넓이: y=(4)x 위의 점 P의 y좌표는 1이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "x=1/(4)",
+      "밑변=1/4",
+      "높이=1",
+      "넓이=(1/4)*(1)/2",
+      "1/8"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104023-56",
+    "type_code": "7104023",
+    "target_text": "정비례 넓이: y=(6)x 위의 점 P의 y좌표는 3이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "x=3/(6)",
+      "밑변=1/2",
+      "높이=3",
+      "넓이=(1/2)*(3)/2",
+      "3/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104024-51",
+    "type_code": "7104024",
+    "target_text": "비례 상황: 분속 3 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+    "expected_answer": [
+      "거리=속력*시간",
+      "비례상수=3",
+      "y=(3)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104024-52",
+    "type_code": "7104024",
+    "target_text": "비례 상황: 분속 4 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+    "expected_answer": [
+      "거리=속력*시간",
+      "비례상수=4",
+      "y=(4)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104024-53",
+    "type_code": "7104024",
+    "target_text": "비례 상황: 분속 6 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+    "expected_answer": [
+      "거리=속력*시간",
+      "비례상수=6",
+      "y=(6)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104024-54",
+    "type_code": "7104024",
+    "target_text": "비례 상황: 분속 1 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+    "expected_answer": [
+      "거리=속력*시간",
+      "비례상수=1",
+      "y=(1)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104024-55",
+    "type_code": "7104024",
+    "target_text": "비례 상황: 분속 2 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+    "expected_answer": [
+      "거리=속력*시간",
+      "비례상수=2",
+      "y=(2)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104024-56",
+    "type_code": "7104024",
+    "target_text": "비례 상황: 분속 5 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+    "expected_answer": [
+      "거리=속력*시간",
+      "비례상수=5",
+      "y=(5)*x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104026-51",
+    "type_code": "7104026",
+    "target_text": "반비례 y=(12)/x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=3,y=4",
+      "@drawing {\"points\": [[\"-2\", \"-6\"], [\"-3\", \"-4\"], [\"2\", \"6\"], [\"3\", \"4\"]], \"connection\": \"separated\", \"break_x\": \"0\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104026-52",
+    "type_code": "7104026",
+    "target_text": "반비례 y=(4)/x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=2,y=2",
+      "@drawing {\"points\": [[\"-1\", \"-4\"], [\"-2\", \"-2\"], [\"1\", \"4\"], [\"2\", \"2\"]], \"connection\": \"separated\", \"break_x\": \"0\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104026-53",
+    "type_code": "7104026",
+    "target_text": "반비례 y=(3)/x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=3,y=1",
+      "@drawing {\"points\": [[\"-1\", \"-3\"], [\"-3\", \"-1\"], [\"1\", \"3\"], [\"3\", \"1\"]], \"connection\": \"separated\", \"break_x\": \"0\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104026-54",
+    "type_code": "7104026",
+    "target_text": "반비례 y=(7)/x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=7,y=1",
+      "@drawing {\"points\": [[\"-1\", \"-7\"], [\"-7\", \"-1\"], [\"1\", \"7\"], [\"7\", \"1\"]], \"connection\": \"separated\", \"break_x\": \"0\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104026-55",
+    "type_code": "7104026",
+    "target_text": "반비례 y=(1)/x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=2,y=1/2",
+      "@drawing {\"points\": [[\"-1\", \"-1\"], [\"-2\", \"-1/2\"], [\"1\", \"1\"], [\"2\", \"1/2\"]], \"connection\": \"separated\", \"break_x\": \"0\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104026-56",
+    "type_code": "7104026",
+    "target_text": "반비례 y=(8)/x의 그래프를 그려라.",
+    "expected_answer": [
+      "x=2,y=4",
+      "@drawing {\"points\": [[\"-1\", \"-8\"], [\"-2\", \"-4\"], [\"1\", \"8\"], [\"2\", \"4\"]], \"connection\": \"separated\", \"break_x\": \"0\"}"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104027-51",
+    "type_code": "7104027",
+    "target_text": "그래프 특징: y=(12)/x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=12",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104027-52",
+    "type_code": "7104027",
+    "target_text": "그래프 특징: y=(11)/x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=11",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104027-53",
+    "type_code": "7104027",
+    "target_text": "그래프 특징: y=(7)/x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=7",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104027-54",
+    "type_code": "7104027",
+    "target_text": "그래프 특징: y=(5)/x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=5",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104027-55",
+    "type_code": "7104027",
+    "target_text": "그래프 특징: y=(9)/x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=9",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104027-56",
+    "type_code": "7104027",
+    "target_text": "그래프 특징: y=(3)/x가 지나는 사분면의 번호를 모두 구하여라.",
+    "expected_answer": [
+      "a=3",
+      "a>0",
+      "1, 3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104030-51",
+    "type_code": "7104030",
+    "target_text": "정비례와 반비례 교점: y=(3)x와 y=(12)/x의 모든 교점을 구하여라.",
+    "expected_answer": [
+      "x^2=4",
+      "x=2",
+      "x=-2",
+      "(-2, -6), (2, 6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104030-52",
+    "type_code": "7104030",
+    "target_text": "정비례와 반비례 교점: y=(2)x와 y=(18)/x의 모든 교점을 구하여라.",
+    "expected_answer": [
+      "x^2=9",
+      "x=3",
+      "x=-3",
+      "(-3, -6), (3, 6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104030-53",
+    "type_code": "7104030",
+    "target_text": "정비례와 반비례 교점: y=(2)x와 y=(8)/x의 모든 교점을 구하여라.",
+    "expected_answer": [
+      "x^2=4",
+      "x=2",
+      "x=-2",
+      "(-2, -4), (2, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104030-54",
+    "type_code": "7104030",
+    "target_text": "정비례와 반비례 교점: y=(1)x와 y=(1)/x의 모든 교점을 구하여라.",
+    "expected_answer": [
+      "x^2=1",
+      "x=1",
+      "x=-1",
+      "(-1, -1), (1, 1)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104030-55",
+    "type_code": "7104030",
+    "target_text": "정비례와 반비례 교점: y=(5)x와 y=(5)/x의 모든 교점을 구하여라.",
+    "expected_answer": [
+      "x^2=1",
+      "x=1",
+      "x=-1",
+      "(-1, -5), (1, 5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104030-56",
+    "type_code": "7104030",
+    "target_text": "정비례와 반비례 교점: y=(6)x와 y=(6)/x의 모든 교점을 구하여라.",
+    "expected_answer": [
+      "x^2=1",
+      "x=1",
+      "x=-1",
+      "(-1, -6), (1, 6)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104031-51",
+    "type_code": "7104031",
+    "target_text": "반비례 그래프 활용: y=(12)/x 위의 점 P의 x좌표가 3이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "y=12/(3)",
+      "넓이=|(3)*(4)|",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104031-52",
+    "type_code": "7104031",
+    "target_text": "반비례 그래프 활용: y=(1)/x 위의 점 P의 x좌표가 1이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "y=1/(1)",
+      "넓이=|(1)*(1)|",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104031-53",
+    "type_code": "7104031",
+    "target_text": "반비례 그래프 활용: y=(2)/x 위의 점 P의 x좌표가 5이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "y=2/(5)",
+      "넓이=|(5)*(2/5)|",
+      "2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104031-54",
+    "type_code": "7104031",
+    "target_text": "반비례 그래프 활용: y=(8)/x 위의 점 P의 x좌표가 4이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "y=8/(4)",
+      "넓이=|(4)*(2)|",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104031-55",
+    "type_code": "7104031",
+    "target_text": "반비례 그래프 활용: y=(9)/x 위의 점 P의 x좌표가 4이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "y=9/(4)",
+      "넓이=|(4)*(9/4)|",
+      "9"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104031-56",
+    "type_code": "7104031",
+    "target_text": "반비례 그래프 활용: y=(8)/x 위의 점 P의 x좌표가 3이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+    "expected_answer": [
+      "y=8/(3)",
+      "넓이=|(3)*(8/3)|",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104032-51",
+    "type_code": "7104032",
+    "target_text": "반비례 그래프 읽기: xy=12인 그래프 위에서 x좌표가 3인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=3",
+      "y=12/(3)",
+      "(3, 4)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104032-52",
+    "type_code": "7104032",
+    "target_text": "반비례 그래프 읽기: xy=4인 그래프 위에서 x좌표가 5인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=5",
+      "y=4/(5)",
+      "(5, 4/5)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104032-53",
+    "type_code": "7104032",
+    "target_text": "반비례 그래프 읽기: xy=9인 그래프 위에서 x좌표가 1인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=1",
+      "y=9/(1)",
+      "(1, 9)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104032-54",
+    "type_code": "7104032",
+    "target_text": "반비례 그래프 읽기: xy=8인 그래프 위에서 x좌표가 1인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=1",
+      "y=8/(1)",
+      "(1, 8)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104032-55",
+    "type_code": "7104032",
+    "target_text": "반비례 그래프 읽기: xy=9인 그래프 위에서 x좌표가 2인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=2",
+      "y=9/(2)",
+      "(2, 9/2)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104032-56",
+    "type_code": "7104032",
+    "target_text": "반비례 그래프 읽기: xy=9인 그래프 위에서 x좌표가 3인 점의 좌표를 구하여라.",
+    "expected_answer": [
+      "x=3",
+      "y=9/(3)",
+      "(3, 3)"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104033-51",
+    "type_code": "7104033",
+    "target_text": "반비례 넓이: y=(12)/x 위의 점 P의 x좌표가 3이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "y=12/(3)",
+      "넓이=|(3)*(4)|/2",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104033-52",
+    "type_code": "7104033",
+    "target_text": "반비례 넓이: y=(12)/x 위의 점 P의 x좌표가 6이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "y=12/(6)",
+      "넓이=|(6)*(2)|/2",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104033-53",
+    "type_code": "7104033",
+    "target_text": "반비례 넓이: y=(11)/x 위의 점 P의 x좌표가 1이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "y=11/(1)",
+      "넓이=|(1)*(11)|/2",
+      "11/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104033-54",
+    "type_code": "7104033",
+    "target_text": "반비례 넓이: y=(7)/x 위의 점 P의 x좌표가 5이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "y=7/(5)",
+      "넓이=|(5)*(7/5)|/2",
+      "7/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104033-55",
+    "type_code": "7104033",
+    "target_text": "반비례 넓이: y=(9)/x 위의 점 P의 x좌표가 6이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "y=9/(6)",
+      "넓이=|(6)*(3/2)|/2",
+      "9/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104033-56",
+    "type_code": "7104033",
+    "target_text": "반비례 넓이: y=(13)/x 위의 점 P의 x좌표가 4이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+    "expected_answer": [
+      "y=13/(4)",
+      "넓이=|(4)*(13/4)|/2",
+      "13/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104034-51",
+    "type_code": "7104034",
+    "target_text": "반비례 그래프의 점: y=(12)/x 위의 점 P의 x좌표가 3이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=12/(3)",
+      "(12)/(3)=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104034-52",
+    "type_code": "7104034",
+    "target_text": "반비례 그래프의 점: y=(5)/x 위의 점 P의 x좌표가 4이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=5/(4)",
+      "(5)/(4)=5/4",
+      "5/4"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104034-53",
+    "type_code": "7104034",
+    "target_text": "반비례 그래프의 점: y=(1)/x 위의 점 P의 x좌표가 3이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=1/(3)",
+      "(1)/(3)=1/3",
+      "1/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104034-54",
+    "type_code": "7104034",
+    "target_text": "반비례 그래프의 점: y=(3)/x 위의 점 P의 x좌표가 3이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=3/(3)",
+      "(3)/(3)=1",
+      "1"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104034-55",
+    "type_code": "7104034",
+    "target_text": "반비례 그래프의 점: y=(7)/x 위의 점 P의 x좌표가 2이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=7/(2)",
+      "(7)/(2)=7/2",
+      "7/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104034-56",
+    "type_code": "7104034",
+    "target_text": "반비례 그래프의 점: y=(4)/x 위의 점 P의 x좌표가 3이다. P의 y좌표를 구하여라.",
+    "expected_answer": [
+      "y=4/(3)",
+      "(4)/(3)=4/3",
+      "4/3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104035-51",
+    "type_code": "7104035",
+    "target_text": "반비례 상수: y=a/x의 그래프가 점 (3, 4)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "(3)*(4)=12",
+      "a=12",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104035-52",
+    "type_code": "7104035",
+    "target_text": "반비례 상수: y=a/x의 그래프가 점 (4, 6)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "(4)*(6)=24",
+      "a=24",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104035-53",
+    "type_code": "7104035",
+    "target_text": "반비례 상수: y=a/x의 그래프가 점 (3, 1)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "(3)*(1)=3",
+      "a=3",
+      "3"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104035-54",
+    "type_code": "7104035",
+    "target_text": "반비례 상수: y=a/x의 그래프가 점 (4, 4)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "(4)*(4)=16",
+      "a=16",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104035-55",
+    "type_code": "7104035",
+    "target_text": "반비례 상수: y=a/x의 그래프가 점 (4, 1)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "(4)*(1)=4",
+      "a=4",
+      "4"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104035-56",
+    "type_code": "7104035",
+    "target_text": "반비례 상수: y=a/x의 그래프가 점 (5, 1)를 지난다. a를 구하여라.",
+    "expected_answer": [
+      "(5)*(1)=5",
+      "a=5",
+      "5"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104037-51",
+    "type_code": "7104037",
+    "target_text": "반비례 식 세우기: 반비례 그래프가 점 (3, 4)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "(3)*(4)=12",
+      "a=12",
+      "y=(12)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104037-52",
+    "type_code": "7104037",
+    "target_text": "반비례 식 세우기: 반비례 그래프가 점 (5, 5)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "(5)*(5)=25",
+      "a=25",
+      "y=(25)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104037-53",
+    "type_code": "7104037",
+    "target_text": "반비례 식 세우기: 반비례 그래프가 점 (5, 4)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "(5)*(4)=20",
+      "a=20",
+      "y=(20)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104037-54",
+    "type_code": "7104037",
+    "target_text": "반비례 식 세우기: 반비례 그래프가 점 (5, 3)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "(5)*(3)=15",
+      "a=15",
+      "y=(15)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104037-55",
+    "type_code": "7104037",
+    "target_text": "반비례 식 세우기: 반비례 그래프가 점 (1, 6)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "(1)*(6)=6",
+      "a=6",
+      "y=(6)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104037-56",
+    "type_code": "7104037",
+    "target_text": "반비례 식 세우기: 반비례 그래프가 점 (2, 6)를 지난다. 관계식을 구하여라.",
+    "expected_answer": [
+      "(2)*(6)=12",
+      "a=12",
+      "y=(12)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104038-51",
+    "type_code": "7104038",
+    "target_text": "비례 상황: 넓이가 12 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+    "expected_answer": [
+      "넓이=가로*세로",
+      "xy=12",
+      "y=(12)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104038-52",
+    "type_code": "7104038",
+    "target_text": "비례 상황: 넓이가 9 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+    "expected_answer": [
+      "넓이=가로*세로",
+      "xy=9",
+      "y=(9)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104038-53",
+    "type_code": "7104038",
+    "target_text": "비례 상황: 넓이가 2 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+    "expected_answer": [
+      "넓이=가로*세로",
+      "xy=2",
+      "y=(2)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104038-54",
+    "type_code": "7104038",
+    "target_text": "비례 상황: 넓이가 11 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+    "expected_answer": [
+      "넓이=가로*세로",
+      "xy=11",
+      "y=(11)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104038-55",
+    "type_code": "7104038",
+    "target_text": "비례 상황: 넓이가 7 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+    "expected_answer": [
+      "넓이=가로*세로",
+      "xy=7",
+      "y=(7)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104038-56",
+    "type_code": "7104038",
+    "target_text": "비례 상황: 넓이가 10 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+    "expected_answer": [
+      "넓이=가로*세로",
+      "xy=10",
+      "y=(10)/x"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104040-51",
+    "type_code": "7104040",
+    "target_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(3)x이다. 4시간 동안 이동한 거리를 구하여라.",
+    "expected_answer": [
+      "y=(3)*(4)",
+      "(3)*(4)=12",
+      "12"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104040-52",
+    "type_code": "7104040",
+    "target_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(4)x이다. 2시간 동안 이동한 거리를 구하여라.",
+    "expected_answer": [
+      "y=(4)*(2)",
+      "(4)*(2)=8",
+      "8"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104040-53",
+    "type_code": "7104040",
+    "target_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(4)x이다. 4시간 동안 이동한 거리를 구하여라.",
+    "expected_answer": [
+      "y=(4)*(4)",
+      "(4)*(4)=16",
+      "16"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104040-54",
+    "type_code": "7104040",
+    "target_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(2)x이다. 3시간 동안 이동한 거리를 구하여라.",
+    "expected_answer": [
+      "y=(2)*(3)",
+      "(2)*(3)=6",
+      "6"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104040-55",
+    "type_code": "7104040",
+    "target_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(4)x이다. 6시간 동안 이동한 거리를 구하여라.",
+    "expected_answer": [
+      "y=(4)*(6)",
+      "(4)*(6)=24",
+      "24"
+    ]
+  },
+  {
+    "id": "didgo-authored-7104040-56",
+    "type_code": "7104040",
+    "target_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(5)x이다. 2시간 동안 이동한 거리를 구하여라.",
+    "expected_answer": [
+      "y=(5)*(2)",
+      "(5)*(2)=10",
+      "10"
+    ]
+  }
+]

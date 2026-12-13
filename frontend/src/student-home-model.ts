@@ -2,7 +2,7 @@ import type { LearningPath } from "./api/learningPath";
 import type { TutorSnapshot } from "./api/tutorSession";
 export type HomePath = LearningPath & {created_at?:string;updated_at?:string};
 export type HomeRecords = {sessions:TutorSnapshot[];paths:HomePath[];limited:boolean};
-export type HomeStudyItem = {key:string;title:string;text:string;stage:string;pathId?:number;sessionId?:number;dueAt?:string|null;disabled?:boolean;reason?:string;reviewRound?:number;completedReviews?:number;overdue?:boolean;localDraft?:boolean};
+export type HomeStudyItem = {key:string;title:string;text:string;stage:string;pathId?:number;sessionId?:number;dueAt?:string|null;disabled?:boolean;reason?:string;reviewRound?:number;completedReviews?:number;overdue?:boolean;localDraft?:boolean;reviewGoal?:string};
 export function studyTimestamp(value?:string|null) {
   if(!value)return NaN;
   const normalized=/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/.test(value)&&!/(?:Z|[+-]\d\d:\d\d)$/i.test(value)?value.replace(" ","T")+"Z":value;
@@ -21,7 +21,7 @@ export function todayStudy(paths:HomePath[],now=Date.now()):HomeStudyItem[] {
   return paths.filter(p=>!finished(p)&&!stale(p)&&(!!reviewSession(p)||((p.phase==="review_due"||p.mobile_review?.status==="review_due")&&studyTimestamp(due(p))<=now))).map(p=>{
     const sessionId=reviewSession(p)??undefined;
     const count=Math.max(0,Math.min(3,p.mobile_review?.review_count??p.review_count??0));
-    return {key:`path-${p.id}`,pathId:p.id,sessionId,title:p.type.name||"수학 문제",text:sessionId?p.history.find(h=>h.session_id===sessionId)?.question_text??"":"",stage:sessionId?"복습 이어서 풀기":`${Math.min(3,count+1)}차 복습`,dueAt:due(p),reviewRound:Math.min(3,count+1),completedReviews:count,overdue:!!day(studyTimestamp(due(p)))&&day(studyTimestamp(due(p)))<day(now),disabled:!sessionId&&!p.next_action.available,reason:p.next_action.reason};
+    return {key:`path-${p.id}`,pathId:p.id,sessionId,title:p.type.name||"수학 문제",text:sessionId?p.history.find(h=>h.session_id===sessionId)?.question_text??"":"",stage:sessionId?"복습 이어서 풀기":`${Math.min(3,count+1)}차 복습`,dueAt:due(p),reviewRound:Math.min(3,count+1),completedReviews:count,overdue:!!day(studyTimestamp(due(p)))&&day(studyTimestamp(due(p)))<day(now),disabled:!sessionId&&!p.next_action.available,reason:p.next_action.reason,reviewGoal:p.review_goal?.description};
   }).sort((a,b)=>(studyTimestamp(a.dueAt)||0)-(studyTimestamp(b.dueAt)||0));
 }
 export function continueStudy({paths,sessions}:Pick<HomeRecords,"paths"|"sessions">,draft?:HomeStudyItem|null):HomeStudyItem[] {
@@ -30,6 +30,7 @@ export function continueStudy({paths,sessions}:Pick<HomeRecords,"paths"|"session
     covered.add(p.source_session_id);p.history.forEach(h=>covered.add(h.session_id));
     if(finished(p)||stale(p))continue;
     const id=p.active_session_id,activity=p.history.find(h=>h.session_id===id);
+    if(id&&sessions.find(s=>s.id===id)?.state.session_end?.reason==="student")continue;
     if(id&&activity?.status==="active")items.push({key:`path-${p.id}`,pathId:p.id,sessionId:id,title:p.type.name,text:activity?.question_text??"",stage:id===p.source_session_id?"질문한 문제 이어서 풀기":p.phase==="review"?"복습 중":p.phase==="independent"?"힌트 없이 풀기":"비슷한 문제 풀기"});
     else if(p.phase!=="review_due"&&p.next_action.available)items.push({key:`path-${p.id}`,pathId:p.id,title:p.type.name,text:p.history.at(-1)?.question_text??"",stage:p.next_action.label});
     else if(p.phase==="remediation"&&!id) {
@@ -38,7 +39,7 @@ export function continueStudy({paths,sessions}:Pick<HomeRecords,"paths"|"session
     }
   }
   for(const s of sessions) {
-    if(covered.has(s.id)||!s.is_current||s.can_submit===false)continue;
+    if(covered.has(s.id)||!s.is_current||s.can_submit===false||s.state.session_end?.reason==="student")continue;
     if(s.state.solved&&(s.learning_context||s.attempt_mode&&s.attempt_mode!=="practice"))continue;
     items.push({key:`session-${s.id}`,sessionId:s.id,title:s.type_match?.selected_type?.source_topic_name||"질문한 문제",text:s.target_text,stage:s.state.solved?"다음 학습 확인":s.attempt_mode==="review"?"복습 중":s.attempt_mode==="independent"?"힌트 없이 풀기":"문제 풀이 중"});
   }

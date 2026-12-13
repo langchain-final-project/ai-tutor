@@ -8,6 +8,7 @@ from .problem_target import EQUALITY_PROPERTY_HEADER, EQUALITY_PROPERTY_TYPE, ex
 from .step_verifier import _equation
 from .substitution_problem import MIDDLE_2_SUBSTITUTION_TYPE, SUBSTITUTION_TYPES
 from .unit_type_matcher import equation_focus
+from .visual_classification import classification_blocked
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,8 @@ class LearningProfile:
 def resolve_learning_profile(problem: dict) -> LearningProfile:
     """An optional reference cannot replace the verified shape of a problem."""
     no_path = '이 문제에서 이어서 풀 수 있는 학습 경로를 찾지 못했어요.'
+    if classification_blocked(problem):
+        raise ValueError('문제의 시각 유형이 아직 확인되지 않아 같은 유형의 추가 학습 연결을 보류했어요.')
     if problem.get('subject', 'mathematics') != 'mathematics' or not problem.get('target_confirmed', True):
         raise ValueError(no_path)
 

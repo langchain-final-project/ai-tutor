@@ -27,6 +27,13 @@ export function candidateText(submission: Submission | null, section: VisualSect
   return typeof value === "string" && value.trim() ? value : null
 }
 
+export function bodyCandidateText(submission: Submission | null, source: VisualSource): string | null {
+  const model = submission?.hybrid_transcription?.[source]
+  if (!model || model.status !== "needs_review" || model.transcription?.format_valid === false) return null
+  const value = model.transcription?.sections?.["[본문과 선택지]"]
+  return typeof value === "string" && value.trim() ? value : null
+}
+
 export function sameVisualSources(first: VisualSources, second: VisualSources): boolean {
   return first.table === second.table && first.visual === second.visual
 }

@@ -4,11 +4,17 @@ import argparse
 import gc
 from pathlib import Path
 import random
+import sys
 import traceback
 
 from m1_shared_ocr import data, runtime, training
-from .auto_training import shared_hash
 from .auto_policy import correction_mask, gate
+
+sys.path.insert(0, str(data.ROOT / 'backend'))
+
+
+def shared_hash(config):
+    return config.get('shared_manifest_sha256', config['manifest_sha256'])
 
 
 def release():
@@ -16,11 +22,11 @@ def release():
     gc.collect(); torch.cuda.empty_cache(); torch.cuda.synchronize()
 
 
-def evaluate(checkpoint, snapshot, options, run, phase):
-    model,processor,_=runtime.load_model('qwen',options,checkpoint,trainable=False)
+def evaluate(checkpoint, snapshot, options, run, phase, name='qwen'):
+    model,processor,_=runtime.load_model(name,options,checkpoint,trainable=False)
     rows=[r for r in snapshot['rows'] if r['split']=='validation']
     references=data.labels_for(rows)
-    result=runtime.evaluate(model,processor,rows,references,snapshot,'qwen',options,run,phase)
+    result=runtime.evaluate(model,processor,rows,references,snapshot,name,options,run,phase)
     units={r['sample_id']:r['unit'] for r in rows}
     for row in result:
         row['unit']=units[row['sample_id']]
@@ -29,22 +35,22 @@ def evaluate(checkpoint, snapshot, options, run, phase):
     return result
 
 
-def train_candidate(checkpoint,snapshot,snapshot_path,options,run):
+def train_candidate(checkpoint,snapshot,snapshot_path,options,run,name='qwen'):
     import torch
     import torch.nn.functional as functional
     from peft import get_peft_model_state_dict
-    model,processor,_=runtime.load_model('qwen',options,checkpoint,trainable=True)
+    model,processor,_=runtime.load_model(name,options,checkpoint,trainable=True)
     candidate=run/'candidate'; candidate.mkdir()
     rows=[r for r in snapshot['rows'] if r['split']=='train']
     random.Random(options['seed']).shuffle(rows)
-    config={'model':'qwen','purpose':'train','created_at':data.now(),
+    config={'model':name,'purpose':'train','created_at':data.now(),
         'manifest':data.relative(snapshot_path),'manifest_sha256':data.digest(snapshot_path),
         'shared_manifest_sha256':snapshot['shared_manifest_sha256'],
-        'model_definition':runtime.MODELS['qwen'],'local_model':runtime.local_model_info('qwen'),
+        'model_definition':runtime.MODELS[name],'local_model':runtime.local_model_info(name),
         'options':options,'training_order':[[1,r['sample_id']] for r in rows],
         'initialization':'continue current deployed adapter on corrected samples and verified replay',
         'resumed_from':str(checkpoint),'test_answers_loaded':False,
-        'loss_scope':'Corrections: body heading and corrected body only; no unreviewed section or EOS loss. Verified replay: full assistant response.'}
+        'loss_scope':'Administrator full reviews: all four verified sections. Legacy student corrections: body only. Verified replay: full assistant response.'}
     data.write_new_json(candidate/'run_config.json',config)
     before={k:v.detach().cpu().clone() for k,v in get_peft_model_state_dict(model).items()}
     model.train(); model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant':False})
@@ -54,7 +60,7 @@ def train_candidate(checkpoint,snapshot,snapshot_path,options,run):
     history=[]
     for index,row in enumerate(rows,1):
         reference=data.resolve_asset(row['label']).read_text(encoding='utf-8')
-        batch,prefix,image_tokens=runtime.batch_for(processor,row,snapshot['prompt'],'qwen',options,
+        batch,prefix,image_tokens=runtime.batch_for(processor,row,snapshot['prompt'],name,options,
             reference=reference,image_token_id=model.config.image_token_id)
         target=batch['input_ids'][:,prefix:].clone()
         if row['correction_only']:
@@ -91,6 +97,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--snapshot',required=True,type=Path)
     parser.add_argument('--checkpoint',required=True,type=Path)
+    parser.add_argument('--model',choices=('qwen','omniedu'),default='qwen')
     args=parser.parse_args(argv)
     run=args.snapshot.resolve().parent
     try:
@@ -98,7 +105,7 @@ def main(argv=None):
         if snapshot['schema_version']!='ocr-auto-snapshot-v1' or snapshot.get('test_answers_loaded') is not False:
             raise ValueError('자동 학습 스냅샷 형식이 다릅니다.')
         parent=data.read_json(args.checkpoint.parent/'run_config.json')
-        training.checkpoint_info(args.checkpoint,'qwen',parent['manifest_sha256'],require_training=True)
+        training.checkpoint_info(args.checkpoint,args.model,parent['manifest_sha256'],require_training=True)
         if shared_hash(parent)!=snapshot['shared_manifest_sha256'] or snapshot['prompt']!=data.PROMPT:
             raise ValueError('기존 모델과 공통 분할·지시문이 다릅니다.')
         for row in snapshot['rows']:
@@ -109,12 +116,12 @@ def main(argv=None):
                     raise ValueError('스냅샷 파일이 변경됐습니다.')
         options=dict(parent['options'])
         options.update(epochs=1,learning_rate=0.00001,batch_size=1)
-        before=evaluate(args.checkpoint,snapshot,options,run,'active_validation')
-        candidate=train_candidate(args.checkpoint,snapshot,args.snapshot,options,run)
+        before=evaluate(args.checkpoint,snapshot,options,run,'active_validation',args.model)
+        candidate=train_candidate(args.checkpoint,snapshot,args.snapshot,options,run,args.model)
         release()
         runtime.write_result(run/'candidate_ready.json',{'checkpoint':data.relative(candidate)})
-        after=evaluate(candidate,snapshot,options,run,'candidate_validation')
-        decision=gate(before,after)
+        after=evaluate(candidate,snapshot,options,run,'candidate_validation',args.model)
+        decision=gate(before,after,full_review=bool(snapshot.get('full_review')))
         runtime.write_result(run/'worker_result.json',{'status':'completed','checkpoint':data.relative(candidate),
             'decision':decision,'training_executed':True,'test_executed':False})
     except BaseException as error:

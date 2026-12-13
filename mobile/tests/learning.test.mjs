@@ -25,15 +25,47 @@ test('first submission, self correction, hint and answer exposure stay distinct'
   assert.equal(performance(session(1,{events:[event(1)]})),'첫 시도 정답');
   const wrong=event(1,{response:{action:'feedback',message:'다시 확인',verification:{judgement:'incorrect',completion:'incomplete'}},state_after:{solved:false}});
   assert.equal(performance(session(1,{events:[wrong,event(2)]})),'제출 뒤 직접 수정');
-  assert.equal(performance(session(1,{events:[event(1,{intent:'hint'}),event(2)]})),'힌트 받고 해결');
-  assert.equal(performance(session(1,{events:[event(1,{intent:'answer'}),event(2)]})),'정답 확인 후 해결');
+  assert.equal(performance(session(1,{events:[event(1,{intent:'hint',response:{action:'first_hint'}}),event(2)]})),'힌트 받고 해결');
+  assert.equal(performance(session(1,{events:[event(1,{intent:'answer',response:{action:'answer'}}),event(2)]})),'정답 확인 후 해결');
+  assert.equal(performance(session(1,{events:[event(1,{state_after:{solved:true,hint_count:1}})]})),'힌트 받고 해결');
+  assert.equal(performance(session(1,{events:[event(1,{state_after:{solved:true,assisted:true}})]})),'도움 받고 해결');
   assert.equal(performance(session(1,{events:[wrong]})),'풀이 중');
 });
 test('independent success requires a new independent question and first verified unaided submission',()=>{
   const s=session(2,{attempt_mode:'independent',events:[event(1)]});const p=path({history:[{session_id:2,is_new_question:true}]});
   assert(independentSuccess(s,[p]));assert(!independentSuccess({...s,attempt_mode:'practice'},[p]));assert(!independentSuccess(s,[path({history:[{session_id:2,is_new_question:false}]})]));
-  assert(!independentSuccess({...s,events:[event(0,{intent:'hint'}),event(1)]},[p]));
+  assert(!independentSuccess({...s,events:[event(0,{intent:'hint',response:{action:'first_hint'}}),event(1)]},[p]));
   assert(!independentSuccess({...s,events:[event(1,{response:{verification:{judgement:'incorrect',completion:'incomplete'}}}),event(2)]},[p]));
+});
+test('a blocked help or answer request leaves the first independent success eligible',()=>{
+  const success=event(2);
+  const history=[{session_id:22,mode:'independent',status:'completed',is_new_question:true,outcome:{code:'independent_pass',independent_verified:true}}];
+  for (const intent of ['hint','answer']) {
+    const blocked=event(1,{intent,response:{action:'request_attempt',message:'먼저 풀이를 제출하세요.'},state_after:{solved:false,assisted:false,hint_count:0}});
+    const solved=session(22,{attempt_mode:'independent',events:[blocked,success]});
+    assert.equal(performance(solved),'첫 시도 정답');
+    assert.ok(independentSuccess(solved,[path({history})]));
+    assert.equal(completedActivities([solved],[path({history})])[0].kind,'독립 풀이');
+  }
+});
+test('unaided self-correction and aided completion get different activity labels',()=>{
+  const wrong=event(1,{response:{action:'retry',message:'풀이를 다시 확인하세요.',verification:{judgement:'incorrect',completion:'incomplete'}},state_after:{solved:false}});
+  const success=event(3);
+  const solved=session(22,{attempt_mode:'independent',events:[wrong,success]});
+  const entry={session_id:22,mode:'independent',status:'completed',is_new_question:true,outcome:{code:'independent_pass',independent_verified:true}};
+  const learningPath=path({history:[entry]});
+  assert.equal(independentSuccess(solved,[learningPath]),false);
+  assert.equal(completedActivities([solved],[learningPath])[0].kind,'무힌트 자력 수정');
+  assert.ok(growthCards([session(1),solved],[learningPath])[0].evidence.some(e=>e.title==='새 문제 무힌트 자력 수정'));
+  const hint=event(2,{intent:'more_help',response:{action:'scaffold',message:'부호를 확인하세요.'},state_after:{solved:false}});
+  const aided={...solved,events:[wrong,hint,success]};
+  const remediation=path({history:[{...entry,status:'needs_support',outcome:{code:'assisted_complete',assisted:true}}]});
+  assert.equal(completedActivities([aided],[remediation])[0].kind,'힌트 받고 해결');
+  assert.deepEqual(growthCards([session(1),aided],[remediation]),[]);
+  const incomplete={...wrong,response:{action:'continue',verification:{judgement:'correct',completion:'incomplete'}}};
+  const continued={...solved,events:[incomplete,success]};
+  assert.equal(independentSuccess(continued,[learningPath]),false);
+  assert.equal(completedActivities([continued],[learningPath])[0].kind,'제출 뒤 혼자 해결');
 });
 test('weekly footsteps use Korean dates for UTC database stamps and only finished reviews',()=>{
   assert.deepEqual(weekDays(now).map(d=>d.date),['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12','2026-12-13']);
@@ -51,6 +83,17 @@ test('recommendation chooses due reviews, active learning and first problem appr
   assert.equal(recommendation([],[],'next',now).button,'첫 문제 풀기');assert.equal(recommendation([session(1)],[path()],'next',now).button,'오늘 복습 1문제');
   const p=path({phase:'practice',active_session_id:null,next_action:{available:true,label:'새 문제 도움 없이 풀기'}});
   assert.equal(recommendation([session(1)],[p],'next',now).button,'새 문제 혼자 풀기');
+});
+test('recommendations skip invalidated future reviews and expose practice reasons only',()=>{
+  const due='2026-12-10T00:00:00Z';
+  const prior=path({status:'source_changed',review_due_at:due});
+  const changed=path({status:'activity_changed',review_due_at:due});
+  assert.equal(recommendation([], [prior,changed], 'next', now).next,'첫 풀이 다음 학습 추천으로 이어져요');
+  const p=path({phase:'practice',status:'in_progress',active_session_id:22,
+    history:[{session_id:22,mode:'practice',status:'active',selection_reason:'식을 세우는 연습을 골랐어요.'}]});
+  assert.equal(recommendation([], [p], 'next', now).reason,'식을 세우는 연습을 골랐어요.');
+  const independent={...p,phase:'independent',history:[{...p.history[0],mode:'independent'}]};
+  assert.equal(recommendation([], [independent], 'next', now).reason,undefined);
 });
 test('solution prefers a saved answer or verified work, never a hint or deleted line',()=>{
   assert.equal(storedSolution(session(1,{events:[event(1,{intent:'hint'})]})),null);

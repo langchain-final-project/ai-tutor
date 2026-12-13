@@ -27,7 +27,11 @@ LABEL_KIND = {
     "image": "figure",
     "figure": "figure",
     "chart": "graph",
+    "number_line": "figure",
+    "construction": "figure",
 }
+VISUAL_KINDS = {"figure", "graph", "table"}
+MIN_VISUAL_SCORE = 0.5
 
 
 @dataclass
@@ -87,7 +91,8 @@ def _normalize_box(box, source_id, width, height):
     return bbox
 
 
-def convert_detections(raw: dict, image_size: tuple[int, int]) -> tuple[ProblemLayout, dict]:
+def convert_detections(raw: dict, image_size: tuple[int, int], *, visual_only=False,
+                       min_visual_score=MIN_VISUAL_SCORE) -> tuple[ProblemLayout, dict]:
     """방향 보정 후 검출에 사용한 이미지 크기로 후보를 검증·변환한다."""
     if len(image_size) != 2 or any(type(v) is not int or v <= 0 for v in image_size):
         raise ValueError("이미지 크기는 양의 정수 2개여야 합니다.")
@@ -103,8 +108,21 @@ def convert_detections(raw: dict, image_size: tuple[int, int]) -> tuple[ProblemL
 
     candidates = []
     for source_id, box in enumerate(boxes):
+        if not isinstance(box, dict) or not isinstance(box.get("label"), str):
+            raise ValueError(f"후보 {source_id}: 검출 라벨이 올바르지 않습니다.")
+        kind = LABEL_KIND.get(box["label"], "unknown")
+        if visual_only and kind not in VISUAL_KINDS:
+            continue
+        if visual_only:
+            score = box.get("score")
+            if (isinstance(score, bool) or not isinstance(score, (int, float))
+                    or not math.isfinite(score) or not 0 <= score <= 1):
+                raise ValueError(f"후보 {source_id}: 이미지 검출 신뢰도가 올바르지 않습니다.")
+            if score < min_visual_score:
+                continue
         bbox = _normalize_box(box, source_id, width, height)
-        candidates.append(Candidate(LABEL_KIND.get(box["label"], "unknown"), bbox, [source_id]))
+        candidates.append(Candidate(kind, bbox, [source_id]))
+    selected_count = len(candidates)
 
     changed = True
     while changed:
@@ -122,8 +140,8 @@ def convert_detections(raw: dict, image_size: tuple[int, int]) -> tuple[ProblemL
             if changed:
                 break
 
-    merged_count = len(boxes) - len(candidates)
-    if not candidates:
+    merged_count = selected_count - len(candidates)
+    if not candidates and not visual_only:
         candidates = [Candidate("unknown", [0, 0, width, height], [])]
     if len(candidates) > 255:
         raise ValueError("layout-v1의 최대 영역 수를 초과했습니다. 후보는 삭제하지 않았습니다.")
@@ -204,6 +222,10 @@ def convert_detections(raw: dict, image_size: tuple[int, int]) -> tuple[ProblemL
     report = {
         "rules_version": "layout-conversion-v2",
         "raw_count": len(boxes),
+        "selected_count": selected_count,
+        "ignored_count": len(boxes) - selected_count,
+        "visual_only": visual_only,
+        "min_visual_score": min_visual_score if visual_only else None,
         "merged_count": merged_count,
         "region_count": len(regions),
         "source_ids_by_region": sources,

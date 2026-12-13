@@ -279,24 +279,25 @@ def test_secondary_gets_the_same_corrected_orientation_once():
     assert qwen.calls[0][0] == omni.calls[0][0] == (80, 120)
 
 
-def test_factory_configures_distinct_models(monkeypatch):
+def test_factory_uses_qwen_body_with_layout(monkeypatch):
+    from app.ocr.trained import TextImageOCRPipeline
     monkeypatch.setenv("DIDGO_QWEN_MODEL", "qwen3vl-4b-ocr-lora")
-    monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", "hybrid")
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, HybridOCRPipeline)
+    assert isinstance(pipeline, TextImageOCRPipeline)
     assert pipeline.paddle.model_name == "qwen3vl-4b-ocr-lora"
-    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
+    assert pipeline.layout_detector is not None
+    assert not hasattr(pipeline, "omni_backend")
 
 
-def test_default_factory_and_job_metadata_always_identify_both_models(monkeypatch, tmp_path):
+def test_default_factory_metadata_identifies_new_pipeline(monkeypatch, tmp_path):
+    from app.ocr.trained import TextImageOCRPipeline
     for name in ("DIDGO_QWEN_OCR_MODE", "DIDGO_QWEN_MODEL", "DIDGO_OMNIEDU_MODEL", "DIDGO_QWEN_URL", "DIDGO_OMNIEDU_URL"):
         monkeypatch.delenv(name, raising=False)
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, HybridOCRPipeline)
-    assert pipeline.paddle.url == pipeline.omni_backend.url == "http://127.0.0.1:8091/v1"
+    assert isinstance(pipeline, TextImageOCRPipeline)
     manager = OCRJobManager(tmp_path / "not-opened.sqlite3")
-    assert manager.model_name == "qwen3vl-4b-ocr-lora+omniedu-4b-ocr-lora"
-    assert manager.pipeline_version == "qwen-omniedu-v2-fallback"
+    assert manager.model_name == "qwen3vl-4b-ocr-lora"
+    assert manager.pipeline_version == "qwen-full-problem-terra-overview-v4"
 
 
 def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, monkeypatch):
