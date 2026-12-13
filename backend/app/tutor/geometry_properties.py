@@ -7,9 +7,8 @@ from itertools import combinations
 import re
 
 from .formula_text import unwrap_parentheses
-from .geometry_exact import inconsistent_dimensions
+from .geometry_exact import formula_key, geometry_measurements, inconsistent_dimensions
 from .geometry_triangles import _compact, _shape_angle, _side
-from .measurement_units import normalize_measurements
 from .step_verifier import MAX_NUMBER_DIGITS, MAX_TEXT, MAX_TOKENS, _ExpressionIssue
 
 
@@ -492,6 +491,10 @@ def _model(text, goal, triangles, quad, center, diagonal):
     return facts
 
 
+def _without_units(text):
+    return re.sub(r'(?<=[\d)])(?:cm|mm|m|㎝)(?![A-Za-z])|[°˚]', '', text)
+
+
 def _work(text):
     text = re.sub(r'^답(?:은|이)?[:=]?', '', text).strip('∴')
     text = re.sub(r'^(?:따라서|정리하면|그러므로|그러면)[:,]?', '', text)
@@ -507,7 +510,6 @@ def _work(text):
     if reason_tail:
         text = text[:reason_tail.start()]
     reasons = tuple(part for part in (reason_head['reason'] if reason_head else '', reason_tail[1] if reason_tail else '') if part)
-    text = re.sub(r'(?<=[\d)])(?:cm|mm|m|㎝)(?![A-Za-z])|[°˚]', '', text)
     return text.strip(':,'), reasons
 
 
@@ -660,6 +662,32 @@ class PropertyProblem:
                 return True
         return False
 
+    def _equal_angle_partition(self, parts, values, resolved):
+        """Recognize division of a verified base-angle sum into its equal parts."""
+        if self.type_code != ISOSCELES_ANGLES or not re.fullmatch(_ANGLE, self.goal):
+            return False
+        goal = self.facts.part(self.goal)
+        for left, right in self.facts.rules.get('isosceles_angles', ()):
+            pair = {self.facts.part(left), self.facts.part(right)}
+            if goal not in pair:
+                continue
+            if dict.fromkeys(pair, 1) in values and any(not value.keys() - {''} for value in values):
+                resolved.add('geometry_base_angle_sum')
+            forms = []
+            if 'geometry_base_angle_sum' in resolved:
+                forms.append(f'({2 * self.answer})/2')
+            for triangle, total in self.facts.rules.get('triangle_sum', ()):
+                angles = {self.facts.part(name) for name in triangle.split('+')}
+                if pair <= angles and len(angles) == 3:
+                    vertex, = angles - pair
+                    given = self.facts.givens.get(vertex, '')
+                    if re.fullmatch(r'\d+(?:\.\d+)?', given):
+                        forms.append(f'({total}-{given})/2')
+            expected = {formula_key(form, reduce_fractions=False) for form in forms} - {None}
+            if any(formula_key(part, reduce_fractions=False) in expected for part in parts):
+                return True
+        return False
+
     def _bind_symbols(self, parts, resolved):
         """Return provisional bindings. Commit them only after validating the entire row."""
         aliases = {item[1]: item[2] for item in resolved
@@ -681,10 +709,11 @@ class PropertyProblem:
         return aliases
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        normalized = normalize_measurements(_clean(text), self.facts.length_unit)
+        normalized, unit_evidence = geometry_measurements(_clean(text), self.facts.length_unit, resolved)
         if re.search(r'(?<=[\d)])(?:(?:cm|mm|dm|km|m|㎝)(?:\^[23]|[²³])|mL|ml|L)', normalized):
             return False, False, 'geometry_properties_wrong_unit', '선분의 길이에는 길이 단위를 사용해 주세요.'
-        work, phrases = _work(normalized)
+        written, phrases = _work(normalized)
+        work = _without_units(written)
         if re.fullmatch(rf'{_SIDE}//{_SIDE}', work):
             pairs = _opposite_pairs(self.facts.shape) if len(self.facts.shape) == 4 else ()
             valid = frozenset(map(self.facts.part, work.split('//'))) in pairs
@@ -707,10 +736,12 @@ class PropertyProblem:
         length_units = {match.replace('㎝', 'cm') for match in re.findall(r'(?<=[\d)])(?:cm|mm|dm|km|m|㎝)', normalized)}
         if length_units:
             kinds.add('length')
-        scalar_parts = [part for part in normalized.split('=') if re.fullmatch(r'[\d.()*/+\-cm㎝]+', part)]
+        dimension = 0 if 'angle' in kinds else 1
+        dimensions = dict.fromkeys(_ATOM.findall(work), dimension)
         if (len(kinds) > 1 or len(length_units) > 1 or
                 length_units and self.facts.length_unit and self.facts.length_unit not in length_units or
-                inconsistent_dimensions(scalar_parts, {}, expected=1)):
+                inconsistent_dimensions(written.split('='), dimensions, expected=dimension,
+                                        allow_ratio=len(parts) > 1)):
             return False, False, 'geometry_properties_wrong_unit', '각도와 선분의 길이에 알맞은 단위를 확인해 보세요.'
         declaration = len(parts) == 2 and any(part in _SYMBOLS for part in parts) and any(
             re.fullmatch(_RELATION_LABEL, part) for part in parts)
@@ -733,7 +764,9 @@ class PropertyProblem:
                 self._proof(first, second, rule)
                 for first, second in zip(parts, parts[1:]) for rule in choices) for choices in options):
             return False, False, 'geometry_properties_wrong_reason', '이 식에 쓴 성질이 그림에서 확인한 조건에 맞는지 살펴보세요.'
-        resolved.update(evidence)
+        resolved.update(evidence, unit_evidence)
+        if self._equal_angle_partition(parts, values, resolved):
+            resolved.add('geometry_properties_justified')
         relevant = self.type_code != OPPOSITE_SIDES or self._touches_goal(parts, goal)
         if relevant and (not final or options or any(re.search(r'∠[A-Z]|[A-Z]{2}', part) and
                                                        self.facts.linear(part) != goal for part in parts)) and any(
@@ -838,6 +871,7 @@ class CriterionProblem:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         work, phrases = _work(_clean(text))
+        work = _without_units(work)
         kind, relation, other = self.goal
         target = (relation, '//')
         relations = _relations(work, self.facts)

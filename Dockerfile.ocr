@@ -16,6 +16,8 @@ RUN python -m pip install --no-cache-dir \
     -r /tmp/requirements-finetune.txt
 
 COPY backend/experiments /app/backend/experiments
+COPY backend/ocr_release.json /app/backend/ocr_release.json
+COPY backend/scripts/check_release.py /app/backend/scripts/check_release.py
 
 EXPOSE 8091
 

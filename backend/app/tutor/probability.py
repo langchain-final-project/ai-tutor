@@ -94,6 +94,17 @@ _OUTCOME = r'[\d앞뒤뒷면]+'
 _CONTAINER = r'(?:상자|주머니|봉투)'
 _CONTAINER_LABEL = rf'(?:{_CONTAINER}[A-Z]|[A-Z](?:{_CONTAINER})?)'
 _UNIFORM_CHOICE = r'(?:무작위로|임의로|균등하게|(?:같은|동일한|동등한|똑같은|균등한)확률로)'
+_COLORS = {word: aliases[0] for aliases in (
+    ('빨간', '빨간색', '빨강', '붉은'), ('흰', '흰색', '하얀'), ('검은', '검은색', '검정', '검정색'),
+    ('파란', '파란색', '파랑', '푸른'), ('노란', '노란색', '노랑'), ('초록', '초록색', '녹색'),
+) for word in aliases}
+_COLOR = '|'.join(_COLORS)
+_TWO_COLORS = re.compile(
+    rf'(?P<first>{_COLOR})(?P<item>공|구슬)(?P<a>{_COUNT})개[와과,]'
+    rf'(?P<second>{_COLOR})(?P=item)(?P<b>{_COUNT})개가(?:들어)?있는(?:상자|주머니)에서'
+    rf'(?P<before>{_UNIFORM_CHOICE})?(?P=item)(?:1개|하나)를(?(before)|{_UNIFORM_CHOICE})'
+    rf'(?:뽑을|꺼낼)때,?(?P<target>{_COLOR})(?P=item)[이가](?:나올|나오는|뽑힐)'
+)
 _PICK_ONE = rf'(?:하나|1개|한{_CONTAINER})'
 _CONTAINER_CHOICE = re.compile(
     rf'(?:{_UNIFORM_CHOICE})?(?:먼저)?(?P<count>두|세|네|다섯|여섯|[2-9]개(?:의)?)?'
@@ -483,7 +494,11 @@ class ProbabilityProblem:
                 resolved.update({'favorable', 'counting_evidence'})
                 return True, False, 'probability_enumerated', '조건을 만족하는 결과를 빠짐없이 적었어요.'
             return False, False, 'probability_favorable', _COUNT_HINTS['favorable']
-        sides = [side.removesuffix('가지').removesuffix('개') for side in remainder.split('=')]
+        sides = remainder.split('=')
+        if label in _COUNT_LABELS or self.type_code in _COUNTING_TYPES:
+            sides = [re.sub(r'(?:가지|개)$', '', side) for side in sides]
+        elif label == '경우의수':
+            raise ValueError('A probability is not a count')
         if len(sides) > 6:
             raise ValueError('Too many equalities')
         values = [_value(side) for side in sides]
@@ -530,6 +545,59 @@ class ProbabilityProblem:
                for step in (verification or {}).get('steps', [])):
             return _EXPLANATION
         return PROBABILITY_TYPES[self.type_code][1]
+
+
+@dataclass(frozen=True, kw_only=True)
+class SingleBallDraw(ProbabilityProblem):
+    target: str
+    other: str
+
+    def _is_total_sum(self, value):
+        terms = _integer_terms(value, '+')
+        return terms is not None and sorted(terms) == sorted((self.count, self.total - self.count))
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        if len(text) > MAX_TEXT or re.search(r'\d\s+\d', text):
+            raise ValueError('Invalid ball draw step')
+        value = normalize_math_text(canonical(text)).replace(':', '=').removesuffix('.')
+        label, equal, rhs = value.partition('=')
+        key = _COUNT_LABELS.get(label) if equal else None
+        if equal and (whole := re.fullmatch('전체(공|구슬)?(?:의?수|의?개수)', label)):
+            if whole[1] and not self.target.endswith(whole[1]):
+                raise ValueError('Count of a different object')
+            key = 'total'
+        if equal and (color := re.fullmatch(rf'({_COLOR})(공|구슬)(?:의?수|의?개수)?', label)):
+            item = _COLORS[color[1]] + color[2]
+            if item not in (self.target, self.other):
+                raise ValueError('Unknown color or object')
+            key = 'favorable' if item == self.target else 'complement'
+        if key is None and _integer_terms(label, '+') is not None:
+            key, rhs = 'total', value
+        if key:
+            # An equal sum made from invented group sizes is not the count from the problem.
+            sides = [re.sub(r'(?:개|가지)$', '', side) for side in rhs.split('=')]
+            if any(not side.isdecimal() and not (key == 'total' and self._is_total_sum(side)) for side in sides):
+                raise ValueError('Unverified count calculation')
+            tag = {'total': _WHOLE[0], 'favorable': _FAVORABLE[0], 'complement': _OPPOSITE[0]}[key]
+            return super().check_step(tag + '=' + rhs, resolved, require_reasoning=require_reasoning)
+        if re.search('[,;{}]', value):
+            raise ValueError('The balls have no numbered outcomes')
+        evidence = resolved.copy()
+        for side in (rhs if label in _ANSWER_LABELS else value).split('='):
+            parts = _division_parts(side)
+            if parts and _ratio(parts) == (self.count, self.total):
+                numerator, denominator = map(unwrap_parentheses, parts)
+                if numerator.isdecimal() and self._is_total_sum(denominator):
+                    evidence.update(('total', 'favorable'))
+                elif numerator.isdecimal() and denominator.isdecimal() and 'total' in resolved:
+                    evidence.add('favorable')
+        return super().check_step(value, evidence, require_reasoning=require_reasoning)
+
+    def help(self, verification, action):
+        if action == 'answer':
+            return (f'{self.target} {self.count}개와 {self.other} {self.total - self.count}개를 더하면 '
+                    f'전체 {self.total}개예요. {self.target}을 뽑을 확률은 {self.count}/{self.total}이에요.')
+        return f'두 색의 개수를 더해 분모에 놓고, {self.target}의 개수를 분자에 놓아 볼까요?'
 
 
 def _expand_powers(text):
@@ -617,6 +685,15 @@ def read_probability(text):
         return None
     counting = ending[1] == '경우의수'
     body = stem[:ending.start()]
+    if not counting and (draw := _TWO_COLORS.fullmatch(body)):
+        first, second, target = (_COLORS[draw[key]] + draw['item'] for key in ('first', 'second', 'target'))
+        if first == second or target not in (first, second):
+            return None
+        counts = {first: int(draw['a']), second: int(draw['b'])}
+        total = sum(counts.values())
+        other = first if target == second else second
+        return SingleBallDraw(text, BASIC_PROBABILITY, ((target, tuple(range(total))),),
+                              tuple((n,) for n in range(counts[target])), total, target=target, other=other)
     raffle = re.fullmatch(
         rf'(?:(?:총)?({_COUNT})개(?:의)?제비|제비({_COUNT})개)중'
         rf'(?:당첨제비(?:가|는)?({_NATURAL})개|({_NATURAL})개(?:가|는)당첨제비)'
@@ -732,7 +809,9 @@ def probability_clarification(text):
 
 def matches_probability_answer(problem, answer):
     try:
-        normalized = normalize_math_text(canonical(answer)).strip(' .\\,，').removesuffix('가지').removesuffix('개')
+        normalized = normalize_math_text(canonical(answer)).strip(' .\\,，')
+        if problem.type_code in _COUNTING_TYPES:
+            normalized = normalized.removesuffix('가지').removesuffix('개')
         return _value(normalized) == problem.answer
     except (ValueError, ArithmeticError):
         return False

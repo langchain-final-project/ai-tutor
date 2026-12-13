@@ -94,7 +94,9 @@ def test_completed_reply_settles_cached_usage_and_keeps_raw_reading(monkeypatch,
 
 @pytest.mark.parametrize("count", [None, True, -1, 20_001])
 def test_invalid_preflight_never_generates(monkeypatch, tmp_path, count):
-    endpoints = []
+    endpoints, samples = [], []
+    monkeypatch.setenv('DIDGO_PERF_LOG', '1')
+    monkeypatch.setattr('app.performance.emit', samples.append)
 
     def request(self, endpoint, payload):
         endpoints.append(endpoint)
@@ -105,6 +107,11 @@ def test_invalid_preflight_never_generates(monkeypatch, tmp_path, count):
     with pytest.raises(TerraVisionError):
         TerraVisionClient("fake-key").analyze(bundle())
     assert endpoints == ["/responses/input_tokens"]
+    event, = samples
+    counts = event['counts']
+    assert event['flow'] == 'ocr-model'
+    assert counts['input_token_calls'] == counts['model_attempts'] == counts['preflight_rejections'] == 1
+    assert counts['generation_calls'] == counts['terra_calls'] == counts['unreported_calls'] == 0
 
 
 @pytest.mark.parametrize("client", [TerraVisionClient("", True), TerraVisionClient("fake-key", False)])

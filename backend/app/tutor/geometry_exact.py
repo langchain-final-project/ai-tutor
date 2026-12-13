@@ -2,20 +2,22 @@
 
 import ast
 from fractions import Fraction
+from itertools import product
 from math import gcd, isqrt
 import re
 
-from .formula_text import split_top_level, unwrap_parentheses
+from .formula_text import unwrap_parentheses
+from .measurement_units import canonical_measurements, normalize_measurements
 from .step_verifier import MAX_TEXT, normalize_math_text
 
 
 _ONE = (1, 0)
-_UNIT = re.compile(r'(?:mm|cm|km|m|㎜|㎝|㎞|°|도)(?:\^?[23]|[²³])?(?=$|[=+*/^)<>;,.-])')
+_UNIT = re.compile(r'(?:mm|cm|dm|km|m|㎜|㎝|㎞|°|도)(?:\^?[23]|[²³])?(?=$|[=+*/^)<>;,.-])')
 _NAME = re.compile(r'(?:sin|cos|tan)(?:[A-Z]|\d{1,3}°?)|∠(?:[A-Z]{1,3}|[xy])|호[A-Z]{2}|[A-Z]{2}|[xyπ]')
 _TOKEN = re.compile(rf'(?:{_NAME.pattern}|\d{{1,9}}(?:\.\d{{1,9}})?|\.\d{{1,9}}|[√()*/+^-])')
 _LENGTH_NAMES = {
     '㎜': 'mm', '㎝': 'cm', '㎞': 'km', '밀리미터': 'mm',
-    '센티미터': 'cm', '미터': 'm', '킬로미터': 'km',
+    '센티미터': 'cm', '데시미터': 'dm', '미터': 'm', '킬로미터': 'km',
 }
 _WRITTEN_UNIT = re.compile(r'(?<=[\dπ)])(mm|cm|dm|km|m|㎜|㎝|㎞|°|도)(?:\^?([23]))?$')
 
@@ -32,43 +34,180 @@ def written_unit(text):
     return None
 
 
-def _term_dimension(term):
-    """Combine the powers of explicit factors. Never assume a missing length."""
-    term = unwrap_parentheses(term)
-    factors = re.split(r'([*/])', term)
-    power = 0
-    for index in range(0, len(factors), 2):
-        value = unwrap_parentheses(factors[index])
-        if re.fullmatch(r'[\d.π]+', value):
-            continue
-        factor = written_unit(value)
-        if not factor or factor[0] != 'length':
-            raise ValueError('Unsupported compound measurement')
-        power += -factor[1] if index and factors[index - 1] == '/' else factor[1]
-    if power <= 0:
-        raise ValueError('Expected a length, area or volume')
-    return power
+_MEASURED_ATOM = re.compile(r'(\d+(?:\.\d+)?|π|\))(mm|cm|dm|km|m|㎜|㎝|㎞|°|˚|도)(?:\^?([23]))?(?![A-Za-z])')
+_UNIT_NAMES = {'길이단위': 1, '넓이단위': 2, '부피단위': 3, '각도단위': 0}
+RATIO = 'ratio'
 
 
-def inconsistent_dimensions(parts, dimensions, *, expected=None):
-    """Compare standalone quantities and scalar units in an equality chain.
+def _convert_factors(side, target):
+    """Convert a product or quotient only when each factor has an explicit unit."""
+    factors = re.split(r'([*/])', side)
+    if len(factors) == 1:
+        return normalize_measurements(side, target)
+    for i in range(0, len(factors), 2):
+        atom = unwrap_parentheses(factors[i])
+        if not _MEASURED_ATOM.fullmatch(atom) or not atom[0].isdigit():
+            return normalize_measurements(side, target)
+        converted = normalize_measurements(atom, target)
+        # In a denominator, a converted fraction must remain a single operand.
+        factors[i] = re.sub(r'^(\d+/\d+)(.+)$', r'((\1)\2)', converted)
+    return ''.join(factors)
 
-    0 denotes an angle and 1–3 denote length, area and volume. The units
-    inside products and ratios belong to their operands, not the result.
+
+def geometry_measurements(text, target, resolved):
+    """Return normalized work and provisional scale evidence for this solution.
+
+    With no unit in the givens, only a successfully verified row may establish
+    a common length scale. Never let an invalid row change later conversions.
     """
-    found = {dimensions[part] for part in parts if part in dimensions}
-    if expected is not None:
-        found.add(expected)
+    evidence = set()
+    text = canonical_measurements(text)
+    if not target:
+        target = next((entry[1] for entry in resolved
+                       if isinstance(entry, tuple) and entry[0] == 'geometry_length_unit'), None)
+        if not target:
+            target = next((length_unit(m[2]) for m in _MEASURED_ATOM.finditer(text)
+                           if m[2] not in {'°', '˚', '도'}), None)
+            if target:
+                evidence.add(('geometry_length_unit', target))
+    try:
+        return normalize_measurements(text, target), evidence
+    except ValueError:
+        # Keep the usual deferral for mixed-unit sums and compound factors.
+        return '='.join(_convert_factors(side, target) for side in text.split('=')), evidence
+
+
+class _DimensionMismatch(ValueError):
+    pass
+
+
+def _mark_measurement(match):
+    # Keep a divisor such as 8cm together instead of turning AO/8cm into (AO/8)*cm.
+    unit = '각도단위' if match[2] in {'°', '˚', '도'} else {
+        '2': '넓이단위', '3': '부피단위', None: '길이단위',
+    }[match[3]]
+    return ')*' + unit if match[1] == ')' else unit
+
+
+def _dimension(power):
+    # Existing verifiers use 0 for an angle. Keep it distinct from a pure ratio.
+    if power == RATIO:
+        return (0, 0)
+    return (0, 1) if power == 0 else (power, 0)
+
+
+def _expression_dimension(text, dimensions, literals=None):
+    """Track exponents of length and angle on the bounded formula syntax tree.
+
+    A bare number has no asserted unit. It can be a coefficient or a value
+    written without units, but cannot erase another operand's dimension.
+    """
+    if not literals and (suffix := written_unit(text)) and suffix[0] == 'length':
+        return _dimension(suffix[1])  # e.g. 25π/3 cm²
+    names = {**dimensions, **_UNIT_NAMES}
+    text = re.sub(r'\((\d+(?:\.\d+)?)\)(?=(?:mm|cm|dm|km|m|°))', r'\1', text)
+    parsed = _formula_tree(_MEASURED_ATOM.sub(_mark_measurement, text), names)
+    if not parsed:
+        raise ValueError('Unsupported measurement expression')
+    tree, aliases = parsed
+
+    def visit(node):
+        if isinstance(node, ast.Name):
+            name = aliases[node.id]
+            return _dimension(names[name]) if name in names else None
+        if isinstance(node, ast.Constant):
+            return literals.get(Fraction(str(node.value))) if literals else None
+        if isinstance(node, ast.UnaryOp):
+            return visit(node.operand)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'sqrt' and len(node.args) == 1:
+            measure = visit(node.args[0])
+            return tuple(Fraction(power, 2) for power in measure) if measure else None
+        if not isinstance(node, ast.BinOp):
+            raise ValueError('Unsupported measurement operator')
+        left, right = visit(node.left), visit(node.right)
+        if isinstance(node.op, (ast.Add, ast.Sub)):
+            if left and right and left != right:
+                raise _DimensionMismatch('Addition requires equal dimensions')
+            return left or right
+        if isinstance(node.op, ast.Pow):
+            if not isinstance(node.right, ast.Constant) or node.right.value not in (2, 3):
+                raise ValueError('Unsupported measurement exponent')
+            return tuple(power * node.right.value for power in left) if left else None
+        if not isinstance(node.op, (ast.Mult, ast.Div)):
+            raise ValueError('Unsupported measurement operation')
+        if not left and not right:
+            return None
+        divide = isinstance(node.op, ast.Div)
+        # A central angle divided by a full turn gives a fraction of a circle.
+        if divide and left and left[1] and isinstance(node.right, ast.Constant) and node.right.value in (180, 360):
+            right = (0, 1)
+        return tuple(a + (-b if divide else b) for a, b in zip(left or (0, 0), right or (0, 0)))
+
+    return visit(tree)
+
+
+def _valid_substitution(part, dimensions, values, expected, measured):
+    """Restore omitted units only inside an already matched problem formula."""
+    options = {}
+    for label, value in values.items():
+        if label in dimensions and re.fullmatch(r'\d+(?:/\d+|\.\d+)?', str(value)):
+            options.setdefault(Fraction(value), set()).add(_dimension(dimensions[label]))
+    if 't' in values:
+        options.setdefault(360, set()).add(_dimension(0))
+    for match in _MEASURED_ATOM.finditer(part):
+        if not match[1][0].isdigit():
+            continue
+        known = options.get(Fraction(match[1]))
+        power = 0 if match[2] in {'°', '˚', '도'} else int(match[3] or '1')
+        if known and _dimension(power) not in known:
+            return False
+    if measured == _dimension(expected):
+        return True
+    # Equal givens can denote distinct measures. Keep the search bounded.
+    if sum(len(powers) > 1 for powers in options.values()) > 3:
+        raise ValueError('Ambiguous substituted measurements')
+    for powers in product(*options.values()):
+        try:
+            if _expression_dimension(part, dimensions, dict(zip(options, powers))) == _dimension(expected):
+                return True
+        except _DimensionMismatch:
+            continue
+    return False
+
+
+def inconsistent_dimensions(parts, dimensions, *, expected=None, implicit=(), values=None, allow_ratio=False):
+    """Check each equality operand, including intermediate formulas.
+
+    The caller may supply exact matches for formulas with partially substituted
+    unitless numbers (e.g. base area × 4). Explicit units are always checked.
+    """
+    found = set()
+    implicit = {unwrap_parentheses(part) for part in implicit}
     for part in parts:
         part = unwrap_parentheses(part)
-        if unit := written_unit(part):
-            found.add(0 if unit[0] == 'angle' else unit[1])
-        elif 'm' in part and _UNIT.search(part):
-            # Check every explicit operand before units are stripped. In
-            # particular an added zero cannot change an area into a volume.
-            for term in split_top_level(part.lstrip('+-'), '+-'):
-                if term != '0':
-                    found.add(_term_dimension(term))
+        if part.endswith('개'):
+            # A count has no length or angle dimension. Preserve the claim
+            # even when the corresponding numeric operand has no variable.
+            found.add(_dimension(RATIO))
+            part = unwrap_parentheses(part.removesuffix('개'))
+        if not _MEASURED_ATOM.search(part) and (part in implicit or not any(name in part for name in dimensions)):
+            continue
+        try:
+            if measure := _expression_dimension(part, dimensions):
+                unmarked = _MEASURED_ATOM.sub(r'\1', part)
+                if expected is not None and values and unmarked in implicit:
+                    if measure == _dimension(expected) and written_unit(part) == ('length', expected):
+                        continue
+                    if _valid_substitution(part, dimensions, values, expected, measure):
+                        continue
+                    return True
+                found.add(measure)
+        except _DimensionMismatch:
+            return True
+    if allow_ratio and found == {(0, 0)}:
+        return False
+    if expected is not None:
+        found.add(_dimension(expected))
     return len(found) > 1
 
 
@@ -252,8 +391,8 @@ def rational(text):
     return _scalar(value(text))
 
 
-def formula_key(text, names=(), *, identities=False, reduce_fractions=True):
-    """Compare written formulas without replacing their mathematical operands."""
+def _formula_tree(text, names):
+    """Parse only the existing bounded geometry grammar, without evaluating Python."""
     pattern = '|'.join([*(re.escape(name) for name in sorted(set(names), key=lambda name: (-len(name), name))),
                         r'\d+(?:\.\d+)?', r'[A-Za-zπ√]', r'[+*/^().-]'])
     tokens = re.findall(pattern, text)
@@ -279,6 +418,15 @@ def formula_key(text, names=(), *, identities=False, reduce_fractions=True):
         tree = ast.parse(''.join(parts), mode='eval').body
     except SyntaxError:
         return None
+    return tree, aliases
+
+
+def formula_key(text, names=(), *, identities=False, reduce_fractions=True):
+    """Compare written formulas without replacing their mathematical operands."""
+    parsed = _formula_tree(text, names)
+    if not parsed:
+        return None
+    tree, aliases = parsed
 
     def canonical(node):
         if isinstance(node, ast.Name):

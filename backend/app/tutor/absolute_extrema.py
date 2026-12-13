@@ -16,7 +16,10 @@ _TITLE = re.compile(r'절댓값(?:의)?(?:크기)?(?:순서)?(?:대로|로)?(?:�
 _NUMBER = r'(?:\d+/\d+|\d+(?:\.\d+)?|\.\d+)'
 _TERM = rf'[+-]?(?:{_NUMBER}|\([+-]?{_NUMBER}\))'
 _CHOICE = rf'가장(큰|작은)수(?:는|은|[:=])({_TERM})'
-_LABELED = re.compile(rf'절댓값이?{_CHOICE}(?:,(?:절댓값이?)?{_CHOICE})?')
+_LABELED = re.compile(
+    rf'절댓값이?{_CHOICE}(?:(?:,|(?:이고|이고요|이며|입니다\.|이다\.),?)(?:절댓값이?)?{_CHOICE})?'
+    r'(?:입니다|이에요|예요|이다)?'
+)
 _PAIR = re.compile(r'(?:(?:주어진수중에서고른)?원래(?:두)?수|해당하는두수)(?:는|은|[:=])(.+?)(?:와|과|,)(.+)')
 _SUM = re.compile(rf'({_TERM})([+-])({_TERM})')
 _COMMON_DENOMINATOR = re.compile(r'\([+-]?\d+[+-][+-]?\d+\)/(?:\d+|\(\d+\))')

@@ -136,7 +136,8 @@ def timings(paths):
                 except ValueError:
                     continue
                 if (not isinstance(event, dict) or event.get('client') not in ('web', 'mobile', 'api')
-                        or event.get('flow') not in ('ocr', 'ocr-model', 'type-review', 'work-photo', 'submit', 'hint', 'more_help', 'answer')
+                        or event.get('flow') not in ('ocr', 'ocr-model', 'type-review', 'visual-help', 'work-photo',
+                                                    'submit', 'hint', 'more_help', 'answer')
                         or not isinstance(event.get('ms'), dict)
                         or not isinstance(event.get('counts', {}), dict)
                         or any(not isinstance(event[field], str) or not re.fullmatch('[a-z][a-z0-9_]{0,79}', event[field])

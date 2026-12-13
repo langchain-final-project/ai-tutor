@@ -292,7 +292,7 @@ _STEP_LABEL = re.compile(r"^(?:풀이|[1-9][0-9]{0,2}\s*단계)\s*[:：]\s*")
 _ANSWER_PREFIX = re.compile(r"^(?P<label>(?:정답|답)\s*(?:은|는|[:：])\s*)")
 _ANSWER_SUFFIX = re.compile(r"\s*(?:입니다|이에요|예요|이다)\s*\.?$")
 _SINGLE_NUMBER = re.compile(rf"{_RATIONAL_ANSWER}|[+-]?\({_RATIONAL_ANSWER}\)")
-_TRANSITION = re.compile(r'^(?:∴|따라서|그러므로|정리하면|계산하면|결국)\s*[,，:：]?\s*')
+_TRANSITION = re.compile(r'^(?:(?P<conclusion>∴|따라서|그러므로|결국)|정리하면|계산하면)\s*[,，:：]?\s*')
 _STATEMENT = re.compile(
     r'^(?P<label>[a-z](?:\s*의\s*값)?|[A-Z]{2}(?:\s*의\s*길이)?|'
     r'겉넓이|밑넓이|옆넓이|넓이|부피|높이|반지름|지름)\s*(?:은|는)\s*(?=[+\-−(\dπ√$\\])'
@@ -301,12 +301,20 @@ _STATEMENT = re.compile(
 
 def normalize_work_statement(text, *, preserve_answer_prefix=False):
     """Strip neutral framing only. Keep claims, uncertainty and operation descriptions."""
-    body = _TRANSITION.sub('', _STEP_LABEL.sub('', text.strip()))
+    body = _STEP_LABEL.sub('', text.strip())
+    transition = _TRANSITION.match(body)
+    if transition:
+        body = body[transition.end():]
     body, declared = _ANSWER_PREFIX.subn('', body)
     body = body.strip()
     # For a set of roots, one intermediate value and one declared final
     # answer have different meanings. Keep this evidence through cleanup.
-    prefix = '답:' if declared and preserve_answer_prefix else ''
+    prefix = ''
+    if preserve_answer_prefix:
+        if declared:
+            prefix = '답:'
+        elif transition and transition['conclusion']:
+            prefix = '∴'
     formula = _ANSWER_SUFFIX.sub('', body).strip()
     if statement := _STATEMENT.match(formula):
         label = statement['label'].split('의')[0].strip()

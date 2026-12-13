@@ -1,12 +1,40 @@
 """Opt-in performance events shared by recognition and tutoring. No content or user IDs."""
 
 from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 import json
 import logging
 import os
 from time import monotonic
 
 _LOG = logging.getLogger(__name__)
+
+
+@dataclass
+class GenerationDispatch:
+    """Direct clients send one generation. Budgeted clients opt into preflight."""
+    sent: bool = True
+    token_count: bool = False
+
+
+_dispatch = ContextVar('model_dispatch', default=None)
+
+
+@contextmanager
+def track_dispatch():
+    dispatch = GenerationDispatch()
+    token = _dispatch.set(dispatch)
+    try:
+        yield dispatch
+    finally:
+        _dispatch.reset(token)
+
+
+def start_preflight():
+    dispatch = _dispatch.get() or GenerationDispatch()
+    dispatch.sent = False
+    return dispatch
 
 
 def emit(sample):
@@ -40,7 +68,8 @@ def recognition_call(provider):
         return
     started = monotonic()
     try:
-        yield entry
+        with track_dispatch() as dispatch:
+            yield entry
     finally:
         usage = entry.get('usage')
         usage = usage if isinstance(usage, dict) else {}
@@ -53,10 +82,13 @@ def recognition_call(provider):
         if provider in {'terra', 'sol'}:
             from app.ocr.terra_budget import TerraBudget
             cost = TerraBudget.estimate_nanos(usage, model={'terra': 'gpt-6.1-terra', 'sol': 'gpt-6.2-sol'}[provider])
+        sent = int(dispatch.sent)
         emit({'client': 'api', 'flow': 'ocr-model', 'status': 'ok' if ok else 'incomplete',
               'ms': {'total': round((monotonic() - started) * 1000, 2)},
-              'counts': {'generation_calls': 1, provider + '_calls': 1, 'failed_calls': int(not ok),
-                         'estimated_api_cost_nanos': cost or 0, 'unpriced_calls': int(cost is None),
+              'counts': {'model_attempts': 1, 'input_token_calls': int(dispatch.token_count),
+                         'preflight_rejections': 1 - sent, 'generation_calls': sent,
+                         provider + '_calls': sent, 'failed_calls': int(sent and not ok),
+                         'estimated_api_cost_nanos': cost or 0, 'unpriced_calls': int(sent and cost is None),
                          'reported_input_tokens': incoming if has_in else 0,
                          'reported_output_tokens': outgoing if has_out else 0,
-                         'unreported_calls': int(not (has_in and has_out))}})
+                         'unreported_calls': int(sent and not (has_in and has_out))}})

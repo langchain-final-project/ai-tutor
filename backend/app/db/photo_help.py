@@ -9,6 +9,12 @@ from uuid import uuid4
 from app.db.student_store import query_one
 
 
+# SOL may spend up to 180 seconds each on input counting and generation.
+# Allow a further minute for slot acquisition, image loading and persistence.
+# A failed request releases the lease immediately. Expiry recovers abandoned work.
+EXPLANATION_LEASE_SECONDS = 2 * 180 + 60
+
+
 def ensure_schema(connection):
     with closing(connection.execute("""
         CREATE TABLE IF NOT EXISTS problem_photo_help (
@@ -39,13 +45,13 @@ def reserve(connection, *, submission_id, revision, version, choice, mode, cache
     if previous and previous['lease_expires_at'] > now:
         return None, None
     lease = uuid4().hex
-    # The 75s provider timeout leaves time for storage and image preparation.
+    lease_seconds = EXPLANATION_LEASE_SECONDS if mode == 'explain' else 120
     with closing(connection.execute('''INSERT INTO problem_photo_help
         (submission_id,revision_key,target_choice_id,mode,input_version_number,lease_token,lease_expires_at)
         VALUES (?,?,?,?,?,?,?)
         ON CONFLICT (submission_id,revision_key,target_choice_id,mode) DO UPDATE SET
         lease_token=excluded.lease_token,lease_expires_at=excluded.lease_expires_at''',
-        (*key, version or 0, lease, now + 120))):
+        (*key, version or 0, lease, now + lease_seconds))):
         pass
     return (*key, lease), None
 

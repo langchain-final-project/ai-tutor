@@ -9,7 +9,7 @@ from .guided_feedback import verified_hint_steps
 from .line_reasoning import (EXTENDED_LINE_REMEDIATION, EXTENDED_LINE_TYPES, ExtendedLineProblem, check_extended_line_step,
                              extended_line_help, implicit_line_choice, read_extended_line_problem)
 from .linear_system import LinearSystem, check_system_step, linear_system_choice, read_linear_system, system_help
-from .linear_transform import LinearTransform
+from .linear_transform import LinearTransform, PROPORTIONAL_POINT_TYPE
 from .reciprocal_problem import ReciprocalPointProblem, read_reciprocal_point
 from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation, _equation_sides, _tokens, expression_notation, expression_parts, expression_value, normalize_math_text
 from .substitution_problem import _parse
@@ -58,7 +58,7 @@ GRAPH_REMEDIATION = {
 _EXPRESSION = r'[x0-9.\s()+*/-]+'
 _VALUE = r'[0-9.\s()+*/-]+'
 _STEM = re.compile(
-    rf'(?:다음\s*)?(?:일차\s*)?함수\s*'
+    rf'(?:다음\s*)?(?:(?:일차\s*)?함수|(?P<direct>정비례\s*(?:관계(?:식)?|식)?))\s*'
     rf'(?:y\s*=\s*(?:f\s*\(\s*x\s*\)\s*(?:에서|에\s*대하여)\s*)?(?=f))?'
     rf'(?P<left>y|f\s*\(\s*x\s*\))\s*=\s*(?P<expression>{_EXPRESSION})'
 )
@@ -72,7 +72,7 @@ _INPUT = re.compile(
 
 
 def _prompt(text):
-    if len(text) > MAX_TEXT or '함수' not in text:
+    if len(text) > MAX_TEXT or not ('함수' in text or '정비례' in text):
         return None
     try:
         text = re.sub(r'\s*(?:\\square|□)\s*$', '', normalize_math_text(text)).strip()
@@ -84,7 +84,7 @@ def _prompt(text):
 def linear_function_choice_stem(text):
     """함수식 하나를 공유하는 소문항의 공통 조건을 꺼낸다."""
     prompt = _prompt(text)
-    if prompt and (stem := _STEM.match(prompt)) and re.fullmatch(
+    if prompt and (stem := _STEM.match(prompt)) and not stem['direct'] and re.fullmatch(
         r'\s*(?:일\s*때|에\s*대하여)\s*[,，]?\s*다음(?:을|의\s*값을)\s*구(?:하여라|하시오|하세요)[.。:：]?\s*',
         prompt[stem.end():],
     ):
@@ -105,13 +105,17 @@ def read_linear_function(source_text):
     requested_input = _INPUT.fullmatch(task) if left == 'f(x)' else None
     try:
         if (assigned and assigned['given'] == 'x' and assigned['ask'] == 'y') or requested_output:
-            if not expression_value(expression, 'x')[0]:
+            slope, intercept = expression_value(expression, 'x')
+            if not slope or (stem['direct'] and intercept):
                 return None
             value_text = (assigned or requested_output)['value'].strip()
             value = expression_value(value_text, '')[1]
             problem = _parse({'x': value}, expression)
             label = 'y' if assigned else f"f({''.join(value_text.split())})"
-            return replace(problem, source_text=source_text, result_label=label, learning_type=LINEAR_FUNCTION_TYPE) if problem else None
+            code = PROPORTIONAL_POINT_TYPE if stem['direct'] else LINEAR_FUNCTION_TYPE
+            return replace(problem, source_text=source_text, result_label=label, learning_type=code) if problem else None
+        if stem['direct']:
+            return None
         if (assigned and assigned['given'] == 'y' and assigned['ask'] == 'x') or requested_input:
             value = expression_value((assigned or requested_input)['value'], '')[1]
             unknown = 'x' if assigned else requested_input['unknown']

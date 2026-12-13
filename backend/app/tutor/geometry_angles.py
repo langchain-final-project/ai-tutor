@@ -6,6 +6,7 @@ from fractions import Fraction
 from itertools import permutations
 
 from .formula_text import unwrap_parentheses
+from .geometry_exact import inconsistent_dimensions
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
@@ -58,6 +59,11 @@ _VALUE = r'[0-9a-z().+*/-]{1,40}'
 _DEGREE = r'°?'
 _ANGLE_PART = rf'(?:∠{_ANGLE_LABEL}|{_VALUE}{_DEGREE})'
 _PARTS = rf'{_ANGLE_PART}(?:[와과,]{_ANGLE_PART}){{1,3}}'
+_LINEAR_PAIR = re.compile(
+    r'두직선이(?:한점에서)?(?:만날때|교차할때|만나|교차하여)(?:생기는|이루는)(?:네|4개(?:의)?)각중(?:에서)?'
+    r'한각(?:의크기)?[이가은는](?P<given>\d{1,3}(?:\.\d{1,6})?)°(?:이다\.|일때,?)'
+    r'(?:이|그)각[과에](?:이웃|인접)(?:한|하는)각(?:의크기)?[을를]구하(?:여라|세요|시오|라)[.?]?'
+)
 _ANGLE_PARTITION = re.compile(
     r'(?P<whole>평각|직각)(?:∠[A-Z]{3})?[을를](?:나눈|이루는)'
     r'(?:이웃한)?(?P<count>두|세|네|[234]개(?:의)?)?각(?:도)?(?:의크기)?[은는이가]?(?:각각|차례로|순서대로|좌측부터|왼쪽부터)?'
@@ -345,9 +351,9 @@ class AngleProblem:
         if not re.search(r'[가-힣]', text):
             return text, ()
         reason_head = re.match(
-            r'^(?P<reason>[가-힣]+[가-힣0-9]*?(?:이므로|이라서|이어서|하므로|라서))[:,]?', text,
+            r'^(?P<reason>[가-힣]+[가-힣0-9°]*?(?:이므로|이라서|이어서|하므로|라서))[:,]?', text,
         ) or re.match(r'^(?P<reason>[가-힣]+)(?:[:,]|(?=[∠0-9a-z(]))', text)
-        suffix_pattern = r'(?P<reason>[(（][가-힣][가-힣0-9]*[)）]|(?:이유[:：]?)?[가-힣]+)$'
+        suffix_pattern = r'(?P<reason>[(（][가-힣][가-힣0-9°]*[)）]|(?:이유[:：]?)?[가-힣]+)$'
         reason_tail = re.search(suffix_pattern, text)
         if reason_head:
             text = text[reason_head.end():]
@@ -358,7 +364,7 @@ class AngleProblem:
         for addition in (reason_head, reason_tail):
             if addition is None:
                 continue
-            phrase = addition['reason'].strip('()（）')
+            phrase = addition['reason'].strip('()（）').replace('°', '')
             if phrase in {'따라서', '정리하면', '이므로'}:
                 continue
             claimed = _found_rules(phrase)
@@ -371,9 +377,14 @@ class AngleProblem:
         return math, given_rules
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        text = re.sub(r'^답(?:은|이)?[:=]?', '', _compact(text)).replace('°', '')
+        text = re.sub(r'^답(?:은|이)?[:=]?', '', _compact(text))
         text = re.sub(rf'^(∠{_ANGLE_LABEL}|[a-z])(?:는|은|이|가)(?=[+\d.-])', r'\1=', text)
         math, claimed = self._math_and_reason(text)
+        if '°' in math:
+            dimensions = dict.fromkeys(re.findall(rf'∠{_ANGLE_LABEL}', math), 0)
+            if inconsistent_dimensions(math.split('='), dimensions, expected=0):
+                return False, False, 'geometry_angle_dimension', '각의 크기와 곱하거나 나누는 수의 단위를 확인해 보세요.'
+            math = math.replace('°', '')
         possible = {self.rule}
         right_parts = list(self.forms)
         if self.rule == 'straight' and '90' in right_parts:
@@ -396,6 +407,10 @@ class AngleProblem:
             return (False, False, 'geometry_angle_calculation_changed',
                     '확인한 각의 관계에 맞게 두 변이나 합을 비교해 보세요.')
         possible_shapes = _proof_shapes(self.rule, self.forms)
+        if self.rule == 'straight' and self.variable in self.forms:
+            # A numerical subtraction can show the supplementary relation without naming x.
+            substituted = tuple(str(self.answer) if form == self.variable else form for form in self.forms)
+            possible_shapes |= _proof_shapes(self.rule, substituted)
         if self.transfer:
             possible_shapes |= _proof_shapes(self.rule, tuple(_numerical_form(form, self.variable) for form in self.forms))
         if 'right' in possible and self.rule == 'straight':
@@ -523,6 +538,8 @@ def prepare_angles(target, notes=''):
         if re.search(r'∠|\\angle|맞꼭지각|동위각|엇각', target):
             return None, '원본에서 각의 크기와 수식 표기를 확인해 주세요.'
         return None, None
+    if not confirmation and (pair := _LINEAR_PAIR.fullmatch(body)):
+        return _problem(source, 'straight', 'x', (pair['given'], 'x'), {'x': 'x'}, '이웃한 각'), None
     ask = _ASK.search(body)
     if (not ask or (ask.start() and body[ask.start() - 1] in '+-*/')
             or re.search(r'합동|닮음|피타고라스|삼각비|원주각', body)):

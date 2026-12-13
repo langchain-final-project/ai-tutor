@@ -5,9 +5,9 @@ from fractions import Fraction
 import re
 
 from .geometry_exact import (
-    compact, formula_key, inconsistent_dimensions, length_unit, rational_square_root, spelling, value, written_unit,
+    compact, formula_key, geometry_measurements, inconsistent_dimensions, length_unit, rational_square_root,
+    spelling, value, written_unit,
 )
-from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT
 
 
@@ -322,14 +322,13 @@ class SolidMeasurement:
         return bool(re.search(r'[0-9=π]|부피|넓이|높이|모선|반지름', text))
 
     def _check_step(self, text, resolved):
-        text = normalize_measurements(_clean(text).rstrip('.;'), self.unit)
+        text, unit_evidence = geometry_measurements(_clean(text).rstrip('.;'), self.unit, resolved)
         units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^[23])?(?=[=.;]|$)', text)
         written = _work(text, _MEASURES, keep_units=True)
-        work = _without_units(written)
         quantities = self.bindings
-        if 'x' in work and len(self.goals) == 1:
-            work = work.replace('x', self.goals[0])
-        pieces = work.split('=')
+        if 'x' in written and len(self.goals) == 1:
+            written = written.replace('x', self.goals[0])
+        pieces = _without_units(written).split('=')
         if not 1 <= len(pieces) <= 7 or any(not part for part in pieces):
             raise ValueError('Unsupported solid measurement work')
         result = [_eq(part, quantities) for part in pieces]
@@ -344,22 +343,25 @@ class SolidMeasurement:
             main = next((label for label, amount in quantities.items() if amount == result[0]), None)
         if main is None or (len(pieces) == 1 and main not in self.goals):
             return False, 'solid_wrong_value', '원본 조건에 맞게 필요한 양을 다시 계산해 보세요.'
-        if (inconsistent_dimensions([*pieces, *written.split('=')], _DIMENSION, expected=_DIMENSION[main])
-                or any(self.unit and unit != self.unit for unit in units)):
-            return False, 'solid_wrong_unit', '길이, 넓이, 부피에 맞는 단위를 확인해 보세요.'
         rules = self.formulas.get(main, ())
         if self.type_code == PYRAMID_AREA and main in {'S', 'L'} and any('h' in part for part in pieces):
             return False, 'solid_wrong_formula', SOLID_TYPES[PYRAMID_AREA][2]
         if self.type_code == PYRAMID_AREA and main == 'S' and ('solid_formula', 'L') not in resolved:
             rules = tuple(rule for rule in rules if rule != 'B+L')
-        keys = {key for part in pieces for reduce in (False, True)
-                if (key := formula_key(part, reduce_fractions=reduce)) is not None and key[0] not in {'num', 'name'}}
-        if all(formula_key(part, identities=True) == ('name', main) for part in pieces):
-            return True, 'solid_measure_step', '확인한 길이와 넓이를 넣은 계산식도 적어 주세요.'
-        established = any(keys & _setup_keys(formula, quantities) for formula in rules)
         if _unrelated_formula(pieces, rules):
             return False, 'solid_wrong_formula', SOLID_TYPES[self.type_code][2]
-        if established:
+        setups = set().union(*(_setup_keys(rule, quantities) for rule in rules))
+        implicit = {part for part in pieces for reduce in (False, True)
+                    if (key := formula_key(part, reduce_fractions=reduce)) in setups and key[0] not in {'num', 'name'}}
+        values = {name: spelling(amount) for name, amount in quantities.items()}
+        if (inconsistent_dimensions(written.split('='), _DIMENSION, expected=_DIMENSION[main],
+                                    implicit=implicit, values=values)
+                or any(self.unit and unit != self.unit for unit in units)):
+            return False, 'solid_wrong_unit', '길이, 넓이, 부피에 맞는 단위를 확인해 보세요.'
+        if all(formula_key(part, identities=True) == ('name', main) for part in pieces):
+            return True, 'solid_measure_step', '확인한 길이와 넓이를 넣은 계산식도 적어 주세요.'
+        resolved.update(unit_evidence)
+        if implicit:
             resolved.add(('solid_formula', main))
             # An equation for a given measure can establish the inverse relationship as well.
             if (len(self.goals) == 1 and main in self.facts
@@ -374,7 +376,7 @@ class SolidMeasurement:
             raise ValueError('Solid measurement step too long')
         text = text.strip()
         if len(parts := re.split(r'[,，;]', text)) == len(self.goals) == 2:
-            line_evidence = set()
+            line_evidence = resolved.copy()
             for label, part in zip(self.goals, parts):
                 if not re.search(r'[:=]', part):
                     part = f'{_display_label(label)}={part.strip()}'

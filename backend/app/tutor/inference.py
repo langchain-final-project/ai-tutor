@@ -8,6 +8,8 @@ import os
 from threading import BoundedSemaphore, Lock
 from time import monotonic
 
+from app.performance import track_dispatch
+
 
 class TutorModelError(RuntimeError):
     """모델 실패를 학생의 오답이나 성공한 힌트로 저장하지 않기 위한 오류."""
@@ -24,6 +26,8 @@ class _Attempt:
     elapsed: float = 0
     failed: bool = True
     rejected: bool = False
+    sent: bool = False
+    token_count: bool = False
     incoming: int | None = None
     outgoing: int | None = None
     cost: int | None = None
@@ -97,7 +101,7 @@ def record_usage(usage):
 
 
 @contextmanager
-def _generation(provider):
+def _generation(provider, *, flow='type-review'):
     attempt = _Attempt(provider)
     calls = _attempts.get()
     if calls is not None:
@@ -105,16 +109,26 @@ def _generation(provider):
     token = _current.set(attempt)
     started = monotonic()
     try:
-        yield
-        attempt.failed = False
+        with track_dispatch() as dispatch:
+            yield
+            attempt.failed = False
     finally:
         attempt.elapsed = monotonic() - started
+        attempt.sent = dispatch.sent and not attempt.rejected
+        attempt.token_count = dispatch.token_count
         _current.reset(token)
         if calls is None:
             from app.performance import emit
             counts = summarize_calls([attempt])
-            emit({'client': 'api', 'flow': 'type-review', 'status': 'failed' if attempt.failed else 'ok',
+            emit({'client': 'api', 'flow': flow, 'status': 'failed' if attempt.failed else 'ok',
                   'ms': {'total': round(attempt.elapsed * 1000, 2)}, 'counts': counts})
+
+
+@contextmanager
+def measured_reference(provider):
+    """Photo reference help runs outside the normal tutor turn."""
+    with _generation(provider, flow='visual-help'), model_slot(provider):
+        yield
 
 
 def measured_classification(client, problem, context, images):
@@ -133,12 +147,15 @@ def measured_generate(provider, client, *args):
 
 
 def summarize_calls(attempts):
-    calls = [call for call in attempts if not call.rejected]
+    calls = [call for call in attempts if call.sent]
     incoming = sum(c.incoming or 0 for c in calls)
     outgoing = sum(c.outgoing or 0 for c in calls)
     missing_in = any(c.incoming is None for c in calls)
     missing_out = any(c.outgoing is None for c in calls)
     return {
+        'model_attempts': len(attempts),
+        'input_token_calls': sum(c.token_count for c in attempts),
+        'preflight_rejections': sum(not c.sent and not c.rejected for c in attempts),
         'generation_calls': len(calls),
         'tutor_calls': sum(c.provider == 'tutor' for c in calls),
         'sol_calls': sum(c.provider == 'sol' for c in calls),
@@ -146,9 +163,9 @@ def summarize_calls(attempts):
         'estimated_api_cost_nanos': sum(c.cost or 0 for c in calls),
         'unpriced_calls': sum(c.cost is None for c in calls),
         'failed_calls': sum(c.failed for c in calls),
-        'queue_rejections': len(attempts) - len(calls),
+        'queue_rejections': sum(c.rejected for c in attempts),
         'model_queue_seconds': round(sum(c.queue for c in attempts), 4),
-        'model_request_seconds': round(sum(c.elapsed - c.queue for c in calls), 4),
+        'model_request_seconds': round(sum(c.elapsed - c.queue for c in attempts if not c.rejected), 4),
         'unreported_calls': sum(c.incoming is None or c.outgoing is None for c in calls),
         'reported_input_tokens': incoming, 'reported_output_tokens': outgoing,
         'input_tokens': None if missing_in else incoming,

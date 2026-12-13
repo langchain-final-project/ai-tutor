@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .formula_text import MATH_SPAN, top_level_separators, unwrap_parentheses
-from .geometry_exact import compact
+from .geometry_exact import compact, formula_key
 from .quadratic import _polynomial
 from .radical_practice import has_numbered_practice_parts
 from .step_verifier import MAX_TEXT
@@ -37,6 +37,9 @@ _COORDINATE_PAIR = re.compile(rf'\(({_EXPRESSION}),({_EXPRESSION})\)')
 _VERTEX_COORDINATE = re.compile(rf'꼭짓점(?:의좌표)?(?:가|이|는)?\(({_NUM}),({_NUM})\)')
 _VERTEX_ANSWER = re.compile(rf'\(?({_NUM}),({_NUM})\)?(?:,x=({_NUM}))?')
 _TASK = r'구(?:하여라|하라|하시오|하세요|해줘|해보세요|해라|해)'
+_OUTPUT_AT = re.compile(
+    rf'(?:에서|에대하여|일때),?(?:x=({_NUM})일때,?y|f\(({_NUM})\))의?값(?:을{_TASK}|은)'
+)
 _EXTREMUM_LABEL = r'최댓값|최솟값'
 _EXTREMUM_TASK = re.compile(
     rf'(?:의(?:그래프의)?|일때[,，]?)(?:(?:정의역이실수전체|실수전체)에서)?'
@@ -450,10 +453,33 @@ class ParabolaPractice:
                 return True, True, 'parabola_verified', '함수식에 값을 대입해 답을 확인했어요.'
         return True, False, 'parabola_numeric_step', '계산 결과가 맞아요. 문제의 조건과 답을 연결해 보세요.'
 
+    def _check_output(self, work, resolved, require_reasoning):
+        x, = self.inputs
+        if match := re.fullmatch(rf'x=({_NUM})', work):
+            return (_number(match[1]) == x, False, 'parabola_input', '문제에서 주어진 x값을 확인해 보세요.')
+        if call := re.match(rf'f\(({_NUM})\)=', work):
+            if _number(call[1]) != x:
+                return False, False, 'parabola_wrong_input', '함수에 넣을 x값을 확인해 보세요.'
+            work = work[call.end():]
+        parts = work.removeprefix('y=').split('=')
+        if len(parts) > 6 or any(not part for part in parts):
+            raise ValueError('Expected a short chain of numeric expressions')
+        if any(_number(part) != self.answer[0] for part in parts):
+            return False, False, 'parabola_value_changed', '함수식에 넣은 값과 제곱 및 부호를 확인해 보세요.'
+        # A matching number alone cannot establish how the input was substituted.
+        setup = formula_key(_substitute(self.formula, {'x': x}))
+        if setup and any(formula_key(part) == setup for part in parts):
+            resolved.add('parabola_setup')
+        if not re.fullmatch(_NUM, parts[-1]) or (require_reasoning and 'parabola_setup' not in resolved):
+            return True, False, 'parabola_output_work', 'x값을 대입한 식과 계산한 함숫값을 모두 적어 주세요.'
+        return True, True, 'parabola_verified', '주어진 x에서의 함숫값을 확인했어요.'
+
     def check_step(self, text, resolved, *, require_reasoning=False):
         work = _normalize(text).lstrip('=')
         work = re.sub(r'^(?:정답|답|꼭짓점의좌표|꼭짓점|축의방정식|대칭축)(?:은|는)?[:：=]?', '', work)
         work = re.sub(r',(?:축의방정식|대칭축)(?:은|는)?[:：=]?(?=x=)', ',', work)
+        if self.goal == 'output':
+            return self._check_output(work, resolved, require_reasoning)
         if (self.goal == 'formula' and self.type_code == FIT_VERTEX and work.startswith('y=')
                 and 'a' in work):
             return self._check_function(work, resolved)
@@ -475,6 +501,10 @@ class ParabolaPractice:
         raise ValueError('Unreadable quadratic-function step')
 
     def help(self, verification, action):
+        if self.goal == 'output' and action == 'answer':
+            x, = self.inputs
+            substitution = _substitute(self.formula, {'x': x})
+            return f'x={x}을 대입하면 y={substitution}={self.answer[0]}이에요.'
         if self.type_code == FUNCTION_VALUE and len(self.inputs) == 2 and self.coefficients:
             first, second = self.inputs
             if action == 'answer':
@@ -531,6 +561,11 @@ def _build(source, body, formula):
     if fixed is not None and not fixed[2]:
         return None
     if fixed and (function := _FUNCTION.search(body)):
+        if (re.fullmatch(r'(?:다음)?(?:이차함수|함수)?', body[:function.start()])
+                and (output := _OUTPUT_AT.fullmatch(body[function.end():]))):
+            x = _number(output[1] or output[2])
+            return ParabolaPractice(source, FUNCTION_VALUE, formula, fixed, 'output',
+                                    (_evaluate(fixed, x),), inputs=(x,))
         if (re.fullmatch(r'(?:다음)?(?:이차함수|함수)?', body[:function.start()])
                 and (extrema := _EXTREMUM_TASK.fullmatch(body[function.end():]))):
             label, link, other = extrema.groups()

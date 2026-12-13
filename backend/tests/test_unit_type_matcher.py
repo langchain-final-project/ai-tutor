@@ -214,6 +214,48 @@ def test_classification_requires_confirmation_and_current_version(database, bank
         assert client.post(endpoint, headers=HEADERS, json={"expected_version_number": 1}).status_code == 404
 
 
+def test_agreed_confirmed_text_avoids_type_call_until_explicit_refresh(database, bank, monkeypatch):
+    from app.tutor import type_fallback
+
+    calls = []
+
+    def review(current, *_args):
+        calls.append(current['id'])
+        raise RuntimeError('offline')
+
+    monkeypatch.setattr(type_fallback, 'review_input_type', review)
+    sid = create_input(database)
+    with TestClient(make_app(database, bank)) as client:
+        local = confirm(client, sid)['type_match']
+        assert local['method'] == 'confirmed_problem_rule' and local['is_provisional']
+        assert local['selected_type']['source_topic_code'] == '7103047'
+        assert confirm(client, sid)['type_match'] == local
+        assert not calls
+        refreshed = client.post(f'/submissions/{sid}/type-match', headers=HEADERS,
+                                json={'expected_version_number': 1})
+        assert refreshed.status_code == 200 and calls == [sid]
+
+
+def test_type_shortcut_requires_confirmed_text_with_matching_scope_and_candidate(bank):
+    from app.tutor.type_fallback import agreed_text_type
+    from app.tutor.unit_type_matcher import get_unit_matcher
+
+    matcher = get_unit_matcher(bank)
+    text = '일차방정식 7x-2=19를 풀어라.'
+    current = {'input_kind': 'text', 'latest_input': {'confirmed_at': True, 'content_text': text}}
+    reference = classify_for_tutoring(matcher, text)
+    assert agreed_text_type(current, reference, matcher)
+    assert not agreed_text_type(dict(current, input_kind='photo'), reference, matcher)
+    assert not agreed_text_type(dict(current, latest_input={'content_text': text}), reference, matcher)
+    assert not agreed_text_type(current, dict(reference, auto_select_allowed=False), matcher)
+    assert not agreed_text_type(current, dict(reference, scope={}), matcher)
+    candidate = reference['candidates'][0]
+    incompatible = {**candidate, 'semantic_compatible': False}
+    assert not agreed_text_type(current, dict(reference, candidates=[incompatible]), matcher)
+    changed = dict(current, latest_input={'confirmed_at': True, 'content_text': '일차방정식 0.3x=9를 풀어라.'})
+    assert not agreed_text_type(changed, reference, matcher)
+
+
 def test_automatic_type_restores_and_becomes_stale_after_edit(database, bank):
     sid = create_input(database)
     with TestClient(make_app(database, bank)) as client:

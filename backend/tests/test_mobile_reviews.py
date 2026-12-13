@@ -48,8 +48,9 @@ def submit(client, path):
     session_id = path['active_session_id']
     target = client.get(f'/tutor-sessions/{session_id}').json()['target_text']
     answer = _equation(target, 'x')['root']
-    result, payload = turn(client, session_id, lines=equation_work(target, answer))
-    assert result['state']['solved'] is True
+    lines = equation_work(target, answer)
+    result, payload = turn(client, session_id, lines=lines)
+    assert result['state']['solved'] is True, (target, lines, result['events'][-1]['response']['verification'])
     return read(client, path), payload
 
 

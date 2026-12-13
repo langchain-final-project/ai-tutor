@@ -106,6 +106,14 @@ def _same_presentation(expression):
     return unwrap_parentheses(expression)
 
 
+def _reduced_terms(source, work):
+    """Recognize extraction of square factors without an explicit equals sign."""
+    if not re.fullmatch(r'[+-]?√\d+(?:[+-]√\d+)+', source):
+        return False
+    reduced = _NUMERIC_RADICAL.sub(lambda m: spelling(value(m[0])), source)
+    return reduced != source and work == reduced
+
+
 def _number_list(text):
     text = re.sub(r'또는|이거나|혹은', ',', text)
     result = []
@@ -612,7 +620,8 @@ class RadicalPractice:
             first_key = formula_key(parts[0], identities=True)
             last_key = formula_key(parts[-1], identities=True)
             progress = first_key is not None and last_key is not None and first_key != last_key
-        if len(parts) > 1 and progress and (starts_at_problem or first_form in resolved):
+        if ((len(parts) > 1 and progress and (starts_at_problem or first_form in resolved))
+                or _reduced_terms(original_form, first_form)):
             resolved.add('radical_arithmetic')
         if starts_at_problem or 'radical_arithmetic' in resolved:
             resolved.add(last_form)

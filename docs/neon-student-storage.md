@@ -11,8 +11,10 @@
 - R2 연결은 별도 작업이다. 이번 전환은 기존 사진 바이트도 그대로 보존한다.
 - Neon 연결 풀에서도 동작하도록 스키마 선택은 접속 시작 옵션이 아닌 각 거래의
   `SET LOCAL search_path`로 적용한다. 회원용 SQLAlchemy 연결도 같은 규칙을 사용한다.
-- 문제 유형 검색 인덱스는 서버 메모리에 캐시한다. 문제은행 데이터를 갱신한 뒤에는
-  API를 재시작하여 검색 인덱스도 다시 읽는다.
+- 학생·관리자·OCR은 명시적 인자, `DIDGO_TYPE_BANK_DATABASE`, 학생 PostgreSQL, 로컬 seed 순서로 문제은행을 선택한다.
+  PostgreSQL 관리자 편집이 커밋되면 다음 유형 검색에서 변경 이력을 확인해 인덱스를 갱신한다.
+  편집 이력 없이 문제은행을 직접 교체한 경우 API를 재시작한다.
+- 서버 기동 시 복습 정책을 일괄 변경하지 않는다. [이전 정책 점검과 복원 절차](../backend/REVIEW_POLICY.md)를 참고한다.
 
 ## 기존 학생 데이터 이전
 
@@ -39,10 +41,10 @@ python scripts/migrate_student_to_neon.py --source "백업.sqlite3" --bank-seed 
 
 ## 실행과 확인
 
-프로젝트 루트 `.env`에 `NEON_DATABASE_URL`을 설정한 뒤 기존 명령을 사용한다.
+프로젝트 루트 `.env`에 `NEON_DATABASE_URL`을 설정한다. 팀의 최종 OCR·SOL·Terra 조합을 Docker에서 확인할 때는 [모델과 실행 조건](../backend/OCR_TEAM_SETUP.md)을 준비하고 릴리스 전용 구성을 선택한다.
 
 ```powershell
-docker compose -f compose.yaml -f compose.solution-flow.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.release.yaml up --build -d --wait api
 ```
 
 `/health`의 `database`는 실제 연결 종류인 `postgresql`을 반환한다.
@@ -74,3 +76,8 @@ SQLite로 복귀하면 그 새 기록이 SQLite에 없으므로 역방향 이전
 DB(`didgo_neon_test*`)에서만 실행된다. `DIDGO_TEST_POSTGRES_URL`로 지정한다.
 Neon/운영 URL은 테스트 대상에서 거부한다. 회원·쿠키·문의·사진·풀이 이전,
 소유권·동시 저장·불변 기록, 튜터 중복 방지·재시작, OCR 및 학습 문항 일치를 검사한다.
+
+학생 기록 테스트는 새로 만든 로컬 DB의 `public` 스키마에 저장소 seed와 같은
+`units`, `topics`, `questions` 사본이 먼저 있어야 한다. 학생 스키마가 문제은행에 외래키를 건다.
+관리자 동시 편집 테스트는 스스로 작은 문제은행을 만들기 때문에 별도의 빈 로컬 DB를 사용한다.
+기존 학생 기록을 초기화하는 테스트가 있으므로 개발자가 사용 중인 DB를 지정하지 않는다.

@@ -19,7 +19,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.performance import recognition_call
+from app.performance import recognition_call, start_preflight
 from app.tutor.session_model import TutorModelError
 from app.tutor.vision_model import generate_response
 
@@ -428,6 +428,7 @@ class TerraVisionClient:
 
     def generate_response(self, payload):
         """Shared budgeted transport for OCR experiments and visual tutor turns."""
+        dispatch = start_preflight()
         if not self.enabled:
             raise TerraVisionError("Terra 그림 판독이 비활성화되어 있습니다.")
         if not self.api_key:
@@ -436,6 +437,7 @@ class TerraVisionClient:
                 or not 0 < payload.get("max_output_tokens", 0) <= 8192):
             raise TerraVisionError("시각 모델 또는 출력 토큰 설정을 확인해 주세요.")
         count_payload = {key: payload[key] for key in ("model", "input", "instructions", "text") if key in payload}
+        dispatch.token_count = True
         count = self._request("/responses/input_tokens", count_payload).get("input_tokens")
         if type(count) is not int or not 0 < count <= 20_000:
             raise TerraVisionError("그림 입력 토큰을 확인하지 못했거나 20,000개를 초과했습니다.")
@@ -445,6 +447,7 @@ class TerraVisionClient:
         except TerraBudgetExceeded as error:
             raise TerraVisionError(str(error)) from None
         # A transport failure retains its reservation. Never retry automatically.
+        dispatch.sent = True
         response = self._request("/responses", payload)
         usage = response.get("usage")
         budget.settle(ticket, usage, model=self.model)

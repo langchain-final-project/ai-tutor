@@ -167,6 +167,9 @@ class VisualHelpModelSettings:
 
 def visual_help_model_settings():
     provider = os.getenv("DIDGO_VISION_PROVIDER", "").strip()
+    if provider == "solver":
+        from .solver_config import solver_model
+        return VisualHelpModelSettings(provider, solver_model(), None, None)
     default_url, _, _ = _PROVIDER_DEFAULTS.get(provider, (None, None, None))
     return VisualHelpModelSettings(
         provider=provider,
@@ -174,6 +177,29 @@ def visual_help_model_settings():
         url=os.getenv("DIDGO_VISION_URL", "").strip() or default_url,
         api_key=os.getenv("DIDGO_VISION_API_KEY", "").strip() or None,
     )
+
+
+def _solver_reference(settings, instruction, text, image, effort):
+    """Use the same solver credentials, budget and concurrency as session reviews."""
+    from app.ocr.terra import TerraVisionError
+    from .inference import measured_reference, record_usage
+    from .solver_config import SOL_MODEL, solver_transport
+
+    payload = _payload("openai", settings.model, instruction, text, _encoded_images((image,)), 4600, effort)
+    with measured_reference("sol" if settings.model == SOL_MODEL else "terra"):
+        try:
+            result = solver_transport().generate_response(payload)
+        except TerraVisionError as error:
+            raise TutorModelError("사진 풀이 모델에 요청할 수 없어요.") from error
+        usage = result.get("usage")
+        record_usage(usage)
+        if result.get("status") != "completed" or result.get("model") != settings.model:
+            raise TutorModelError("설정한 사진 풀이 모델의 완료된 응답을 확인하지 못했어요.")
+        content = result.get("text")
+        visible = _student_message(content) if isinstance(content, str) else ""
+        if not visible or len(visible) > 12000:
+            raise TutorModelError("사진 풀이 응답의 길이를 확인해 주세요.")
+        return ModelReply(visible, usage if isinstance(usage, dict) else {})
 
 
 def generate_visual_help(image: bytes, problem_text: str, *, mode: str, settings: VisualHelpModelSettings | None = None) -> str:
@@ -189,13 +215,18 @@ def generate_visual_help(image: bytes, problem_text: str, *, mode: str, settings
     text = "첨부된 문제 사진을 검토해 주세요."
     if problem_text:
         text += f"\n\n선택한 소문항 본문\n{problem_text}"
-    openai = settings.provider == "openai"
-    reply = generate_response(
-        provider=settings.provider, model=settings.model, instruction=f"{_REFERENCE_PROMPT}\n{task}",
-        text=text, images=(image,), url=settings.url, api_key=settings.api_key,
-        timeout=75, max_output_tokens=4600 if openai else 1800,
-        effort=("low" if mode == "hint" else "medium") if openai else None,
-    )
+    instruction = f"{_REFERENCE_PROMPT}\n{task}"
+    effort = "low" if mode == "hint" else "medium"
+    if settings.provider == "solver":
+        reply = _solver_reference(settings, instruction, text, image, effort)
+    else:
+        openai = settings.provider == "openai"
+        reply = generate_response(
+            provider=settings.provider, model=settings.model, instruction=instruction,
+            text=text, images=(image,), url=settings.url, api_key=settings.api_key,
+            timeout=75, max_output_tokens=4600 if openai else 1800,
+            effort=effort if openai else None,
+        )
     if mode == "hint" and not preliminary_question(reply.text):
         return "문제에서 구하라는 값과 그림에 표시된 관계를 먼저 찾아볼까요?"
     if len(reply.text) > 12000:

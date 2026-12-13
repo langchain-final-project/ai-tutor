@@ -28,6 +28,11 @@ _STUDENT_PERCENT = re.compile(
     rf'(?:이는|이수가|그수가)(?P<scope>[1-9][0-9]?학년)?전체의(?P<rate>{_NUMBER}%)'
     r'(?:를차지할때[,，]?|라고한다[.。]|이다[.。]|일때[,，]?)'
 )
+_INTERVAL_PART = re.compile(
+    rf'(?<![\d.])(?P<lower>\d{{1,3}})초이상(?P<upper>\d{{1,3}})초미만인계급'
+    rf'(?:에속하는학생이|의도수가)전체(?:학생)?의(?P<rate>{_NUMBER}%)(?:이고|이며)[,，]?'
+    rf'(?:이|그)계급의도수(?:가|는)(?P<count>{_COUNT})(?P<unit>명)일때[,，]?'
+)
 _TOTAL_ASK = re.compile(
     r'(?:(?:전체도수|도수의총합)(?:를|을)구(?:하여라|하시오|하세요)[.。]?'
     r'|(?:전체도수|도수의총합|전체학생의?수)는[?？]'
@@ -278,7 +283,7 @@ def read_frequency_total(text):
         if not (question := _TOTAL_ASK.search(stem)):
             return None
         given = stem[:question.start()]
-        facts = [match for pattern in (_DIRECT_PART, _DIRECT_RATE, _STUDENT_PERCENT)
+        facts = [match for pattern in (_DIRECT_PART, _DIRECT_RATE, _STUDENT_PERCENT, _INTERVAL_PART)
                  for match in pattern.finditer(given)]
         if len(facts) != 1:
             return None
@@ -297,7 +302,12 @@ def read_frequency_total(text):
         elif len(source_scopes) > 1:
             return None
         label = match['rate']
-        return FrequencyTableTotal(None, None, _ratio(label), int(match['count']),
+        lower = upper = None
+        if match.re is _INTERVAL_PART:
+            lower, upper = int(match['lower']), int(match['upper'])
+            if lower >= upper or '%' in before:
+                return None
+        return FrequencyTableTotal(lower, upper, _ratio(label), int(match['count']),
                                    match.groupdict().get('unit') or '', label.strip('()'))
     except (ValueError, ZeroDivisionError):
         return None

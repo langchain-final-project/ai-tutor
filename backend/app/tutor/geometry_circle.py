@@ -7,9 +7,9 @@ from itertools import combinations, product
 import re
 
 from .geometry_exact import (
-    compact, expression, formula_key, spelling, square_root, uses_given_number, value, work_text, written_unit,
+    compact, expression, formula_key, geometry_measurements, inconsistent_dimensions, spelling,
+    square_root, uses_given_number, value, work_text,
 )
-from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT
 
 
@@ -35,7 +35,13 @@ _UNCONFIRMED_ANGLE = re.compile(
     r'(?:[은는이가]?(?:아니|아닌|아닙|아님)|인지|일(?:수도|지도|까)|정도|쯤|또는|혹은|(?:로|으로)(?:추정|보임|보인다|예상))'
 )
 _ALIAS = re.compile(r'(?:∠|각)([A-Z]{1,3})=x(?:°)?(?=[가-힣,.]|$)')
-_LENGTH = re.compile(r'([A-Z]{2})(?:=|의길이(?:는|가|이|은))(\d+(?:/\d+|\.\d+)?)(?:mm|cm|m)?(?=[가-힣,.]|$)')
+_LENGTH = re.compile(r'([A-Z]{2})(?:=|의길이(?:는|가|이|은))(\d+(?:/\d+|\.\d+)?)(mm|cm|m)?(?=[가-힣,.]|$)')
+_SAME_ARC_ANGLES = re.compile(
+    r'(?:원(?P<center>[A-Z])?에서)?호(?P<arc>[A-Z]{2})에대한(?P<given>중심각|원주각)'
+    r'(?:의크기)?[가는이은](?P<size>\d{1,3}(?:\.\d{1,6})?)(?:°|도)'
+    r'(?:일때,?|이다[.。])(?:이와)?같은호(?P<second>[A-Z]{2})?에대한(?P<goal>원주각|중심각)'
+    r'(?:의크기)?[을를]구하(?:여라|시오|세요|라)[.。]?'
+)
 _SIDE_ASK = re.compile(r'([A-Z]{2})의길이(?:를|을)?$')
 _SIDE_ALIAS = re.compile(r'(?<![A-Z∠])([A-Z]{2})=x(?=[가-힣,.]|$)')
 _CENTER = re.compile(r'원(?:의중심인점|의중심|에서)?([A-Z])(?![A-Z])')
@@ -276,6 +282,7 @@ class CircleProblem:
     central_relation: tuple = ()
     angle_relation: CircleAngleRelation | None = None
     chord_relation: CircleChordRelation | None = None
+    length_unit: str | None = None
 
     unreadable_step = '구하려는 각이나 변의 이름과 적용한 식을 확인해 주세요.'
 
@@ -295,7 +302,7 @@ class CircleProblem:
         labels = {center: 'c', inner: 'i', '∠' + center[1:][::-1]: 'c', '∠' + inner[1:][::-1]: 'i',
                   'x': 'c' if self.target == center else 'i'}
         labels['∠x'] = labels['x']
-        notation = re.compile(r'∠(?:[A-Z]{3}|x)|x')
+        notation = re.compile(r'∠(?:[A-Z]{3}|[xy])|x')
 
         def shape(text):
             return formula_key(text.replace('°', ''), identities=True, reduce_fractions=False)
@@ -315,6 +322,10 @@ class CircleProblem:
         if len(text) > MAX_TEXT:
             raise ValueError('The step is too long')
         text = work_text(text)
+        if self.central_relation:
+            central, inner, _ = self.central_relation
+            text = re.sub(r'(?<![가-힣])(중심각|원주각)(?![가-힣])',
+                          lambda m: central if m[0] == '중심각' else inner, text)
         claims = set()
         if self.angle_relation:
             main = {CIRCLE_CYCLIC_QUADRILATERAL: 'opposite', CIRCLE_CYCLIC_EXTERIOR: 'exterior',
@@ -328,13 +339,20 @@ class CircleProblem:
             if claims is None:
                 return False, False, 'circle_wrong_relation', self.instruction
         elif self.chord_relation:
-            text = normalize_measurements(text, self.chord_relation.unit)
             text, claims = _circle_claims(_CHORD_PROOF_PREFIX.sub('', text), _CHORD_CLAIMS)
             if claims is None or '∠' in text:
                 return False, False, 'circle_wrong_relation', self.instruction
         claims_same_arc = bool(re.match(r'^같은호(?:의|에대한)원주각', text))
         text = re.sub(r'^(?:같은호(?:의|에대한)원주각(?:이므로|의성질로)|반원의원주각(?:이므로)?|피타고라스정리(?:로|에따라)|접선과반지름은수직이므로)[,:]?', '', text)
+        is_length = self.type_code in _CIRCLE_LENGTHS
+        unit = self.chord_relation.unit if self.chord_relation else self.length_unit
+        text, unit_evidence = geometry_measurements(text, unit, resolved)
         pieces = text.split('=')
+        dimension = 1 if is_length else 0
+        dimensions = dict.fromkeys(self.names, dimension)
+        if ((is_length and ('°' in text or '∠' in text))
+                or inconsistent_dimensions(pieces, dimensions, expected=dimension if not is_length or len(pieces) == 1 else None)):
+            return False, False, 'circle_wrong_unit', '길이와 각의 단위를 구분해 적어 주세요.'
         evaluated = [expression(part, self.names) for part in pieces]
         answers = [entry[0] for entry in evaluated]
         if len(pieces) == 1 and evaluated[0][1]:
@@ -358,20 +376,14 @@ class CircleProblem:
         shapes = {formula_key(part.replace('°', ''), self.names, identities=True) for part in pieces}
         identity = shapes <= {('name', name) for name in target_labels}
         is_final = len(pieces) == 1 or (not identity and any(part in target_labels for part in pieces))
-        units = {unit for part in pieces if (unit := written_unit(part))}
-        if (self.type_code in _CIRCLE_LENGTHS and (('angle', 1) in units or is_final and units - {('length', 1)})
-                or self.type_code not in _CIRCLE_LENGTHS and units - {('angle', 1)}):
-            return False, False, 'circle_wrong_unit', '길이와 각의 단위를 구분해 적어 주세요.'
         if is_final and answers[0] != self.answer:
             return False, False, 'circle_wrong_answer', self.instruction
         if self.chord_relation:
             roles = self.chord_relation.roles
-            length_units = {units[0] for part in pieces if (units := re.findall(r'(?<=[\d)])(km|mm|cm|m)$', part))}
-            if self.chord_relation.unit and length_units - {self.chord_relation.unit}:
-                return False, False, 'circle_wrong_unit', '원본의 길이 단위와 맞춰 적어 주세요.'
             if len({roles[label] for part in pieces if (label := self.target if part == 'x' else _key(part)) in roles}) > 1:
                 return False, False, 'circle_wrong_relation', self.instruction
             evidence = self.chord_relation.proves(self, pieces, is_final, resolved)
+            resolved.update(unit_evidence)
             if is_final and require_reasoning and not evidence:
                 return True, False, 'circle_reasoning_required', self.instruction
             return True, is_final, 'circle_result' if is_final else 'circle_step', (
@@ -398,6 +410,7 @@ class CircleProblem:
         else:
             evidence = (self._central_evidence(pieces) if self.central_relation
                         else label_evidence or derived_right or grounded_calculation)
+        resolved.update(unit_evidence)
         if not identity and evidence:
             resolved.add('circle_evidence')
         if is_final and require_reasoning and 'circle_evidence' not in resolved:
@@ -409,18 +422,23 @@ class CircleProblem:
     def help(self, verification, action):
         if action == 'answer':
             answer = spelling(self.answer) + ('°' if self.type_code not in _CIRCLE_LENGTHS else '')
+            if self.central_relation and '∠y' in self.given_names:
+                target = '중심각' if self.target == self.central_relation[0] else '원주각'
+                return f'같은 호에 대한 중심각은 원주각의 두 배예요. 따라서 {target}의 크기는 {answer}예요.'
             return f'{self.instruction} 식을 계산하면 {self.target}={answer}예요.'
         row = next((row for row in verification['steps'] if row['step_id'] == verification['first_error_step_id']), None)
         return row['reason'] if row else self.instruction
 
 
-def _circle_problem(code, goal, names, facts, given, arcs=(), central_relation=(), *, angle_relation=None, chord_relation=None):
+def _circle_problem(code, goal, names, facts, given, arcs=(), central_relation=(), *,
+                    angle_relation=None, chord_relation=None, length_unit=None):
     if goal not in names:
         return None, _CONFIRM
     answer = names[goal]
     known = frozenset(given & names.keys())
     names = {**names, 'x': answer, '∠x': answer}
-    return CircleProblem(code, goal, answer, names, facts, known, arcs, central_relation, angle_relation, chord_relation), None
+    return CircleProblem(code, goal, answer, names, facts, known, arcs, central_relation,
+                         angle_relation, chord_relation, length_unit), None
 
 
 def _chord_labels(chord, center, perpendiculars, marks, named_feet=()):
@@ -549,15 +567,20 @@ def _chord(raw, center, goal):
     for labels in _chord_labels(chord, center, perpendiculars, marks):
         given = set()
         known = {}
-        for label, length in _LENGTH.findall(raw):
+        units = set()
+        for label, length, unit in _LENGTH.findall(raw):
             if _key(label) in labels:
                 _record_chord_square(known, labels[_key(label)], Fraction(length) ** 2)
+                if unit:
+                    units.add(unit)
             given.update((label, label[::-1]))
+        if len(units) > 1:
+            return None, _CONFIRM
         _complete_chord_squares(known)
         names = _chord_names(labels, known)
         named = {'W': 'whole', 'H': 'half', 'R': 'radius', 'D': 'distance'}
         key = tuple(sorted((named[role], amount) for role, amount in known.items()))
-        return _circle_problem(CIRCLE_CHORD, goal, names, key, given)
+        return _circle_problem(CIRCLE_CHORD, goal, names, key, given, length_unit=next(iter(units), None))
     return None, '원의 중심에서 현에 내린 수선과 그 발, 길이가 표시된 선분을 확인해 주세요.'
 
 
@@ -939,6 +962,19 @@ def prepare_circle(target, notes=''):
         return None, None
     try:
         body, confirmed = compact(target), compact(notes)
+        if not confirmed and (match := _SAME_ARC_ANGLES.fullmatch(body)):
+            arc = set(match['arc'])
+            if (len(arc) != 2 or match['center'] in arc or match['given'] == match['goal']
+                    or match['second'] and set(match['second']) != arc):
+                return None, _CONFLICT
+            seek_center = match['goal'] == '중심각'
+            central, inner = ('∠x', '∠y') if seek_center else ('∠y', '∠x')
+            size = Fraction(match['size']) * (2 if seek_center else 1)
+            if not 0 < size < 360:
+                return None, _CONFLICT
+            names = {central: value(str(size)), inner: value(str(size / 2))}
+            return _circle_problem(CIRCLE_CENTRAL_ANGLE, '∠x', names, (size, 'same_arc', seek_center),
+                                   {'∠y'}, central_relation=(central, inner, True))
         raw = f'{body},{confirmed}'
         if not _ASK.search(body):
             return None, None

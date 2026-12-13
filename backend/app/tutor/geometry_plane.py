@@ -6,9 +6,8 @@ from fractions import Fraction
 from math import pi
 
 from .formula_text import unwrap_parentheses
-from .geometry_exact import formula_key, inconsistent_dimensions, length_unit, rational_square_root
+from .geometry_exact import RATIO, formula_key, geometry_measurements, inconsistent_dimensions, length_unit, rational_square_root
 from .quadratic import _polynomial
-from .measurement_units import normalize_measurements
 from .step_verifier import MAX_TEXT, normalize_math_text
 
 INTERIOR_SUM = '7206017'
@@ -43,7 +42,8 @@ PLANE_EXPANSION_TYPES = {
 
 _ASK = r'(?:을|를)?(?:구하여라|구하세요|구하시오|구하라|구해줘|구해보세요|얼마[인가요]*)'
 _LENGTH = r'(?:cm|mm|m|km|㎝|㎜|센티미터|밀리미터|미터)'
-_DIMENSIONS = {'i': 0, 'a': 0, 'e': 0, 't': 0, 'r': 1, 'd': 1, 'l': 1, 'c': 1, 's': 2}
+_DIMENSIONS = {'i': 0, 'a': 0, 'e': 0, 't': 0, 'r': 1, 'd': 1, 'l': 1, 'c': 1, 's': 2,
+               'n': RATIO, 'j': RATIO, 'k': RATIO}
 _NUMBER = r'\d{1,6}(?:\.\d{1,6})?(?:/\d{1,6})?'
 _ANGLE_FORM = r'[0-9a-z()+.*/-]{1,24}'
 _ANGLE_LIST = re.compile(rf'(?P<kind>[내외])각의크기(?:는|가|이|=)(?:각각)?'
@@ -152,6 +152,7 @@ def _terms(text):
 
 
 def _shape(text):
+    text = re.sub(r'(?<![\d.])\((\d+(?:\.\d+)?|[a-z])\)(?=\^)', r'\1', text)
     return _terms(re.sub(r'(?<=[0-9a-zπ)])\*(?=[a-zπ(])', '', text))
 
 
@@ -249,7 +250,7 @@ class PlaneProblem:
             if _count(named[2]) != self.answer[0] or bool(named[1]) != self.regular_name:
                 return False, False, 'geometry_plane_wrong_answer', self.instruction
             return self._complete(resolved, require_reasoning)
-        math = normalize_measurements(math, self.unit)
+        math, unit_evidence = geometry_measurements(math, self.unit, resolved)
         for label, variable in _LABELS.items():
             math = re.sub(rf'(?:{label})(?=[=+*/)-]|$)', variable, math)
         math = math.translate(str.maketrans('θℓSLC', 'tlslc'))
@@ -257,7 +258,7 @@ class PlaneProblem:
         math = math.replace('°', '')
         units = re.findall(rf'({_LENGTH})(?:\^[23])?(?==|$)', math)
         math = re.sub(rf'{_LENGTH}(?:\^[23])?(?=[=+*/(),.-]|$)', '', math)
-        parts = tuple(map(unwrap_parentheses, math.rstrip('개').split('=')))
+        parts = tuple(unwrap_parentheses(part.removesuffix('개')) for part in math.split('='))
         if not all(parts) or len(parts) > 7:
             raise ValueError('Unsupported equality chain')
         facts = dict(self.facts)
@@ -267,6 +268,11 @@ class PlaneProblem:
         proofs = _equations(self.proofs)
         evidence = {name for left, right in zip(parts, parts[1:]) for name, pairs in proofs.items()
                     if frozenset((_shape(left), _shape(right))) in pairs}
+        # A student can put the calculation and its value on separate lines.
+        # Accept only a known formula for this goal, never a bare result.
+        if len(parts) == 1 and re.search(r'[+*/^-]', parts[0]):
+            evidence.update(name for name, pairs in self.proofs
+                            if any(left == self.goal and _shape(right) == _shape(parts[0]) for left, right in pairs))
         identity = all(formula_key(part, identities=True) == ('name', self.goal) for part in parts)
         final = (evaluated[0] == self.answer and not self.polygon_name and
                  not identity and (self.goal in parts or len(parts) == 1
@@ -274,13 +280,18 @@ class PlaneProblem:
         dimensions = dict(_DIMENSIONS)
         if self.unit == '°':
             dimensions[self.goal] = 0
-        if inconsistent_dimensions(written, dimensions, expected=dimensions.get(self.goal) if final else None):
-            return False, False, 'geometry_plane_unit_changed', '각도, 길이, 넓이의 단위를 다시 확인해 보세요.'
+        # An exact partly substituted expression, e.g. r*16/2 with a known
+        # arc of 16, can omit one length unit. Do not exempt its neighbours.
+        forms = {_shape(right) for _, pairs in self.proofs for _, right in pairs}
+        implicit = {part for part in parts if part not in dimensions and _shape(part) in forms}
+        if inconsistent_dimensions(written, dimensions, expected=dimensions.get(self.goal) if final else None,
+                                   implicit=implicit, values=facts):
+            return False, False, 'geometry_plane_unit_changed', '개수, 각도, 길이, 넓이에 맞는 단위를 확인해 보세요.'
         if final and units and self.unit:
             expected_length = self.unit.removesuffix('²')
             if any(length_unit(length) != length_unit(expected_length) for length in units):
                 return False, False, 'geometry_plane_unit_changed', '길이와 넓이에서 사용하는 단위를 다시 확인해 보세요.'
-        resolved.update(evidence)
+        resolved.update(evidence, unit_evidence)
         if final:
             return self._complete(resolved, require_reasoning)
         return True, False, 'geometry_plane_equivalent_step', '이 등식을 확인했어요. 이어서 구하는 값을 적어 주세요.'
@@ -484,7 +495,8 @@ def _polygon_total(n, from_one=None, diagonals=None, interior=None, goal='i', re
     results = {'n': str(n), 'i': str(total), 'a': str(angle), 'e': str(outside)}
     total_forms = (f'({n}-2)*180', f'180*({n}-2)', f'{n}*180-360')
     formula = {'i': (*total_forms, '(n-2)*180', '180*(n-2)', 'n*180-360'),
-               'a': (f'({total})/{n}', f'180-360/{n}', *(f'({form})/{n}' for form in total_forms),
+               'a': (f'({total})/{n}', f'{total}/{n}', f'180-360/{n}', *(f'({form})/{n}' for form in total_forms),
+                     f'({n}-2)*180/{n}', f'180*({n}-2)/{n}',
                      '(n-2)*180/n', 'i/n', '180-360/n'),
                'n': (f'360/(180-{interior})', f'360/{outside}', '360/e')}
     proofs = [_proof('answer', (goal, results[goal]), formula[goal])]

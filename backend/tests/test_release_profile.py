@@ -32,6 +32,40 @@ def test_release_profile_separates_ocr_cache_and_preserves_private_settings(monk
         configured_pipeline_version()
 
 
+@pytest.mark.parametrize('previous', ['openai-compatible', 'ollama', 'openai'])
+def test_team_release_uses_sol_for_tutoring_and_separates_ocr_credentials(monkeypatch, previous):
+    from app.tutor.session_model import create_tutor_client
+    from app.tutor.solver_text import SolverTextTutorClient
+    settings = dict(DIDGO_TUTOR_PROVIDER=previous, DIDGO_QWEN_URL='http://127.0.0.1:8091/v1',
+                    DIDGO_MODEL_SERVER_API_KEY='ocr-only', DIDGO_SOLVER_API_KEY='team-solver',
+                    DIDGO_TUTOR_URL='http://localhost:11434', DIDGO_SOLVER_MODEL='gpt-6.1-terra')
+    profile.configure_runtime(settings)
+    assert settings['DIDGO_TUTOR_PROVIDER'] == 'openai'
+    assert 'DIDGO_TUTOR_API_KEY' not in settings
+    for key, value in settings.items():
+        monkeypatch.setenv(key, value)
+    client = create_tutor_client()
+    assert isinstance(client, SolverTextTutorClient)
+    assert client.model == 'gpt-6.2-sol'
+    assert client.transport.api_key == 'team-solver'
+
+
+def test_relative_paddle_paths_use_release_root_even_when_started_from_backend(monkeypatch, tmp_path):
+    monkeypatch.setattr(profile, 'ROOT', tmp_path)
+    settings = {'DIDGO_LAYOUT_MODEL_DIR': 'local/layout', 'DIDGO_ORIENTATION_MODEL_DIR': ' '}
+    profile.configure_runtime(settings)
+    assert settings['DIDGO_LAYOUT_MODEL_DIR'] == str(tmp_path / 'local/layout')
+    assert 'DIDGO_ORIENTATION_MODEL_DIR' not in settings
+
+
+def test_release_preflight_rejects_legacy_and_broken_urls():
+    from scripts.run_student_api import release_endpoint
+    for url in ('http://127.0.0.1:11434', 'http://host.docker.internal:18092/v1', '', 'http://host:invalid'):
+        assert not release_endpoint(url)
+    for url in ('http://127.0.0.1:8091/v1', 'http://ocr-models:8091/v1', 'https://model.example/v1'):
+        assert release_endpoint(url)
+
+
 @pytest.mark.parametrize('orientation,solver_key', [(True, ''), (False, 'fake-key'), (True, 'fake-key')])
 def test_release_preflight_and_start_use_same_checks(monkeypatch, capsys, orientation, solver_key):
     from scripts import check_ocr_setup, run_student_api
@@ -54,6 +88,26 @@ def test_release_preflight_and_start_use_same_checks(monkeypatch, capsys, orient
             with pytest.raises(SystemExit) as error:
                 run_student_api.main()
             assert error.value.code == 2
+
+
+def test_release_check_and_start_both_reject_r2_on_sqlite(monkeypatch, capsys):
+    from scripts import check_ocr_setup, run_student_api
+    monkeypatch.setattr(run_student_api, 'load_dotenv', lambda *_: None)
+    monkeypatch.setattr(check_ocr_setup, 'report', lambda: {'checks': {}})
+    settings = {'DIDGO_DATABASE': 'test.sqlite3', 'OPENAI_API_KEY': 'test-only',
+                'DIDGO_STUDENT_R2_ENDPOINT': 'https://' + 'a' * 32 + '.r2.cloudflarestorage.com',
+                'DIDGO_STUDENT_R2_BUCKET': 'unit-test', 'DIDGO_STUDENT_R2_ACCESS_KEY_ID': 'test-only',
+                'DIDGO_STUDENT_R2_SECRET_ACCESS_KEY': 'test-only'}
+    with patch.dict(os.environ, settings, clear=True):
+        args = ['run_student_api.py', '--release']
+        monkeypatch.setattr(sys, 'argv', args + ['--check-only'])
+        assert run_student_api.main() == 1
+        report = json.loads(capsys.readouterr().out)
+        assert report['configuration_errors'] == ['r2_requires_postgresql']
+        assert 'test-only' not in str(report)
+        monkeypatch.setattr(sys, 'argv', args)
+        with pytest.raises(SystemExit):
+            run_student_api.main()
 
 
 def make_artifact(path, field, monkeypatch):
@@ -98,3 +152,7 @@ def test_mac_preset_prevents_double_application_and_swapped_roles(tmp_path, monk
     path.write_text(valid.replace('model = base', 'model = ocr'))
     with pytest.raises(ValueError, match='mac_tutor_sha256'):
         profile.verify_mac(path)
+    for extra in ('hf-repo = legacy', 'mmproj = vision', '[old]\nmodel = ocr', 'alias = legacy'):
+        path.write_text(valid + extra + '\n')
+        with pytest.raises(ValueError, match='GGUF'):
+            profile.verify_mac(path)

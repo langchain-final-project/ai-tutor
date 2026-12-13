@@ -1,7 +1,9 @@
 """Test stored-photo help with synthetic images and a fake provider."""
 
 from concurrent.futures import ThreadPoolExecutor
+import json
 from threading import Event
+from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
 import pytest
@@ -60,6 +62,50 @@ def _upload(client):
 
 def _ask(client, sid, **payload):
     return client.post(f'/submissions/{sid}/visual-help', headers=HEADERS, json={'mode': 'explain', **payload})
+
+
+def test_release_photo_explanation_routes_once_through_budgeted_solver(database, monkeypatch, tmp_path):
+    from app.ocr.terra import TerraVisionClient
+    from app.tutor.solver_config import SOL_MODEL
+    from experiments.evaluate_tutor import timings
+    from scripts.check_release import configure_runtime
+
+    settings = {'DIDGO_VISION_PROVIDER': 'openai-compatible', 'DIDGO_VISION_MODEL': 'old',
+                'DIDGO_SOLVER_API_KEY': 'solver-fixture', 'DIDGO_TERRA_BUDGET_PATH': str(tmp_path / 'budget.db')}
+    configure_runtime(settings)
+    for name, value in settings.items():
+        monkeypatch.setenv(name, value)
+    calls, metrics = [], []
+
+    def send(self, endpoint, payload):
+        assert self.api_key == 'solver-fixture' and payload['model'] == SOL_MODEL
+        calls.append(endpoint)
+        if endpoint == '/responses/input_tokens':
+            return {'input_tokens': 22}
+        assert payload['store'] is False
+        assert payload['input'][0]['content'][1]['type'] == 'input_image'
+        return {'model': SOL_MODEL, 'status': 'completed', 'usage': {'input_tokens': 22, 'output_tokens': 9},
+                'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': HELP}]}]}
+
+    monkeypatch.setattr(TerraVisionClient, '_request', send)
+    monkeypatch.setattr('app.performance.emit', metrics.append)
+    monkeypatch.setattr(vision_model, 'generate_response', lambda **kw: pytest.fail('unbudgeted provider'))
+    with TestClient(app_for(database, monkeypatch, Backend())) as client:
+        sid = _upload(client)
+        for _ in range(2):
+            response = _ask(client, sid)
+            assert response.status_code == 200 and response.json()['message'] == HELP
+    assert calls == ['/responses/input_tokens', '/responses']
+    item, = [event['counts'] for event in metrics if event['flow'] == 'visual-help']
+    assert item['sol_calls'] == 1 and item['total_tokens'] == 31 and item['estimated_api_cost_nanos'] > 0
+    log = tmp_path / 'timings.log'
+    log.write_text(''.join('[didgo.timing] ' + json.dumps(event) + '\n' for event in metrics))
+    summary = timings([log])['api/visual-help']
+    counts = summary['counts']
+    assert summary['n'] == counts['generation_calls'] == counts['sol_calls'] == 1
+    assert counts['model_attempts'] == counts['input_token_calls'] == 1
+    assert counts['reported_input_tokens'] + counts['reported_output_tokens'] == 31
+    assert counts['estimated_api_cost_nanos'] == item['estimated_api_cost_nanos']
 
 
 def _confirm(client, sid, saved, content=None):
@@ -192,7 +238,13 @@ def test_provider_message_is_not_forwarded_on_service_failure(database, monkeypa
         assert _ask(client, sid).status_code == 200
 
 
-def test_concurrent_reference_request_does_not_call_model_twice(database, monkeypatch):
+@pytest.mark.parametrize('delay', [0, 121, 370])
+def test_concurrent_reference_request_does_not_call_model_twice(database, monkeypatch, delay):
+    from app.db import photo_help
+
+    clock = Mock()
+    clock.time.return_value = 1000
+    monkeypatch.setattr(photo_help, 'time', clock)
     entered, release = Event(), Event()
     calls = []
 
@@ -202,19 +254,40 @@ def test_concurrent_reference_request_does_not_call_model_twice(database, monkey
         assert release.wait(5)
         return HELP
 
-    monkeypatch.setenv('DIDGO_VISION_PROVIDER', 'openai')
+    monkeypatch.setenv('DIDGO_VISION_PROVIDER', 'solver')
+    monkeypatch.setenv('DIDGO_SOLVER_TIMEOUT', '180')
     monkeypatch.setattr(vision_model, 'generate_visual_help', generate)
     with TestClient(app_for(database, monkeypatch, Backend())) as client, ThreadPoolExecutor(1) as executor:
         sid = _upload(client)
         future = executor.submit(_ask, client, sid)
         try:
             assert entered.wait(5)
+            clock.time.return_value += delay
             assert _ask(client, sid).status_code == 409
         finally:
             release.set()
         assert future.result(timeout=5).status_code == 200
         assert _ask(client, sid).status_code == 200
         assert calls == ['explain']
+
+
+def test_expired_photo_lease_can_be_reclaimed_only_by_a_new_owner(database, monkeypatch):
+    from app.db import photo_help
+
+    with TestClient(app_for(database, monkeypatch, Backend())) as client:
+        sid = _upload(client)
+    clock = Mock()
+    clock.time.return_value = 1000
+    monkeypatch.setattr(photo_help, 'time', clock)
+    args = dict(submission_id=sid, revision='a', version=None, choice=None, mode='explain')
+    with submission_connection(database, write=True) as connection:
+        abandoned, _ = photo_help.reserve(connection, **args)
+        clock.time.return_value += photo_help.EXPLANATION_LEASE_SECONDS + 1
+        replacement, _ = photo_help.reserve(connection, **args)
+        assert replacement and abandoned != replacement
+        assert not photo_help.finish(connection, abandoned, 'late')
+        assert photo_help.finish(connection, replacement, 'current')
+        assert photo_help.reserve(connection, **args) == (None, 'current')
 
 
 def test_explanation_cache_changes_with_model_provider_and_prompt_but_not_help_history(database, monkeypatch):

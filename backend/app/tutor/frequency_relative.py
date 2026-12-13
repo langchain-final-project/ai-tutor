@@ -20,6 +20,13 @@ _DIRECT = re.compile(
     rf'(?:도수의총합이(?P<sum>{_COUNT})인도수분포표에서어떤계급의|전체도수가(?P<total>{_COUNT})일때[,]?계급의?)'
     rf'도수가(?P<count>{_COUNT})일때[,]?(?:이계급의)?상대도수{_ASK}(?:□)?'
 )
+# The observation and the requested group must describe the same activity.
+_STUDENT_GROUP = re.compile(
+    rf'(?:(?:어느|어떤|우리|한|이)?(?:학교|학급|반)의?)?(?:전체|총)?학생(?:들)?(?:총)?'
+    rf'(?P<total>{_COUNT})명중(?P<count>{_COUNT})명이'
+    r'(?P<activity>(?:도보|걸어서|[가-힣]{1,10}로)등교|[가-힣]{1,10}[을를](?:좋아|선호|이용|선택))'
+    rf'(?:한다[.。]|할때,?)(?P=activity)하는학생(?:들)?의상대도수{_ASK}'
+)
 _START = r'(?:(?<=[가-힣]\.)|(?<![0-9.+\-−‒–])(?<![0-9],))'
 _RANGE = re.compile(rf'{_START}({_NUMBER})({_UNIT})?이상({_NUMBER})({_UNIT})?미만인계급의상대도수{_ASK}\Z')
 _AT = re.compile(rf'{_START}({_NUMBER})({_UNIT})인(?:학생|자료)(?:이|가)?속하는계급의상대도수{_ASK}\Z')
@@ -147,11 +154,16 @@ def read_relative_frequency(text):
         return None
     try:
         body, pairs, _ = _table_parts(question_stem(text).strip())
-        if not pairs and (direct := _DIRECT.fullmatch(_compact(body))):
-            total, count = int(direct['sum'] or direct['total']), int(direct['count'])
+        if not pairs:
+            statement = _compact(body)
+            direct = _DIRECT.fullmatch(statement) or _STUDENT_GROUP.fullmatch(statement)
+            if not direct:
+                return None
+            total, count = int(direct['total'] or direct['sum']), int(direct['count'])
             if 0 < total and 0 <= count <= total:
                 return RelativeFrequencyProblem(None, None, '', (), total, (), given_count=count)
-        if not pairs or not (query := _query(body)):
+            return None
+        if not (query := _query(body)):
             return None
         if (problem := _prepare_table(pairs, query)) and _source_agrees(body, problem, pairs):
             return problem

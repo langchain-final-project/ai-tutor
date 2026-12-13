@@ -37,10 +37,20 @@ def verify_mac(preset):
     models = ConfigParser(interpolation=None)
     with preset.open(encoding='utf-8') as stream:
         models.read_string("[preset]\n" + stream.read())
-    ocr = models[LOCK['model']]
-    tutor = models[LOCK['runtime']['DIDGO_TUTOR_MODEL']]
     if any('lora' in key for cfg in models.values() for key in cfg):
         raise ValueError('병합된 GGUF에 추가 어댑터를 적용할 수 없습니다.')
+    # An alias, alternate repo or wildcard model can route the checked names to
+    # different weights. Only accept the two local roles in the team preset.
+    common = {'ctx-size', 'parallel', 'jinja'}
+    allowed = {'preset': {'version'}, '*': common,
+               LOCK['model']: common | {'model', 'mmproj'},
+               LOCK['runtime']['DIDGO_TUTOR_MODEL']: common | {'model'}}
+    if (models.defaults() or models['preset'].get('version') != '1'
+            or any(heading not in allowed or set(models[heading]) - allowed[heading]
+                   for heading in models.sections())):
+        raise ValueError('고정된 Mac GGUF 프리셋의 모델과 실행 옵션을 확인하세요.')
+    ocr = models[LOCK['model']]
+    tutor = models[LOCK['runtime']['DIDGO_TUTOR_MODEL']]
     verify(ROOT / ocr['model'], 'mac_q8_sha256')
     verify(ROOT / ocr['mmproj'], 'mac_mmproj_sha256')
     verify(ROOT / tutor['model'], 'mac_tutor_sha256')
@@ -50,6 +60,14 @@ def configure_runtime(environ):
     # Explicit release mode uses a single non-secret profile. URLs/keys stay local.
     environ.update(LOCK['runtime'])
     environ['DIDGO_OCR_RELEASE'] = RELEASE
+    # The preflight resolves paths from the checkout root, while Paddle accepts
+    # paths relative to the process working directory. Always use the same files.
+    for name in ('DIDGO_LAYOUT_MODEL_DIR', 'DIDGO_ORIENTATION_MODEL_DIR'):
+        directory = environ.get(name, '').strip()
+        if directory:
+            environ[name] = str(ROOT / Path(directory).expanduser())
+        else:
+            environ.pop(name, None)
 
 
 if __name__ == '__main__':

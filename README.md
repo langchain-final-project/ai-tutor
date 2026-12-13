@@ -23,16 +23,17 @@
 
 ## 로컬 개발 환경
 
-Apple Silicon Mac에서 베이스 모델과 로컬 SQLite로 검증하려면 [Mac 하이브리드 OCR 실행 안내](backend/LOCAL_MAC_HYBRID.md)를 사용합니다.
+팀의 Windows·CUDA 실행과 최종 OCR 설정은 [팀 실행 안내](backend/OCR_TEAM_SETUP.md)를 따릅니다. Mac 전용 로컬 OCR 검사는 같은 문서의 부록에서만 다룹니다.
 
 ### 웹 OCR — Neon과 R2
 
 `backend/scripts/run_student_api.py`가 로그인·OCR·풀이·튜터를 같은 학생 API에 연결합니다.
 원본 사진은 R2, 사진 경로·OCR 실행 이력·수정 버전·유형분류·풀이·학습 기록은 Neon의 `didgo_app` 스키마에 저장합니다.
-유형 검색에는 기존 로컬 문제은행 `data/problem_bank/problem_bank.seed.sqlite3`를 사용합니다.
+학생·관리자·OCR은 같은 문제은행을 사용합니다. 명시적 인자와 `DIDGO_TYPE_BANK_DATABASE`를 순서대로 우선하며, 지정하지 않으면 학생 PostgreSQL DB를 사용합니다. 로컬 SQLite 환경에서는 `data/problem_bank/problem_bank.seed.sqlite3`를 기본으로 사용합니다.
+서버를 시작해도 복습 정책은 자동 전환되지 않습니다. 이전 정책이 있다면 [복습 전환 및 복구 절차](backend/REVIEW_POLICY.md)를 먼저 확인하세요.
 기존 SQLite 자료를 자동으로 이전하거나 삭제하지 않습니다.
 
-기존 `.env`를 유지하면서 `.env.example`의 `DATABASE_URL` 및 네 개의 R2 설정을 채웁니다.
+기존 `.env`를 유지하면서 `.env.example`의 `NEON_DATABASE_URL` 및 네 개의 R2 설정을 채웁니다.
 연결 주소와 키는 프런트엔드에 전달하지 않습니다. 다음 검사는 외부 요청이나 OCR을 실행하지 않습니다.
 
 ```powershell
@@ -57,10 +58,11 @@ JSON에는 본문·표, 기준 이미지 크기, 크롭 좌표·크기, 후보 �
 #### 풀이 검토와 힌트
 
 중1~중3 전 대단원 자동 평가, 보류 사유와 모델 사용량 집계, 웹·앱 화면 표시 시간 및 로컬 동시 요청 측정은 [튜터 성능 점검](backend/TUTOR_PERFORMANCE.md)에 정리했습니다.
+팀 배포 설정으로 실행한 [19개 대단원 SOL 평가와 통합 검사 기록](backend/RELEASE_VALIDATION_2026-12-14.md)에서 자동 점수, 응답 검토 결과와 남은 출시 조건을 확인할 수 있습니다.
 
 - 학생이 확인한 문제와 풀이를 수학 검증기로 먼저 대조합니다. 직접 입력과 필기 전사에 같은 검증 규칙을 적용합니다. 괄호와 사칙연산이 섞인 수식은 분수로 정확하게 계산하고, 모호한 분수와 생략된 연산은 추측하지 않습니다.
 - 풀이 확인 시 처음 틀린 줄과 확인이 필요한 줄을 구분합니다. 마지막 답이 맞아도 중간에 해결되지 않은 오류가 있으면 완료로 처리하지 않습니다. 연습에서 필수 풀이 과정이 빠지면 필요한 근거를 안내하며 독립·복습 평가에서는 자동 힌트를 주지 않습니다.
-- `DIDGO_TUTOR_PROVIDER=openai-compatible`과 `DIDGO_TUTOR_MODEL=qwen3vl-4b-base-tutor`를 함께 설정하면 수학 대화에 짧은 전용 프롬프트를 사용합니다. 정답 요청에서만 검증한 해와 계산 근거를 전달합니다.
+- 릴리스의 일반 튜터는 SOL입니다. 별도 로컬 실험에서만 `DIDGO_TUTOR_PROVIDER=openai-compatible`과 `DIDGO_TUTOR_MODEL=qwen3vl-4b-base-tutor`를 함께 설정하면 수학 대화에 짧은 전용 프롬프트를 사용합니다. 정답 요청에서만 검증한 해와 계산 근거를 전달합니다.
 - Terra는 시각 정보 판독과 유형 검토를 담당합니다. SOL은 검증기가 처리할 수 없는 텍스트 풀이와 시각 자료가 필요한 풀이를 검토합니다. 이 선택은 사진을 처음 읽는 OCR 설정과 별개입니다.
 - 웹에서 초록은 수학 검증기가 확인한 줄이고 파랑은 AI가 맞다고 본 줄입니다. AI 검토 결과는 독립 풀이 검증 기록에 포함하지 않습니다. 도수는 학생이 제출한 풀이에서 가져오지 않습니다.
 
@@ -90,7 +92,7 @@ python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/tes
 .\.venv\api312\Scripts\python.exe backend/scripts/check_ocr_setup.py --local-qwen
 
 # 터미널 1: 기존 Qwen + R2 추가학습 체크포인트
-.\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py --release
+.\.venv\finetune\Scripts\python.exe -B -X utf8 -u backend/experiments/serve_qwen_beta.py --release --host 127.0.0.1 --port 8091 --checkpoint ".venv/ocr-deploy/qwen-20261213-review12-v1/qwen/checkpoint-000060"
 
 # 터미널 2: 기존 Neon/R2 설정으로 학생 API 실행
 .\.venv\api312\Scripts\python.exe -B -X utf8 -u backend/scripts/run_student_api.py --release
@@ -119,7 +121,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml down
 ### Terra 유형 분류와 SOL 문제 풀이
 
 학생 API의 기본 생성 튜터는 `DIDGO_TUTOR_PROVIDER=openai`,
-`DIDGO_SOLVER_MODEL=gpt-6.2-sol`을 사용합니다. 기존 `.env`가
+`DIDGO_SOLVER_MODEL=gpt-6.2-sol`을 사용합니다. `--release` 기동 시 이 조합을 고정합니다. 일반 실행에서 기존 `.env`가
 `DIDGO_TUTOR_PROVIDER=openai-compatible`을 지정하면 로컬 텍스트 튜터 설정이 우선하므로,
 일반 텍스트 힌트도 SOL로 사용하려면 해당 값을 `openai`로 설정합니다.
 도형·텍스트 AI 보완 풀이의 모델은 별도의 `DIDGO_SOLVER_MODEL`로 선택합니다.
@@ -185,6 +187,8 @@ Anthropic Messages는 `DIDGO_VISION_PROVIDER=anthropic`과 `ANTHROPIC_API_KEY`�
 저장소 전체를 가져오고 백엔드도 같은 소스로 빌드하세요.
 
 ### 처음 받아 실행하기 (PowerShell)
+
+저장소를 받은 뒤 [OCR 팀 실행 안내](backend/OCR_TEAM_SETUP.md)에 따라 모델 서버, 방향·레이아웃 파일, SOL·Terra 키를 준비하고 Compose를 시작합니다. `--release` 모드에서는 필수 설정이 빠지면 API가 시작되지 않습니다.
 
 ```powershell
 git clone https://github.com/langchain-final-project/ai-tutor.git didgo-ui
@@ -253,7 +257,7 @@ docker compose -f compose.yaml -f compose.solution-flow.yaml run --rm --no-deps 
 
 ### 발표 전 리허설
 
-1. 발표 빌드의 커밋을 기록하고 웹과 Android에서 같은 테스트 학생 API를 지정합니다. 실행 중인 컨테이너에서 `docker compose -f compose.yaml -f compose.solution-flow.yaml exec api python -B scripts/run_student_api.py --check-only`로 OCR 프로필과 모델명, DB와 사진 저장소 설정을 확인합니다. 이 출력은 설정 확인입니다. 실기기 로그인과 실제 사진 업로드로 모델 호출, Neon 기록 저장, R2 원본 조회까지 확인합니다.
+1. 발표 빌드의 커밋을 기록하고 웹과 Android에서 같은 테스트 학생 API를 지정합니다. 실행 중인 컨테이너에서 `docker compose -f compose.yaml -f compose.solution-flow.yaml exec api python -B scripts/run_student_api.py --release --check-only`로 OCR 프로필과 모델명, DB와 사진 저장소 설정을 확인합니다. 이 출력은 설정 확인입니다. 실기기 로그인과 실제 사진 업로드로 모델 호출, Neon 기록 저장, R2 원본 조회까지 확인합니다.
 2. 합성 또는 비식별 사진을 올리고 조건을 확정합니다. 학생의 `GET /submissions/{id}/ocr/history`에 `model_name`이 `verified-problem-bank`로 표시되면 저장된 검수본으로 처리된 경우입니다. 모델을 시연할 때는 실제 인식 경로를 타는 사진을 하나 더 확인합니다.
 3. 예제 `2x+6=12`에서 `2x=6`, `x=5`를 필기나 풀이 사진으로 넣습니다. 원래 작성한 줄이 그대로 전사되고 마지막 줄이 첫 오류로 표시되는지 봅니다. 자동으로 제공된 첫 힌트 뒤에 추가 도움을 요청하고 `x=3`으로 고칩니다. 실제 배정된 유사 문제를 푼 다음, 다른 원문에서 중간식과 최종 답을 도움 없이 제출합니다. 같은 요청을 재전송해도 첫 복습이 성공 후 24시간 뒤에 한 번만 예약되고 완료 회차가 0인지 확인합니다. 재로그인 후 웹·앱에서 같은 문제 버전, 학습 경로, 복습 시간을 대조합니다.
 4. 두 테스트 계정에 박물관 입장료 문제를 줍니다. 공통 단가는 어른 1,000원, 어린이 500원입니다. A는 인원 합계를 잘못 세우고, B는 식 두 개를 바르게 세운 뒤 `x=0`을 적습니다. `15명·8,500원` 문항을 다시 제출해도 다른 원문에서 반복한 오류로 누적되지 않아야 합니다. `17명·9,500원` 문항에서 각각 같은 오류를 확인하면 A는 식 세우기, B는 가감법 보충으로 이어져야 합니다.

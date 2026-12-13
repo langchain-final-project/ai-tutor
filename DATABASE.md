@@ -17,6 +17,31 @@ DB 서버 설치, ZIP 압축 해제, JSON 재적재 없이 사용할 수 있습�
 `.gitattributes`로 바이너리 취급을 지정했습니다. Git LFS나 추가 다운로드는 사용하지 않습니다.
 파일 SHA-256과 기대 문항 수는 같은 폴더의 `problem_bank.seed.json`에 기록했습니다.
 
+## 학생 API와 관리자 문제은행 선택
+
+`app.student_api`는 실행할 때 하나의 문제은행을 결정한다. 학생 유형 분류, OCR 검수 사진 대조,
+튜터, 다음 학습, 진단, 레벨테스트, 모바일, 관리자 문제 관리가 같은 설정을 사용한다.
+
+| 우선순위 | 선택 기준 |
+| --- | --- |
+| 1 | 앱 생성 시 지정한 `type_bank_database` |
+| 2 | 비어 있지 않은 `DIDGO_TYPE_BANK_DATABASE` 환경 변수 |
+| 3 | 학생 DB가 PostgreSQL이면 같은 DB의 `public` 문제은행 |
+| 4 | 로컬 SQLite 학생 DB라면 읽기 전용 `data/problem_bank/problem_bank.seed.sqlite3` |
+
+명시 설정에는 PostgreSQL 연결 주소 또는 SQLite 파일 경로를 넣는다. SQLite는 실행 위치가 달라도 같은 파일을 읽도록 절대 경로를 권장한다.
+Neon의 학생 기록은 `didgo_app`에 유지한다. 같은 Neon 은행을 쓰려면 `DIDGO_TYPE_BANK_DATABASE`를 비워 두고
+공유 문제은행의 필수 테이블과 조회용 뷰를 먼저 준비한다. [Neon 저장소 안내](docs/neon-student-storage.md)를 참고한다.
+설정 변경은 기존 DB 사이에서 문제를 복사하거나 두 은행의 수정 이력을 합치지 않는다.
+전환 전 양쪽의 문항 수와 관리자 교정 이력을 확인하고, 이전 은행을 유지하려면 해당 은행을 명시한다.
+선택한 은행을 읽을 수 없을 때 다른 은행으로 자동 전환하지 않는다.
+
+공유 배포용 원본 SQLite는 관리자도 수정할 수 없다. 로컬 편집은 아래 절차로 개인 사본을 준비하고
+`DIDGO_TYPE_BANK_DATABASE`에 그 파일을 지정한 뒤 API를 다시 시작한다.
+관리자가 PostgreSQL 문제를 수정하면 변경 이력에 따라 다음 유형 분류에서 캐시를 갱신한다.
+이전에 저장한 풀이와 제출 기록은 원래 상태를 보존한다.
+학생 DB의 복습 정책은 [사전 점검 및 복구 절차](backend/REVIEW_POLICY.md)에 따라 별도로 전환한다.
+
 ## 2. 로컬 개발: pull 후 한 번 실행
 
 Python 3.12 이상에서 저장소 루트를 기준으로 실행합니다. 추가 패키지는 필요 없습니다.

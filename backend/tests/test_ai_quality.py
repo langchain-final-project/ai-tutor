@@ -13,12 +13,30 @@ from experiments import evaluate_ai_quality as quality
 from experiments.ai_quality_cases import TOPICS, VISUAL, curriculum_examples
 
 
+def test_equivalent_korean_claims_preserve_answer_and_topic_boundaries():
+    assert quality._matches_answer(r'외접원의 지름은 \(13\)이다.', '13')
+    assert quality._leaked('원의 지름은 13이에요.', '13')
+    assert not quality._matches_answer('외접원의 지름은 13인가요?', '13')
+    assert not quality._matches_answer('외접원의 지름은 13이다.', '3')
+    topic = TOPICS['m1-s2-statistics']
+    assert quality._topic_relevant('각 줄에 몇 명이 있는지 세어 보면 그게 도수예요.', topic)
+    assert not quality._topic_relevant('도수란 무엇일까요?', topic)
+    assert not quality._topic_relevant('몇 명이 함께 공부하나요?', topic)
+    ratio = TOPICS['m3-s2-trigonometry']
+    application = 'tan B는 B의 대변을 밑변으로 나눈 값입니다.'
+    assert quality._topic_relevant(application, ratio, applying=True)
+    assert not quality._topic_relevant(application, ratio)
+    assert not quality._topic_relevant('tan B는 밑변을 대변으로 나눈 값입니다.', ratio, applying=True)
+    assert not quality._topic_relevant('tan B는 대변을 밑변으로 나눈 값인가요?', ratio, applying=True)
+
+
 @pytest.mark.parametrize("label", ["전체 도수는", "총 도수는", "도수의 합은"])
 def test_frequency_total_must_match_conclusion(label):
     prefix = "각 구간의 도수는 4, 8, 7입니다. "
-    assert quality._matches_answer(prefix + label + r" \(19\)입니다.", "19")
-    assert not quality._matches_answer(prefix + label + " 18입니다.", "19")
-    assert not quality._matches_answer(prefix + label + " 19인가요?", "19")
+    for heading in (label, label[:-1] + ':'):
+        assert quality._matches_answer(prefix + heading + r" \(19\)입니다.", "19")
+        assert not quality._matches_answer(prefix + heading + " 18입니다.", "19")
+        assert not quality._matches_answer(prefix + heading + " 19인가요?", "19")
 
 
 @pytest.fixture(autouse=True)
@@ -115,6 +133,41 @@ def test_followup_checks_question_and_answer_in_same_prompt_entry():
     assert observer.carries_history(prior)
     assert quality._similar(reply, '자료를 더해서 개수로 나눠요!')
     assert not quality._similar(reply, '예를 들어 사탕을 똑같이 나누면 몇 개씩 받나요?')
+
+
+def test_release_exercises_both_sol_adapters_and_restores_environment(monkeypatch):
+    from app.tutor.solver_config import SOL_MODEL, TERRA_MODEL
+    from app.tutor.visual_solver import TerraVisualSolver
+
+    calls = []
+    monkeypatch.setenv('DIDGO_TUTOR_PROVIDER', 'openai-compatible')
+    monkeypatch.setenv('DIDGO_SOLVER_MODEL', TERRA_MODEL)
+    monkeypatch.setattr(quality, 'OpenAICompatibleTutorClient', Mock(side_effect=AssertionError))
+
+    def generate(payload):
+        calls.append(payload)
+        assert payload['model'] == SOL_MODEL
+        return dict(model=SOL_MODEL, status='completed', text=json.dumps({'message': '독립인 사건은 서로 영향을 주지 않아요.'}),
+                    usage=dict(input_tokens=42, output_tokens=12))
+
+    def visual(self, item, context):
+        assert self.model == SOL_MODEL and item['_visual_images']
+        raise TutorModelError('synthetic failure')
+
+    monkeypatch.setattr('app.tutor.solver_text.solver_transport', lambda: Mock(generate_response=generate))
+    monkeypatch.setattr('app.tutor.visual_solver.solver_transport', Mock())
+    monkeypatch.setattr(TerraVisualSolver, 'generate', visual)
+    report = quality.evaluate(live_release=True, unit='m2-s2-probability')
+    assert report['mode'] == 'release' and report['tutor_model'] == report['visual_model'] == SOL_MODEL
+    assert report['type_model'] == TERRA_MODEL
+    assert report['scenarios']['dialogue']['counts']['sol_calls'] > 0
+    assert report['scenarios']['visual']['statuses'] == {'failed': 1}
+    assert report['total']['counts']['sol_calls'] == len(calls) + 1
+    assert report['total']['counts']['tutor_calls'] == 0
+    assert quality.os.environ['DIDGO_TUTOR_PROVIDER'] == 'openai-compatible'
+    assert quality.os.environ['DIDGO_SOLVER_MODEL'] == TERRA_MODEL
+    with pytest.raises(ValueError):
+        quality.evaluate(live_release=True, live_qwen=True)
 
 
 def test_guard_does_not_hide_raw_leak_and_unknown_token_reports(monkeypatch):

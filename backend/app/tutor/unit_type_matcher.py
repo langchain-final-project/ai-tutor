@@ -10,13 +10,11 @@ import math
 from pathlib import Path
 import re
 import sqlite3
-from app.db.student_store import bank_connection, is_postgres
+from app.db.student_store import DEFAULT_BANK, bank_connection, is_postgres
 from threading import RLock
 import unicodedata
 
 
-ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_BANK = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 SCOPE = {"grade": 1, "semester": 1, "unit_code": "03", "unit_name": "문자와 식"}
 VERSION = "problem-bank-retrieval-v10-cumulative-evidence"
 SEARCH_SCOPE = {"grade": None, "semester": None, "unit_code": "all", "unit_name": "문제은행 전체"}
@@ -290,8 +288,13 @@ def _cached_matcher(path: str, modified: int, size: int):
 
 def get_unit_matcher(path: Path = DEFAULT_BANK):
     if is_postgres(path):
+        # Edits are committed with an append-only audit entry. All workers see
+        # the new generation, even if another process handled the admin request.
+        with bank_connection(path) as bank:
+            exists = bank.execute("SELECT to_regclass('public.admin_problem_changes')").fetchone()[0]
+            generation = bank.execute('SELECT COUNT(*) FROM admin_problem_changes').fetchone()[0] if exists else 0
         with _MATCHER_LOCK:
-            return _cached_matcher(path, 0, 0)
+            return _cached_matcher(path, generation, 0)
     path = Path(path).resolve()
     stat = path.stat()
     with _MATCHER_LOCK:

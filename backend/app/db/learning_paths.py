@@ -33,12 +33,15 @@ from app.tutor.quadratic import (
     QUADRATIC_SOLVE_TYPE,
 )
 from app.tutor.radical_practice import ROOTS
+from app.tutor.review_planner import POLICY as HELP_POLICY
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.unit_type_matcher import DEFAULT_BANK
 from app.tutor.visual_classification import classification_blocked, matches_review
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
 
 REVIEW_INTERVALS = (1, 3, 7)
+PREVIOUS_CYCLE = 'didgo-learning-cycle-v23'
+POLICY_PENDING = '복습 일정 이전이 필요한 경로예요. 이전 기록은 보관되어 있어요. 관리자에게 문의해 주세요.'
 
 _REPEATED_REMEDIATION = {
     'negative_distribution': {
@@ -472,6 +475,8 @@ def _prerequisite_type(session):
 
 
 def _next_activity(connection, path, source, active, active_session, bank_database, owner_id, now, *, support=None, selection_context=None, adaptive_context=None):
+    if path['policy_version'] != catalog.POLICY_VERSION:
+        return 'unavailable', {'label': '복습 일정 이전 필요', 'available': False, 'reason': POLICY_PENDING}, None
     if classification_blocked({}, source.get('type_match')):
         return 'needs_type', {'label': '유형 확인 중', 'available': False,
             'reason': '문제의 시각 유형을 확인한 뒤 같은 유형의 다음 학습을 연결해요.'}, None
@@ -556,7 +561,8 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         'id': path['id'], 'revision': path['revision'], 'source_session_id': path['source_session_id'],
         'type': {'code': path['type_code'], 'name': path['type_name']},
         'phase': path['phase'], 'status': status, 'next_action': next_action,
-        'active_session_id': (active['session_id'] if active_session and active_session['can_submit']
+        'active_session_id': (active['session_id'] if path['policy_version'] == catalog.POLICY_VERSION
+                              and active_session and active_session['can_submit']
                               and path['phase'] in {'practice', 'independent', 'review'} else None),
         'history': history, 'remediation': remediation,
         'review_due_at': mobile_review['due_at'], 'review_count': path['review_count'], 'mobile_review': mobile_review,
@@ -719,6 +725,8 @@ def require_active_attempt(connection, *, owner_id, session_id):
     if activity is None:
         return
     path = _owned(connection, activity['path_id'], owner_id)
+    if path['policy_version'] != catalog.POLICY_VERSION:
+        raise ConflictError(POLICY_PENDING)
     if (path['current_activity_id'] != activity['id'] or activity['status'] != 'active'
             or path['phase'] != activity['mode']):
         raise ConflictError('이미 종료되었거나 이전 단계의 학습 시도예요. 현재 학습 경로에서 이어가 주세요.')
@@ -743,7 +751,7 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
     tutoring_complete = False
     if intent == 'submit' and activity['mode'] == 'review' and response.get('action') == 'tutor_complete':
         problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
-        if (problem.get('learning_context') or {}).get('review_policy') == 'help-review-1-3-7-v1':
+        if (problem.get('learning_context') or {}).get('review_policy') == HELP_POLICY:
             from app.tutor.bank_recommendations import completed_visual_source
             tutoring_complete = completed_visual_source(
                 {'is_current': True, 'subject': problem.get('subject', 'mathematics'), 'state': state}, problem)
@@ -785,6 +793,16 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
         updated_at=? WHERE id=?''', (phase, due, reviews, stamp, path['id']))
 
 
+def review_policy_counts(connection):
+    """Only documented predecessors may migrate. Never guess a future version's semantics."""
+    if not connection.execute('PRAGMA table_info(learning_paths)').fetchone():
+        return {}
+    counts = dict(connection.execute('SELECT policy_version, COUNT(*) FROM learning_paths GROUP BY policy_version'))
+    if set(counts) - {HELP_POLICY, PREVIOUS_CYCLE, catalog.POLICY_VERSION}:
+        raise RuntimeError('지원하지 않는 복습 정책이 있습니다. 현재 DB와 호환되는 API 버전과 REVIEW_POLICY.md를 확인하세요.')
+    return counts
+
+
 def unify_review_policy(connection):
     """One-time, transactional conversion; never delete attempts or reset review counts.
 
@@ -792,9 +810,11 @@ def unify_review_policy(connection):
     stages are required before another review can be scheduled. Completed three-
     round cycles remain completed. The prior schedule is archived on the root.
     """
-    if not connection.execute('PRAGMA table_info(learning_paths)').fetchone():
+    counts = review_policy_counts(connection)
+    pending = counts.get(HELP_POLICY, 0) + counts.get(PREVIOUS_CYCLE, 0)
+    if not pending:
         return 0
-    legacy = query_all(connection, "SELECT * FROM learning_paths WHERE policy_version=?", ('help-review-1-3-7-v1',))
+    legacy = query_all(connection, "SELECT * FROM learning_paths WHERE policy_version=?", (HELP_POLICY,))
     for path in legacy:
         root = query_one(connection, 'SELECT state_json FROM tutor_sessions WHERE id=?', (path['source_session_id'],))
         state = json.loads(root['state_json'])
@@ -818,20 +838,21 @@ def unify_review_policy(connection):
     # Previously completed assisted independent attempts used to return to practice.
     # Recover only the current terminal attempt, never overwrite later work.
     assisted = query_all(connection, """SELECT p.id AS path_id,p.review_count,a.* FROM learning_paths p
-        JOIN learning_activities a ON a.id=p.current_activity_id
+        JOIN learning_activities a ON a.id=p.current_activity_id AND a.path_id=p.id
         WHERE a.mode='independent' AND a.status='needs_support' AND p.phase='remediation'
-        AND p.policy_version LIKE 'didgo-learning-cycle-%'""")
-    repaired = 0
+        AND p.policy_version=?""", (PREVIOUS_CYCLE,))
     for row in assisted:
         outcome = json.loads(row['outcome_json'])
         if outcome.get('verified_complete') is not True or not row['completed_at']:
             continue
-        repaired += 1
         outcome['code'] = 'independent_assisted_complete'
         count = row['review_count']
         due = (_stamp(_time(row['completed_at']) + timedelta(days=REVIEW_INTERVALS[count]))
                if count < len(REVIEW_INTERVALS) else None)
         connection.execute("UPDATE learning_activities SET status='completed',outcome_json=? WHERE id=?", (_json(outcome), row['id']))
-        connection.execute("UPDATE learning_paths SET phase='review_due',review_due_at=?,revision=revision+1 WHERE id=?", (due, row['path_id']))
-    connection.execute("UPDATE learning_paths SET policy_version=?,revision=revision+1 WHERE policy_version LIKE 'didgo-learning-cycle-%' AND policy_version<>?", (catalog.POLICY_VERSION, catalog.POLICY_VERSION))
-    return len(legacy) + repaired
+        connection.execute("UPDATE learning_paths SET phase='review_due',review_due_at=? WHERE id=?", (due, row['path_id']))
+    changed = connection.execute('''UPDATE learning_paths SET policy_version=?,revision=revision+1,updated_at=?
+                                    WHERE policy_version=?''', (catalog.POLICY_VERSION, _stamp(_now()), PREVIOUS_CYCLE))
+    if len(legacy) + changed.rowcount != pending:
+        raise RuntimeError('전환 대상 경로 수가 바뀌었습니다. 전체 전환을 취소합니다.')
+    return pending

@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
-from app.db.student_store import is_postgres
+from app.db.student_store import configured_problem_bank, is_postgres
 
 from app.student_photo_r2 import read_photo_bytes
 from app.performance import StageTimer, emit
@@ -35,7 +35,6 @@ from app.ocr.layout_detector import get_layout_detector
 from app.ocr.selection import crop_photo_region, validate_photo_region
 from app.ocr.terra import MODEL_NAME as DEFAULT_TERRA_MODEL, QwenTerraOCRPipeline
 from app.ocr.verified_photo import verified_photo_result
-from app.tutor.unit_type_matcher import DEFAULT_BANK
 from app.ocr.retry import (
     MAX_ATTEMPTS, OCR_BUDGET_SECONDS, assess_result, critical_signature, select_result,
 )
@@ -134,8 +133,10 @@ class OCRJobManager:
         model_name=None,
         model_version=None,
         pipeline_version=None,
+        bank_database=None,
     ):
         self.database = database if is_postgres(database) else Path(database)
+        self.bank_database = configured_problem_bank(database, bank_database)
         self.pipeline_factory = pipeline_factory
         self.model_name = model_name if model_name is not None else configured_ocr_models()
         self.model_version = model_version if model_version is not None else (
@@ -581,8 +582,7 @@ class OCRJobManager:
             source_image, selected_region = job_input
             image = source_image
             if self.pipeline_factory is build_qwen_pipeline:
-                bank = os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))
-                reference = verified_photo_result(image, selected_region, bank)
+                reference = verified_photo_result(image, selected_region, self.bank_database)
                 if reference is not None:
                     timer.mark('prepare')
                     self._complete(job_id, reference, source_image, selected_region)

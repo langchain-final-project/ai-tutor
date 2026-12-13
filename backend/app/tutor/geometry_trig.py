@@ -5,9 +5,12 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .geometry_exact import (
+    RATIO,
     compact,
     expression,
     formula_key,
+    geometry_measurements,
+    inconsistent_dimensions,
     length_unit,
     rational,
     spelling,
@@ -15,7 +18,6 @@ from .geometry_exact import (
     uses_given_number,
     value,
     work_text,
-    written_unit,
 )
 from .step_verifier import MAX_TEXT, expression_value
 
@@ -35,7 +37,7 @@ _AXIS_POINT = re.compile(r'(?:단위원의점|좌표|점)[:=]\(([+-]?\d),([+-]?\
 _UNDEFINED = re.compile(r'(?:(?:tan90°?)=)?(?:정의되지않(?:는다|음|아요)|값을정할수없(?:다|음|어요)|값이없(?:다|음|어요)|미정의)')
 _EQUALITY = re.compile(
     r'(?P<label>[A-Z]{2}|(?:sin|cos|tan)[A-Z])(?:=|의길이(?:는|가|이|은))'
-    r'(?P<entry>[xy]|[\d√()+*/^.-]+)(?:cm|km|mm|m)?(?=[가-힣,.]|$)'
+    r'(?P<entry>[xy]|[\d√()+*/^.-]+)(?P<unit>cm|km|mm|m)?(?=[가-힣,.]|$)'
 )
 _RATIO_FACT = re.compile(r'((?:sin|cos|tan)[A-Z])=([\d√()+*/^.-]+)(?=[가-힣,.;]|$)')
 _RATIO_EQUATION = re.compile(
@@ -49,7 +51,7 @@ _UNCERTAIN_FACT = re.compile(r'(?:(?:은|는|이|가|을|를)?(?:아니|있는�
 _UNCERTAIN_NOTE = re.compile(r'추정|아마|미확정|확인필요|보인다|보여요|것같|인지확인')
 _SIDE_RELATION = re.compile(r'[A-Z]{2}(?:=|≤|≥|<|>)[A-Z]{2}')
 _SIDE_RATIO = re.compile(r'대변:(?:밑변|인접변):빗변=([^:]+):([^:]+):([^:]+)')
-_SIDE_RATIO_UNIT = re.compile(r'(mm|cm|km|m|㎜|㎝|㎞|°|도)(?:\^([23]))?$')
+_SIDE_RATIO_UNIT = re.compile(r'(mm|cm|dm|km|m|㎜|㎝|㎞|°|도)(?:\^([23]))?$')
 _RATIO_MARKS = str.maketrans('θ˚‒–—−', 'T°----')
 _ANGLE = re.compile(r'(?:∠|각)([A-Z](?:[A-Z]{2})?)(?:의크기)?(?:=|이|가|는|은)(90|30|45|60|직각)(?:°|도)?(?=[가-힣,.]|$)')
 _ANGLE_ANY = re.compile(r'(?:∠|각)([A-Z](?:[A-Z]{2})?)(?:의크기)?(?:=|이|가|는|은)(\d+)')
@@ -108,6 +110,16 @@ def _special_values():
 
 
 _SPECIAL_VALUES = _special_values()
+_TRIG_TERM = re.compile(r'(?:sin|cos|tan)(?:\^[23])?(?:[A-Z]|\d{1,3}°?)')
+
+
+def _wrong_dimensions(pieces, expected=None):
+    # The degree sign in a function argument is not a unit on its value.
+    forms = [_TRIG_TERM.sub('삼각비', piece) for piece in pieces]
+    dimensions = {'삼각비': RATIO}
+    for name in re.findall(r'∠[A-Z]{1,3}|[A-Z]{2}|[xy]', '='.join(forms)):
+        dimensions[name] = 0 if name.startswith('∠') else 1
+    return inconsistent_dimensions(forms, dimensions, expected=expected)
 
 
 @dataclass(frozen=True)
@@ -151,6 +163,8 @@ class AxisTrig:
             parts = text.split('=')
             if parts[0] in {self.target, self.target.removesuffix('°')}:
                 parts = parts[1:]
+            if not _UNDEFINED.fullmatch(text) and _wrong_dimensions(parts, RATIO):
+                return False, False, 'trig_wrong_unit', '삼각비는 단위가 없는 비로 적어 주세요.'
             correct = not _UNDEFINED.fullmatch(text) and bool(parts) and all(value(part) == self.answer for part in parts)
             x, y = point
             numerator, denominator = {'sin': (y, 1), 'cos': (x, 1), 'tan': (y, x)}[self.operation]
@@ -265,6 +279,7 @@ class TrigProblem:
     roles: tuple = ()
     ratio_pairs: tuple = ()
     side_aliases: tuple = ()
+    unit: str | None = None
 
     unreadable_step = '기준각의 삼각비, 변의 비 또는 계산식을 확인해 주세요. 근호는 √ 또는 sqrt로 적을 수 있어요.'
 
@@ -327,18 +342,39 @@ class TrigProblem:
 
     def _check_side_ratio(self, triplet, resolved):
         parts = triplet.groups()
-        units = {_SIDE_RATIO_UNIT.search(part) for part in parts}
+        units = [_SIDE_RATIO_UNIT.search(part) for part in parts]
         names = {length_unit(unit[1]) if unit else None for unit in units}
-        if len(names) > 1 or any(unit and (unit[1] in ('°', '도') or unit[2]) for unit in units):
+        if (len(names) > 1 and None in names or
+                any(inconsistent_dimensions([part], {}, expected=1) for part in parts)):
             return False, False, 'trig_wrong_unit', '세 변의 길이를 같은 단위로 맞추고 그 비를 적어 주세요.'
+        if len(names) > 1:
+            base = length_unit(units[0][1])
+            parts = [geometry_measurements(part, base, resolved)[0] for part in parts]
         numbers = tuple(value(part) for part in parts)
         opposite, adjacent, longest = map(_squared_exact, numbers)
         reference = next(iter(self.given_names))[-1]
         if (any(not number or spelling(number).startswith('-') for number in numbers)
                 or opposite + adjacent != longest or opposite / longest != self.dimensions[0]):
+            if len(names) > 1:
+                return False, False, 'trig_wrong_unit', '같은 단위로 환산한 세 변의 비를 확인해 주세요.'
             return False, False, 'trig_wrong_ratio', self.instruction
         resolved.update(f'trig_derived_{mode}{reference}' for mode in ('sin', 'cos', 'tan'))
         return True, False, 'trig_step', self.instruction
+
+    def _special_substitution(self, pieces):
+        """Compare the full substituted expression before reducing the arithmetic."""
+        if self.type_code != TRIG_SPECIAL_VALUES or len(_SPECIAL.findall(self.targets[0])) < 2:
+            return False
+
+        def exact(match):
+            operation, angle = match.groups()
+            number = spelling(_SPECIAL_VALUES[operation + angle])
+            power = re.search(r'\^[23]', match[0])
+            return f'({number})' + (power[0] if power else '')
+
+        replaced = _SPECIAL.sub(exact, self.targets[0])
+        expected = formula_key(replaced, reduce_fractions=False)
+        return expected is not None and any(formula_key(part, reduce_fractions=False) == expected for part in pieces)
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         if len(text) > MAX_TEXT:
@@ -351,6 +387,7 @@ class TrigProblem:
             text = _ratio_expression(text)
             if triplet := _SIDE_RATIO.fullmatch(text):
                 return self._check_side_ratio(triplet, resolved)
+        text, unit_evidence = geometry_measurements(text, self.unit, resolved)
         partial = set()
         evidence = set()
         axis_evidence = set()
@@ -388,12 +425,13 @@ class TrigProblem:
                 if results[0] != self.expected[0]:
                     return False, False, 'trig_wrong_answer', '구한 삼각비와 변의 길이를 다시 계산해 보세요.'
                 matched_targets = {0}
-            units = {unit for part in pieces if (unit := written_unit(part))}
-            result_units = [{('length', 1)} if re.fullmatch(r'[A-Z]{2}|[xy]', self.targets[index]) else set()
-                            for index in matched_targets]
-            if units and any(units - allowed for allowed in result_units):
+            expected = {1 if re.fullmatch(r'[A-Z]{2}|[xy]', self.targets[index]) else RATIO
+                        for index in matched_targets}
+            if len(expected) > 1 or _wrong_dimensions(pieces, next(iter(expected), None)):
                 return False, False, 'trig_wrong_unit', '삼각비는 단위 없이, 변의 길이는 길이 단위로 적어 주세요.'
             partial.update(matched_targets)
+            if self._special_substitution(pieces):
+                evidence.add(0)
             if ratio_only:
                 self._ratio_goal_evidence(pieces, evaluated, dependencies, ratio_state)
                 continue
@@ -424,6 +462,7 @@ class TrigProblem:
                         evidence.add(index)
         if ratio_state is not None:
             resolved.update(ratio_state)
+        resolved.update(unit_evidence)
         resolved.update(f'trig_target_{index}' for index in partial)
         resolved.update(f'trig_evidence_{index}' for index in evidence)
         resolved.update(f'trig_axis_{name}' for name in axis_evidence)
@@ -462,7 +501,7 @@ def _from_ratio(body, notes, ask):
     if not _RATIO.search(ask) or re.search(r'(?<![a-z])\b[A-Z]{2}\b', ask):
         return None, None
     raw = f'{body},{notes}'
-    if any(len(label) == 2 for label, _ in _EQUALITY.findall(raw)):
+    if any(len(label) == 2 for label, _, _ in _EQUALITY.findall(raw)):
         return None, None
     direct = [(item[1], item[2], item.end()) for item in _RATIO_FACT.finditer(raw)]
     affine = []
@@ -568,10 +607,14 @@ class TrigApplication:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         text = work_text(text).translate(_RATIO_MARKS)
-        if re.search(r'(?:\d|\))(?:cm|km|mm|㎝|㎜|㎞|m\^[23])', text):
-            return False, False, 'trig_wrong_unit', '주어진 길이의 단위인 m에 맞춰 써 보세요.'
         text = re.sub(r'^(?:높이|수평거리|거리|그림자(?:의)?길이)=', 'x=', text)
         text = re.sub(r'^(?:답|정답)[:=]', '', text)
+        text, _ = geometry_measurements(text, 'm', resolved)
+        # A degree sign is valid in the function argument only. Unmarked
+        # factors such as the given ladder length need no extra unit.
+        measured = [part for part in text.split('=') if re.search(r'(?<=[\d)])m', part)]
+        if '°' in _TRIG_TERM.sub('', text) or _wrong_dimensions(measured, 1):
+            return False, False, 'trig_wrong_unit', '구하는 길이와 삼각비의 단위를 구분해 적어 주세요.'
         parts = text.replace('°', '').split('=')
         if not 1 <= len(parts) <= 5:
             raise ValueError('Expected a short equality chain')
@@ -670,7 +713,11 @@ def prepare_trig(target, notes=''):
             angles[vertex] = 90
         if any(int(number) != angles.get(label[len(label) // 2], int(number)) for label, number in _ANGLE_ANY.findall(all_conditions)):
             return None, _CONFLICT
-        facts = _EQUALITY.findall(all_conditions)
+        measures = _EQUALITY.findall(all_conditions)
+        units = {unit for _, _, unit in measures if unit}
+        if len(units) > 1 or any(unit and _RATIO.fullmatch(label) for label, _, unit in measures):
+            return None, _CONFLICT
+        facts = [(label, term) for label, term, _ in measures]
         given_ratio = any(_RATIO.fullmatch(label) for label, _ in facts)
         ratio_target = bool(_RATIO.search(ask))
         special_length = bool(set(angles.values()) & {30, 45, 60}) and not ratio_target and not given_ratio
@@ -756,7 +803,7 @@ def prepare_trig(target, notes=''):
                       for t in targets)
         return TrigProblem(code, targets, expected, names, frozenset(given),
                            (*sorted(squares[label] for label in labels - {hypotenuse}), squares[hypotenuse]), roles,
-                           tuple(ratio_pairs.items()), tuple(aliases.items())), None
+                           tuple(ratio_pairs.items()), tuple(aliases.items()), next(iter(units), None)), None
     except (ValueError, ArithmeticError, SyntaxError, KeyError):
         return None, _CONFLICT
 

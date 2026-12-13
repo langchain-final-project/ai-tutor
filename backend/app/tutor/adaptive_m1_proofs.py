@@ -94,6 +94,13 @@ def solution(target):
         variable=next(iter(set(re.findall('[A-Za-z]',equation))))
         a,b=expression_value(equation,variable)
         return [f'{equation}={_linear_text(a,b,variable)}']
+    if name=='SystemSetupProblem':
+        # The original task asks for the two conditions, not their solution.
+        return list(p.equations)
+    if name=='WeightedCountProblem':
+        indices=range(2) if p.asked is None else (p.asked,)
+        answer=', '.join(f'{p.labels[i]} {p.answers[i]}{p.unit}' for i in indices)
+        return [*p.equations,answer]
     if name=='LinearSystem':
         (a,b,c),(d,e,f)=p.rows
         isolation = f'y=(({c})-({a})x)/({b})' if b else f'x=(({c})-({b})y)/({a})'

@@ -14,6 +14,8 @@ from app.db import learning_paths
 from test_mobile_reviews import study
 from test_learning_paths import new_tutor,turn,next_activity,read
 from test_adaptive_linear import internal
+from test_system_setup_problem import ANIMALS, BASKETBALL, NOTEBOOKS, NUMBERS, WATER
+from test_weighted_count_problem import ADMISSION, ADMISSION_VARIANT, BICYCLES, PURCHASE
 ROWS={r['code']:r for r in definitions()}
 def source(code):
  r=ROWS[code];return r['texts'][0].format(**r['seeds'])
@@ -30,6 +32,29 @@ def test_model_setup_checks_both_original_conditions():
  assert p.check_step('x+y=7',resolved,require_reasoning=True)[:2]==(True,False)
  assert p.check_step('200x+300y=1800',resolved,require_reasoning=True)[:2]==(True,True)
  assert not p.check_step('x-y=7',set())[0]
+
+
+@pytest.mark.parametrize(('target','expected'), [
+    (NOTEBOOKS, ['x+y=8','500x+600y=4200']),
+    (NOTEBOOKS.replace('$',''), ['x+y=8','500x+600y=4200']),
+    (ANIMALS, ['x+y=9','4x+2y=30']),
+    (BASKETBALL, ['x+y=8','2x+3y=20']),
+    (WATER, ['x+y=45','x-y=5']),
+    (NUMBERS, ['x+y=7','3x+2y=18']),
+])
+def test_native_setup_fallback_verifies_only_the_two_requested_equations(target,expected):
+    assert checked_solution(target,'8104007') == expected
+    assert checked_solution(target,'8104032') is None
+
+
+@pytest.mark.parametrize(('target','code','expected'), [
+    (ADMISSION,'8104032',['x+y=15','1000x+500y=8500','어린이 13명']),
+    (ADMISSION_VARIANT,'8104032',['x+y=10','5000x+3000y=38000','어린이 6명']),
+    (PURCHASE,'8104032',['x+y=10','700x+100y=4000','사과 5개, 귤 5개']),
+    (BICYCLES,'8104033',['x+y=15','2x+4y=38','두발자전거 11대']),
+])
+def test_native_weighted_fallback_verifies_the_named_quantity_with_its_unit(target,code,expected):
+    assert checked_solution(target,code) == expected
 
 @pytest.mark.parametrize('code',sorted(ROWS))
 def test_approved_presentations_and_distinct_verified_generation(code):

@@ -327,7 +327,9 @@ def _proof_cost(expression, factoring):
         for child in ((node.a, node.b) if node.op in ('neg', '*', '/', '÷') else
                       (node.b,) if node.op == '-' else ())
     )
-    return grouped_sums, len(nodes)
+    # Distributing a power over a product can increase the number of nodes.
+    grouped_powers = sum(node.op == '^' and node.a.op == '*' for node in nodes)
+    return grouped_sums, grouped_powers, len(nodes)
 
 
 def _degree(poly):
@@ -540,6 +542,9 @@ def _math_families(expression, poly):
     families = []
     if any(part.op == '^' and part.a.op == '^' for part in operations):
         families.append(POWER_POWER)
+    if (op == '^' and expression.a.op == '*' and symbols and len(poly) == 1
+            and expression.b.op == 'number' and expression.b.a > 1):
+        families.append(MONOMIAL)
     for part in operations:
         if part.op in ('/', '÷') and _same_power_bases(part, part.op):
             families.append(POWER_QUOTIENT)

@@ -158,7 +158,10 @@ def equation_work(target, answer):
     left, right = _equation_sides(target, 'x')
     coefficient = left.coefficient - right.coefficient
     numerator = right.constant - left.constant
-    if coefficient == 1 and left.constant:
+    if coefficient == 1:
+        if not left.constant:
+            # In a reversed review such as 6x=5x+5, x=5/1 only repeats the answer.
+            return f'x=({numerator})/({left.coefficient}-({right.coefficient}))', f'x={answer}'
         if right.coefficient:
             # Show the cancellation when both sides contain x; x=D-B alone is
             # only the final answer and cannot establish independent reasoning.

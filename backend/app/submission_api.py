@@ -34,7 +34,7 @@ from app.db.submissions import (
 )
 from app.db import tutor_sessions
 from app.db.legacy_mobile_reviews import recover_verified_submissions
-from app.db.student_store import PostgresStore, configured_student_database, is_postgres, query_one
+from app.db.student_store import PostgresStore, configured_problem_bank, configured_student_database, is_postgres, query_one
 from app.student_photo_r2 import R2PhotoStore, PhotoStorageError, read_photo_bytes
 from app.ocr_api import create_ocr_router
 from app.ocr.problem_package import package_archive, package_source, png_bytes, two_file_package_archive
@@ -53,7 +53,6 @@ from app.db.type_matches import ensure_type_match_schema, load_type_match, save_
 from app.db.visual_choices import ensure_schema as ensure_visual_choice_schema
 from app.tutor.unit_type_matcher import (
     AUTOMATIC_POLICY_VERSION,
-    DEFAULT_BANK,
     SEARCH_SCOPE as SCOPE,
     VERSION as TYPE_MATCH_VERSION,
     classify_for_tutoring,
@@ -239,16 +238,20 @@ def create_submission_app(
         else os.getenv("DIDGO_DEV_USER_ID", "local-student")
     )
 
-    manager = OCRJobManager(database, pipeline_factory=pipeline_factory)
-    type_bank = type_bank_database or os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))
-    if not is_postgres(type_bank):
-        type_bank = Path(type_bank)
+    type_bank = configured_problem_bank(database, type_bank_database)
+    manager = OCRJobManager(database, pipeline_factory=pipeline_factory, bank_database=type_bank)
 
     @asynccontextmanager
     async def lifespan(_app):
         from app.db.photo_help import ensure_schema as ensure_photo_help_schema
 
         with submission_connection(database, write=True) as connection:
+            from app.db.learning_paths import review_policy_counts
+            from app.tutor.learning_catalog import POLICY_VERSION
+            counts = review_policy_counts(connection)
+            pending = sum(n for policy, n in counts.items() if policy != POLICY_VERSION)
+            if pending:
+                logger.warning('복습 정책 전환 대기 %d건. 해당 경로만 읽기 전용입니다. REVIEW_POLICY.md를 확인하세요.', pending)
             ensure_candidate_schema(connection)
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
@@ -256,8 +259,6 @@ def create_submission_app(
             diagnostics.migrate(connection)
             level_tests.migrate(connection)
             level_tests.link_submitted_evidence(connection)
-            from app.db.learning_paths import unify_review_policy
-            unify_review_policy(connection)
             recover_verified_submissions(connection)
         # DB 복구와 모델 작업의 종료 대기는 별도 스레드에서 처리한다.
         await run_in_threadpool(manager.start)
@@ -777,7 +778,8 @@ def create_submission_app(
                     and value.get("method") != "manual"
                 )
 
-            from app.tutor.type_fallback import needs_type_fallback, review_input_type, verified_text_type
+            from app.tutor.type_fallback import (agreed_text_type, needs_type_fallback,
+                                                 review_input_type, verified_text_type)
             from app.tutor.visual_classification import POLICY as TYPE_REVIEW_POLICY
             cached_review = bool(cached and cached.get('type_review_policy_version') == TYPE_REVIEW_POLICY)
             if not force and reusable(cached) and (cached_review or not needs_type_fallback(cached, has_visuals)):
@@ -787,7 +789,10 @@ def create_submission_app(
                     matcher, text, has_visuals=has_visuals,
                 )
                 result["input_context"] = classification_input_metadata(current)
-                if needs_type_fallback(result, has_visuals):
+                agreed = None if force or has_visuals else agreed_text_type(current, result, matcher)
+                if agreed:
+                    result = agreed
+                elif needs_type_fallback(result, has_visuals):
                     original = result
                     try:
                         result = review_input_type(current, result, matcher, database, student_id)

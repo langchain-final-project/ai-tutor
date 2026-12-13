@@ -69,3 +69,13 @@ def test_remote_insecure_endpoint_rejected_before_request():
             provider="openai-compatible", model="test", instruction="test", text="test",
             url="http://example.com/v1",
         )
+
+
+@pytest.mark.parametrize('model,status', [('unexpected', 'completed'), ('gpt-6.2-sol', 'incomplete')])
+def test_solver_reference_rejects_a_different_model_or_partial_answer(monkeypatch, model, status):
+    monkeypatch.setenv('DIDGO_VISION_PROVIDER', 'solver')
+    monkeypatch.setenv('DIDGO_SOLVER_MODEL', 'gpt-6.2-sol')
+    monkeypatch.setattr('app.ocr.terra.TerraVisionClient.generate_response',
+                        lambda *_: dict(model=model, status=status, text='unverified'))
+    with pytest.raises(TutorModelError, match='완료된 응답'):
+        vision_model.generate_visual_help(PNG, '', mode='explain')

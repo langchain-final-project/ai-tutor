@@ -117,6 +117,9 @@ def test_sol_receives_ocr_images_and_type_advice_with_a_strict_contract():
     content = payload['input'][0]['content']
     metadata = json.loads(content[0]['text'])
     assert metadata['problem_text'] == value['source_text']
+    assert 'target_text' not in metadata
+    assert 'review.item_reviews' not in payload['instructions']
+    assert 'review.request_kind' not in payload['instructions']
     assert metadata['ocr_visual_conditions'] == value['visual_problem_package']['visual_conditions']
     assert metadata['type_reference']['selected_type'] == GEOMETRY
     assert 'visual_type_context' not in metadata and 'previous_classification' not in metadata
@@ -138,6 +141,22 @@ def test_sol_receives_ocr_images_and_type_advice_with_a_strict_contract():
 
     check(schema)
     assert solved['usage']['solver_identity']['model'] == SOL_MODEL
+
+
+def test_visual_request_keeps_distinct_selected_subquestion_and_source():
+    value = problem()
+    value['source_text'] = TEXT + '\n(2) 직사각형의 넓이를 구하여라.'
+    context = {'steps': [], 'has_work': False}
+
+    class Transport:
+        def generate_response(self, payload):
+            metadata = json.loads(payload['input'][0]['content'][0]['text'])
+            assert metadata['target_text'] == TEXT
+            assert metadata['problem_text'] == value['source_text']
+            return {'model': SOL_MODEL, 'status': 'completed',
+                    'text': json.dumps(complete_result(context)), 'usage': {}}
+
+    TerraVisualSolver(Transport(), model=SOL_MODEL).generate(value, context)
 
 
 @pytest.mark.parametrize('failure', ['json', 'classification', 'condition', 'incomplete', 'model'])

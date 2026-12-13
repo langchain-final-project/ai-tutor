@@ -30,6 +30,7 @@ from .response_math import (
 )
 from .visual_context import visual_confirmation_question
 from .guidance import response_guidance
+from .judgement_guard import contradicts_judgement, verified_notice
 from .help_intent import asks_only_for_answer, explicit_help_request, question_kind
 from .answer_format import FRACTION_SUGGESTION
 from .concept_reference import asks_to_rephrase, definition_only, simpler_example
@@ -45,10 +46,11 @@ from .student_request import asks_for_confirmation, current_request_text, submit
 from .learning_state import WORK_CONFIRMATION_MESSAGE
 from .session_evidence import collect_evidence
 from .tutor_hint_guard import unsafe_hint
+from .visual_answer_guard import exposes_answer
 from .verified_scaffold import next_setup
 
 
-POLICY_VERSION = "didgo-tutor-policy-v49"
+POLICY_VERSION = "didgo-tutor-policy-v50"
 REQUEST_ATTEMPT_MESSAGE = "방금 안내에서 시도한 한 줄이나 아직 어려운 부분을 적어 주세요. 거기서 이어서 도와줄게요."
 _FOLLOW_UP_REASONS = {'student_follow_up', 'verified_concept_follow_up'}
 
@@ -1191,6 +1193,8 @@ def _guard_output(response, observed, *, target_text=None):
         terminal = bool(claims) or terminal_answer_claim(
             output_text, target_text, include_unlabeled=not observed['problem_supported'],
         )
+        if observed['target_analysis'].get('question_items'):
+            terminal = terminal or exposes_answer(check_text, None, target_text)
         if supported:
             terminal = terminal or rearranged_solution or linear_answer_in_prose(
                 output_text, observed['solution'], observed['source']['variable'])
@@ -1268,15 +1272,6 @@ def _generate_message(client, turn, context):
     return generated, message
 
 
-def _claims_error(message):
-    """현재 맞는 줄에 대한 오류 단정을 차단하되 '틀린 부분이 없다'는 보존한다."""
-    text = re.sub(r'\s+', '', message)
-    text = re.sub(r'(?:틀린(?:부분|줄|곳|점)|오류|오답|실수)(?:이|가|은|는)?(?:전혀)?없|'
-                  r'틀리(?:지|진)않|잘못(?:된|한)(?:부분|점|곳)(?:이|은)?없', '', text)
-    return bool(re.search(r'틀렸(?:어|습|네)|틀린(?:줄|부분)(?:은|이)|잘못(?:했|됐|되었)|'
-                          r'오답(?:이|입)|오류가?(?:있|발생|났|생겼)|(?:맞|옳)지않', text))
-
-
 def _generate(turn):
     response = dict(turn["response"])
     observed = turn["observation"]
@@ -1318,12 +1313,6 @@ def _generate(turn):
         )
         return {"response": response}
     response.update(message=message, model=generated.get("model"), usage=generated.get("usage", {}), source="model")
-    if (response['reason'] == 'student_follow_up' and observed['tool_supported']
-            and observed['verification']['judgement'] == 'correct'
-            and _claims_error(message)):
-        response.update(message='적은 줄까지는 맞아요. 어느 줄의 원리나 계산이 궁금한지 짚어 줄래요?',
-                        action='request_attempt', reason='current_verified_work_preserved',
-                        source='guarded_model', output_guard='current_verified_work_preserved')
     if response["action"] == "next_step" and observed["tool_supported"] and observed["verification"]["judgement"] == "correct":
         normalized_message = re.sub(r"\\(?:left|right)|[\s\\${}]", "", message).replace("−", "-")
         current_texts = {re.sub(r"\s+", "", step["text"]).replace("−", "-") for step in observed["steps"]}
@@ -1334,7 +1323,7 @@ def _generate(turn):
                 text = re.sub(r"\s+", "", step.get("text", "")).replace("−", "-")
                 if step.get("judgement") == "incorrect" and text and text not in current_texts:
                     old_errors.append(text)
-        contradicts_current = _claims_error(message) or bool(re.search(r'다시\s*계산', message))
+        contradicts_current = contradicts_judgement(message, 'correct') or bool(re.search(r'다시\s*계산', message))
         repeats_old_error = any(text in normalized_message for text in old_errors)
         if contradicts_current or repeats_old_error:
             variable = observed["source"]["variable"]
@@ -1354,6 +1343,12 @@ def _generate(turn):
     problem = turn["problem"]
     target_text = problem["target_text"] if problem.get("target_confirmed", True) and not problem.get("needs_confirmation") else None
     response = _guard_output(response, observed, target_text=target_text)
+    if (response['source'] == 'model' and response['action'] != 'answer' and observed['tool_supported']
+            and contradicts_judgement(response['message'], observed['verification']['judgement'])):
+        response.update(message=verified_notice(observed['verification']), action='request_attempt',
+                        reason='current_verified_work_preserved', source='guarded_model',
+                        output_guard='current_verified_work_preserved')
+        response['output_verification']['status'] = 'replaced'
     if turn["response"]["reason"] == "answer_not_verified":
         response["message"] = f"{_ANSWER_NOT_VERIFIED} {response['message']}"
     return {"response": _without_repeated_hint(turn, response)}

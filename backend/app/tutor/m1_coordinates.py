@@ -40,6 +40,24 @@ def parameters(text,code=None):
    return c,t,values
  return None
 
+_SIGNED_TERM = r'(?:[+-]?\d+(?:/\d+|\.\d+)?|\([+-]?\d+(?:/\d+|\.\d+)?\))'
+_MOVE = re.compile(rf'({_SIGNED_TERM})([+-])({_SIGNED_TERM})=({_SIGNED_TERM})')
+
+
+def _matches_displacement(work, origin, destination):
+    """Allow signed offsets with or without parentheses, preserving the givens."""
+    match = _MOVE.fullmatch(work)
+    if not match:
+        return False
+    try:
+        first, second, result = (F(match[i].strip('()')) for i in (1, 3, 4))
+    except (ValueError, ZeroDivisionError):
+        return False
+    if match[2] == '-':
+        second = -second
+    return result == destination and sorted((first, second)) == sorted((origin, destination - origin))
+
+
 @dataclass(frozen=True)
 class CoordinateTask(CoreM1Problem):
  source_text:str
@@ -77,7 +95,8 @@ class CoordinateTask(CoreM1Problem):
    if component:
     if F(component[2])!=self.answer['xy'.index(component[1])]:return False,False,'coordinate_component_changed','해당 축의 좌표를 다시 확인해 주세요.'
     resolved.add('coordinate_evidence');return True,False,'coordinate_component','한 좌표를 확인했어요. 순서쌍으로 마무리해 주세요.'
-  if work in {clean(p) for p in self.proof}:
+  if work in {clean(p) for p in self.proof} or (self.type_code == '7104001' and
+      _matches_displacement(work, dict(self.values)['A'], self.answer[0])):
    resolved.add('coordinate_evidence');return True,False,'coordinate_evidence','조건을 확인했어요. 답까지 적어 주세요.'
   return False,False,'coordinate_condition_changed','좌표의 순서와 계산을 다시 확인해 주세요.'
 

@@ -32,6 +32,13 @@ _NUMBER = r'(?:\d{1,18}(?:\.\d{1,18})?|\.\d{1,18})'
 _VALUE = re.compile(rf'(?P<sign>[+-]?)(?P<number>{_NUMBER})?(?P<pi>π)?(?:/(?P<divisor>\d{{1,18}}))?')
 
 
+def canonical_measurements(text):
+    """Make powers and unit spellings explicit before detecting a common scale."""
+    text = _ALIAS.sub(lambda m: _SPELLINGS[m[1]], text).replace('²', '^2').replace('³', '^3')
+    text = re.sub(r'\^\{([23])\}', r'^\1', text)
+    return re.sub(r'(?<=[\dπ)])(mm|cm|dm|km|m)([23])(?![\w^])', r'\1^\2', text)
+
+
 def _coefficient(value, exponent):
     """Keep π symbolic and convert terminating decimals or fractions exactly."""
     if value.startswith('(') and value.endswith(')'):
@@ -66,8 +73,7 @@ def normalize_measurements(text: str, target: str | None) -> str:
     if not destination:
         return text
     base = destination['name']
-    text = _ALIAS.sub(lambda m: _SPELLINGS[m[1]], text).replace('²', '^2').replace('³', '^3')
-    text = re.sub(r'\^\{([23])\}', r'^\1', text)
+    text = canonical_measurements(text)
     if not _QUANTITY.search(text):
         return text
     parts = re.split(r'([=,;])', text)

@@ -22,6 +22,9 @@ SOLVER_PROMPT_VERSION = f'separate-solver-{TEACHING_VERSION}'
 
 INSTRUCTIONS = """
 독립된 여러 문제 중 선택한 문제만 다루되, 그 문제 안의 (1)·(2)·(가)·(나)는 함께 다루세요.
+"""
+
+WORK_INSTRUCTIONS = """
 question_items가 있으면 모든 item의 id와 label을 보존해 review.item_reviews에 물음별 판정을 기록하세요.
 각 물음의 step_ids에는 그 물음을 실제로 다룬 활성 줄만 넣으세요. 답하지 않은 물음은 not_answered이며 complete=false입니다.
 풀이가 있는 응답의 review.request_kind는 학생의 현재 요청에 따라 none, confirmation, help 중 하나입니다.
@@ -191,7 +194,7 @@ SEPARATE_TYPE_INSTRUCTIONS = """
 def solver_identity(*, text_only=False, model=None):
     prompt = Path(__file__).with_name('terra_tutor_prompt.py').read_bytes()
     prompt += Path(__file__).with_name('teaching_policy.py').read_bytes()
-    instructions = (INSTRUCTIONS + SEPARATE_TYPE_INSTRUCTIONS).encode()
+    instructions = (INSTRUCTIONS + WORK_INSTRUCTIONS + SEPARATE_TYPE_INSTRUCTIONS).encode()
     return {'provider': 'openai', 'model': model or solver_model(), 'schema': SCHEMA,
             'prompt_version': SOLVER_PROMPT_VERSION, 'input_mode': 'text' if text_only else 'visual',
             'prompt_sha256': sha256(prompt + instructions + strict_output_schema(SolTutorResponse).__repr__().encode()).hexdigest()}
@@ -408,13 +411,17 @@ class TerraVisualSolver:
                         else (SolHelpFollowupResponse if followup else SolHelpResponse))
         instructions, metadata = build_terra_prompt(problem, prompt_context, text_only=self.text_only)
         instructions += '\n' + INSTRUCTIONS
+        if has_work:
+            instructions += WORK_INSTRUCTIONS
         if separate_type_review:
             instructions += '\n' + SEPARATE_TYPE_INSTRUCTIONS
             reference = problem.get('type_match') or {}
             metadata['type_reference'] = {key: reference.get(key) for key in (
                 'method', 'status', 'selected_type', 'scope', 'is_provisional', 'crosscheck')}
-        metadata['problem_text'] = problem.get('source_text', problem['target_text'])
-        metadata['input_version_number'] = problem.get('input_version_number')
+        # For a whole-photo question the visual contract uses problem_text.
+        # A distinct selected subquestion must keep both it and the original.
+        if not self.text_only and 'problem_text' not in metadata:
+            metadata['problem_text'] = metadata.pop('target_text')
         content = [{"type": "input_text", "text": json.dumps(
             metadata, ensure_ascii=False, allow_nan=False, separators=(',', ':'))}]
         for image in images:

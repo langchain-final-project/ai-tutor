@@ -18,6 +18,7 @@ from app.db.connection import build_engine
 
 
 STUDENT_SCHEMA = "didgo_app"
+DEFAULT_BANK = Path(__file__).resolve().parents[3] / "data/problem_bank/problem_bank.seed.sqlite3"
 _TOKENS = re.compile(r"('(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"|--[^\n]*|/\*.*?\*/)", re.S)
 _IDENTITY_TABLES = {
     "uploaded_problems", "problem_ocr_results", "problem_classifications",
@@ -51,6 +52,14 @@ def configured_student_database(default):
         return configured
     shared = os.getenv("DATABASE_URL", "")
     return shared if is_postgres(shared) else default
+
+
+def configured_problem_bank(student_database, explicit=None):
+    """Resolve a single bank for OCR, student learning and administration."""
+    bank = explicit if explicit is not None else os.getenv("DIDGO_TYPE_BANK_DATABASE", "").strip()
+    if not bank:
+        bank = student_database if is_postgres(student_database) else DEFAULT_BANK
+    return bank if is_postgres(bank) else Path(bank).expanduser().resolve()
 
 
 def postgres_url(database):

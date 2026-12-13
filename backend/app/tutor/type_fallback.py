@@ -22,6 +22,28 @@ def needs_type_fallback(reference, has_visuals):
                 or reference.get('auto_select_allowed') is False)
 
 
+def agreed_text_type(current, reference, matcher):
+    """Skip paid type review only for a matching parser and eligible bank candidate."""
+    if (current.get('input_kind') != 'text' or not (current.get('latest_input') or {}).get('confirmed_at')
+            or current.get('visual_selection') or reference.get('status') != 'classified'
+            or reference.get('auto_select_allowed') is not True
+            or reference.get('is_provisional') is not True
+            or not reference.get('candidates')):
+        return None
+    first = reference['candidates'][0]
+    code = (reference.get('selected_type') or {}).get('source_topic_code')
+    if (not code or first.get('source_topic_code') != code
+            or first.get('semantic_compatible') is not True
+            or first.get('unestablished_conditions') or not first.get('scope')
+            or first['scope'] != reference.get('scope')):
+        return None
+    verified = verified_text_type(current, reference, matcher)
+    if (verified and verified['selected_type']['source_topic_code'] == code
+            and verified['scope'] == first['scope']):
+        return verified
+    return None
+
+
 def _proportion_reference(current, reference, matcher, text):
     """A confirmed relation may identify a type even when solving it is unsupported."""
     from .proportion_type_focus import APPLICATION_TYPES, PROPORTION_UNIT, read_proportion_focus

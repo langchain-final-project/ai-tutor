@@ -1,8 +1,9 @@
-"""Detect answer disclosures in student-facing Terra hints and review fields."""
+"""Guard student-facing explanations and hints across text and visual providers."""
 
 import re
 
 from .answer_format import numeric_final_value
+from .judgement_guard import contradicts_judgement
 from .measurement_units import normalize_measurements
 from .question_items import item_parts, question_items
 from .response_math import terminal_answer_claim
@@ -25,7 +26,19 @@ _SCALAR = re.compile(
     r'(?![A-Za-z\d/^]|\.\d)')
 _ASSERTION = re.compile(
     r'\s*(?:입니다|이에요|예요|이다|이죠|이야|이고|이므로|이니|[이가]?\s*(?:됩니다|돼요|나와요)|'
-    r'(?:을|를|으로|로)?\s*(?:적어|쓰세요|쓰면|입력해)|[.!。,]|$)')
+    r'[이가]?\s*(?:맞아|맞습|옳아|옳습|정답)|'
+    r'(?:을|를|으로|로|이라고|라고)?\s*(?:적어|적으|쓰세요|쓰면|써|입력해|대입|넣어|넣으면)|[.!?。,]|$)')
+_SUBANSWER = re.compile(
+    r'(?:(?<!오)답|정답|해)\s*(?:은|는|이|가|[:=]|로)\s*(?:[a-zA-Z]+\s*=\s*)?'
+    r'(?:[+±−\-]?\d|[①-⑳]|[영공일이삼사오육칠팔구십백천만]+(?=입니다|이에요|예요|을|를))')
+_ITEM_LABEL = re.compile(
+    r'(?:\((?:\d{1,2}|[가-힣a-z])\)|(?:첫|두|세|네|다섯|여섯|일곱|여덟|아홉|열|\d+)\s*번째)'
+    r'\s*(?:물음|문항|식)?\s*(?:은|는|이|가|도|[:=]|에는|에서는)\s*$')
+_ASSIGNMENT = re.compile(
+    r'(?<![A-Za-z\d+*/.-])[a-z]\s*(?:의\s*값)?\s*(?:=|에는?|은|는|이|가)\s*$')
+_SUBSTITUTION = re.compile(
+    r'\s*(?:이?라고|일\s*때|이?면|[이가]?\s*들어가|(?:으?로)\s*(?:나와|나오|두|놓|정해))')
+_ARITHMETIC = re.compile(r'(?:\s*[-+×÷*/]\s*[+-]?\d{1,16}(?:\.\d{1,16})?){1,8}(?![\dA-Za-z.])')
 _CHOICE = re.compile(
     r'(?<!\d)(?:[①-⑳]\s*번?|\d{1,2}\s*번)\s*(?:을|를|이|가|은|는)?\s*'
     r'(?:고르세요|고르면\s*(?:돼요|됩니다)|택하세요|선택하세요|선택해\s*(?:주세요|보세요)|'
@@ -71,13 +84,18 @@ def _same_amount(candidate, expected):
 
 def exposes_answer(message, answer, target):
     """A matching number alone may be a given, intermediate value or option to inspect."""
-    items = question_items(target)
-    if items:
-        # The solver may omit labels from its answer. Never allow an explicit
-        # subanswer claim just because the model omitted the reference value.
-        text = _notation(message)
-        if re.search(r'(?:(?<!오)답|정답|해)\s*(?:은|는|이|가|[:=])\s*(?:[a-zA-Z]+\s*=\s*)?[+±−\-]?\d', text):
-            return True
+    return AnswerGuard(answer, target).blocks(message)
+
+
+class AnswerGuard:
+    """Parse the private solution once per turn, then check each public field."""
+
+    def __init__(self, answer, target):
+        self.scopes = [(answer, target)]
+        items = question_items(target)
+        self.multiple = bool(items)
+        if not items:
+            return
         parts = item_parts(answer or '', items)
         values = {key: value for key, value in parts if key}
         if not values:
@@ -86,15 +104,54 @@ def exposes_answer(message, answer, target):
                 values = {item['id']: value for item, value in zip(items, bare)}
         for item in items:
             value = values.get(item['id'], '')
-            if _exposes_one(message, value, item['question_text']):
+            self.scopes.append((value, item['question_text']))
+            if value:
+                self.scopes.append((value, target))
+
+    def blocks(self, message):
+        if not message:
+            return False
+        text = _notation(message)
+        if self.multiple:
+            # A labelled assignment can give away a result through substitution
+            # or a numeric expression. An equation like '3x=9' is still a given.
+            if _SUBANSWER.search(text):
                 return True
-            if value and _exposes_one(message, value, target):
-                return True
-    return _exposes_one(message, answer, target)
+            for candidate in _SCALAR.finditer(text):
+                prefix = text[max(0, candidate.start() - 64):candidate.start()]
+                if not (_ITEM_LABEL.search(prefix) or _ASSIGNMENT.search(prefix)):
+                    continue
+                tail = _ARITHMETIC.match(text, candidate.end())
+                end = tail.end() if tail else candidate.end()
+                if _ASSERTION.match(text, end) or _SUBSTITUTION.match(text, end):
+                    return True
+        return any(_exposes_one(text, answer, target) for answer, target in self.scopes)
+
+    def safe(self, value, judgement=None):
+        if value and (self.blocks(value) or contradicts_judgement(value, judgement)):
+            return '원본 조건과 다시 비교해 주세요.'
+        return value
+
+    def identifier(self, value):
+        """The solver controls condition and goal IDs. Keep prose out of public IDs."""
+        if value and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.:-]*', value) and self.blocks(value):
+            return None
+        return value
+
+    def protect_review(self, review):
+        """Sanitize only the public projection. Never alter the saved solver contract."""
+        for key in ('current_goal_id', 'next_goal_id'):
+            review[key] = self.identifier(review[key])
+        for item in review['item_reviews']:
+            item['reason'] = {'correct': '제출한 답을 확인했어요.', 'incorrect': '수정할 부분이 있어요.',
+                              'not_answered': '아직 답하지 않은 물음이에요.',
+                              'undetermined': '이 물음의 판단을 보류했어요.'}[item['judgement']]
+        for step in review['steps']:
+            step['condition_ids'] = [key for key in step['condition_ids'] if self.identifier(key)]
+            step['reason'] = self.safe(step['reason'], step['judgement'])
 
 
-def _exposes_one(message, answer, target):
-    text = _notation(message)
+def _exposes_one(text, answer, target):
     target = _notation(target or '')
     expected = re.sub(r'^(?:정답|답)\s*(?:은|는|[:：=])\s*', '', _notation(answer or '').strip().rstrip('.'))
     if _CHOICE.search(text):

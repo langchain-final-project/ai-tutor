@@ -5,11 +5,44 @@ import pytest
 from app.tutor import learning_catalog
 from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 from app.tutor.problem_target import prepare_target
+from app.tutor.session_service import run_turn
 from app.tutor.quadratic import (
     QUADRATIC_FACTOR_ERROR, QUADRATIC_FACTOR_TYPE, QUADRATIC_SOLVE_TYPE, quadratic_choices,
     read_quadratic,
 )
 from test_learning_paths import learner, new_tutor, next_activity, read, start, turn
+
+
+@pytest.mark.parametrize('final', [
+    '따라서 x=3', '그러므로 x는 -3입니다.', '∴ x=3', '결국 x=-3',
+    '답: x=3', '정답은 x=-3입니다.', '해는 3', '최종 답: x=3, x=3', '따라서 답은 x는 3이다.',
+])
+def test_declared_solution_set_cannot_borrow_roots_from_earlier_work(final):
+    question = '이차방정식 x²-9=0을 풀어라.'
+    problem = dict(source_text=question, target_text=question, input_kind='text',
+                   subject='mathematics', target_confirmed=True, input_version_number=1,
+                   attempt_mode='independent')
+    work = ('(x-3)(x+3)=0', 'x=-3 또는 x=3', final)
+    steps = [dict(id=str(i), text=line, state='active') for i, line in enumerate(work, 1)]
+    result = run_turn(problem, {}, [], dict(intent='submit', student_text='', steps=steps))
+    checked = result['response']['verification']
+    assert checked['judgement'] == 'incorrect'
+    assert checked['first_error_step_id'] == '3'
+    assert checked['steps'][-1]['reason_code'] == 'quadratic_missing_root'
+    assert not result['state']['independent_verified'] and not result['state']['solved']
+
+
+@pytest.mark.parametrize('source, factor, final', [
+    ('x²-9=0', '(x-3)(x+3)=0', '정답은 x=3 또는 x=-3입니다.'),
+    ('x²-9=0', '(x-3)(x+3)=0', '답: x=±3'),
+    ('y²-8y+16=0', '(y-4)^2=0', '해는 y=4'),
+])
+def test_explicit_complete_solution_or_double_root(source, factor, final):
+    problem = read_quadratic(source)
+    work = set()
+    assert problem.check_step(factor, work)[:2] == (True, False)
+    assert problem.check_step(final, work, require_reasoning=True)[:2] == (True, True)
+    assert problem.matches_answer(final)
 
 
 def test_factorization_checks_expansion_even_when_the_constant_product_matches():

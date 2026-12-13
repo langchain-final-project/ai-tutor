@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from app.db.student_store import PostgresStore, is_postgres
+from app.db.student_store import DEFAULT_BANK, PostgresStore, is_postgres
 
 
 DIFFICULTIES = {'low': 1, 'medium': 2, 'high': 3}
@@ -43,6 +43,8 @@ def edit_connection(database):
         finally:
             connection.close()
     else:
+        if DEFAULT_BANK.exists() and DEFAULT_BANK.samefile(database):
+            raise ProblemConflict('배포용 원본 문제은행은 읽기 전용입니다. 편집할 문제은행 사본을 설정해 주세요.')
         connection = sqlite3.connect(Path(database).resolve().as_uri() + '?mode=rw', uri=True)
         connection.row_factory = sqlite3.Row
         try:

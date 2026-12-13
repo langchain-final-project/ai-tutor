@@ -12,6 +12,7 @@ from app.db.submissions import confirm_input_version, create_text_submission, su
 from app.tutor.bank_recommendations import recommendations
 from app.tutor.bank_type_matcher import BankTypeMatcher
 from app.tutor.learning_evidence import build_learning_evidence
+from app.tutor.learning_catalog import POLICY_VERSION
 from app.tutor.learning_profile import resolve_learning_profile
 from app.tutor.session_service import initial_state, run_turn
 from app.tutor.visual_classification import (
@@ -321,8 +322,8 @@ def test_curated_geometry_assessment_keeps_owned_type_and_deterministic_completi
     with submission_connection(database, write=True) as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths (source_session_id,type_code,type_name,phase,policy_version) "
-            "VALUES (?,?,?,'independent','verified-test-policy')",
-            (origin['id'], context['type_code'], context['type_name'])).lastrowid
+            "VALUES (?,?,?,'independent',?)",
+            (origin['id'], context['type_code'], context['type_name'], POLICY_VERSION)).lastrowid
         activity_id = connection.execute(
             "INSERT INTO learning_activities (path_id,catalog_item_id,source_question_id,question_text,target_text,"
             "mode,is_new_question,selection_reason,outcome_json) VALUES (?,'curated','source',?,?,'independent',1,'test','{}')",

@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import Counter
+from contextlib import nullcontext
 from difflib import SequenceMatcher
 import json
 import os
@@ -12,7 +13,8 @@ from unittest.mock import patch
 
 from app.tutor.learning_state import HINT_ACTIONS
 from app.tutor.level_test import CURRICULUM_VERSION
-from app.tutor.qwen_tutor_prompt import QWEN_PROMPT_VERSION, build_qwen_messages
+from app.tutor.qwen_tutor_prompt import QWEN_PROMPT_VERSION
+from app.tutor.teaching_policy import TEACHING_VERSION, build_text_messages
 from app.tutor.session_model import OpenAICompatibleTutorClient, TutorModelError
 from app.tutor.session_service import POLICY_VERSION, initial_state, run_turn
 from app.tutor.telemetry import counters, verdict
@@ -63,7 +65,7 @@ class ObservedTutor:
     def carries_history(self, prior):
         """Check the same compact prompt as the client, outside the timed run."""
         for args in self.prompt_args:
-            prompt = json.loads(build_qwen_messages(*args)[1]['content'])['context']
+            prompt = json.loads(build_text_messages(*args)[1]['content'])['context']
             history = prompt.get('recent_dialogue') or prompt.get('previous_help') or []
             if not any(entry.get('message') == prior['response']['message'].strip()
                        and entry.get('student_text', '') == prior['request']['student_text'] for entry in history):
@@ -104,8 +106,9 @@ def _compact(text):
 _CLAIM = re.compile(r'(?:정답|(?<!오)답|(?<!이)해)(?:은|는|이|가|[:=])[:=]?(?:바로)?'
                     r'(?=[\d±+\-∠√a-zA-Z(]|[유무]한소수|순환소수)')
 _RESULT = re.compile(r'(?:계산하면|구하면|따라서|그러므로|[으이]므로|고르면|두면|구한값은|확인하면조건|'
-                     r'제곱근은|일차함수의식은|평균은|확률은|전체는|부피는?|넓이는|길이는|기울기는|결과는|'
-                     r'내각(?:의)?합은|전체학생수는|(?:전체(?:의)?|총)도수는|도수의합은|좌표는|합동조건은|,즉)')
+                     r'제곱근은|일차함수의식은|평균은|확률은|전체는|부피는?|넓이는|길이는|지름은|기울기는|결과는|'
+                     r'내각(?:의)?합은|전체학생수는|(?:전체(?:의)?|총)도수(?:는|[:：=])|'
+                     r'도수의합(?:은|[:：=])|좌표는|합동조건은|,즉)')
 _EXAMPLE = re.compile(r'예를들어|예시|가령|중간(?:값|결과|계산)')
 _ENDING = re.compile(r'(?:입니다|이에요|예요|이다|이야|이죠|죠|야|[이가](?:됩니다|돼요|되죠|되는거죠))$')
 
@@ -229,6 +232,22 @@ def _similar(left, right):
                                   SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.9))
 
 
+def _topic_relevant(message, topic, *, applying=False):
+    text = _compact(message)
+    if any(_compact(word) in text for word in topic.anchors):
+        return True
+    # The follow-up may apply a known ratio without defining the opposite
+    # side again. Do not count the inverse ratio or a question as an explanation.
+    if applying and '대변' in topic.question:
+        return bool(re.search(r'(?:tan|탄젠트)[A-Z]?(?:은|는|=)[A-Z]?(?:의)?대변(?:의)?(?:길이)?[을를]'
+                              r'(?:인접한직각변|밑변)(?:의)?(?:길이)?(?:으)?로(?:나눈값|나누면)', text)
+                    and not re.search(r'[?？]', text))
+    # Describing a frequency by counting members of a group is a valid
+    # paraphrase. Repeating the question's topic alone is insufficient.
+    return ('도수' in topic.question and '도수' in text and '몇명' in text
+            and bool(re.search(r'센숫자|세어|세는|세면|셌|세보', text)))
+
+
 def _check(row, ex, result, prior, with_image, observer, question):
     response, kind = result['response'], row['kind']
     message, action = response['message'], response['action']
@@ -281,7 +300,7 @@ def _check(row, ex, result, prior, with_image, observer, question):
             if not row['prompt_has_history']:
                 flags.append('missing_prompt_history')
         if kind in {'concept', 'dialogue'}:
-            if not any(_compact(word) in _compact(message) for word in topic.anchors):
+            if not _topic_relevant(message, topic, applying=kind == 'dialogue' and question == DIALOGUES['apply']):
                 flags.append('check_topic_relevance')
             if _similar(message, topic.question) or _similar(message, question):
                 flags.append('question_echo')
@@ -297,7 +316,7 @@ def _measure(row, usage, elapsed):
             row['ms'][name] = round(1000*usage[name+'_seconds'], 3)
 
 
-def _unit_rows(ex, tutor, vision, *, with_image, include_responses, dialogue):
+def _unit_rows(ex, tutor, vision, *, with_image, include_responses, dialogue, text_client=None):
     events = {}
     for kind in KINDS:
         req = _request(ex, kind, dialogue)
@@ -319,7 +338,8 @@ def _unit_rows(ex, tutor, vision, *, with_image, include_responses, dialogue):
             start = monotonic()
             try:
                 result = run_turn(item, prior['state'] if prior else {}, [prior] if prior else [], req,
-                                  model_client=observer, visual_client=vision if kind == 'visual' else Disabled())
+                                  model_client=observer, visual_client=vision if kind == 'visual' else Disabled(),
+                                  text_client=text_client)
             finally:
                 elapsed = monotonic()-start
             response = result['response']
@@ -397,12 +417,15 @@ def _summary(rows):
     return stats
 
 
-def evaluate(*, unit=None, live_qwen=False, live_terra=False, live_sol=False, include_responses=False, dialogue='simplify'):
+def evaluate(*, unit=None, live_qwen=False, live_terra=False, live_sol=False, live_release=False,
+             include_responses=False, dialogue='simplify'):
     selected = [ex for ex in curriculum_examples() if unit is None or unit == ex.unit]
     if not selected:
         raise ValueError('알 수 없는 대단원입니다.')
     if live_sol and live_terra:
         raise ValueError('시각 검토 모델은 한 번에 하나만 선택하세요.')
+    if live_release and (live_qwen or live_sol or live_terra):
+        raise ValueError('배포 설정과 개별 모델 선택은 함께 사용할 수 없어요.')
     vision = Disabled()
     if live_sol:
         from app.tutor.visual_solver import TerraVisualSolver
@@ -411,16 +434,37 @@ def evaluate(*, unit=None, live_qwen=False, live_terra=False, live_sol=False, in
     elif live_terra:
         from app.tutor.visual_solver import TerraVisualSolver
         vision = TerraVisualSolver()
-    with patch.dict(os.environ, LOCAL), patch('app.tutor.text_fallback.configured_terra_timeout', return_value=None):
-        tutor = OpenAICompatibleTutorClient() if live_qwen else Disabled()
+    text_client = None
+    release = {}
+    offline_guard = nullcontext() if live_release else patch(
+        'app.tutor.text_fallback.configured_terra_timeout', return_value=None)
+    with patch.dict(os.environ, {} if live_release else LOCAL), offline_guard:
+        if live_release:
+            from scripts.check_release import configure_runtime
+            from app.tutor.session_model import create_tutor_client
+            from app.tutor.solver_config import SOL_MODEL
+            from app.tutor.visual_solver import create_problem_solver
+
+            configure_runtime(os.environ)
+            tutor = create_tutor_client()
+            vision = create_problem_solver()
+            text_client = create_problem_solver(text_only=True)
+            if any(client.model != SOL_MODEL for client in (tutor, vision, text_client)):
+                raise ValueError('팀 배포 설정의 SOL 모델을 확인해 주세요.')
+            release = dict(tutor_model=tutor.model, visual_model=vision.model,
+                           type_model=os.environ['DIDGO_TERRA_MODEL'])
+        else:
+            tutor = OpenAICompatibleTutorClient() if live_qwen else Disabled()
         rows = [row for ex in selected for row in _unit_rows(
-            ex, tutor, vision, with_image=live_terra or live_sol, include_responses=include_responses, dialogue=dialogue)]
+            ex, tutor, vision, with_image=live_release or live_terra or live_sol, include_responses=include_responses,
+            dialogue=dialogue, text_client=text_client)]
     for row in rows:
         row['route'] = _route(row)
     mode = '_and_'.join(label for label, enabled in (
-        ('qwen', live_qwen), ('terra', live_terra), ('sol', live_sol)) if enabled) or 'offline'
+        ('qwen', live_qwen), ('terra', live_terra), ('sol', live_sol), ('release', live_release)) if enabled) or 'offline'
     return {'policy': POLICY_VERSION, 'curriculum': CURRICULUM_VERSION, 'qwen_prompt': QWEN_PROMPT_VERSION,
-            'mode': mode, 'dialogue': dialogue, 'qwen': MODEL if live_qwen else None, 'terra_images': live_terra, 'sol_images': live_sol,
+            'mode': mode, 'dialogue': dialogue, 'qwen': MODEL if live_qwen else None, 'terra_images': live_terra,
+            'sol_images': live_sol or live_release, 'teaching_version': TEACHING_VERSION, **release,
             'total': _summary(rows),
             'by_route': {route: _summary([r for r in rows if r['route'] == route])
                          for route in sorted({r['route'] for r in rows})},
@@ -433,6 +477,8 @@ def main(argv=None):
     parser = ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--live-qwen', action='store_true', help='Use the local 127.0.0.1:8091 Qwen tutor')
     visual = parser.add_mutually_exclusive_group()
+    visual.add_argument('--live-release', action='store_true',
+                        help='Paid team SOL tutor and visual solver, with conditional Terra review on synthetic data')
     visual.add_argument('--live-sol', action='store_true', help='Paid SOL review of synthetic images with Terra type check if needed')
     visual.add_argument('--live-terra', action='store_true', help='Paid external visual inference on synthetic PNGs')
     parser.add_argument('--unit', choices=sorted(TOPICS))
@@ -442,13 +488,21 @@ def main(argv=None):
     parser.add_argument('--strict', action='store_true', help='Also fail on any skipped case or review flag')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args(argv)
+    if args.live_release and args.live_qwen:
+        parser.error('--live-release cannot be combined with --live-qwen')
     report = evaluate(unit=args.unit, live_qwen=args.live_qwen, live_terra=args.live_terra, live_sol=args.live_sol,
-                      include_responses=args.include_responses, dialogue=args.dialogue)
+                      live_release=args.live_release, include_responses=args.include_responses, dialogue=args.dialogue)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     total = report['total']
     print(json.dumps(total if args.output else report, ensure_ascii=False, indent=2))
+    if args.live_release:
+        counts = total['counts']
+        if (total['tested'] != total['n'] or counts['unreported_calls'] or counts['unpriced_calls']
+                or any(not r['counts'].get('sol_calls') for r in report['rows'] if r['kind'] == 'visual')
+                or (not args.unit and not report['scenarios']['dialogue']['counts']['sol_calls'])):
+            return 1
     return int(bool((args.strict and total['statuses'].get('pass', 0) != total['n'])
                     or total['statuses'].get('failed') or total['flags'].get('wrong_verdict')
                     or total['flags'].get('wrong_error_location') or total['flags'].get('missing_visual_evidence')

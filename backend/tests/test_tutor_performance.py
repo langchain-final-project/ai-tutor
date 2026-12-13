@@ -137,6 +137,46 @@ def test_retried_generation_keeps_partial_reports_and_failure_counts():
     assert info.value.turn_usage['total_tokens'] is None
 
 
+@pytest.mark.parametrize('failure, count_calls, sent', [
+    ('disabled', 0, 0), ('tokens', 1, 0), ('budget', 1, 0), ('network', 1, 1),
+])
+def test_solver_preflight_is_not_a_billed_generation(monkeypatch, tmp_path, failure, count_calls, sent):
+    from app.ocr.terra import TerraVisionClient, TerraVisionError
+    from app.ocr.terra_budget import TerraBudget
+    from app.tutor.solver_config import SOL_MODEL
+    from app.tutor.solver_text import SolverTextTutorClient
+
+    calls = []
+    budget = TerraBudget(tmp_path / 'budget.sqlite', limit_nanos=0 if failure == 'budget' else 400_000_000)
+    monkeypatch.setattr(TerraVisionClient, 'budget', lambda _: budget)
+
+    def request(_self, endpoint, _payload):
+        calls.append(endpoint)
+        if endpoint == '/responses/input_tokens':
+            return {'input_tokens': 20_001 if failure == 'tokens' else 42}
+        raise TerraVisionError('connection lost')
+
+    monkeypatch.setattr(TerraVisionClient, '_request', request)
+    client = SolverTextTutorClient(
+        TerraVisionClient('fixture', enabled=failure != 'disabled', model=SOL_MODEL), model=SOL_MODEL)
+
+    @measure_turn
+    def turn():
+        return measured_generate('tutor', client, {'target_text': 'x+1=3'}, {}, 'first_hint')
+
+    with pytest.raises(TutorModelError) as error:
+        turn()
+    counts = error.value.turn_usage
+    assert counts['model_attempts'] == 1
+    assert counts['input_token_calls'] == calls.count('/responses/input_tokens') == count_calls
+    assert counts['preflight_rejections'] == 1 - sent
+    assert counts['queue_rejections'] == 0
+    assert counts['generation_calls'] == counts['sol_calls'] == calls.count('/responses') == sent
+    assert counts['unreported_calls'] == counts['unpriced_calls'] == counts['failed_calls'] == sent
+    assert counts['total_tokens'] == (None if sent else 0)
+    assert budget.snapshot()['reserved_or_unknown_usd'] == (0.3 if sent else 0)
+
+
 def test_concurrent_requests_isolate_token_reports():
     together = Barrier(2, timeout=5)
 
@@ -195,6 +235,8 @@ def test_slot_released_on_error_and_no_phantom_calls_when_queue_is_full(monkeypa
     with pytest.raises(ModelBusy) as error:
         invoke()
     assert error.value.turn_usage['queue_rejections'] == 1
+    assert error.value.turn_usage['model_attempts'] == 1
+    assert error.value.turn_usage['preflight_rejections'] == 0
     assert error.value.turn_usage['generation_calls'] == 0
     slots.release.assert_called_once()
 

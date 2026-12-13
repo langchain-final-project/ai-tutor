@@ -7,7 +7,7 @@ import sqlite3
 from collections import Counter, defaultdict
 from threading import RLock
 
-from app.db.student_store import bank_connection
+from app.db.student_store import bank_connection, is_postgres
 
 from .algebra_practice import read_algebra_practice
 from .basic_text_extensions import read_basic_text
@@ -226,7 +226,10 @@ class BankTypeMatcher:
     def load(cls, path):
         with bank_connection(path) as connection:
             # 정답·해설 열은 검색 입력이나 결과에 포함하지 않는다.
-            has_units = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='units'").fetchone()
+            if is_postgres(path):
+                has_units = connection.execute("SELECT to_regclass('public.units')").fetchone()[0]
+            else:
+                has_units = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='units'").fetchone()
             unit_column = ",u.unit_name" if has_units else ""
             unit_join = " JOIN units u USING(grade,semester,unit_code)" if has_units else ""
             rows = [dict(row) for row in connection.execute(

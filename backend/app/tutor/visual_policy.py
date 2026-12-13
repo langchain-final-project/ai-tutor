@@ -98,6 +98,46 @@ def reconcile_review(review, checks, steps, items, *, diagnosis):
     return review.model_copy(update=update), checks, conflict
 
 
+def reconcile_verified_steps(review, verification, active, diagnosis, *, transcription):
+    """A confirmed counterexample blocks completion. A valid line proves only its own scope."""
+    if not verification or verification.get('judgement') not in {'correct', 'incorrect'}:
+        return review, False
+    texts = {step['id']: step['text'] for step in active}
+    verified = {row['step_id']: row['judgement'] for row in verification['steps']
+                if row.get('state') == 'active' and not row.get('skipped')
+                and row.get('text') == texts.get(row['step_id'])}
+    changes = {}
+    for step in review.steps:
+        if step.superseded_by_step_id or step.role == 'ocr_candidate':
+            continue
+        checked = verified.get(step.step_id)
+        if checked == 'incorrect' and (step.judgement != 'incorrect' or step.role == 'question'):
+            changes[step.step_id] = step.model_copy(update={
+                'judgement': 'undetermined' if transcription else 'incorrect',
+                'role': 'work' if step.role == 'question' else step.role,
+                'reason': '인식한 식을 원본과 대조해 주세요.' if transcription else '입력한 식이 확인한 문제 조건과 맞지 않아요.'})
+        elif checked == 'correct' and (step.judgement == 'incorrect' or (
+                diagnosis.step_id == step.step_id and diagnosis.error_kind in {'calculation', 'concept_application'})):
+            # A diagram may supply an additional condition. A model disagreement
+            # is not by itself evidence against an independently checked equation.
+            changes[step.step_id] = step.model_copy(update={
+                'judgement': 'undetermined',
+                'reason': '인식한 식을 원본과 대조해 주세요.' if transcription else '식은 맞지만 원본 조건과의 관계를 더 확인해야 해요.'})
+    if not changes:
+        return review, False
+    rows = [changes.get(step.step_id, step) for step in review.steps]
+    wrong = {step.step_id for step in rows if step.judgement == 'incorrect'
+             and not step.superseded_by_step_id and step.role not in {'question', 'ocr_candidate'}}
+    items = [item.model_copy(update={
+        'judgement': 'incorrect' if wrong.intersection(item.step_ids) else 'undetermined', 'complete': False})
+        if changes.keys() & set(item.step_ids) else item for item in review.item_reviews]
+    return review.model_copy(update={
+        'steps': rows, 'item_reviews': items, 'judgement': 'incorrect' if wrong else 'undetermined',
+        'completion': 'incomplete' if wrong else 'unknown',
+        'first_error_step_id': next((key for key in texts if key in wrong), None),
+    }), True
+
+
 def learning_context(state, key):
     saved = state.get("visual_learning") or {}
     return deepcopy(saved) if saved.get("input_key") == key else {
