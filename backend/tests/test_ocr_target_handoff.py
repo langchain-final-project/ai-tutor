@@ -19,6 +19,20 @@ QUESTION_7 = "몸무게가 무거운 쪽에서 10번째인 학생이 속하는 �
 SOURCE = f"{SHARED}\n6\n{QUESTION_6}\n7\n{QUESTION_7}"
 
 
+@pytest.mark.parametrize('body', ['2x + 3 = 11', '\\[\n2x + 3 = 11\n\\]', '7y - 5 = 9'])
+def test_ocr_solve_instruction_uses_the_same_equation_verifier(body):
+    normal = analyze_target(f'다음 일차방정식을 푸시오.\n{body}')
+    assert normal['status'] == 'single_equation'
+    assert analyze_target(f'다음 일차방정식을 품시오.\n{body}') == normal
+
+
+@pytest.mark.parametrize('body', [
+    '2x+3=11, x=5', 'x>0일 때 2x+3=11', '2x+3=11 ① 4 ② 5', '2x+3', '2x+3=',
+])
+def test_ocr_solve_instruction_never_discards_conditions_or_choices(body):
+    assert analyze_target(f'다음 일차방정식을 품시오.\n{body}')['status'] != 'single_equation'
+
+
 def test_numbered_questions_keep_common_table_but_not_the_other_question():
     result = analyze_target(SOURCE)
     assert result['status'] == 'selection_required'

@@ -193,10 +193,13 @@ _FRACTION = re.compile(
     r'\s*(?:\{([A-Za-z0-9.()+*/\-\s]+)\}|([0-9]))'
 )
 _MARKER = re.compile(r'(?<![A-Za-z0-9\\])\(([1-9]\d?)\)')
+_EQUATION_PREFIX = r'\s*(?:\d{1,3}(?:[.)]\s*|\s+))?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
 _HEADER = re.compile(
-    r'\s*(?:\d{1,3}(?:[.)]\s*|\s+))?(?:(?:다음|각)\s*)?(?:일차\s*)?방정식(?:들)?\s*'
+    _EQUATION_PREFIX +
     r'(?:을\s*(?:풀(?:어라|어보세요|어보자|으시오)|푸시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
 )
+# OCR에서 '푸시오'의 받침이 잘못 붙은 경우에도 단일 방정식만 허용한다.
+_OCR_EQUATION_HEADER = re.compile(_EQUATION_PREFIX + r'을\s*품시오\s*[.。:：]?\s*')
 EQUALITY_PROPERTY_TYPE = '7103042'
 EQUALITY_PROPERTY_HEADER = re.compile(
     r'\s*(?:등식의\s*성질을\s*이용하여\s*(?:다음\s*)?(?:일차\s*)?방정식을\s*'
@@ -904,6 +907,12 @@ def _analyze_target(text, *, confirmed_conditions='', group_items=True):
             else:
                 return _selection(choices)
     # 명확한 풀이 지시 뒤의 단일 식만 분리한다. 일반 서술의 조건은 지우지 않는다.
+    if misread := _OCR_EQUATION_HEADER.match(original):
+        body = original[misread.end():].strip()
+        if body.count('=') != 1 or _JOINT_OR_CHOICE.search(body):
+            return _open()
+        parsed = _single(body)
+        return parsed if parsed['status'] == 'single_equation' else _open()
     property_header = EQUALITY_PROPERTY_HEADER.match(original)
     header = property_header or _HEADER.match(original) or _EXPRESSION_HEADER.match(original) or INEQUALITY_HEADER.match(original)
     if header is not None and not _JOINT_OR_CHOICE.search(original):
