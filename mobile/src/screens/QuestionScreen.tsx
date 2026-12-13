@@ -100,7 +100,7 @@ export function QuestionScreen() {
   const path = flow.path;
   const completedSession = !!snapshot && (path?.mobile_review?.last_completed_session_id === snapshot.id ||
     path?.history.some(item => item.session_id === snapshot.id && item.status === 'completed' &&
-      (item.outcome.code === 'independent_pass' || item.outcome.code === 'review_pass' || item.outcome.code === 'review_assisted_complete')));
+      (item.outcome.code === 'review_tutoring_complete' || item.outcome.code === 'independent_pass' || item.outcome.code === 'independent_assisted_complete' || item.outcome.code === 'review_pass' || item.outcome.code === 'review_assisted_complete')));
   const completedReviews = path?.mobile_review?.review_count ?? path?.review_count ?? 0;
   const reviewRound = Math.max(1, Math.min(3, completedReviews + (completedSession ? 0 : 1)));
   const nextReview = formatStudyDate(path?.mobile_review?.due_at ?? path?.review_due_at ?? path?.next_action.available_at);
@@ -192,7 +192,7 @@ export function QuestionScreen() {
           </View>}
           {(solved || completedSession) && <View style={styles.card}><Text style={styles.cardTitle}>{snapshot.state.assisted ? '도움을 받아 해결했어요!' : '문제를 해결했어요!'}</Text>
             {flow.path?.remediation && <><Text style={styles.body}>{flow.path.remediation.text}</Text>{flow.path.remediation.concept_cards.map(card => <View key={card.concept_id} style={styles.mathBox}><Text style={styles.cardTitle}>{card.title}</Text><MathText text={[card.definition, ...(card.rules ?? [])].join('\n')} /></View>)}</>}
-            {completedSession ? <>
+            {completedSession && (path?.phase === 'review_due' || path?.status === 'completed') ? <>
               <Text style={styles.body}>{path?.mobile_review?.status === 'completed' || path?.status === 'completed'
                 ? '세 번의 복습을 모두 마쳤어요!'
                 : snapshot.attempt_mode === 'review' ? `${completedReviews}차 복습을 마쳤어요.` : '독립 풀이를 마쳤어요.'}</Text>

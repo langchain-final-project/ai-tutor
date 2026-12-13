@@ -18,6 +18,7 @@ from unicodedata import normalize
 
 from app.db.student_store import bank_connection, query_all
 from app.tutor import diagnostic, learning_catalog as catalog
+from app.tutor.diagnostic_answers import IncompleteAnswer, is_final_number, copied_numeric_notation
 from app.tutor.linear_inequality import LinearInequality, read_inequality_step
 from app.tutor.linear_system import LinearSystem
 from app.tutor.problem_target import prepare_target
@@ -41,7 +42,7 @@ _TRAILING_BREAK = re.compile(r"\\\\(?=\s*(?:\$|\\[\])]|$))")
 _PUNCTUATION = str.maketrans({"–": "-", "⁄": "/", "·": "*", "⋅": "*", "−": "-"})
 _EXPECTED_FAILURES = (ArithmeticError, KeyError, TypeError, ValueError)
 _LOG = logging.getLogger(__name__)
-ANSWER_VERSION = 'level-test-exact-v1'
+ANSWER_VERSION = 'level-test-exact-v2-final-number'
 
 
 def _normalize_answer(value):
@@ -59,40 +60,48 @@ def _number(value):
     return pair[1]
 
 
-def _labelled_number(value, label):
+def _final_number(value):
+    number = _number(value)
+    if not is_final_number(value):
+        raise IncompleteAnswer('Finish the calculation before submitting the answer')
+    return number
+
+
+def _labelled_number(value, label, number=_number):
     match = _LABEL.fullmatch(value)
     reverse = _RIGHT_LABEL.fullmatch(value) if not match else None
     if match:
-        return match[1].lower(), _number(match[2])
+        return match[1].lower(), number(match[2])
     if reverse:
-        return reverse[2].lower(), _number(reverse[1])
-    return label, _number(value)
+        return reverse[2].lower(), number(reverse[1])
+    return label, number(value)
 
 
-def _point(value):
+def _point(value, number=_number):
     if assignment := _LABEL_PAIR.fullmatch(value):
         if assignment[1] == assignment[3]:
             raise ValueError("Coordinates must label x and y once")
-        components = {assignment[1]: _number(assignment[2]), assignment[3]: _number(assignment[4])}
+        components = {assignment[1]: number(assignment[2]), assignment[3]: number(assignment[4])}
         return components["x"], components["y"]
     if parentheses := _SIMPLE_PAIR.fullmatch(value):
-        return _number(parentheses[1]), _number(parentheses[2])
+        return number(parentheses[1]), number(parentheses[2])
     pair = value.split(",")
     if len(pair) == 2:
-        return tuple(map(_number, pair))
+        return tuple(map(number, pair))
     raise ValueError("Could not read a coordinate pair")
 
 
-def _values(value):
+def _values(value, number=_number):
     if value in {"없음", "없다", "∅", "{}"}:
         return []
     value = re.sub(r"\s*(?:와|과|또는|그리고)\s*", ",", value.strip("{}[]"))
     parts = value.split(",") if "," in value else _NUMBER_SEPARATOR.split(value.strip())
-    return [_number(part) for part in parts]
+    return [number(part) for part in parts]
 
 
-def _grader(item):
+def _grader(item, *, final_answer=False):
     """Derive a safe mathematical comparison from the vetted canonical answer."""
+    number = _final_number if final_answer else _number
     official = _normalize_answer(item["expected_answer"])
     if not official:
         raise ValueError("Missing approved answer")
@@ -107,12 +116,12 @@ def _grader(item):
             variable = prepared.problem.variable
         return lambda value: read_inequality_step(value, variable).solution
     if _LABEL_PAIR.fullmatch(official) or _SIMPLE_PAIR.fullmatch(official):
-        return _point
+        return lambda value: _point(value, number)
     if "," in official:
         ordered = bool(re.search(r"차례|순서|나열|좌표", item["question_text"]))
-        return (lambda value: tuple(_values(value))) if ordered else (lambda value: Counter(_values(value)))
+        return (lambda value: tuple(_values(value, number))) if ordered else (lambda value: Counter(_values(value, number)))
     if _COUNT.search(official) or _COUNT_QUESTION.search(item["question_text"]):
-        return lambda value: _number(_COUNT.sub("", value))
+        return lambda value: number(_COUNT.sub("", value))
     if labelled := _LABEL.fullmatch(official):
         label = labelled[1].lower()
         try:
@@ -123,12 +132,12 @@ def _grader(item):
                 raise
             variable = next(iter(variables))
             return lambda value: _expression(value, variable, label)
-        return lambda value: _labelled_number(value, label)
+        return lambda value: _labelled_number(value, label, number)
     variables = set(re.findall(r"[A-Za-z]", official))
     if len(variables) == 1:
         variable = next(iter(variables))
         return lambda value: _expression(value, variable)
-    return _number
+    return number
 
 
 def _expression(value, variable, label=None):
@@ -146,7 +155,25 @@ def judge(item, answer):
     try:
         compare = _grader(item)
         expected = compare(_normalize_answer(item["expected_answer"]))
-        actual = compare(_normalize_answer(answer))
+        normalized = _normalize_answer(answer)
+        actual = _grader(item, final_answer=True)(normalized)
+        if is_final_number(normalized):
+            # Division signs denote an unfinished operation, not fraction notation.
+            if re.search(r"÷|\\div\b", answer):
+                return "incorrect"
+            # Only inspect a standalone mathematical source. Normalizing an entire
+            # word problem (for example a list before a LaTeX fraction) as an
+            # answer would incorrectly hide otherwise valid reviewed questions.
+            raw_source = re.sub(r'^(?:다음을\s*)?계산(?:하시오|하여라|하세요)[.:]?\s*', '', item['target_text'].strip())
+            if _MATH_LINE.fullmatch(raw_source):
+                try:
+                    source = _normalize_answer(raw_source)
+                except _EXPECTED_FAILURES:
+                    source = ''
+                if copied_numeric_notation(normalized, source, _normalize_answer(item['expected_answer'])):
+                    return "incorrect"
+    except IncompleteAnswer:
+        return "incorrect"
     except _EXPECTED_FAILURES + (AttributeError,):
         return "pending"
     except Exception:
@@ -350,11 +377,11 @@ def _generated_material(candidate, anchor, intent):
         "difficulty": {"basis": "validated_template_profile", "level": level, "relative_to": anchor["id"]},
         "diagnostic_difficulty": difficulty,
     }
-    # The generated exam item keeps its ancestor's explicit practice recipe.
-    # Practice starts at the reviewed baseline, not a guessed exam-text rank.
-    from .diagnostic_generation import binding_for
-    if binding := binding_for(anchor):
-        item['generation_binding'] = {**binding, 'starting_level': 1}
+    # Snapshot the generated item's actual verified conditions, rather than
+    # sending all generated exam items back to a generic level-one seed.
+    from .diagnostic_generation import inherit_generated
+    if binding := inherit_generated(candidate, anchor):
+        item['generation_binding'] = binding
     return item if judge(item, answer) == "correct" else None
 
 

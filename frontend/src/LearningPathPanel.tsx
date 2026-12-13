@@ -15,7 +15,7 @@ const phaseLabels: Record<string, string> = {
 };
 const outcomeLabels: Record<string, string> = {
   pending: "풀이 전", in_progress: "학습 중", incorrect: "다시 시도", undetermined: "판정 보류",
-  practice_complete: "연습 풀이 확인", independent_pass: "이번 독립 풀이 확인", review_pass: "이번 복습 풀이 확인",
+  review_tutoring_complete: "기존 튜터링 복습 완료", independent_assisted_complete: "도움을 받아 풀이 완료", practice_complete: "연습 풀이 확인", independent_pass: "이번 독립 풀이 확인", review_pass: "이번 복습 풀이 확인",
   review_assisted_complete: "도움을 받아 복습 완료", assisted_complete: "도움을 받아 해결", activity_changed: "문항 변경 후 다시 배정",
 };
 function dueLabel(value?: string | null) {
@@ -54,18 +54,14 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
           if (reason instanceof ApiError && reason.status === 404) return null;
           throw reason;
         })]).then(([value, scheduled]) => {
-        if (!controller.signal.aborted) { setAvailability(value); if (scheduled?.policy_version === "help-review-1-3-7-v1") setPath(scheduled); }
+        if (!controller.signal.aborted) { setAvailability(value); if (scheduled) setPath(scheduled); }
       }).catch(reason => {
         if (!controller.signal.aborted && !needsLogin(reason, loginUrl)) setError(learningPathMessage(reason));
       }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
       return () => controller.abort();
     }
-    learningPathApi.forSession(snapshot.id, controller.signal).then(async (value) => {
+    learningPathApi.forSession(snapshot.id, controller.signal).then((value) => {
       if (!controller.signal.aborted) setPath(value);
-      if (value.policy_version === "help-review-1-3-7-v1") {
-        const available = await learningPathApi.availability(snapshot.id, controller.signal);
-        if (!controller.signal.aborted) setAvailability(available);
-      }
     }).catch(async (reason) => {
       if (needsLogin(reason, loginUrl) || controller.signal.aborted) return;
       if (!(reason instanceof ApiError) || reason.status !== 404) {
@@ -134,26 +130,8 @@ export function LearningPathPanel({ snapshot, disabled, loginUrl, verified = fal
   const due = dueLabel(dueAt);
   const finishedHere = path?.mobile_review?.last_completed_session_id === snapshot.id ||
     path?.history.some(item => item.session_id === snapshot.id && item.status === "completed" &&
-      (item.outcome.code === "independent_pass" || item.outcome.code === "review_pass" || item.outcome.code === "review_assisted_complete"));
-  if (path?.policy_version === "help-review-1-3-7-v1") {
-    const completed = (path.review_count ?? 0) >= 3;
-    return <section className="solution-card tutor-learning-path" aria-busy={loading || pending}>
-      <h2>{completed ? "세 번의 복습을 마쳤어요" : "다음 학습"}</h2>
-      <p className="solution-help">복습 {path.review_count}/3회 완료</p>
-      {due && <p>다음 복습 예정 · {due}</p>}
-      {path.review_goal && <div className="q-notice"><strong>{path.review_goal.round}차 복습 목표 · {path.review_goal.title}</strong><p>{path.review_goal.description}</p></div>}
-      {snapshot.attempt_mode !== "review" && !!availability?.bank_recommendations?.items.length && <>
-        <p className="solution-help">지금 비슷한 유형의 문제를 한 번 더 풀어볼 수도 있어요.</p>
-        <button type="button" className="solution-button" disabled={blocked} onClick={() => void openBank(availability.bank_recommendations!.items[0].question_id)}>{pending ? "문제를 준비하고 있어요…" : "비슷한 문제 풀기"}</button>
-      </>}
-      {!completed && <p className="solution-help">{path.next_action.reason}</p>}
-      {!completed && path.next_action.available && <button type="button" className="solution-button" disabled={blocked} onClick={() => void advance()}>예약한 복습 시작하기</button>}
-      {path.active_session_id && path.active_session_id !== snapshot.id && <a className="solution-button" href={studyTutorHref(path.active_session_id, origin)}>복습 이어서 풀기</a>}
-      {error && <p role="alert">{error}</p>}
-      {information && <p role="status">{information}</p>}
-    </section>;
-  }
-  if (!loading && path && finishedHere) {
+      (item.outcome.code === "review_tutoring_complete" || item.outcome.code === "independent_pass" || item.outcome.code === "independent_assisted_complete" || item.outcome.code === "review_pass" || item.outcome.code === "review_assisted_complete"));
+  if (!loading && path && finishedHere && (path.phase === "review_due" || path.status === "completed")) {
     const review = snapshot.attempt_mode === "review";
     const count = path.mobile_review?.review_count ?? path.review_count ?? 0;
     const completed = path.mobile_review?.status === "completed" || path.status === "completed";

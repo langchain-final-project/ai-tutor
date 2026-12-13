@@ -423,7 +423,6 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         ...prepareWebTurn(snapshot, activeSteps, inputMode === "handwriting" ? "" : entry, questionText, intent, crypto.randomUUID(), crypto.randomUUID(), drawingStep?.id),
         ...binding,
         work_input_mode: inputMode,
-        schedule_review: true,
       }, startedAt: Date.now() };
     } catch (reason) { setError(reason instanceof Error ? reason.message : "풀이를 확인해 주세요."); return false; }
     if (!saved) {
@@ -469,7 +468,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       const draft = [...(photoSteps ?? steps)].filter(step => step.text.trim() || step.state === "uncertain");
       if (entry.trim()) draft.push({ id: crypto.randomUUID(), text: entry.trim(), state: "active" });
       const body = { request_id: crypto.randomUUID(), expected_revision: snapshot.revision,
-        student_text: studentText, steps: draft, work_input_mode: inputMode, schedule_review: true,
+        student_text: studentText, steps: draft, work_input_mode: inputMode,
         ...(captured?.length ? { notebook: captured } : padDirty ? { notebook_reset: true }
           : snapshot.state.last_notebook ? { notebook_ref: snapshot.state.last_notebook.request_id } : {}) };
       const value = await tutorApi.end(snapshot.id, body, controller.current?.signal);
@@ -848,7 +847,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           <a href="#tutor/new" className="q-text-button">새 문제 풀기</a>
           <p className="q-caption">풀이를 수정하면 다시 확인할 수 있어요. 정답과 해설도 언제든 볼 수 있어요.</p>
         </section>}
-        {(!independentAttempt || !canSubmit || verified) && <details className="q-next-learning" open={verified || reviewedComplete || !canSubmit}><summary>개념 보충과 다음 학습</summary><LearningPathPanel snapshot={snapshot} verified={verified} disabled={disabled || requiresTarget || !!retry || readingPhoto || !!photoSteps} loginUrl={loginUrl} origin={origin}/></details>}
+        {(!independentAttempt || !canSubmit || verified || reviewedComplete) && <details className="q-next-learning" open={verified || reviewedComplete || !canSubmit}><summary>개념 보충과 다음 학습</summary><LearningPathPanel snapshot={snapshot} verified={verified || reviewedComplete} disabled={disabled || requiresTarget || !!retry || readingPhoto || !!photoSteps} loginUrl={loginUrl} origin={origin}/></details>}
         {retry && !pending && <section className="q-card"><h3>{running ? "선생님이 확인하고 있어요" : "이전 요청을 확인해 주세요"}</h3><p className="q-caption">입력한 풀이와 요청은 유지돼요. 같은 요청을 다시 확인하면 중복 제출하지 않아요.</p><div className="q-actions"><button className="q-button" type="button" onClick={() => void load(true)}>저장 상태 확인</button>{!running && <button className="q-button is-yellow" type="button" disabled={!canSubmit} onClick={() => void send(retry.body.intent,retry)}>같은 요청 다시 시도</button>}</div>
           {snapshot.pending_request?.status === "failed" && !running && <button className="q-text-button" type="button" disabled={!canSubmit} onClick={() => {setSteps(retry.body.steps.length ? retry.body.steps : [newStep()]);setStudentText(retry.body.student_text);store(`${storagePrefix}:ignored`,retry.body.request_id);store(`${storagePrefix}:pending`,null);setRetry(null);setError("");}}>입력 수정하기</button>}
         </section>}
@@ -900,7 +899,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수로 답을 적어 주세요.</p>}
             {snapshot.target_selection?.status === "rational_arithmetic" &&
               <p className="solution-help">계산한 식을 한 줄씩 적거나 등호로 이어 써도 돼요. 마지막에는 정수, 분수 또는 소수로 답을 적어 주세요.</p>}
-            {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 이번 문제의 독립 수행은 다시 확인해야 해요.</p>}
+            {independentAttempt && <p className="solution-notice">풀이 제출은 자동 힌트 없이 확인해요. 힌트나 답·해설을 요청하면 도움받은 기록을 남기고, 풀이를 완료하면 다음 학습으로 이어가요. 도움 없이 성공한 기록과는 구분돼요.</p>}
 </details>
       </div></div>
       <QuestionDialog open={photoOpen} title="풀이 사진 첨부"

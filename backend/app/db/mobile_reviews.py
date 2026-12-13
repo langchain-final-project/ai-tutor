@@ -11,10 +11,13 @@ def _verified(activity):
     return (
         activity['status'] == 'completed'
         and (
-            (activity['outcome'].get('code') in _VERIFIED_CODES
+            (activity['mode'] == 'review' and (activity['outcome'].get('review_passed') is True
+                or (activity['outcome'].get('code') == 'review_tutoring_complete'
+                    and activity['outcome'].get('tutoring_complete') is True)))
+            or (activity['outcome'].get('code') in _VERIFIED_CODES
              and activity['outcome'].get('independent_verified') is True)
-            or (activity['mode'] == 'review'
-                and activity['outcome'].get('code') == 'review_assisted_complete'
+            or (activity['mode'] in {'review', 'independent'}
+                and activity['outcome'].get('code') in {'review_assisted_complete', 'independent_assisted_complete'}
                 and activity['outcome'].get('verified_complete') is True)
         )
     )
@@ -46,14 +49,8 @@ def adopt(connection, *, path_id, owner_id, bank_database):
 
 def finish(connection, *, path_id, owner_id, expected_revision, expected_session_id, bank_database):
     path = paths.snapshot(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database)
-    from app.tutor.review_planner import POLICY
-    if path['policy_version'] == POLICY and expected_revision <= path['revision'] and any(
-        item['session_id'] == expected_session_id and item['status'] == 'completed' and item['outcome'].get('review_passed') is True
-        for item in path['history']
-    ):
-        return path  # Acknowledge the saved completion; never advance a second time.
     if expected_revision <= path['revision'] and any(
         item['session_id'] == expected_session_id and _verified(item) for item in path['history']
     ):
         return path
-    raise ConflictError('도움 없이 푼 현재 풀이가 확인되면 복습이 자동으로 예약돼요.')
+    raise ConflictError('현재 문제의 풀이 완료가 확인되면 복습이 자동으로 예약돼요.')

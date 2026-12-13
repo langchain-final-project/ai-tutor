@@ -104,7 +104,7 @@ def test_three_reviews_follow_submission_dates_and_end(study):
 
 
 @pytest.mark.parametrize('mode', ['independent', 'review'])
-def test_assisted_submission_returns_to_practice_without_a_review(study, mode):
+def test_assisted_completion_keeps_help_evidence_and_schedules_review(study, mode):
     client, path, clock, _ = study
     active = independent(client, path)
     if mode == 'review':
@@ -124,12 +124,12 @@ def test_assisted_submission_returns_to_practice_without_a_review(study, mode):
         assert path['review_due_at'] == path['mobile_review']['due_at']
         assert complete(client,path,sid).status_code == 200
         return
-    assert outcome['code'] == 'assisted_complete'
-    assert path['phase'] == 'remediation'
-    assert path['review_count'] == (1 if mode == 'review' else 0)
-    assert path['review_due_at'] is path['mobile_review']['due_at'] is None
-    assert path['next_action']['available']
-    assert complete(client, path, sid).status_code == 409
+    assert outcome['code'] == 'independent_assisted_complete'
+    assert path['phase'] == 'review_due' and path['review_count'] == 0
+    assert learning_paths._time(path['review_due_at']) == clock['now'] + timedelta(days=1)
+    assert path['review_due_at'] == path['mobile_review']['due_at']
+    assert not path['next_action']['available']
+    assert complete(client, path, sid).status_code == 200
 
 
 def test_answer_view_and_incorrect_work_cannot_schedule(study):
@@ -202,8 +202,9 @@ def test_startup_recovers_only_active_previously_verified_submissions(study, leg
         assert recovered['review_due_at'] == learning_paths._stamp(verified_at + timedelta(days=days))
         assert recovered['history'][-1]['completed_at'] == learning_paths._stamp(verified_at)
     elif legacy_result == 'assisted':
-        assert recovered['phase'] == 'remediation'
-        assert recovered['review_due_at'] is None
+        assert recovered['phase'] == 'review_due'
+        assert recovered['review_due_at'] == learning_paths._stamp(verified_at + timedelta(days=1))
+        assert recovered['history'][-1]['outcome']['independent_verified'] is False
     else:
         assert recovered['phase'] == 'independent'
         assert recovered['review_due_at'] is None

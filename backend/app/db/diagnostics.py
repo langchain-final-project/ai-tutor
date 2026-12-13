@@ -326,7 +326,16 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
                 from app.tutor import diagnostic_generation
                 # Backfill only exact reviewed bindings. Keep all saved progress,
                 # including an already-issued problem, scores and answer evidence.
+                previous_binding = node['origin'].get('generation_binding', {})
                 node['origin'] = diagnostic_generation.attach(node['origin'])
+                current_binding = node['origin'].get('generation_binding', {})
+                if (current_binding.get('schema_version') == diagnostic_generation.VERSION
+                        and previous_binding.get('schema_version') != diagnostic_generation.VERSION):
+                    # Keep earned progress/streaks, moving its offset to the reviewed
+                    # question-specific start. Never rewrite past answers or scores.
+                    node['level'] = max(1, current_binding['starting_level'] +
+                        node['level'] - previous_binding.get('starting_level', 1))
+                    level = node['level']
                 provider = diagnostic_generation.supply
             item = provider(node['origin'], level, used,
                 f"{assessment_id}:{node['code']}:{node['answered']}", bank_database)

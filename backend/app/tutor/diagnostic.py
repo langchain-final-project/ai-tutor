@@ -4,7 +4,8 @@ import hashlib
 import re
 from . import learning_catalog as catalog
 from .problem_target import prepare_target
-from .step_verifier import _equation, expression_value
+from .step_verifier import _equation, expression_value, normalize_math_text
+from .diagnostic_answers import is_final_number, copied_numeric_notation
 from .linear_inequality import LinearInequality, check_stored_inequality_answer
 from .linear_system import LinearSystem, check_stored_system_answer
 
@@ -23,6 +24,21 @@ def grade(item, answer):
     """Only final answers count; unsupported input is not recorded as an error."""
     if not isinstance(answer, str) or not answer.strip() or len(answer) > 1000:
         raise ValueError('답을 1~1000자로 입력해 주세요.')
+    # A word problem can also expect a single number. Check a readable numeric
+    # submission before delegating to its problem-specific completion checker.
+    try:
+        numeric = normalize_math_text(answer)
+    except (ValueError, ArithmeticError, TypeError):
+        return False
+    if match := re.fullmatch(r'\s*(?:[A-Za-z]|□)\s*=\s*(.+)', numeric):
+        numeric = match[1]
+    try:
+        expression_value(numeric, '')
+    except (ValueError, ArithmeticError, TypeError):
+        pass
+    else:
+        if not is_final_number(numeric):
+            return False
     text = item['target_text']
     prepared = prepare_target(text)
     if prepared.clarification:
@@ -30,7 +46,12 @@ def grade(item, answer):
     try:
         if prepared.analysis.get('status') in {'integer_arithmetic', 'rational_arithmetic'}:
             expected = expression_value(prepared.analysis['normalized_text'], '')
-            return expression_value(answer, '') == expected
+            normalized = normalize_math_text(answer)
+            if re.search(r'÷|\\div\b', answer):
+                return False
+            if copied_numeric_notation(normalized, prepared.analysis['normalized_text'], str(expected[1])):
+                return False
+            return is_final_number(normalized) and expression_value(normalized, '') == expected
         if prepared.problem is not None:
             problem = prepared.problem
             if isinstance(problem, LinearInequality):
@@ -54,6 +75,9 @@ def grade(item, answer):
                 left, value = value.split('=', 1)
                 if left.strip() != variable:
                     return False
+            value = normalize_math_text(value)
+            if not is_final_number(value):
+                return False
             coefficient, constant = expression_value(value, variable)
             return coefficient == 0 and constant == expected
     except (ValueError, ArithmeticError, TypeError):

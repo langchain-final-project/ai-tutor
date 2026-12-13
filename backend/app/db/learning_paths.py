@@ -497,9 +497,6 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
 
 def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None, selection_context=None, adaptive_context=None):
     path = _owned(connection, path_id, owner_id)
-    from . import help_reviews
-    if help_reviews.is_help_path(path):
-        return help_reviews.snapshot(connection, path, owner_id=owner_id, bank_database=bank_database, now=now)
     source = _source(connection, path, owner_id)
     activities = _activities(connection, path_id)
     active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
@@ -523,7 +520,7 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
         focus = _concept_error(cards, active_session, source)
         remediation = {
             'title': support['title'] if support else path['type_name'] + ' 다시 보기',
-            'text': support['text'] if support else catalog.TYPES[path['type_code']].remediation,
+            'text': support['text'] if support else (catalog.TYPES[path['type_code']].remediation if path['type_code'] in catalog.TYPES else '같은 유형의 새 문제로 연습해요.'),
             'concept_cards': catalog.concept_cards(path['type_code'], prerequisite_ids=(
                 support['concept_ids'] if support else cards.get(focus, ()))),
         }
@@ -563,8 +560,7 @@ def _new_path_type(connection, source, owner_id):
 
 def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK):
     source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
-    if ((source['state'].get('session_end') or {}).get('reason') == 'student'
-            or (source['state'].get('review_plan') or {}).get('policy_version') == 'help-review-1-3-7-v1'):
+    if (source['state'].get('session_end') or {}).get('reason') == 'student':
         from app.tutor.bank_recommendations import recommendations
         problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
         suggestions = recommendations(connection, source, problem, owner_id, bank_database)
@@ -695,17 +691,23 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
         return
     activity, path = attempt
     state, response = result['state'], result['response']
-    from . import help_reviews
-    if help_reviews.is_help_path(path):
-        return help_reviews.record_result(connection, activity, path, owner_id=owner_id, state=state, response=response, intent=intent, now=now)
     verification = response.get('verification') or {}
     complete = (intent == 'submit' and state.get('solved') is True and response.get('tool_supported') is True
                 and verification.get('judgement') == 'correct' and verification.get('completion') == 'complete')
+    # Preserve completion of an already-open legacy visual review without
+    # representing the AI review as a mathematical proof or independent success.
+    tutoring_complete = False
+    if intent == 'submit' and activity['mode'] == 'review' and response.get('action') == 'tutor_complete':
+        problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
+        if (problem.get('learning_context') or {}).get('review_policy') == 'help-review-1-3-7-v1':
+            from app.tutor.bank_recommendations import completed_visual_source
+            tutoring_complete = completed_visual_source(
+                {'is_current': True, 'subject': problem.get('subject', 'mathematics'), 'state': state}, problem)
     assisted = has_received_help(state)
     independent = complete and state.get('independent_verified') is True and not assisted
     code = 'incorrect' if verification.get('judgement') == 'incorrect' else 'undetermined' if verification.get('judgement') == 'undetermined' else 'in_progress'
     outcome = {'code': code, 'verified_complete': complete, 'assisted': assisted,
-               'independent_verified': independent, 'mastery_claim': False}
+               'independent_verified': independent, 'mastery_claim': False, 'tutoring_complete': tutoring_complete}
     persist_outcome(connection, activity, path, outcome, now=now)
 
 
@@ -714,18 +716,78 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
     instant = _now(now)
     stamp = _stamp(instant)
     code = outcome['code']
-    if outcome['verified_complete']:
+    completed = outcome['verified_complete'] or outcome.get('tutoring_complete') is True
+    if completed:
         if activity['mode'] == 'practice':
             code, status = 'practice_complete', 'completed'
-        elif activity['mode'] == 'review' or outcome['independent_verified']:
+        elif activity['mode'] in {'review', 'independent'}:
             code, status, phase = (('review_pass' if outcome['independent_verified'] else 'review_assisted_complete')
-                                   if activity['mode'] == 'review' else 'independent_pass'), 'completed', 'review_due'
+                                   if activity['mode'] == 'review' else ('independent_pass' if outcome['independent_verified'] else 'independent_assisted_complete')), 'completed', 'review_due'
             reviews += int(activity['mode'] == 'review')
             due = (_stamp(instant + timedelta(days=REVIEW_INTERVALS[reviews]))
                    if reviews < len(REVIEW_INTERVALS) else None)
         else:
             code, status, phase, due = 'assisted_complete', 'needs_support', 'remediation', None
+    if completed and not outcome['verified_complete']:
+        code = 'review_tutoring_complete'
+    # Old reviews stay in history, but cannot bypass the newly unified practice cycle.
+    if completed and activity['mode'] == 'review' and reviews < len(REVIEW_INTERVALS):
+        gate = query_one(connection, "SELECT id FROM learning_activities WHERE path_id=? AND mode='independent' AND status='completed' LIMIT 1", (path['id'],))
+        if gate is None:
+            phase, due = 'remediation', None
     connection.execute('''UPDATE learning_activities SET status=?,outcome_json=?,completed_at=? WHERE id=?''',
         (status, _json(dict(outcome, code=code)), stamp if status != 'active' else None, activity['id']))
     connection.execute('''UPDATE learning_paths SET phase=?,review_due_at=?,review_count=?,revision=revision+1,
         updated_at=? WHERE id=?''', (phase, due, reviews, stamp, path['id']))
+
+
+def unify_review_policy(connection):
+    """One-time, transactional conversion; never delete attempts or reset review counts.
+
+    An active legacy review remains resumable. After it finishes, missing practice
+    stages are required before another review can be scheduled. Completed three-
+    round cycles remain completed. The prior schedule is archived on the root.
+    """
+    if not connection.execute('PRAGMA table_info(learning_paths)').fetchone():
+        return 0
+    legacy = query_all(connection, "SELECT * FROM learning_paths WHERE policy_version=?", ('help-review-1-3-7-v1',))
+    for path in legacy:
+        root = query_one(connection, 'SELECT state_json FROM tutor_sessions WHERE id=?', (path['source_session_id'],))
+        state = json.loads(root['state_json'])
+        state['review_policy_migration'] = {
+            'from_policy': path['policy_version'], 'to_policy': catalog.POLICY_VERSION,
+            'previous_phase': path['phase'], 'previous_due_at': path['review_due_at'],
+            'previous_review_plan': state.get('review_plan'),
+            'review_count_preserved': path['review_count'], 'migrated_at': _stamp(_now()),
+        }
+        state['review_plan'] = {'policy_version': catalog.POLICY_VERSION, 'status': 'managed_by_learning_path', 'path_id': path['id']}
+        connection.execute('UPDATE tutor_sessions SET state_json=? WHERE id=?', (_json(state), path['source_session_id']))
+        active = query_one(connection, 'SELECT * FROM learning_activities WHERE id=? AND path_id=?', (path['current_activity_id'], path['id']))
+        independent = query_one(connection, "SELECT id FROM learning_activities WHERE path_id=? AND mode='independent' AND status='completed' LIMIT 1", (path['id'],))
+        phase, due, current = path['phase'], path['review_due_at'], path['current_activity_id']
+        if path['review_count'] >= len(REVIEW_INTERVALS):
+            phase, due = 'review_due', None
+        elif not independent and not (active and active['status'] == 'active'):
+            phase, due, current = 'remediation', None, None
+        connection.execute('UPDATE learning_paths SET policy_version=?,phase=?,review_due_at=?,current_activity_id=?,revision=revision+1,updated_at=? WHERE id=?',
+            (catalog.POLICY_VERSION, phase, due, current, _stamp(_now()), path['id']))
+    # Previously completed assisted independent attempts used to return to practice.
+    # Recover only the current terminal attempt, never overwrite later work.
+    assisted = query_all(connection, """SELECT p.id AS path_id,p.review_count,a.* FROM learning_paths p
+        JOIN learning_activities a ON a.id=p.current_activity_id
+        WHERE a.mode='independent' AND a.status='needs_support' AND p.phase='remediation'
+        AND p.policy_version LIKE 'didgo-learning-cycle-%'""")
+    repaired = 0
+    for row in assisted:
+        outcome = json.loads(row['outcome_json'])
+        if outcome.get('verified_complete') is not True or not row['completed_at']:
+            continue
+        repaired += 1
+        outcome['code'] = 'independent_assisted_complete'
+        count = row['review_count']
+        due = (_stamp(_time(row['completed_at']) + timedelta(days=REVIEW_INTERVALS[count]))
+               if count < len(REVIEW_INTERVALS) else None)
+        connection.execute("UPDATE learning_activities SET status='completed',outcome_json=? WHERE id=?", (_json(outcome), row['id']))
+        connection.execute("UPDATE learning_paths SET phase='review_due',review_due_at=?,revision=revision+1 WHERE id=?", (due, row['path_id']))
+    connection.execute("UPDATE learning_paths SET policy_version=?,revision=revision+1 WHERE policy_version LIKE 'didgo-learning-cycle-%' AND policy_version<>?", (catalog.POLICY_VERSION, catalog.POLICY_VERSION))
+    return len(legacy) + repaired

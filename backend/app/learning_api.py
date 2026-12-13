@@ -139,23 +139,6 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
     @router.post('/learning-paths/{path_id}/next')
     def next_activity(path_id: Annotated[int, Path(ge=1)], body: NextLearningBody,
                       owner_id: Annotated[str, Depends(current_owner)]):
-        from app.db import help_reviews
-        with solution_connection(database) as connection:
-            try:
-                path = records._owned(connection, path_id, owner_id)
-            except LookupError:
-                raise HTTPException(404, '학습 경로에 접근할 수 없습니다.') from None
-        if help_reviews.is_help_path(path):
-            from app.tutor.help_review_open import open_review
-            try:
-                return open_review(database, path_id=path_id, owner_id=owner_id, bank_database=bank_database,
-                                   expected_revision=body.expected_revision)
-            except ConflictError as error:
-                raise HTTPException(409, str(error)) from None
-            except (ValueError, KeyError) as error:
-                raise HTTPException(422, '같은 유형의 복습 문제를 확인하지 못했어요. 목록을 다시 확인해 주세요.') from None
-            except (OSError, sqlite3.Error, RuntimeError):
-                raise HTTPException(503, '복습 문제를 준비하지 못했어요. 예약은 유지했으니 다시 시도해 주세요.') from None
         return call(records.advance, owner_id, write=True, path_id=path_id, **body.model_dump())
 
     return router

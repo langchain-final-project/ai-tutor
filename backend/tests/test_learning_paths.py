@@ -570,8 +570,9 @@ def test_consecutive_sum_reaches_new_independent_work_and_delayed_review(learner
     assert completed['state']['independent_verified'] == (not ask_for_help)
     path = read(client, path)
     if ask_for_help:
-        assert path['phase'] == 'remediation' and path['review_due_at'] is None
-        assert path['history'][-1]['outcome']['code'] == 'assisted_complete'
+        assert path['phase'] == 'review_due' and path['review_due_at'] is not None
+        assert path['history'][-1]['outcome']['code'] == 'independent_assisted_complete'
+        assert not path['history'][-1]['outcome']['independent_verified']
     else:
         assert path['status'] == 'review_scheduled'
         clock['now'] += timedelta(days=1)
@@ -660,19 +661,25 @@ def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner, li
     assert still_active['phase'] == 'independent' and still_active['history'][-1]['outcome']['code'] == 'incorrect'
     turn(client, path['active_session_id'], lines=equation_work(path['history'][-1]['target_text'], 2))
     path = read(client, path)
-    assert path['phase'] == 'remediation' and path['review_due_at'] is None
-    assert path['history'][-1]['outcome']['code'] == 'assisted_complete'
-    path = next_activity(client, path)
-    turn(client, path['active_session_id'], 'x=4')
-    path = next_activity(client, read(client, path))
-    assert path['phase'] == 'independent' and path['history'][-1]['is_new_question'] is True
-    turn(client, path['active_session_id'], lines=equation_work(path['history'][-1]['target_text'], 2))
-    path = read(client, path)
-    clock['now'] += timedelta(days=1)
-    path = next_activity(client, read(client, path))
-    assert path['phase'] == 'review' and path['history'][-1]['is_new_question'] is False
-    assert '지연 복습' in path['history'][-1]['selection_reason']
-    assert path['history'][-1]['session_id'] != path['history'][0]['session_id']
+    assert path['phase'] == 'review_due' and path['review_due_at'] is not None
+    assert path['history'][-1]['outcome']['code'] == 'independent_assisted_complete'
+    assert not path['history'][-1]['outcome']['independent_verified']
+    from app.tutor.step_verifier import _equation
+    reused = False
+    sessions = {item['session_id'] for item in path['history']}
+    for round_number in (1, 2, 3):
+        clock['now'] = learning_paths._time(path['review_due_at'])
+        path = next_activity(client,read(client,path))
+        item = path['history'][-1]
+        assert path['phase'] == 'review' and item['session_id'] not in sessions
+        sessions.add(item['session_id'])
+        if not item['is_new_question']:
+            reused = True
+            assert '지연 복습' in item['selection_reason']
+        turn(client,item['session_id'],lines=equation_work(item['target_text'],_equation(item['target_text'],'x')['root']))
+        path = read(client,path)
+        assert path['review_count'] == round_number
+    assert reused and path['status'] == 'completed' and path['review_due_at'] is None
 
 
 def test_confirmed_problem_resolves_instead_of_provisional_matcher_hint():

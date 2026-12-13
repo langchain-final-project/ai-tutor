@@ -175,7 +175,7 @@ export function recommendation(sessions: TutorSnapshot[], paths: LearningPath[],
     const independent=path?.phase==='independent'||/도움 없이|혼자|독립|힌트 없이/.test(item.stage);
     const activePractice = path?.history.find(h => h.session_id === item.sessionId && h.mode === 'practice' && h.status === 'active');
     const reason = !review && !independent && (activePractice?.selection_reason || (!item.sessionId && path?.next_action.available && path.next_action.reason));
-    return {title:item.title,current:item.stage,goal:review?'오늘 복습 1문제 풀기':independent?'새 문제 1개를 힌트 없이 풀기':'풀던 문제를 한 단계씩 이어가기',next:review?'복습 완료 후 다음 일정을 확인해요':independent?'독립 풀이를 확인하면 복습이 예약돼요':'비슷한 문제와 독립 풀이로 이어져요',button:review?'오늘 복습 1문제':independent&&!item.sessionId?'새 문제 혼자 풀기':'이어서 풀기',reason:reason || undefined,item};
+    return {title:item.title,current:item.stage,goal:review?'오늘 복습 1문제 풀기':independent?'새 문제 1개를 힌트 없이 풀기':'풀던 문제를 한 단계씩 이어가기',next:review?'복습 완료 후 다음 일정을 확인해요':independent?'이 활동의 풀이를 완료하면 복습이 예약돼요':'비슷한 문제와 독립 풀이로 이어져요',button:review?'오늘 복습 1문제':independent&&!item.sessionId?'새 문제 혼자 풀기':'이어서 풀기',reason:reason || undefined,item};
   }
   const waiting=paths.filter(p => !isReviewFinished(p) && !['source_changed','activity_changed'].includes(p.status) && time(reviewDueAt(p))>now).sort((a,b) => time(reviewDueAt(a))-time(reviewDueAt(b)))[0];
   return {title: view==='today'?'오늘 복습을 확인했어요':view==='continue'?'이어서 풀 문제가 없어요':sessions.length?'다음 학습을 시작해 볼까요?':'학습을 시작해 볼까요?',current:sessions.length?'저장된 학습 기록을 확인했어요':'아직 풀이 학습 기록이 없어요',goal:'궁금한 수학 문제 하나를 풀어봐요',next:waiting?`${formatRecordDate(reviewDueAt(waiting))}에 다음 복습이 있어요`:'첫 풀이 다음 학습 추천으로 이어져요',button:sessions.length?'새 문제 질문하기':'첫 문제 풀기'};

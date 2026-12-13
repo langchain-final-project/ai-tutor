@@ -260,6 +260,8 @@ def create_submission_app(
             diagnostics.migrate(connection)
             level_tests.migrate(connection)
             level_tests.link_submitted_evidence(connection)
+            from app.db.learning_paths import unify_review_policy
+            unify_review_policy(connection)
             recover_verified_submissions(connection)
             if not is_postgres(database):
                 ensure_training_review_schema(connection)

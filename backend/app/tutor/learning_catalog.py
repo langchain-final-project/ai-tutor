@@ -301,7 +301,7 @@ from .word_problem import (
     integer_answer,
 )
 
-POLICY_VERSION = 'didgo-learning-cycle-v23'
+POLICY_VERSION = 'didgo-learning-cycle-v24'
 
 
 def _matches_completed_step(problem, answer):
