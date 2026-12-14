@@ -92,9 +92,26 @@ def _mapping(session, type_code, concept_ids, mapping_source):
 
 def _error_records(session, submitted):
     errors=[]
+    seen_attempts = set()
+    seen_work = set()
     for event in submitted:
         response=event['response'];verification=response.get('verification') or {}
         if verification.get('judgement') != 'incorrect':
+            continue
+        # A request ID identifies delivery, not a new mathematical attempt.
+        # Keep all turns in event_ids, just as the graph exporter does.
+        attempt = _count((event.get('state_after') or {}).get('attempts'))
+        work = tuple(' '.join(step['text'].split()) for step in event.get('steps') or ()
+                     if step.get('state', 'active') == 'active' and step.get('text', '').strip())
+        fingerprint = verification.get('input_fingerprint')
+        if not work and isinstance(fingerprint, str) and len(fingerprint) == 64:
+            work = fingerprint
+        repeated = (attempt and attempt in seen_attempts) or (work and work in seen_work)
+        if attempt:
+            seen_attempts.add(attempt)
+        if work:
+            seen_work.add(work)
+        if repeated:
             continue
         first=verification.get('first_error_step_id')
         row=next((r for r in verification.get('steps',[]) if r.get('step_id')==first),{})

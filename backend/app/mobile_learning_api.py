@@ -1,5 +1,5 @@
 """앱의 기존 학습 경로와 학습 기록 조회를 로그인·DB에 연결한다."""
-from typing import Annotated
+from typing import Annotated, Literal
 import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -43,13 +43,14 @@ def create_mobile_learning_router(database, current_owner, *, bank_database):
 
     @router.get('/mobile/learning-records')
     def records(owner_id: Annotated[str, Depends(current_owner)],
+                view: Literal['full', 'home', 'summary'] = 'full',
                 limit: Annotated[int, Query(ge=1, le=100)] = 50,
                 before_session_id: Annotated[int | None, Query(ge=0)] = None,
                 before_path_id: Annotated[int | None, Query(ge=0)] = None):
         try:
             with solution_connection(database) as connection:
                 return mobile_learning_records.page(connection, owner_id=owner_id, bank_database=bank_database,
-                    limit=limit, before_session_id=before_session_id, before_path_id=before_path_id)
+                    limit=limit, before_session_id=before_session_id, before_path_id=before_path_id, view=view)
         except LookupError:
             raise HTTPException(404, '학습 기록이 없거나 접근 권한이 없습니다.') from None
         except sqlite3.Error:

@@ -1,6 +1,11 @@
 """History pagination is read-only, complete, and restricted to the signed-in owner."""
 import sqlite3
+import json
+import pytest
 from app.db import mobile_learning_records as records
+from app.db import tutor_sessions
+from app.db.solution_records import solution_connection
+from test_tutor_api import problem, start, tutor, turn
 
 
 def test_pages_are_complete_owned_and_read_only(monkeypatch):
@@ -11,8 +16,8 @@ def test_pages_are_complete_owned_and_read_only(monkeypatch):
         INSERT INTO problem_submissions VALUES(1,'one'),(2,'two');''')
     connection.executemany('INSERT INTO tutor_sessions VALUES (?,?)', [(id, 1 if id <= 130 else 2) for id in range(1, 151)])
     connection.executemany('INSERT INTO learning_paths VALUES (?,?)', [(id, id) for id in range(1, 151)])
-    monkeypatch.setattr(records.tutor_sessions, 'snapshot', lambda c, *, session_id, owner_id: {'id': session_id, 'owner': owner_id})
-    monkeypatch.setattr(records.learning_paths, 'snapshot', lambda c, *, path_id, owner_id, bank_database: {'id': path_id})
+    monkeypatch.setattr(records, '_snapshots', lambda c, owner, bank, sessions, paths, *, view: (
+        [{'id': key, 'owner': owner} for key in sessions], [{'id': key} for key in paths]))
     changes = connection.total_changes
     collected, paths = [], []
     before_session, before_path = None, None
@@ -56,3 +61,112 @@ def test_history_route_validates_limits_and_requires_login(tmp_path):
         assert result.json() == {'sessions': [], 'paths': [], 'next_session_id': None, 'next_path_id': None}
         assert client.get('/mobile/learning-records?limit=0').status_code == 422
         assert client.get('/mobile/learning-records?before_session_id=-1').status_code == 422
+
+
+def test_fifty_sessions_match_individual_snapshots_without_per_row_sql(tutor):
+    database, _, client, _, owner = tutor
+    first = start(client, problem(client))
+    endpoint = f"/tutor-sessions/{first['id']}/turns"
+    assert client.post(endpoint, json=turn()).status_code == 200
+    with solution_connection(database, write=True) as connection:
+        # One source with many distinct session keys makes the query budget
+        # independent of the amount of test setup and the number of devices.
+        connection.executemany('''INSERT INTO tutor_sessions
+            (submission_id,input_version_id,subject,target_text,target_sha256,problem_json,state_json)
+            SELECT submission_id,input_version_id,subject,target_text,?,problem_json,state_json
+            FROM tutor_sessions WHERE id=?''', [(f'key-{n}', first['id']) for n in range(49)])
+        latest = connection.execute('SELECT MAX(id) FROM tutor_sessions').fetchone()[0]
+        tutor_sessions.reserve(connection, owner_id=owner, session_id=latest, request=turn('awaiting-01'))
+    with solution_connection(database) as connection:
+        reads = []
+        connection.set_trace_callback(reads.append)
+        page = records.page(connection, owner_id=owner, bank_database=None)
+        assert len(page['sessions']) == 50 and len(reads) == 4
+        assert page['sessions'][0]['pending_request']['request_id'] == 'awaiting-01'
+        assert len(page['sessions'][-1]['events']) == 1
+        reads.clear()
+        assert page['sessions'] == [tutor_sessions.snapshot(connection, owner_id=owner, session_id=s['id'])
+                                     for s in page['sessions']]
+        assert len(reads) == 150
+        with pytest.raises(LookupError):
+            records.TutorSessionPage(connection, 'other', [first['id']])
+
+
+def test_photo_counts_include_whole_photo_and_only_matching_subquestion(tutor):
+    database, _, client, _, owner = tutor
+    first = start(client, problem(client))
+    with solution_connection(database, write=True) as connection:
+        value = tutor_sessions.saved_problem(connection, owner_id=owner, session_id=first['id'])
+        value.update(input_kind='photo', target_choice_id='subquestion-1')
+        photo = connection.execute('''INSERT INTO tutor_sessions
+            (submission_id,input_version_id,subject,target_text,target_sha256,problem_json,state_json)
+            SELECT submission_id,input_version_id,subject,target_text,'photo',?,state_json
+            FROM tutor_sessions WHERE id=?''', (json.dumps(value), first['id'])).lastrowid
+        connection.executemany('''INSERT INTO problem_photo_help
+            (submission_id,revision_key,input_version_number,target_choice_id,mode,lease_token,lease_expires_at,message)
+            VALUES (?,?,?,?,?,'held',0,'help')''', [
+            (first['submission_id'], 'a', 0, '', 'hint')
+        ] + [
+            (first['submission_id'], 'b' * 64 + suffix, 1, choice, 'explain')
+            for suffix, choice in [('one', 'subquestion-1'), ('two', 'subquestion-1'), ('three', 'subquestion-2')]
+        ])
+        expected = tutor_sessions.snapshot(connection, owner_id=owner, session_id=photo)
+        actual = records.page(connection, owner_id=owner, bank_database=None, limit=1)['sessions']
+        assert actual == [expected]
+        assert expected['state']['photo_hint_count'] == expected['state']['photo_explanations_viewed'] == 1
+
+
+def test_lightweight_views_preserve_public_status_and_skip_unused_turns(tutor):
+    database, _, client, _, owner = tutor
+    first = start(client, problem(client))
+    assert client.post(f"/tutor-sessions/{first['id']}/turns", json=turn()).status_code == 200
+    with solution_connection(database) as connection:
+        def read(mode):
+            return records.page(connection, owner_id=owner, bank_database=None, view=mode)['sessions'][0]
+        full, summary = read('full'), read('summary')
+        reads = []
+        connection.set_trace_callback(reads.append)
+        home = read('home')
+        assert not any('FROM tutor_turns' in sql for sql in reads)
+        assert home['events'] == []
+        assert summary['tutoring_status'] == full['tutoring_status']
+        assert summary['events'][0]['steps'] == full['events'][0]['steps']
+        assert summary['events'][0]['response']['action'] == full['events'][0]['response']['action']
+        for item in [home, summary]:
+            assert 'pending_request' not in item and 'last_notebook' not in item['state']
+            assert item['target_text'] == full['target_text']
+            assert item['can_submit'] == full['can_submit']
+            assert len(json.dumps(item)) < len(json.dumps(full))
+
+
+def test_review_retains_calculation_roles_without_exposing_the_verifier_trace(tutor, monkeypatch):
+    from app.tutor.session_service import run_turn
+    _, _, client, runner, _ = tutor
+
+    class NoModel:
+        def generate(self, *args, **kwargs):
+            pytest.fail('검증이 가능한 풀이에 모델 요청이 들어왔습니다.')
+
+    def evaluate(_, problem, state, events, request):
+        return run_turn(problem, state, events, request, model_client=NoModel())
+
+    monkeypatch.setattr(type(runner), '__call__', evaluate)
+    session = start(client, problem(client))
+    url = f"/tutor-sessions/{session['id']}"
+    lines = ['2x+4=3x-3', 'x=7', '4+3=7']
+    submitted = {**turn(intent='submit'), 'student_text': '',
+                 'steps': [{'id': f's{i}', 'text': text} for i, text in enumerate(lines, 1)]}
+    assert client.post(url + '/turns', json=submitted).status_code == 200
+    detail = client.get(url).json()
+    verification = detail['events'][0]['response']['verification']
+    assert verification['judgement'] == 'correct'
+    assert verification['steps'][-1]['auxiliary'] is True
+    home = client.get('/mobile/learning-records?view=home').json()['sessions'][0]
+    assert home['state']['learning_status'] == 'solved_without_recorded_help'
+    assert home['events'] == []
+    summary = client.get('/mobile/learning-records?view=summary').json()['sessions'][0]
+    assert summary['events'][0]['verified_complete'] is True
+    rows = summary['events'][0]['response']['verification']['steps']
+    assert len(rows) == 1 and rows[0]['step_id'] == 's3' and rows[0]['auxiliary'] is True
+    assert 'reason_code' not in rows[0]
+    assert client.get('/mobile/learning-records?view=other').status_code == 422

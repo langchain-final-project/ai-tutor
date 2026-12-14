@@ -2166,3 +2166,22 @@ def test_number_theory_connects_new_problems_to_learning_cycle(learner, code, te
         assert solved['state']['independent_verified'] is (phase != 'practice')
         path = read(client, path)
     assert len(questions) == 3 and path['review_count'] == 1
+
+
+def test_learning_state_read_is_owner_scoped_and_does_not_start_practice(learner):
+    _, _, client, source, _ = learner
+    url = f"/tutor-sessions/{source['id']}/learning-path"
+    assert client.get(url).status_code == 404
+    before = client.get('/learning-paths').json()
+    state = client.get(url, params={'include_availability': True}).json()
+    assert state['path'] is None and state['availability']['available']
+    legacy = client.get(f"/tutor-sessions/{source['id']}/learning-availability").json()
+    assert legacy == {key: value for key, value in state['availability'].items() if key != 'concept_links'}
+    links = state['availability']['concept_links']
+    assert links and all(set(item) == {'concept_id', 'title'} for item in links)
+    assert client.get('/learning-paths').json() == before
+    path = client.post(url, json={}).json()
+    resumed = client.get(url, params={'include_availability': True}).json()
+    assert resumed['path']['id'] == path['id'] and resumed['availability'] is None
+    assert resumed['path']['concept_links'] == links
+    assert client.get('/tutor-sessions/999999999/learning-path?include_availability=true').status_code == 404

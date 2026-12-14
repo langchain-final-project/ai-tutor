@@ -152,7 +152,15 @@ def test_adoption_is_read_only_and_record_ownership_is_required(study):
     assert adopt(client, path) == path
     records = client.get('/mobile/learning-records').json()
     assert records['paths'] == [path]
+    # A path needs diagnostic state internally, but public assessment history
+    # must expose exactly the same redacted information as individual reads.
+    assert records['sessions'] == [client.get(f"/tutor-sessions/{s['id']}").json()
+                                   for s in records['sessions']]
+    assert client.get('/mobile/learning-records?before_session_id=0').json() == dict(records, sessions=[])
+    assert client.get('/mobile/learning-records?before_path_id=0').json() == dict(records, paths=[])
     login(client, 'different-mobile-student@example.test')
+    assert client.get('/mobile/learning-records').json() == {
+        'sessions': [], 'paths': [], 'next_session_id': None, 'next_path_id': None}
     assert client.post(f"/mobile/learning-paths/{path['id']}/adopt", json={}).status_code == 404
     assert complete(client, path, active['active_session_id']).status_code == 404
     assert client.get('/learning-paths').json() == []

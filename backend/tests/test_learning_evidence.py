@@ -298,3 +298,19 @@ def test_visual_guidance_uses_the_same_escalation_and_completion_contract():
     second = run_turn(visual_problem(), first['state'], [], visual_request('more_help'), visual_client=solver)
     assert second['response']['guidance'] == {'kind': 'hint', 'next_hint_intent': 'more_help'}
     assert second['response']['message'] == solver.message
+
+
+def test_duplicate_wrong_turns_do_not_increase_recommendation_difficulty_signal():
+    wrong = event(judgement='incorrect', state_after={'attempts': 1},
+                  steps=[{'id': 'a', 'state': 'active', 'text': 'x=8'}])
+    retry = deepcopy(wrong)
+    retry.update(id=2, request_id='another-delivery')
+    again = build_learning_evidence(sample([wrong, retry], solved=False, attempts=1))
+    assert again['history']['submit_count'] == 2
+    assert again['history']['incorrect_submit_count'] == 1
+    assert again['outcome']['performance'] == 'unknown'
+    retry['steps'][0]['text'] = 'x=9'
+    retry['state_after']['attempts'] = 2
+    changed = build_learning_evidence(sample([wrong, retry], solved=False, attempts=2))
+    assert changed['history']['incorrect_submit_count'] == 2
+    assert changed['outcome']['performance'] == 'repeated_error'

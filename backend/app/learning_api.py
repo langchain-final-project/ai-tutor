@@ -44,8 +44,10 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
             raise HTTPException(503, '학습 저장 구조를 준비한 뒤 다시 시도해 주세요.') from None
 
     @router.get('/tutor-sessions/{session_id}/learning-path')
-    def for_session(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
-        return call(records.get_for_session, owner_id, session_id=session_id)
+    def for_session(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)],
+                    include_availability: bool = False):
+        return call(records.get_for_session, owner_id, session_id=session_id,
+                    include_availability=include_availability)
 
     @router.post('/tutor-sessions/{session_id}/learning-path')
     def start(session_id: Annotated[int, Path(ge=1)], body: StartLearningBody,

@@ -528,12 +528,21 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
 
 def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=None, selection_context=None, adaptive_context=None):
     path = _owned(connection, path_id, owner_id)
-    source = _source(connection, path, owner_id)
     activities = _activities(connection, path_id)
+    return _path_snapshot(connection, path, activities, owner_id, bank_database, now=now,
+                          selection_context=selection_context, adaptive_context=adaptive_context)
+
+
+def _path_snapshot(connection, path, activities, owner_id, bank_database, *, now=None,
+                   selection_context=None, adaptive_context=None, sessions=None):
+    def internal(session_id):
+        if sessions is not None:
+            return sessions.snapshot(session_id, include_diagnostics=True)
+        return tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+
+    source = internal(path['source_session_id'])
     active = next((item for item in activities if item['id'] == path['current_activity_id']), None)
-    active_session = (tutor_sessions.snapshot(connection, session_id=active['session_id'], owner_id=owner_id,
-                                              include_diagnostics=True)
-                      if active and source['is_current'] else None)
+    active_session = internal(active['session_id']) if active and source['is_current'] else None
     support = _path_support(connection, path, source, active, active_session, owner_id)
     status, next_action, _ = _next_activity(
         connection, path, source, active, active_session, bank_database, owner_id, now, support=support,
@@ -571,7 +580,14 @@ def snapshot(connection, *, path_id, owner_id, bank_database=DEFAULT_BANK, now=N
     }
 
 
-def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, now=None):
+def _concept_links(code):
+    # Navigation only. Don't expose solutions or promote provisional bank labels.
+    return [{'concept_id': card['concept_id'], 'title': card['title']}
+            for card in catalog.concept_cards(code)[:3]]
+
+
+def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, now=None,
+                    include_availability=False):
     # 활동 세션에서 다시 열어도 같은 원본 학습 경로를 반환한다.
     row = query_one(connection, '''SELECT p.id FROM learning_paths p
         JOIN tutor_sessions t ON t.id=p.source_session_id JOIN problem_submissions s ON s.id=t.submission_id
@@ -579,8 +595,17 @@ def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_B
             SELECT 1 FROM learning_activities a WHERE a.path_id=p.id AND a.session_id=?))''',
         (owner_id, session_id, session_id))
     if row is None:
+        if include_availability:
+            # Availability checks ownership too. This never creates a path.
+            return {'path': None, 'availability': availability(
+                connection, session_id=session_id, owner_id=owner_id, bank_database=bank_database,
+                include_concepts=True)}
         raise LookupError('학습 경로가 없거나 접근 권한이 없습니다.')
-    return snapshot(connection, path_id=row['id'], owner_id=owner_id, bank_database=bank_database, now=now)
+    path = snapshot(connection, path_id=row['id'], owner_id=owner_id, bank_database=bank_database, now=now)
+    if include_availability:
+        path['concept_links'] = _concept_links(path['type']['code'])
+        return {'path': path, 'availability': None}
+    return path
 
 
 def _new_path_type(connection, source, owner_id):
@@ -602,7 +627,7 @@ def _new_path_type(connection, source, owner_id):
         raise
 
 
-def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK):
+def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, include_concepts=False):
     source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     if (source['state'].get('session_end') or {}).get('reason') == 'student':
         from app.tutor.bank_recommendations import recommendations
@@ -627,6 +652,8 @@ def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK
         connection, {'type_code': code}, source, 'practice', bank_database, owner_id, support=support,
         require_verifier=bool(source.get('alternative_practice')))
     result = {'available': item is not None, 'reason': reason}
+    if include_concepts:
+        result['concept_links'] = _concept_links(code)
     if item is None:
         from app.tutor.bank_recommendations import recommendations
         problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
@@ -651,11 +678,7 @@ def create(connection, *, source_session_id, owner_id, bank_database=DEFAULT_BAN
     return snapshot(connection, path_id=cursor.lastrowid, owner_id=owner_id, bank_database=bank_database, now=now)
 
 
-def list_paths(connection, *, owner_id, bank_database=DEFAULT_BANK, limit=50, now=None):
-    ids = connection.execute('''SELECT p.id FROM learning_paths p JOIN tutor_sessions t ON t.id=p.source_session_id
-        JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=?
-        ORDER BY p.updated_at DESC,p.id DESC LIMIT ?''', (owner_id, limit)).fetchall()
-
+def page_context(connection, bank_database, owner_id):
     # 다음 추천이 필요한 경로가 있을 때만 이 조회에서 한 번 준비한다.
     @lru_cache(maxsize=1)
     def selection_context():
@@ -665,8 +688,16 @@ def list_paths(connection, *, owner_id, bank_database=DEFAULT_BANK, limit=50, no
     def adaptive_context():
         return _adaptive_history(connection, owner_id)
 
+    return {'selection_context': selection_context, 'adaptive_context': adaptive_context}
+
+
+def list_paths(connection, *, owner_id, bank_database=DEFAULT_BANK, limit=50, now=None):
+    ids = connection.execute('''SELECT p.id FROM learning_paths p JOIN tutor_sessions t ON t.id=p.source_session_id
+        JOIN problem_submissions s ON s.id=t.submission_id WHERE s.owner_id=?
+        ORDER BY p.updated_at DESC,p.id DESC LIMIT ?''', (owner_id, limit)).fetchall()
+    context = page_context(connection, bank_database, owner_id)
     return [snapshot(connection, path_id=row[0], owner_id=owner_id, bank_database=bank_database, now=now,
-                     selection_context=selection_context, adaptive_context=adaptive_context) for row in ids]
+                     **context) for row in ids]
 
 
 def advance(connection, *, path_id, owner_id, expected_revision, bank_database=DEFAULT_BANK, now=None):
