@@ -42,15 +42,20 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     unconfirmed.current = null;
     if (latest.state === "submitted") {
       applyRound(latest);
+      setError("이미 제출된 회차예요. 먼저 제출한 답안과 결과를 보여드려요.");
       return;
     }
     const remaining = { ...pending.current };
     conflicts.current.clear();
     for (const item of latest.items) {
-      const draft = remaining[item.id];
-      if (!draft) continue;
+      const seen = current.current.items.find(previous => previous.id === item.id);
+      if (!seen) continue;
+      const draft = remaining[item.id] ?? { item_id: item.id, answer: seen.answer, expected_version: seen.version };
       if (draft.answer === item.answer) delete remaining[item.id];
-      else if (draft.expected_version !== item.version) conflicts.current.add(item.id);
+      else if (draft.expected_version !== item.version) {
+        remaining[item.id] = draft;
+        conflicts.current.add(item.id);
+      }
     }
     pending.current = remaining;
     setDrafts(remaining);
@@ -73,7 +78,9 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     }
     pending.current = remaining;
     setDrafts(remaining);
-    applyRound(next);
+    // A PATCH acknowledges only this edit. Adopting unrelated remote answers
+    // would silently change the sheet the student is reviewing for submission.
+    applyRound({ ...next, items: current.current.items.map(item => item.id === saved?.id ? saved : item) });
   }, [applyRound]);
 
   const save = useCallback((): Promise<boolean> => {
@@ -147,12 +154,16 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
     debounce.current = window.setTimeout(() => { void save(); }, 450);
   }
 
-  function chooseServerAnswers() {
+  function resolveAnswer(itemId: string, keepLocal: boolean) {
+    const saved = current.current.items.find(item => item.id === itemId);
+    if (!saved || !conflicts.current.has(itemId)) return;
     const remaining = { ...pending.current };
-    for (const id of conflicts.current) delete remaining[id];
-    conflicts.current.clear();
+    if (keepLocal) remaining[itemId] = { ...remaining[itemId], expected_version: saved.version };
+    else delete remaining[itemId];
+    conflicts.current.delete(itemId);
     pending.current = remaining;
     setDrafts(remaining);
+    if (conflicts.current.size) return;
     setSaveStatus(Object.keys(remaining).length ? "waiting" : "saved");
     setError("");
     void save();
@@ -168,7 +179,10 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
       await saving.current;
       if (conflicts.current.size || current.current.state !== "in_progress") return;
       if (unconfirmed.current) await persistDraft(unconfirmed.current);
-      const answers = Object.values(pending.current);
+      // Include saved and unanswered items too. The server checks every version
+      // atomically, so another device cannot fill a blank behind this screen.
+      const answers = current.current.items.map(item => pending.current[item.id]
+        ?? { item_id: item.id, answer: item.answer, expected_version: item.version });
       const body = JSON.stringify(answers);
       if (submitRequest.current?.body !== body) {
         submitRequest.current = { body, id: levelTestRequestId() };
@@ -177,6 +191,7 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
       applyRound(result);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) location.replace(loginUrl);
+      setError(levelTestMessage(failure));
       if (failure instanceof ApiError && failure.status === 409) {
         try {
           await reconcileConflict();
@@ -184,12 +199,16 @@ export function useLevelTestRound(initialRound: LevelTestRound, loginUrl: string
           setSaveStatus("failed");
         }
       }
-      setError(levelTestMessage(failure));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
   }
 
-  return { round, drafts, saveStatus, submitting, error, edit, save, submit, chooseServerAnswers };
+  const conflict = saveStatus === "conflict"
+    ? round.items.find(item => drafts[item.id] && drafts[item.id].expected_version !== item.version)
+    : undefined;
+  return { round, drafts, saveStatus, submitting, error, edit, save, submit, conflict,
+    chooseServerAnswers: () => conflict && resolveAnswer(conflict.id, false),
+    keepLocalAnswer: () => conflict && resolveAnswer(conflict.id, true) };
 }

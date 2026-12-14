@@ -4,10 +4,37 @@ import { build } from 'esbuild';
 import { prepareWebTurn, sameWork, matchingSubmission, practiceStepResponse, verifiedWebWork, reviewedWebCompletion, matchingResponse, readQuestionEntry, guidanceKind, nextHintIntent } from './src/web-question-state.ts';
 import { alignNotebookLines } from './src/notebook-work.ts';
 import { findStrokeHit } from './src/notebook-strokes.ts';
+import { tutorSessionCopy, tutorMessage, pathMessage, lineMark, workWithHelp } from './src/tutor-session-copy.ts';
 const bundle=await build({stdin:{contents:'export {createWebLearningFlow} from "./src/web-learning-flow";export {learningPathApi} from "./src/api/learningPath";export {tutorApi} from "./src/api/tutorSession";export {ApiError} from "./src/auth";export {openReviewedTutor} from "./src/review-tutor";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
 const {createWebLearningFlow,learningPathApi,tutorApi,ApiError,openReviewedTutor}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const step=(id,text,state='active')=>({id,text,state});
 const work=[step('a','2x=8')];
+
+test('tutor headings separate verified, assisted, AI-only, ended and pending work',()=>{
+  const session={manuallyEnded:false,verified:false,reviewedComplete:false,solvedWithHelp:false};
+  assert.equal(tutorSessionCopy(session),null);
+  assert.equal(tutorSessionCopy({...session,noticeAction:'work_confirmation'}),null);
+  for (const noticeAction of ['undetermined','ai_review']) {
+    assert.equal(tutorSessionCopy({...session,noticeAction}).label,'확인 필요');
+  }
+  const reviewed={...session,reviewedComplete:true,noticeAction:'undetermined'};
+  assert.deepEqual(tutorSessionCopy(reviewed),{label:'풀이 검토 완료',title:'풀이를 검토했어요.'});
+  assert.equal(tutorSessionCopy({...session,verified:true}).title,'정답이에요!');
+  assert.equal(tutorSessionCopy({...session,verified:true,solvedWithHelp:true}).label,'도움받아 해결');
+  assert.equal(tutorSessionCopy({...reviewed,manuallyEnded:true}).label,'튜터링 종료');
+});
+
+test('saved reviews stay distinct from verified work across platforms and later answer viewing',()=>{
+  assert.equal(workWithHelp({learning_status:'solved_without_recorded_help',answer_revealed:true}),false);
+  assert.equal(workWithHelp({learning_status:'solved_with_help'}),true);
+  assert.equal(workWithHelp({hint_count:1}),true);
+  assert.deepEqual(lineMark('ai_correct'), lineMark('ai-correct'));
+  assert.notEqual(lineMark('ai_correct')[1], lineMark('correct')[1]);
+  assert.notEqual(lineMark('ai_incorrect')[1], lineMark('first_error')[1]);
+  assert.equal(tutorMessage({reason:'visual_tutoring_complete',message:'이전 설명'}),'풀이를 검토했어요.');
+  assert.equal(tutorMessage({reason:'visual_answer_requested',message:'x = 8'}),'x = 8');
+  assert.equal(pathMessage('이번 풀이의 AI 검토는 독립 성공이나 복습 완료로 세지 않아요. 예약한 날짜에 복습해요.'),'이번 풀이는 혼자 푼 문제나 복습 완료 기록에 포함되지 않아요. 예약한 날짜에 복습해요.');
+});
 
 test('voice question API sends audio using the owned session and preserves cancellation and server errors',async()=>{
   const original=globalThis.fetch;
@@ -69,11 +96,15 @@ const snapshot=(events=[],extra={})=>({id:10,revision:3,state:{solved:false},eve
 const event=(intent='submit',extra={})=>({id:1,intent,steps:work,student_text:'',response:{action:'next_step',message:'양변을 2로 나누어 보세요.',verification:{judgement:'correct',completion:'complete'}},...extra});
 const path=(extra={})=>({id:1,revision:7,phase:'independent',...extra});
 
-test('only submit appends the next line; drafts and deleted lines remain intact',()=>{
+test('grading, hints and follow-ups include current typed work, with the question separate',()=>{
   const steps=[...work,step('b','x=5','deleted')];
   const body=prepareWebTurn(snapshot(),steps,' x=4 ','  생각  ','submit','request','entry');
   assert.deepEqual(body.steps,[...steps,step('entry','x=4')]);assert.equal(body.student_text,'생각');assert.equal(body.expected_revision,3);assert.equal(body.request_id,'request');assert.equal(steps.length,2);
-  for(const intent of ['hint','more_help','answer'])assert.deepEqual(prepareWebTurn(snapshot(),steps,'x=4','',intent,'request','entry').steps,steps);
+  for(const intent of ['hint','more_help']){
+    const request=prepareWebTurn(snapshot(),steps,'x=4','왜요?',intent,'request','entry');
+    assert.deepEqual(request.steps,body.steps);assert.equal(request.student_text,'왜요?');
+  }
+  assert.deepEqual(prepareWebTurn(snapshot(),steps,'x=4','','answer','request','entry').steps,steps);
 });
 test('structured drawing work survives a typed addition and edits invalidate the old verification',()=>{
   const drawing=step('figure','@drawing {"points":[["2","3"]]}');
@@ -134,6 +165,10 @@ test('AI tutoring completion stays separate from verified work and is invalidate
   const done=event('submit',{response:{action:'tutor_complete',message:'이번 문제를 마쳤어요.',visual_tutoring:completion}});
   const saved=snapshot([done],{state:{solved:false,visual_tutoring:completion}});
   assert.equal(reviewedWebCompletion(saved,work,'',''),true);
+  for (const field of ['input_key','work_fingerprint']) {
+    const other = {...saved,state:{...saved.state,visual_tutoring:{...completion,[field]:'changed'}}};
+    assert.equal(reviewedWebCompletion(other,work,'',''),false);
+  }
   assert.equal(verifiedWebWork(saved,work,'',''),false);
   assert.equal(reviewedWebCompletion(saved,[step('a','2x=9')],'',''),false);
   assert.equal(reviewedWebCompletion(saved,work,'x=4',''),false);

@@ -52,7 +52,7 @@ export function PhotoVisualHelp({ submissionId, version, confirmed, disabled, wh
   return <section className="review-section photo-visual-help" aria-label="사진으로 풀이 도움" aria-busy={busy}>
     <h3>사진으로 풀이 도움</h3>
     <p className="review-help">
-      {wholeOriginal ? "사진 인식이 끝나지 않아 저장한 원본 전체를 사용할 수 있어요." : "사진에서 AI가 읽은 내용을 바탕으로 도움을 받아요."}
+      {wholeOriginal ? "사진 인식이 끝나지 않아 저장한 원본 전체를 사용할 수 있어요." : "사진에서 읽은 내용으로 힌트와 풀이를 볼 수 있어요."}
     </p>
     {choices.length > 0 && <label>도움받을 소문항
       <select value={choiceId} disabled={disabled || busy} onChange={event => {
@@ -68,7 +68,7 @@ export function PhotoVisualHelp({ submissionId, version, confirmed, disabled, wh
       <button type="button" disabled={disabled || busy} onClick={() => void ask("hint")}>사진으로 첫 힌트</button>
       <button type="button" disabled={disabled || busy} onClick={() => void ask("explain")}>사진 참고 풀이 보기</button>
     </div>
-    {busy && <p className="review-help" role="status">모델에 사진을 보내 풀이를 확인하고 있어요…</p>}
+    {busy && <p className="review-help" role="status">사진과 풀이를 확인하고 있어요…</p>}
     {error && <p className="review-error" role="alert">{error}</p>}
     {!disabled && result && <div aria-live="polite">
       <h4>{result.mode === "hint" ? "AI 참고 힌트" : "AI 참고 풀이"}</h4>

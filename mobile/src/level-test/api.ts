@@ -4,7 +4,7 @@ import { ApiError, ConnectionError } from '../api/client';
 export type LevelScore = { correct: number; incorrect: number; unanswered: number; pending: number; total: number };
 export type LevelRemediation = {
   assessment_id: string;
-  types?: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number}[];
+  types?: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number; unavailable?: boolean}[];
   phase: string;
   answered: number;
   concepts: {
@@ -64,7 +64,8 @@ export const levelApi = {
 };
 
 export function levelError(error: unknown) {
-  if (error instanceof ApiError && typeof error.detail === 'string') return error.detail;
+  if (error instanceof ApiError && typeof error.detail === 'string' && /[가-힣]/.test(error.detail)) return error.detail;
+  if (error instanceof ApiError && error.status === 404) return '이 레벨테스트 기록을 찾을 수 없어요.';
   if (error instanceof ConnectionError) return error.message;
   return '레벨테스트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
 }

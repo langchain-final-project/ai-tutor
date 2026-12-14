@@ -279,6 +279,10 @@ test('the web review renders accessible labels, shows errors only from policy, a
     {step_id:'s5',status:'unreviewed',label:'질문'},
   ]});
   const html=render(feedback);
+  const expanded=renderToStaticMarkup(createElement(TutorStepReview,
+    {lines,feedback,handwriting:true,errorReason:id=>'설명 '+id}));
+  assert.match(expanded,/오류 설명/);assert.match(expanded,/설명 s2/);
+  assert.doesNotMatch(expanded,/설명 s1/);
   assert.doesNotMatch(html,/고친 뒤|AI 검토|확인한 식은 맞음|처음 틀린 줄|앞줄 확인 후/);
   for (const {tone} of feedback.values()) {
     assert.ok(html.includes('tutor-reviewed-line is-'+tone));
@@ -299,12 +303,12 @@ test('the web review renders accessible labels, shows errors only from policy, a
   const aiRows = steps.map(step => ({step_id:step.id,status:'ai_correct',label:'AI 검토: 맞음'}));
   const ai = render(tutorStepFeedback(steps,null,{step_feedback:aiRows}));
   assert.equal((ai.match(/is-ai-correct/g) ?? []).length, steps.length);
-  assert.equal((ai.match(/aria-label="맞음">O<\/span>/g) ?? []).length,steps.length);
+  assert.equal((ai.match(/aria-label="검토 완료">✓<\/span>/g) ?? []).length,steps.length);
   assert.doesNotMatch(ai,/AI 검토/);
   assert.doesNotMatch(ai,/노란 줄|고친 뒤|is-correct/);
   aiRows[1] = {...aiRows[1],status:'ai_incorrect',label:'AI 검토: 수정 필요'};
   const aiError = render(tutorStepFeedback(steps,null,{step_feedback:aiRows}));
   assert.match(aiError,/is-ai-incorrect/);
-  assert.match(aiError,/aria-label="틀림">X<\/span>/);
+  assert.match(aiError,/aria-label="다시 확인할 줄">\?<\/span>/);
   assert.doesNotMatch(aiError,/고친 뒤|AI 검토/);
 });

@@ -13,6 +13,10 @@
 
 .q-problem-card figure{margin:16px 0}
 .q-problem-card .tutor-source-photo{width:100%;height:auto;max-height:none;object-fit:contain}
+/* Keep a resized question field from widening the progress panel and action row. */
+.q-work-form{grid-template-columns:minmax(0,1fr)}
+.q-work-form>*{min-width:0}
+.q-work-card textarea.q-input{max-width:100%;resize:vertical}
 .q-primary-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px}
 .q-primary-actions>.q-button{grid-row:1;min-width:0;width:100%;height:100%}
 .q-primary-actions>.tutor-voice-question{display:contents}
@@ -88,3 +92,6 @@
 @media(min-width:768px) and (max-height:600px){.question-photo-review.review-page--compare .review-photo-panel{position:static}}
 @media(max-width:600px){.question-photo-review .review-workspace>.review-photo-panel,.question-photo-review .review-result-panel>.review-section{padding:18px}}
 .q-session-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+
+.q-concept-shortcut {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:12px 16px;border:1px solid #dbe3f2;border-radius:14px;background:#f3f6fd;color:#18375f;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.q-concept-shortcut > span:last-child {font-size:14px;color:#28548c}

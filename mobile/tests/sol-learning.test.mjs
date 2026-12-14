@@ -56,8 +56,8 @@ test('a student-ended session alone cannot unlock a verified learning transition
 
 test('saved SOL work is labeled as reviewed rather than unfinished or independently mastered', () => {
   const s = { ...source(), submission_id: 10, created_at: '2026-12-13T11:00:00Z', attempt_mode: 'practice', can_submit: true };
-  assert.equal(performance(s), 'AI 검토 완료');
-  assert.equal(notes([s], [])[0].description, '다음 학습을 이어갈 수 있어요');
+  assert.equal(performance(s), '풀이 검토 완료');
+  assert.equal(notes([s], [])[0].description, '풀이를 검토했어요.');
   assert.equal(continueItems([], [s])[0].stage, '다음 학습 확인');
   assert.equal(independentSuccess({ ...s, attempt_mode: 'independent' }, []), false);
 });

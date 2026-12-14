@@ -5,6 +5,7 @@ import { useSession } from '../auth/SessionProvider';
 import { AppHeader } from '../components/AppHeader';
 import { LevelPageHeading, levelStyles } from './presentation';
 import { Button, Dropdown, ui } from '../learning/components';
+import { readablePlainText } from '../question/math-html';
 import { MathText } from '../question/MathText';
 import { newId } from '../question/state';
 import { colors, fonts } from '../theme';
@@ -14,6 +15,7 @@ import { openLevelPractice } from './LevelHistory';
 import { LevelImage } from './LevelImage';
 import { useLevelOverview } from './useLevelOverview';
 import { useLevelRound } from './useLevelRound';
+import { remediationTargets, levelJudgements, pendingAnswerHelp } from '../../../frontend/src/level-remediation';
 
 function openHistory() {
   router.navigate({ pathname: '/(tabs)/learning', params: { view: 'level-test' } });
@@ -110,7 +112,9 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
   const firstBlank = items.findIndex(item => !item.answer.trim());
   const current = position ?? Math.max(0, firstBlank);
   const item = items[current];
-  const remaining = items.filter(entry => !entry.answer.trim()).length;
+  const missing = items.flatMap((entry, index) => entry.answer.trim() ? [] : [index + 1]);
+  const remaining = missing.length;
+  const changedAt = items.findIndex(entry => entry.id === flow.changed?.id);
 
   function move(index: number) {
     Keyboard.dismiss();
@@ -121,8 +125,14 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
 
   function finish() {
     Keyboard.dismiss();
-    if (!remaining) { void flow.submit(); return; }
-    Alert.alert('빈 답이 있어요', `빈 답 ${remaining}개는 미응답으로 표시되고 오답에 포함돼요.`, [
+    if (!remaining) {
+      Alert.alert('답안을 제출할까요?', '제출 후에는 답을 바꿀 수 없어요.', [
+        { text: '다시 확인', style: 'cancel' }, { text: '제출하기', onPress: () => { void flow.submit(); } },
+      ]);
+      return;
+    }
+    Alert.alert('아직 답하지 않은 문항이 있어요', `${missing.join('번, ')}번을 확인해 주세요. 미응답 ${remaining}문항은 오답에 포함돼요.`, [
+      { text: `${firstBlank + 1}번으로 이동`, onPress: () => move(firstBlank) },
       { text: '계속 풀기', style: 'cancel' }, { text: '그대로 제출', onPress: () => { void flow.submit(); } },
     ]);
   }
@@ -185,10 +195,15 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
             <Text accessibilityRole="alert" style={ui.error}>답안이 저장되지 않았어요. 연결을 확인하고 다시 저장해 주세요.</Text>
             <Button text="다시 저장" plain onPress={() => { void flow.flush(); }} />
           </>}
-          {flow.saveState === 'conflict' && <>
-            <Text accessibilityRole="alert" style={ui.error}>다른 기기에서 답이 바뀌었어요. 그 답을 불러온 뒤 확인해 주세요.</Text>
-            <Button text="다른 기기에 저장된 답 불러오기" plain onPress={flow.restore} />
-          </>}
+          {flow.saveState === 'conflict' && flow.changed && changedAt >= 0 && <View style={ui.evidence}>
+            <Text accessibilityRole="alert" style={ui.h3}>다른 기기에서 {changedAt + 1}번 답이 바뀌었어요.</Text>
+            <Text style={ui.caption}>이 기기</Text>
+            <MathText text={items[changedAt].answer.trim() || '미응답'} />
+            <Text style={ui.caption}>다른 기기에서 저장한 답</Text>
+            <MathText text={flow.changed.answer.trim() || '미응답'} />
+            <Button text="이 기기 답 유지" plain onPress={flow.keepLocalAnswer} />
+            <Button text="저장된 답 사용" onPress={flow.restore} />
+          </View>}
           {!!flow.error && <Text accessibilityRole="alert" style={ui.error}>{flow.error}</Text>}
           <View style={styles.questionActions}>
             <Button text="이전 문제" plain disabled={current === 0 || flow.busy} onPress={() => move(current - 1)} />
@@ -203,18 +218,13 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
   </KeyboardAvoidingView>;
 }
 
-const judgements = { correct: '정답', incorrect: '오답', unanswered: '미응답', pending: '판정 보류' };
-
 function RoundResult({ round, error, busy, back, next }: { round: LevelRound; error: string; busy: boolean; back(): void; next(): Promise<void> }) {
   const [wrongOnly, setWrongOnly] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [concept, setConcept] = useState<LevelConcept | null>(null);
   const { remediation, score } = round;
   const [tab, setTab] = useState<'concepts' | 'questions'>(remediation?.concepts.length || remediation?.types?.length ? 'concepts' : 'questions');
-  const targets = remediation?.types?.length ? remediation.types.map(type => ({concept_id: '', title: type.name,
-    type_code: type.code, status: type.completed ? 'practiced' : 'needs_practice', answered: type.answered,
-    completed_type_count: type.completed ? 1 : 0, type_codes: [type.code]}))
-    : remediation?.concepts.map(concept => ({...concept, type_code: undefined})) ?? [];
+  const targets = remediation ? remediationTargets(remediation) : [];
   const resultItems = round.items.map((item, index) => ({ item, index })).filter(({ item }) =>
     !wrongOnly || item.judgement === 'incorrect' || item.judgement === 'unanswered');
 
@@ -232,7 +242,7 @@ function RoundResult({ round, error, busy, back, next }: { round: LevelRound; er
           </View>}
         </View>
         {score && <>
-          <Text style={ui.caption}>정답 {score.correct} · 오답 {score.incorrect} · 오답 중 미응답 {score.unanswered} · 판정 보류 {score.pending}</Text>
+          <Text style={ui.caption}>정답 {score.correct} · 오답 {score.incorrect} · 오답 중 미응답 {score.unanswered} · {levelJudgements.pending} {score.pending}</Text>
         </>}
         <View style={styles.nextAction}><Button text={busy ? '다음 회차 준비 중…' : '다음 10문제 →'} disabled={busy} onPress={() => { void next(); }} /></View>
         {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
@@ -246,17 +256,22 @@ function RoundResult({ round, error, busy, back, next }: { round: LevelRound; er
       </View>
       {tab === 'concepts' ? <>
         {!targets.length && <View style={ui.card}><Text style={ui.body}>현재 보충할 개념이 없어요. 문항별 풀이에서 결과를 확인해 주세요.</Text></View>}
-        {targets.map(entry => <View key={entry.type_code ?? entry.concept_id} style={[ui.card, styles.conceptCard]}>
+        {targets.map(entry => {
+          const lesson = entry.status === 'unavailable' && round.items.flatMap(item => item.concepts ?? [])
+            .find(card => entry.relatedIds.includes(card.concept_id));
+          return <View key={entry.type_code ?? entry.concept_id} style={[ui.card, styles.conceptCard]}>
           <View style={styles.flex}>
-            <Text style={styles.conceptTitle}>{entry.title}</Text>
+            <Text style={styles.conceptTitle}>{readablePlainText(entry.title)}</Text>
             <Text style={ui.caption}>{entry.status === 'practiced' ? '연습 완료' : entry.status === 'unavailable' ? '문항 준비 중' : '보충할 개념'}</Text>
             {entry.answered > 0 && <Text style={ui.caption}>{entry.answered}문제 연습</Text>}
+            {lesson && <Button text="개념과 예제 보기" plain onPress={() => setConcept(lesson)} />}
           </View>
-          {remediation && entry.status !== 'practiced' && <Pressable accessibilityRole="button" accessibilityLabel={`${entry.title} 추천 문제 풀기`}
+          {remediation && entry.status !== 'practiced' && <Pressable accessibilityRole="button" accessibilityLabel={`${readablePlainText(entry.title)} ${entry.status === 'unavailable' ? '문항 다시 확인하기' : '추천 문제 풀기'}`}
             onPress={() => openLevelPractice(remediation.assessment_id, entry.concept_id, entry.type_code)} style={styles.practiceButton}>
             <Text style={styles.practiceText}>{entry.status === 'unavailable' ? '문항 확인' : '추천 문제 풀기'} →</Text>
           </Pressable>}
-        </View>)}
+        </View>;
+        })}
       </> : <>
         <View style={styles.filter}>
           <View style={styles.flex}><Button plain={wrongOnly} text="전체 문제" onPress={() => setWrongOnly(false)} /></View>
@@ -266,8 +281,8 @@ function RoundResult({ round, error, busy, back, next }: { round: LevelRound; er
         {resultItems.map(({ item, index }) => <View key={item.id} style={ui.card}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === item.id }}
             style={[ui.row, styles.resultHeader]} onPress={() => setExpanded(previous => previous === item.id ? null : item.id)}>
-            <View style={styles.flex}><Text style={styles.conceptTitle}>{index + 1}번 {item.type_name ?? ''}</Text></View>
-            <Text style={styles.status}>{item.judgement ? judgements[item.judgement] : '해설 보기'}</Text>
+            <View style={styles.flex}><Text style={styles.conceptTitle}>{index + 1}번 {readablePlainText(item.type_name ?? '')}</Text></View>
+            <Text style={styles.status}>{item.judgement ? levelJudgements[item.judgement] : '해설 보기'}</Text>
             <Text style={ui.link}>{expanded === item.id ? '⌃' : '›'}</Text>
           </Pressable>
           {expanded === item.id && <ResultItem item={item} openConcept={setConcept} />}
@@ -288,12 +303,13 @@ function ResultItem({ item, openConcept }: { item: LevelItem; openConcept(concep
     <View style={ui.evidence}>
       <MathText text={`**내 답**  ${item.answer.trim() || '미응답'}\n**정답**  ${item.expected_answer ?? '정답 확인 중'}`} />
     </View>
+    {item.judgement === 'pending' && <Text style={ui.caption}>{pendingAnswerHelp}</Text>}
     <Text accessibilityRole="header" style={ui.h3}>전체 풀이</Text>
-    {item.solution_steps?.length ? <MathText text={item.solution_steps.map((step, index) => `${index + 1}. ${step}`).join('\n\n')} />
+    {item.solution_steps?.length ? <MathText text={item.solution_steps} />
       : <Text style={ui.caption}>확인할 수 있는 풀이가 없어요.</Text>}
     {!!item.concepts?.length && <>
       <Text accessibilityRole="header" style={ui.h3}>개념·예제 보기</Text>
-      {item.concepts.map(concept => <Button key={concept.concept_id} plain text={concept.title} onPress={() => openConcept(concept)} />)}
+      {item.concepts.map(concept => <Button key={concept.concept_id} plain text={readablePlainText(concept.title)} onPress={() => openConcept(concept)} />)}
     </>}
   </>;
 }

@@ -1,7 +1,8 @@
 import { ApiError } from "../auth";
 import type { ReviewGoal } from "./tutorSession";
 
-export type LearningAvailability = { available: boolean; reason: string; remediation_suggestion?: string;
+type ConceptLink = {concept_id:string; title:string};
+export type LearningAvailability = { concept_links?:ConceptLink[]; available: boolean; reason: string; remediation_suggestion?: string;
   bank_recommendations?: { type_code: string; type_name: string; source: "problem_bank";
     type_is_provisional: boolean; mastery_claim: false; requires_input_confirmation: true;
     items: { question_id: string; question_text: string; type_code: string; type_name: string; selection_reason: string }[] } };
@@ -10,6 +11,7 @@ export type BankPracticeOpening = { submission_id: number; session_id?: number; 
 
 export type LearningPath = {
   policy_version?: string;
+  concept_links?: ConceptLink[];
   review_goal?: ReviewGoal | null;
   id: number;
   revision: number;
@@ -43,13 +45,26 @@ export type LearningPath = {
 
 async function request<T = LearningPath>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
-    signal, credentials: "same-origin",
+    signal, cache: 'no-store', credentials: "same-origin",
     ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, payload?.detail);
   if (!payload) throw new Error("학습 경로를 읽을 수 없어요. 다시 확인해 주세요.");
   return payload as T;
+}
+
+export type LearningState = {path: LearningPath | null; availability: LearningAvailability | null};
+export async function readLearningState(sessionId: number, signal?: AbortSignal): Promise<LearningState> {
+  const root = "/tutor-sessions/" + sessionId;
+  try {
+    const result = await request<LearningState | LearningPath>(root + "/learning-path?include_availability=true", signal);
+    // v1.0.2 ignores the query parameter and returns an unwrapped path.
+    return "path" in result ? result : {path: result, availability: null};
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof ApiError) || error.status !== 404) throw error;
+    return {path: null, availability: await request<LearningAvailability>(root + "/learning-availability", signal)};
+  }
 }
 
 export const learningPathApi = {

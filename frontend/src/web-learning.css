@@ -132,3 +132,9 @@
   .learning-numbered{padding-top:41px}.learning-section-number{left:18px}
   .learning-empty{padding:45px 18px}.learning-record-heading>h2{font-size:22px;line-height:34px}
 }
+
+.learning-week-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-block:16px 10px; }
+.learning-week-summary div { display:flex; flex-direction:column; gap:6px; border-radius:12px; background:#f3f6fb; padding:12px 6px; text-align:center; }
+.learning-week-summary span { font-size:12px; color:#50627e; word-break:keep-all; }
+.learning-week-summary strong { color:#12254c; font-size:18px; }
+.learning-notes-grid .learning-row { flex-wrap:wrap; }

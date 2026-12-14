@@ -2,6 +2,7 @@ const paths = {
   diagnostic: <><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></>,
   plus: <path d="M5 12h14M12 5v14"/>,
   minus: <path d="M5 12h14"/>,
+  keyboard: <><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></>,
   pen: <><path d="m15 4 5 5M4 20l4-1 12-12a2 2 0 0 0-5-3L3 16l-1 5z"/></>,
   eraser: <><path d="m8 19-5-5a2 2 0 0 1 0-3l8-8a2 2 0 0 1 3 0l7 7a2 2 0 0 1 0 3l-6 6H8ZM8 7l10 10M13 19h8"/></>,
   hand: <path d="M8 12V5a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7c0 4-3 6-6 6h-2c-2 0-4-1-5-3l-4-6a1.5 1.5 0 0 1 2-2l3 3"/>,
@@ -18,6 +19,8 @@ const paths = {
   settings: <><path d="m9 3-.6 2.2-2 .9-2.1-.8-2 3.4 1.6 1.5v2.4L2.3 14l2 3.5 2.1-.8 2 .9.6 2.4h4l.6-2.4 2-.9 2.1.8 2-3.5-1.6-1.4v-2.4l1.6-1.5-2-3.4-2.1.8-2-.9L13 3z"/><circle cx="11" cy="11.5" r="3"/></>,
   chevron: <path d="m9 6 6 6-6 6"/>,
   arrow: <path d="M4 12h16m-5-5 5 5-5 5"/>,
+  refresh: <path d="M20.5 10a8.7 8.7 0 0 0-14.7-4.2L3 8.5m0-5v5h5m-4.5 5.5a8.7 8.7 0 0 0 14.7 4.2l2.8-2.7m0 5v-5h-5"/>,
+  check: <path d="m4.5 12 5 5 10-10"/>,
   resume: <><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/><path d="M12 7v5l3 2"/></>,
 };
 export type StudentIconName = keyof typeof paths;

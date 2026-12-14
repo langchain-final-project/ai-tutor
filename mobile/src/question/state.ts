@@ -1,6 +1,11 @@
+import { tutorSessionCopy, workWithHelp } from '../../../frontend/src/tutor-session-copy.ts';
+import { sameWork } from '../../../frontend/src/work-document.ts';
+import { sameReview, verifiedResult } from '../../../frontend/src/tutor-work-result.ts';
+import { prepareTutorTurn } from '../../../frontend/src/tutor-turn.ts';
 import type { PhotoAsset } from './api';
 import { practiceFeedback } from './stepFeedback.ts';
 import type { Step, TutorEvent, TutorIntent, TutorResponse, TutorSnapshot, TutorState, TutorTurn } from './types';
+export { tutorMessage, pathMessage } from '../../../frontend/src/tutor-session-copy.ts';
 export type QuestionDraft = {
   version: 1; stage: 'input' | 'review' | 'solve'; mode: 'photo' | 'text';
   text: string; reviewText: string; submissionId?: number; jobId?: string; sessionId?: number;
@@ -41,9 +46,7 @@ export function validPhotoAsset(value: unknown): value is PhotoAsset {
 function validSteps(steps: Step[]) {
   return Array.isArray(steps) && steps.length <= 100 && steps.every(s => s && typeof s.id === 'string' && s.id.length > 0 && s.id.length <= 100 && typeof s.text === 'string' && s.text.length <= 10000 && ['active', 'deleted', 'uncertain'].includes(s.state)) && new Set(steps.map(s => s.id)).size === steps.length;
 }
-export function sameWork(a: Step[], b: Step[]) {
-  return a.length === b.length && a.every((s, i) => s.id === b[i].id && s.text === b[i].text && s.state === b[i].state);
-}
+export { sameWork };
 export function lastSubmitted(snapshot: TutorSnapshot): TutorEvent | undefined {
   return [...snapshot.events].reverse().find(e => e.intent === 'submit');
 }
@@ -55,8 +58,7 @@ export function currentVerification(snapshot: TutorSnapshot | null, steps: Step[
 export function solvedCurrent(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
   const check = currentVerification(snapshot, steps);
   return !!snapshot?.is_current && !!snapshot.state.solved && !entry.trim() &&
-    check?.judgement === 'correct' && check.completion === 'complete' && check.action !== 'unsupported' &&
-    !check.first_error_step_id && !check.earliest_unresolved_step_id;
+    verifiedResult(check);
 }
 
 // Older mobile consumers can open the server-approved alternative practice,
@@ -65,8 +67,7 @@ export function reviewedCurrent(snapshot: TutorSnapshot | null, steps: Step[], e
   const completion = snapshot?.state.visual_tutoring;
   if (!snapshot?.is_current || snapshot.alternative_practice !== true || entry.trim() || completion?.status !== 'completed') return false;
   const event = lastSubmitted(snapshot), reviewed = event?.response.visual_tutoring;
-  return !!event && sameWork(event.steps, steps) && reviewed?.status === 'completed'
-    && reviewed.input_key === completion.input_key && reviewed.work_fingerprint === completion.work_fingerprint;
+  return !!event && sameWork(event.steps, steps) && sameReview(completion, reviewed);
 }
 export function tutoringCompleteCurrent(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
   return solvedCurrent(snapshot, steps, entry) || reviewedCurrent(snapshot, steps, entry);
@@ -76,25 +77,17 @@ export function nextLearningReady(snapshot: TutorSnapshot | null, steps: Step[],
 }
 
 export function completionTitle(state: TutorState, solved: boolean, reviewOnly: boolean) {
-  if (reviewOnly || (!state.solved && state.visual_tutoring?.status === 'completed')) return 'AI 검토를 마쳤어요';
-  if (!solved) return '이번 학습을 마쳤어요';
-  const assisted = !['solved_without_recorded_help', 'independent_verified', 'review_verified'].includes(state.learning_status ?? '')
-    && (state.assisted || state.answer_revealed || (state.hint_count ?? 0) > 0);
-  return assisted ? '도움을 받아 해결했어요' : '현재 문제의 풀이를 확인했어요';
+  const reviewedComplete = reviewOnly || (!state.solved && state.visual_tutoring?.status === 'completed');
+  return tutorSessionCopy({ manuallyEnded: state.session_end?.reason === 'student',
+    verified: solved && !reviewOnly, reviewedComplete, solvedWithHelp: workWithHelp(state) })?.title ?? '학습을 마쳤어요';
 }
 export function prepareTurn(snapshot: TutorSnapshot, draft: QuestionDraft, intent: TutorIntent, question = false): TutorTurn {
   if (snapshot.id !== draft.sessionId) throw new Error('현재 문제의 풀이를 다시 불러와 주세요.');
-  const steps = [...draft.steps];
   const studentText = question && intent === 'more_help' ? draft.followUp.trim() : '';
-  if (intent === 'submit' && draft.entry.trim()) steps.push({ id: newId(), text: draft.entry.trim(), state: 'active' });
-  if (steps.length > 100 || steps.reduce((n, s) => n + s.text.length, studentText.length) > 24000)
-    throw new Error('풀이를 100줄, 24000자 이내로 정리해 주세요.');
-  if (intent === 'submit' && !steps.some(s => s.state !== 'deleted' && s.text.trim()))
-    throw new Error('풀이 한 줄을 입력해 주세요. 막혔다면 힌트 보기를 눌러 주세요.');
   if (question && !studentText) throw new Error('궁금한 점을 입력해 주세요.');
+  const body = prepareTutorTurn(snapshot, draft.steps, draft.entry, studentText, intent, newId(), newId());
   const reference = snapshot.state.last_notebook?.request_id;
-  return { request_id: newId(), expected_revision: snapshot.revision, intent, student_text: studentText, steps,
-    ...(reference && { notebook_ref: reference, work_input_mode: 'keyboard' as const }) };
+  return reference ? { ...body, notebook_ref: reference, work_input_mode: 'keyboard' } : body;
 }
 
 export function alternativeCurrent(snapshot: TutorSnapshot | null, draft: QuestionDraft) {

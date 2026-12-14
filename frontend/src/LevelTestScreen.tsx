@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "./auth";
 import { LearningMath } from "./LearningMath";
+import { MathText } from "./MathText";
+import { readablePlainText } from "./content-display";
 import { QuestionDialog } from "./QuestionDialog";
 import { StudentIcon } from "./StudentIcon";
 import { levelTestConceptHref } from "./conceptLinks";
+import { remediationTargets, levelJudgements, pendingAnswerHelp } from "./level-remediation";
 import {
   levelTestApi, levelTestImageHref, levelTestMessage, levelTestPracticeHref, levelTestPracticeProgress,
   levelTestRequestId, levelTestRoundHref,
@@ -147,7 +150,7 @@ function Prompt({ roundId, item }: { roundId: string; item: LevelTestItem }) {
 
 function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTestRound; loginUrl: string; returnItem?: string }) {
   const flow = useLevelTestRound(initialRound, loginUrl);
-  const { round, drafts, saveStatus, submitting, error } = flow;
+  const { round, drafts, saveStatus, submitting, error, conflict } = flow;
   const [index, setIndex] = useState(() => Math.max(0, initialRound.items.findIndex(item => !item.answer.trim())));
   const [confirm, setConfirm] = useState(false);
   const questionHeading = useRef<HTMLHeadingElement>(null);
@@ -155,6 +158,7 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
   const answers = round.items.map(value => drafts[value.id]?.answer ?? value.answer);
   const answered = answers.filter(value => value.trim()).length;
   const empty = round.items.length - answered;
+  const missing = answers.flatMap((answer, index) => answer.trim() ? [] : [index]);
 
   function move(next: number) {
     void flow.save();
@@ -162,7 +166,7 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
     window.requestAnimationFrame(() => questionHeading.current?.focus());
   }
 
-  if (round.state === "submitted") return <Result round={round} loginUrl={loginUrl} returnItem={returnItem} />;
+  if (round.state === "submitted") return <Result round={round} loginUrl={loginUrl} returnItem={returnItem} submissionNotice={error} />;
   if (!item) return <Trouble message="시험 문항을 불러오지 못했어요." />;
   const saveMessage = {
     saved: "답안 저장 완료",
@@ -204,53 +208,63 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
         <div className="level-save-state">
           <span role="status" className={saveStatus === "failed" || saveStatus === "conflict" ? "is-error" : undefined}>{saveMessage}</span>
           {saveStatus === "failed" && <button type="button" className="level-text-link" onClick={() => { void flow.save(); }}>다시 저장</button>}
-          {saveStatus === "conflict" && <button type="button" className="level-button" onClick={flow.chooseServerAnswers}>서버의 최신 답으로 바꾸기</button>}
         </div>
+        {conflict && <div className="level-conflict" role="alert">
+          <strong>{round.items.indexOf(conflict) + 1}번 문제의 답을 선택해 주세요.</strong>
+          <div><span>이 기기</span><LearningMath text={drafts[conflict.id].answer.trim() || "미응답"} /></div>
+          <div><span>다른 기기에서 저장한 답</span><LearningMath text={conflict.answer.trim() || "미응답"} /></div>
+          <div className="level-dialog-buttons">
+            <button type="button" className="level-button" onClick={flow.keepLocalAnswer}>이 기기 답 유지</button>
+            <button type="button" className="level-button is-primary" onClick={flow.chooseServerAnswers}>저장된 답 사용</button>
+          </div>
+        </div>}
         <div className="level-row">
           <button className="level-button" type="button" disabled={index === 0 || submitting} onClick={() => move(index - 1)}>이전 문제</button>
           <button className="level-button" type="button" disabled={index + 1 === round.items.length || submitting} onClick={() => move(index + 1)}>다음 문제 <StudentIcon name="arrow" /></button>
         </div>
       </section>
     <button className="level-button is-primary level-submit" type="button" disabled={submitting || saveStatus === "conflict"}
-          onClick={() => { if (empty) setConfirm(true); else void flow.submit(); }}>
+          onClick={() => setConfirm(true)}>
           {submitting ? "채점하고 있어요…" : "전체 제출"}
     </button>
-    {error && <Trouble message={error} />}
-    <QuestionDialog open={confirm} title="빈 답이 있어요" close={() => setConfirm(false)} locked={submitting}>
-      <p>빈 답 {empty}개는 미응답으로 표시되고 오답에 포함돼요.</p>
-      <div className="level-dialog-buttons"><button type="button" className="level-button" onClick={() => {
-        setConfirm(false);
-        const firstEmpty = answers.findIndex(value => !value.trim());
-        if (firstEmpty >= 0) move(firstEmpty);
-      }}>빈 답 확인</button>
-      <button type="button" className="level-button is-primary" onClick={() => { setConfirm(false); void flow.submit(); }}>그대로 제출</button></div>
+    {error && !conflict && <Trouble message={error} />}
+    <QuestionDialog open={confirm && !conflict} title={empty ? "아직 답하지 않은 문항이 있어요" : "답안을 제출할까요?"} close={() => setConfirm(false)} locked={submitting}>
+      <p>전체 {answers.length}문항 중 {answered}문항에 답했어요.</p>
+      {empty > 0 && <div className="level-missing">{missing.map(i =>
+        <button type="button" key={i} className="level-button" onClick={() => { setConfirm(false); move(i); }}>{i + 1}번으로 이동</button>)}</div>}
+      <p>{empty ? "미응답 문항은 오답에 포함돼요." : "제출 후에는 답을 바꿀 수 없어요."}</p>
+      <div className="level-dialog-buttons">
+        <button type="button" className="level-button" onClick={() => setConfirm(false)}>다시 확인</button>
+        <button type="button" className="level-button is-primary" onClick={() => { setConfirm(false); void flow.submit(); }}>{empty ? "그대로 제출" : "제출하기"}</button>
+      </div>
     </QuestionDialog>
   </div>;
 }
 
-const judgementLabels = { correct: "정답", incorrect: "오답", unanswered: "미응답", pending: "판정 보류" } as const;
-
 export function LevelTestRemediationPanel({ round, showHeading = true }: { round: LevelTestRound; showHeading?: boolean }) {
   const remediation = round.remediation;
   if (!remediation?.concepts.length && !remediation?.types?.length) return null;
-  const targets = remediation.types?.length ? remediation.types.map(type => ({concept_id: '', title: type.name,
-    type_code: type.code, status: type.completed ? 'practiced' : 'needs_practice', answered: type.answered}))
-    : remediation.concepts.map(concept => ({...concept, type_code: undefined}));
+  const targets = remediationTargets(remediation);
   return <section className="level-results" aria-labelledby={showHeading ? "level-remediation-title" : undefined} aria-label={showHeading ? undefined : "개념별 보충 학습"}>
     {showHeading && <h2 id="level-remediation-title">개념별 보충 학습</h2>}
     <ul className="level-history-list">
       {targets.map(concept => {
         const href = levelTestPracticeHref(remediation.assessment_id, round.id, concept.concept_id, concept.type_code);
+        const lesson = concept.status === "unavailable" && concept.relatedIds.map(id => {
+          const item = round.items?.find(value => value.concepts?.some(card => card.concept_id === id));
+          return item && levelTestConceptHref(id, round.id, item.id);
+        }).find(Boolean);
         return <li className="level-card level-practice-item" key={concept.type_code ?? concept.concept_id}>
           <div>
-            <h3>{concept.title}</h3>
+            <h3><MathText text={concept.title} /></h3>
             <p className="level-notice">{concept.status === "practiced" ? "보충 완료"
               : concept.status === "unavailable" ? "추천 문항 준비 중" : "보충할 유형"}
               {concept.answered > 0 && ` · ${concept.answered}문제 연습`}
             </p>
+            {lesson && <a className="level-button" href={lesson}>개념과 예제 보기</a>}
           </div>
           {concept.status !== "practiced" && href && <a className="level-button" href={href}
-            aria-label={`${concept.title} ${concept.status === "unavailable" ? "문항 다시 확인하기" : "틀린 유형 연습하기"}`}>
+            aria-label={`${readablePlainText(concept.title)} ${concept.status === "unavailable" ? "문항 다시 확인하기" : "틀린 유형 연습하기"}`}>
             {concept.status === "unavailable" ? "문항 다시 확인하기" : "틀린 유형 연습하기"} <StudentIcon name="arrow" />
           </a>}
         </li>;
@@ -259,7 +273,7 @@ export function LevelTestRemediationPanel({ round, showHeading = true }: { round
   </section>;
 }
 
-function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginUrl: string; returnItem?: string }) {
+function Result({ round, loginUrl, returnItem, submissionNotice }: { round: LevelTestRound; loginUrl: string; returnItem?: string; submissionNotice?: string }) {
   const hasPractice = Boolean(round.remediation?.concepts.length || round.remediation?.types?.length);
   const [resultView, setResultView] = useState<"concepts" | "questions">(() => returnItem || !hasPractice ? "questions" : "concepts");
   const [expanded, setExpanded] = useState<string | undefined>(returnItem);
@@ -312,12 +326,13 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
         <li>정답 <strong>{score.correct}</strong></li>
         <li>오답 <strong>{score.incorrect}</strong></li>
         <li>오답 중 미응답 <strong>{score.unanswered}</strong></li>
-        <li>판정 보류 <strong>{score.pending}</strong></li>
+        <li>{levelJudgements.pending} <strong>{score.pending}</strong></li>
       </ul>}
       <button type="button" className="level-button is-primary" disabled={busy} onClick={() => { void next(); }}>
         {busy ? "문제를 준비하고 있어요…" : "다음 테스트 10문제 풀기"} <StudentIcon name="arrow" />
       </button>
     </header>
+    {submissionNotice && <p className="level-notice" role="status">{submissionNotice}</p>}
     {error && <Trouble message={error} />}
     <div className="level-result-tabs" role="tablist" aria-label="테스트 결과 보기" onKeyDown={event => {
       const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -355,8 +370,8 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
         return <article id={`level-result-${item.id}`} className="level-card level-result-item" key={item.id}>
           <button className="level-result-toggle" type="button" aria-expanded={open} aria-controls={panel}
             onClick={() => setExpanded(open ? undefined : item.id)}>
-            <span><strong>{number}번</strong>{item.type_name && <span>{item.type_name}</span>}</span>
-            <span className={`level-pill is-${judgement}`}>{judgementLabels[judgement]}</span>
+            <span><strong>{number}번</strong>{item.type_name && <MathText text={item.type_name} />}</span>
+            <span className={`level-pill is-${judgement}`}>{levelJudgements[judgement]}</span>
             <StudentIcon name="chevron" />
           </button>
           <div id={panel} hidden={!open} className="level-result-detail">
@@ -364,14 +379,14 @@ function Result({ round, loginUrl, returnItem }: { round: LevelTestRound; loginU
               <Prompt roundId={round.id} item={item} />
               <dl className="level-answers"><div><dt>내 답</dt><dd><LearningMath text={item.answer || "미응답"} /></dd></div>
                 <div><dt>정답</dt><dd><LearningMath text={item.expected_answer || "확인 중"} /></dd></div></dl>
-              {judgement === "pending" && <p className="level-notice">이 답안은 채점을 확인하고 있어요.</p>}
+              {judgement === "pending" && <p className="level-notice">{pendingAnswerHelp}</p>}
               {!!item.solution_steps?.length && <section className="level-explanation">
                 <h3>전체 풀이</h3><ol>{item.solution_steps.map((step, position) => <li key={position}><LearningMath text={step} /></li>)}</ol>
               </section>}
               {item.concepts?.slice(0, 1).map(concept => {
                 const link = levelTestConceptHref(concept.concept_id, round.id, item.id);
                 return <section className="level-concept" key={concept.concept_id}>
-                  <div><h3>{concept.title}</h3><LearningMath text={concept.definition} /></div>
+                  <div><h3><MathText text={concept.title} /></h3><LearningMath text={concept.definition} /></div>
                   {link && <a href={link} className="level-button">개념·예제 보기 <StudentIcon name="arrow" /></a>}
                 </section>;
               })}

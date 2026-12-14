@@ -10,7 +10,7 @@ export type LevelTestScore = {
 
 export type LevelTestRemediation = {
   assessment_id: string;
-  types?: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number}[];
+  types?: {code: string; name: string; level: number; streak: number; completed: boolean; answered: number; unavailable?: boolean}[];
   phase: "remediation" | "completed" | "unsupported";
   answered: number;
   concepts: {

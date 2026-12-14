@@ -117,3 +117,23 @@ a.concept-term-option { background: var(--yellow); border-color: var(--yellow); 
   .concept-math { font-size: 14px; }
   .concept-illustrations, .concept-solution { padding: 14px; }
 }
+
+/* A dialog keeps lesson figures available offline and preserves the cropped source. */
+.concept-expand {min-width:0; margin-block:16px}
+.concept-expand > figure {margin-bottom:6px}
+.concept-expand-open, .concept-zoom-controls button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px;
+  border-radius:12px; border:1px solid var(--border); padding:0 14px;
+  color:var(--navy); background:var(--subtle,#f4f7fb); font-size:14px; font-weight:600
+}
+.concept-zoom {width:min(96vw,1100px); max-width:96vw; max-height:90dvh; border:0; padding:0;
+  margin:auto; border-radius:18px; overflow:hidden; color:var(--navy); background:#fff}
+.concept-zoom::backdrop {background:#0b1c3db0}
+.concept-zoom-controls {display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--border)}
+.concept-zoom-controls button:last-child {margin-left:auto;color:white;background:var(--navy)}
+.concept-zoom-controls button:disabled {opacity:.45}
+.concept-zoom-scroll {max-height:calc(90dvh - 68px); overflow:auto; overscroll-behavior:contain}
+.concept-zoom .concept-source-figure, .concept-zoom .concept-figure {margin:0;border:0}
+.concept-zoom .concept-source-figure img, .concept-zoom .concept-figure svg, .concept-zoom .concept-source-crop {
+  width:100% !important; max-width:none; max-height:none
+}

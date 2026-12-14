@@ -28,7 +28,7 @@ export function TutorVoiceQuestion({ sessionId, disabled, onBusy, onQuestion }: 
         try { return (await tutorApi.voiceQuestion(sessionId, audio, signal)).text; }
         catch (error) {
           if (error instanceof ApiError) throw new Error(typeof error.detail === "string" ? error.detail : "음성 질문을 인식하지 못했어요. 로그인과 연결 상태를 확인해 주세요.");
-          if (error instanceof TypeError) throw new Error("음성 질문을 보내지 못했어요. 인터넷 연결과 백엔드 서버를 확인해 주세요.");
+          if (error instanceof TypeError) throw new Error("음성 질문을 보내지 못했어요. 연결 상태를 확인해 주세요.");
           throw error;
         }
       },
@@ -51,6 +51,11 @@ export function TutorVoiceQuestion({ sessionId, disabled, onBusy, onQuestion }: 
     return () => document.removeEventListener('visibilitychange', visibility);
   }, []);
   const { phase, message } = state;
+  useEffect(() => {
+    if (!state.transient) return;
+    const timeout = window.setTimeout(() => setState({phase: "idle", message: ""}), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [state]);
   return <div className="tutor-voice-question">
     <div className="q-actions">
       {phase === "idle" ? <button type="button" className="q-button is-outline" disabled={disabled} onClick={() => void recorder.current?.start()}>
@@ -58,6 +63,6 @@ export function TutorVoiceQuestion({ sessionId, disabled, onBusy, onQuestion }: 
       </button> : phase === "recording" ? <button type="button" className="q-button tutor-voice-stop" onClick={() => recorder.current?.stop()}>녹음 끝내고 보내기</button> : null}
       {["permission", "recording", "transcribing"].includes(phase) && <button type="button" className="q-text-button" onClick={() => recorder.current?.cancel()}>취소</button>}
     </div>
-    <p className="q-caption" role="status">{message || "마이크로 질문하면 글자로 바꿔 현재 문제·풀이와 함께 바로 보내요."}</p>
+    {message && <p className="q-caption" role="status">{message}</p>}
   </div>;
 }

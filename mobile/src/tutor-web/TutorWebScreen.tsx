@@ -5,12 +5,15 @@ import * as ImagePicker from 'expo-image-picker';
 import {router,useFocusEffect,useLocalSearchParams} from 'expo-router';
 import {setStatusBarStyle} from 'expo-status-bar';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {ActivityIndicator,AppState,BackHandler,Pressable,StyleSheet,Text,View} from 'react-native';
+import {Modal,ActivityIndicator,AppState,BackHandler,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {WebView,type WebViewMessageEvent,type WebViewProps} from 'react-native-webview';
-import {api,apiOrigin} from '../api';
+import {api,draftOrigin} from '../api';
 import {useSession} from '../auth/SessionProvider';
 import {useQuestionDraft} from '../question/QuestionProvider';
+import {PracticeReader} from '../practice/PracticeReader';
+import {storageKey, type Semester} from '../practice/model';
+import {StudyHeader} from '../components/StudyHeader';
 import {CameraCaptureModal} from '../question/CameraCaptureModal';
 import {emptyDraft} from '../question/state';
 import type {PhotoAsset} from '../question/api';
@@ -18,25 +21,28 @@ import {colors,fonts} from '../theme';
 import {tutorJs,tutorCss} from './generated/bundle';
 import {tutorHtml} from './html';
 import {nativeMultipart} from './files';
-import {migrateTutorDraft,nativeTutorHash} from './model';
+import {migrateTutorDraft,nativeTutorHash,newQuestionMetadata} from './model';
 import {bytesBase64,tutorWebOrigin,tutorWebRoute,webFetchRequest} from './protocol';
 import {createTutorStorage,type TutorValues} from './storage';
 import {createTutorTransport} from './transport';
 
 export function TutorWebScreen(){
   const {profile}=useSession();if(!profile)return null;
-  return <ScopedTutor key={`${apiOrigin}:${profile.user_id}`} userId={profile.user_id}/>;
+  return <ScopedTutor key={`${draftOrigin}:${profile.user_id}`} userId={profile.user_id}/>;
 }
 function ScopedTutor({userId}:{userId:string}){
   const drafts=useQuestionDraft(),params=useLocalSearchParams<{session?:string;origin?:string;fresh?:string;resume?:string}>();
   const latest=useRef(drafts);
   useEffect(()=>{latest.current=drafts;},[drafts]);
   const insets=useSafeAreaInsets();
+  const [lesson,setLesson]=useState<{semester:Semester;hash:string}|null>(null);
+  const closeLesson=useCallback(()=>setLesson(null),[]);
   const web=useRef<WebView<WebViewProps>>(null),alive=useRef(true);
   const [initial,setInitial]=useState<{hash:string;storage:TutorValues}|null>(null);
   const [error,setError]=useState(''),[saveError,setSaveError]=useState(''),[ready,setReady]=useState(false),[reload,setReload]=useState(0);
   const [camera,setCamera]=useState<string|null>(null);const picker=useRef<string|null>(null);
-  const storage=useMemo(()=>createTutorStorage(AsyncStorage,`${apiOrigin}:${userId}`),[userId]);
+  const [damaged,setDamaged]=useState(false);
+  const storage=useMemo(()=>createTutorStorage(AsyncStorage,`${draftOrigin}:${userId}`,()=>setDamaged(true)),[userId]);
   const send=useCallback((message:unknown)=>{if(alive.current)web.current?.injectJavaScript(`window.didgoTutorReceive?.(${JSON.stringify(message).replace(/</g,'\\u003c')});true;`);},[]);
   const [listeners]=useState(()=>new Set<(message:unknown)=>void>());
   const transport=useMemo(()=>createTutorTransport({response:api.webResponse,multipart:nativeMultipart,send:message=>listeners.forEach(receive=>receive(message))}),[listeners]);
@@ -55,8 +61,16 @@ function ScopedTutor({userId}:{userId:string}){
   useEffect(()=>{
     if(!ready)return;
     if(params.fresh==='1'){
-      web.current?.injectJavaScript('window.didgoTutorFresh?.();true;');
-      router.setParams({fresh:'',resume:''});return;
+      const origin = ['today','continue','learning'].includes(params.origin??'') ? params.origin : '';
+      web.current?.injectJavaScript(`window.didgoTutorFresh?.(${JSON.stringify(origin)});true;`);
+      router.setParams({fresh:'',resume:'',session:'',origin:''});return;
+    }
+    if(params.resume==='1'&&!params.session){
+      const draft=latest.current.read();
+      const origin=params.origin;
+      const hash=nativeTutorHash(origin==='today'||origin==='continue'||origin==='learning'?{...draft,origin}:draft);
+      web.current?.injectJavaScript(`window.didgoTutorNavigate?.(${JSON.stringify(hash)});true;`);
+      router.setParams({resume:'',origin:''});return;
     }
     const session=Number(params.session),origin=['today','continue','learning'].includes(params.origin??'')?params.origin:undefined;
     if(Number.isSafeInteger(session)&&session>0){
@@ -70,11 +84,11 @@ function ScopedTutor({userId}:{userId:string}){
         if(!active)return;
         const hash=`#tutor/${session}${origin?`?origin=${origin}`:''}`;
         web.current?.injectJavaScript(`window.didgoTutorNavigate?.(${JSON.stringify(hash)});true;`);
-        router.setParams({session:'',origin:''});
+        router.setParams({session:'',origin:'',resume:''});
       })().catch(()=>setSaveError('이전 풀이를 불러오지 못했어요. 다시 선택해 주세요.'));
       return()=>{active=false;};
     }
-  },[ready,params.session,params.origin,params.fresh,storage,userId]);
+  },[ready,params.session,params.origin,params.fresh,params.resume,storage,userId]);
   useFocusEffect(useCallback(()=>{
     setStatusBarStyle('dark');
     const visible=(active:boolean)=>web.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('didgo-native-visibility',{detail:${active}}));true;`);
@@ -98,9 +112,19 @@ function ScopedTutor({userId}:{userId:string}){
   }
   function navigate(href:string){
     const route=tutorWebRoute(href);if(!route)return;
+    // Keep the original WebView (and its ink, photos, scroll and in-flight state) mounted.
+    if(route.kind==='concept'){setLesson(route);return;}
     if(route.kind==='tutor'){
-      if(route.session&&route.session!==latest.current.read().sessionId)void latest.current.commit({...emptyDraft(),stage:'solve',sessionId:route.session,origin:route.origin??'question'}).catch(()=>setSaveError('이어서 풀기 위치를 저장하지 못했어요.'));
-      else if(route.fresh&&latest.current.read().sessionId)void latest.current.commit(emptyDraft()).catch(()=>setSaveError('이어서 풀기 위치를 저장하지 못했어요.'));
+      const previous=latest.current.read();
+      const origin=route.origin??'question';
+      if(route.session&&(route.session!==previous.sessionId||origin!==previous.origin)){
+        const draft=route.session===previous.sessionId?previous:emptyDraft();
+        void latest.current.commit({...draft,stage:'solve',sessionId:route.session,origin}).catch(()=>setSaveError('이어서 풀기 위치를 저장하지 못했어요.'));
+      }else if(route.submission&&(previous.stage!=='review'||route.submission!==previous.submissionId)){
+        void latest.current.commit({...emptyDraft(),stage:'review',submissionId:route.submission,origin}).catch(()=>setSaveError('문제 사진 위치를 저장하지 못했어요.'));
+      }else if(route.fresh&&previous.stage!=='input'){
+        void latest.current.commit(emptyDraft()).catch(()=>setSaveError('이어서 풀기 위치를 저장하지 못했어요.'));
+      }
       return;
     }
     const path=route.path==='/'?'/(tabs)':`/(tabs)/${route.path}`;
@@ -123,11 +147,16 @@ function ScopedTutor({userId}:{userId:string}){
         .then(result=>send({type:'rpc-result',id:value.id,value:result.granted}))
         .catch(()=>send({type:'rpc-result',id:value.id,value:false}));
       else if(value.type==='storage'&&typeof value.key==='string'&&value.key.startsWith(`didgo:`)&&value.key.length<300&&(value.value===null||typeof value.value==='string'&&value.value.length<=50*1024*1024)){
-        void storage.write(value.key,value.value).then(()=>setSaveError('')).catch(()=>setSaveError('노트를 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.'));
+        const metadata=newQuestionMetadata(latest.current.read(),userId,value.key,value.value);
+        void Promise.all([storage.write(value.key,value.value),metadata&&latest.current.commit(metadata)])
+          .then(()=>setSaveError('')).catch(()=>setSaveError('노트를 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.'));
       }else if(value.type==='reload')reopen();
     }catch{/* Ignore malformed bridge messages. */}
   }
   return <View style={[styles.fill,{paddingTop:insets.top}]}>
+    {damaged&&<Pressable accessibilityRole="button" accessibilityLabel="저장 오류 안내 닫기" onPress={()=>setDamaged(false)}>
+      <Text accessibilityRole="alert" style={styles.error}>일부 기기 기록을 읽지 못했어요. 복원한 풀이를 확인해 주세요.　닫기</Text>
+    </Pressable>}
     {!!saveError&&<Text accessibilityRole="alert" style={styles.error}>{saveError}</Text>}
     {error?<View style={styles.center}><Text style={styles.text}>{error}</Text><Pressable onPress={reopen}><Text style={styles.text}>다시 열기</Text></Pressable></View>:source?<WebView<WebViewProps> ref={web} source={source} style={styles.fill} javaScriptEnabled domStorageEnabled={false} originWhitelist={['*']}
       allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} mixedContentMode="never"
@@ -135,6 +164,13 @@ function ScopedTutor({userId}:{userId:string}){
       nestedScrollEnabled textZoom={100} onMessage={message}
       onShouldStartLoadWithRequest={request=>{if(request.url==='about:blank'||request.url.startsWith(tutorWebOrigin+'/'))return true;navigate(request.url);return false;}}
       onError={()=>setError('튜터 화면을 열지 못했어요. 다시 열어 주세요.')} onContentProcessDidTerminate={()=>setError('튜터 화면을 다시 열어 주세요. 작성한 노트는 기기에 보관돼 있어요.')}/>:<View style={styles.center}><ActivityIndicator color={colors.navy}/><Text style={styles.text}>튜터를 준비하고 있어요…</Text></View>}
+    {lesson&&<Modal visible animationType="slide" onRequestClose={closeLesson}>
+      <View style={[styles.fill,{paddingBottom:insets.bottom}]}>
+        <StudyHeader title="풀던 문제로 돌아가기" back={closeLesson}/>
+        <PracticeReader mode="concepts" semester={lesson.semester} initialHash={lesson.hash}
+          accountKey={storageKey(draftOrigin,userId)} menu={closeLesson} chooseSemester={closeLesson}/>
+      </View>
+    </Modal>}
     {camera&&<CameraCaptureModal select={photo=>deliverPhoto(camera,photo)} close={()=>{if(picker.current){send({type:'rpc-result',id:picker.current,value:null});picker.current=null;}setCamera(null);}}/>}
   </View>;
 }

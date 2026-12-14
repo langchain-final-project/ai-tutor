@@ -1,5 +1,28 @@
 import type {QuestionDraft} from '../question/state';
 import type {TutorValues} from './storage';
+
+// Keep the home/continue list aware of a new, unsubmitted WebView question.
+// Never copy work, OCR corrections or session requests into another draft.
+export function newQuestionMetadata(draft: QuestionDraft, userId: string, key: string, raw: string | null): Partial<QuestionDraft> | null {
+  if (draft.stage !== 'input' || draft.sessionId) return null;
+  const prefix = `didgo:tutor:${userId}:new:`;
+  if (key === prefix + 'photo') {
+    const id = raw === null ? undefined : Number(raw);
+    if (id !== undefined && (!Number.isSafeInteger(id) || id < 1 || String(id) !== raw)) return null;
+    return id === draft.submissionId ? null : { submissionId: id, reviewText: '' };
+  }
+  if (key !== prefix + 'entry') return null;
+  try {
+    const entry = raw === null ? { question: '', mode: 'photo' } : JSON.parse(raw);
+    if (typeof entry?.question !== 'string' || entry.question.length > 10000 ||
+        (entry.mode !== 'text' && entry.mode !== 'photo')) return null;
+    const id = entry.sourceId ?? draft.submissionId;
+    if (id !== undefined && (!Number.isSafeInteger(id) || id < 1)) return null;
+    if (entry.question === draft.text && entry.mode === draft.mode && id === draft.submissionId) return null;
+    return { text: entry.question, mode: entry.mode, submissionId: id, reviewText: '' };
+  } catch { return null; }
+}
+
 export function nativeTutorHash(draft:QuestionDraft){
   const path=draft.sessionId?`tutor/${draft.sessionId}`:draft.stage==='review'&&draft.submissionId?`tutor/from-submission/${draft.submissionId}`:'tutor/new';
   return '#'+path+(draft.origin&&draft.origin!=='question'?`?origin=${draft.origin}`:'');

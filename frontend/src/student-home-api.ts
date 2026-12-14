@@ -1,12 +1,12 @@
+import { readRecordPages, type RecordView } from "./learning-record-pages";
 import { ApiError } from "./auth";
 import type { TutorSnapshot } from "./api/tutorSession";
 import { reviewSession } from "./student-home-model";
 import type { HomePath, HomeRecords } from "./student-home-model";
 
-type Page = Omit<HomeRecords, "limited"> & { next_session_id: number | null; next_path_id: number | null };
 type Request = <T>(path: string, signal?: AbortSignal, body?: unknown) => Promise<T>;
 async function request<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, { credentials: "same-origin", signal,
+  const response = await fetch(`/api${path}`, { credentials: "same-origin", signal, cache: "no-store",
     ...(body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
   const value = await response.json().catch(() => null);
@@ -18,32 +18,8 @@ const id = (value: number) => { if (!Number.isSafeInteger(value) || value < 1) t
 
 export function createHomeApi(get: Request = request) {
   return {
-    async records(signal?: AbortSignal): Promise<HomeRecords> {
-      const sessions = new Map<number, TutorSnapshot>(), paths = new Map<number, HomePath>();
-      let session: number | null = null, path: number | null = null;
-      do {
-        let page: Page;
-        try {
-          page = await get<Page>(`/mobile/learning-records?limit=50${session !== null ? `&before_session_id=${session}` : ""}${path !== null ? `&before_path_id=${path}` : ""}`, signal);
-        } catch (e) {
-          if (!(e instanceof ApiError && e.status === 404) || session !== null || path !== null) throw e;
-          const [recent, learning] = await Promise.all([
-            get<TutorSnapshot[] | { sessions: TutorSnapshot[] }>("/tutor-sessions?limit=100", signal),
-            get<HomePath[]>("/learning-paths?limit=100", signal),
-          ]);
-          const records = Array.isArray(recent) ? recent : recent.sessions;
-          if (!Array.isArray(records) || !Array.isArray(learning)) throw new Error("Invalid learning records");
-          return { sessions: records, paths: learning, limited: true };
-        }
-        if (!Array.isArray(page.sessions) || !Array.isArray(page.paths)) throw new Error("Invalid learning records");
-        page.sessions.forEach(s => sessions.set(id(s.id), s)); page.paths.forEach(p => paths.set(id(p.id), p));
-        for (const [next, previous] of [[page.next_session_id, session], [page.next_path_id, path]]) {
-          if (next !== null && (!Number.isSafeInteger(next) || next! < 1 || previous !== null && next! >= previous)) throw new Error("Invalid record cursor");
-        }
-        session = page.next_session_id ?? 0; path = page.next_path_id ?? 0;
-        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-      } while (session || path);
-      return { sessions: [...sessions.values()], paths: [...paths.values()], limited: false };
+    records(signal?: AbortSignal, view: RecordView = 'full'): Promise<HomeRecords> {
+      return readRecordPages<TutorSnapshot, HomePath>(path => get(path, signal), { view, signal });
     },
     async openPath(pathId: number, signal?: AbortSignal, reviewOnly = false) {
       let p = await get<HomePath>(`/learning-paths/${id(pathId)}`, signal);

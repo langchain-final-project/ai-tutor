@@ -189,11 +189,13 @@ test('mobile uses the server guidance contract when available', () => {
   assert.equal(nextHintIntent(turn), null);
 });
 
-test('a follow-up is persisted per session and sent separately from an unsubmitted line or ordinary hint',()=>{
+test('a follow-up includes current work and keeps the question separate',()=>{
   const draft={...emptyDraft(),sessionId:7,steps:[step],entry:'x=5',followUp:'  왜 2로 나눠요?  '};
   const body=prepareTurn(snapshot(),draft,'more_help',true);
   assert.equal(body.student_text,'왜 2로 나눠요?');
-  assert.deepEqual(body.steps,[step]);
+  assert.deepEqual(body.steps.map(s=>s.text),[step.text,'x=5']);
+  assert.equal(prepareTurn(snapshot(),draft,'hint').steps.at(-1).text,'x=5');
+  assert.deepEqual(prepareTurn(snapshot(),draft,'answer').steps,[step]);
   assert.equal(body.expected_revision,4);
   assert.equal(prepareTurn(snapshot(),draft,'more_help').student_text,'');
   assert.equal(prepareTurn(snapshot(),draft,'submit').steps.at(-1).text,'x=5');
@@ -226,7 +228,7 @@ test('item reviews retain separate decisions on the same line; numeric errors wi
   response.numeric_checks=['incorrect','correct'].map(judgement=>({step_id:step.id,judgement,scope:'numeric_equality_only',verified:true}));
   const review=practiceReview(source,draft);
   assert.deepEqual(review.lines.get(step.id),{status:'review',label:'계산 결과 확인 필요'});
-  assert.deepEqual(review.items.map(i=>i.result),['다시 확인 필요','풀이가 타당해 보여요','아직 답하지 않음']);
+  assert.deepEqual(review.items.map(i=>i.result),['다시 확인 필요','검토 완료','아직 답하지 않음']);
   for (const mode of ['independent','review']) assert.equal(practiceReview({...source,attempt_mode:mode},draft),null);
   assert.equal(practiceReview(source,{...draft,entry:'new'}),null);
 });

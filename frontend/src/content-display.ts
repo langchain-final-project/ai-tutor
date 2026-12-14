@@ -1,4 +1,6 @@
 import katex from 'katex';
+import { displayCommands, plainMathText } from './math-notation.ts';
+export { plainMathText };
 import { mathDisplayParts } from './math-display.ts';
 import { reviewTextDisplayParts } from './utils/reviewDisplay.ts';
 import { parseOcrTables } from './utils/ocrTables.ts';
@@ -8,28 +10,10 @@ import { createLatexListFormatter } from './utils/reviewLatex.ts';
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, char =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
 
-// Display-only recovery. Never calculate, simplify or overwrite stored input.
-export function plainMathText(source: string): string {
-  let text = source.replace(/\u000crac/g, '\\frac')
-    .replace(/\\overline\s*\{([^{}]*)\}/g,(_raw,value:string)=>[...value].map(char=>char+'\u0305').join(''))
-    .replace(/\\underline\s*\{([^{}]*)\}/g,(_raw,value:string)=>[...value].map(char=>char+'\u0332').join(''));
-  for (let depth = 0; depth < 12; depth++) {
-    const next = text.replace(/\\(?:dfrac|tfrac|frac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)')
-      .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
-      .replace(/\\(?:text|mathrm|mathbf|operatorname)\s*\{([^{}]*)\}/g, '$1');
-    if (next === text) break;
-    text = next;
-  }
-  const symbols: Record<string,string> = {times:'×',cdot:'·',div:'÷',pi:'π',theta:'θ',alpha:'α',beta:'β',gamma:'γ',
-    angle:'∠',triangle:'△',cong:'≅',sim:'∼',perp:'⊥',parallel:'∥',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',
-    pm:'±',infty:'∞',circ:'°',ldots:'…',cdots:'⋯',square:'□',quad:' ',qquad:' ',sqrt:'√',
-    sum:'∑',prod:'∏',int:'∫',log:'log',ln:'ln',sin:'sin',cos:'cos',tan:'tan'};
-  return text.replace(/\\(?:begin|end)\s*\{[^{}]*\}(?:\{[|lcrp0-9.\s]*\})?/g, '')
-    .replace(/\\(?:hline|toprule|midrule|bottomrule|left|right|displaystyle|textstyle)\b/g, '')
-    .replace(/\\([A-Za-z]+)/g, (_raw,command:string) => symbols[command] ?? '?')
-    .replace(/\\[()[\]]/g, '').replace(/\\\\/g, '\n').replace(/\\([%&#_{}])/g, '$1')
-    .replace(/\^(?:\{2\}|2(?!\d))/g, '²').replace(/\^(?:\{3\}|3(?!\d))/g, '³').replace(/[{}]/g, '')
-    .replace(/\$/g, '').replace(/[ \t]+/g, ' ').trim();
+// A blanket <...> replacement would swallow inequalities like 2 < x < y > 4.
+function stripHtml(text: string): string {
+  return text.replace(/<br\s*\/?\s*>/gi, '\n')
+    .replace(/<\/?(?:p|b|i|strong|em|span|div|u|sub|sup|img|script|style|ol|ul|li|table|thead|tbody|tr|td|th|caption)(?:\s[^<>]*)?\/?>/gi, '');
 }
 
 export function mathMarkup(latex: string, displayMode = false): { html: string; valid: boolean } {
@@ -49,9 +33,16 @@ export function mathMarkup(latex: string, displayMode = false): { html: string; 
 function inlineContent(text: string): string {
   const formatList = createLatexListFormatter();
   const displayed = formatList(text).replace(/\\setcounter\{[^{}]*\}\{\d+\}/g,'');
+  // Bare textbook equations may start with a base before the first command.
+  // Keep grouped powers and escaped braces together instead of splitting 6^{\square}.
+  if (/(?:\^\{|\\[{}])/.test(displayed) && !/[가-힣$\r\n]|\\[()[\]]|\\begin\b/.test(displayed)
+    && /^[a-zA-Z0-9α-ωΑ-Ω\s\\{}()[\]^_.,:;'"=+\-<>!|°×÷≤≥≠]+$/.test(displayed)) {
+    const equation = mathMarkup(displayed);
+    if (equation.valid) return equation.html;
+  }
   return mathDisplayParts(displayed).map(part => part.kind === 'math'
     ? mathMarkup(part.latex,part.displayMode).html
-    : escapeHtml(part.text).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')).join('');
+    : escapeHtml(part.text.replace(/\\([%&#_{}$])/g,'$1')).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')).join('');
 }
 
 type Context = { tables: Set<string> };
@@ -124,12 +115,12 @@ function content(text: string, context: Context, depth: number): string {
 }
 
 export function readableContent(text: string, generated = false): string {
-  const display = generated ? text.replace(/\\{2,}([()])/g,'\\$1') : text;
+  const display = displayCommands(generated && !/\\begin\s*\{/.test(text) ? text.replace(/\\{2,}([()])/g,'\\$1') : text);
   return content(display,{tables:new Set()},0);
 }
 
 export function readableTextPreview(text: string, limit = 80): string {
-  return plainMathText(createLatexListFormatter()(text)).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,limit);
+  return plainMathText(createLatexListFormatter()(stripHtml(text))).replace(/\s+/g,' ').trim().slice(0,limit);
 }
 
 // Native fallback and editing labels must not expose layout commands or HTML.
@@ -137,6 +128,6 @@ export function readablePlainText(source: string): string {
   const format = createLatexListFormatter();
   return parseOcrTables(source,true).map(block => block.kind === 'table'
     ? [block.table.caption ?? '', ...block.table.rows.map(row => row.map(entry => plainMathText(entry.text)).join(' | '))].filter(Boolean).join('\n')
-    : plainMathText(format(block.text.replace(/<br\s*\/?\s*>/gi,'\n').replace(/<[^>]*>/g,'')))
+    : plainMathText(format(stripHtml(block.text)))
   ).join('\n').trim();
 }

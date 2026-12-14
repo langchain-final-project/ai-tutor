@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
+import { readablePlainText } from '../src/question/math-html.ts';
 
 const source = readFileSync(new URL('../src/learning/LearningActivityCarousel.tsx', import.meta.url), 'utf8');
 const code = ts.transpileModule(source, { compilerOptions: {
@@ -30,6 +31,7 @@ function setup(slides) {
     if (id === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
     if (id === 'react-native') return { Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View', StyleSheet: { create: value => value } };
     if (id === '../theme') return { colors: {}, fonts: {} };
+    if (id === '../question/math-html') return { readablePlainText };
     if (id === './components') return { Button: 'Button', ui: {} };
     throw new Error(`Unexpected dependency: ${id}`);
   }, module.exports);
@@ -51,6 +53,15 @@ const cardButton = tree => nodes(current(tree)).find(node => node.type === 'Butt
 const event = x => ({ nativeEvent: { contentOffset: { x, y: 0 } } });
 const slide = (id, item) => ({ id, label: id, recommendation: { title: id, current: '현재', goal: '목표', next: '다음 안내', button: '문제 열기', item } });
 const slides = () => [slide('next'), slide('continue', { sessionId: 23 }), slide('today', { pathId: 7 })];
+
+test('activity cards format formulas in review titles and reasons', () => {
+  const items = slides();
+  items[1].recommendation.title = '원 넓이 \\pi r^2';
+  items[1].recommendation.reason = '\\sqrt{25} 확인하기';
+  const labels = nodes(setup(items).render()).filter(node => node.type === 'Text').map(node => node.props.children);
+  assert.ok(labels.includes('원 넓이 π r²'));
+  assert.ok(labels.some(text => typeof text === 'string' && text.includes('√') && text.includes('확인하기')));
+});
 
 test('entry prioritizes ongoing work once and record refresh does not advance the card', () => {
   const screen = setup(slides());

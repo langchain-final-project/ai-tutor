@@ -1,7 +1,7 @@
 // Recording lifecycle is separate from React so late permission/transcription
 // responses cannot send a question after cancellation or a session change.
 export type VoicePhase = "idle" | "permission" | "recording" | "transcribing" | "sending";
-export type VoiceState = { phase: VoicePhase; message: string };
+export type VoiceState = { phase: VoicePhase; message: string; transient?: boolean };
 export const MAX_VOICE_BYTES = 2 * 1024 * 1024;
 export const MAX_VOICE_MS = 60_000;
 type Options = {
@@ -36,8 +36,8 @@ export class VoiceQuestionRecorder {
 
   constructor(options: Options) { this.options = options; }
 
-  private update(phase: VoicePhase, message: string) {
-    this.state = { phase, message };
+  private update(phase: VoicePhase, message: string, transient = false) {
+    this.state = transient ? { phase, message, transient } : { phase, message };
     if (!this.disposed) this.options.onState(this.state);
   }
 
@@ -88,7 +88,7 @@ export class VoiceQuestionRecorder {
         void this.finish(audio, generation);
       };
       recorder.start(250);
-      this.update("recording", "질문을 말한 뒤 ‘녹음 끝내고 보내기’를 눌러 주세요. 최대 1분까지 녹음해요.");
+      this.update("recording", "최대 1분 동안 녹음해요. 녹음을 마치면 질문을 글자로 바꿔 풀이와 함께 보내요.");
       this.timer = setTimeout(() => this.stop(), this.options.maxMs ?? MAX_VOICE_MS);
     } catch (error) {
       if (generation === this.generation) this.fail(error);
@@ -114,7 +114,7 @@ export class VoiceQuestionRecorder {
       this.update("sending", "현재 문제와 풀이를 함께 보내고 있어요…");
       const sent = await this.options.deliver(text);
       if (generation === this.generation && !this.disposed)
-        this.update("idle", sent ? "음성 질문을 보냈어요." : "인식된 질문은 입력 칸에 남겼어요. 풀이와 저장 상태를 확인한 뒤 질문을 보내 주세요.");
+        this.update("idle", sent ? "음성 질문을 보냈어요." : "인식된 질문은 입력 칸에 남겼어요. 풀이와 저장 상태를 확인한 뒤 질문을 보내 주세요.", sent);
     } catch (error) {
       if (generation === this.generation && !this.disposed) this.fail(error);
     }
@@ -127,7 +127,7 @@ export class VoiceQuestionRecorder {
     const recorder = this.recorder;
     this.release();
     try { if (recorder && recorder.state !== "inactive") recorder.stop(); } catch { /* already stopped */ }
-    if (announce) this.update("idle", "음성 질문을 취소했어요. 전송하지 않았어요.");
+    if (announce) this.update("idle", "음성 질문을 취소했어요.", true);
   }
 
   dispose() { this.disposed = true; this.cancel(false); }

@@ -1,5 +1,5 @@
 export type InkPoint = { x: number; y: number };
-export type InkStroke = { points: InkPoint[]; width: number; tool?: "pen" | "eraser" };
+export type InkStroke = { points: InkPoint[]; width: number; tool?: "pen" | "eraser"; afterStepId?: string | null };
 
 function pointDistance(point: InkPoint, a: InkPoint, b: InkPoint) {
   const dx = b.x - a.x, dy = b.y - a.y;

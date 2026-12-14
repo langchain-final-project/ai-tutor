@@ -6,6 +6,8 @@ import { ExamPractice } from '../../frontend/src/ExamPractice';
 const send = (message) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
 function reportRoute() { send({ type: 'route', hash: location.hash }); }
 window.didgoPracticeBack = () => {
+  const zoom = document.querySelector('dialog.concept-zoom[open]');
+  if (zoom) { zoom.close(); return; }
   const parts = location.hash.slice(1).split('/');
   if (parts[1] === 'grades' && parts[3]) {
     location.hash = parts[4] === 'answers' ? parts.slice(0, 4).join('/') : parts.slice(0, 3).join('/');

@@ -1,3 +1,4 @@
+import * as tutorCopy from '../../frontend/src/tutor-session-copy.ts';
 import * as reviewState from '../src/question/state.ts';
 import * as feedback from '../src/question/stepFeedback.ts';
 import assert from 'node:assert/strict';
@@ -25,7 +26,7 @@ function setup({ locked = false, events = [] } = {}) {
   }).outputText;
   const rows={};
   const jsx=(type,props)=>({type,props});
-  new Function('require','exports',rowCode)(id=>id==='react/jsx-runtime'?{jsx,jsxs:jsx}:id==='react-native'?native:{colors:{},fonts:{}},rows);
+  new Function('require','exports',rowCode)(id=>id==='react/jsx-runtime'?{jsx,jsxs:jsx}:id==='react-native'?native:id.endsWith('tutor-session-copy.ts')?tutorCopy:{colors:{},fonts:{}},rows);
   const module = { exports: {} };
   new Function('require', 'exports', '__DEV__', compiled)(id => {
     if (id === 'react') return react;

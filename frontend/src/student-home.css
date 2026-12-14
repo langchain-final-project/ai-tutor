@@ -4,7 +4,7 @@
 .dashboard-start { display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 43px; padding: 10px 22px; border-radius: 24px; background: #FEE160; color: #12254C; font-size: 13px; font-weight: 700; }
 .dashboard-start:hover { text-decoration: none; background: #FFDA44; }
 .dashboard-problem .dashboard-start { align-self: flex-end; margin-top: auto; }
-.dashboard-shortcuts { display: grid; align-content: start; gap: 12px; padding-top: 26px; border-top: 1px dashed #CDD4E3; }
+.dashboard-shortcuts { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .dashboard-shortcut { display: flex; align-items: center; gap: 13px; min-height: 53px; padding: 9px 15px; border: 1px solid #E2E7F2; border-radius: 16px; color: #12254C; background: #F8F9FF; }
 .dashboard-shortcut:hover { text-decoration: none; border-color: #AAB8D4; }
 .dashboard-shortcut.is-today { background: #FFFCEE; border-color: #F4E9AE; }
@@ -53,14 +53,14 @@ a.dashboard-study-item:hover { text-decoration: none; border-color: #AAB8D4; }
 .dashboard-type-list { display: flex; flex-wrap: wrap; gap: 10px; }
 .dashboard-type-list a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #E2E7F2; border-radius: 12px; background: white; font-size: 12px; }
 .dashboard-type-list .is-selected { background: #FFFCEE; border-color: #DEC76D; }
-.dashboard-type-list span { color: #66738C; font-weight: 400; white-space: nowrap; }
+.dashboard-type-list a > span:last-child { color: #66738C; font-weight: 400; white-space: nowrap; }
 .dashboard-legacy { justify-self: start; padding-block: 10px; font-size: 12px; }
 @media (min-width: 1100px) {
-  .student-dashboard { grid-template-columns: minmax(0,1.45fr) minmax(280px,1fr); grid-template-areas: "problem frequency" "shortcuts frequency"; column-gap: 30px; row-gap: 24px; }
+  .student-dashboard { grid-template-columns: minmax(0,1.45fr) minmax(280px,1fr); grid-template-areas: "shortcuts frequency" "problem frequency"; column-gap: 30px; row-gap: 24px; }
   .dashboard-problem { grid-area: problem; min-height: 235px; padding: 26px; }
   .dashboard-shortcuts { grid-area: shortcuts; }
   .dashboard-frequency { grid-area: frequency; }
-  .student-dashboard.has-review { grid-template-areas: "review review" "problem frequency" "shortcuts frequency"; }
+  .student-dashboard.has-review { grid-template-areas: "review review" "shortcuts frequency" "problem frequency"; }
   .dashboard-review { grid-area: review; }
   .dashboard-frequency-card { min-height: 250px; }
   .dashboard-study-list { grid-template-columns: repeat(2,minmax(0,1fr)); }

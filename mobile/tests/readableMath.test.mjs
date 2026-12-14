@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mathContent, mathHtml, readablePlainText } from '../src/question/math-html.ts';
+import { accessibleMathText, mathContent, mathHtml, readablePlainText } from '../src/question/math-html.ts';
 import { reviewEditParts, replaceReviewText, replaceOcrTableCell } from '../src/question/review-edit.ts';
 import { parseOcrTables } from '../../frontend/src/utils/ocrTables.ts';
 
@@ -29,6 +29,29 @@ test('the actual tablet OCR choices render five numbered items without document 
   for (const raw of ['\\begin','\\end','\\item','katex-error']) assert.ok(!html.includes(raw),raw);
   assert.match(html,/<msqrt>/); assert.ok(html.includes('overline'));
   assert.equal(choices.includes('\\begin{enumerate}'),true);
+});
+
+test('saved steps with unwrapped inline LaTeX render as math in record details', () => {
+  const source = '원기둥의 부피 = \\pi \\cdot r^2 \\cdot h\n구의 부피 = \\frac{4}{3} \\cdot (12)^3 \\cdot \\pi';
+  const html = mathContent(source);
+  assert.match(html, /원기둥의 부피/);
+  assert.match(html, /구의 부피/);
+  assert.match(html, /<mfrac>/);
+  assert.match(html, /<msup>/);
+  assert.match(html, /π/);
+  assert.doesNotMatch(html, /katex-error/);
+});
+
+test('saved review and level-test steps share one document with numbering outside each formula', () => {
+  const steps = Object.freeze(['구의 부피 = \\frac{4}{3} \\pi r^3', '= \\frac{4}{3} \\cdot (12)^3 \\cdot \\pi', '<img src=x onerror=alert(1)>']);
+  const html = mathHtml(steps, '');
+  assert.equal((html.match(/<li>/g) ?? []).length, steps.length);
+  assert.equal((html.match(/<mfrac>/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /2\.=|<img |katex-error/);
+  const preview = accessibleMathText(steps);
+  assert.match(preview, /1단계 .*π r³\n2단계 .*π/);
+  assert.doesNotMatch(preview, /[\\{}]/);
+  assert.equal(accessibleMathText('반지름 \\sqrt{9}'), readablePlainText('반지름 \\sqrt{9}'));
 });
 
 test('Markdown, HTML and LaTeX tables keep rows, blanks and formulas in native WebViews', () => {
@@ -105,4 +128,28 @@ test('editable table HTML reports only cell coordinates and rendered source stay
   assert.ok(!mathHtml(table,'').includes("type:'table-cell'"));
   const hostile=mathContent('<img src=x onerror=alert(1)><script>alert(1)</script>');
   assert.ok(!hostile.includes('<img')); assert.ok(!hostile.includes('<script>'));
+});
+
+test('six semesters of saved practice math leave no commands in visible content or compact summaries', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sources = new Set();
+  function collect(value) {
+    if (typeof value === 'string' && value.includes('\\')) sources.add(value);
+    else if (value && typeof value === 'object') Object.values(value).forEach(collect);
+  }
+  for (const grade of [1,2,3]) for (const semester of [1,2]) {
+    const file = new URL(`../src/practice/generated/m${grade}-s${semester}.json`, import.meta.url);
+    collect(JSON.parse(readFileSync(file, 'utf8')));
+  }
+  assert.ok(sources.size > 0);
+  for (const source of sources) {
+    const html = mathContent(source);
+    // KaTeX stores the original LaTeX in a hidden MathML annotation.
+    const visible = html.replace(/<annotation[^>]*>[\s\S]*?<\/annotation>/g,'').replace(/<[^>]+>/g,'');
+    const preview = readablePlainText(source);
+    assert.doesNotMatch(html, /katex-error|readable-math-fallback/,source);
+    assert.doesNotMatch(visible, /\\|\^°|\^\{/,source);
+    assert.doesNotMatch(preview, /\\|\^°/,source);
+    assert.ok(preview.split('?').length <= source.split('?').length,source);
+  }
 });

@@ -1,2 +1,14 @@
 :root{font-family:Arial,'Noto Sans KR',sans-serif;color:#142744;background:#f7f9fc;font-size:16px}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button,a,input,select{touch-action:manipulation}button{min-height:44px}#root{min-height:100vh;padding:16px}.tutor-workspace{max-width:1280px;margin:auto}.tutor-handwriting-pad{touch-action:none}img{max-width:100%}table{max-width:100%}@media(min-width:1000px){#root{padding:24px}}@media(max-width:600px){#root{padding:10px}}:fullscreen{background:#fff}
 .didgo-pad-open{overflow:hidden}.tutor-handwriting-pad.didgo-pad-expanded{position:fixed;inset:0;z-index:10000;background:#fff;color:#142850;padding:16px 24px;width:100vw;height:100dvh;box-sizing:border-box;overflow:hidden}.didgo-pad-expanded .handwriting-content:not([hidden]){display:flex;flex-direction:column;height:100%;max-width:1100px;margin-inline:auto}.didgo-pad-expanded .handwriting-viewport{flex:1;min-height:0;height:0}@media(max-width:600px){.tutor-handwriting-pad.didgo-pad-expanded{padding:10px}}
+
+.q-heading .q-return-links.q-session-nav {
+  color: #fff;
+  background: #12254c;
+  border-radius: 16px;
+  padding: 9px 12px;
+}
+.q-session-nav .q-session-refresh {
+  background: #243c65;
+  border-color: #486189;
+}
+.q-heading .q-session-nav .q-session-new:focus-visible { outline-color: white; }

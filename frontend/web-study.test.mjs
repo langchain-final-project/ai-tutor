@@ -75,6 +75,16 @@ test('review conflict recovery still validates that the recovered question is a 
   let count=0;const api=createHomeApi(async(url,signal,body)=>{count++;if(body)throw new ApiError(409,'changed');return count===1?p():p({phase:'independent',active_session_id:55,history:[{session_id:55,mode:'independent',status:'active'}]});});await assert.rejects(api.openPath(1,undefined,true),e=>e.status===409);assert.equal(count,3);
 });
 const markup=(items=[],extra={})=>renderToStaticMarkup(createElement(WebStudyList,{kind:'today',items,loading:false,error:'',opening:null,openError:'',onRefresh:()=>{},onOpen:()=>{},...extra}));
+test('복습 및 이어 풀기 카드에서 유형명, 목표, 문제의 수식을 읽을 수 있다',()=>{
+  const item={key:'session-4',title:'원주율 \\pi',reviewGoal:'\\frac{4}{3} 배 확인하기',
+    text:'원기둥의 부피 = \\pi \\cdot r^2 \\cdot h',stage:'풀이 중'};
+  for(const kind of ['today','continue']){
+    const html=markup([item],{kind});
+    assert.match(html,/class="mfrac"/);
+    assert.match(html,/<msup>/);
+    assert.doesNotMatch(html.replace(/<annotation\b[^>]*>.*?<\/annotation>/gs,''),/\\(?:pi|frac|cdot)|r\^2/);
+  }
+});
 test('empty or failed review lists never create sample questions',()=>{
   const empty=markup();assert.match(empty,/복습할 문제가 없는 날이에요/);assert.ok(!empty.includes('study-card-number'));
   const failed=markup([],{error:'연결 실패'});assert.match(failed,/role="alert"/);assert.ok(!failed.includes('복습할 문제가 없는 날이에요'));

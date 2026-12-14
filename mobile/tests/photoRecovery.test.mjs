@@ -95,7 +95,7 @@ test('the real draft provider consumes a pending camera result once and persists
     '@react-native-async-storage/async-storage': { __esModule: true, default: { getItem: async key => disk.get(key) ?? null,
       multiSet: async pairs => { writes++; pairs.forEach(([key, value]) => disk.set(key, value)); } } },
     'expo-image-picker': { getPendingResultAsync: async () => { consumed++; return { canceled: false, assets: [photo] }; } },
-    '../api': { apiOrigin: 'https://api.example.test' },
+    '../api': { draftOrigin: 'https://api.example.test' },
     '../auth/SessionProvider': { useSession: () => ({ profile: { user_id: 'student-a' } }) },
     './state': await import('../src/question/state.ts'), './draft-storage': await import('../src/question/draft-storage.ts'),
     './photo-recovery': await import('../src/question/photo-recovery.ts'),

@@ -86,7 +86,7 @@ export function practiceFeedback(steps: Step[], response: TutorResponse) {
     && response.verification?.action === 'unsupported' && !response.verification.steps?.length;
   const items = (showAi ? review.item_reviews ?? [] : []).map(item => ({
     id: item.item_id, label: item.label,
-    result: item.judgement === 'correct' ? item.complete ? '풀이가 타당해 보여요' : '풀이 과정 확인 필요'
+    result: item.judgement === 'correct' ? item.complete ? '검토 완료' : '풀이 과정 확인 필요'
       : item.judgement === 'not_answered' ? '아직 답하지 않음' : '다시 확인 필요',
   }));
   const rows = response.step_feedback;

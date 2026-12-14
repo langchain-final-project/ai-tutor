@@ -56,7 +56,13 @@ export function createAccountApi(api: Transport) {
         preferences: (signal?: AbortSignal) => api.get<Preferences>('/me/preferences', signal),
         saveTeacher: (teacher_name: string) => api.patch<Preferences>('/me/preferences', { teacher_name: teacher_name.trim() }),
         async changePassword(current_password: string, new_password: string, password_confirmation: string) { await api.patch('/me/password', { current_password, new_password, password_confirmation }); await api.endSession(); },
-        async withdraw(password: string) { await api.post('/me/withdrawal', { password }); await api.endSession(); },
+        async withdraw(password: string) {
+            await api.post('/me/withdrawal', { password });
+            // Server deletion already succeeded. A local vault error must not
+            // trigger a second withdrawal or skip deletion of the notebooks.
+            try { await api.endSession(); return { sessionCleared: true }; }
+            catch { return { sessionCleared: false }; }
+        },
         async listInquiries(signal?: AbortSignal) { const items: Inquiry[] = []; let cursor: string | null = null; const seen = new Set<string>(); do {
             const page: {
                 items: Inquiry[];

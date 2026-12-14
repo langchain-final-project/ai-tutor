@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { emptyDraft, parseDraft } from '../src/question/state.ts';
 import { ApiError } from '../src/api/client.ts';
 import { createLearningRecordsApi } from '../src/learning/api.ts';
+import { reviewQuestions } from '../../frontend/src/learning-review.ts';
 import { completedActivities, growthCards, independentSuccess, notes, performance, questionedTypes, recommendation, semesterOf, storedSolution, weekDays } from '../src/learning/model.ts';
 const stamp='2026-12-07T14:00:00+09:00';const now=Date.parse(stamp);
 const event=(id,extra={})=>({id,request_id:'r'+id,intent:'submit',student_text:'',steps:[{id:'x',text:'x=4',state:'active'}],response:{action:'feedback',message:'확인했어요',verification:{judgement:'correct',completion:'complete'}},state_after:{solved:true,independent_verified:true,assisted:false},created_at:stamp,...extra});
@@ -24,11 +25,11 @@ test('notebook status follows actual review completion and overdue schedule',()=
 test('first submission, self correction, hint and answer exposure stay distinct',()=>{
   assert.equal(performance(session(1,{events:[event(1)]})),'첫 시도 정답');
   const wrong=event(1,{response:{action:'feedback',message:'다시 확인',verification:{judgement:'incorrect',completion:'incomplete'}},state_after:{solved:false}});
-  assert.equal(performance(session(1,{events:[wrong,event(2)]})),'제출 뒤 직접 수정');
+  assert.equal(performance(session(1,{events:[wrong,event(2)]})),'혼자 고친 풀이');
   assert.equal(performance(session(1,{events:[event(1,{intent:'hint',response:{action:'first_hint'}}),event(2)]})),'힌트 받고 해결');
-  assert.equal(performance(session(1,{events:[event(1,{intent:'answer',response:{action:'answer'}}),event(2)]})),'정답 확인 후 해결');
+  assert.equal(performance(session(1,{events:[event(1,{intent:'answer',response:{action:'answer'}}),event(2)]})),'정답을 본 뒤 해결');
   assert.equal(performance(session(1,{events:[event(1,{state_after:{solved:true,hint_count:1}})]})),'힌트 받고 해결');
-  assert.equal(performance(session(1,{events:[event(1,{state_after:{solved:true,assisted:true}})]})),'도움 받고 해결');
+  assert.equal(performance(session(1,{events:[event(1,{state_after:{solved:true,assisted:true}})]})),'도움받아 해결');
   assert.equal(performance(session(1,{events:[wrong]})),'풀이 중');
 });
 test('independent success requires a new independent question and first verified unaided submission',()=>{
@@ -45,7 +46,7 @@ test('a blocked help or answer request leaves the first independent success elig
     const solved=session(22,{attempt_mode:'independent',events:[blocked,success]});
     assert.equal(performance(solved),'첫 시도 정답');
     assert.ok(independentSuccess(solved,[path({history})]));
-    assert.equal(completedActivities([solved],[path({history})])[0].kind,'독립 풀이');
+    assert.equal(completedActivities([solved],[path({history})])[0].kind,'혼자 풀기');
   }
 });
 test('unaided self-correction and aided completion get different activity labels',()=>{
@@ -55,8 +56,8 @@ test('unaided self-correction and aided completion get different activity labels
   const entry={session_id:22,mode:'independent',status:'completed',is_new_question:true,outcome:{code:'independent_pass',independent_verified:true}};
   const learningPath=path({history:[entry]});
   assert.equal(independentSuccess(solved,[learningPath]),false);
-  assert.equal(completedActivities([solved],[learningPath])[0].kind,'무힌트 자력 수정');
-  assert.ok(growthCards([session(1),solved],[learningPath])[0].evidence.some(e=>e.title==='새 문제 무힌트 자력 수정'));
+  assert.equal(completedActivities([solved],[learningPath])[0].kind,'혼자 고친 풀이');
+  assert.ok(growthCards([session(1),solved],[learningPath])[0].evidence.some(e=>e.title==='새 문제 풀이를 혼자 고쳤어요'));
   const hint=event(2,{intent:'more_help',response:{action:'scaffold',message:'부호를 확인하세요.'},state_after:{solved:false}});
   const aided={...solved,events:[wrong,hint,success]};
   const remediation=path({history:[{...entry,status:'needs_support',outcome:{code:'assisted_complete',assisted:true}}]});
@@ -65,7 +66,7 @@ test('unaided self-correction and aided completion get different activity labels
   const incomplete={...wrong,response:{action:'continue',verification:{judgement:'correct',completion:'incomplete'}}};
   const continued={...solved,events:[incomplete,success]};
   assert.equal(independentSuccess(continued,[learningPath]),false);
-  assert.equal(completedActivities([continued],[learningPath])[0].kind,'제출 뒤 혼자 해결');
+  assert.equal(completedActivities([continued],[learningPath])[0].kind,'다시 도전해 혼자 해결');
 });
 test('weekly footsteps use Korean dates for UTC database stamps and only finished reviews',()=>{
   assert.deepEqual(weekDays(now).map(d=>d.date),['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12','2026-12-13']);
@@ -101,6 +102,20 @@ test('solution prefers a saved answer or verified work, never a hint or deleted 
   assert.equal(storedSolution(s).answer,'x=4');assert.deepEqual(storedSolution(s).steps,['x=4']);
   assert.equal(storedSolution(session(1,{events:[event(1,{intent:'answer',response:{action:'ask_confirmation',message:'문제를 확인해 주세요'}})]})),null);
 });
+
+test('복습 노트는 질문, 삭제된 줄, 확인이 필요한 줄을 정답으로 쓰지 않는다',()=>{
+  const question='다음에는 어떻게 풀어요?';
+  const steps=[...event(1).steps,{id:'d',text:'x=0',state:'deleted'},{id:'u',text:'x=7',state:'uncertain'},
+    {id:'ink-image-page1',text:'학생 필기 1페이지의 도형·그래프',state:'active'}];
+  const events=[event(1,{intent:'more_help',student_text:question}),event(2,{steps,student_text:question})];
+  const record=session(1,{events});
+  assert.deepEqual(reviewQuestions(events),[question]);
+  assert.deepEqual(reviewQuestions([event(1,{student_text:' x=4 '})]),[]);
+  assert.deepEqual(storedSolution(record).steps,['x=4']);
+  assert.equal(storedSolution(record).answer,'x=4');
+  assert.equal(growthCards([record],[path()])[0].evidence[0].after,'x=4');
+  assert.equal(storedSolution(session(1,{events:[event(1,{steps:[],student_text:question})]})),null);
+});
 test('pagination loads beyond 100 records and stops each cursor independently',async()=>{
   const calls=[];const api=createLearningRecordsApi({get:async url=>{calls.push(url);const before=Number(new URL('http://local'+url).searchParams.get('before_session_id')||151);const ids=Array.from({length:Math.min(50,before-1)},(_,i)=>before-i-1);return{sessions:ids.map(id=>session(id)),paths:[],next_session_id:ids.at(-1)>1?ids.at(-1):null,next_path_id:null};}});
   const data=await api.list();assert.equal(data.sessions.length,150);assert.equal(data.limited,false);assert.equal(calls.length,3);assert(calls[1].includes('before_path_id=0'));
@@ -121,4 +136,52 @@ test('answer generation uses the existing answer intent and retries the exact re
   assert.deepEqual(bodies[0],bodies[1]);assert.equal(saved.intent,'answer');assert.equal(saved.expected_revision,0);
 });
 
+test('정답 재요청은 필기 원본과 복습 설정을 유지하고 만료된 요청·취소된 요청은 보내지 않는다',async()=>{
+  const body={request_id:'original-answer',intent:'answer',expected_revision:0,student_text:'질문',
+    steps:[{...event(1).steps[0],source:'photo'}],notebook:[{id:'p',sha256:'abc',data_url:'image',has_diagram:false}],
+    work_input_mode:'handwriting',schedule_review:true};
+  const fresh=session(1,{pending_request:{...body,status:'failed',lease_expires_at:4,error:'timeout'}});
+  const writes=[];
+  const api=createLearningRecordsApi({get:async()=>fresh,post:async(_,request)=>{writes.push(request);return fresh;}});
+  await api.reveal(1,{...body,steps:[]},request=>assert.deepEqual(request,body));
+  assert.deepEqual(writes,[body]);
+  fresh.pending_request.status='stale';
+  await api.reveal(1,body,()=>{});
+  assert.notEqual(writes[1].request_id,body.request_id);
+  const controller=new AbortController();controller.abort();
+  await assert.rejects(api.reveal(1,null,()=>{},controller.signal));
+  fresh.pending_request={intent:'submit',status:'running'};
+  await assert.rejects(api.reveal(1,null,()=>{}));
+  assert.equal(writes.length,2);
+});
+
 test('learning entry keeps its return destination when a draft is restored',()=>{assert.equal(parseDraft(JSON.stringify({...emptyDraft(),origin:'learning'})).origin,'learning');});
+
+test('a 29-session history is loaded in small, bounded pages with no partial summary', async () => {
+  const progress = [], calls = [];
+  const api = createLearningRecordsApi({ get: async (url, signal, timeout) => {
+    const query = new URL('https://example.test' + url).searchParams;
+    const limit = Number(query.get('limit'));
+    const before = Number(query.get('before_session_id') ?? 30);
+    assert.equal(timeout, 45_000);
+    assert.equal(limit, 12);
+    calls.push(before);
+    const ids = Array.from({ length: Math.min(limit, before - 1) }, (_, i) => before - 1 - i);
+    return { sessions: ids.map(id => session(id)), paths: [], next_session_id: ids.at(-1) > 1 ? ids.at(-1) : null, next_path_id: null };
+  } });
+  const all = await api.list(undefined, count => progress.push(count));
+  assert.deepEqual(calls, [30, 18, 6]);
+  assert.deepEqual(progress, [12, 24]);
+  assert.equal(all.sessions.length, 29);
+  assert.equal(all.sessions.at(-1).id, 1);
+});
+test('leaving the page stops history pagination before the next request', async () => {
+  const c = new AbortController();
+  let requests = 0;
+  const api = createLearningRecordsApi({ get: async () => {
+    requests++;
+    return { sessions: [session(10)], paths: [], next_session_id: 10, next_path_id: null };
+  } });
+  await assert.rejects(api.list(c.signal, () => c.abort()), /취소/);
+  assert.equal(requests, 1);
+});

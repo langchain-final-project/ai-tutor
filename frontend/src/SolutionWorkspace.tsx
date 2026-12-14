@@ -4,6 +4,7 @@ import { ApiError } from "./auth";
 import { solutionApi, solutionMessage } from "./api/solutionFlow";
 import type { FeedbackView, ProblemInput, Step, Submission, Verification, Work } from "./api/solutionFlow";
 import { ReadableContent } from './components/ReadableContent';
+import { TutorMathField } from './components/TutorMathField';
 
 type Props = {
   view: "home" | "solutions";
@@ -316,8 +317,8 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
             <p className="solution-help">미지수 하나인 일차방정식을 입력해 주세요. 괄호·소수·분수도 사용할 수 있어요.</p>
             <form className="solution-form" onSubmit={create}>
               <label className="solution-label" htmlFor="new-equation">문제의 식</label>
-              <input id="new-equation" className="solution-input solution-equation" value={newEquation}
-                onChange={(event) => setNewEquation(event.target.value)} placeholder="예: 3(x-2)=12"
+              <TutorMathField id="new-equation" label="문제의 식" inputClassName="solution-input solution-equation" value={newEquation}
+                onValueChange={setNewEquation} placeholder="예: 3(x-2)=12"
                 maxLength={512} required autoComplete="off" disabled={disabled || conflict || (sourcePhotoId !== null && !sourcePhoto)} />
               <p className="solution-help">분수 계수는 (1/2)*x처럼 괄호와 곱셈 기호를 써 주세요.</p>
               <button className="solution-button" disabled={disabled || conflict || !newEquation.trim() || (sourcePhotoId !== null && !sourcePhoto)}>
@@ -373,8 +374,8 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
               <h2 id="problem-title">이 식을 풀어볼까요?</h2>
               <form className="solution-form" onSubmit={confirmProblem}>
                 <label className="solution-label" htmlFor="problem-equation">문제의 식</label>
-                <input id="problem-equation" className="solution-input solution-equation" value={equation}
-                  onChange={(event) => setEquation(event.target.value)} maxLength={512} autoComplete="off"
+                <TutorMathField id="problem-equation" label="문제의 식" inputClassName="solution-input solution-equation" value={equation}
+                  onValueChange={setEquation} maxLength={512} autoComplete="off"
                   disabled={disabled || conflict} required />
                 <p className="solution-help">문제의 식을 바꾸면 기존 풀이와 판정은 이전 기록으로 남고, 새 풀이를 시작해요.</p>
                 <button className="solution-button is-secondary" disabled={disabled || conflict || !equation.trim() || (!!input?.confirmed_at && !problemDirty)}>
@@ -396,13 +397,13 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
                     const unresolved = checked?.judgement === "undetermined" && !checked.skipped;
                     return <li key={step.id} className={`solution-line ${isError ? "is-error" : ""} ${unresolved ? "is-unresolved" : ""} ${step.state === "deleted" ? "is-deleted" : ""}`}>
                       <span className="solution-line-number" aria-hidden="true">{index + 1}</span>
-                      <label className="solution-line-input">
+                      <div className="solution-line-input">
                         <span className="solution-label">풀이 {index + 1}번째 줄</span>
-                        <input className="solution-input solution-equation" value={step.text} maxLength={512}
-                          onChange={(event) => setSteps((current) => current.map((item) => item.id === step.id ? { ...item, text: event.target.value } : item))}
+                        <TutorMathField label={`풀이 ${index + 1}번째 줄`} inputClassName="solution-input solution-equation" value={step.text} maxLength={512}
+                          onValueChange={text => setSteps(current => current.map(item => item.id === step.id ? { ...item, text } : item))}
                           placeholder={index === 0 ? "예: x-2=4" : "다음 식 또는 최종 답"}
                           autoComplete="off" disabled={disabled || conflict || !input?.confirmed_at || problemDirty} />
-                      </label>
+                      </div>
                       <label className="solution-line-state">
                         <span className="solution-label">줄 상태</span>
                         <select className="solution-input" value={step.state} disabled={disabled || conflict || !input?.confirmed_at || problemDirty}
@@ -437,7 +438,7 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
                 <h3>{summary.title}</h3>
                 {verdict?.first_error_step_id && <p>{steps.findIndex((step) => step.id === verdict.first_error_step_id) + 1}번째 줄부터 다시 확인해 보세요.</p>}
                 {!verdict?.first_error_step_id && verdict?.first_observed_error_step_id && <p>먼저 확인할 줄이 남아 있어 최초 오류 위치는 아직 확정하지 않았어요.</p>}
-                <p>{result.evaluation.student_feedback.hint}</p>
+                <ReadableContent text={result.evaluation.student_feedback.hint} generated />
                 {verdict?.judgement === "incorrect" && verdict.completion === "complete" && <p>마지막 답이 맞아도 앞선 풀이 오류를 먼저 확인해 주세요.</p>}
               </div> : <p className="solution-empty">{dirty ? "작성한 내용을 제출하면 새 판정이 여기에 보여요." : "풀이를 제출하면 확인 결과와 다음 안내가 여기에 보여요."}</p>}
               {viewError && result && <div className="solution-notice is-warning">
@@ -458,13 +459,13 @@ export function SolutionWorkspace({ view, submissionId, loginUrl, sourcePhotoId 
                   <ol>{item.evaluation.verification.steps.map((step) => <li key={step.step_id} className="solution-equation">
                     <ReadableContent text={step.text || "(표기 확인 필요)"} inline />{step.skipped ? " · 지운 줄" : ""}
                   </li>)}</ol>
-                  <p>{item.evaluation.student_feedback.hint}</p>
+                  <ReadableContent text={item.evaluation.student_feedback.hint} generated />
                 </details>)}
               </div>
               {snapshot.views.length > 0 && <details className="solution-history-item">
                 <summary>확인한 안내 {snapshot.views.length}개</summary>
                 {[...snapshot.views].sort((a, b) => b.id - a.id).slice(0, 10).map((item) => <div key={item.id}>
-                  <p className="solution-meta">{dateLabel(item.viewed_at)}</p><p>{item.feedback.hint}</p>
+                  <p className="solution-meta">{dateLabel(item.viewed_at)}</p><ReadableContent text={item.feedback.hint} generated />
                 </div>)}
               </details>}
             </section>

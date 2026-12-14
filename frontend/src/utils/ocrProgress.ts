@@ -62,8 +62,9 @@ const stageLabels: Record<string, string> = {
 }
 
 export function ocrProgressMessage(progress: OcrProgress): string {
+  if (progress.stage === "finalizing") return stageLabels.finalizing
   if (progress.connection === "reconnecting") return "진행 상황을 다시 연결하고 있어요."
-  if (progress.connection === "polling") return "진행 상태를 확인하고 있어요. 완료되면 결과를 보여드릴게요."
+  if (progress.connection === "polling") return progress.stage === "queued" ? stageLabels.queued : "문제와 수식을 읽고 있어요."
   return stageLabels[progress.stage] ?? "문제 인식을 진행하고 있어요."
 }
 

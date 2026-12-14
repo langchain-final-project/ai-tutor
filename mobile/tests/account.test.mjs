@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApi, ApiError } from '../src/api/client.ts';
 import { createAccountApi, accountMessage } from '../src/account/api.ts';
-import { accountStorageKeys } from '../src/account/storage.ts';
+import { accountStorageKeys, clearAccountStorage } from '../src/account/storage.ts';
+import { createTutorStorage } from '../src/tutor-web/storage.ts';
 
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
 function fixture(handler) {
@@ -45,6 +46,32 @@ test('withdrawal cleanup scopes exact server and account; keeps other accounts a
   const origin='http://localhost:8000',user='learner';const draft=`didgo.question.v1:${origin}:${user}`;const practice=`didgo.practice.v1:${encodeURIComponent(origin)}:${user}`;
   const owned=[draft,draft+':session:1',practice,practice+':exam'];const foreign=[draft+'2',practice+'2',`didgo.question.v1:http://other:8000:${user}`,`didgo.practice.v1:${encodeURIComponent(origin)}:other`,'didgo.session.host'];
   assert.deepEqual(accountStorageKeys([...owned,...foreign],origin,user),owned);
+});
+test('탈퇴 시 연결 주소 변경 전후 계정의 저장 중인 필기와 고아 조각까지 지우고 다른 사용자는 보존한다',async()=>{
+  const first='https://old.example',next='https://new.example',foreign='https://foreign.example';
+  const data=new Map([['didgo.web-tutor.v1:'+first+':a:index:orphan:1','old'],['didgo.question.v1:'+next+':a:session:5','draft']]);
+  const storage={
+    getItem:async key=>data.get(key)??null,
+    setItem:async(key,value)=>{await Promise.resolve();data.set(key,value);},
+    removeItem:async key=>data.delete(key),
+    getAllKeys:async()=>[...data.keys()],
+    multiRemove:async keys=>keys.forEach(key=>data.delete(key)),
+  };
+  const tutor=(origin,user)=>createTutorStorage(storage,origin+':'+user);
+  await tutor(first,'ab').write('draft','other user');
+  await tutor(foreign,'a').write('draft','other server');
+  const keep=[...data.keys()].slice(2);
+  const session=tutor(first,'a');
+  await Promise.all([
+    session.write('draft','교정한 풀이'),
+    session.write('notebook','1'.repeat(520000)),
+    tutor(next,'a').write('draft','다른 페이지'),
+    clearAccountStorage(storage,'a',[first,next]),
+  ]);
+  assert.deepEqual([...data.keys()],keep);
+  assert.deepEqual(await tutor(first,'a').read(),{});
+  assert.deepEqual(await tutor(first,'ab').read(),{draft:'other user'});
+  assert.deepEqual(await tutor(foreign,'a').read(),{draft:'other server'});
 });
 test('recovery and current-password errors are actionable without exposing server details',()=>{
   assert.match(accountMessage(new ApiError(403,'Incorrect current password')),/현재 비밀번호/);

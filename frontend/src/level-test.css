@@ -157,6 +157,11 @@
 .level-prompt .learning-math { min-width: 0; }
 .level-save-state { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; color: var(--muted); font-size: 13px; }
 .level-save-state .is-error { color: #9a2834; }
+.level-missing { display: flex; flex-wrap: wrap; gap: 8px; }
+.level-missing .level-button { background: #fff7d4; color: #714100; }
+.level-conflict { display: grid; gap: 12px; min-width: 0; padding: 16px; border-radius: 16px; background: #fff9df; overflow-wrap: anywhere; }
+.level-conflict > div { min-width: 0; overflow-x: auto; }
+.level-conflict > div > span:first-child { display: block; color: var(--muted); font-size: 13px; }
 .level-notice { color: var(--muted); font-size: 14px; }
 .level-error { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: #9a2834; padding: 14px; background: #fff3f3; border-radius: 14px; }
 .level-dialog-buttons { margin-top: 12px; justify-content: flex-end; }

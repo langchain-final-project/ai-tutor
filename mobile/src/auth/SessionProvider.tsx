@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { api } from '../api';
+import { api, teamBuild, teamSetupRequired } from '../api';
+import { TeamConnectionScreen, TeamServerOption } from '../screens/TeamConnectionScreen';
 import { accountApi } from '../account/client';
 import { accountMessage } from '../account/api';
 import { errorMessage, type Profile } from '../api/client';
@@ -24,6 +25,11 @@ export function useSession() {
 export function SessionProvider({ children }: {
     children: ReactNode;
 }) {
+    if (teamSetupRequired) return <TeamConnectionScreen />;
+    return <RestoredSession>{children}</RestoredSession>;
+}
+function RestoredSession({ children }: { children: ReactNode }) {
+    const [editingServer, setEditingServer] = useState(false);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [preferences, setPreferences] = useState<{
         owner?: string;
@@ -65,10 +71,11 @@ export function SessionProvider({ children }: {
         .catch((failure: unknown) => { setError(errorMessage(failure)); })
         .finally(() => { setChecking(false); }), []);
     useEffect(() => { const unsubscribe = api.onInvalidated(() => setProfile(null)); void restore(); return unsubscribe; }, [restore]);
+    if (editingServer) return <TeamConnectionScreen onCancel={() => setEditingServer(false)} />;
     if (checking)
         return <View style={styles.center}><ActivityIndicator color={colors.navy}/></View>;
     if (error)
-        return <View style={styles.center}><Text style={styles.body}>{error}</Text><Pressable accessibilityRole="button" onPress={() => { setChecking(true); setError(''); void restore(); }} style={styles.retry}><Text style={styles.bold}>다시 연결하기</Text></Pressable></View>;
+        return <View style={styles.center}><Text style={styles.body}>{error}</Text><Pressable accessibilityRole="button" onPress={() => { setChecking(true); setError(''); void restore(); }} style={styles.retry}><Text style={styles.bold}>다시 연결하기</Text></Pressable>{teamBuild && <TeamServerOption onPress={() => setEditingServer(true)} />}</View>;
     return <Context.Provider value={{ profile, setProfile, teacherName: preferences.owner === profile?.user_id ? preferences.name || '딛고' : '딛고', preferencesLoading: !!profile && preferences.owner !== profile.user_id, preferencesError: preferences.owner === profile?.user_id ? preferences.error || '' : '', refreshPreferences, saveTeacher }}>{children}</Context.Provider>;
 }
 const styles = StyleSheet.create({

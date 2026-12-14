@@ -1,16 +1,6 @@
-export type Step = { id: string; text: string; state: "active" | "deleted" | "uncertain" };
-export type TutorIntent = "hint" | "submit" | "more_help" | "answer";
-export type TutorTurn = {
-  request_id: string;
-  expected_revision: number;
-  intent: TutorIntent;
-  student_text: string;
-  steps: Step[];
-  notebook_ref?: string;
-  notebook_reset?: boolean;
-  work_input_mode?: 'keyboard' | 'handwriting';
-  schedule_review?: boolean;
-};
+import type { Step } from '../../../frontend/src/api/solutionFlow';
+import type { TutorIntent, TutorTurn } from '../../../frontend/src/api/tutorSession';
+export type { Step, TutorIntent, TutorTurn };
 export type TutorWorkPhoto = {
   lines: Pick<Step, "text" | "state">[];
   recognition_seconds: number;
@@ -134,7 +124,7 @@ export type TutorSnapshot = {
     request_id: string; status: string; error?: string | null;
     expected_revision?: number; intent?: TutorIntent; student_text?: string;
     steps?: Step[]; lease_expires_at?: number;
-    notebook?: {id: string; sha256: string; data_url: string; has_diagram: boolean}[];
+    notebook?: TutorTurn['notebook'];
     notebook_ref?: string; notebook_reset?: boolean;
     work_input_mode?: 'keyboard' | 'handwriting'; schedule_review?: boolean;
   } | null;

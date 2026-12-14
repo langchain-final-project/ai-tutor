@@ -1,3 +1,5 @@
+import { conceptLocation } from '../../../frontend/src/concept-location.ts';
+import type { Semester } from '../practice/model';
 export type WebFilePart = { field: string; name?: string; mime?: string; data?: string; text?: string };
 export type WebFetchRequest = { id: string; type: 'fetch'; path: string; method: 'GET'|'POST'|'PATCH'|'DELETE'; headers: Record<string,string>; body?: string; parts?: WebFilePart[] };
 export const tutorWebOrigin = 'https://didgo.tutor.local';
@@ -45,6 +47,7 @@ export function bytesBase64(bytes:Uint8Array):string {
   return btoa(binary);
 }
 export type TutorWebRoute = { kind:'tutor'; session?:number; submission?:number; origin?:'today'|'continue'|'learning'; fresh?:boolean }
+  | { kind:'concept'; hash:string; semester:Semester }
   | { kind:'native'; path:'/'|'today'|'continue'|'learning'|'practice'|'diagnostic'|'level-test'|'learning-record'; id?:string };
 export function tutorWebRoute(href:string):TutorWebRoute|null {
   try {
@@ -59,6 +62,15 @@ export function tutorWebRoute(href:string):TutorWebRoute|null {
     if(route==='home/today')return {kind:'native',path:'today'};
     if(route==='home/continue')return {kind:'native',path:'continue'};
     if(route.startsWith('history/'))return {kind:'native',path:'learning'};
+    if(route.startsWith('practice/concepts/')){
+      const [, , semester, lesson, concept, session, ...rest] = route.split('/');
+      if (concept) {
+        const hash = conceptLocation(concept);
+        if (!hash || hash.split('/')[2] !== semester || hash.split('/')[3] !== lesson ||
+            rest.length || (session !== undefined && !/^[1-9][0-9]*$/.test(session))) return null;
+        return { kind:'concept', hash, semester:semester as Semester };
+      }
+    }
     if(route.startsWith('practice'))return {kind:'native',path:'practice'};
     if(route.startsWith('diagnostic'))return {kind:'native',path:'diagnostic'};
     if(route.startsWith('level-test'))return {kind:'native',path:'level-test'};

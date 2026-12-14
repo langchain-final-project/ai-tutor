@@ -160,6 +160,7 @@ export type TutorTargetPreview = TutorTargetSelection & {
   saved_sessions?: { id: number; target_text: string; target_choice_id?: string | null }[];
 };
 export type TutorSnapshot = {
+  step_sources?: boolean;
   alternative_practice?: boolean;
   id: number;
   submission_id: number;
@@ -193,14 +194,27 @@ export type TutorSnapshot = {
 };
 
 async function request<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    signal, credentials: "same-origin",
-    ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, payload?.detail);
-  if (payload === null) throw new Error("튜터 응답을 읽을 수 없어요. 저장된 기록을 확인해 주세요.");
-  return payload as T;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, body ? 150_000 : 30_000);
+  try {
+    const response = await fetch(`/api${path}`, {
+      signal: controller.signal, credentials: "same-origin",
+      ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) throw new ApiError(response.status, payload?.detail);
+    if (payload === null) throw new Error("튜터 응답을 읽을 수 없어요. 저장된 기록을 확인해 주세요.");
+    return payload as T;
+  } catch (error) {
+    if (controller.signal.aborted && !signal?.aborted) throw new ApiError(504, "요청 시간이 초과됐어요.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
 }
 
 export const tutorApi = {
@@ -254,6 +268,7 @@ export const tutorApi = {
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(response.status, payload?.detail);
+    if (payload?.transcription_status === "failed") throw new Error("필기에서 글자를 읽지 못했어요. 이전 풀이는 유지됩니다. 다시 시도해 주세요.");
     if (!Array.isArray(payload?.lines) || !visualWork && !payload.lines.length) throw new Error("인식한 풀이를 읽을 수 없어요.");
     if (revision !== undefined && payload.session_revision !== undefined && payload.session_revision !== revision)
       throw new ApiError(409, "풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.");
@@ -263,6 +278,7 @@ export const tutorApi = {
 
 export function tutorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 530) return "서버 연결이 잠시 끊겼어요. 잠시 후 저장 상태를 확인해 주세요. 계속되면 서버 주소를 확인해 주세요.";
     if (error.status === 401) return "로그인이 필요해요.";
     if (error.status === 404) return "문제나 튜터 기록을 찾을 수 없어요. 내 기록에서 다시 선택해 주세요.";
     if (error.status === 409) return "문제 또는 튜터 상태가 바뀌었어요. 작성한 내용은 유지했으니 저장된 상태를 확인해 주세요.";

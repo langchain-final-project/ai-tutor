@@ -15,11 +15,29 @@ class Boundary extends React.Component {
 }
 function App(){
   const [hash,setHash]=useState(location.hash);
-  useEffect(()=>{const change=()=>{setHash(location.hash);bridge.post({type:'navigation',href:location.href});};window.addEventListener('hashchange',change);bridge.post({type:'ready'});change();return()=>window.removeEventListener('hashchange',change);},[]);
+  useEffect(()=>{
+    let current=location.hash;
+    const change=()=>{
+      const href=location.href;
+      if(location.hash.startsWith('#tutor/')){
+        current=location.hash;
+        setHash(current);
+      }else{
+        // Native destinations are not WebView routes. Retain the active
+        // workspace when a redirect (rather than an anchor click) opens one.
+        history.replaceState(history.state,'',current);
+      }
+      bridge.post({type:'navigation',href});
+    };
+    window.addEventListener('hashchange',change);
+    bridge.post({type:'ready'});
+    change();
+    return()=>window.removeEventListener('hashchange',change);
+  },[]);
   const [path,query='']=hash.slice(1).split('?');const params=new URLSearchParams(query);
   const session=/^tutor\/(\d+)$/.exec(path)?.[1]??null;
   const submission=/^tutor\/from-submission\/(\d+)$/.exec(path)?.[1]??null;
   if(!path.startsWith('tutor/'))return <p>화면을 이동하고 있어요…</p>;
-  return <Boundary key={hash}><TutorWorkspace key={hash} sessionId={session} sourceSubmissionId={submission} userId={config.userId} loginUrl="/login" origin={params.get('origin')??undefined} freshStart={false}/></Boundary>;
+  return <Boundary key={hash}><TutorWorkspace key={hash} sessionId={session} sourceSubmissionId={submission} userId={config.userId} loginUrl="/login" origin={params.get('origin')??undefined} freshStart={params.get('fresh')==='1'}/></Boundary>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

@@ -5,13 +5,13 @@ import { build } from 'esbuild';
 import * as mathlive from 'mathlive/ssr';
 
 const bundle = await build({
-  stdin: { contents: 'export {mathDisplayParts} from "../src/math-display";export {TutorText} from "../src/components/TutorText";export {LearningMath} from "../src/LearningMath";export {MathText} from "../src/MathText";export {MathFormula} from "../src/components/MathFormula";export {WebStudyList} from "../src/WebStudyList";export {LearningHistory} from "../src/LearningHistory";export {readableContent,plainMathText} from "../src/content-display";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";', resolveDir: import.meta.dirname },
+  stdin: { contents: 'export {mathDisplayParts} from "../src/math-display";export {TutorText} from "../src/components/TutorText";export {LearningMath} from "../src/LearningMath";export {MathText} from "../src/MathText";export {MathFormula} from "../src/components/MathFormula";export {WebStudyList} from "../src/WebStudyList";export {LearningHistory} from "../src/LearningHistory";export {TutorMathField} from "../src/components/TutorMathField";export {readableContent,plainMathText,readablePlainText,readableTextPreview} from "../src/content-display";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";', resolveDir: import.meta.dirname },
   bundle: true, write: false, format: 'cjs', platform: 'node', packages: 'external', loader: { '.css': 'empty' },
 });
 const compiled = { exports: {} }, require = createRequire(import.meta.url);
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(id => id === 'mathlive/ssr' ? mathlive : id.endsWith('.css') ? {} : require(id), compiled, compiled.exports);
 const { mathDisplayParts, TutorText, LearningMath, MathText, MathFormula, WebStudyList, LearningHistory,
-  readableContent, plainMathText, createElement, renderToStaticMarkup } = compiled.exports;
+  TutorMathField, readableContent, plainMathText, readablePlainText, readableTextPreview, createElement, renderToStaticMarkup } = compiled.exports;
 const render = (component, text) => renderToStaticMarkup(createElement(component, { text }));
 const math = text => mathDisplayParts(text).filter(part => part.kind === 'math');
 
@@ -219,4 +219,61 @@ test('ordinary prose, dates, URLs and HTML remain literal safe text', () => {
     assert.ok(html.includes('&lt;script&gt;'));
     assert.ok(!html.includes('<script>'));
   }
+});
+
+test('keyboard, OCR correction and question fields keep the source and typeset only math', () => {
+  const source = String.raw`구의 부피 = \pi \cdot \frac{4}{3} \cdot r^3`;
+  const field = (value, rows) => renderToStaticMarkup(createElement(TutorMathField, {
+    label: '풀이 수정', value, rows, disabled: true, onValueChange: () => {},
+  }));
+  for (const rows of [undefined, 5]) {
+    const html = field(source, rows);
+    assert.match(html, /q-math-preview/);
+    assert.match(html, /<mfrac>/);
+    assert.match(html, /<msup>/);
+    assert.match(html, /π/);
+    assert.ok(html.includes(rows ? '>'+source+'</textarea>' : 'value="'+source+'"'));
+    assert.doesNotMatch(field('이 두 값으로 답을 어떻게 구하지?', rows), /q-math-preview/);
+    assert.doesNotMatch(field(source + ' <img src=x onerror=alert(1)>', rows), /<img |katex-error/);
+  }
+});
+
+test('sentence separators, decimal points and inequality chains survive display and compact previews', () => {
+  const parts=mathDisplayParts('r=12. h=24.5');
+  assert.deepEqual(parts.map(p => p.latex ?? p.text), ['r=12', '. ', 'h=24.5']);
+  for (const plain of [readablePlainText, readableTextPreview]) {
+    for (const text of ['2 < x < y > 4','2<x<y>4','x < 3 또는 x > 5']) assert.equal(plain(text), text);
+    assert.equal(plain('<strong>넓이</strong> = 2'), '넓이 = 2');
+  }
+});
+
+test('old escaped steps show one fraction without damaging native LaTeX row breaks', () => {
+  const escaped=String.raw`원기둥의 부피 = \\pi \\cdot \\frac{4}{3} \\cdot r^3`;
+  assert.equal(readablePlainText(escaped), '원기둥의 부피 = π · (4)/(3) · r³');
+  const original=String.raw`원기둥의 부피 = \pi \cdot \frac{4}{3} \cdot r^3`;
+  for (const component of [TutorText,LearningMath,MathText]) assert.equal(render(component,escaped),render(component,original));
+  assert.match(readableContent(String.raw`\begin{aligned}x&=1\\pi&=2\end{aligned}`),/<mtable/);
+});
+
+test('geometry symbols and degrees stay readable in history, tutor lines and plain-text summaries', () => {
+  const geometry = String.raw`\triangle ABC에서 \angle\mathrm{BAC}=90^\circ이고, \overline{AD} \perp \overline{BC}, \overline{BC} \parallel \overline{EF}이다.`;
+  const visible = html => html.replace(/<annotation[^>]*>[\s\S]*?<\/annotation>/g,'').replace(/<[^>]+>/g,'');
+  for (const text of [readablePlainText(geometry),readableTextPreview(geometry,200),
+    ...[TutorText, LearningMath, MathText].map(component=>visible(render(component,geometry)))]) {
+    for (const symbol of ['△','∠','90°','⊥','∥']) assert.ok(text.includes(symbol),text);
+    assert.doesNotMatch(text, /[\\?^{}]/);
+  }
+  for (const expr of ['45^\\circ','45^{\\circ}','45\\degree','45\\circ','45°','45^\\\\circ']) {
+    const text='각의 크기는 '+expr+'입니다.';
+    assert.equal(readablePlainText(text),'각의 크기는 45°입니다.');
+    assert.equal(visible(readableContent(text)),'각의 크기는 45°입니다.');
+    if(expr.includes('\\')) assert.match(renderToStaticMarkup(createElement(TutorMathField, {
+      label:'각도', value:text, onValueChange:()=>{},
+    })),/q-math-preview/);
+  }
+  assert.equal(readablePlainText('f \\circ g'),'f ∘ g');
+  assert.equal(readablePlainText(String.raw`\therefore \angle{ABC}=60^{\circ}`),'∴ ∠ABC=60°');
+  assert.equal(readablePlainText(String.raw`\frac12\notin\mathbb Z`),'(1)/(2)∉ℤ');
+  assert.equal(readablePlainText(String.raw`\overline x=\frac{1}{2}`),'x̅=(1)/(2)');
+  assert.equal(visible(readableContent('전체의 40\\%')),'전체의 40%');
 });

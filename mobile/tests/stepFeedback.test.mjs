@@ -114,8 +114,8 @@ test('completion notices separate review-only progress, assisted work and verifi
   response.tool_supported = true;
   response.verification.earliest_unresolved_step_id = step.id;
   assert.equal(solvedCurrent(source, [step], ''), false);
-  assert.equal(completionTitle({}, false, true), 'AI 검토를 마쳤어요');
-  assert.equal(completionTitle({ assisted: true }, false, false), '이번 학습을 마쳤어요');
-  assert.equal(completionTitle({ hint_count: 1 }, true, false), '도움을 받아 해결했어요');
-  assert.equal(completionTitle({ assisted: true, learning_status: 'solved_without_recorded_help' }, true, false), '현재 문제의 풀이를 확인했어요');
+  assert.equal(completionTitle({}, false, true), '풀이를 검토했어요.');
+  assert.equal(completionTitle({ assisted: true }, false, false), '학습을 마쳤어요');
+  assert.equal(completionTitle({ hint_count: 1 }, true, false), '잘 해결했어요!');
+  assert.equal(completionTitle({ assisted: true, learning_status: 'solved_without_recorded_help' }, true, false), '정답이에요!');
 });

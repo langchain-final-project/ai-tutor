@@ -1,4 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../../auth/SessionProvider';
 import { AppHeader } from '../../components/AppHeader';
 import { Icon, type IconName } from '../../components/Icon';
@@ -8,11 +10,18 @@ import { colors, fonts } from '../../theme';
 const icons: Record<string, IconName> = { index: 'home', question: 'question', practice: 'book', learning: 'note', diagnostic: 'check' };
 export default function TabLayout() {
   const { profile } = useSession();
+  const { bottom } = useSafeAreaInsets();
   if (!profile) return <Redirect href="/login" />;
+  // Some Android gesture bars overlay the app even when the reported inset is zero.
+  // An explicit tab height includes its bottom padding in Expo Router.
+  const bottomSpace = Math.max(20, bottom);
+  const androidBar = Platform.OS === 'android'
+    ? { height: 60 + bottomSpace, paddingTop: 4, paddingBottom: bottomSpace }
+    : {};
   return <Tabs screenOptions={({ route }) => ({
     header: () => <AppHeader />,
     tabBarActiveTintColor: colors.navy, tabBarInactiveTintColor: '#73809A',
-    tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.white, paddingTop: 8 },
+    tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.white, paddingTop: 8, ...androidBar },
     tabBarLabelStyle: { fontFamily: fonts.regular, fontSize: 10, paddingBottom: 3 },
     tabBarIcon: ({ focused }) => <Icon name={icons[route.name]} size={23} color={focused ? colors.navy : '#73809A'} />,
     sceneStyle: { backgroundColor: colors.white },

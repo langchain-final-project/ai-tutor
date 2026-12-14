@@ -69,3 +69,6 @@
 }
 /* Semester selection is available in the shared dropdown. */
 .practice-shell .exam-practice > .exam-back { display: none; }
+
+.practice-semester-bar:has(.practice-tutor-return) {display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between}
+.practice-semester-bar .practice-tutor-return {background:var(--navy,#12254c);color:white;padding:10px 16px;border-radius:12px;font-weight:600;text-decoration:none;min-height:44px;margin:0}

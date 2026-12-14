@@ -1,3 +1,4 @@
+import {readPending} from '../../frontend/src/work-draft.ts';
 // This UI is bundled in the APK. Network access and credentials stay native.
 export function installBridge(config) {
   const post = message => window.ReactNativeWebView.postMessage(JSON.stringify(message));
@@ -90,11 +91,14 @@ export function installBridge(config) {
   window.__DIDGO_TUTOR_STORAGE=storage;
   window.didgoTutorImport=entries=>{for(const [key,value]of Object.entries(entries))if(storage.getItem(key)===null)storage.setItem(key,value);};
   window.didgoTutorNavigate=hash=>{location.hash=hash;};
-  window.didgoTutorFresh=()=>{
+  window.didgoTutorFresh=origin=>{
     const id=/^#tutor\/(\d+)/.exec(location.hash)?.[1]??'new',prefix=`didgo:tutor:${config.userId}:${id}`;
-    if(storage.getItem(prefix+':pending')){alert('이전 요청의 저장 상태를 먼저 확인해 주세요.');return;}
-    if((id!=='new'||storage.getItem(prefix+':entry'))&&!confirm('새 문제를 입력할까요? 현재 문제의 작성 내용은 보관됩니다.'))return;
-    location.hash='#tutor/new?entry='+Date.now();
+    if(readPending(prefix)){alert('이전 요청의 저장 상태를 먼저 확인해 주세요.');return;}
+    let entry;
+    try{entry=JSON.parse(storage.getItem(prefix+':entry')??'null');}catch{/* Invalid data must not trap a student in this view. */}
+    if((id!=='new'||entry?.question?.trim?.()||entry?.sourceId||storage.getItem(prefix+':photo'))&&!confirm('새 문제를 입력할까요? 현재 문제의 작성 내용은 보관됩니다.'))return;
+    const from=['today','continue','learning'].includes(origin)?'&origin='+origin:'';
+    location.hash='#tutor/new?fresh=1&entry='+Date.now()+from;
   };
   let nativeHidden=false;
   const hidden=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');
@@ -127,7 +131,7 @@ export function installBridge(config) {
   document.addEventListener('click',event=>{
     const link=event.target.closest?.('a[href]');if(!link)return;
     const url=new URL(link.href,location.href);event.preventDefault();
-    if(url.origin===location.origin&&url.hash){location.hash=url.hash;}
+    if(url.origin===location.origin&&url.hash.startsWith('#tutor/')){location.hash=url.hash;}
     else if(url.origin===location.origin&&url.pathname==='/review'){location.hash='#tutor/from-submission/'+url.searchParams.get('submission');}
     else post({type:'navigation',href:url.href});
   });

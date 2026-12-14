@@ -57,7 +57,7 @@ const result = await build({
       let source = track(args.path).toString('utf8');
       if (basename(args.path) === 'ExamPractice.tsx') {
         source = source.replaceAll('sessionStorage', 'window.__DIDGO_STORAGE');
-        source = source.replace('작성한 답은 이 탭에서 시험을 오가는 동안 유지돼요.', '작성한 답은 이 기기에 저장돼요.');
+        source = source.replace('시험을 오가는 동안 작성한 답이 유지돼요.', '작성한 답은 이 기기에 저장돼요.');
       }
       return { contents: source, loader: args.path.endsWith('.css') ? 'css' : args.path.endsWith('.tsx') ? 'tsx' : 'ts' };
     });

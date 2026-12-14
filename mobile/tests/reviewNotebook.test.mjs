@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
+import { readablePlainText } from '../src/question/math-html.ts';
 
 const source = readFileSync(new URL('../src/learning/ReviewNotebook.tsx', import.meta.url), 'utf8');
 const code = ts.transpileModule(source, { compilerOptions: {
@@ -23,6 +24,7 @@ function setup(items) {
     if (id === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'Fragment' };
     if (id === 'react-native') return { ...Object.fromEntries(['Modal', 'Pressable', 'ScrollView', 'Text', 'View'].map(name => [name, name])), StyleSheet: { create: value => value } };
     if (id === '../theme') return { colors: {}, fonts: {} };
+    if (id === '../question/math-html') return { readablePlainText };
     if (id === './components') return { Button: 'Button', ui: {} };
     if (id === './model') return { formatRecordDate: value => value };
     if (id === '../practice/model') return { semesters: [{ id: 'm1-s1', label: '중학교 1학년 1학기' }] };
@@ -54,6 +56,20 @@ test('status filters use the existing statuses and keep saved problems in All', 
   filter(screen.render(), '복습 완료').props.onPress();
   cards(screen.render())[0].props.onPress();
   assert.deepEqual(screen.calls.at(-1), ['open', 3]);
+});
+
+test('record cards show readable math in compact previews and accessible titles without modifying the saved question', () => {
+  const item = entry(4, '저장한 문제', '풀이 진행 중');
+  const original = '원기둥의 부피 = \\pi \\cdot r^2 \\cdot h\n구의 부피 = \\frac{4}{3} \\cdot \\pi \\cdot r^3';
+  item.session.target_text = original;
+  item.session.type_match.selected_type.source_topic_name = '부피와 \\pi';
+  const card = cards(setup([item]).render())[0];
+  const preview = nodes(card).find(node => node.type === 'Text' && node.props.numberOfLines === 2);
+  assert.match(card.props.accessibilityLabel, /부피와 π/);
+  assert.match(preview.props.children, /π · r² · h/);
+  assert.match(preview.props.children, /π · r³/);
+  assert.doesNotMatch(preview.props.children, /[\\{}]/);
+  assert.equal(item.session.target_text, original);
 });
 
 test('the existing schedule description is displayed verbatim', () => {

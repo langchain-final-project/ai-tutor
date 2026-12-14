@@ -76,12 +76,13 @@ function balanced(expression: string): boolean {
 
 function plainParts(text: string): MathPart[] {
   const parts: MathPart[] = [];
-  // Keep URLs intact; newlines and choice labels also delimit separate formulas.
-  const candidates = /https?:\/\/[^\s]+|[A-Za-z0-9α-ωΑ-Ω√(+\-|][A-Za-z0-9α-ωΑ-Ω\t .()+\-*/=<>!^_%{}\[\]|×÷·≤≥≠²³√]*/g;
+  // Sentence periods separate assignments ("r=12. h=24"). A decimal point
+  // stays with its digits, and URLs must still be skipped in one piece.
+  const candidates = /https?:\/\/[^\s]+|[A-Za-z0-9α-ωΑ-Ω√(+\-|](?:[A-Za-z0-9α-ωΑ-Ω\t ()+\-*/=<>!^_%{}\[\]|×÷·≤≥≠²³√]|\.(?=\d))*/g;
   let cursor = 0;
   for (const match of text.matchAll(candidates)) {
     const raw = match[0];
-    const expression = raw.trimEnd().replace(/[.]+$/, "");
+    const expression = raw.trimEnd();
     const words = expression.match(/[A-Za-z]{2,}/g) ?? [];
     const formula = !raw.startsWith("http") && expression.length <= 6000 &&
       !/^\d{4}-\d{1,2}-\d{1,2}$/.test(expression) &&

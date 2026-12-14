@@ -13,7 +13,7 @@ const bundle = await build({
 });
 const require = createRequire(import.meta.url);
 
-function setup(returnItem) {
+function setup(returnItem, fields = {}) {
   const slots = [];
   let cursor = 0;
   const react = { ...require('react'), useEffect() {}, useRef: value => ({ current: value }),
@@ -28,6 +28,7 @@ function setup(returnItem) {
   const round = { id: 'round-1', number: 1, scope_label: '수와 계산', items: [],
     remediation: { assessment_id: 'round-1', concepts: [{ concept_id: 'concept-1', title: '뺄셈', status: 'needs_practice', answered: 0 }] },
   };
+  Object.assign(round, fields);
   return { render() { cursor = 0; return module.exports.Result({ round, loginUrl: '/login', returnItem }); } };
 }
 
@@ -55,4 +56,13 @@ test('selecting a result tab mounts only its own panel and keeps the results-lis
 test('returning from a question concept opens the question explanations tab', () => {
   const tree = setup('item-1').render();
   assert.deepEqual(nodes(tree).filter(node => node.props?.role === 'tabpanel').map(node => node.props.id), ['level-questions-panel']);
+});
+
+test('a held grade directs the student to the explanation without promising another check', () => {
+  const screen = setup('pending', { items:[{id:'pending',answer:'?',judgement:'pending',expected_answer:'3'}],
+    score:{correct:0,incorrect:0,total:1,unanswered:0,pending:1} });
+  const words = nodes(screen.render()).flatMap(item => item.props?.children).filter(value=>typeof value==='string').join(' ');
+  assert.match(words,/채점 보류/);
+  assert.match(words,/자동으로 채점하지 못했어요. 정답과 풀이를 확인해 주세요./);
+  assert.doesNotMatch(words,/판정 보류|채점을 확인하고 있어요/);
 });

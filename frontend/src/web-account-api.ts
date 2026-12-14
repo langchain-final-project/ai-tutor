@@ -75,6 +75,24 @@ export const webAccountApi=createWebAccountApi();
 export function currentAccountStorageKeys(keys:readonly string[],userId:string) {
   return keys.filter(key=>key.startsWith(`didgo:tutor:${userId}:`)||key===`didgo.practice.semester.v1:${userId}`||key.startsWith(`didgo.learning.answer.v1:${userId}:`)||key.startsWith(`didgo-exam-v1-account:${encodeURIComponent(userId)}:`)||key.startsWith(`didgo-exam-graded-v1-account:${encodeURIComponent(userId)}:`));
 }
-export function clearWithdrawnDrafts(storage:Pick<Storage,'length'|'key'|'removeItem'>,userId:string) {
-  try{const keys=Array.from({length:storage.length},(_,i)=>storage.key(i)).filter((key):key is string=>key!==null);for(const key of currentAccountStorageKeys(keys,userId))storage.removeItem(key);return true;}catch{return false;}
+type DraftStorage = Pick<Storage,'length'|'key'|'removeItem'>;
+export function clearWithdrawnDrafts(storage: DraftStorage, userId: string) {
+  let cleared = true;
+  try {
+    const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => key !== null);
+    for (const key of currentAccountStorageKeys(keys, userId)) {
+      try { storage.removeItem(key); } catch {
+        try { storage.removeItem(key); } catch { cleared = false; }
+      }
+    }
+  } catch { cleared = false; }
+  return cleared;
+}
+export function clearWithdrawnDeviceData(userId: string, stores: readonly (() => DraftStorage)[] = [() => sessionStorage, () => localStorage]) {
+  let cleared = true;
+  for (const open of stores) {
+    // Browsers can deny access to either store independently.
+    try { if (!clearWithdrawnDrafts(open(), userId)) cleared = false; } catch { cleared = false; }
+  }
+  return cleared;
 }

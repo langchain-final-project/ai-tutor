@@ -1,3 +1,4 @@
+import { readablePlainText } from '../question/math-html';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { colors, fonts } from '../theme';
@@ -86,11 +87,11 @@ export function LearningActivityCarousel({ slides, opening, error, open, selecti
               <Text style={ui.caption}>{slide.label}</Text>
               <Text accessibilityRole="header" style={styles.title}>{empty
                 ? slide.id === 'today' ? '오늘 복습할 문제가 없어요' : '이어서 풀 문제가 없어요'
-                : value.title}</Text>
+                : readablePlainText(value.title)}</Text>
               {empty ? <Text style={ui.body}>{value.next}</Text> : <>
                 {[['현재', value.current], ['이번 목표', value.goal], ['다음 학습', value.next]].map(([label, text]) =>
                   <View key={label} style={styles.detailRow}><Text style={[ui.caption, styles.detailLabel]}>{label}</Text><Text style={styles.detailText}>{text}</Text></View>)}
-                {!!value.reason && <Text style={ui.caption}>{value.reason}</Text>}
+                {!!value.reason && <Text style={ui.caption}>{readablePlainText(value.reason)}</Text>}
               </>}
               <View style={styles.action}>
                 <Button text={opening ? '문제를 불러오고 있어요…' : empty ? '다음 학습 보기' : value.button}
@@ -101,7 +102,7 @@ export function LearningActivityCarousel({ slides, opening, error, open, selecti
                     else open(value.item);
                   }} />
               </View>
-              {!empty && value.item?.disabled && <Text style={ui.caption}>{value.item.reason || '다음 학습을 확인하고 있어요.'}</Text>}
+              {!empty && value.item?.disabled && <Text style={ui.caption}>{readablePlainText(value.item.reason || '다음 학습을 확인하고 있어요.')}</Text>}
               {current && !!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
             </View>
           </View>;

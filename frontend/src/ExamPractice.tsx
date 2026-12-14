@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gradeExam } from "./exam-grading";
-import { webExamStorageId } from "./web-exam-storage";
+import { saveExamAnswers, webExamStorageId } from "./web-exam-storage";
 import { MathFormula } from './components/MathFormula';
 import "katex/dist/katex.min.css";
 import data from "./data/m1_s1_exams.json";
@@ -52,11 +52,23 @@ function wasGraded(id:string) {
 function Paper({exam,solutions,userId}:{exam:Exam;solutions:boolean;userId?:string}) {
   const storageId=webExamStorageId(exam.id+(exam.version?`-revision${exam.version}`:""),userId);
   const [answers,setAnswers]=useState<Record<string,string>>(()=>saved(storageId));
+  const latest = useRef(answers);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [graded,setGraded]=useState(()=>solutions||wasGraded(storageId));
   const paperRef=useRef<HTMLDivElement>(null),navigationRef=useRef<HTMLDivElement>(null);
   const result=gradeExam(exam.questions,answers);
-  function grade(){setGraded(true);try{sessionStorage.setItem('didgo-exam-graded-v1-'+storageId,'true');}catch{/* Grading stays available in memory. */}}
-  useEffect(()=>{if(solutions)grade();},[solutions,storageId]);
+  function persist(includeGrade: boolean) {
+    try {
+      const sheet = saveExamAnswers(sessionStorage, storageId, latest.current, includeGrade);
+      if (Object.keys(sheet).length !== Object.keys(latest.current).length) {
+        latest.current = sheet;
+        setAnswers(sheet);
+      }
+      setSaveFailed(false);
+    } catch { setSaveFailed(true); }
+  }
+  function grade(){ setGraded(true); persist(true); }
+  useEffect(()=>{if(solutions && !wasGraded(storageId)) grade();},[solutions,storageId]);
   useLayoutEffect(()=>{
     const nav=navigationRef.current,paper=paperRef.current;if(!nav||!paper)return;
     const update=()=>{const container=paper.closest('.student-content');const inset=container?parseFloat(getComputedStyle(container).paddingTop)||0:0;nav.style.setProperty('--exam-sticky-top',`${-inset}px`);paper.style.setProperty('--exam-navigation-offset',`${nav.getBoundingClientRect().height}px`);};
@@ -64,7 +76,11 @@ function Paper({exam,solutions,userId}:{exam:Exam;solutions:boolean;userId?:stri
   },[graded]);
   const completed=exam.questions.filter(q=>answers[q.id]?.trim()).length;
   const path=`${base}/${exam.semester}/${exam.kind}`;
-  function change(id:string,value:string){setAnswers(previous=>{const next={...previous,[id]:value};try{sessionStorage.setItem('didgo-exam-v1-'+storageId,JSON.stringify(next));}catch{/* Answers remain usable in memory. */}return next;});}
+  function change(id:string,value:string) {
+    latest.current = { ...latest.current, [id]: value };
+    setAnswers(latest.current);
+    persist(false);
+  }
   return <div className="exam-paper" ref={paperRef}>
     <a href={`${base}/${exam.semester}`} className="exam-back">← 시험 선택</a>
     <header className="exam-header"><p>시험 대비 · {solutions?'정답과 풀이':'문제지'}</p><h2>{exam.title}{solutions?' 정답과 풀이':''}</h2>
@@ -73,8 +89,11 @@ function Paper({exam,solutions,userId}:{exam:Exam;solutions:boolean;userId?:stri
     <div className="exam-toolbar">
       {solutions?<a className="exam-action" href={path}>문제지로 돌아가기</a>:<><span role="status" aria-live="polite">작성한 답 {completed} / 25</span><a className="exam-action" href={`${path}/answers`} onClick={grade}>정답과 풀이 보기 →</a></>}
     </div>
-    {!solutions&&<p className="exam-note">문제를 모두 풀고 정답과 풀이를 확인해 보세요. 작성한 답은 이 탭에서 시험을 오가는 동안 유지돼요.</p>}
+    {!solutions&&<p className="exam-note">문제를 모두 풀고 정답과 풀이를 확인해 보세요. 시험을 오가는 동안 작성한 답이 유지돼요.</p>}
     <div className="exam-navigation" ref={navigationRef}>
+      {saveFailed && <div className="exam-grade-summary" role="alert">답안을 저장하지 못했어요. 이 화면을 닫기 전에 다시 저장해 주세요.
+        <button type="button" className="exam-action" onClick={() => persist(graded)}>다시 저장</button>
+      </div>}
       {graded&&<p className="exam-grade-summary" role="status"><strong>{result.score} / {result.total}점</strong><span>정답 {result.correct} · 오답 {result.incorrect} · 미응답 {result.unanswered}</span><small>빨간 번호는 오답·미응답이에요.</small></p>}
       <nav className="exam-number-nav" aria-label="문항 바로가기">{exam.questions.map(q=>{
         const status=graded?result.statuses[q.id]:null;
@@ -92,7 +111,7 @@ function Paper({exam,solutions,userId}:{exam:Exam;solutions:boolean;userId?:stri
       {q.geometry&&<GeometryVisual visual={q.geometry} />}
       {q.plot&&<ExamPlot plot={q.plot} />}
       {q.choices.length>0&&(solutions?<ol className="exam-static-choices">{q.choices.map((c,i)=><li key={i}>{labels[i]} <MathText text={c} /></li>)}</ol>:<fieldset className="exam-choices"><legend className="exam-sr-only">{q.number}번 답 고르기</legend>{q.choices.map((c,i)=><label key={i} className={answers[q.id]===String(i)?'selected':''}><input type="radio" name={q.id} value={i} checked={answers[q.id]===String(i)} onChange={()=>change(q.id,String(i))}/><span>{labels[i]}</span><MathText text={c} /></label>)}</fieldset>)}
-      {!solutions&&!q.choices.length&&<label className="exam-short-answer">나의 답<input type="text" autoComplete="off" value={answers[q.id]??''} onChange={e=>change(q.id,e.target.value)} placeholder={/[a-z]/i.test(String(q.answer))?"수식은 x^2처럼 입력하세요":"답을 입력하세요"} /></label>}
+      {!solutions&&!q.choices.length&&<label className="exam-short-answer">나의 답<input type="text" maxLength={500} autoComplete="off" value={answers[q.id]??''} onChange={e=>change(q.id,e.target.value)} placeholder={/[a-z]/i.test(String(q.answer))?"수식은 x^2처럼 입력하세요":"답을 입력하세요"} /></label>}
       {solutions&&<div className="exam-solution"><p className={`exam-result-label ${result.statuses[q.id]}`}>{result.statuses[q.id]==='correct'?'정답입니다.':result.statuses[q.id]==='incorrect'?'오답입니다.':'답을 작성하지 않았어요.'}</p><p><strong>나의 답</strong> <MathText text={answers[q.id]?.trim()?(q.choices.length?`${labels[Number(answers[q.id])]} ${q.choices[Number(answers[q.id])]}`:answers[q.id]):'미작성'}/></p><p className="exam-correct-answer"><strong>정답</strong> <Answer q={q}/></p><h4>풀이</h4><ol>{q.solution.map((s,i)=><li key={i}><p><MathText text={s.text}/></p>{s.latex&&<Formula text={s.latex}/>}</li>)}</ol><p className="exam-note">관련 개념 · {q.topic}</p></div>}
     </article>)}</div>
     <footer className="exam-footer"><a className="exam-action" href={solutions?path:`${path}/answers`} onClick={solutions?undefined:grade}>{solutions?'문제지로 돌아가기':'정답과 풀이 보기 →'}</a><a href={`${base}/${exam.semester}`} className="exam-back">← 시험 선택</a></footer>

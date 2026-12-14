@@ -13,7 +13,7 @@ const closed=session(2,{session_end:{reason:'student',ended_at:'2026-12-12T00:00
 
 test('student ending is complete without creating a correct answer or independent success',()=>{
   assert.deepEqual(tutoringStatus(closed),{status:'completed',reason:'student'});
-  assert.equal(performance(closed),'풀이 중');
+  assert.equal(performance(closed),'풀이 확인 전 종료');
   assert.equal(independentSuccess(closed,[]),false);
   assert.equal(closed.state.solved,false);
 });
@@ -23,15 +23,19 @@ test('history shows latest questions first and distinguishes automatic and stude
   const items=questionHistory([session(1),closed,visual,session(4,{}, {attempt_mode:'review',learning_context:{path_id:1}})]);
   assert.deepEqual(items.map(item=>item.session.id),[3,2,1]);
   assert.deepEqual(items.map(item=>[item.status,item.explanation]),[
-    ['완료','AI 검토 완료'],['완료','학생이 직접 종료'],['진행중','튜터링을 이어서 할 수 있어요']]);
+    ['완료','풀이를 검토했어요.'],['완료','튜터링 종료'],['진행중','튜터링을 이어서 할 수 있어요']]);
   const verified=session(6,{solved:true},{events:[{intent:'submit',response:{verification:{judgement:'correct',completion:'complete'}}}]});
-  assert.equal(questionHistory([verified])[0].explanation,'풀이 확인 완료');
+  assert.equal(questionHistory([verified])[0].explanation,'혼자 해결');
+  const html=renderToStaticMarkup(createElement(LearningHistory,{data:{sessions:[visual],paths:[],limited:false}}));
+  assert.match(html,/풀이 검토 완료/);
+  assert.match(html,/풀이를 검토했어요\./);
+  assert.doesNotMatch(html,/AI 검토|혼자 해결|도움받아 해결|맞는 것으로 보여요/);
   assert.equal(tutoringStatus(session(5,{solved:true})).status,'in_progress','A solved flag without verification cannot invent completion');
 });
 
 test('history renders stacked fractions, dates, statuses and links back to the owned tutor',()=>{
   const html=renderToStaticMarkup(createElement(LearningHistory,{data:{sessions:[session(1),closed],paths:[],limited:false}}));
-  assert.ok(html.includes('학습 기록') && html.includes('진행중') && html.includes('완료') && html.includes('학생이 직접 종료'));
+  assert.ok(html.includes('학습 기록') && html.includes('진행 중') && html.includes('완료') && html.includes('튜터링 종료'));
   assert.ok(html.indexOf('#tutor/2?origin=learning')<html.indexOf('#tutor/1?origin=learning'));
   assert.equal((html.match(/class="mfrac"/g)??[]).length,6);
   assert.ok(!html.includes('(2/3)*x'));

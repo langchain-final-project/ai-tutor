@@ -9,7 +9,7 @@ import { useQuestionDraft } from './QuestionProvider';
 import { startTiming, useDisplayTiming, type ClientTiming } from './clientTiming';
 import { studyApi } from '../study/client';
 import { selectedProblemPhoto } from './photo-recovery';
-import { alternativeCurrent, emptyDraft, lastSubmitted, prepareTurn, reconcilePending, retryPayload, resumeWork, reviewedPhotoLines, solvedCurrent, tombstone, type QuestionDraft } from './state';
+import { alternativeCurrent, emptyDraft, lastSubmitted, newId, prepareTurn, reconcilePending, retryPayload, resumeWork, reviewedPhotoLines, solvedCurrent, tombstone, type QuestionDraft } from './state';
 import type { LearningAvailability, LearningPath, Step, TutorIntent, TutorSnapshot, TutorTargetChoice, TutorTargetPreview } from './types';
 
 export const questionApi = createQuestionApi(api);
@@ -265,7 +265,7 @@ export function useQuestionFlow() {
     const body = retry ? d.pending : prepareTurn(snapshot, d, intent, question);
     if (!body) return;
     // Save the exact request before sending it. Retry always reuses this request ID and revision.
-    await commit({ pending: body, steps: body.steps, ...(intent === 'submit' && !retry && { entry: '' }), ...(question && { followUp: '' }) });
+    await commit({ pending: body, steps: body.steps, ...(intent !== 'answer' && !retry && { entry: '' }), ...(question && { followUp: '' }) });
     if (signal.aborted) return;
     trace.step('prepare');
     sent.current = { requestId: body.request_id, timing: trace };
@@ -343,10 +343,15 @@ export function useQuestionFlow() {
         throw new ApiError(409, '풀이가 바뀌었어요.');
       }
       // Local storage errors may leave the last merge on screen. Replace this photo's rows on retry.
-      const photoIds = new Set(lines.map(line => line.id));
-      const next = [...d.steps.filter(line => !photoIds.has(line.id)), ...reviewed];
+      const next = [...d.steps];
+      if (d.entry.trim()) next.push({ id: newId(), text: d.entry.trim(), state: 'active' });
+      for (const row of reviewed) {
+        const pos = next.findIndex(old => old.id === row.id);
+        if (pos < 0) next.push(row);
+        else next[pos] = row;
+      }
       if (next.length > 100 || next.reduce((n, s) => n + s.text.length, 0) > 24000) throw new Error('풀이가 100줄, 24000자를 넘지 않도록 정리해 주세요.');
-      await commit({ steps: next });
+      await commit({ steps: next, entry: '' });
     },
   };
 }

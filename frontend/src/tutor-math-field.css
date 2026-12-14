@@ -1,0 +1,34 @@
+/* A tap on the typeset label focuses the original, keyboard-accessible field.
+   Keep the source mounted to retain selection and IME state during edits. */
+.q-math-field {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.q-math-field .q-math-preview {
+  order: 1;
+  font-size: max(1em, 15px);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  line-height: 1.8;
+  cursor: text;
+}
+.q-math-field .q-math-preview + :is(input, textarea):not(:focus) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.q-math-field:focus-within .q-math-preview {
+  margin-top: 6px;
+  padding: 8px 14px;
+  min-height: 0;
+  border-color: transparent;
+  background: #f1f5fc;
+}
+.q-math-field .q-math-preview:has(.mfrac) { font-size: max(1em, 16px); }
+.q-math-field .q-math-preview .katex-display { margin: 0; }
+.q-math-field .q-math-preview:has(+ :disabled) { cursor: default; }

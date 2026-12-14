@@ -50,6 +50,7 @@ function parse(text: string): Polynomial | null {
     if (tokens[i] === "^") {
       i++; const value = tokens[i++];
       if (!value || !/^\d$/.test(value) || Number(value) > 8) throw new Error("Exponent");
+      if (value === "0" && p.length === 1 && p[0].n === 0n) throw new Error("Undefined power");
       const base = p; p = [one];
       for (let n = 0; n < Number(value); n++) p = product(p, base);
     }
@@ -71,7 +72,7 @@ function parse(text: string): Polynomial | null {
           if (q.length !== 1 || q[0].n === 0n) throw new Error("Denominator");
           p = p.map(v => fraction(v.n * q[0].d, v.d * q[0].n));
         }
-      } else if (token === "x" || token === "(" || (/^(?:\d|\.)/.test(token) && [")", "x"].includes(tokens[i - 1]))) p = product(p, unary());
+      } else if (token === "x" || token === "(") p = product(p, unary());
       else break;
     }
     return p;
@@ -88,26 +89,47 @@ function parse(text: string): Polynomial | null {
 }
 
 function normalize(text: string): string {
+  if (text.length > 500) return "";
   const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
-  return text.replace(/㎠/g, "cm²").replace(/㎤/g, "cm³").replace(/㎝/g, "cm")
+  // Do not fold arbitrary compatibility characters or join split digits.
+  // In particular, plain NFKC reads a mixed number such as 1½ as 11/2.
+  let value = text.trim().replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/㎠/g, "cm²").replace(/㎤/g, "cm³").replace(/㎝/g, "cm")
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, s => "^" + [...s].map(c => superscripts.indexOf(c)).join(""))
-    .normalize("NFKC").toLowerCase().replace(/[−–—﹣]/g, "-").replace(/[×·∙]/g, "*")
-    .replace(/[÷⁄]/g, "/").replace(/\*\*/g, "^").replace(/\s/g, "")
-    .replace(/(\d),(?=\d{3}(?:\D|$))/g, "$1");
+    .replace(/^(?:\$\$([\s\S]+)\$\$|\$([^$]+)\$|\\\((.+)\\\)|\\\[(.+)\\\])$/, "$1$2$3$4")
+    .replace(/\\(?:left|right|displaystyle|textstyle)(?![a-zA-Z])|\\[,;!: ]/g, " ")
+    .replace(/\\(?:cdot|times|ast)(?![a-zA-Z])|[×·∙⋅∗]/g, "*")
+    .replace(/\\div(?![a-zA-Z])|[÷⁄∕]/g, "/").replace(/\*\*/g, "^")
+    .replace(/[−‒–—﹣]/g, "-")
+    .replace(/\\(?:text|mathrm)\s*\{\s*(cm|m|kg|g|원|명|개|회|점|시간|도)\s*\}/g, "$1")
+    .replace(/\^\s*(?:\{\s*\\circ\s*\}|\\circ\b)|\\degree\b/g, "°")
+    .replace(/\^\s*\{\s*(\d+)\s*\}/g, "^$1");
+  if (/[\d.]\s*([¼½¾⅐-⅞]|\\[dt]?frac)|[¼½¾⅐-⅞]\s*[\d.¼½¾⅐-⅞]/.test(value)) return "";
+  value = value.replace(/[¼½¾⅐-⅞]/g, c => "(" + c.normalize("NFKC").replace("⁄", "/") + ")");
+  for (let depth = 0; depth < 8; depth++) {
+    const next = value.replace(/\\[dt]?frac\s*(?:\{([^{}]+)\}|([0-9x]))\s*(?:\{([^{}]+)\}|([0-9x]))/g,
+      (_, a, b, c, d) => "((" + (a ?? b) + ")/(" + (c ?? d) + "))");
+    if (value === next) break;
+    value = next;
+  }
+  if (/[\d.]\s+[\d.]/.test(value)) return "";
+  return value.replace(/\s/g, "").replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, group => group.replaceAll(",", ""));
 }
 function unitFor(question: string): string | null {
-  const unit = question.match(/(?:답의\s*)?단위\s*:\s*(cm[²³]?|m[²³]?|kg|g|원|명|개|회|점|시간|°)/)?.[1];
-  if (unit) return normalize(unit);
+  const unit = question.match(/(?:답의\s*)?단위\s*[:：]\s*([^\s,.)]+)/)?.[1];
+  if (unit) return canonicalUnit(normalize(unit));
   if (/학생\s*수|여학생\s*수/.test(question)) return "명";
   if (/개수/.test(question)) return "개";
   return null;
+}
+function canonicalUnit(unit: string) {
+  return unit === "도" ? "°" : unit.replace(/([a-z]+)([23])$/, "$1^$2");
 }
 export function equivalentShortAnswer(input: string, expected: string | number, question = ""): boolean {
   let text = normalize(input);
   const suffix = text.match(/(?:cm(?:\^?[23])?|m(?:\^?[23])?|kg|g|원|명|개|회|점|시간|도|°)$/)?.[0];
   if (suffix) {
-    const unit = suffix === "도" ? "°" : suffix.replace(/([a-z]+)([23])$/, "$1^$2");
-    if (unit !== unitFor(question)) return false;
+    if (canonicalUnit(suffix) !== unitFor(question)) return false;
     text = text.slice(0, -suffix.length);
   }
   const a = parse(text), b = parse(normalize(String(expected)));

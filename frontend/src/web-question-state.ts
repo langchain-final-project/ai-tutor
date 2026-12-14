@@ -1,25 +1,10 @@
 import type { Step } from "./api/solutionFlow";
-import type { TutorEvent, TutorIntent, TutorResponse, TutorSnapshot, TutorTurn } from "./api/tutorSession";
+import type { TutorEvent, TutorResponse, TutorSnapshot } from "./api/tutorSession";
 
-export const writtenWork = (steps: Step[]) => steps.filter(s => s.text.trim() || s.state === "uncertain");
-export function sameWork(a: Step[], b: Step[]) {
-  // Server-added image review markers are evidence, not student text edits.
-  const left = writtenWork(a).filter(s => !s.id.startsWith('ink-image-'));
-  const right = writtenWork(b).filter(s => !s.id.startsWith('ink-image-'));
-  return left.length === right.length && left.every((s,i) => s.id === right[i].id && s.text === right[i].text && s.state === right[i].state);
-}
-export function prepareWebTurn(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string, intent: TutorIntent, requestId: string, stepId: string, drawingStepId?: string): TutorTurn {
-  const work = writtenWork(steps);
-  if (intent === "submit" && entry.trim()) work.push({id: stepId, text: entry.trim(), state: "active"});
-  // Keep the structured graph together with its preceding calculations, even after edits.
-  if (intent === "submit" && drawingStepId) {
-    const at = work.findIndex(step => step.id === drawingStepId && step.state === "active");
-    if (at >= 0 && at !== work.length - 1) work.push(...work.splice(at, 1));
-  }
-  if (work.length > 100 || work.reduce((n,s) => n+s.text.length,studentText.trim().length) > 24000) throw new Error("풀이를 100줄, 24,000자 이내로 입력해 주세요.");
-  if (intent === "submit" && !work.some(s => s.state !== "deleted" && s.text.trim()) && !studentText.trim()) throw new Error("풀이 한 줄을 입력해 주세요. 막혔다면 힌트 보기를 눌러 주세요.");
-  return {request_id: requestId, expected_revision: snapshot.revision, intent, student_text: studentText.trim(), steps: work};
-}
+import { sameWork } from "./work-document.ts";
+import { sameReview, verifiedResult } from "./tutor-work-result.ts";
+export { sameWork, writtenWork } from "./work-document.ts";
+export { prepareTutorTurn as prepareWebTurn } from "./tutor-turn.ts";
 export function matchingResponse(snapshot: TutorSnapshot, steps: Step[], studentText: string) {
   return [...snapshot.events].reverse().find(e => e.intent !== "answer" && sameWork(e.steps,steps) && e.student_text.trim() === studentText.trim());
 }
@@ -36,14 +21,12 @@ export function practiceStepResponse(snapshot: TutorSnapshot | null, submission:
 export function verifiedWebWork(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string) {
   if (!snapshot.state.solved || entry.trim() || snapshot.is_current === false) return false;
   const response = matchingSubmission(snapshot, steps, studentText)?.response;
-  const verdict = response?.verification;
-  return response?.tool_supported !== false && verdict?.judgement === "correct" && verdict.completion === "complete"
-    && verdict.action !== "unsupported" && !verdict.first_error_step_id && !verdict.earliest_unresolved_step_id;
+  return response?.tool_supported !== false && verifiedResult(response?.verification);
 }
 
 export function reviewedWebCompletion(snapshot: TutorSnapshot, steps: Step[], entry: string, studentText: string) {
   if (entry.trim() || snapshot.is_current === false || snapshot.state.visual_tutoring?.status !== "completed") return false;
-  return matchingSubmission(snapshot, steps, studentText)?.response.visual_tutoring?.status === "completed";
+  return sameReview(snapshot.state.visual_tutoring, matchingSubmission(snapshot, steps, studentText)?.response.visual_tutoring);
 }
 export function readQuestionEntry(value: unknown, fresh = false) {
   const item = !fresh && value && typeof value === "object" ? value as Record<string,unknown> : {};
@@ -83,4 +66,22 @@ export function nextHintIntent(event: GuidanceEvent | null | undefined): 'hint' 
   if (response?.reason === 'scaffold_already_shown') return null;
   if (response?.action === 'scaffold' && response.reason !== 'student_follow_up' && response.reason !== 'verified_concept_follow_up') return null;
   return guidanceKind(event) === 'hint' ? 'more_help' : 'hint';
+}
+
+// A fresh question opens a blank editor. Keep the last unfinished problem
+// separately so its text/photo can be recovered on a later visit.
+export function previousQuestion(prefix: string, fresh: boolean) {
+  try {
+    const key = prefix + ":previous";
+    if (fresh) {
+      const old = readQuestionEntry(JSON.parse(sessionStorage.getItem(prefix + ":entry") ?? "null"));
+      const photoId = Number(sessionStorage.getItem(prefix + ":photo"));
+      const sourceId = old.sourceId ?? (Number.isSafeInteger(photoId) && photoId > 0 ? photoId : undefined);
+      if (old.question.trim() || sourceId) {
+        sessionStorage.setItem(key, JSON.stringify({ ...old, sourceId }));
+        sessionStorage.removeItem(prefix + ":photo");
+      }
+    }
+    return readQuestionEntry(JSON.parse(sessionStorage.getItem(key) ?? "null"));
+  } catch { return null; }
 }

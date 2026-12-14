@@ -68,6 +68,21 @@ test('a weak concept links to its own assessment, round and concept', () => {
   assert.match(retryMarkup, /소인수분해 문항 다시 확인하기/);
 });
 
+test('학습 기록과 보충 학습의 수식이 있는 제목은 화면과 접근성 이름에 맞게 표시된다', () => {
+  const title = '원주율 \\pi';
+  const round = { ...summary, remediation: { ...remediation, concepts: [{ ...concept, title }] } };
+  const panel = renderToStaticMarkup(createElement(LevelTestRemediationPanel, { round }));
+  assert.match(panel, /aria-label="원주율 π 틀린 유형 연습하기"/);
+  assert.match(panel, /class="katex"/);
+  const session = { id: 42, submission_id: 42, input_version_number: 1, is_current: true,
+    target_text: '구의 부피 = \\frac{4}{3} \\cdot r^3 \\cdot \\pi', created_at: summary.submitted_at,
+    type_match: { selected_type: { source_topic_name: title } }, events: [], state: { solved: false } };
+  const history = renderToStaticMarkup(createElement(LearningHistory, { data: { sessions: [session], paths: [] } }));
+  assert.match(history, /href="#tutor\/42\?origin=learning"/);
+  assert.match(history, /class="mfrac"/);
+  assert.doesNotMatch(history.replace(/<annotation\b[^>]*>.*?<\/annotation>/gs, ''), /\\(?:frac|pi|cdot)|r\^3/);
+});
+
 test('My Learning displays practice progress without changing the submitted test score', () => {
   const updated = { ...summary, remediation: { ...remediation, answered: 1, concepts: [{ ...concept, answered: 1 }] } };
   const markup = renderToStaticMarkup(createElement(LevelTestHistory, { results: [updated] }));
@@ -181,4 +196,32 @@ test('opening a selected type resolves its own question instead of a different c
   render();await setImmediate();
   assert.equal(render().active.current.id,'question-B');
   assert.deepEqual(requests,[{path:'/diagnostics/assessment-1/next',body:{expected_revision:4,type_code:'type-B'}}]);
+});
+
+test('a depleted type links back to its original concept without hiding other available types', () => {
+  const depleted = { ...concept, status: 'unavailable', type_codes: ['empty', 'also-open'] };
+  const available = { ...concept, concept_id: 'm1.s1.u01.c02', status: 'needs_practice', type_codes: ['also-open'] };
+  const round = { ...summary, items: [{id: 'item-1', concepts: [depleted]}],
+    remediation: { ...remediation, concepts: [depleted, available], types: [
+      { code: 'empty', name: '소진된 유형', completed: false, answered: 0 },
+      { code: 'also-open', name: '추가 유형', completed: false, answered: 1 },
+    ] } };
+  const html = renderToStaticMarkup(createElement(LevelTestRemediationPanel, { round }));
+  assert.match(html, /소진된 유형 문항 다시 확인하기/);
+  assert.match(html, /추가 유형 틀린 유형 연습하기/);
+  assert.match(html, /개념과 예제 보기/);
+  assert.match(html, /level-test\?round=round-1&amp;item=item-1/);
+});
+
+test('type-specific depletion takes priority over a shared concept and the last request', async () => {
+  const { remediationTargets, practiceUnavailable, practiceDifficulty } = await import('../src/level-remediation.ts');
+  const linked = {concepts:[{...concept,type_codes:['a','b']}],
+    types:[{code:'a', unavailable:true},{code:'b',unavailable:false}]};
+  assert.deepEqual(remediationTargets(linked).map(t=>t.status),['unavailable','needs_practice']);
+  assert.equal(practiceUnavailable(linked,null,undefined,'a'),true);
+  assert.equal(practiceUnavailable(linked,'other type failed',undefined,'b'),false);
+  assert.equal(practiceUnavailable(linked,'type a failed',concept.concept_id),false);
+  assert.equal(practiceUnavailable(undefined,'empty',undefined,'a'),true);
+  assert.equal(practiceDifficulty(null),'같은 유형의 새 문제 · 난이도 등급 미확정');
+  assert.equal(practiceDifficulty(3),'연습 수준 3');
 });

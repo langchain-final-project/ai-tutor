@@ -2,15 +2,16 @@ import { memo, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { colors, fonts } from '../theme';
-import { mathHtml, readablePlainText } from './math-html';
+import { accessibleMathText, mathHtml, type MathSource } from './math-html';
 import { mathCss } from './math-assets';
-export const MathText = memo(function MathText({ text, onCellPress }: { text: string; onCellPress?(row: number, column: number): void }) {
+export const MathText = memo(function MathText({ text, onCellPress }: { text: MathSource; onCellPress?(row: number, column: number): void }) {
   const [height, setHeight] = useState(42); const [failed, setFailed] = useState(false);
   const editTables = !!onCellPress;
   const html = useMemo(() => mathHtml(text, mathCss, editTables), [text, editTables]);
-  if (!text) return null;
-  if (failed) return <Text selectable style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 15, lineHeight: 27 }}>{readablePlainText(text)}</Text>;
-  return <View accessibilityLabel={readablePlainText(text)} style={{ minHeight: height }}><WebView
+  const spokenText = useMemo(() => accessibleMathText(text), [text]);
+  if (!text.length) return null;
+  if (failed) return <Text selectable style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 15, lineHeight: 27 }}>{spokenText}</Text>;
+  return <View accessibilityLabel={spokenText} style={{ minHeight: height }}><WebView
     source={{ html, baseUrl: 'about:blank' }} style={{ height, backgroundColor: 'transparent' }}
     scrollEnabled nestedScrollEnabled overScrollMode="never" originWhitelist={['about:blank']} javaScriptEnabled
     allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false}

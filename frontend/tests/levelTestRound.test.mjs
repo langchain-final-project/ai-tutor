@@ -142,3 +142,34 @@ test('autosave preserves conflict recovery for a genuinely different server edit
   assert.equal(app.render().round.items[0].answer, '7');
   assert.deepEqual(app.render().drafts, {});
 });
+
+test('an untouched answer is submitted with its original version and requires explicit conflict resolution', async () => {
+  const app = setup();
+  const flow = app.render();
+  app.update('5', 0);
+  await flow.submit();
+  assert.deepEqual(app.submissions, [[draft('', 0)]]);
+  const conflict = app.render();
+  assert.equal(conflict.saveStatus, 'conflict');
+  assert.equal(conflict.conflict.answer, '5');
+  assert.equal(conflict.drafts['question-1'].answer, '');
+  assert.equal(app.server.state, 'in_progress');
+  conflict.chooseServerAnswers();
+  await app.render().submit();
+  assert.deepEqual(app.submissions[1], [draft('5', 1)]);
+  assert.equal(app.render().round.state, 'submitted');
+});
+
+test('a local answer can be deliberately kept after reviewing a newer remote version', async () => {
+  const app = setup();
+  const flow = app.render();
+  flow.edit('question-1', '4');
+  app.update('7', 0);
+  await flow.submit();
+  assert.equal(app.render().conflict.answer, '7');
+  app.render().keepLocalAnswer();
+  assert.deepEqual(app.writes, [draft('4', 1)]);
+  assert.equal(app.server.items[0].answer, '4');
+  app.loseResponse();
+  await app.render().save();
+});

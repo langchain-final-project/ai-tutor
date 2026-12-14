@@ -323,3 +323,21 @@ test("valid math environments remain formulas and real malformed math is not hid
   assert.throws(() => katex.renderToString(formulas[1].latex, { throwOnError: true }))
   assert.equal(serializeReviewContent(reviewText(text).draft), text)
 })
+
+test("gateway 503 switches to queued/running status without retrying an unsupported stream", async (t) => {
+  let connections = 0, polls = 0
+  mockFetch(t, async (url) => {
+    if (url.endsWith("/ocr")) return json(job("queued"))
+    if (url.endsWith("/events")) {
+      connections++
+      return new Response("", { status: 503 })
+    }
+    if (url.includes("/ocr-jobs/")) return json(job(++polls === 1 ? "running" : "completed"))
+    return json({ id: 1, latest_input: { content_text: "최종 결과" } })
+  })
+  const snapshots = []
+  const result = await recognizeSubmission({ id: 1 }, new AbortController().signal, () => {}, region, value => snapshots.push(value))
+  assert.equal(connections, 1)
+  assert.equal(result.latest_input.content_text, "최종 결과")
+  assert.deepEqual(snapshots.filter(s => s.connection === "polling").map(s => s.stage), ["queued", "running", "finalizing"])
+})

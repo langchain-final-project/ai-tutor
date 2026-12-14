@@ -1,7 +1,9 @@
-import { Image, Modal, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, ui } from '../learning/components';
 import { loadContent } from '../practice/content';
 import type { Semester } from '../practice/model';
+import { readablePlainText } from '../question/math-html';
 import { MathText } from '../question/MathText';
 import type { LevelConcept } from './api';
 
@@ -38,11 +40,20 @@ function existingExamples(conceptId: string) {
 const formula = (latex?: string) => latex ? `\n\\(${latex}\\)` : '';
 
 function ExampleImages({ images, assets }: { images?: ExerciseImage[]; assets: Record<string, string> }) {
-  return images?.map((image, index) => assets[image.src] && <View key={`${image.src}:${index}`}>
-    <Image accessibilityLabel={image.alt ?? '예제 문제 그림'} source={{ uri: assets[image.src] }}
+  const [selected, setSelected] = useState<ExerciseImage | null>(null);
+  return <>{images?.map((image, index) => assets[image.src] && <View key={`${image.src}:${index}`}>
+    <Pressable accessibilityRole="button" accessibilityLabel="그림 크게 보기" onPress={() => setSelected(image)}>
+    <Image accessibilityLabel={readablePlainText(image.alt ?? '예제 문제 그림')} source={{ uri: assets[image.src] }}
       resizeMode="contain" style={{ width: '100%', height: 150 }} />
-    {!!image.caption && <Text style={ui.caption}>{image.caption}</Text>}
-  </View>);
+    <Text style={ui.caption}>그림 크게 보기</Text>
+    </Pressable>
+    {!!image.caption && <Text style={ui.caption}>{readablePlainText(image.caption)}</Text>}
+  </View>)}{selected && <Modal visible transparent animationType="fade" onRequestClose={() => setSelected(null)}>
+    <View style={ui.overlay}><View accessibilityViewIsModal style={[ui.dialog,{width:'96%',maxWidth:1100,height:'86%'}]}>
+      <Image source={{uri:assets[selected.src]}} accessibilityLabel={readablePlainText(selected.alt ?? '예제 문제 그림')} style={{flex:1,width:'100%'}} resizeMode="contain"/>
+      <Button text="그림 닫기" onPress={() => setSelected(null)} />
+    </View></View>
+  </Modal>}</>;
 }
 
 export function ConceptDetails({ concept, close }: { concept: LevelConcept | null; close(): void }) {
@@ -53,7 +64,7 @@ export function ConceptDetails({ concept, close }: { concept: LevelConcept | nul
   return <Modal visible animationType="slide" transparent onRequestClose={close}>
     <View style={ui.overlay}>
       <View accessibilityViewIsModal style={ui.dialog}>
-        <Text accessibilityRole="header" style={ui.h2}>{concept.title}</Text>
+        <Text accessibilityRole="header" style={ui.h2}>{readablePlainText(concept.title)}</Text>
         <ScrollView contentContainerStyle={{ gap: 12 }}>
           <MathText text={conceptText} />
           {!!explanations.length && <>

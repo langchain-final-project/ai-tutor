@@ -175,6 +175,27 @@ function ConceptTable({ table }: { table: TableVisualData }) {
   </table></div>;
 }
 
+function ExpandableFigure({children}: {children: React.ReactNode}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoom, setZoom] = useState(0);
+  return <div className="concept-expand">
+    {children}
+    <button type="button" className="concept-expand-open" onClick={() => {
+      setZoom(1);
+      dialog.current?.showModal();
+    }}>그림 크게 보기</button>
+    <dialog ref={dialog} className="concept-zoom" aria-label="그림 확대" onClose={() => setZoom(0)}>
+      <div className="concept-zoom-controls">
+        <button type="button" aria-label="축소" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>−</button>
+        <span aria-live="polite">{zoom * 100}%</span>
+        <button type="button" aria-label="확대" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>＋</button>
+        <button type="button" onClick={() => dialog.current?.close()}>닫기</button>
+      </div>
+      <div className="concept-zoom-scroll">{zoom > 0 && <div style={{width: String(zoom * 100) + "%"}}>{children}</div>}</div>
+    </dialog>
+  </div>;
+}
+
 function ExplanationContent({ content }: { content: Explanation }) {
   return <>
     <p className="concept-definition"><MathText text={content.definition} /></p>
@@ -186,26 +207,25 @@ function ExplanationContent({ content }: { content: Explanation }) {
         <p><MathText text={example.description} /></p>{example.latex && <MathExpression latex={example.latex} />}
       </div>)}
     </div>}
-    {content.visuals?.map((visual, index) => visual.type === "table"
+    {content.visuals?.map((visual, index) => <ExpandableFigure key={index}>{visual.type === "table"
       ? <ConceptTable table={visual as TableVisualData} key={index} />
       : visual.type === "stem_and_leaf" || visual.type === "statistics_chart"
       ? <StatisticsVisual visual={visual as StatisticsVisualData} key={index} />
       : visual.type.startsWith("geometry_")
       ? <GeometryVisual visual={visual as GeometryData} context={{title: content.title, index}} key={index} />
-      : <ConceptVisual visual={visual as ConceptVisualData} key={index} />)}
+      : <ConceptVisual visual={visual as ConceptVisualData} key={index} />}</ExpandableFigure>)}
     {content.notes?.map((note, index) => <p key={index} className="concept-note">참고 · <MathText text={note} /></p>)}
   </>;
 }
 
 function ExerciseImages({ images }: { images?: ExerciseImage[] }) {
-  return images?.map((image) => <figure className="concept-source-figure" key={image.src}>
+  return images?.map((image) => <ExpandableFigure key={image.src}><figure className="concept-source-figure">
     {image.crop_bottom_percent ? <div className="concept-source-crop" style={{ width: 550, aspectRatio: `550 / ${245 * (1-image.crop_bottom_percent/100)}` }}>
       <img src={image.src} alt={image.alt} decoding="async" />
     </div> : <img src={image.src} alt={image.alt} decoding="async" />}
     <figcaption>{image.caption && <span><MathText text={image.caption} /></span>}
-      {!image.crop_bottom_percent && <a href={image.src} target="_blank" rel="noreferrer">그림 크게 보기 ↗</a>}
     </figcaption>
-  </figure>);
+  </figure></ExpandableFigure>);
 }
 
 function ExerciseCard({ exercise, number }: { exercise: Exercise; number: number | undefined }) {
@@ -396,13 +416,13 @@ export function ConceptBrowser() {
           <h3>{subsection.title}</h3>
           {subsection.concepts.map((concept) => <article className="concept-card" id={concept.concept_id} key={concept.concept_id}>
             <header className="concept-card-heading"><span className="concept-label">개념</span>
-              <h4>{concept.title}</h4></header>
+              <h4><MathText text={concept.title} /></h4></header>
             <ExplanationContent content={concept} />
             {(lesson.exerciseDocument.by_concept_id[concept.concept_id] ?? []).map((exercise) =>
               <ExerciseCard key={exercise.id} exercise={exercise} number={lesson.exampleNumbers.get(exercise.id)} />)}
           </article>)}
           {"references" in subsection && subsection.references?.map((reference, index) => <aside className="concept-reference" key={index}>
-            <h4>함께 알아두기 · {reference.title}</h4><ExplanationContent content={reference} />
+            <h4>함께 알아두기 · <MathText text={reference.title} /></h4><ExplanationContent content={reference} />
           </aside>)}
         </section>)}
       </section>)}</div>

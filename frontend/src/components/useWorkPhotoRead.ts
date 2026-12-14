@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tutorApi } from "../api/tutorSession";
-import type { TutorWorkPhoto } from "../api/tutorSession";
+import type { Step } from "../api/solutionFlow";
+import { photoHash, photoSteps } from "../utils/workPhoto";
 import { ApiError } from "../auth";
 
 const changed = "풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.";
@@ -10,12 +11,14 @@ export type WorkPhotoReaderProps = {
   revision: number;
   loginUrl: string;
   onReading: (reading: boolean) => void;
-  onRead: (result: TutorWorkPhoto, revision: number) => void;
+  onRead: (steps: Step[]) => void;
   onConflict: () => void;
 };
 
 export function useWorkPhotoRead({ sessionId, revision, loginUrl, onReading, onRead, onConflict }: WorkPhotoReaderProps) {
   const request = useRef<{ controller: AbortController; timer: number } | null>(null);
+  // Keep only unedited transcriptions, never uploaded files or verdicts.
+  const transcripts = useRef(new Map<string, Step[]>());
   const current = useRef({ sessionId, revision });
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -52,12 +55,25 @@ export function useWorkPhotoRead({ sessionId, revision, loginUrl, onReading, onR
     const isCurrent = () => sessionId === current.current.sessionId && revision === current.current.revision;
     try {
       const file = await prepareFile();
+      const hash = await photoHash(file);
       if (controller.signal.aborted) return;
       if (!isCurrent()) throw new ApiError(409, changed);
+      const cacheKey = hash && `${sessionId}:${hash}`;
+      const saved = cacheKey && transcripts.current.get(cacheKey);
+      if (saved) {
+        onRead(saved.map(step => ({ ...step })));
+        return;
+      }
       const result = await tutorApi.workPhoto(sessionId, file, revision, controller.signal);
       if (controller.signal.aborted) return;
       if (!isCurrent() || (result.session_revision ?? revision) !== revision) throw new ApiError(409, changed);
-      onRead(result, revision);
+      const steps = photoSteps(result, hash);
+      if (cacheKey) {
+        const cache = transcripts.current;
+        if (cache.size >= 6) cache.delete(cache.keys().next().value!);
+        cache.set(cacheKey, steps.map(step => ({ ...step })));
+      }
+      onRead(steps);
     } catch (failure) {
       if (controller.signal.aborted) return;
       if (failure instanceof ApiError && failure.status === 401) {

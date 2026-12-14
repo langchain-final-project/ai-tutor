@@ -1,3 +1,4 @@
+import { lineMark } from '../../../frontend/src/tutor-session-copy.ts';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { colors, fonts } from '../theme';
@@ -25,9 +26,7 @@ type Props = {
 
 export function WorkLine({ step, position, feedback, locked, onDelete }: Props) {
   const tone = tones[feedback?.status ?? 'unreviewed'] ?? tones.unreviewed;
-  const correct = feedback?.status === 'correct' || feedback?.status === 'ai_correct';
-  const incorrect = feedback?.status === 'first_error' || feedback?.status === 'ai_incorrect';
-  const pending = step.state === 'uncertain' || feedback?.status === 'uncertain' || feedback?.status === 'review';
+  const [label, mark] = lineMark(step.state === 'uncertain' ? 'uncertain' : feedback?.status);
   return (
     <View style={[styles.line, { borderColor: tone.borderColor, backgroundColor: tone.backgroundColor }]}>
       <Text style={[styles.caption, { color: tone.text }]}>{position}번 줄</Text>
@@ -36,8 +35,8 @@ export function WorkLine({ step, position, feedback, locked, onDelete }: Props) 
         disabled={locked} onPress={onDelete} hitSlop={8} style={styles.remove}>
         <Icon name="minus" size={18} color={colors.muted} />
       </Pressable>
-      {feedback && <Text accessibilityLabel={correct ? '맞음' : incorrect ? '틀림' : pending ? '확인 필요' : '검토 전'}
-        style={[styles.mark, { color: tone.text }]}>{correct ? 'O' : incorrect ? 'X' : pending ? '?' : '–'}</Text>}
+      {feedback && <Text accessibilityLabel={label}
+        style={[styles.mark, { color: tone.text }]}>{mark}</Text>}
     </View>
   );
 }

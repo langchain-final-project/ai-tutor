@@ -24,6 +24,7 @@ import "./problem-review.css"
 import { ProblemConditions } from "./components/ProblemConditions"
 import { VisualConditionConfirmation } from "./components/VisualConditionConfirmation"
 import { displayLatexSpacing } from "./utils/reviewLatex"
+import { OperationProgress } from "./components/OperationProgress"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
@@ -787,6 +788,7 @@ function applyMathEdit(latex: string) {
         <div className="review-workspace">
         <section
           className="review-section review-photo-panel"
+          data-scanning={phase === "running" && ocrProgress?.stage !== "finalizing"}
           aria-labelledby="review-photo-title"
         >
           <h2 id="review-photo-title">
@@ -853,7 +855,8 @@ function applyMathEdit(latex: string) {
           )}
           {!showComparison && (
             <div className="review-photo-status">
-              <p className="review-help" role="status">{phaseMessage[phase]}</p>
+              {phase === "uploading" ? <OperationProgress label="문제 사진을 올리고 있어요" detail="업로드와 사진 상태 확인이 끝나면 인식을 시작해요." /> :
+                <p className="review-help" role="status">{phaseMessage[phase]}</p>}
               {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
             </div>
           )}
@@ -869,12 +872,12 @@ function applyMathEdit(latex: string) {
             <h2 id="review-content-title">인식한 내용</h2>
           </div>
 
-          <p className="review-help" role="status">
+          {!liveReading && <p className="review-help" role="status">
             {embedded && phase === "completed" ? "문제 내용이 맞는지 확인하고, 잘못 읽은 부분을 고쳐 주세요."
               : confirmed && phase === "completed" ? "문제 내용 확인이 완료됐어요."
               : phase === "completed" && hasEdits ? "수정한 내용을 저장하거나 확인을 완료해 주세요."
                 : phaseMessage[phase]}
-          </p>
+          </p>}
           {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
 
           {phase === "completed" && submission !== null && visibleReviewWarnings.length > 0 && (
@@ -911,7 +914,7 @@ function applyMathEdit(latex: string) {
             </div>
           )}
 
-          <div className="review-content" aria-busy={busy}>
+          <div className="review-content" aria-busy={busy && !liveReading}>
             {liveReading ? <OcrLivePreview progress={ocrProgress} /> : (
               <>
             {problem.draft.length === 0 && (
@@ -1054,6 +1057,7 @@ function applyMathEdit(latex: string) {
             </p>}
             {draftError && <p className="review-error" role="alert">{draftError}</p>}
             {saveError && <p className="review-error" role="alert">{saveError}</p>}
+            {startingTutor && <OperationProgress label="풀이를 준비하고 있어요" />}
             {saveNotice && <p className="review-help" role="status">{saveNotice}</p>}
             {onTutor && !targetOptions && !targetError && <p className="review-help" role="status">풀 문제를 확인하고 있어요…</p>}
             {targetError && <p className="review-error" role="alert">{targetError} <button type="button" disabled={locked || needsReload} onClick={() => setTargetRetry(value => value + 1)}>다시 확인하기</button></p>}

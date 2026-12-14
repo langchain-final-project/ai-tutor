@@ -8,10 +8,25 @@ import {spawn} from 'node:child_process';
 import {tutorHtml} from '../src/tutor-web/html.ts';
 import {tutorJs,tutorCss} from '../src/tutor-web/generated/bundle.ts';
 const folder=resolve(dirname(fileURLToPath(import.meta.url)),'../../.venv/tutor-web-check');mkdirSync(folder,{recursive:true});
-const browser=spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',['--headless=new','--disable-gpu','--disable-background-networking','--disable-extensions','--no-first-run','--no-default-browser-check','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--remote-debugging-port=0','--user-data-dir='+resolve(folder,'profile'),'about:blank'],{windowsHide:true,stdio:'ignore'});
+const chrome = process.env.CHROME_PATH || (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : process.platform === 'win32' ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : 'google-chrome');
+const browser=spawn(chrome,['--headless=new','--disable-gpu','--disable-background-networking','--disable-extensions','--no-first-run','--no-default-browser-check','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--remote-debugging-port=0','--user-data-dir='+resolve(folder,'profile'),'about:blank'],{windowsHide:true,stdio:'ignore'});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));let socket;
 const errors=[],messages=[],storage={};let cleanupBrowser;
-let releaseTutorStart;
+let releaseTutorStart, refreshBarrier;
+let sessionStatus=200;
+let recommendationReady=true;
+const volumeLines=[
+  'r=12. h=24', '원기둥의 부피 = \\pi \\cdot r^2 \\cdot h', '= \\pi \\cdot (12)^2 \\cdot 24',
+  'r=12', '구의 부피 = \\pi \\cdot \\frac{4}{3} \\cdot r^3',
+  '= \\frac{4}{3} \\cdot (12)^3 \\cdot \\pi', '이 두 값으로 답을 어떻게 구하지?',
+];
+const angleLines=[
+  '\\overline{AD} \\perp \\overline{BC}', '\\angle ADB=\\angle ADC=90^\\circ',
+  '\\angle BAD=x^{\\circ}, \\angle CAD=y^{\\circ}', '\\triangle ABD \\sim \\triangle CBA',
+  '\\sin x=\\frac{3}{5}', '\\sin y=\\frac{4}{5}', '\\therefore \\sin x-\\sin y=-\\frac{1}{5}',
+];
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const snapshot={id:78,submission_id:146,input_version_number:1,subject:'mathematics',source_text:'방정식 $2x+3=7$을 풀어라.',target_text:'방정식 $2x+3=7$을 풀어라.\n\\begin{enumerate}\n\\item $x=1$\n\\item $x=2$\n\\end{enumerate}',input_kind:'photo',problem_visuals:[{id:'source',kind:'source'}],revision:0,is_current:true,can_submit:true,attempt_mode:'practice',created_at:'2026-12-14T00:00:00Z',state:{solved:false},events:[],type_match:null,pending_request:null};
 let reviewSubmission={id:146,input_kind:'photo',review_status:'needs_review',image_orientation:{status:'uncertain',rotation_ccw:0},ocr_review:{attempt_count:1,selected_attempt:1,selection_reason:'trained',review_warnings:[{code:'orientation_uncertain',message:'사진 방향을 확실히 판별하지 못했어요. 원본 방향을 확인해 주세요.'}]},latest_input:{content_text:snapshot.target_text,version_number:1,confirmed_at:null}};
@@ -37,9 +52,25 @@ async function main(){
       if(message.type==='storage'){if(message.value===null)delete storage[message.key];else storage[message.key]=message.value;}
       if(message.type==='fetch'){
         let value={},status=200;
-        if(message.path==='/api/tutor-sessions/78')value=snapshot;
+        if(message.path==='/api/tutor-sessions/78'){
+          if(refreshBarrier)await refreshBarrier;
+          status=sessionStatus;
+          value=status===200?snapshot:{detail:'Unavailable'};
+        }
         else if(message.path==='/api/tutor-sessions/79')value={...snapshot,id:79,submission_id:147,input_kind:'text',problem_visuals:[],events:[],state:{solved:false},alternative_practice:false};
-        else if(message.path==='/api/tutor-sessions/78/learning-availability')value={available:true,reason:'같은 유형의 문제',bank_recommendations:{items:[{question_id:'similar-001',question_text:'비슷한 문제',type_code:'test',type_name:'연습',selection_reason:'같은 유형'}]}};
+        else if(['/api/tutor-sessions/80','/api/tutor-sessions/81'].includes(message.path)){
+          const angle=message.path.endsWith('/81'), lines=angle?angleLines:volumeLines;
+          const problem=angle
+            ? '\\angle BAC=90\\degree인 직각삼각형 ABC에서 \\overline{AB}=6, \\overline{AC}=8이고 \\overline{AD}\\perp\\overline{BC}입니다.\n\\angle BAD=x^\\circ, \\angle CAD=y^\\circ일 때, \\sin x-\\sin y의 값은?'
+            : '물이 가득 찬 원기둥 모양의 그릇에 반지름이 12 cm인 쇠공을 넣었다가 꺼냈습니다. 남은 물의 높이를 구하세요.';
+          value={...snapshot,id:angle?81:80,submission_id:angle?149:148,source_text:problem,target_text:problem,input_kind:'text',problem_visuals:[],events:[],
+            state:{solved:false,last_steps:lines.map((text,index)=>({id:'example-'+index,text,state:'active',source:'keyboard'}))},alternative_practice:false};
+        }
+        // Leave the last fixture pending to inspect the disabled fields before closing the browser.
+        else if(['/api/tutor-sessions/79/turns','/api/tutor-sessions/80/turns'].includes(message.path))return;
+        else if(message.path==='/api/tutor-sessions/78/learning-availability')value=recommendationReady
+          ? {available:true,reason:'같은 유형의 문제',bank_recommendations:{items:[{question_id:'similar-001',question_text:'비슷한 문제',type_code:'test',type_name:'연습',selection_reason:'같은 유형'}]}}
+          : {available:false,reason:'추천 문제 준비 중'};
         else if(message.path==='/api/tutor-sessions/78/bank-recommendations/similar-001/open')value={session_id:79,submission_id:147};
         else if(message.path.startsWith('/api/me/preferences'))value={teacher_name:'딛고'};
         else if(message.path.includes('learning-records'))value={sessions:[snapshot],paths:[],next_session_id:null,next_path_id:null};
@@ -72,8 +103,43 @@ async function main(){
   await call('Page.navigate',{url:'https://didgo.tutor.local/'});
   for(let i=0;i<100;i++){if(await evaluate('!!document.querySelector("canvas")'))break;await wait(100);}
   assert.equal(await evaluate('!!document.querySelector("canvas")'),true,'handwriting canvas');
+  const refreshButton=`document.querySelector('.q-return-links button.q-session-refresh[aria-label="새로고침"]')`;
+  const checkRefreshReads=(start,expectPath)=>{
+    const reads=messages.slice(start).filter(m=>m.type==='fetch');
+    const paths=reads.map(m=>m.path);
+    assert.ok(reads.every(m=>m.method==='GET'&&/^\/api\/tutor-sessions\/78(?:\/learning-(?:path(?:\?include_availability=true)?|availability))?$/.test(m.path)),
+      'refresh reads only saved session and learning data, without OCR, new turns or opening a problem');
+    assert.ok(paths.includes('/api/tutor-sessions/78'));
+    assert.equal(new Set(paths).size,paths.length,'one request per resource even on a double tap');
+    if(expectPath)assert.equal(paths.length,3,'a missing path must also recheck availability');
+  };
   for(const width of [1280,600,360]){
     await call('Emulation.setDeviceMetricsOverride',{width,height:760,deviceScaleFactor:1,mobile:true});await wait(100);
+    assert.equal(await evaluate(`(()=>{
+      const buttons=[...document.querySelectorAll('.q-session-nav :is(a, button)')];
+      return !!${refreshButton} && buttons.length===3 && buttons.every(button=>{
+        const box=button.getBoundingClientRect();
+        return box.width>=44 && box.height>=44 && box.left>=0 && box.right<=innerWidth;
+      });
+    })()`),true,`navigation and refresh controls fit at ${width}px`);
+    assert.equal(await evaluate(`(()=>{
+      const modes=[...document.querySelectorAll('.q-notebook-modes button')];
+      const tools=[...document.querySelectorAll('.handwriting-toolbar .handwriting-tool,.handwriting-page-menu summary')];
+      const summary=document.querySelector('.q-origin > summary');
+      const controls=[...modes,...tools,summary];
+      return modes.length===3 && modes.every(button=>button.querySelector('.student-icon')) &&
+        modes.filter(button=>button.getAttribute('aria-pressed')==='true').length===1 &&
+        tools.length>=6 && tools.every(tool=>tool.hasAttribute('aria-label')) &&
+        controls.every(control=>{
+          const box=control.getBoundingClientRect();
+          const card=control.closest('.q-card').getBoundingClientRect();
+          return box.width>=44 && box.height>=44 && box.left>=card.left-1 && box.right<=card.right+1;
+        });
+    })()`),true,`input modes, handwriting controls and disclosure fit the card at ${width}px`);
+    if(width!==600){
+      const header=await call('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width,height:width===360?148:178,scale:1}});
+      writeFileSync(resolve(folder,`tutor-header-${width}.png`),Buffer.from(header.data,'base64'));
+    }
     assert.equal(await evaluate(`(()=>{const actions=document.querySelector('.q-primary-actions'),buttons=[...actions.querySelectorAll('button.q-button')],rects=buttons.map(button=>button.getBoundingClientRect());return rects.length===3&&rects.every(rect=>Math.abs(rect.width-rects[0].width)<2&&Math.abs(rect.height-rects[0].height)<2&&Math.abs(rect.top-rects[0].top)<2);})()`),true,`equal action buttons share one row at ${width}px`);
   }
   await call('Emulation.setDeviceMetricsOverride',{width:1280,height:760,deviceScaleFactor:1,mobile:true});await wait(100);
@@ -89,6 +155,34 @@ async function main(){
   assert.equal(await evaluate(`document.querySelector('.q-work-response')===null`),true,'no empty hint placeholder');
   assert.equal(await evaluate(`(()=>{const modes=document.querySelector('.q-notebook-modes').getBoundingClientRect(),tools=document.querySelector('.handwriting-toolbar').getBoundingClientRect();return tools.top-modes.bottom<32;})()`),true,'toolbar sits under the mode tabs without reserved hint space');
   assert.equal(await evaluate(`(()=>{const tools=document.querySelector('.handwriting-toolbar'),fold=tools.querySelector('[aria-label="필기 접기"]'),expand=tools.querySelector('[aria-label="필기판 확대"]'),page=tools.querySelector('.handwriting-page-label'),menu=tools.querySelector('[aria-label="페이지 관리"]');const bounds=[fold,expand,page,menu].map(node=>node.getBoundingClientRect());return bounds.every((rect,index)=>index===0||rect.left>=bounds[index-1].right)&&Math.abs(fold.getBoundingClientRect().top-tools.querySelector('[aria-label="펜"]').getBoundingClientRect().top)<4;})()`),true,'fold, expand and page menu share the tablet toolbar row');
+  // A resizable question can retain a pixel width after dragging or rotating the tablet.
+  // Exercise the real pending form, including the progress card and all three actions.
+  snapshot.pending_request={request_id:'check-layout',intent:'submit',status:'running'};
+  await call('Page.reload');
+  for(let i=0;i<100;i++){if(await evaluate(`!!document.querySelector('.q-work-form .operation-progress')`))break;await wait(60);}
+  await evaluate(`(()=>{
+    const field=document.querySelector('.q-work-form textarea.q-input');
+    field.closest('details').open=true;
+    field.style.cssText='width:665px;height:48px';
+  })()`);
+  for(const width of [1200,900,768,360,1280]){
+    await call('Emulation.setDeviceMetricsOverride',{width,height:760,deviceScaleFactor:1,mobile:true});
+    await wait(80);
+    const bounds=await evaluate(`(()=>{
+      const form=document.querySelector('.q-work-form'),card=form.closest('.q-work-card');
+      const style=getComputedStyle(card),box=card.getBoundingClientRect();
+      const right=box.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth);
+      const controls=[form.querySelector('.operation-progress'),form.querySelector('.q-primary-actions'),
+        ...form.querySelectorAll('.q-primary-actions button.q-button'),form.querySelector('textarea.q-input')];
+      return {right,edges:controls.map(el=>el.getBoundingClientRect().right),
+        resize:getComputedStyle(controls.at(-1)).resize};
+    })()`);
+    assert.equal(bounds.edges.length,6);
+    assert.ok(bounds.edges.every(edge=>edge>0&&edge<=bounds.right+1),
+      `work controls overflow at ${width}px: ${JSON.stringify(bounds)}`);
+    assert.ok(['vertical','none'].includes(bounds.resize));
+  }
+  snapshot.pending_request=null;
   snapshot.events=[{id:50,request_id:'hint-layout',intent:'hint',steps:[],student_text:'',created_at:'2026-12-14T00:00:00Z',
     response:{action:'first_hint',message:'주어진 각의 관계를 먼저 확인해 보세요.',verification:{action:'unsupported',judgement:'undetermined',steps:[]},guidance:{kind:'hint',next_hint_intent:'more_help'}}}];
   await call('Page.reload');
@@ -116,6 +210,41 @@ async function main(){
   await evaluate(`document.querySelector('button[title^="취소한 작업 다시 실행"]')?.click()`);await wait(100);
   assert.ok(Object.entries(storage).filter(([key])=>key.endsWith(':notebook')).some(([,value])=>JSON.parse(value).pages.some(page=>page.strokes.length>0)),'redo stroke');
   const beforeFold=Object.entries(storage).find(([key])=>key.endsWith(':notebook'))?.[1];
+  // A manual refresh must preserve the live draft, even while the server is slow.
+  const questionField=`document.querySelector('textarea[aria-label="궁금한 점과 내 생각"]')`;
+  await evaluate(`(()=>{
+    const field=${questionField};
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'왜 양쪽을 나눠요?');
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  const beforeRefresh=messages.length;
+  let releaseRefresh;
+  refreshBarrier=new Promise(resolve=>{releaseRefresh=resolve;});
+  await evaluate(`(()=>{const button=${refreshButton};button.click();button.click();})()`);
+  for(let i=0;i<50&&!await evaluate(`${refreshButton}?.disabled`);i++)await wait(40);
+  assert.equal(await evaluate(`${refreshButton}?.disabled`),true,'refresh is disabled during its pending request');
+  releaseRefresh();refreshBarrier=null;
+  for(let i=0;i<100;i++){
+    if(await evaluate(`${refreshButton}?.disabled===false&&!document.querySelector('.q-learning-actions[aria-busy="true"]')`))break;
+    await wait(50);
+  }
+  assert.equal(await evaluate(`${refreshButton}?.disabled`),false,'refresh is usable again');
+  checkRefreshReads(beforeRefresh,false);
+  assert.equal(await evaluate(`${questionField}.value`),'왜 양쪽을 나눠요?','refresh preserves the question draft');
+  assert.equal(Object.entries(storage).find(([key])=>key.endsWith(':notebook'))?.[1],beforeFold,'refresh preserves unsent handwriting');
+  const beforeFailure=messages.length;
+  sessionStatus=530;
+  await evaluate(`${refreshButton}.click()`);
+  for(let i=0;i<80&&!await evaluate(`!!document.querySelector('.q-error button')`);i++)await wait(50);
+  checkRefreshReads(beforeFailure,false);
+  assert.equal(await evaluate(`${questionField}.value`),'왜 양쪽을 나눠요?','a failed refresh keeps the draft');
+  const beforeRetry=messages.length;
+  sessionStatus=200;
+  await evaluate(`document.querySelector('.q-error button').click()`);
+  for(let i=0;i<80&&await evaluate(`!!document.querySelector('.q-error')||${refreshButton}.disabled`);i++)await wait(50);
+  assert.equal(await evaluate(`!!document.querySelector('.q-error')`),false,'a read-only retry clears the connection error');
+  checkRefreshReads(beforeRetry,false);
+  assert.equal(Object.entries(storage).find(([key])=>key.endsWith(':notebook'))?.[1],beforeFold,'a read-only retry keeps the notebook');
   await evaluate(`document.querySelector('button[aria-label="필기 접기"]').click()`);await wait(80);
   assert.equal(await evaluate(`document.querySelector('.handwriting-viewport').hidden&&!!document.querySelector('button[aria-label="필기 다시 열기"]')`),true,'folded notebook keeps an accessible reopen button');
   await evaluate(`document.querySelector('button[aria-label="필기 다시 열기"]').click()`);await wait(80);
@@ -129,7 +258,15 @@ async function main(){
   for(let i=0;i<100;i++){if(await evaluate(`(()=>{const c=document.querySelector('canvas');if(!c)return false;const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<data.length;i+=4)if(data[i]===23&&data[i+1]===37&&data[i+2]===84)return true;return false;})()`))break;await wait(80);}
   assert.equal(await evaluate(`(()=>{const c=document.querySelector('canvas');const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<data.length;i+=4)if(data[i]===23&&data[i+1]===37&&data[i+2]===84)return true;return false;})()`),true,'ink rendered after reload');
   const features=await evaluate(`({text:document.body.innerText,buttons:[...document.querySelectorAll('button')].map(x=>({label:x.textContent,aria:x.getAttribute('aria-label')})),secure:isSecureContext,voice:!!navigator.mediaDevices?.getUserMedia})`);
-  await evaluate(`location.hash='#tutor/new'`);await wait(150);
+  await evaluate("document.querySelector('.q-session-back').click()");await wait(80);
+  assert.equal(await evaluate("location.hash"),'#tutor/78','a native destination leaves the current workspace mounted');
+  assert.ok(messages.some(m=>m.type==='navigation'&&m.href.endsWith('#home')));
+  await evaluate("window.__DIDGO_TUTOR_STORAGE.setItem('didgo:tutor:test-student:new:entry',JSON.stringify({mode:'text',question:'prior draft'}));document.querySelector('.q-session-new').click()");
+  await wait(180);
+  assert.equal(await evaluate("document.getElementById('question-entry').value"),'','explicit new question starts blank');
+  await evaluate("[...document.querySelectorAll('.q-notice button')].find(b=>b.textContent==='이전 문제 이어서 작성').click()");await wait(100);
+  assert.equal(await evaluate("document.getElementById('question-entry').value"),'prior draft','previous entry is recoverable');
+  assert.equal(await evaluate(`!!${refreshButton}`),false,'a new unsaved question has no session to refresh');
   await evaluate(`document.getElementById('question-tab-text')?.click()`);await wait(100);
   await evaluate(`[...document.querySelectorAll('button')].find(x=>x.textContent.includes('수식 키보드'))?.click()`);
   for(let i=0;i<100;i++){if(await evaluate('!!document.querySelector("math-field")'))break;await wait(80);}
@@ -165,6 +302,7 @@ async function main(){
   const aiCompletion={status:'completed',source:'ai_review',verified:false,hints_delivered:1};
   snapshot.state={solved:false,independent_verified:false,visual_tutoring:aiCompletion};
   snapshot.alternative_practice=true;
+  recommendationReady=false;
   snapshot.events=[{id:1,request_id:'geometry-review',intent:'submit',steps:geometrySteps,student_text:'',
     created_at:'2026-12-14T00:00:00Z',state_after:snapshot.state,response:{action:'tutor_complete',reason:'visual_tutoring_complete',
       verification:{action:'unsupported',judgement:'undetermined',completion:'unknown',steps:[]},
@@ -174,12 +312,25 @@ async function main(){
   for(let i=0;i<100;i++){if(await evaluate(`document.querySelectorAll('.tutor-reviewed-line.is-ai-correct').length===8`))break;await wait(80);}
   assert.equal(await evaluate(`document.querySelectorAll('.tutor-reviewed-line.is-ai-correct').length`),8,'all saved AI-reviewed lines are visible');
   assert.equal(await evaluate(`document.querySelectorAll('.tutor-reviewed-line.is-uncertain,.tutor-reviewed-line.is-review').length`),0,'correct AI-reviewed rows do not cascade into yellow warnings');
-  assert.equal(await evaluate(`document.querySelectorAll('.tutor-reviewed-line .tutor-review-mark[aria-label="맞음"]').length`),8,'each correct row has an O mark');
-  assert.equal(await evaluate(`[...document.querySelectorAll('.tutor-reviewed-line .tutor-review-mark')].every(mark=>mark.textContent.trim()==='O')`),true,'correct marks contain only O');
-  assert.equal(await evaluate(`document.querySelector('.tutor-step-review').textContent.includes('AI 검토')`),false,'row review has no AI verdict wording');
+  assert.equal(await evaluate(`document.querySelectorAll('.tutor-reviewed-line .tutor-review-mark[aria-label="검토 완료"]').length`),8,'each AI row has a review mark');
+  assert.equal(await evaluate(`[...document.querySelectorAll('.tutor-reviewed-line .tutor-review-mark')].every(mark=>mark.textContent.trim()==='✓')`),true,'AI opinions do not use verified O marks');
+  assert.equal(await evaluate(`[...document.querySelectorAll('.tutor-reviewed-line')].some(row=>row.textContent.includes('AI 검토'))`),false,'row review has no AI verdict wording');
   assert.equal(await evaluate(`[...document.querySelectorAll('.tutor-reviewed-line')].every(row=>getComputedStyle(row).borderLeftStyle==='solid'&&row.getBoundingClientRect().height<64)`),true,'compact rows keep solid borders');
-  assert.equal(await evaluate(`document.querySelector('h2')?.textContent`),'AI 검토를 마쳤어요','completion heading matches AI review');
+  assert.equal(await evaluate(`document.querySelector('h2')?.textContent`),'풀이를 검토했어요.','completion heading matches review');
+  assert.equal(await evaluate(`document.querySelector('.q-completion h3')?.textContent`),'다음 학습','completion card focuses on the next action');
+  assert.equal(await evaluate(`document.querySelector('.q-completion .q-result-badge')?.textContent`),'힌트 1회','assistance stays visible');
+  assert.equal(await evaluate(`document.querySelector('.q-eyebrow')?.textContent.includes('풀이 검토 완료')`),true);
+  assert.equal(await evaluate(`document.body.innerText.split('AI 검토 결과').length - 1`),1,'one source label, no repeated verdict');
+  assert.equal(await evaluate(`/정답이에요|독립 성공|풀이가 맞는 것으로 보여요|마이크로 질문하면/.test(document.body.innerText)`),false);
+  // Recommendations can change independently of the saved session revision.
+  const waitingForPath=`document.querySelector('.q-completion .q-learning-actions')?.textContent.includes('추천 문제 준비 중')`;
+  for(let i=0;i<100&&!await evaluate(waitingForPath);i++)await wait(50);
+  assert.equal(await evaluate(waitingForPath),true,'initially there is no recommended question');
+  recommendationReady=true;
+  const beforePathRefresh=messages.length;
+  await evaluate(`${refreshButton}.click()`);
   for(let i=0;i<100;i++){if(await evaluate(`!!document.querySelector('.q-completion .q-learning-actions .q-button')`))break;await wait(80);}
+  checkRefreshReads(beforePathRefresh,true);
   assert.equal(await evaluate(`(()=>{const completion=document.querySelector('.q-completion'),button=completion.querySelector('.q-learning-actions .q-button'),help=document.querySelector('.q-primary-actions>.is-yellow');return button.textContent==='비슷한 문제 더 풀어보기'&&getComputedStyle(button).backgroundColor===getComputedStyle(help).backgroundColor&&getComputedStyle(button).borderRadius===getComputedStyle(help).borderRadius&&getComputedStyle(completion).color==='rgb(17, 17, 17)'&&getComputedStyle(completion).backgroundColor==='rgb(225, 231, 242)';})()`),true,'completed tutor has a darker notice, black text and the matching yellow practice action');
   assert.equal(await evaluate(`!!document.querySelector('.q-next-learning,.tutor-learning-path')`),false,'next-learning dropdown and separate card are absent');
   assert.equal(await evaluate(`[...document.querySelectorAll('.q-completion h3,.q-completion p')].every(node=>getComputedStyle(node).color==='rgb(17, 17, 17)')`),true,'completion title, hint count and captions use black text');
@@ -193,8 +344,84 @@ async function main(){
   writeFileSync(resolve(folder,'features.json'),JSON.stringify({features,errors,messages:messages.filter(x=>x.type!=='storage')},null,2));
   assert.equal(features.secure,true);assert.ok(features.text.includes('튜터링 종료'));assert.ok(features.text.includes('음성으로 질문'));
   const shot=await call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(folder,'tutor.png'),Buffer.from(shot.data,'base64'));
+  await evaluate("document.querySelectorAll('.q-notebook-modes button')[1].click()");await wait(80);
+  await evaluate("(()=>{const input=document.querySelector('.q-entry-field input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'x=4');input.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await wait(80);
+  await evaluate("document.querySelector('.q-primary-actions button.is-yellow').click()");await wait(150);
+  const typedHint=messages.filter(m=>m.type==='fetch'&&m.path==='/api/tutor-sessions/79/turns');
+  assert.equal(typedHint.length,1);
+  assert.deepEqual(JSON.parse(typedHint[0].body).steps.map(row=>row.text),['x=4'],'the current line is included exactly once in a hint');
+  const beforeMath=messages.length;
+  await evaluate("location.hash='#tutor/81'");
+  for(let i=0;i<100&&!await evaluate("!!document.querySelector('.q-line-field .overline')");i++)await wait(50);
+  await evaluate("[...document.querySelectorAll('.q-notebook-modes button')].find(b=>b.textContent==='직접 입력').click()");
+  await wait(100);
+  const geometry=await evaluate("[...document.querySelectorAll('.q-line-field .katex-html')].map(el=>el.textContent).join('')");
+  for(const symbol of ['⊥','∠','90°','△','∼','∴'])assert.ok(geometry.includes(symbol),symbol);
+  assert.doesNotMatch(geometry,/[\\{}^]/);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.q-line-field input')].map(el=>el.value)"),angleLines);
+  await evaluate("document.querySelector('.q-solve-grid').scrollIntoView({behavior:'instant',block:'start'})");
+  const geometryShot=await call('Page.captureScreenshot',{format:'png'});
+  writeFileSync(resolve(folder,'math-geometry.png'),Buffer.from(geometryShot.data,'base64'));
+  await evaluate("location.hash='#tutor/80'");
+  const fields="document.querySelectorAll('.q-line-field input')";
+  for(let i=0;i<100&&!await evaluate(`${fields}[0]?.value==='r=12. h=24'`);i++)await wait(50);
+  assert.deepEqual(await evaluate(`[...${fields}].map(input=>input.value)`),volumeLines);
+  await evaluate(`[...document.querySelectorAll('.q-notebook-modes button')].find(b=>b.textContent==='직접 입력').click()`);
+  await wait(100);
+  const checkVolume=async()=>{
+    assert.equal(await evaluate("document.querySelectorAll('.q-line-field .q-math-preview .mfrac').length"),2);
+    assert.equal(await evaluate("document.querySelectorAll('.q-line-field .q-math-preview').length"),6,'plain prose has no duplicate preview');
+    assert.equal(await evaluate(`[...${fields}].slice(0,6).every(el=>getComputedStyle(el).clipPath!=='none')`),true,'raw math hidden');
+    assert.equal(await evaluate(`[...document.querySelectorAll('.q-line-field .q-math-preview')].every(el=>el.offsetHeight>0 && !el.querySelector('.readable-math-fallback'))`),true);
+  };
+  await checkVolume();
+  const fifth=`${fields}[4]`;
+  await evaluate(`${fifth}.closest('label').scrollIntoView({block:'center',behavior:'instant'})`);
+  const point=await evaluate(`(()=>{const r=${fifth}.closest('label').querySelector('.mfrac').getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await wait(350);
+  const editState=await evaluate(`(()=>{const e=${fifth};return {focused:document.activeElement===e,
+    disabled:e.disabled,clip:getComputedStyle(e).clipPath,active:document.activeElement.tagName}})()`);
+  assert.deepEqual(editState,{focused:true,disabled:false,clip:'none',active:'INPUT'},'tap fraction to edit source');
+  const revised=volumeLines[4].replace('r^3','(12)^3');
+  await evaluate(`(()=>{const field=${fifth};
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,${JSON.stringify(revised)});
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  assert.equal(await evaluate(`${fifth}.closest('label').querySelector('annotation').textContent.includes('(12)^3')`),true,'live preview');
+  await evaluate(`${fifth}.blur()`);
+  await checkVolume();
+  for(const width of [360,1280]){
+    await call('Emulation.setDeviceMetricsOverride',{width,height:860,deviceScaleFactor:1,mobile:true});
+    await wait(100);
+    // The minus button deliberately extends its invisible hit area by 8px.
+    // Measure visible controls and the viewport, independently of that pseudo-element.
+    const overflow=await evaluate(`[...document.querySelectorAll('.q-line-field')].flatMap(field=>{
+      const row=field.closest('.q-work-line').getBoundingClientRect();
+      return [...field.querySelectorAll('.q-math-preview, input')].map(el=>el.getBoundingClientRect())
+        .filter(rect=>rect.left<Math.max(0,row.left)-1||rect.right>Math.min(innerWidth,row.right)+1)
+        .map(rect=>[rect.left,rect.right,row.left,row.right,innerWidth]);
+    })`);
+    assert.deepEqual(overflow,[],'math stays within '+width);
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true,'no page overflow');
+  }
+  assert.ok(messages.slice(beforeMath).every(m=>m.type!=='fetch'||m.method==='GET'),'rendering and editing are local');
+  await evaluate("document.querySelector('.q-primary-actions button').click()");
+  const submissions=()=>messages.filter(m=>m.type==='fetch'&&m.path==='/api/tutor-sessions/80/turns');
+  for(let i=0;i<60&&!submissions().length;i++)await wait(50);
+  assert.equal(submissions().length,1);
+  assert.deepEqual(JSON.parse(submissions()[0].body).steps.map(step=>step.text),volumeLines.map((text,i)=>i===4?revised:text),'submit LaTeX, never HTML');
+  await checkVolume();
+  assert.equal(await evaluate(`${fifth}.disabled`),true);
+  await evaluate("document.querySelector('.q-notebook-modes').scrollIntoView({block:'start'})");
+  await wait(300);
+  const mathShot=await call('Page.captureScreenshot',{format:'png'});
+  writeFileSync(resolve(folder,'math-lines.png'),Buffer.from(mathShot.data,'base64'));
   assert.deepEqual(errors,[]);
-  console.log('PASS: shared tutor, handwriting/restore/expansion, native images/files, MathLive, OCR warning filtering, hidden dropdowns, one-click confirmed tutor start; no JavaScript errors.');
+  console.log('PASS: geometry symbols, fraction editing and submission, read-only refresh, recovery, recommendations, shared tutor, handwriting/restore/expansion, native images/files, MathLive, OCR warning filtering, hidden dropdowns, one-click confirmed tutor start; no JavaScript errors.');
   await call('Browser.close');
 }
 main().catch(error=>{writeFileSync(resolve(folder,'failure.json'),JSON.stringify({message:error.message,errors,messages},null,2));console.error(error);process.exitCode=1;}).finally(async()=>{await cleanupBrowser?.();socket?.close();browser.kill();});

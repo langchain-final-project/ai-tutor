@@ -1,3 +1,4 @@
+import { readablePlainText } from '../question/math-html';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { semesters } from '../practice/model';
@@ -61,15 +62,16 @@ export function ReviewNotebook({ items, semester, changeSemester, hasRecords, op
     </View> : visible.map(item => {
       const due = item.status === '복습할 차례';
       const finished = item.status === '복습 완료';
-      const title = item.session.type_match?.selected_type?.source_topic_name || '유형 확인 중';
-      return <Pressable key={item.session.id} accessibilityRole="button" accessibilityLabel={`${item.status}, ${title}, 문제 상세`}
+      const title = readablePlainText(item.session.type_match?.selected_type?.source_topic_name || '유형 확인 중');
+      return <Pressable key={item.session.id} accessibilityRole="button" accessibilityLabel={`${item.scheduled?'복습 예정':item.status}, ${item.help||''} ${title}, 문제 상세`}
         onPress={() => open(item.session.id)} style={({ pressed }) => [styles.card, due && styles.dueCard, pressed && styles.pressedCard]}>
         <View style={styles.cardHeading}>
-          <Text style={[styles.status, due && styles.dueStatus, finished && styles.finishedStatus]}>{item.status}</Text>
+          <Text style={[styles.status, due && styles.dueStatus, finished && styles.finishedStatus]}>{item.scheduled ? '복습 예정' : item.status}</Text>
+          {!!item.help&&<Text style={[styles.status,styles.dueStatus]}>{item.help}</Text>}
           <Text style={styles.savedDate}>저장 {formatRecordDate(item.session.created_at)}</Text>
         </View>
         <Text style={styles.problemTitle}>{title}</Text>
-        <Text numberOfLines={2} style={styles.preview}>{item.session.target_text}</Text>
+        <Text numberOfLines={2} style={styles.preview}>{readablePlainText(item.session.target_text)}</Text>
         <View style={styles.cardFooter}>
           <Text style={[styles.schedule, due && styles.dueSchedule]}>{item.description}</Text>
           <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.arrow}>›</Text>

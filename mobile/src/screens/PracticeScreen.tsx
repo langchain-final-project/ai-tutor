@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { apiOrigin } from '../api';
+import { draftOrigin } from '../api';
 import { useSession } from '../auth/SessionProvider';
 import { StudyHeader } from '../components/StudyHeader';
 import { PracticeReader, type PracticeReaderHandle } from '../practice/PracticeReader';
@@ -38,7 +38,7 @@ export function PracticeScreen() {
           <View style={styles.changeBadge}><Text style={styles.changeText}>변경</Text></View>
         </Pressable>
       </View>
-      <PracticeReader key={`${profile.user_id}:${mode}:${semester}`} ref={reader} mode={mode} semester={semester} accountKey={storageKey(apiOrigin, profile.user_id)} menu={menu} chooseSemester={() => setChoosing(true)} />
+      <PracticeReader key={`${profile.user_id}:${mode}:${semester}`} ref={reader} mode={mode} semester={semester} accountKey={storageKey(draftOrigin, profile.user_id)} menu={menu} chooseSemester={() => setChoosing(true)} />
     </>}
     <Modal visible={choosing} transparent animationType="fade" onRequestClose={() => setChoosing(false)}>
       <View style={styles.overlay}><Pressable accessibilityLabel="학기 선택 닫기" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setChoosing(false)} />

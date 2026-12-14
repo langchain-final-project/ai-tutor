@@ -71,7 +71,7 @@ test('the native screen exposes server-approved alternative practice without cla
   const button = screen.button('대체 문제로 검산하기');
   assert.ok(button); assert.equal(button.props.disabled, false); button.props.onPress();
   assert.deepEqual(screen.calls, [['advance']]);
-  assert.match(screen.text, /독립 성공으로 기록하지 않아요/);
+  assert.match(screen.text, /아직 정답인지 확인하지 못했어요/);
 });
 
 test('an existing scheduled learning path retains its real availability reason', () => {
@@ -79,7 +79,7 @@ test('an existing scheduled learning path retains its real availability reason',
     review_due_at: '2026-12-14T00:00:00Z', next_action: { available: false, reason: '예약한 날짜에 복습해요.' },
     review_goal: { round: 1, title: '개념 적용', description: '같은 개념을 새 문제에 적용해요.' }, history: [] } });
   assert.match(screen.text, /예약한 날짜에 복습해요/);
-  assert.match(screen.text, /독립 성공으로 기록하지 않아요/);
+  assert.match(screen.text, /아직 정답인지 확인하지 못했어요/);
   assert.equal(screen.button('예약한 복습 시작하기'), undefined);
 });
 
@@ -104,7 +104,7 @@ test('verified legacy tutoring retains its original next-learning route', () => 
   const screen = render({ snapshot: { ...snapshot, alternative_practice:false, state: { solved: true }, events: [{ ...event,
     response: { message: '확인했어요.', verification: { judgement: 'correct', completion: 'complete' } } }] },
     availability: { available: true } });
-  assert.match(screen.text, /현재 문제의 풀이를 확인했어요/);
+  assert.match(screen.text, /정답이에요!/);
   screen.button('비슷한 문제 풀기').props.onPress();
   assert.deepEqual(screen.calls, [['advance']]);
 });

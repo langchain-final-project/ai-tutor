@@ -2,7 +2,8 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { api } from '../api';
+import { api, teamBuild } from '../api';
+import { TeamConnectionScreen, TeamServerOption } from './TeamConnectionScreen';
 import { errorMessage, type Profile } from '../api/client';
 import { Brand } from '../components/Brand';
 import { Icon } from '../components/Icon';
@@ -20,6 +21,8 @@ export function LoginScreen({ onLogin, registrationComplete = false, notice }: {
   const [visible, setVisible] = useState(false); const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null); const submitting = useRef(false);
+  const [editingServer, setEditingServer] = useState(false);
+  if (editingServer) return <TeamConnectionScreen onCancel={() => setEditingServer(false)} />;
   async function submit() {
     if (submitting.current) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('올바른 이메일을 입력해 주세요.'); return; }
@@ -60,6 +63,7 @@ export function LoginScreen({ onLogin, registrationComplete = false, notice }: {
         <View style={styles.recovery}><Pressable onPress={() => router.push({pathname:'/account-recovery',params:{kind:'id'}})} style={styles.link}><Text style={styles.linkText}>아이디 찾기</Text></Pressable>
           <View style={styles.separator} /><Pressable onPress={() => router.push({pathname:'/account-recovery',params:{kind:'password'}})} style={styles.link}><Text style={styles.linkText}>비밀번호 찾기</Text></Pressable></View>
         <View style={styles.signup}><Text style={styles.signupHint}>아직 딛고 계정이 없나요?</Text><Pressable onPress={() => router.push('/signup')} style={styles.link}><Text style={styles.signupText}>회원가입</Text></Pressable></View>
+        {teamBuild && <TeamServerOption disabled={busy} onPress={() => setEditingServer(true)} />}
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;

@@ -172,32 +172,6 @@
   min-width: 0;
 }
 
-.review-live-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--blue);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.review-live-spinner {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--border);
-  border-top-color: var(--blue);
-  border-radius: 50%;
-  animation: review-live-spin 1s linear infinite;
-}
-
-.review-live-notice {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
 .review-live-text {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -211,14 +185,6 @@
 
 .review-stream-math-pending {
   color: var(--muted);
-}
-
-@keyframes review-live-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .review-live-spinner { animation: none; }
 }
 
 .review-part {

@@ -5,6 +5,7 @@ import {
   pointInSvg, readDrawing, serializeDrawing, snapCoordinate,
 } from "../tutor-drawing";
 import type { DrawingDraft, TutorAnswerProps, TutorDrawing } from "../tutor-drawing";
+import { TutorText } from "./TutorText";
 
 type Props = TutorAnswerProps & { drawing: TutorDrawing };
 
@@ -241,6 +242,6 @@ export function TutorGraphAnswer({ drawing, text, disabled, feedback, wrong, onC
         표시 지우기
       </button>
     </div>}
-    {feedback && <p className={`solution-notice${wrong ? " is-error" : ""}`} role="status">{feedback}</p>}
+    {feedback && <div className={`solution-notice${wrong ? " is-error" : ""}`} role="status"><TutorText text={feedback} generated /></div>}
   </fieldset>;
 }

@@ -8,6 +8,12 @@ const ConceptBrowser=lazy(()=>import("./ConceptBrowser").then(module=>({default:
 const ExamPractice=lazy(()=>import("./ExamPractice").then(module=>({default:module.ExamPractice})));
 function initialSemester(userId:string) {try{return savedPracticeSemester(window.sessionStorage,userId);}catch{return "m1-s1" as const;}}
 export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevelTest}:{userId:string;returnTutorId?:string;returnTutorOrigin?:StudyOrigin;returnLevelTest?:string}) {
+  const [returnLink,setReturnLink]=useState<{href:string;label:string}>();
+  useEffect(()=>{
+    if(returnTutorId) setReturnLink({href:studyTutorHref(Number(returnTutorId),returnTutorOrigin),label:"풀던 문제로 돌아가기"});
+    else if(returnLevelTest) setReturnLink({href:returnLevelTest,label:"레벨테스트 결과로 돌아가기"});
+    else if(!location.hash.startsWith("#practice/concepts/")) setReturnLink(undefined);
+  },[returnTutorId,returnTutorOrigin,returnLevelTest,location.hash]);
   const [hash,setHash]=useState(()=>location.hash);
   const [remembered,setRemembered]=useState<PracticeSemester>(()=>initialSemester(userId));
   const route=readPracticeLocation(hash,remembered);
@@ -48,13 +54,11 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevel
   const title=route.mode==="grades"?"중간·기말고사 대비하기":"개념과 예제 익히기";
   return <section ref={root} className={`practice-shell is-${route.mode}`} aria-label={title}>
     <header className="practice-heading"><a href="#practice">← 단원 연습</a><h2>{title}</h2></header>
-    <div ref={toolbar} className="practice-semester-bar"><PracticeSemesterSelect value={route.semester} onChange={choose}/></div>
+    <div ref={toolbar} className="practice-semester-bar"><PracticeSemesterSelect value={route.semester} onChange={choose}/>{route.mode==="concepts" && returnLink && <a className="practice-tutor-return" href={returnLink.href}>← {returnLink.label}</a>}</div>
     {route.invalidSemester?<div className="practice-invalid"><p>학기를 다시 선택해 주세요.</p><a href={practiceHref(route.mode,route.semester)}>선택한 학기로 이동 →</a></div>
       :route.missingSemester?<p role="status" className="practice-loading">학습 자료를 준비하고 있어요…</p>
       :<div className="practice-existing-content"><Suspense fallback={<p role="status" className="practice-loading">학습 자료를 불러오고 있어요…</p>}>
         {route.mode==="grades"?<ExamPractice userId={userId}/>:<>
-          {returnTutorId&&<a className="practice-tutor-return" href={studyTutorHref(Number(returnTutorId),returnTutorOrigin)}>← 튜터 문제로 돌아가기</a>}
-          {returnLevelTest&&<a className="practice-tutor-return" href={returnLevelTest}>← 레벨테스트 결과로 돌아가기</a>}
           <ConceptBrowser/>
         </>}
       </Suspense></div>}

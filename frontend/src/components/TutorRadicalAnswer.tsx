@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { coordinateNumber, pointInSvg, readDrawingPayload } from "../tutor-drawing";
 import type { TutorAnswerProps, TutorDrawing } from "../tutor-drawing";
+import { TutorText } from "./TutorText";
 
 type Direction = "left" | "right";
 type Draft = { origin: string; distance: string; direction: Direction | "" };
@@ -17,15 +18,19 @@ function readDraft(text: string): Draft {
   };
 }
 
-function distanceNumber(text: string) {
+function readDistance(text: string) {
   const compact = text.replace(/\s+/g, "").replace(/\\?sqrt|루트/g, "√");
   const radical = compact.match(/^(\d+)?√(?:\((\d+(?:\/\d+)?)\)|\{(\d+(?:\/\d+)?)\}|(\d+))(?:\/(\d+))?$/);
-  if (!radical) return coordinateNumber(compact);
-  const radicand = coordinateNumber(radical[2] ?? radical[3] ?? radical[4]);
+  if (!radical) return { value: coordinateNumber(compact), expression: compact };
+  const argument = radical[2] ?? radical[3] ?? radical[4];
+  const radicand = coordinateNumber(argument);
   const coefficient = Number(radical[1] ?? 1);
   const denominator = Number(radical[5] ?? 1);
-  return radicand !== null && radicand > 0 && coefficient > 0 && denominator > 0
+  const value = radicand !== null && radicand > 0 && coefficient > 0 && denominator > 0
     ? coefficient * Math.sqrt(radicand) / denominator : null;
+  // Explicit grouping keeps the full radicand in e.g. √12 and √(3/4).
+  const expression = `${radical[1] ?? ""}sqrt(${argument})${radical[5] ? `/${radical[5]}` : ""}`;
+  return { value, expression };
 }
 
 const LOW_X = 24;
@@ -41,13 +46,13 @@ export function TutorRadicalAnswer({ drawing, text, disabled, feedback, wrong, o
   const ticks = Array.from({ length: max - min + 1 }, (_, index) => min + index);
   const scaled = (x: number) => LOW_X + (x - min) / (max - min) * (HIGH_X - LOW_X);
   const origin = coordinateNumber(draft.origin);
-  const distance = distanceNumber(draft.distance);
+  const { value: distance, expression } = readDistance(draft.distance);
   const target = origin !== null && distance !== null && distance > 0 && draft.direction
     ? origin + (draft.direction === "left" ? -distance : distance) : null;
   const inAxis = (value: number | null): value is number => value !== null && value >= min && value <= max;
   const sign = draft.direction === "left" ? "-" : "+";
   const offset = origin === 0 && sign === "+" ? "" : sign;
-  const label = target === null ? null : `${origin === 0 ? "" : draft.origin}${offset}${draft.distance}`;
+  const label = target === null ? null : `${origin === 0 ? "" : draft.origin}${offset}${expression}`;
 
   useEffect(() => {
     if (text !== sent.current) {
@@ -78,7 +83,7 @@ export function TutorRadicalAnswer({ drawing, text, disabled, feedback, wrong, o
     <p className="solution-help">수직선에서 기준점을 고른 뒤, 이동하는 방향과 정확한 길이를 입력해 주세요.</p>
     <svg className="tutor-drawing-plot" data-editable={!disabled} viewBox="0 0 500 115" role="img"
       aria-labelledby={titleId} onClick={choose}>
-      <title id={titleId}>{label === null ? "무리수를 표시할 수직선" : `수직선 위 점 ${markName}의 위치 ${label}`}</title>
+      <title id={titleId}>{label === null ? "무리수를 표시할 수직선" : `수직선 위 점 ${markName}의 위치 ${label.replace("sqrt", "√")}`}</title>
       <rect className="tutor-drawing-field" x={LOW_X} y={AXIS_Y - 31} width={HIGH_X - LOW_X} height={62} rx={4} />
       <path className="tutor-drawing-axis" d={`M${LOW_X - 5} ${AXIS_Y}H${HIGH_X + 8}`} />
       <g className="tutor-drawing-ticks">
@@ -107,8 +112,8 @@ export function TutorRadicalAnswer({ drawing, text, disabled, feedback, wrong, o
       <button type="button" className="solution-button is-secondary" aria-label="근호 입력"
         disabled={draft.distance.length >= 32} onClick={() => edit({ ...draft, distance: `${draft.distance}√` })}>√</button>
     </div>
-    {label && <p className="solution-help">표시한 점 {markName} = {label}{!inAxis(target) && " · 수직선 범위를 벗어났어요."}</p>}
-    {feedback && <p role="status" className={wrong ? "solution-help is-error" : "solution-help"}>{feedback}</p>}
+    {label && <p className="solution-help">표시한 점 <TutorText text={`${markName} = ${label}`} inline />{!inAxis(target) && " · 수직선 범위를 벗어났어요."}</p>}
+    {feedback && <div role="status" className={wrong ? "solution-help is-error" : "solution-help"}><TutorText text={feedback} generated /></div>}
     {text && <button type="button" className="solution-button is-quiet"
       onClick={() => edit({ origin: "", distance: "", direction: "" })}>표시 지우기</button>}
   </fieldset>;

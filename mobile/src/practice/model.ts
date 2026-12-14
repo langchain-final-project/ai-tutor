@@ -33,3 +33,21 @@ export function normalizeStorage(input: unknown, exams: ExamRecord[]): StorageVa
   }
   return result;
 }
+
+/** Validate a bridge update atomically. A partial or invalid snapshot must not
+ * erase an unrelated paper, a saved answer or the grade flag. */
+export function mergePracticeUpdate(previous: StorageValues, input: unknown, exams: ExamRecord[]): StorageValues | null {
+  const update = normalizeStorage(input, exams);
+  const keys = Object.keys(update);
+  if (!keys.length || keys.length !== Object.keys(input as object).length) return null;
+  for (const key of keys) {
+    if (key.startsWith('didgo-exam-graded-v1-')) continue;
+    const submitted = JSON.parse((input as StorageValues)[key]);
+    const valid = JSON.parse(update[key]);
+    if (Object.keys(submitted).length !== Object.keys(valid).length) return null;
+    const old = JSON.parse(previous[key] ?? '{}');
+    // An explicit empty answer is allowed. Missing keys keep the saved value.
+    update[key] = JSON.stringify({ ...old, ...valid });
+  }
+  return { ...previous, ...update };
+}

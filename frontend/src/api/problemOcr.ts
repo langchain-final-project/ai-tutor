@@ -365,6 +365,7 @@ export async function recognizeSubmission(
   }
 
   let afterId = "0"
+  const maxStreamAttempts = 3
   let streamFailures = 0
   let pollFailures = 0
 
@@ -381,6 +382,10 @@ export async function recognizeSubmission(
     }
 
     if (job.status === "completed") {
+      if (progress.stage !== "finalizing") {
+        progress = { ...progress, stage: "finalizing" }
+        onProgress(progress)
+      }
       onJobCompleted?.()
       const result = await request<Submission>(
         `/submissions/${submission.id}`,
@@ -399,8 +404,13 @@ export async function recognizeSubmission(
     }
 
     onStatus(job.status)
+    if (progress.connection === "polling" && progress.stage !== job.status) {
+      progress = { ...progress, stage: job.status }
+      onProgress(progress)
+    }
 
-    if (streamFailures < 3) {
+    if (streamFailures < maxStreamAttempts) {
+      let unsupported = false
       try {
         await connectOcrStream(job.id, afterId, signal, (event) => {
           if (event.event === "stream_error") throw new Error("진행 이벤트를 다시 연결해야 합니다.")
@@ -437,11 +447,15 @@ export async function recognizeSubmission(
       } catch (error) {
         signal.throwIfAborted()
         if (terminalConnectionError(error)) throw error
+        // A gateway can explicitly disable the event stream. The OCR job is still running.
+        unsupported = error instanceof OcrStreamHttpError && error.status === 503
       }
-      streamFailures++
+      streamFailures = unsupported ? maxStreamAttempts : streamFailures + 1
+      const polling = streamFailures >= maxStreamAttempts
       progress = {
         ...progress,
-        connection: streamFailures < 3 ? "reconnecting" : "polling",
+        connection: polling ? "polling" : "reconnecting",
+        stage: polling ? job.status : progress.stage,
       }
       onProgress(progress)
     }

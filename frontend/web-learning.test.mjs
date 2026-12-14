@@ -5,8 +5,8 @@ import {build} from 'esbuild';
 import * as mathlive from 'mathlive/ssr';
 
 const apiBundle=await build({stdin:{contents:'export {createLearningApi,learningAnswerKey,readLearningAnswer} from "./src/web-learning-api";export * from "./src/web-learning-model";export * from "./src/web-learning-navigation";export * from "./src/web-study-navigation";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'esm',platform:'node'});
-const {createLearningApi,learningAnswerKey,readLearningAnswer,semesterOf,scopeLabel,notes,performance,independentSuccess,completedActivities,growthCards,recommendation,storedSolution,dateKey,weekDays,readLearningLocation,noteHref,notesHref,recordBackHref,growthHref,studyOrigin,studyTutorHref,studyListHref}=await import('data:text/javascript;base64,'+Buffer.from(apiBundle.outputFiles[0].text).toString('base64'));
-const viewBundle=await build({stdin:{contents:'export {LearningAnalysis,LearningNotes,LearningGrowth} from "./src/WebLearningViews";export {LearningRecordBody} from "./src/LearningRecord";export {LearningMath} from "./src/LearningMath";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty'}});
+const {createLearningApi,learningAnswerKey,readLearningAnswer,semesterOf,scopeLabel,notes,performance,independentSuccess,completedActivities,weekSummary,questionHistory,growthCards,recommendation,storedSolution,dateKey,weekDays,readLearningLocation,noteHref,notesHref,recordBackHref,growthHref,studyOrigin,studyTutorHref,studyListHref}=await import('data:text/javascript;base64,'+Buffer.from(apiBundle.outputFiles[0].text).toString('base64'));
+const viewBundle=await build({stdin:{contents:'export {LearningAnalysis,LearningWeek,LearningNotes,LearningGrowth} from "./src/WebLearningViews";export {LearningRecordBody} from "./src/LearningRecord";export {LearningMath} from "./src/LearningMath";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty'}});
 const compiled={exports:{}};const require=createRequire(import.meta.url);
 test('시각 유형 교차 확인이 보류되면 후보 단원을 학습 기록의 확정 단원으로 표시하지 않는다',()=>{
   const value={type_match:{scope:{grade:1,semester:2,unit_name:'기본 도형'},selected_type:null,
@@ -17,7 +17,7 @@ test('시각 유형 교차 확인이 보류되면 후보 단원을 학습 기록
   assert.equal(semesterOf(value),'m1-s2');
 });
 new Function('require','module','exports',viewBundle.outputFiles[0].text)(id=>id==='mathlive/ssr'?mathlive:id.endsWith('.css')?{}:require(id),compiled,compiled.exports);
-const {LearningAnalysis,LearningNotes,LearningGrowth,LearningRecordBody,LearningMath,createElement,renderToStaticMarkup}=compiled.exports;
+const {LearningAnalysis,LearningWeek,LearningNotes,LearningGrowth,LearningRecordBody,LearningMath,createElement,renderToStaticMarkup}=compiled.exports;
 const render=(view,props)=>renderToStaticMarkup(createElement(view,props));
 const now=Date.parse('2026-12-07T12:00:00+09:00');
 const step=(text='x=4',state='active')=>({id:'line-1',text,state});
@@ -53,12 +53,12 @@ test('first correct submission, self correction, hints and answer viewing remain
   const wrong=event({id:1,response:{action:'error_hint',message:'부호를 확인해요',verification:{judgement:'incorrect',completion:'partial'}},state_after:{solved:false}});
   const correction=event({id:2,created_at:'2026-12-07 01:01:00'});
   assert.equal(performance(session(10,{events:[event()]})),'첫 시도 정답');
-  assert.equal(performance(session(10,{events:[{...wrong,response:{...wrong.response,action:'verification'}},correction]})),'제출 뒤 직접 수정');
+  assert.equal(performance(session(10,{events:[{...wrong,response:{...wrong.response,action:'verification'}},correction]})),'혼자 고친 풀이');
   assert.equal(performance(session(10,{events:[wrong,correction]})),'힌트 받고 해결');
   const answer=event({intent:'answer',response:{action:'answer',message:'정답이에요.'},state_after:{solved:false}});
-  assert.equal(performance(session(10,{events:[answer,correction]})),'정답 확인 후 해결');
+  assert.equal(performance(session(10,{events:[answer,correction]})),'정답을 본 뒤 해결');
   assert.equal(performance(session(10,{events:[event({state_after:{solved:true,hint_count:1}})]})),'힌트 받고 해결');
-  assert.equal(performance(session(10,{events:[event({state_after:{solved:true,assisted:true}})]})),'도움 받고 해결');
+  assert.equal(performance(session(10,{events:[event({state_after:{solved:true,assisted:true}})]})),'도움받아 해결');
 });
 
 test('independent success requires a new independent problem and first-submit verification without help',()=>{
@@ -80,7 +80,7 @@ test('a blocked help or answer request leaves the first independent success elig
     const solved=session(22,{attempt_mode:'independent',events:[blocked,success]});
     assert.equal(performance(solved),'첫 시도 정답');
     assert.ok(independentSuccess(solved,[path({history})]));
-    assert.equal(completedActivities([solved],[path({history})])[0].kind,'독립 풀이');
+    assert.equal(completedActivities([solved],[path({history})])[0].kind,'혼자 풀기');
   }
 });
 
@@ -91,8 +91,8 @@ test('unaided self-correction and aided completion get different activity labels
   const entry={session_id:22,mode:'independent',status:'completed',is_new_question:true,outcome:{code:'independent_pass',independent_verified:true}};
   const learningPath=path({history:[entry]});
   assert.equal(independentSuccess(solved,[learningPath]),false);
-  assert.equal(completedActivities([solved],[learningPath])[0].kind,'무힌트 자력 수정');
-  assert.ok(growthCards([session(),solved],[learningPath])[0].evidence.some(e=>e.title==='새 문제 무힌트 자력 수정'));
+  assert.equal(completedActivities([solved],[learningPath])[0].kind,'혼자 고친 풀이');
+  assert.ok(growthCards([session(),solved],[learningPath])[0].evidence.some(e=>e.title==='새 문제 풀이를 혼자 고쳤어요'));
   const hint=event({id:2,intent:'more_help',response:{action:'scaffold',message:'부호를 확인하세요.'},state_after:{solved:false}});
   const aided={...solved,events:[wrong,hint,success]};
   const remediation=path({history:[{...entry,status:'needs_support',outcome:{code:'assisted_complete',assisted:true}}]});
@@ -101,7 +101,7 @@ test('unaided self-correction and aided completion get different activity labels
   const incomplete={...wrong,response:{action:'continue',verification:{judgement:'correct',completion:'incomplete'}}};
   const continued={...solved,events:[incomplete,success]};
   assert.equal(independentSuccess(continued,[learningPath]),false);
-  assert.equal(completedActivities([continued],[learningPath])[0].kind,'제출 뒤 혼자 해결');
+  assert.equal(completedActivities([continued],[learningPath])[0].kind,'다시 도전해 혼자 해결');
 });
 
 test('weekly review footprints require the explicit completion acknowledgement',()=>{
@@ -186,6 +186,30 @@ test('an answer request already running on the server reuses the exact request',
   await api.reveal(10,null,b=>prepared=b);assert.deepEqual(prepared,body);assert.deepEqual(posted,body);
 });
 
+test('answer retries preserve the exact notebook, step sources and review options without server metadata',async()=>{
+  for(const notebook of [
+    {notebook:[{id:'page',sha256:'abc',data_url:'data:image/png;base64,AAAA',has_diagram:false}]},
+    {notebook_ref:'old-page-id'}, {notebook_reset:true},
+  ]) {
+    const original={request_id:'retry-answer',expected_revision:2,intent:'answer',student_text:'방법이 궁금해요',
+      steps:[{...step(),source:'corrected'}],...notebook,work_input_mode:'handwriting',schedule_review:true};
+    const fresh=session(10,{pending_request:{...original,status:'failed',error:'timeout',lease_expires_at:123}});
+    let prepared,posted;
+    const api=createLearningApi({get:async()=>fresh,turn:async(id,b)=>{posted=b;return fresh;}});
+    await api.reveal(10,{...original,steps:[]},b=>prepared=b);
+    assert.deepEqual(prepared,original);assert.deepEqual(posted,original);
+  }
+});
+
+test('a stale server answer is never resurrected through the local retry cache',async()=>{
+  const local={request_id:'old-answer',expected_revision:2,intent:'answer',student_text:'',steps:[]};
+  let posted;
+  const api=createLearningApi({get:async()=>session(10,{pending_request:{...local,status:'stale'}}),
+    turn:async(id,b)=>{posted=b;return session();}},()=> 'new-answer');
+  await api.reveal(10,local,()=>{});
+  assert.equal(posted.request_id,'new-answer');
+});
+
 test('a failed network request retries with its saved ID and original content',async()=>{
   const requests=[];let pending=null;
   const api=createLearningApi({get:async()=>session(),turn:async(id,b)=>{requests.push(b);throw new Error('network');}},()=> 'stable-id');
@@ -211,7 +235,7 @@ test('pending answer storage is account scoped and validates damaged data',()=>{
 
 test('analysis view displays real footprints and one primary learning action',()=>{
   const html=render(LearningAnalysis,{data:data([session(10,{events:[event()]})],[path()]),route,now,day:dateKey(now),onDay(){},onEvidence(){},onOpen(){},opening:false,openError:''});
-  for(const title of ['오늘의 한 문제','이번 주 발자국','성장 발자국','이번 주 새 문제 무힌트 첫 제출 성공 0개','오늘 복습 1문제'])assert.ok(html.includes(title));
+  for(const title of ['오늘의 한 문제','이번 주 발자국','성장 발자국','이번 주 처음부터 혼자 맞힌 새 문제 0개','오늘 복습 1문제'])assert.ok(html.includes(title));
   assert.equal((html.match(/<button[^>]*class="learning-day/g)||[]).length,7);
   assert.equal((html.match(/class="learning-button"/g)||[]).length,1);
   assert.ok(html.includes('aria-label="학습 안내 선택"'));
@@ -222,6 +246,47 @@ test('notebook renders actual problem text and term-specific detail links',()=>{
   const html=render(LearningNotes,{data:data([session(),session(11,{target_text:'OTHER TERM',type_match:{scope:{grade:3,semester:2}}})],[path()]),route:r,now});
   assert.ok(html.includes('복습할 차례'));assert.ok(html.includes('2x+3=11'));assert.ok(html.includes('href="#history/notes/10?semester=m1-s1"'));assert.ok(!html.includes('OTHER TERM'));
   assert.equal((html.match(/<option /g)||[]).length,8);
+});
+
+test('복습 노트에서 같은 질문은 따로 한 번만 보이고 정답과 성장 기록에는 활성 풀이만 남는다',()=>{
+  const question='두 배를 하는 이유가 궁금해요.';
+  const source=session(10,{events:[event({intent:'more_help',student_text:question}),event({id:2,student_text:question})]});
+  const detail=render(LearningRecordBody,{session:source,status:'복습 완료',description:'',solution:true,busy:false,onShow(){},onReveal(){}});
+  assert.match(detail,/당시 내 질문/);
+  assert.equal(detail.split(question).length,2);
+  assert.ok(!detail.slice(detail.indexOf('정답 · 확인된 나의 풀이')).includes(question));
+  assert.equal(storedSolution(source).answer,'x=4');
+  assert.deepEqual(storedSolution(source).steps,['x=4']);
+  assert.equal(growthCards([source],[path()])[0].evidence[0].after,'x=4');
+  assert.equal(storedSolution(session(10,{events:[event({student_text:question,steps:[]})]})),null);
+});
+
+test('복습 노트와 성장 기록, 상세 풀이에서 원문을 유지하며 수식과 유형명을 표시한다',()=>{
+  const question = '원기둥의 부피 = \\pi \\cdot r^2 \\cdot h';
+  const formula = '구의 부피 = \\frac{4}{3} \\cdot (12)^3 \\cdot \\pi';
+  const source=session(10,{type_match:{selected_type:{source_topic_code:'7103047',source_topic_name:'원주율 \\pi'}},
+    target_text:question,source_text:question,events:[event({student_text:formula,steps:[step(formula)]})]});
+  const records=data([source]);
+  const notesPage=render(LearningNotes,{data:records,route,now});
+  const growth=render(LearningGrowth,{data:records,route:readLearningLocation('#history/growth?type=7103047'),onEvidence(){}});
+  const detail=render(LearningRecordBody,{session:source,status:'복습 완료',description:'',solution:true,busy:false,onShow(){},onReveal(){}});
+  for(const html of [notesPage,growth,detail]){
+    assert.match(html,/<msup>/);
+    assert.doesNotMatch(html.replace(/<annotation\b[^>]*>.*?<\/annotation>/gs,''),/\\(?:pi|frac|cdot)|r\^2/);
+  }
+  assert.match(detail,/class="mfrac"/);
+  assert.match(growth,/href="#history\/notes\/10\?from=growth&amp;type=7103047"/);
+  assert.equal(source.target_text,question);
+  assert.equal(source.events[0].steps[0].text,formula);
+});
+
+test('과거에 확인한 AI 해설의 이중 이스케이프된 수식 구분자를 복원한다',()=>{
+  const message='정답은 \\\\(\\frac{4}{3}\\pi\\\\)입니다.';
+  const record=session(10,{events:[event({intent:'answer',response:{action:'answer',message}})]});
+  const html=render(LearningRecordBody,{session:record,status:'저장한 문제',description:'',solution:true,busy:false,onShow(){},onReveal(){}});
+  assert.match(html,/class="mfrac"/);
+  assert.doesNotMatch(html.replace(/<annotation\b[^>]*>.*?<\/annotation>/gs,''),/\\[()]|\\(?:frac|pi)/);
+  assert.equal(record.events[0].response.message,message);
 });
 
 test('growth chart counts direct questions once per upload and links the related records',()=>{
@@ -277,4 +342,106 @@ test('weekly footprints reveal day details only after a day is chosen',()=>{
  assert.ok(chosen.includes(dateKey(now)));
  const empty=render(LearningAnalysis,{...props,day:'2026-12-08'});
  assert.ok(empty.includes('완료한 학습 기록이 없어요.'));
+});
+
+test('web and app count completed reviews independently of help and align the week on Korean midnight',async()=>{
+  const app=await import('../mobile/src/learning/model.ts');
+  const review=session(22,{attempt_mode:'review',state:{solved:true,hint_count:1},
+    events:[event({state_after:{solved:true,hint_count:1}})]});
+  const activity={session_id:22,mode:'review',status:'completed',completed_at:'2026-12-06 15:00:00',
+    outcome:{code:'review_assisted_complete',assisted:true,verified_complete:true,independent_verified:false}};
+  const p=path({history:[activity]});
+  const sessions=[session(),review,session(23,{state:{visual_tutoring:{status:'completed'}}})];
+  const tests=[{id:10,number:1,created_at:'2026-12-06 01:00:00',submitted_at:'2026-12-07 15:01:00'}];
+  const summary=weekSummary(sessions,[p],tests,now);
+  assert.deepEqual(summary,app.weekSummary(sessions,[p],tests,now));
+  assert.deepEqual([...summary.activeDays],['2026-12-07','2026-12-08']);
+  assert.deepEqual([summary.assisted,summary.unaided,summary.reviews,summary.assistedReviews,summary.independent],[1,0,1,1,0]);
+  assert.equal(notes(sessions,[p],now).find(n=>n.session.id===10).help,'힌트 1회');
+  assert.deepEqual(questionHistory(sessions),app.questionHistory(sessions));
+  assert.deepEqual(growthCards(sessions,[p]),app.growthCards(sessions,[p]));
+  assert.equal(growthCards(sessions,[p])[0].evidence[0].title,'복습 완료 · 도움 사용');
+  const html=render(LearningWeek,{data:data(sessions,[p]),tests,now,day:'2026-12-08',onDay(){},onEvidence(){}});
+  assert.match(html,/그중 1문제는 도움을 받았어요/);
+  assert.match(html,/레벨테스트 · 1회차 결과 보기/);
+  const failed=path({history:[{...activity,outcome:{code:'incorrect'}}]});
+  assert.equal(weekSummary(sessions,[failed],tests,now).reviews,0);
+});
+
+test('verified solution, auxiliary calculations, student question and a later answer stay separate on both clients',async()=>{
+  const app=await import('../mobile/src/learning/model.ts');
+  const submitted=event({steps:[step(),{...step('8÷2=4'),id:'check'},{...step('왜 양쪽을 나누나요?'),id:'ask'}],
+    student_text:'왜 양쪽을 나누나요?',response:{...event().response,verification:{...event().response.verification,
+      steps:[{step_id:'check',auxiliary:true}]}}});
+  const record=session(10,{events:[submitted,event({id:2,intent:'answer',steps:[],student_text:'',response:{action:'answer',message:'양변을 2로 나눠요.'}})]});
+  const result=storedSolution(record);
+  assert.deepEqual(result,app.storedSolution(record));
+  assert.equal(result.answer,'x=4');
+  assert.deepEqual(result.steps,['x=4']);
+  assert.deepEqual(result.checks,['8÷2=4']);
+  assert.equal(result.explanation,'양변을 2로 나눠요.');
+  const html=render(LearningRecordBody,{session:record,status:'저장한 문제',description:'',solution:true,busy:false,onShow(){},onReveal(){}});
+  assert.match(html,/검산·보조 계산/);
+  assert.equal(html.split('왜 양쪽을 나누나요?').length,2);
+  const legacy=session(10,{events:[event({steps:[step(),{...step('2×4+3=11'),id:'check'}]})]});
+  assert.equal(storedSolution(legacy).answer,'x=4');
+  assert.deepEqual(storedSolution(legacy).checks,['2×4+3=11']);
+  const numeric=session(10,{events:[event({steps:[step('2+3=5'),{...step('5×2=10'),id:'final'}]})]});
+  assert.equal(storedSolution(numeric).answer,'5×2=10');
+});
+
+test('server assessment overrides a contradictory legacy submit and AI inspection never confers independent credit',async()=>{
+  const app=await import('../mobile/src/learning/model.ts');
+  const old=session(12,{state:{solved:true},tutoring_status:{status:'in_progress',reason:null},
+    events:[event({verified_complete:false})]});
+  const visual=session(13,{state:{solved:false,visual_tutoring:{status:'completed'}},
+    tutoring_status:{status:'completed',reason:'solved'},events:[{
+      ...event(),state_after:undefined,verified_complete:false,response:{action:'tutor_complete',message:'AI 검토 완료'},
+    }]});
+  for (const target of [app,{questionHistory,weekSummary,storedSolution,performance}]) {
+    assert.equal(target.storedSolution(old),null);
+    assert.equal(target.questionHistory([old])[0].status,'진행중');
+    assert.equal(target.performance(old),'풀이 중');
+    assert.equal(target.performance(visual),'풀이 검토 완료');
+    const [entry]=target.questionHistory([visual]);
+    assert.equal(entry.badge,'풀이 검토 완료');
+    assert.equal(entry.explanation,'풀이를 검토했어요.');
+    const report=target.weekSummary([old,visual],[],[],now);
+    assert.deepEqual(report.activities.map(item=>item.kind),['풀이 검토 완료']);
+    assert.equal(report.unaided+report.assisted+report.independent,0);
+  }
+});
+
+test('home and learning history retain assistance at solve time after opening an explanation', async()=>{
+  const {sessionResultLabel}=await import('./src/learning-report.ts');
+  const app=await import('../mobile/src/learning/model.ts');
+  const answer=event({id:2,intent:'answer',response:{action:'answer',message:'양변을 2로 나눠요.'},
+    state_after:{solved:true,assisted:true,answer_revealed:true}});
+  for (const helped of [false,true]) {
+    const state={solved:true,assisted:helped,learning_status:helped?'solved_with_help':'solved_without_recorded_help'};
+    const first=event({state_after:state});
+    const solved=session(10,{state:{...state,assisted:true,answer_revealed:true},events:[first,answer]});
+    const expected=helped?'도움받아 해결':'혼자 해결';
+    for (const record of [solved,{...solved,events:[]}]) {
+      assert.equal(sessionResultLabel(record),expected);
+      assert.equal(app.questionHistory([record])[0].explanation,expected);
+      assert.equal(questionHistory([record])[0].status,'완료');
+    }
+    assert.equal(weekSummary([solved],[],[],now).assisted,Number(helped));
+  }
+  const closed=session(12,{state:{session_end:{reason:'student'}},can_submit:false});
+  assert.equal(notes([closed],[],now)[0].description,'튜터링 종료');
+  assert.equal(app.notes([closed],[],now)[0].description,sessionResultLabel(closed));
+  const unresolved=session(13,{state:{solved:true,learning_status:'solved_with_help'},
+    tutoring_status:{status:'in_progress',reason:null}});
+  assert.equal(questionHistory([unresolved])[0].status,'진행중');
+  assert.equal(sessionResultLabel(unresolved),'튜터링을 이어서 할 수 있어요');
+});
+
+test('student-friendly recommendations keep the reason and difficulty qualification',async()=>{
+  const {learningReason}=await import('./src/learning-copy.ts');
+  const reason='같은 유형의 새 문제를 풀어 봐요. 난이도 등급 미확정';
+  const legacy='이번 풀이의 AI 검토는 독립 성공이나 복습 완료로 세지 않아요. '+reason;
+  assert.equal(learningReason(reason),reason);
+  assert.equal(learningReason(legacy),'이번 풀이는 혼자 푼 문제나 복습 완료 기록에 포함되지 않아요. '+reason);
 });

@@ -109,3 +109,18 @@ export function tutorStepFeedback(steps: Step[], verification: TutorVerification
   }
   return feedback;
 }
+
+// Display-only history. This never authorizes completion, a hint, or learning
+// credit. Only a server-verified, unchanged leading sequence is eligible.
+export function previousVerifiedPrefix(previous: Step[], current: Step[], response: TutorResponse, limit: number) {
+  const history = tutorStepFeedback(previous, response.verification ?? null, response);
+  const result = new Map<string, StepFeedback>();
+  for (const step of current.slice(0, limit)) {
+    if (!visibleStep(step)) continue;
+    const checked = response.verification?.steps?.find(row => row.step_id === step.id);
+    if (step.state !== "active" || checked?.judgement !== "correct" || checked.skipped ||
+        history.get(step.id)?.tone !== "correct") break;
+    result.set(step.id, {tone: "correct", label: "이전 검토에서 확인한 줄"});
+  }
+  return result;
+}

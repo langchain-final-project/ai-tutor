@@ -1,6 +1,6 @@
 import { ApiError } from "../auth";
 
-export type Step = { id: string; text: string; state: "active" | "deleted" | "uncertain" };
+export type Step = { source?: "handwriting" | "photo" | "keyboard" | "corrected"; id: string; text: string; state: "active" | "deleted" | "uncertain" };
 export type ProblemInput = {
   id: number;
   submission_id: number;

@@ -11,6 +11,7 @@ const isConflict = (error: unknown) => error instanceof ApiError && error.status
 
 export function useLevelRound(id: string) {
   const [round, setRound] = useState<LevelRound>();
+  const [changed, setChanged] = useState<LevelRound['items'][number]>();
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export function useLevelRound(id: string) {
   const conflict = useRef(false);
   const revision = useRef(0);
   const reads = useRef(0);
-  const submitId = useRef<string | undefined>(undefined);
+  const submission = useRef<{body: string; id: string} | undefined>(undefined);
   const nextId = useRef<string | undefined>(undefined);
 
   const publish = useCallback((fresh: LevelRound) => {
@@ -37,6 +38,30 @@ export function useLevelRound(id: string) {
       ...item, answer: edits.current.get(item.id)?.answer ?? item.answer,
     })) });
   }, []);
+
+  const reconcile = useCallback((fresh: LevelRound) => {
+    const previous = snapshot.current;
+    unconfirmed.current.clear();
+    let firstConflict: LevelRound['items'][number] | undefined;
+    if (fresh.state === 'in_progress' && previous) {
+      for (const remote of fresh.items) {
+        const local = edits.current.get(remote.id) ?? previous.items.find(item => item.id === remote.id);
+        if (!local) continue;
+        if (local.answer === remote.answer) edits.current.delete(remote.id);
+        else if (local.version !== remote.version) {
+          edits.current.set(remote.id, { answer: local.answer, version: local.version });
+          firstConflict ??= remote;
+        }
+      }
+    }
+    conflict.current = !!firstConflict;
+    publish(fresh);
+    if (live.current) {
+      if (fresh.state === 'submitted') setError('이미 제출된 회차예요. 먼저 제출한 답안과 결과를 보여드려요.');
+      setChanged(firstConflict);
+      setSaveState(conflict.current ? 'conflict' : edits.current.size ? 'saving' : 'saved');
+    }
+  }, [publish]);
 
   const flush = useCallback((): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
@@ -60,22 +85,16 @@ export function useLevelRound(id: string) {
           const saved = fresh.items.find(item => item.id === itemId);
           if (newer === edit) edits.current.delete(itemId);
           else if (newer && saved) edits.current.set(itemId, { ...newer, version: saved.version });
-          publish(fresh);
+          // This acknowledgement must not silently replace unrelated answers.
+          const seen = snapshot.current;
+          publish(seen && saved ? { ...seen, items: seen.items.map(item => item.id === itemId ? saved : item) } : fresh);
         } catch (failure) {
           if (isConflict(failure)) {
             try {
               const fresh = await levelApi.get(id);
-              const saved = fresh.items.find(item => item.id === itemId);
-              unconfirmed.current.delete(itemId);
-              if (fresh.state === 'submitted' || saved?.answer === edits.current.get(itemId)?.answer) {
-                edits.current.delete(itemId);
-                publish(fresh);
-                continue;
-              }
-              publish(fresh);
-              conflict.current = true;
-              if (live.current) setSaveState('conflict');
-              return false;
+              reconcile(fresh);
+              if (conflict.current) return false;
+              continue;
             } catch { /* Keep the typed answer for a retry. */ }
           }
           unconfirmed.current.set(itemId, edit);
@@ -90,7 +109,7 @@ export function useLevelRound(id: string) {
     const task = save().finally(() => { saving.current = null; });
     saving.current = task;
     return task;
-  }, [id, publish]);
+  }, [id, publish, reconcile]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const requestedRevision = revision.current;
@@ -135,19 +154,15 @@ export function useLevelRound(id: string) {
     timer.current = setTimeout(() => { void flush(); }, 350);
   }
 
-  function restore() {
+  function resolveAnswer(keepLocal: boolean) {
     const current = snapshot.current;
-    if (!current) return;
-    for (const [itemId, edit] of edits.current) {
-      if (current.items.find(item => item.id === itemId)?.version !== edit.version) {
-        edits.current.delete(itemId);
-        unconfirmed.current.delete(itemId);
-      }
-    }
-    conflict.current = false;
-    setSaveState('saved');
-    publish(current);
-    void flush();
+    if (!current || !changed || !conflict.current) return;
+    const local = edits.current.get(changed.id);
+    if (keepLocal && local) edits.current.set(changed.id, { ...local, version: changed.version });
+    else edits.current.delete(changed.id);
+    setError('');
+    reconcile(current);
+    if (!conflict.current) void flush();
   }
 
   async function submit() {
@@ -159,14 +174,15 @@ export function useLevelRound(id: string) {
     try {
       if (!(await flush()) || snapshot.current?.state !== 'in_progress') return;
       const answers = snapshot.current.items.map(item => ({ item_id: item.id, answer: item.answer, expected_version: item.version }));
-      submitId.current ??= newId();
-      publish(await levelApi.submit(id, submitId.current, answers));
+      const body = JSON.stringify(answers);
+      if (submission.current?.body !== body) submission.current = { body, id: newId() };
+      publish(await levelApi.submit(id, submission.current.id, answers));
     } catch (failure) {
       if (isConflict(failure)) {
-        try { publish(await levelApi.get(id)); } catch { /* The student can retry. */ }
-        submitId.current = undefined;
+        try { reconcile(await levelApi.get(id)); } catch { /* The student can retry. */ }
+        submission.current = undefined;
       }
-      if (live.current && snapshot.current?.state !== 'submitted') setError(levelError(failure));
+      if (live.current && !conflict.current && snapshot.current?.state !== 'submitted') setError(levelError(failure));
     } finally { command.current = false; if (live.current) setBusy(false); }
   }
 
@@ -184,5 +200,7 @@ export function useLevelRound(id: string) {
     } finally { command.current = false; if (live.current) setBusy(false); }
   }
 
-  return { round, saveState, error, busy, edit, flush, restore, submit, next, reload: () => { setError(''); void load(); } };
+  return { round, saveState, error, busy, edit, flush, changed,
+    restore: () => resolveAnswer(false), keepLocalAnswer: () => resolveAnswer(true),
+    submit, next, reload: () => { setError(''); void load(); } };
 }
