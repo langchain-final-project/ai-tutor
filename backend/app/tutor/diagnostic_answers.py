@@ -5,6 +5,25 @@ arithmetic. Parentheses and signs are notation; division of two number literals
 is a fraction. Other operations still require calculation.
 """
 import ast
+import re
+from unicodedata import normalize
+
+
+_FULLWIDTH = str.maketrans({code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)})
+_SUPERSCRIPTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
+_VULGAR = re.compile(r"[¼½¾⅐-⅞]")
+
+
+def answer_notation(value):
+    """Preserve token boundaries before the shared math parser handles operators."""
+    # Applying NFKC to an entire answer silently turns 2³ into 23, and 1½ into 11/2.
+    value = normalize('NFC', value.strip()).translate(_FULLWIDTH)
+    value = re.sub(r"[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+", lambda m: "^" + m[0].translate(_SUPERSCRIPTS), value)
+    if re.search(r"[\d.]\s*[¼½¾⅐-⅞]|[¼½¾⅐-⅞]\s*[\d.¼½¾⅐-⅞]", value):
+        raise ValueError("Ambiguous mixed fraction")
+    value = _VULGAR.sub(lambda m: "(" + normalize("NFKC", m[0]) + ")", value)
+    value = value.replace("–", "-").replace("⁄", "/")
+    return re.sub(r"^\\therefore(?![A-Za-z])\s*", "", value)
 
 
 class IncompleteAnswer(ValueError):

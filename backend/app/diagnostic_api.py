@@ -35,7 +35,7 @@ def create_diagnostic_router(database, current_owner, *, bank_database=DEFAULT_B
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         except sqlite3.Error:
-            raise HTTPException(503, '진단평가 저장 구조를 먼저 준비해 주세요.') from None
+            raise HTTPException(503, '보충 학습에 잠시 연결할 수 없어요. 조금 뒤에 다시 시도해 주세요.') from None
     @router.get('')
     def listing(owner: Annotated[str, Depends(current_owner)]):
         return call(records.listing, owner)

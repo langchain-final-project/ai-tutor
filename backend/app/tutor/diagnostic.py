@@ -5,7 +5,7 @@ import re
 from . import learning_catalog as catalog
 from .problem_target import prepare_target
 from .step_verifier import _equation, expression_value, normalize_math_text
-from .diagnostic_answers import is_final_number, copied_numeric_notation
+from .diagnostic_answers import answer_notation, is_final_number, copied_numeric_notation
 from .linear_inequality import LinearInequality, check_stored_inequality_answer
 from .linear_system import LinearSystem, check_stored_system_answer
 
@@ -45,6 +45,7 @@ def grade(item, answer):
     # A word problem can also expect a single number. Check a readable numeric
     # submission before delegating to its problem-specific completion checker.
     try:
+        answer = answer_notation(answer)
         numeric = normalize_math_text(answer)
     except (ValueError, ArithmeticError, TypeError):
         return False
@@ -55,7 +56,7 @@ def grade(item, answer):
     except (ValueError, ArithmeticError, TypeError):
         pass
     else:
-        if not is_final_number(numeric):
+        if not is_final_number(numeric) or re.search(r'÷|\\div\b', answer):
             return False
     text = item['target_text']
     prepared = prepare_target(text)

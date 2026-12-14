@@ -355,12 +355,15 @@ def save_answer(connection, *, owner_id, round_id, item_id, answer, expected_ver
 
 def submit(connection, *, owner_id, round_id, request_id, answers):
     state = _owned(connection, owner_id, round_id)
+    if len({entry["item_id"] for entry in answers}) != len(answers):
+        raise ValueError("같은 문항의 답안이 중복되었어요.")
     if state["state"] == "submitted":
         if state["submit_request"]["id"] == request_id and state["submit_request"]["answers"] != answers:
             raise ConflictError("이미 처리한 제출 요청의 답안을 바꿀 수 없어요.")
+        if any(state["answers"].get(entry["item_id"], {}).get("answer") != entry["answer"]
+               for entry in answers):
+            raise ConflictError("다른 기기에서 다른 답안으로 이미 제출했어요. 제출 결과를 확인해 주세요.")
         return _round_response(connection, owner_id, state)
-    if len({entry["item_id"] for entry in answers}) != len(answers):
-        raise ValueError("같은 문항의 답안이 중복되었어요.")
     for answer in answers:
         _put(state, **answer)
     judgements = {item["id"]: supply.judge(item, state["answers"][item["id"]]["answer"]) for item in state["items"]}

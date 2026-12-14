@@ -184,23 +184,36 @@ def register_level_test(connection, *, owner_id, round_state):
     return _remediation(state)
 
 
+def _blocked_by_type(state):
+    """A shared concept can still have questions from another type."""
+    if 'blocked_by_type' in state:
+        return {code: set(ids) for code, ids in state['blocked_by_type'].items()}
+    legacy = set(state.get('blocked_concepts', ()))
+    return {code: legacy.intersection(node.get('concept_progress', {}))
+            for code, node in state['types'].items()}
+
+
 def _remediation(state):
     if 'level_test_id' not in state or not state['weak_concepts']:
         return None
     concepts = []
-    blocked = set(state.get('blocked_concepts', ()))
+    blocked = _blocked_by_type(state)
     for concept in state['weak_concepts']:
         types = [state['types'][code] for code in concept['type_codes']]
         completed = sum(node['completed'] for node in types)
         status = 'practiced' if completed == len(types) else 'needs_practice'
-        if status == 'needs_practice' and concept['concept_id'] in blocked:
+        if status == 'needs_practice' and all(
+                concept['concept_id'] in blocked.get(node['code'], ())
+                for node in types if not node['completed']):
             status = 'unavailable'
         concepts.append({**concept, 'status': status,
             'answered': sum(node['concept_progress'][concept['concept_id']]['answered'] for node in types),
             'completed_type_count': completed})
     return {'assessment_id': state['id'], 'phase': state['phase'],
             'answered': sum(node['answered'] for node in state['types'].values()), 'concepts': concepts,
-            'types': [{key: node.get(key) for key in ('code', 'name', 'level', 'last_effective_level', 'streak', 'completed', 'answered')}
+            'types': [{**{key: node.get(key) for key in ('code', 'name', 'level', 'last_effective_level', 'streak', 'completed', 'answered')},
+                       'unavailable': not node['completed'] and bool(node.get('concept_progress'))
+                         and set(node['concept_progress']).issubset(blocked.get(node['code'], ()))}
                       for node in state['types'].values()]}
 
 
@@ -240,7 +253,7 @@ def answer(connection, *, owner_id, assessment_id, expected_revision, item_id, a
     else:
         correct = policy.grade(item, answer)
     if correct is None:
-        raise ValueError('이 답은 현재 자동 채점 범위를 벗어납니다. 진행 기록은 바꾸지 않았습니다.')
+        raise ValueError('이 답을 자동으로 채점하지 못했어요. 답을 확인하고 다시 입력해 주세요. 연습 기록은 그대로예요.')
     mode = state['phase']
     code = item['type_code']
     evidence = policy.answer_evidence(assessment_id=assessment_id, owner_id=owner_id,
@@ -304,21 +317,21 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
     used = state['used'] + [i for row in other for i in json.loads(row['state_json'])['used']]
     used += exposed_items(connection, owner_id)
     practice_bank = None
-    blocked = set(state.get('blocked_concepts', ()))
-    attempted = set()
+    blocked = _blocked_by_type(state)
+    attempted = {}
     for node in candidates:
+        depleted = blocked.setdefault(node['code'], set())
         saved = next((item for item in pending.values()
                       if item['type_code'] == node['code'] and matches(item)), None)
         if saved:
             state['current'] = pending.pop(saved['id'])
             state['blocked_reason'] = None
-            _save(connection, owner_id, state, expected_revision)
-            return _public(state)
+            depleted.difference_update(saved.get('concept_ids') or node.get('concept_progress', {}))
+            break
         needed = {key: progress for key, progress in node.get('concept_progress', {}).items()
                   if concept_id is None or key == concept_id}
         if 'level_test_id' in state and not needed:
             continue
-        attempted.update(needed)
         level = node['level']
         try:
             provider = policy.supply
@@ -355,13 +368,18 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
             state['current'] = item
             state['used'].append(deepcopy(item))
             state['blocked_reason'] = None
-            blocked.difference_update(item.get('concept_ids', ()))
+            depleted.difference_update(item.get('concept_ids', ()))
             break
+        attempted[node['code']] = needed.keys()
     else:
-        state['blocked_reason'] = '같은 유형의 새 자동 채점 문항이 부족합니다. 기록을 보존하고 문항이 추가되면 다시 시도할 수 있어요.'
-        blocked.update(attempted)
+        # A candidate skipped in favor of another type is not proof of
+        # depletion. Only record a failed request for the selected scope.
+        for code, ids in attempted.items():
+            blocked[code].update(ids)
+        state['blocked_reason'] = '학습 기록은 그대로 남아 있어요. 나중에 새 문제를 다시 확인해 주세요.'
     if 'level_test_id' in state:
-        state['blocked_concepts'] = sorted(blocked)
+        state['blocked_by_type'] = {code: sorted(ids) for code, ids in blocked.items() if ids}
+        state.pop('blocked_concepts', None)
     _save(connection, owner_id, state, expected_revision)
     return _public(state)
 

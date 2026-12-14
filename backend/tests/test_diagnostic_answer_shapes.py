@@ -105,3 +105,22 @@ def test_copied_division_is_not_mistaken_for_a_normal_fraction_answer(question,o
 
 def test_already_final_decimal_is_not_treated_as_a_copied_calculation():
     assert supply.judge({'target_text':'4.0','question_text':'4.0','expected_answer':'4'},'4.0')=='correct'
+
+
+@pytest.mark.parametrize(('official', 'answer', 'verdict'), [
+    ('23', '2³', 'incorrect'), ('22', '2²', 'incorrect'), ('8', '2^3', 'incorrect'),
+    ('23', '²³', 'pending'), ('23', '2₃', 'pending'), ('11/2', '1½', 'pending'),
+    ('23', r'2\therefore3', 'pending'), ('23', r'\therefore ２３', 'correct'),
+    ('1/2', '½', 'correct'), ('x=1/2', 'ｘ＝½', 'correct'),
+    ('(1/2,3)', '(1÷2,3)', 'incorrect'), ('x=1/2', r'x=1\div 2', 'incorrect'),
+    ('1/2', r'\(\frac{1}{2}\)', 'correct'), ('1/2', '1⁄2', 'correct'),
+])
+def test_level_test_normalizes_notation_without_concatenating_digits(official, answer, verdict):
+    item = {'expected_answer': official, 'target_text': '값을 구하시오.', 'question_text': '값을 구하시오.'}
+    assert supply.judge(item, answer) == verdict
+
+
+def test_remediation_uses_the_same_bounded_notation():
+    assert diagnostic.grade({'target_text': '1/4+1/4'}, '½') is True
+    assert diagnostic.grade({'target_text': '2x=1'}, 'ｘ＝½') is True
+    assert diagnostic.grade({'target_text': '2x=1'}, 'x=1÷2') is False

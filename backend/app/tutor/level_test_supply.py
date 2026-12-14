@@ -14,11 +14,10 @@ import os
 from pathlib import Path
 import re
 import sqlite3
-from unicodedata import normalize
 
 from app.db.student_store import bank_connection, query_all
 from app.tutor import diagnostic, learning_catalog as catalog
-from app.tutor.diagnostic_answers import IncompleteAnswer, is_final_number, copied_numeric_notation
+from app.tutor.diagnostic_answers import IncompleteAnswer, answer_notation, is_final_number, copied_numeric_notation
 from app.tutor.linear_inequality import LinearInequality, read_inequality_step
 from app.tutor.linear_system import LinearSystem
 from app.tutor.problem_target import prepare_target
@@ -39,16 +38,15 @@ _RELATION = re.compile(r"<=|>=|<|>|≤|≥|\\(?:leq?|geq?)(?![A-Za-z])")
 _SIMPLE_PAIR = re.compile(r"^(?:[A-Z]\s*)?\(\s*(.+?)\s*,\s*(.+?)\s*\)$")
 _SAFE_OUTPUT = re.compile(r"<\s*/?\s*[A-Za-z]+(?:\s[^>]*|)\s*>")
 _TRAILING_BREAK = re.compile(r"\\\\(?=\s*(?:\$|\\[\])]|$))")
-_PUNCTUATION = str.maketrans({"–": "-", "⁄": "/", "·": "*", "⋅": "*", "−": "-"})
 _EXPECTED_FAILURES = (ArithmeticError, KeyError, TypeError, ValueError)
 _LOG = logging.getLogger(__name__)
-ANSWER_VERSION = 'level-test-exact-v2-final-number'
+ANSWER_VERSION = 'level-test-exact-v3-notation'
 
 
 def _normalize_answer(value):
-    value = normalize("NFKC", value.strip()).translate(_PUNCTUATION)
+    value = answer_notation(value)
     value = _ANSWER_PREFIX.sub("", _ENDINGS.sub("", value)).strip()
-    value = value.replace(r"\therefore", "").lstrip("∴ ")
+    value = value.lstrip("∴ ")
     value = _TRAILING_BREAK.sub("", value)
     return normalize_math_text(value).strip().rstrip("。").strip()
 
@@ -61,6 +59,8 @@ def _number(value):
 
 
 def _final_number(value):
+    if re.fullmatch(r"[+\-]?\d+\s*\^\s*(?:[+\-]?\d+|\{[+\-]?\d+\})", value.strip()):
+        raise IncompleteAnswer('Evaluate the power before submitting the answer')
     number = _number(value)
     if not is_final_number(value):
         raise IncompleteAnswer('Finish the calculation before submitting the answer')
@@ -99,9 +99,8 @@ def _values(value, number=_number):
     return [number(part) for part in parts]
 
 
-def _grader(item, *, final_answer=False):
+def _grader(item, *, number=_number):
     """Derive a safe mathematical comparison from the vetted canonical answer."""
-    number = _final_number if final_answer else _number
     official = _normalize_answer(item["expected_answer"])
     if not official:
         raise ValueError("Missing approved answer")
@@ -156,11 +155,14 @@ def judge(item, answer):
         compare = _grader(item)
         expected = compare(_normalize_answer(item["expected_answer"]))
         normalized = _normalize_answer(answer)
-        actual = _grader(item, final_answer=True)(normalized)
-        if is_final_number(normalized):
-            # Division signs denote an unfinished operation, not fraction notation.
+        def submitted_number(value):
+            # Keep division distinct from fraction notation, including inside a pair.
             if re.search(r"÷|\\div\b", answer):
-                return "incorrect"
+                raise IncompleteAnswer("Evaluate the division before submitting the answer")
+            return _final_number(value)
+
+        actual = _grader(item, number=submitted_number)(normalized)
+        if is_final_number(normalized):
             # Only inspect a standalone mathematical source. Normalizing an entire
             # word problem (for example a list before a LaTeX fraction) as an
             # answer would incorrectly hide otherwise valid reviewed questions.

@@ -139,3 +139,49 @@ def test_first_missing_prerequisites_are_filled_with_core(monkeypatch):
     assert len(items) == 10
     assert sum(reason == "current" for _, reason in items) == 4
     assert sum(reason == "core" for _, reason in items) == 6
+
+
+def test_submit_detects_a_changed_unedited_answer_and_keeps_submission_immutable(tutor):
+    _, _, client, _, _ = tutor
+    started = begin(client, 'two-device-check')
+    url = f"/level-tests/{started['id']}"
+    other = started['items'][4]
+    sheet = [change(item, item['answer']) for item in started['items']]
+    sheet[0]['answer'] = '5'
+    assert client.patch(f'{url}/answers', json=change(other, '7')).status_code == 200
+    response = client.post(f'{url}/submit', json={'request_id': 'stale-tab-submit', 'answers': sheet})
+    assert response.status_code == 409
+    original = client.get(url).json()
+    assert original['state'] == 'in_progress'
+    assert original['items'][0]['answer'] == ''
+    assert original['items'][4]['answer'] == '7'
+    sheet[4] = change(original['items'][4], '7')
+    payload = {'request_id': 'reviewed-submit', 'answers': sheet}
+    accepted = client.post(f'{url}/submit', json=payload)
+    assert accepted.status_code == 200
+    assert client.post(f'{url}/submit', json=payload).json() == accepted.json()
+    sheet[4]['answer'] = '3'
+    assert client.post(f'{url}/submit', json={'request_id': 'late-tab-submit', 'answers': sheet}).status_code == 409
+    assert client.get(url).json() == accepted.json()
+
+
+def test_two_devices_can_commit_only_one_distinct_submission(tutor):
+    _, app, web, _, _ = tutor
+    started = begin(web, 'simultaneous-devices')
+    url = f"/level-tests/{started['id']}"
+    sheets = [[change(item, answer) for item in started['items']] for answer in ('7', '8')]
+    payloads = [{'request_id': f'device-sheet-{i}', 'answers': sheet} for i, sheet in enumerate(sheets)]
+    with TestClient(app) as mobile, ThreadPoolExecutor(max_workers=2) as pool:
+        login(mobile, register=False)
+        jobs = [pool.submit(client.post, f'{url}/submit', json=payload)
+                for client, payload in zip((web, mobile), payloads)]
+        responses = [job.result() for job in jobs]
+    codes = [response.status_code for response in responses]
+    assert sorted(codes) == [200, 409]
+    winner = codes.index(200)
+    published = responses[winner].json()
+    assert [item['answer'] for item in published['items']] == [item['answer'] for item in sheets[winner]]
+    assert web.get(url).json() == published
+    # Legacy clients retry without sending already-saved answers.
+    assert web.post(f'{url}/submit', json={'request_id': 'legacy-client'}).json() == published
+    assert web.post(f'{url}/submit', json={'request_id': 'same-sheet', 'answers': sheets[winner]}).json() == published

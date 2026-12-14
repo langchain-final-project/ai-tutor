@@ -279,3 +279,37 @@ def test_legacy_concept_link_switches_away_from_unrelated_current(monkeypatch):
         state=choose(state,first);original=state['current']['id']
         state=choose(state,second);assert state['current']['concept_ids']==[second]
         state=choose(state,first);assert state['current']['id']==original
+
+
+def test_depletion_is_scoped_to_a_type_and_survives_opening_another_type(monkeypatch):
+    available = {'7103047'}
+
+    def question(origin, level, used, seed, bank):
+        if origin['type_code'] in available:
+            return {'id': seed, 'type_code': origin['type_code'], 'target_text': '2x+3=11',
+                    'question_text': '2x+3=11', 'concept_ids': ['first-concept']}
+
+    monkeypatch.setattr(diagnostic_generation, 'supply', question)
+    monkeypatch.setattr(diagnostic_generation, 'bank_fallback', lambda *_: None)
+    monkeypatch.setattr(supply, 'practice_bank_items', lambda _: ())
+    with closing(sqlite3.connect(':memory:')) as connection:
+        assessment, first, second = _completion_fixture(connection, two_types=True)
+
+        def open_type(code, revision):
+            return diagnostics.next_item(connection, owner_id='owner', assessment_id=assessment,
+                expected_revision=revision, bank_database='unused', type_code=code)
+
+        depleted = open_type('7103048', 0)
+        assert depleted['blocked_reason'] and not depleted['current']
+        assert [node['unavailable'] for node in depleted['remediation']['types']] == [True, False]
+        statuses = {item['concept_id']: item['status'] for item in depleted['remediation']['concepts']}
+        assert statuses == {first: 'needs_practice', second: 'unavailable'}
+        other = open_type('7103047', depleted['revision'])
+        assert other['current'] and not other['blocked_reason']
+        saved = diagnostics.level_test_remediation(connection, 'owner', assessment)
+        assert [node['unavailable'] for node in saved['types']] == [True, False]
+        available.add('7103048')
+        retried = open_type('7103048', other['revision'])
+        assert not any(node['unavailable'] for node in retried['remediation']['types'])
+        resumed = open_type('7103047', retried['revision'])
+        assert resumed['current']['id'] == other['current']['id']
