@@ -148,8 +148,14 @@ def analyze_question(text):
         concepts.add("statistics")
         add(STATISTICS, "본문 또는 확인된 조건의 통계 자료 형태를 확인했습니다.")
 
-    geometry = bool(re.search(r"삼각형|사각형|다각형|직육면체|원기둥|각뿔|각기둥|정사각형|정삼각형|△|∠|접선|외접원|내접원|현의|단면이호|거울", context))
-    circle = bool(re.search(r"외접원|내접원|원[OＯ]|원에|원과|원의|원이|원은|원을|두원|지름|접선|현의|단면이호", context))
+    # A radius or the circle at a solid's base is not evidence of a tangent
+    # problem. Keep the search open for volume, similarity and rate problems.
+    solid = re.search(r"원기둥|원뿔|각기둥|각뿔|육면체|회전체|입체도형|반구|쇠공|구의(?:부피|겉넓이|반지름)", context)
+    plane_circle = re.search(r"외접원|내접원|접선|현의|원주각|단면이호", context)
+    sector = re.search(r"부채꼴|호의길이|중심각", body)
+    geometry = bool(solid or plane_circle or sector or re.search(r"삼각형|사각형|다각형|△|∠|거울", context))
+    circle_cue = sector or re.search(r"원[OＯ]|원에|원과|원의|원이|원은|원을|두원|지름", context)
+    circle = bool(plane_circle or (circle_cue and not solid))
     trig = "삼각비" in body or has_trig_functions(main)
     primary_function = bool(re.search(r"일차함수|이차함수", body))
     if trig and task != "probability" and re.search(
@@ -293,7 +299,7 @@ def analyze_question(text):
             target = "삼각비의값"
     if circle and geometry and not forms:
         concepts.add("circle")
-        if re.search(r"부채꼴|호의길이|중심각", body) and not re.search(r"원주각|접선|접점|현|외접", body):
+        if sector and not re.search(r"원주각|접선|접점|현|외접", body):
             add((1, 2, "06"), "부채꼴의 호·넓이 관계를 확인했습니다.")
         elif re.search(r"내접원|외심|내심", body) and not re.search(r"원주각|두원|외접원", body):
             add(TRIANGLES, "삼각형의 내심·외심 조건을 확인했습니다.")
