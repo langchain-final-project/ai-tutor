@@ -23,7 +23,7 @@ from .visual_solver import (SCHEMA, input_key, validate_result,
                             create_problem_solver, solver_identity)
 from .solver_config import SOL_MODEL, TERRA_MODEL
 from .visual_classification import (classification_context, needs_visual_classification,
-                                    reconcile_classification, reference_for_problem,
+                                    reconcile_classification, recover_unmapped_type, reference_for_problem,
                                     with_saved_classification, classification_blocked)
 
 from .inference import measured_generate
@@ -50,7 +50,9 @@ def _prepare_terra_type(problem, current, updated, context):
     retryable = False
     already_attempted = (previous.get('input_key') == key and previous.get('model') == TERRA_MODEL
                          and previous.get('attempted'))
-    if classification_blocked(problem, reference) and not already_attempted:
+    if already_attempted:
+        reference = recover_unmapped_type(problem, current, lambda *_: context['visual_type_context']) or reference
+    elif classification_blocked(problem, reference):
         from .type_fallback import TerraTypeReviewer
 
         images = [image for image in problem.get('_visual_images', [])

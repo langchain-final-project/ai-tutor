@@ -4,7 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -203,11 +203,40 @@ def classification_context(problem, matcher=None, *, force=False):
             'instruction': '먼저 본문과 문제 이미지로 개념·물음을 판단하고, 맞는 후보가 없으면 유형 코드는 null로 두세요.'}
 
 
+def _solids(text):
+    """Keep a sphere distinct from 구하다, 반구 and generic 입체도형."""
+    shapes = set(re.findall(r'원기둥|원뿔|각기둥|각뿔|육면체|반구', text))
+    if re.search(r'쇠공|고무공|(?<![가-힣])(?:공|구)(?=$|[^가-힣]|와|의|는|가|를|에|로|인|을|이)', text):
+        shapes.add('구')
+    return shapes
+
+
+class _SolidFit(NamedTuple):
+    outer: str | None
+    shapes: set[str]
+
+    def matches(self, name):
+        if not self.outer or len(self.shapes) != 2:
+            return False
+        topic = _solid_fit(name)
+        return self.outer == topic.outer and self.shapes <= topic.shapes
+
+
+def _solid_fit(text):
+    """Return the enclosing body and the solids. Reversing the fit changes the task."""
+    if not re.search(r'꼭\s*맞(?:게|는|아|도록|는다)', text) or re.search(r'맞게\s*들어가지\s*않', text):
+        return _SolidFit(None, set())
+    outer = re.search(r'(원기둥|원뿔|각기둥|각뿔|육면체|반구|(?<![가-힣])구)'
+                      r'\s*(?:모양\s*(?:의\s*)?)?(?:그릇|용기|통)?\s*(?:안\s*)?에\s*꼭\s*맞', text)
+    return _SolidFit(outer[1] if outer else None, _solids(text))
+
+
 def catalog_candidates(description, entries, *, representation=None, scope=None):
     """Search server-owned names, using concept evidence rather than student answers."""
     compact = re.sub(r'\s+', '', description)
     terms = set(re.findall(r'[가-힣A-Za-z]{2,}', description))
     scatter = representation == 'scatterplot' or '산점도' in compact or '상관관계' in compact
+    fitted = _solid_fit(description)
     ranked = []
     for item in entries:
         if scope and tuple(item['scope'].get(k) for k in ('grade', 'semester', 'unit_code')) != scope:
@@ -217,6 +246,8 @@ def catalog_candidates(description, entries, *, representation=None, scope=None)
             continue
         words = set(re.findall(r'[가-힣A-Za-z]{2,}', item['source_topic_name']))
         score = (10 if name and name in compact else 0) + sum(2 for word in words & terms if word not in {'구하기', '문제'})
+        if fitted.matches(item['source_topic_name']):
+            score += 20
         if scatter: score += 5
         if score:
             ranked.append((score, item))
@@ -241,9 +272,25 @@ def reconcile_classification(problem, observation, context, *, image_ids, allow_
     options = {item['source_topic_code']: item for item in entries}
     code = observation.candidate_topic_code
     original = (original_reference(problem).get('selected_type') or {}).get('source_topic_code')
-    if code is None:
-        retrieved = catalog_candidates(observation.concept_name + ' ' + observation.task, entries,
-                                       representation=observation.representation, scope=scope_key)
+    description = observation.concept_name + ' ' + observation.task
+    fit = _solid_fit(problem.get('target_text', ''))
+    if len(fit.shapes) >= 2 and (fit.outer or code is None):
+        # A missing shortlist entry can be recovered from two agreeing sources.
+        # Never silently replace an explicit conflicting choice from the reviewer.
+        if observation.representation != 'geometry' or _solids(description) != fit.shapes:
+            return _reference(problem, 'unmapped')
+        retrieved = [item for item in entries
+                     if tuple(item['scope'].get(k) for k in ('grade', 'semester', 'unit_code')) == scope_key
+                     and fit.matches(item['source_topic_name'])]
+        if code is not None and code not in {item['source_topic_code'] for item in retrieved}:
+            return _reference(problem, 'conflict' if code in options else 'unmapped')
+        if code is None:
+            if len(retrieved) != 1:
+                return _reference(problem, 'unmapped')
+            code = retrieved[0]['source_topic_code']
+    elif code is None:
+        retrieved = catalog_candidates(description, entries, representation=observation.representation,
+                                       scope=scope_key)
         if len(retrieved) != 1:
             return _reference(problem, 'unmapped')
         code = retrieved[0]['source_topic_code']
@@ -258,3 +305,40 @@ def reconcile_classification(problem, observation, context, *, image_ids, allow_
         return _reference(problem, 'unmapped')
     return _reference(problem, 'corrected' if original and code != original else 'agreed', scope=deepcopy(scope), selected={
         'source_topic_code': code, 'source_topic_name': candidate['source_topic_name']})
+
+
+def recover_unmapped_type(problem, state, get_catalog):
+    """Reuse a bound Terra observation without retrying inference or changing the stored record."""
+    from app.ocr.problem_package import solver_image_assets
+    from .solver_config import TERRA_MODEL
+    from .visual_solver import input_key
+
+    review = state.get('_visual_type_review') or {}
+    reference = problem.get('type_match') or {}
+    check = reference.get('crosscheck') or {}
+    if (check.get('status') != 'unmapped' or reference.get('selected_type')
+            or review.get('type_match') != reference or review.get('model') != TERRA_MODEL
+            or not review.get('attempted') or not problem.get('visual_problem_package')
+            or problem.get('input_kind') != 'photo' or not problem.get('target_confirmed')
+            or problem.get('attempt_mode', 'practice') != 'practice' or not whole_input(problem)
+            or not matches_review(problem, reference) or review.get('input_key') != input_key(problem)):
+        return None
+    fit = _solid_fit(problem.get('target_text', ''))
+    if not fit.outer or len(fit.shapes) != 2:
+        return None
+    try:
+        observation = VisualClassification.model_validate(review.get('observation'))
+    except ValueError:
+        return None
+    scope = (observation.grade, observation.semester, observation.unit_code)
+    summary = observation.model_dump(include={'concept_name', 'task', 'representation'})
+    if (observation.status != 'ready' or observation.candidate_topic_code is not None
+            or None in scope or check.get('observation') != summary):
+        return None
+    images = solver_image_assets(problem['visual_problem_package'])
+    result = reconcile_classification(problem, observation, get_catalog(*scope),
+                                      image_ids={image['id'] for image in images})
+    if result.get('selected_type'):
+        result['crosscheck']['observation'] = summary
+        return result
+    return None

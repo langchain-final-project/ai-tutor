@@ -75,7 +75,8 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
         from zipfile import BadZipFile
 
         def context(connection):
-            source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+            source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id,
+                                             include_diagnostics=True, bank_database=bank_database)
             problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
             if not bank.completed_source(source, problem):
                 raise ConflictError('현재 문제의 튜터링을 마친 뒤 추천 문제를 열어 주세요.')

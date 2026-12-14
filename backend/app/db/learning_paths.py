@@ -628,7 +628,8 @@ def _new_path_type(connection, source, owner_id):
 
 
 def availability(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, include_concepts=False):
-    source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
+    source = tutor_sessions.snapshot(connection, session_id=session_id, owner_id=owner_id,
+                                     include_diagnostics=True, bank_database=bank_database)
     if (source['state'].get('session_end') or {}).get('reason') == 'student':
         from app.tutor.bank_recommendations import recommendations
         problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)

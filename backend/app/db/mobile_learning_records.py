@@ -32,7 +32,7 @@ def _snapshots(connection, owner_id, bank_database, session_ids, path_ids, *, vi
             activities[activity['path_id']].append(activity)
             if activity['id'] in current:
                 needed.add(activity['session_id'])
-    sessions = TutorSessionPage(connection, owner_id, needed.union(session_ids),
+    sessions = TutorSessionPage(connection, owner_id, needed.union(session_ids), bank_database=bank_database,
                                 turn_session_ids=needed if view == 'home' else None)
     context = learning_paths.page_context(connection, bank_database, owner_id) if paths else {}
     return ([_project(sessions.snapshot(key), view) for key in session_ids],

@@ -186,11 +186,11 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.get('/tutor-sessions')
     def sessions(owner_id: Annotated[str, Depends(current_owner)],
                  limit: Annotated[int, Query(ge=1, le=100)] = 50):
-        return call(records.list_sessions, owner_id, limit=limit)
+        return call(records.list_sessions, owner_id, limit=limit, bank_database=bank_database)
 
     @router.get('/tutor-sessions/{session_id}')
     def read(session_id: Annotated[int, Path(ge=1)], owner_id: Annotated[str, Depends(current_owner)]):
-        return call(records.snapshot, owner_id, session_id=session_id)
+        return call(records.snapshot, owner_id, session_id=session_id, bank_database=bank_database)
 
     @router.post('/tutor-sessions/{session_id}/end')
     def end_tutoring(session_id: Annotated[int, Path(ge=1)], body: EndTutorBody,
@@ -332,7 +332,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             timer.finish(response, status='stale', usage=result['response'].get('usage'))
             raise HTTPException(409, '문제나 요청 상태가 바뀌어 이전 응답을 공개하지 않았어요. 최신 기록을 확인해 주세요.')
         try:
-            snapshot = call(records.snapshot, owner_id, session_id=session_id)
+            snapshot = call(records.snapshot, owner_id, session_id=session_id, bank_database=bank_database)
         except HTTPException:
             timer.mark('snapshot')
             timer.finish(response, status='snapshot_failed', usage=result['response'].get('usage'))

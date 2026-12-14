@@ -8,6 +8,7 @@ import time
 import uuid
 from copy import deepcopy
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from app.db.photo_help import apply_assistance
 from app.db.solution_records import ConflictError
@@ -41,7 +42,8 @@ from app.tutor.visual_input import attach_visual_package
 from app.tutor.visual_service import public_state
 from app.tutor.visual_classification import (METHOD as VISUAL_TYPE_METHOD, classification_blocked,
                                             matches_review, needs_visual_classification,
-                                            reference_for_problem, whole_input, with_saved_classification)
+                                            recover_unmapped_type, reference_for_problem, whole_input,
+                                            with_saved_classification)
 
 _VERIFIED_DRAWING_TYPES = CONSTRUCTION_TYPES | RADICAL_POSITION_TYPES | CURVE_TYPES
 _VERIFIED_DATA_TYPES = DATA_INVESTIGATION_TYPES | STATISTICS_DRAWING_TYPES | INQUIRY_TYPES
@@ -359,12 +361,29 @@ def _turn_events(row, turns, *, include_diagnostics, hide_diagnostics):
     return events, pending
 
 
-def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
+def review_catalog(bank_database):
+    """Lazy, request-local unit metadata only. Never load the whole bank for a history read."""
+    @lru_cache(maxsize=32)
+    def get_catalog(grade, semester, unit_code):
+        from app.tutor.learning_catalog import type_options
+        try:
+            rows = type_options(bank_database, grade=grade, semester=semester, unit_code=unit_code)
+        except (sqlite3.Error, OSError):
+            return None  # An unavailable catalog must not prevent opening a saved notebook.
+        entries = [{'source_topic_code': row['source_topic_code'], 'source_topic_name': row['source_topic_name'],
+                    'scope': {k: row[k] for k in ('grade', 'semester', 'unit_code', 'unit_name')}}
+                   for row in rows if row.get('source_topic_code') and row.get('source_topic_name')]
+        return {'catalog_available': bool(entries), '_catalog_types': entries}
+    return get_catalog if bank_database is not None else None
+
+
+def snapshot(connection, *, session_id, owner_id, include_diagnostics=False, bank_database=None):
     row = _session(connection, session_id, owner_id)
-    return _snapshot(connection, row, owner_id, include_diagnostics=include_diagnostics)
+    return _snapshot(connection, row, owner_id, include_diagnostics=include_diagnostics,
+                     get_catalog=review_catalog(bank_database))
 
 
-def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None):
+def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None, get_catalog=None):
     session_id = row['id']
     stored_state = json.loads(row['state_json'])
     problem = with_saved_classification(json.loads(row['problem_json']), stored_state)
@@ -381,6 +400,15 @@ def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None):
         is_current = page.current(row)
         target = page.target(session_id, problem)
     target_selection = target.analysis
+    # A text verifier can still need diagram conditions after a completed visual
+    # review. Only the bank reference may be recovered, never a verified solution.
+    if is_current and get_catalog and not assessment and target_selection['status'] != 'selection_required':
+        recovered = recover_unmapped_type(problem, stored_state, get_catalog)
+        if recovered:
+            problem = {**problem, 'type_match': recovered}
+            if stored_state.get('goal_concept_source') in (None, 'unassigned', 'type_reference', 'visual_type_reference'):
+                stored_state.update(goal_concept=recovered['selected_type']['source_topic_name'],
+                                    goal_concept_source='visual_type_reference', goal_concept_is_provisional=True)
     type_match = None if hide_diagnostics else _prepared_type_reference(target, problem)
     ended = (stored_state.get('session_end') or {}).get('reason') == 'student'
     can_submit = is_current and _bound_saved_target(problem) and not ended
@@ -595,11 +623,13 @@ def save_preparation(connection, *, session_id, owner_id, captured, visual_solut
     return saved
 
 
-def list_sessions(connection, *, owner_id, limit=50):
+def list_sessions(connection, *, owner_id, limit=50, bank_database=None):
     rows = query_all(connection, '''SELECT t.id FROM tutor_sessions t JOIN problem_submissions s
         ON s.id=t.submission_id WHERE s.owner_id=? ORDER BY t.updated_at DESC,t.id DESC LIMIT ?''',
         (owner_id, limit))
-    return [snapshot(connection, session_id=row['id'], owner_id=owner_id) for row in rows]
+    get_catalog = review_catalog(bank_database)
+    return [_snapshot(connection, _session(connection, row['id'], owner_id), owner_id,
+                      include_diagnostics=False, get_catalog=get_catalog) for row in rows]
 
 
 def reserve(connection, *, owner_id, session_id, request):

@@ -18,8 +18,9 @@ _LATEST = """LEFT JOIN problem_input_versions v ON v.id=(
 
 
 class TutorSessionPage:
-    def __init__(self, connection, owner_id, session_ids, *, turn_session_ids=None):
+    def __init__(self, connection, owner_id, session_ids, *, turn_session_ids=None, bank_database=None):
         self.connection, self.owner_id = connection, owner_id
+        self.get_catalog = tutor_sessions.review_catalog(bank_database)
         self.rows, self.targets, self.activities, self.counts = {}, {}, {}, {}
         self.turns = defaultdict(list)
         ids = tuple(set(session_ids))
@@ -83,4 +84,4 @@ class TutorSessionPage:
     def snapshot(self, session_id, *, include_diagnostics=False):
         # Public and internal views must never alias the same state or response.
         return tutor_sessions._snapshot(self.connection, self.rows[session_id], self.owner_id,
-                                        include_diagnostics=include_diagnostics, page=self)
+                                        include_diagnostics=include_diagnostics, page=self, get_catalog=self.get_catalog)
