@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { HomeRecords, HomeStudyItem } from './student-home-model';
 import { questionFrequency } from './student-home-model';
 import { practiceSemesters } from './practice-navigation';
-import { weekSummary, dateKey, formatRecordDate, growthCards, independentSuccess, notes, performance, recommendation, semesterOf, type Evidence } from './web-learning-model';
+import { weekSummary, dateKey, formatRecordDate, growthCards, independentSuccess, notes, performance, recommendation, type Evidence } from './web-learning-model';
 import { growthHref, noteHref, notesHref, type LearningRoute } from './web-learning-navigation';
 import { LearningMath } from './LearningMath';
 import { MathText } from './MathText';
@@ -63,7 +63,7 @@ export function LearningWeek({data, now, day, onDay, onEvidence, tests=[]}:{
   </>;
 }
 export function LearningNotes({data,route,now}:{data:HomeRecords;route:LearningRoute;now:number}) {
-  const items=notes(data.sessions,data.paths,now).filter(n=>route.semester==='all'||semesterOf(n.session)===route.semester);
+  const items=notes(data.sessions,data.paths,now).filter(n=>route.semester==='all'||n.semester===route.semester);
   return <>
     <label className="learning-select"><span className="learning-sr-only">학기 선택</span><select aria-label="학기 선택" value={route.semester} onChange={e=>{location.hash=notesHref(e.target.value as LearningRoute['semester']);}}>
       <option value="all">전체 학기</option>{practiceSemesters.map(s=><option value={s.id} key={s.id}>{s.label}</option>)}<option value="unknown">학기 확인 중</option>
@@ -71,7 +71,7 @@ export function LearningNotes({data,route,now}:{data:HomeRecords;route:LearningR
     <div className="learning-row learning-notes-heading"><h2>복습 노트</h2><span className="learning-caption">{items.length}문제</span></div>
     {items.length?<div className="learning-notes-grid">{items.map(n=><a className="learning-card learning-note" key={n.session.id} href={noteHref(n.session.id,{...route,fromGrowth:false,type:undefined})}>
       <div className="learning-row"><LearningPill text={n.scheduled?'복습 예정':n.status}/>{n.help&&<span className="learning-pill is-due">{n.help}</span>}<time className="learning-caption">{formatRecordDate(n.session.created_at)}</time><StudentIcon name="chevron"/></div>
-      <h3><MathText text={n.session.type_match?.selected_type?.source_topic_name||'유형 확인 중'}/></h3><div className="learning-note-preview"><LearningMath text={n.session.target_text}/></div><p className="learning-caption">{n.description}</p>
+      <h3><MathText text={n.title}/></h3><div className="learning-note-preview"><LearningMath text={n.session.target_text}/></div><p className="learning-caption">{n.description}</p>
     </a>)}</div>:<LearningEmpty title="저장된 문제가 없어요">{data.sessions.length?'다른 학기를 선택해 보세요.':'문제를 질문하고 풀이를 시작하면 여기에 모아둘게요.'}</LearningEmpty>}
   </>;
 }

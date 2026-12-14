@@ -27,7 +27,7 @@ export function ReviewNotebook({ items, semester, changeSemester, hasRecords, op
   const options = [
     { value: 'all' as const, label: '전체 학기' },
     ...semesters.map(entry => ({ value: entry.id, label: entry.label })),
-    { value: 'unknown' as const, label: '학기 확인 중' },
+    { value: 'unknown' as const, label: '학기 미확인' },
   ];
   // Consume the existing notes() status and schedule text without recalculating either.
   const visible = items.filter(item => status === 'all' || item.status === status);
@@ -62,7 +62,7 @@ export function ReviewNotebook({ items, semester, changeSemester, hasRecords, op
     </View> : visible.map(item => {
       const due = item.status === '복습할 차례';
       const finished = item.status === '복습 완료';
-      const title = readablePlainText(item.session.type_match?.selected_type?.source_topic_name || '유형 확인 중');
+      const title = readablePlainText(item.title);
       return <Pressable key={item.session.id} accessibilityRole="button" accessibilityLabel={`${item.scheduled?'복습 예정':item.status}, ${item.help||''} ${title}, 문제 상세`}
         onPress={() => open(item.session.id)} style={({ pressed }) => [styles.card, due && styles.dueCard, pressed && styles.pressedCard]}>
         <View style={styles.cardHeading}>

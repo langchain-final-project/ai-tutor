@@ -8,6 +8,45 @@ from app.db.solution_records import solution_connection
 from test_tutor_api import problem, start, tutor, turn
 
 
+@pytest.mark.parametrize('visual', [False, True])
+@pytest.mark.parametrize('accepted', [False, True])
+def test_rechecked_type_rebinds_detail_and_history_without_rewriting_saved_work(tutor, visual, accepted):
+    from app.db.type_matches import save_type_match
+    from app.tutor.visual_classification import POLICY, _reference
+    database, _, client, _, owner = tutor
+    session = start(client, problem(client))
+    selected = {'source_topic_code': '7103048', 'source_topic_name': '괄호가 있는 일차방정식의 풀이'}
+    with solution_connection(database, write=True) as connection:
+        row = connection.execute('SELECT input_version_id,problem_json FROM tutor_sessions WHERE id=?', (session['id'],)).fetchone()
+        value = json.loads(row[1])
+        value['type_match'] = {'method': 'retrieval', 'status': 'candidates', 'selected_type': None}
+        if visual:
+            value['geometry_image'] = {'question_id': 'original-figure', 'sha256': 'a' * 64}
+        # Model an older frozen session without disabling the immutability trigger.
+        legacy = connection.execute('''INSERT INTO tutor_sessions
+            (submission_id,input_version_id,subject,target_text,target_sha256,problem_json,state_json)
+            SELECT submission_id,input_version_id,subject,target_text,?, ?,state_json
+            FROM tutor_sessions WHERE id=?''', ('legacy-type-review', json.dumps(value), session['id'])).lastrowid
+        session = {**session, 'id': legacy}
+        reviewed = (_reference(value, 'agreed', selected=selected) if visual else {
+            'method': 'confirmed_problem_rule', 'status': 'classified', 'selected_type': selected,
+            'type_review_policy_version': POLICY if accepted else 'old-policy',
+        })
+        if visual and not accepted:
+            reviewed['crosscheck']['policy_version'] = 'old-policy'
+        save_type_match(connection, {'id': row[0], 'version_number': value['input_version_number'],
+                                    'content_text': value['source_text']}, reviewed)
+        before = connection.execute('SELECT problem_json,state_json,revision FROM tutor_sessions WHERE id=?', (session['id'],)).fetchone()
+    detail = client.get(f"/tutor-sessions/{session['id']}").json()
+    page = client.get('/mobile/learning-records?view=summary').json()
+    summary = next(s for s in page['sessions'] if s['id'] == session['id'])
+    assert detail['type_match'].get('selected_type') == (selected if accepted else None)
+    assert summary['type_match'] == detail['type_match']
+    with solution_connection(database) as connection:
+        assert connection.execute('SELECT problem_json,state_json,revision FROM tutor_sessions WHERE id=?', (session['id'],)).fetchone() == before
+        assert connection.execute('SELECT COUNT(*) FROM tutor_turns WHERE session_id=?', (session['id'],)).fetchone()[0] == 0
+
+
 def test_pages_are_complete_owned_and_read_only(monkeypatch):
     connection = sqlite3.connect(':memory:')
     connection.executescript('''CREATE TABLE problem_submissions(id INTEGER,owner_id TEXT);

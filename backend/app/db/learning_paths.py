@@ -817,7 +817,13 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
     # Old reviews stay in history, but cannot bypass the newly unified practice cycle.
     if completed and activity['mode'] == 'review' and reviews < len(REVIEW_INTERVALS):
         gate = query_one(connection, "SELECT id FROM learning_activities WHERE path_id=? AND mode='independent' AND status='completed' LIMIT 1", (path['id'],))
-        if gate is None:
+        # An operator may explicitly retain a previously scheduled review.
+        # This admits the review cycle; it does not invent an independent pass.
+        source = query_one(connection, 'SELECT state_json FROM tutor_sessions WHERE id=?', (path['source_session_id'],))
+        entry = json.loads(source['state_json']).get('scheduled_review_enrollment', {}) if source else {}
+        enrolled = (entry.get('path_id') == path['id'] and entry.get('policy_version') == catalog.POLICY_VERSION
+                    and entry.get('kind') == 'preserved_reservation')
+        if gate is None and not enrolled:
             phase, due = 'remediation', None
     connection.execute('''UPDATE learning_activities SET status=?,outcome_json=?,completed_at=? WHERE id=?''',
         (status, _json(dict(outcome, code=code)), stamp if status != 'active' else None, activity['id']))
@@ -833,6 +839,65 @@ def review_policy_counts(connection):
     if set(counts) - {HELP_POLICY, PREVIOUS_CYCLE, catalog.POLICY_VERSION}:
         raise RuntimeError('지원하지 않는 복습 정책이 있습니다. 현재 DB와 호환되는 API 버전과 REVIEW_POLICY.md를 확인하세요.')
     return counts
+
+
+def adopt_scheduled_reviews(connection, *, owner_id, path_ids, bank_database=DEFAULT_BANK, now=None):
+    """Explicitly retain existing reservations after validating new exercises.
+
+    Scoped to named owned paths. No completed attempts or learner credit are
+    created. Ordinary migration and automatic review enrollment stay unchanged.
+    """
+    if (not path_ids or len(path_ids) > 100
+            or any(type(ident) is not int or ident <= 0 for ident in path_ids)
+            or len(set(path_ids)) != len(path_ids)):
+        raise ValueError('복습 경로 번호를 중복 없이 지정해 주세요.')
+    stamp = _stamp(_now(now))
+    prepared = []
+    for ident in path_ids:
+        path = _owned(connection, ident, owner_id)
+        if path['policy_version'] not in {HELP_POLICY, PREVIOUS_CYCLE, catalog.POLICY_VERSION}:
+            raise ConflictError('현재 서버와 호환되는 복습 정책인지 확인해 주세요.')
+        source = _source(connection, path, owner_id)
+        # Snapshots redact private work and model caches; retain the stored state.
+        state = json.loads(query_one(connection, 'SELECT state_json FROM tutor_sessions WHERE id=?',
+                                     (path['source_session_id'],))['state_json'])
+        entry = state.get('scheduled_review_enrollment', {})
+        if (path['policy_version'] == catalog.POLICY_VERSION and entry.get('path_id') == ident
+                and entry.get('policy_version') == catalog.POLICY_VERSION
+                and entry.get('kind') == 'preserved_reservation'):
+            continue
+        if (not source['is_current'] or path['phase'] != 'review_due' or not path['review_due_at']
+                or path['review_count'] >= len(REVIEW_INTERVALS)):
+            raise ConflictError('아직 시작하지 않은 유효한 복습 예약만 유지할 수 있어요.')
+        active = next((a for a in _activities(connection, ident) if a['id'] == path['current_activity_id']), None)
+        if active and active['status'] == 'active':
+            raise ConflictError('진행 중인 복습은 현재 문제를 먼저 확인해 주세요.')
+        pending = source.get('pending_request') or {}
+        if pending.get('status') == 'running' and pending.get('lease_expires_at', 0) > _now(now).timestamp():
+            raise ConflictError('현재 풀이 확인이 끝난 뒤 복습 예약을 옮겨 주세요.')
+        hypothetical = {**path, 'policy_version': catalog.POLICY_VERSION}
+        # Check the actual candidate even for a reservation whose time is future.
+        _, action, choice = _next_activity(connection, hypothetical, source, active, None,
+            bank_database, owner_id, _time(path['review_due_at']))
+        if choice is None:
+            raise ConflictError(action['reason'])
+        prepared.append((path, state))
+    for path, state in prepared:
+        state['scheduled_review_enrollment'] = {
+            'path_id': path['id'], 'policy_version': catalog.POLICY_VERSION, 'kind': 'preserved_reservation',
+            'enrolled_at': stamp, 'previous_policy': path['policy_version'],
+            'previous_due_at': path['review_due_at'], 'review_count_preserved': path['review_count'],
+            'previous_review_plan': state.get('review_plan'),
+        }
+        state['review_plan'] = {'policy_version': catalog.POLICY_VERSION, 'status': 'managed_by_learning_path',
+                                'path_id': path['id']}
+        connection.execute('UPDATE tutor_sessions SET state_json=? WHERE id=?',
+                           (_json(state), path['source_session_id']))
+        changed = connection.execute('''UPDATE learning_paths SET policy_version=?,revision=revision+1,updated_at=?
+            WHERE id=? AND revision=?''', (catalog.POLICY_VERSION, stamp, path['id'], path['revision']))
+        if changed.rowcount != 1:
+            raise ConflictError('복습 예약이 변경되어 전환을 취소했어요.')
+    return [path['id'] for path, _ in prepared]
 
 
 def unify_review_policy(connection):

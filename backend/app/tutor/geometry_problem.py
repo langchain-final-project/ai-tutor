@@ -14,6 +14,7 @@ from . import (
     geometry_properties,
     geometry_pythagorean,
     geometry_rotation,
+    geometry_review_exercises,
     geometry_similarity_measures,
     geometry_solids,
     geometry_tangent_lengths,
@@ -26,6 +27,7 @@ from .step_verifier import _ExpressionIssue
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
 GEOMETRY_TYPES = {
+    **geometry_review_exercises.REVIEW_TYPES,
     **geometry_curriculum.CURRICULUM_GEOMETRY_TYPES,
     **geometry_curriculum.BASIC_GEOMETRY_REASONING_TYPES,
     **geometry_solids.SOLID_TYPES,
@@ -115,6 +117,7 @@ _GEOMETRY_WORD = re.compile(
 )
 _NUMBERED_PART = re.compile(r'(?<![\w\^])(?:\(([1-9][0-9]?)\)|([⑴-⒇]))(?=\s|[$∠△□가-힣])')
 _VERIFIERS = (
+    (geometry_review_exercises.prepare_review_exercise, geometry_review_exercises.matches_review_answer),
     *((reader, geometry_curriculum.matches_catalog_answer)
       for reader in geometry_curriculum.BASIC_GEOMETRY_REASONING_READERS),
     *((reader, geometry_curriculum.matches_catalog_answer)

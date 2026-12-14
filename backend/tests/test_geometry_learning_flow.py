@@ -15,6 +15,7 @@ from app.tutor.geometry_circle import CIRCLE_CYCLIC_EXTERIOR
 from app.tutor.geometry_curriculum import BASIC_GEOMETRY_REASONING_TYPES
 from app.tutor.geometry_diagonals import QUADRILATERAL_DIAGONALS
 from app.tutor.geometry_problem import GEOMETRY_TYPES, read_geometry
+from app.tutor.geometry_review_exercises import REVIEW_TYPES
 from app.tutor.geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
 from app.tutor.geometry_triangle_sides import TRIANGLE_SIDES
 from app.tutor.geometry_triangles import SIMILAR_LENGTH_TYPES
@@ -166,7 +167,8 @@ def test_geometry_catalog_has_five_distinct_checked_figures_per_type():
     items, error = load_catalog()
     assert error is None
     figures = [item for item in items if item.get('geometry_image') and item['type_code'] in GEOMETRY_TYPES]
-    mixed_sources = NEW_GEOMETRY_TYPES | {SPATIAL_RELATIONS, RIGHT_TRIANGLE_CONGRUENCE} | BASIC_GEOMETRY_REASONING_TYPES.keys()
+    mixed_sources = (NEW_GEOMETRY_TYPES | {SPATIAL_RELATIONS, RIGHT_TRIANGLE_CONGRUENCE}
+                     | BASIC_GEOMETRY_REASONING_TYPES.keys() | REVIEW_TYPES.keys())
     image_types = GEOMETRY_TYPES.keys() - {POLYGON_DIAGONALS, TRIANGLE_SIDES, TRIG_AXIS_VALUES,
                                          RIGHT_TRIANGLE_CHOICES, QUADRILATERAL_DIAGONALS,
                                          *PLANE_EXPANSION_TYPES, *mixed_sources}

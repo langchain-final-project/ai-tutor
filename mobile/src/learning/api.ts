@@ -13,6 +13,17 @@ export function createLearningRecordsApi(api: Transport) {
       return readRecordPages<TutorSnapshot, LearningPath>(path => api.get(path, signal, 45_000), { view, signal, onProgress });
     },
     session: (id: number, signal?: AbortSignal) => api.get<TutorSnapshot>(`/tutor-sessions/${validId(id)}`, signal),
+    async recheckType(id: number, signal?: AbortSignal) {
+      const path = `/tutor-sessions/${validId(id)}`;
+      const fresh = await api.get<TutorSnapshot>(path, signal);
+      if (!fresh.is_current || fresh.learning_context || fresh.attempt_mode !== 'practice')
+        throw new Error('현재 원본 문제에서만 유형을 다시 확인할 수 있어요.');
+      if (signal?.aborted) throw new Error('요청이 취소되었어요.');
+      await api.post(`/submissions/${validId(fresh.submission_id)}/type-match`, {
+        expected_version_number: fresh.input_version_number,
+      }, signal);
+      return api.get<TutorSnapshot>(path, signal);
+    },
     async reveal(id: number, pending: TutorTurn | null, prepared: (value: TutorTurn) => void, signal?: AbortSignal) {
       const fresh = await api.get<TutorSnapshot>(`/tutor-sessions/${validId(id)}`, signal);
       if (storedSolution(fresh)) return fresh;

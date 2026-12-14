@@ -38,3 +38,15 @@ def save_type_match(connection, latest, result):
          json.dumps(result, ensure_ascii=False, allow_nan=False)),
     )
     return result
+
+
+def load_type_matches(connection, input_version_ids):
+    """Read the newest classification per input in one history-page query."""
+    ids = tuple(set(input_version_ids))
+    if not ids or not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='problem_input_type_matches'").fetchone():
+        return {}
+    placeholders = ','.join('?' for _ in ids)
+    rows = connection.execute(f'''SELECT input_version_id,result_json FROM problem_input_type_matches
+        WHERE id IN (SELECT MAX(id) FROM problem_input_type_matches
+                     WHERE input_version_id IN ({placeholders}) GROUP BY input_version_id)''', ids).fetchall()
+    return {row[0]: json.loads(row[1]) for row in rows}

@@ -164,19 +164,37 @@ export function createLearningReport<S extends Session, P extends Path>() {
       ...tests.map(item => ({kind:'test' as const, at:item.submitted_at ?? item.created_at, item})),
     ].sort((left,right) => time(right.at)-time(left.at));
   }
-  function semesterOf(s: S): SemesterFilter {
+  function pathType(s: S, path?: P) {
+    // Only a usable, current learning path can supply a missing display label.
+    // A legacy or disputed type must still be rechecked against the original.
+    if (!s.is_current || !path || path.source_session_id !== s.id
+        || ['source_changed','activity_changed','needs_type','unavailable'].includes(path.status)
+        || (s.type_match?.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status))) return undefined;
+    return /^[789][12]\d{5}$/.test(path.type.code) ? path.type : undefined;
+  }
+  function needsTypeReview(s: S) {
+    return !s.type_match?.selected_type?.source_topic_name
+      || !!s.type_match.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status);
+  }
+  function semesterOf(s: S, path?: P): SemesterFilter {
     if (s.type_match?.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status)) return 'unknown';
+    const fallback = !s.type_match?.selected_type && pathType(s, path);
+    if (fallback) return `m${Number(fallback.code[0])-6}-s${Number(fallback.code[1])}`;
     const scope = s.type_match?.scope;
     if (scope && typeof scope.grade==='number' && typeof scope.semester==='number' && [1,2,3].includes(scope.grade) && [1,2].includes(scope.semester)) return `m${scope.grade}-s${scope.semester}`;
     const code = s.type_match?.selected_type?.source_topic_code;
     return code && /^[789][12]\d{5}$/.test(code) ? `m${Number(code[0])-6}-s${Number(code[1])}` : 'unknown';
   }
-  function scopeLabel(s: S) {
-    if (s.type_match?.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status)) return '유형 확인 중';
-    const term = semesterOf(s); const unit = s.type_match?.scope?.unit_name;
-    return term === 'unknown' ? '학기·유형 확인 중' : `중${term[1]} · ${term[4]}학기${unit ? ' > '+unit : ''}`;
+  function scopeLabel(s: S, path?: P) {
+    if (s.type_match?.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status)) return '유형 재확인 필요';
+    const term = semesterOf(s, path);
+    const unit = !s.type_match?.selected_type && pathType(s, path) ? undefined : s.type_match?.scope?.unit_name;
+    return term === 'unknown' ? '학기·유형 미확인' : `중${term[1]} · ${term[4]}학기${unit ? ' > '+unit : ''}`;
   }
-  function titleOf(s: S) { return s.type_match?.selected_type?.source_topic_name || '유형 확인 중'; }
+  function titleOf(s: S, path?: P) {
+    if (s.type_match?.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status)) return '유형 재확인 필요';
+    return s.type_match?.selected_type?.source_topic_name || pathType(s, path)?.name || '유형 미확인';
+  }
   const questionedTypes = (sessions: S[]) => questionFrequency(sessions);
   function notes(sessions: S[], paths: P[], now=Date.now()) {
     const bySource = new Map(paths.map(p => [p.source_session_id,p]));
@@ -195,7 +213,7 @@ export function createLearningReport<S extends Session, P extends Path>() {
         completion.reason === 'solved' && session.state.visual_tutoring?.status === 'completed' && !session.events.some(complete) ? learningCopy.reviewedMessage :
         completion.reason === 'solved' ? '다음 학습을 이어갈 수 있어요' :
         session.state.answer_revealed ? '정답 및 풀이 확인' : '문제 풀이 진행 중';
-      return { session, path, help, scheduled: !!date && !finished && !ready && !archived, status: finished ? '복습 완료' : ready ? '복습할 차례' : '저장한 문제',
+      return { session, path, help, title: titleOf(session, path), semester: semesterOf(session, path), needsTypeReview: needsTypeReview(session), scheduled: !!date && !finished && !ready && !archived, status: finished ? '복습 완료' : ready ? '복습할 차례' : '저장한 문제',
         description: finished ? '3차 복습까지 마쳤어요' : archived ? '이전 버전의 문제 기록' : ready ? `${Math.min(3,(path?.mobile_review?.review_count ?? path?.review_count ?? 0)+1)}차 복습 · ${date && dateKey(date)<dateKey(now) ? '지난 복습' : '오늘 예정'}` : date ? `${formatRecordDate(date)} 복습 예정` : description };
     });
   }

@@ -44,7 +44,7 @@ export function updateOcrProgress(
 const stageLabels: Record<string, string> = {
   visual_routing: "보기·선택지의 글과 그림을 구분하고 있어요.",
   terra: "잘라낸 도형·그래프·표에서 조건을 읽어 문제 자료에 저장하고 있어요.",
-  queued: "문제를 읽을 순서를 기다리고 있어요.",
+  // queued: "문제를 읽을 순서를 기다리고 있어요.",
   running: "문제 인식을 시작하고 있어요.",
   orientation: "사진 방향을 확인하고 있어요.",
   layout: "글·수식·그림의 위치를 확인하고 있어요.",

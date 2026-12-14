@@ -122,7 +122,13 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             raise HTTPException(404, '튜터 또는 문제가 없거나 접근 권한이 없습니다.') from None
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
-        except sqlite3.Error:
+        except sqlite3.Error as error:
+            cause = error
+            while cause.__cause__ is not None:
+                cause = cause.__cause__
+            logger.error('튜터 저장 처리 실패: operation=%s, session=%s, error_type=%s, sqlstate=%s',
+                         function.__name__, values.get('session_id'), type(cause).__name__,
+                         getattr(cause, 'sqlstate', None))
             raise HTTPException(503, '튜터 저장 구조를 준비한 뒤 다시 시도해 주세요.') from None
 
     @router.post('/tutor-sessions/{session_id}/voice-question')
@@ -309,6 +315,8 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             release_failed_turn()
             timer.finish(response, status='failed', usage=getattr(error, 'turn_usage', None))
             if isinstance(error, ModelBusy):
+                logger.warning('튜터 모델 대기 한도 초과: session=%s, usage=%s',
+                               session_id, getattr(error, 'turn_usage', None))
                 raise HTTPException(503, str(error), headers={'Retry-After': '2'}) from None
             if isinstance(error, (TutorModelError, TimeoutError)):
                 logger.warning('튜터 모델 요청 실패: session=%s, reason=%s', session_id, error)

@@ -114,30 +114,44 @@ def _session(connection, session_id, owner_id):
         raise LookupError('튜터 세션이 없거나 접근 권한이 없습니다.')
     # Rebind the *read projection* after the student retries classification.
     # Never edit frozen inputs, previous turns, or the optimistic tutor revision.
-    if VISUAL_TYPE_METHOD in row['problem_json'] or VISUAL_TYPE_METHOD in row['state_json']:
-        _restore_approved_type(connection, row)
+    _restore_approved_type(connection, row)
     return row
 
 
-def _restore_approved_type(connection, row):
-    from .type_matches import load_type_match
+def _needs_type_restore(row):
     problem = json.loads(row['problem_json'])
-    if not whole_input(problem) or problem.get('subject') != 'mathematics':
+    if (not whole_input(problem) or problem.get('subject') != 'mathematics'
+            or (problem.get('type_match') or {}).get('method') == 'manual'):
+        return False
+    current = with_saved_classification(problem, json.loads(row['state_json']))
+    return classification_blocked(current) or not (current.get('type_match') or {}).get('selected_type')
+
+
+def _restore_approved_type(connection, row, *, approved_types=None):
+    from .type_matches import load_type_match
+    from app.tutor.visual_classification import POLICY as TYPE_REVIEW_POLICY
+    if not _needs_type_restore(row):
         return
+    problem = json.loads(row['problem_json'])
     state = json.loads(row['state_json'])
-    current = with_saved_classification(problem, state)
-    if not classification_blocked(current):
+    approved = (load_type_match(connection, row['input_version_id']) if approved_types is None
+                else approved_types.get(row['input_version_id']))
+    if (not approved or approved.get('status') != 'classified' or not approved.get('selected_type')
+            or approved.get('input_version_number') != problem.get('input_version_number')):
         return
-    approved = load_type_match(connection, row['input_version_id'])
-    if (not approved or not approved.get('selected_type') or not matches_review(problem, approved)
-            or classification_blocked(problem, approved)):
+    if needs_visual_classification(problem) or approved.get('method') == VISUAL_TYPE_METHOD:
+        if not matches_review(problem, approved) or classification_blocked(problem, approved):
+            return
+    elif (approved.get('method') != 'confirmed_problem_rule'
+          or approved.get('type_review_policy_version') != TYPE_REVIEW_POLICY):
         return
     # A completed retry is newer than this session's pending local review.
     problem['type_match'] = _type_reference(approved)
     state.pop('_visual_type_review', None)
     if state.get('goal_concept_source') in (None, 'unassigned', 'visual_type_reference', 'type_reference'):
         state.update(goal_concept=approved['selected_type'].get('source_topic_name'),
-                     goal_concept_source='visual_type_reference', goal_concept_is_provisional=True)
+                     goal_concept_source=('visual_type_reference' if needs_visual_classification(problem)
+                                          else 'type_reference'), goal_concept_is_provisional=True)
     row.update(problem_json=_json(problem), state_json=_json(state), type_restored=True)
 
 

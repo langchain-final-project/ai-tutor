@@ -23,6 +23,7 @@ export function LearningRecordScreen(){
 function Record({id,solution}:{id:number;solution:boolean}){
   const {data,refresh,error:recordsError}=useRecords('home');const [session,setSession]=useState<TutorSnapshot|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
   const pending=useRef<TutorTurn|null>(null);const lock=useRef(false);const controller=useRef<AbortController|null>(null);
+  const [rechecking,setRechecking]=useState(false);
   const load=useCallback(()=>{
     controller.current?.abort();
     const c=new AbortController();controller.current=c;
@@ -39,10 +40,19 @@ function Record({id,solution}:{id:number;solution:boolean}){
   useFocusEffect(useCallback(()=>{load();return()=>controller.current?.abort();},[load]));
   useFocusEffect(useCallback(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(solution){router.setParams({solution:''});return true;}return false;});return()=>sub.remove();},[solution]));
   const linked=data?.paths.find(p=>p.source_session_id===id||p.history.some(h=>h.session_id===id));
-  const source=data?.sessions.find(s=>s.id===linked?.source_session_id)??session;
+  const source=session?.id===linked?.source_session_id?session:data?.sessions.find(s=>s.id===linked?.source_session_id)??session;
   const note=source?notes([source],data?.paths??[])[0]:null;
   const stored=useMemo(()=>session?storedSolution(session):null,[session]);
   const questions=useMemo(()=>reviewQuestions(session?.events??[]),[session]);
+  async function recheckType(){
+    if(lock.current||!session)return;
+    lock.current=true;setBusy(true);setRechecking(true);setError('');const signal=controller.current?.signal;
+    try{
+      const result=await learningRecordsApi.recheckType(id,signal);
+      if(!signal?.aborted){setSession(result);void refresh();if(!result.type_match?.selected_type)setError('유형을 확정하지 못했어요. 원본 문제와 인식된 내용을 확인해 주세요.');}
+    }catch(e){if(!signal?.aborted)setError(questionMessage(e));}
+    finally{lock.current=false;if(!signal?.aborted){setBusy(false);setRechecking(false);}}
+  }
   async function show(){
     router.setParams({solution:'1'});
     if(lock.current||!session||stored||!session.is_current||session.can_submit===false)return;
@@ -54,7 +64,8 @@ function Record({id,solution}:{id:number;solution:boolean}){
   return <View style={ui.page}><StudyHeader title="복습 노트" back={()=>solution?router.setParams({solution:''}):router.back()}/><ScrollView contentContainerStyle={ui.content}>
     {!!error&&<View style={ui.card}><Text accessibilityRole="alert" style={ui.error}>{error}</Text><Button plain disabled={busy} text={session&&solution?'저장 상태 다시 확인':'다시 불러오기'} onPress={()=>{load();if(session&&solution)void refresh();}}/></View>}
     {!session&&!error?<View style={ui.center}><ActivityIndicator color={colors.navy}/></View>:session&&<>
-      {!!recordsError&&<View style={ui.card}><Text style={ui.error}>복습 상태를 불러오지 못했어요.</Text><Button plain text="복습 상태 다시 확인" onPress={refresh}/></View>}<Text style={ui.caption}>{scopeLabel(session)}</Text><Text style={ui.h2}>{readablePlainText(titleOf(session))}</Text><View style={ui.row}><Pill text={!data?'복습 상태 확인 중':note?.status||'저장한 문제'}/><Text style={[ui.caption,{flex:1}]}>{note?.description||recordDescription(session)}</Text></View>
+      {!!recordsError&&<View style={ui.card}><Text style={ui.error}>복습 상태를 불러오지 못했어요.</Text><Button plain text="복습 상태 다시 확인" onPress={refresh}/></View>}<Text style={ui.caption}>{scopeLabel(session,linked)}</Text><Text style={ui.h2}>{readablePlainText(titleOf(session,linked))}</Text><View style={ui.row}><Pill text={!data?'복습 상태 확인 중':note?.status||'저장한 문제'}/><Text style={[ui.caption,{flex:1}]}>{note?.description||recordDescription(session)}</Text></View>
+      {(note?.needsTypeReview??!session.type_match?.selected_type)&&session.is_current&&!session.learning_context&&session.attempt_mode==='practice'&&<Button plain text={rechecking?'유형 확인 중…':'유형 다시 확인'} disabled={busy} onPress={()=>{void recheckType();}}/>}
       <View style={ui.card}><Text style={ui.h3}>저장한 문제</Text>{session.input_kind==='photo'&&<ProblemPhoto id={session.submission_id}/>}<View style={ui.math}><MathText text={session.target_text}/></View>{session.source_text!==session.target_text&&<><Text style={ui.caption}>확인한 원문</Text><MathText text={session.source_text}/></>}</View>
       {!!questions.length&&<View style={ui.card}><Text style={ui.h3}>당시 내 질문</Text><MathText text={questions.join('\n\n')}/></View>}
       <Button text="내 손글씨와 튜터 대화 보기" plain onPress={()=>router.navigate({pathname:'/(tabs)/question',params:{session:String(id),origin:'learning',fresh:'',resume:''}})}/>

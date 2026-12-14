@@ -284,6 +284,7 @@ from .triangle_construction import (
     matches_triangle_construction_answer,
 )
 from .unit_type_matcher import DEFAULT_BANK, canonical
+from .geometry_review_exercises import REVIEW_TYPES, matches_review_answer
 from .weighted_count_problem import (
     PURCHASE_TOTAL_TYPE,
     WEIGHTED_COUNT_REMEDIATION,
@@ -321,6 +322,7 @@ class _AuthoredFamily:
 
 
 _AUTHORED_FAMILIES = (
+    _AuthoredFamily(REVIEW_TYPES, matches_review_answer, 'scheduled_geometry_reviews'),
     _AuthoredFamily(COORDINATE_EXTENSION_TYPES, matches_coordinate_authored, 'm1_coordinates', authored_codes=COORDINATE_ADAPTIVE_TYPES),
     _AuthoredFamily(UNIT2_TYPES, matches_unit2_answer, 'm1_unit2'),
     _AuthoredFamily(CURVE_TYPES, matches_graph_drawing_answer, 'curves', concept_ids=(

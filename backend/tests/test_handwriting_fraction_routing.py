@@ -36,6 +36,33 @@ def test_only_the_relevant_page_is_attached_and_unknown_legacy_rows_keep_origina
     assert len(images) == 1 and images[0]['data'] == decode(first)
     assert fraction_page_ids([first, second], [{**steps[0], 'id': 'legacy'}]) == {'page-one', 'second'}
     assert not notebook_images([first, second])
+    assert len(notebook_images([first, second], include_all=True)) == 2
+
+
+def test_photo_problem_ai_review_keeps_simple_handwriting_originals():
+    from test_visual_tutor import problem
+    from app.tutor.handwriting_math import needs_original_review
+
+    work = {'id': 'ink-page-one-simple', 'text': 'x=7', 'state': 'active'}
+    assert not needs_original_review(work)
+
+    class ReadingDifference(NotebookSolver):
+        def generate(self, value, context):
+            images = {image['id']: image for image in value['_visual_images']}
+            assert images['student-page-one']['data'] == decode(page())
+            generated = super().generate(value, context)
+            for step in generated['result']['review']['steps']:
+                if step['step_id'] == work['id']:
+                    step.update(role='ocr_candidate', judgement='undetermined')
+            return generated
+
+    solver = ReadingDifference()
+    result = run_turn(problem(), initial_state(), [], {
+        'intent': 'submit', 'student_text': '', 'steps': [work],
+        'work_input_mode': 'handwriting', 'notebook': [page()]}, visual_client=solver)
+    assert len(solver.contexts) == 1
+    assert result['response']['visual_review']['verified'] is False
+    assert not result['state']['independent_verified']
 
 
 class Qwen:

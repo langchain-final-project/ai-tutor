@@ -27,6 +27,15 @@ export function nativeTutorHash(draft:QuestionDraft){
   const path=draft.sessionId?`tutor/${draft.sessionId}`:draft.stage==='review'&&draft.submissionId?`tutor/from-submission/${draft.submissionId}`:'tutor/new';
   return '#'+path+(draft.origin&&draft.origin!=='question'?`?origin=${draft.origin}`:'');
 }
+export const newQuestionHash='#tutor/new?fresh=1';
+export function tutorEntryHash(params:{session?:string;origin?:string;fresh?:string;resume?:string},draft:QuestionDraft){
+  if(params.fresh==='1')return newQuestionHash;
+  if(/^\d+$/.test(params.session??'')&&Number.isSafeInteger(Number(params.session))&&Number(params.session)>0){
+    const origin=['today','continue','learning'].includes(params.origin??'')?`?origin=${params.origin}`:'';
+    return `#tutor/${Number(params.session)}${origin}`;
+  }
+  return params.resume==='1'?nativeTutorHash(draft):newQuestionHash;
+}
 export function migrateTutorDraft(values:TutorValues,draft:QuestionDraft,userId:string):TutorValues{
   const result={...values},prefix=`didgo:tutor:${userId}:${draft.sessionId??'new'}`;
   // One-time migration. An existing web draft is always more recent.

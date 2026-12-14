@@ -235,7 +235,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   const questionDetails = useRef<HTMLDetailsElement>(null);
   const [retry, setRetry] = useState<Pending | null>(null);
   const [loading, setLoading] = useState(sessionId !== null || sourceSubmissionId !== null || !!savedEntry.sourceId);
-  const [recordsLoading, setRecordsLoading] = useState(id === null);
+  const [recordsLoading, setRecordsLoading] = useState(showSavedProblems && id === null);
   const [recordsError, setRecordsError] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");

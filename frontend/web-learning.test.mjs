@@ -12,7 +12,7 @@ test('시각 유형 교차 확인이 보류되면 후보 단원을 학습 기록
   const value={type_match:{scope:{grade:1,semester:2,unit_name:'기본 도형'},selected_type:null,
     crosscheck:{policy_version:'visual-type-crosscheck-v1',status:'conflict',verified:false}}};
   assert.equal(semesterOf(value),'unknown');
-  assert.equal(scopeLabel(value),'유형 확인 중');
+  assert.equal(scopeLabel(value),'유형 재확인 필요');
   value.type_match.crosscheck.status='agreed';
   assert.equal(semesterOf(value),'m1-s2');
 });
@@ -42,6 +42,26 @@ test('notes distinguish due, future, completed and archived problems from real r
   const pending=path({review_count:3,mobile_review:{status:'awaiting_review_finish',review_count:2,pending_session_id:22,due_at:'2026-12-07T00:00:00Z'}});
   assert.notEqual(notes([session()],[pending],now)[0].status,'복습 완료');
   assert.equal(notes([session()],[path({status:'source_changed'})],now)[0].description,'이전 버전의 문제 기록');
+});
+
+test('web notebook uses the current review type and semester without accepting disputed labels',()=>{
+  const source=session(10,{type_match:{selected_type:null,scope:{grade:2,semester:1}}});
+  const review=path({type:{code:'7103047',name:'간단한 일차방정식의 풀이'}});
+  const note=notes([source],[review],now)[0];
+  assert.equal(note.title,'간단한 일차방정식의 풀이');assert.equal(note.semester,'m1-s1');
+  const html=render(LearningNotes,{data:data([source],[review]),route:{...route,semester:'m1-s1'},now});
+  assert.match(html,/간단한 일차방정식의 풀이/);assert.doesNotMatch(html,/유형 확인 중/);
+  const conflict={...source,type_match:{selected_type:null,crosscheck:{status:'pending'}}};
+  assert.equal(notes([conflict],[review],now)[0].title,'유형 재확인 필요');
+});
+
+test('web type recheck uses the fresh version and never submits a tutor turn',async()=>{
+  const fresh=session(10,{submission_id:19,input_version_number:4});
+  const calls=[];let reads=0;
+  const api=createLearningApi({get:async id=>{assert.equal(id,10);reads++;return fresh;},turn:async()=>assert.fail('unexpected tutor turn')},()=>'',async(id,version,signal)=>{calls.push({id,version});assert.equal(signal.aborted,false);});
+  assert.equal(await api.recheckType(10),fresh);assert.equal(reads,2);
+  assert.deepEqual(calls,[{id:19,version:4}]);
+  await assert.rejects(createLearningApi({get:async()=>({...fresh,is_current:false})},()=>'',async()=>assert.fail('unexpected classification')).recheckType(10));
 });
 
 test('a solved flag alone does not invent a verified answer or successful performance',()=>{

@@ -821,6 +821,10 @@ def create_submission_app(
                     original = result
                     try:
                         result = review_input_type(current, result, matcher, database, student_id)
+                        # A fully parsed text equation can have a known bank type
+                        # even when the model cannot choose a catalog code.
+                        if not has_visuals and (result.get('crosscheck') or {}).get('status') == 'unmapped':
+                            result = verified_text_type(current, original, matcher) or result
                     except (RuntimeError, ValueError, OSError, KeyError):
                         logger.warning('유형 보완 응답을 받지 못함: submission_id=%s', submission_id)
                         result = {**original, 'method':'terra_visual_crosscheck', 'status':'needs_review',

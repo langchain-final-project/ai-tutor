@@ -42,7 +42,7 @@ function nodes(root) {
 }
 const cards = tree => nodes(tree).filter(node => node.type === 'Pressable' && node.props.accessibilityLabel?.endsWith('문제 상세'));
 const filter = (tree, label) => nodes(tree).find(node => node.props.accessibilityRole === 'tab' && node.props.accessibilityLabel.startsWith(label));
-const entry = (id, status, description) => ({ status, description, session: {
+const entry = (id, status, description) => ({ status, description, title: '일차방정식', semester: 'm1-s1', session: {
   id, created_at: '2026-12-12', target_text: '2x + 3 = 11', type_match: { selected_type: { source_topic_name: '일차방정식' } },
 } });
 
@@ -63,6 +63,7 @@ test('record cards show readable math in compact previews and accessible titles 
   const original = '원기둥의 부피 = \\pi \\cdot r^2 \\cdot h\n구의 부피 = \\frac{4}{3} \\cdot \\pi \\cdot r^3';
   item.session.target_text = original;
   item.session.type_match.selected_type.source_topic_name = '부피와 \\pi';
+  item.title = '부피와 \\pi';
   const card = cards(setup([item]).render())[0];
   const preview = nodes(card).find(node => node.type === 'Text' && node.props.numberOfLines === 2);
   assert.match(card.props.accessibilityLabel, /부피와 π/);
@@ -91,7 +92,7 @@ test('an empty status filter can return to All without opening or creating a pro
 
 test('semester selection retains the existing all, known-semester and unknown choices', () => {
   const screen = setup([]);
-  const option = nodes(screen.render()).find(node => node.props.accessibilityRole === 'radio' && node.props.children.props.children === '학기 확인 중');
+  const option = nodes(screen.render()).find(node => node.props.accessibilityRole === 'radio' && node.props.children.props.children === '학기 미확인');
   option.props.onPress();
   assert.deepEqual(screen.calls, [['semester', 'unknown']]);
   const options = nodes(screen.render()).filter(node => node.props.accessibilityRole === 'radio');

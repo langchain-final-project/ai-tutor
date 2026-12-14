@@ -72,12 +72,12 @@ def manifest(pages, request_id, session_id=None):
     ]}
 
 
-def notebook_images(pages, steps=()):
+def notebook_images(pages, steps=(), *, include_all=False):
     from .handwriting_math import fraction_page_ids
     fraction_pages = fraction_page_ids(pages, steps)
     return [{'id': 'student-' + page['id'], 'kind': 'student_work', 'source': 'student_handwriting',
              'sha256': page['sha256'], 'data': image_bytes(page)} for page in pages
-            if page['has_diagram'] or page['id'] in fraction_pages]
+            if include_all or page['has_diagram'] or page['id'] in fraction_pages]
 
 
 def notebook_key(request):

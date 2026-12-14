@@ -1571,7 +1571,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    # 1689 existing reviewed items plus 312 exact, explicitly authored u03 reserves.
+    # Keep the 2001-item historical baseline separate from authored supplements.
     from app.tutor.m1_unit2 import UNIT2_TYPES
     from app.tutor.m1_coordinates import SUPPORTED as COORDINATE_ADAPTIVE_TYPES
     from app.tutor.m1_proportions import SUPPORTED as PROPORTION_ADAPTIVE_TYPES
@@ -1580,7 +1580,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     from app.tutor.m2_functions import SUPPORTED as FUNCTION_ADAPTIVE_TYPES
     original_manifests=learning_catalog.AUTHORED_EXPANSIONS
     with monkeypatch.context() as baseline:
-        baseline.setattr(learning_catalog, 'AUTHORED_EXPANSIONS', tuple(p for p in original_manifests if p.stem not in {'learning_authored_m1_coordinates','learning_authored_m1_proportions','learning_authored_m2_inequalities','learning_authored_m2_systems','learning_authored_m2_functions'}))
+        baseline.setattr(learning_catalog, 'AUTHORED_EXPANSIONS', tuple(p for p in original_manifests if p.stem not in {'learning_authored_m1_coordinates','learning_authored_m1_proportions','learning_authored_m2_inequalities','learning_authored_m2_systems','learning_authored_m2_functions','learning_authored_scheduled_geometry_reviews'}))
         original_items, original_error=learning_catalog.load_catalog()
     assert original_error is None and len(original_items)==2001
     current_items={item['id']:item for item in items}

@@ -1411,6 +1411,11 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
                          assessment_submission=assessment_submission, configured=configured,
                          allow_text_fallback=model_client is None or text_client is not None,
                          text_client_available=text_client is not None)
+    if route != 'local' and notebook and request.get('work_input_mode') != 'keyboard':
+        # Any handwritten line can be misread, including a simple equation.
+        # Keep local tool checks fast, but give AI reviews every submitted original.
+        student_images = notebook_images(notebook, include_all=True)
+        route = 'visual'
     if route != 'local':
         from .visual_service import run_visual_turn
         review_problem = deepcopy(problem)

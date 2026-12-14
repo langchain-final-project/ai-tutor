@@ -256,6 +256,27 @@ def test_type_shortcut_requires_confirmed_text_with_matching_scope_and_candidate
     assert not agreed_text_type(changed, reference, matcher)
 
 
+@pytest.mark.parametrize('status', ['unmapped', 'conflict'])
+def test_supported_text_type_survives_an_unmapped_model_but_not_a_conflict(database, bank, monkeypatch, status):
+    from app.tutor import type_fallback
+    def review(current, reference, *_args):
+        return {**reference, 'method': 'terra_visual_crosscheck', 'status': 'needs_review',
+                'selected_type': None, 'crosscheck': {'status': status}}
+    monkeypatch.setattr(type_fallback, 'review_input_type', review)
+    sid = create_input(database)
+    with TestClient(make_app(database, bank)) as client:
+        confirm(client, sid)
+        response = client.post(f'/submissions/{sid}/type-match', headers=HEADERS,
+                               json={'expected_version_number': 1})
+        assert response.status_code == 200
+        result = response.json()
+        if status == 'unmapped':
+            assert result['method'] == 'confirmed_problem_rule'
+            assert result['selected_type']['source_topic_code'] == '7103047'
+        else:
+            assert result['selected_type'] is None and result['crosscheck']['status'] == 'conflict'
+
+
 def test_automatic_type_restores_and_becomes_stale_after_edit(database, bank):
     sid = create_input(database)
     with TestClient(make_app(database, bank)) as client:

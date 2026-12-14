@@ -1,14 +1,23 @@
 import { tutorApi, type TutorSnapshot, type TutorTurn } from './api/tutorSession';
 import { storedSolution } from './web-learning-model';
 import { reviewAnswerTurn } from './learning-review';
+import { refreshTypeMatch } from './api/problemOcr';
 type Transport = Pick<typeof tutorApi,'get'|'turn'>;
 const validId = (id: number) => {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error('학습 기록을 다시 선택해 주세요.');
   return id;
 };
-export function createLearningApi(api: Transport = tutorApi, newId = () => crypto.randomUUID()) {
+export function createLearningApi(api: Transport = tutorApi, newId = () => crypto.randomUUID(), reviewType = refreshTypeMatch) {
   return {
     session: (id: number, signal?: AbortSignal) => api.get(validId(id), signal),
+    async recheckType(id: number, signal?: AbortSignal): Promise<TutorSnapshot> {
+      const fresh = await api.get(validId(id), signal);
+      if (!fresh.is_current || fresh.learning_context || fresh.attempt_mode !== 'practice')
+        throw new Error('현재 원본 문제에서만 유형을 다시 확인할 수 있어요.');
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      await reviewType(fresh.submission_id, fresh.input_version_number, signal ?? new AbortController().signal);
+      return api.get(id, signal);
+    },
     async reveal(id: number, pending: TutorTurn | null, prepared: (turn: TutorTurn) => void, signal?: AbortSignal): Promise<TutorSnapshot> {
       const fresh = await api.get(validId(id), signal);
       if (storedSolution(fresh)) return fresh;

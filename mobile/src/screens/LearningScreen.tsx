@@ -5,7 +5,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StudyHeader } from '../components/StudyHeader';
 import { Button, EvidenceModal, Pill, ui } from '../learning/components';
 import { readablePlainText } from '../question/math-html';
-import { learningHistory, formatRecordDate, weekSummary, growthCards, notes, recommendation, semesterOf, type Evidence, type SemesterFilter } from '../learning/model';
+import { learningHistory, formatRecordDate, weekSummary, growthCards, notes, recommendation, type Evidence, type SemesterFilter } from '../learning/model';
 import { useRecords } from '../learning/useRecords';
 import { LearningActivityCarousel, type ActivitySlide } from '../learning/LearningActivityCarousel';
 import { ReviewNotebook } from '../learning/ReviewNotebook';
@@ -39,7 +39,7 @@ export function LearningScreen(){
   const suggestedConcepts = latestTest?.remediation?.concepts.filter(concept => concept.status === 'needs_practice') ?? [];
   const selectedDiagnostics = diagnostics.filter(round => dateKey(round.submitted_at ?? round.created_at) === day);
   const growth = useMemo(() => growthCards(sessions,paths)[0],[sessions,paths]);
-  const items = useMemo(() => notes(sessions,paths,now).filter(n=>filter==='all'||semesterOf(n.session)===filter),
+  const items = useMemo(() => notes(sessions,paths,now).filter(n=>filter==='all'||n.semester===filter),
     [sessions,paths,now,filter]);
   async function open(item?: StudyItem) {
     if (openLock.current || item?.disabled) return;

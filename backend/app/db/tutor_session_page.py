@@ -32,10 +32,12 @@ class TutorSessionPage:
             {_LATEST} WHERE s.owner_id=? AND t.id IN ({_placeholders(ids)})""", (owner_id, *ids))
         if len(rows) != len(ids):
             raise LookupError('튜터 세션이 없거나 접근 권한이 없습니다.')
+        from app.db.type_matches import load_type_matches
+        approved = load_type_matches(connection, [row['input_version_id'] for row in rows
+                                                  if tutor_sessions._needs_type_restore(row)])
         learning, photos = [], []
         for row in rows:
-            if any(tutor_sessions.VISUAL_TYPE_METHOD in row[field] for field in ('problem_json', 'state_json')):
-                tutor_sessions._restore_approved_type(connection, row)
+            tutor_sessions._restore_approved_type(connection, row, approved_types=approved)
             self.rows[row['id']] = row
             problem = json.loads(row['problem_json'])
             if problem.get('learning_context'):

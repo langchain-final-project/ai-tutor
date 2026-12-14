@@ -22,6 +22,41 @@ test('notebook status follows actual review completion and overdue schedule',()=
   assert.equal(result.find(n=>n.session.id===1).status,'복습할 차례');assert.match(result.find(n=>n.session.id===1).description,/지난 복습/);
   assert.equal(result.find(n=>n.session.id===2).status,'복습 완료');assert.equal(result.find(n=>n.session.id===3).status,'저장한 문제');assert.equal(result.find(n=>n.session.id===4).status,'저장한 문제');
 });
+
+test('a current review supplies its missing type title and semester without changing evidence',()=>{
+  const source=session(1,{type_match:{selected_type:null,scope:{grade:2,semester:1}}});
+  const review=path({type:{code:'7103047',name:'간단한 일차방정식의 풀이'}});
+  const original=structuredClone({source,review});
+  const note=notes([source],[review],now)[0];
+  assert.equal(note.title,'간단한 일차방정식의 풀이');
+  assert.equal(note.semester,'m1-s1');
+  assert.equal(note.status,'복습할 차례');
+  assert.equal(note.needsTypeReview,true);
+  assert.deepEqual({source,review},original);
+});
+
+test('disputed, unavailable and archived types never become confirmed notebook titles',()=>{
+  const missing=session(1,{type_match:null});
+  assert.equal(notes([missing],[],now)[0].title,'유형 미확인');
+  assert.equal(notes([missing],[path({status:'unavailable'})],now)[0].title,'유형 미확인');
+  assert.equal(notes([{...missing,is_current:false}],[path()],now)[0].title,'유형 미확인');
+  const conflict=session(1,{type_match:{selected_type:{source_topic_code:'7103047',source_topic_name:'old'},crosscheck:{status:'conflict'}}});
+  const note=notes([conflict],[path()],now)[0];
+  assert.equal(note.title,'유형 재확인 필요');assert.equal(note.semester,'unknown');
+  assert.equal(note.needsTypeReview,true);
+});
+
+test('type recheck binds the current input and does not submit work or open a tutor',async()=>{
+  const calls=[];let reads=0;const controller=new AbortController();
+  const fresh=session(7,{submission_id:12,input_version_number:3});
+  const updated={...fresh,type_match:{selected_type:{source_topic_code:'7103047',source_topic_name:'간단한 일차방정식의 풀이'}}};
+  const api=createLearningRecordsApi({get:async url=>{calls.push(url);return ++reads===1?fresh:updated;},post:async(url,body,signal)=>{calls.push({url,body});assert.equal(signal,controller.signal);}});
+  assert.equal(await api.recheckType(7,controller.signal),updated);
+  assert.deepEqual(calls,['/tutor-sessions/7',{url:'/submissions/12/type-match',body:{expected_version_number:3}},'/tutor-sessions/7']);
+  for(const source of [session(1,{is_current:false}),session(1,{learning_context:{mode:'review'}}),session(1,{attempt_mode:'independent'})]){
+    await assert.rejects(createLearningRecordsApi({get:async()=>source,post:async()=>assert.fail('unexpected write')}).recheckType(1));
+  }
+});
 test('first submission, self correction, hint and answer exposure stay distinct',()=>{
   assert.equal(performance(session(1,{events:[event(1)]})),'첫 시도 정답');
   const wrong=event(1,{response:{action:'feedback',message:'다시 확인',verification:{judgement:'incorrect',completion:'incomplete'}},state_after:{solved:false}});

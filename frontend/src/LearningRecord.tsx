@@ -10,6 +10,7 @@ import { recordDescription } from './learning-report';
 import { reviewQuestions } from './learning-review';
 import { MathText } from './MathText';
 import { LearningPill } from './WebLearningViews';
+import type { LearningPath } from './api/learningPath';
 
 export const learningMessage = (e: unknown) => e instanceof ApiError ? tutorMessage(e) : e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '기록을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.';
 function ProblemPhoto({id,current}:{id:number;current:boolean}) {
@@ -17,13 +18,16 @@ function ProblemPhoto({id,current}:{id:number;current:boolean}) {
   return failed?<p className="learning-caption">문제 사진을 불러오지 못했어요. 아래 저장된 문제 내용을 확인해 주세요.</p>
     :<img className="learning-problem-photo" src={`/api/submissions/${id}/photo${current?"?corrected=true&selected=true":""}`} alt={current?"저장한 문제 사진":"업로드한 원본 문제 사진"} onError={()=>setFailed(true)}/>;
 }
-export function LearningRecordBody({session,status,description,solution,busy,onShow,onReveal}:{
+export function LearningRecordBody({session,status,description,solution,busy,onShow,onReveal,path,onRecheck,rechecking}:{
   session:TutorSnapshot;status:string;description:string;solution:boolean;busy:boolean;onShow():void;onReveal():void;
+  path?:LearningPath;onRecheck?():void;rechecking?:boolean;
 }) {
   const stored=storedSolution(session);
   const questions=reviewQuestions(session.events);
   return <>
-    <header className="learning-record-heading"><p className="learning-caption">{scopeLabel(session)}</p><h2><MathText text={titleOf(session)}/></h2><div className="learning-row"><LearningPill text={status}/><span className="learning-caption">{formatRecordDate(session.created_at)}</span></div><p className="learning-caption">{description}</p></header>
+    <header className="learning-record-heading"><p className="learning-caption">{scopeLabel(session,path)}</p><h2><MathText text={titleOf(session,path)}/></h2><div className="learning-row"><LearningPill text={status}/><span className="learning-caption">{formatRecordDate(session.created_at)}</span></div><p className="learning-caption">{description}</p>
+      {onRecheck&&<button type="button" className="learning-button is-plain" disabled={busy} onClick={onRecheck}>{rechecking?'유형 확인 중…':'유형 다시 확인'}</button>}
+    </header>
     <div className={`learning-record-grid${solution?' has-solution':''}`}>
       <section className="learning-card learning-numbered"><span className="learning-section-number" aria-hidden="true">01</span><h3>저장한 문제</h3>
         {session.input_kind==='photo'&&<ProblemPhoto key={session.submission_id} id={session.submission_id} current={session.is_current}/>}
@@ -49,6 +53,7 @@ export function LearningRecord({id,route,data,recordsError,refresh,loginUrl,user
   id:number;reloadKey:number;route:LearningRoute;data:HomeRecords|null;recordsError:string;refresh():void;loginUrl:string;userId:string;
 }) {
   const [session,setSession]=useState<TutorSnapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
+  const [rechecking,setRechecking]=useState(false);
   const current=useRef<AbortController|null>(null),lock=useRef(false),pending=useRef<TutorTurn|null>(null);
   const clearPending=useCallback(()=>{
     pending.current=null;
@@ -88,12 +93,21 @@ export function LearningRecord({id,route,data,recordsError,refresh,loginUrl,user
     if(!route.solution&&session&&!storedSolution(session)&&session.is_current&&session.can_submit!==false)void reveal();
   }
   const linked=data?.paths.find(p=>p.source_session_id===id||p.history.some(h=>h.session_id===id));
-  const source=data?.sessions.find(s=>s.id===linked?.source_session_id)??session;
+  const source=session?.id===linked?.source_session_id?session:data?.sessions.find(s=>s.id===linked?.source_session_id)??session;
   const note=source&&data&&!recordsError?notes([source],data.paths)[0]:null;
+  async function recheckType(){
+    if(lock.current||!session)return;
+    lock.current=true;setBusy(true);setRechecking(true);setError('');const signal=current.current?.signal;
+    try{
+      const result=await learningApi.recheckType(id,signal);
+      if(!signal?.aborted){setSession(result);refresh();if(!result.type_match?.selected_type)setError('유형을 확정하지 못했어요. 원본 문제와 인식된 내용을 확인해 주세요.');}
+    }catch(e){if(!signal?.aborted)setError(learningMessage(e));}
+    finally{lock.current=false;if(!signal?.aborted){setBusy(false);setRechecking(false);}}
+  }
   return <>
     <a className="learning-back" href={recordBackHref(route)}>← {route.fromGrowth?'성장 기록':'복습 노트'}</a>
     {!!error&&<div className="learning-alert" role="alert"><p>{error}</p><button type="button" className="learning-button is-plain" disabled={busy||loading} onClick={()=>{load();if(session&&route.solution)refresh();}}>{session&&route.solution?'저장 상태 다시 확인':'다시 불러오기'}</button></div>}
     {loading&&<p className="learning-status" role="status">문제 기록을 불러오고 있어요…</p>}
-    {session&&<LearningRecordBody session={session} status={!data||recordsError?'복습 상태 확인 중':note?.status||'저장한 문제'} description={note?.description||recordDescription(session)} solution={route.solution} busy={busy||loading} onShow={show} onReveal={()=>{void reveal();}}/>}
+    {session&&<LearningRecordBody session={session} path={linked} status={!data||recordsError?'복습 상태 확인 중':note?.status||'저장한 문제'} description={note?.description||recordDescription(session)} solution={route.solution} busy={busy||loading} onShow={show} onReveal={()=>{void reveal();}} rechecking={rechecking} onRecheck={(note?.needsTypeReview??!session.type_match?.selected_type)&&session.is_current&&!session.learning_context&&session.attempt_mode==='practice'?()=>{void recheckType();}:undefined}/>}
   </>;
 }
