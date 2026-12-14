@@ -1,16 +1,30 @@
-"""Shared atomic USD 4 cap for Terra and SOL, including uncertain/failed calls."""
+"""Shared atomic spending cap for Terra and SOL, including uncertain/failed calls."""
 
 from contextlib import closing
 from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
+import re
 import sqlite3
 from uuid import uuid4
 
 
-LIMIT_NANOS = 4_000_000_000
+NANOS_PER_USD = 1_000_000_000
+LIMIT_NANOS = 4 * NANOS_PER_USD
+MAX_LIMIT_NANOS = 8 * NANOS_PER_USD
 # At most 20k input tokens (even all 12h cache writes) + 8192 output tokens.
 RESERVATION_NANOS = 150_000_000
 MODEL_RATE_FACTORS = {'gpt-6.1-terra': 1, 'gpt-6.2-sol': 2}
+
+
+def parse_budget_limit(value: str) -> int:
+    """An unset override retains the team default. Never round a cap up."""
+    if not value:
+        return LIMIT_NANOS
+    if re.fullmatch(r"[0-9]+(?:\.[0-9]{1,9})?", value):
+        amount = Decimal(value)
+        if amount <= MAX_LIMIT_NANOS // NANOS_PER_USD:
+            return int(amount * NANOS_PER_USD)
+    raise ValueError("DIDGO_TERRA_BUDGET_LIMIT_USD는 0~8달러 범위로 설정해 주세요.")
 
 
 def model_rate_factor(model):
@@ -26,7 +40,9 @@ class TerraBudgetExceeded(RuntimeError):
 
 class TerraBudget:
     def __init__(self, path, *, limit_nanos=LIMIT_NANOS):
-        self.path, self.limit = Path(path), min(limit_nanos, LIMIT_NANOS)
+        if type(limit_nanos) is not int or not 0 <= limit_nanos <= MAX_LIMIT_NANOS:
+            raise ValueError("모델 예산 한도가 올바르지 않습니다.")
+        self.path, self.limit = Path(path), limit_nanos
 
     def connect(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -53,7 +69,8 @@ class TerraBudget:
             used = connection.execute("SELECT COALESCE(SUM(amount_nanos),0) FROM terra_vision_spend").fetchone()[0]
             if used + reservation > self.limit:
                 connection.rollback()
-                raise TerraBudgetExceeded("모델 공유 $4 예산 한도에 도달해 요청을 중단했습니다.")
+                limit_usd = Decimal(self.limit) / NANOS_PER_USD
+                raise TerraBudgetExceeded(f"모델 공유 ${limit_usd:f} 예산 한도에 도달해 요청을 중단했습니다.")
             ticket = uuid4().hex
             connection.execute("INSERT INTO terra_vision_spend(id,amount_nanos,state) VALUES (?,?,'reserved')",
                                (ticket, reservation))

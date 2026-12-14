@@ -141,7 +141,9 @@ Terra로 만든 예전 풀이 캐시는 SOL에 재사용하지 않지만, 같은
 기존 `.env`와 키를 Git에 넣지 않고 `OPENAI_API_KEY` 또는 별도 `DIDGO_SOLVER_API_KEY`를 사용합니다.
 `DIDGO_SOLVER_ENABLED`와 `DIDGO_SOLVER_TIMEOUT`은 풀이 전용이며,
 `DIDGO_TERRA_ENABLED`와 `DIDGO_TERRA_TIMEOUT`은 OCR·유형 보완의 기존 설정입니다.
-두 모델은 기존 `$4` 예산 장부를 공유하고 SOL 예약액·토큰 비용은 Terra의 2배 단가로 계산합니다.
+두 모델은 기존 예산 장부를 공유하고 SOL 예약액·토큰 비용은 Terra의 2배 단가로 계산합니다.
+공유 누적 한도는 기본 4달러이며 서버의 `.env`에서 `DIDGO_TERRA_BUDGET_LIMIT_USD`로 0~8달러 범위에서 지정합니다.
+같은 장부를 사용하는 서버에 동일한 한도를 적용하세요. 기존 사용액과 미정산 예약액은 한도를 바꿔도 유지됩니다.
 모델별 단가는 [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)와
 [SOL](https://developers.openai.com/api/docs/models/gpt-6.2-sol)의 Standard 단가 기준입니다.
 

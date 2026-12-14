@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 from dotenv import dotenv_values
 
-from .terra_budget import TerraBudget, TerraBudgetExceeded
+from .terra_budget import LIMIT_NANOS, TerraBudget, TerraBudgetExceeded, parse_budget_limit
 from .visual_preparation import draft_vision_request
 
 from hashlib import sha256
@@ -364,6 +364,7 @@ class TerraVisionClient:
     timeout: float = 120
     budget_path: str = ""
     model: str = MODEL
+    budget_limit_nanos: int = LIMIT_NANOS
 
     @classmethod
     def from_env(cls, *, prefix='DIDGO_TERRA', model=MODEL):
@@ -384,13 +385,20 @@ class TerraVisionClient:
             budget_path = setting("DIDGO_TERRA_BUDGET_PATH", shared.get("budget_path", ""))
         except (ValueError, TypeError, AttributeError, OSError):
             raise TerraVisionError("Terra 예산 장부 설정을 확인해 주세요.") from None
+        # Both SOL and Terra must use the same ledger and limit, regardless of prefix.
+        try:
+            limit = parse_budget_limit(setting("DIDGO_TERRA_BUDGET_LIMIT_USD"))
+        except ValueError as error:
+            raise TerraVisionError(str(error)) from None
         if model not in {'gpt-6.1-terra', 'gpt-6.2-sol'}:
             raise TerraVisionError('지원하지 않는 시각 모델입니다.')
         return cls(setting(prefix + '_API_KEY') or setting("OPENAI_API_KEY"),
-                   setting(prefix + "_ENABLED", "1") == "1", timeout, budget_path, model)
+                   setting(prefix + "_ENABLED", "1") == "1", timeout, budget_path, model,
+                   budget_limit_nanos=limit)
 
     def budget(self):
-        return TerraBudget(ROOT / self.budget_path if self.budget_path else ROOT / ".venv/terra-vision-budget.sqlite3")
+        path = ROOT / self.budget_path if self.budget_path else ROOT / ".venv/terra-vision-budget.sqlite3"
+        return TerraBudget(path, limit_nanos=self.budget_limit_nanos)
 
     def _request(self, endpoint, payload):
         request = Request("https://api.openai.com/v1" + endpoint,

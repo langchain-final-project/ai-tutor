@@ -222,6 +222,7 @@ def test_missing_original_images_are_not_offered(bank_source, monkeypatch):
 def test_bank_assets_use_only_question_archives_and_reject_duplicate_names(tmp_path, monkeypatch):
     from app.tutor import bank_assets
 
+    monkeypatch.delenv('DIDGO_DATASET_ROOT', raising=False)
     monkeypatch.setattr(bank_assets, 'DEFAULT_DATASET_ROOT', tmp_path)
     root = tmp_path / '3.개방데이터/1.데이터/Training/01.원천데이터/중3'
     root.mkdir(parents=True)

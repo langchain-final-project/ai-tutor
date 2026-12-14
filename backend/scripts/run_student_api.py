@@ -62,10 +62,12 @@ def main():
 
     if args.check_only or args.release:
         from app.ocr.terra import TerraVisionClient
+        from app.ocr.terra_budget import NANOS_PER_USD
         from app.tutor.solver_config import solver_transport
 
         review_client = TerraVisionClient.from_env()
         solver = solver_transport()
+        shared_limit_usd = review_client.budget_limit_nanos / NANOS_PER_USD
         type_ready = review_client.enabled and bool(review_client.api_key)
         solver_ready = solver.enabled and bool(solver.api_key)
 
@@ -90,6 +92,8 @@ def main():
         parser.error("배포 설정을 확인하세요. " + ", ".join(missing))
 
     if args.check_only:
+        from app.tutor.bank_assets import archive_status
+
         pipeline = configured_ocr_pipeline()
         terra = None
         if pipeline == "qwen-terra":
@@ -111,6 +115,7 @@ def main():
             "status": "configuration_incomplete" if incomplete else "configuration_ok",
             "database": "postgresql" if is_postgres(database) else "sqlite",
             "photo_storage": "r2" if photo_store is not None else "database",
+            "question_archives": archive_status(),
             "configuration_errors": missing,
             "ocr_release": os.getenv("DIDGO_OCR_RELEASE") or "unverified",
             "ocr_checks": ocr_checks,
@@ -123,6 +128,7 @@ def main():
                             else os.environ["DIDGO_TUTOR_MODEL"]),
             "solver_model": solver_model(),
             "type_review_model": review_client.model,
+            "shared_model_budget_limit_usd": shared_limit_usd,
             "type_review_configured": type_ready,
             "solver_configured": solver_ready,
             "model_identity_verified": False,
@@ -131,6 +137,8 @@ def main():
             "ocr_started": False,
         }))
         return int(incomplete)
+    if args.release:
+        print(f"SOL/Terra shared budget limit (USD) = {shared_limit_usd}", flush=True)
     from app.student_api import app
     uvicorn.run(app, host=args.host, port=args.port, workers=1)
 

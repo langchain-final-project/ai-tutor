@@ -32,6 +32,17 @@ def compose(tmp_path, *files, **settings):
     return json.loads(result.stdout)['services']
 
 
+@pytest.mark.parametrize('profile', ['compose.release.yaml', 'compose.solution-flow.yaml'])
+def test_optional_question_archives_are_mounted_read_only(tmp_path, profile):
+    folder = tmp_path / '문제 데이터'
+    service = compose(tmp_path, 'compose.yaml', profile, 'compose.bank-assets.yaml',
+                      DIDGO_DATASET_ROOT=str(folder))['api']
+    target = service['environment']['DIDGO_DATASET_ROOT']
+    mount, = (volume for volume in service['volumes'] if volume['target'] == target)
+    assert Path(mount['source']) == folder
+    assert mount['read_only'] and not mount.get('bind', {}).get('create_host_path')
+
+
 def test_model_image_requires_verified_weights_and_can_only_read_mounted_artifacts(tmp_path):
     service = compose(tmp_path, 'compose.models.release.yaml')['ocr-models']
     image = (ROOT / service['build']['dockerfile']).read_text()

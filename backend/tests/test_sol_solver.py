@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.ocr.terra import TerraVisionClient
+from app.ocr.terra import TerraVisionClient, TerraVisionError
 from app.ocr.terra_budget import TerraBudget, TerraBudgetExceeded
 from app.tutor.session_model import TutorModelError, create_tutor_client
 from app.tutor.session_service import initial_state, run_turn
@@ -80,6 +80,43 @@ def test_tool_text_tutor_keeps_verifier_evidence_and_validates_output():
     response['text'] = json.dumps({'message': 'hello', 'classification': 'invented'})
     with pytest.raises(TutorModelError):
         client.generate({'target_text': '2x+3=7'}, context, 'first_hint')
+
+
+def test_shared_budget_override_preserves_prior_spend_and_reservations(monkeypatch, tmp_path):
+    monkeypatch.setattr('app.ocr.terra.ROOT', tmp_path)
+    monkeypatch.setenv('DIDGO_TERRA_BUDGET_PATH', str(tmp_path / 'shared.sqlite'))
+    monkeypatch.setenv('DIDGO_SOLVER_MODEL', SOL_MODEL)
+    monkeypatch.delenv('DIDGO_TERRA_BUDGET_LIMIT_USD', raising=False)
+    original = TerraVisionClient.from_env().budget()
+    assert original.snapshot()['limit_usd'] == 4
+    original.import_prior_usage('3.55', reference='previous')
+    original.reserve(model=TERRA_MODEL)
+    original.reserve(model=SOL_MODEL)
+    with pytest.raises(TerraBudgetExceeded, match=r'\$4 '):
+        original.reserve()
+
+    (tmp_path / '.env').write_text('DIDGO_TERRA_BUDGET_LIMIT_USD=8\n', encoding='utf-8')
+    sol, terra = solver_transport().budget(), TerraVisionClient.from_env().budget()
+    assert sol.path == terra.path == original.path
+    assert sol.snapshot() == terra.snapshot() == {
+        'limit_usd': 8, 'estimated_spent_usd': 3.55, 'reserved_or_unknown_usd': .45, 'remaining_usd': 4,
+    }
+    sol.import_prior_usage('3.55', reference='more')
+    sol.reserve(model=SOL_MODEL)
+    terra.reserve(model=TERRA_MODEL)
+    assert sol.snapshot()['remaining_usd'] == 0
+    with pytest.raises(TerraBudgetExceeded, match=r'\$8 '):
+        terra.reserve()
+    monkeypatch.setenv('DIDGO_TERRA_BUDGET_LIMIT_USD', '0')
+    assert solver_transport().budget().limit == 0
+
+
+@pytest.mark.parametrize('value', ['8.000000001', '80', '-1', 'NaN', 'inf', 'bad'])
+def test_invalid_budget_fails_before_model_requests(monkeypatch, value):
+    monkeypatch.setenv('DIDGO_TERRA_BUDGET_LIMIT_USD', value)
+    for factory in (TerraVisionClient.from_env, solver_transport):
+        with pytest.raises(TerraVisionError, match='DIDGO_TERRA_BUDGET_LIMIT_USD'):
+            factory()
 
 
 def test_shared_budget_accounts_for_sol_rate_and_incomplete_billing(tmp_path):

@@ -1,11 +1,13 @@
 # 회원 세션과 질문·풀이·OCR API를 같은 SQLite DB에 연결
 
 from contextlib import asynccontextmanager
+import logging
 import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from sqlalchemy.engine import URL
+from starlette.concurrency import run_in_threadpool
 
 from app.auth import create_auth_router, require_session_profile
 from app.admin_ocr_api import create_admin_ocr_router
@@ -14,6 +16,7 @@ from app.db.connection import build_engine
 from app.db.student_store import is_postgres, build_student_engine, configured_student_database, configured_problem_bank
 from app.ocr_jobs import build_qwen_pipeline
 from app.submission_api import create_submission_app
+from app.tutor.bank_assets import archive_status
 from migrations.auth_initial import initialize_database
 
 
@@ -61,6 +64,14 @@ def create_student_app(
     @asynccontextmanager
     async def lifespan(current_app):
         try:
+            # Recommendations are optional. Missing ZIPs must not block tutoring or login.
+            assets = await run_in_threadpool(archive_status)
+            log = logging.getLogger('uvicorn')
+            if assets['issues']:
+                log.warning('문제은행 원본 일부를 사용할 수 없습니다. DIDGO_DATASET_ROOT 확인 필요 %s', assets['issues'])
+            else:
+                log.info('문제은행 원본 ZIP %d개 확인, 이미지 %d개 색인 완료',
+                         len(assets['indexed']), sum(assets['indexed'].values()))
             if is_postgres(database):
                 from migrations.student_postgres import prepare
                 prepare(database)
