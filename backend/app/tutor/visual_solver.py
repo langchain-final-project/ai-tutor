@@ -12,6 +12,7 @@ from app.ocr.terra import MODEL, TerraVisionClient, TerraVisionError
 from .inference import TutorModelError, model_slot, record_usage
 from .visual_classification import VisualClassification
 from .teaching_policy import TEACHING_VERSION
+from .step_source import original_steps
 from .terra_tutor_prompt import build_terra_prompt
 from .solver_config import SOL_MODEL, solver_model, solver_transport, strict_output_schema
 from pathlib import Path
@@ -234,7 +235,8 @@ def _help_result(value):
     return VisualHelpResult.model_validate(data)
 
 
-def validate_result(value, *, image_ids, active_steps, has_work, step_order=None, checked_steps=(), student_image_ids=(), allow_ocr_candidates=True, expected_items=()):
+def validate_result(value, *, image_ids, active_steps, has_work, step_order=None, checked_steps=(),
+                    student_image_ids=(), allow_ocr_candidates=True, ocr_step_ids=None, expected_items=()):
     if not has_work and active_steps:
         raise ValueError("활성 풀이 줄이 있어 풀이 검토가 필요합니다.")
     result = VisualTutorResult.model_validate(value) if has_work else _help_result(value)
@@ -273,7 +275,9 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
             raise ValueError("검토 결과가 알 수 없는 풀이 단계를 참조합니다.")
     step_ids = [step.step_id for step in review.steps]
     for step in review.steps:
-        if step.role == 'ocr_candidate' and (not allow_ocr_candidates or not set(step.image_ids) & set(student_image_ids)):
+        if step.role == 'ocr_candidate' and (not allow_ocr_candidates
+                or ocr_step_ids is not None and step.step_id not in ocr_step_ids
+                or not set(step.image_ids) & set(student_image_ids)):
             raise ValueError('OCR 판독 차이를 확인할 학생 필기 원본이 없습니다.')
     if len(set(step_ids)) != len(step_ids) or any(item not in active_steps for item in step_ids):
         raise ValueError("검토 결과가 현재 활성 풀이 줄과 일치하지 않습니다.")
@@ -471,7 +475,8 @@ class TerraVisualSolver:
             active = {step["id"] for step in context["steps"] if step["state"] == "active" and step["text"].strip()}
             result = validate_result(parsed, image_ids={image["id"] for image in images},
                                      student_image_ids={image['id'] for image in images if image['kind'] == 'student_work'},
-                                     allow_ocr_candidates=context.get('student_text_source') != 'keyboard',
+                                     ocr_step_ids={s['id'] for s in original_steps(
+                                         context["steps"], context.get('student_text_source', 'handwriting'))},
                                      active_steps=active, has_work=context["has_work"],
                                      step_order=[step["id"] for step in context["steps"] if step["id"] in active],
                                      checked_steps=context.get("numeric_checks", []), expected_items=context.get("question_items", []))

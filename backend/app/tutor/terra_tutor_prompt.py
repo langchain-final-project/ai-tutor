@@ -2,6 +2,7 @@
 
 from .concept_reference import concept_reference
 from .help_intent import question_kind
+from .step_source import SOURCE_GUIDANCE
 from .teaching_policy import follow_up_instructions, student_guidance
 
 BASE = """당신은 한국어로 설명하는 중학 수학 튜터입니다. 선택한 target_text만 풀이하세요. target_text가 없으면 problem_text 전체가 풀이 대상입니다.
@@ -183,6 +184,8 @@ def build_terra_prompt(problem, context, *, text_only):
                             else '유형 후보가 제공되지 않았으므로 classification=null입니다.')
     if context['has_work']:
         metadata['steps'] = [step for step in context.get('steps', ()) if step.get('state') != 'deleted']
+        if any(step.get('source') for step in metadata['steps']):
+            instructions.append(SOURCE_GUIDANCE)
         if check := context.get('text_verification'):
             metadata['text_verification'] = {**check, 'steps': [
                 step for step in check.get('steps', ()) if step.get('state') != 'deleted']}

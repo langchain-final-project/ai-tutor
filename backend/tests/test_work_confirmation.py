@@ -50,7 +50,11 @@ def test_correct_geometry_progress_confirms_without_help_or_another_call(work):
     state, response = checked['state'], checked['response']
     assert response['action'] == 'work_confirmation'
     assert '맞아요' not in response['message'] and '이어가' in response['message']
-    assert response['step_feedback'][0]['status'] == 'uncertain'
+    # Display the AI opinion without claiming mathematical proof or completion.
+    assert response['step_feedback'] == [{'step_id': 'work', 'status': 'ai_correct', 'label': 'AI 검토: 맞음'}]
+    assert response['visual_review']['verified'] is False
+    assert response['verification']['action'] == 'unsupported'
+    assert not state['solved']
     assert response['guidance'] == {'kind': 'notice', 'next_hint_intent': 'hint'}
     assert state['hint_count'] == 0 and not state['assisted']
     assert state['visual_tutoring']['status'] == 'in_progress'

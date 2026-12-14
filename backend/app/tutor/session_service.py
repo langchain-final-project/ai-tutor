@@ -1377,6 +1377,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
         raise ValueError("튜터와 풀 문제를 먼저 확인해 주세요.")
     from .handwriting_math import needs_fraction_review, needs_original_review
     from .notebook_input import notebook_images
+    from .step_source import original_steps
     from .text_fallback import configured_terra_timeout, select_route
     from .visual_classification import has_curated_reference
 
@@ -1394,15 +1395,16 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     fraction_steps = ()
     # 정답을 확인할 때는 문제의 조건만 쓴다. 풀이 검토·질문에서는 손글씨 원본을 보존한다.
     answer_from_problem = request['intent'] == 'answer' and can_explain_equation(observed)
-    if (notebook and request.get('work_input_mode') != 'keyboard' and not assessment_submission
+    handwritten = original_steps(observed['steps'], request.get('work_input_mode') or 'handwriting')
+    if (notebook and handwritten and not assessment_submission
             and not answer_from_problem and not has_curated_reference(problem)
-            and (needs_fraction_review(observed['steps'])
+            and (needs_fraction_review(handwritten)
                  or observed['verification']['judgement'] != 'correct'
-                 and any(needs_original_review(step) for step in observed['steps']))):
+                 and any(needs_original_review(step) for step in handwritten))):
         if visual_client is None:
             configured = configured_terra_timeout() is not None
         if visual_client is not None or configured:
-            fraction_steps = observed['steps']
+            fraction_steps = handwritten
     student_images = notebook_images(notebook, fraction_steps)
     route = select_route(problem, observed, student_images=student_images,
                          is_submission=request['intent'] == 'submit',

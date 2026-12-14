@@ -8,6 +8,7 @@ import logging
 
 from .learning_state import HINT_ACTIONS, has_received_help, record_response
 from .step_feedback import attach_step_feedback
+from .step_source import is_ocr_step, original_steps
 from .student_request import asks_for_help, current_request_text, submit_requests_help
 from .session_model import TutorModelError, _student_message
 from .guidance import response_guidance
@@ -131,7 +132,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     student_image_ids = {image['id'] for image in problem.get('_visual_images', [])
                          if image.get('kind') == 'student_work'}
     visual_pages = [page for page in notebook_key(request) if 'student-' + page['id'] in student_image_ids]
-    if request.get('work_input_mode') != 'keyboard':
+    mode = request.get('work_input_mode') or ('handwriting' if visual_pages else 'keyboard')
+    if mode == 'handwriting' or original_steps(steps, mode):
         # A page review lets the model distinguish a bad OCR denominator from a
         # student's actual work, without a separate transcription request.
         for page in visual_pages:
@@ -158,7 +160,12 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     help_plan = plan_help(problem, current, dict(request, intent=intent), events)
     text_verification = observed["verification"] if observed["tool_supported"] else None
     # A follow-up restores the synthetic response row but has no duplicate inline text.
-    text_source = request.get('work_input_mode') or ('handwriting' if visual_pages else 'keyboard')
+    text_lines = [step for step in active if not step['id'].startswith('ink-image-')]
+    transcribed = {step['id'] for step in text_lines if is_ocr_step(step, mode)}
+    text_source = mode
+    if text_lines and all(step.get('source') for step in text_lines):
+        text_source = ('keyboard' if not transcribed else
+                       'handwriting' if len(transcribed) == len(text_lines) else 'mixed')
     # Before any work exists, the input-mode toggle is not mathematical evidence.
     # A background first hint can therefore serve an empty S Pen or keyboard pad.
     fingerprint_data = {"steps": steps, "text": "" if inline_work else text,
@@ -208,7 +215,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     learning = learning_context(current, key)
     old_steps = {step['id']: step for step in current.get('last_steps', [])}
     changed_step_ids = [step['id'] for step in steps if step['id'] in old_steps
-                        and (step['text'], step['state']) != (old_steps[step['id']]['text'], old_steps[step['id']]['state'])]
+                        and step != old_steps[step['id']]]
     pending = learning.get('pending_check') or {}
     if changed_step_ids and (not pending.get('step_id') or pending['step_id'] in changed_step_ids):
         # An amended claim replaces the old clarification target. Appended
@@ -282,7 +289,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         try:
             result = validate_result(generated["result"], image_ids={image["id"] for image in images},
                                      student_image_ids={image['id'] for image in images if image.get('kind') == 'student_work'},
-                                      allow_ocr_candidates=text_source == 'handwriting',
+                                     ocr_step_ids={step['id'] for step in original_steps(active, mode)},
                                      active_steps={step["id"] for step in active}, has_work=has_work,
                                      step_order=[step["id"] for step in active], checked_steps=checks, expected_items=items)
         except (ValueError, KeyError, TypeError) as error:
@@ -309,9 +316,10 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             review, checks, active, items, diagnosis=result.diagnosis)
         # OCR text is a reading candidate. The handwriting image, when supplied,
         # can contradict it without the student having made an algebra error.
-        confirmed_work = text_source == 'keyboard' and observed['problem_confirmed']
+        unconfirmed_ids = transcribed if observed['problem_confirmed'] else {step['id'] for step in active}
+        confirmed_work = not transcribed and observed['problem_confirmed']
         review, text_conflict = reconcile_verified_steps(
-            review, text_verification, active, result.diagnosis, transcription=not confirmed_work)
+            review, text_verification, active, result.diagnosis, unconfirmed_ids=unconfirmed_ids)
         policy_review = current_review(review, [step["id"] for step in active],
                                        {step["id"]: step["text"] for step in active},
                                        image_work_ids={'ink-image-' + page['id'] for page in visual_pages})
@@ -375,7 +383,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             # Do not infer a concept deficit, count help, or cache completion
             # based on the conflicting provider response.
             reason = 'confirmed_work_conflict'
-            if not confirmed_work:
+            first_conflict = next(step['id'] for step in active if step['id'] in text_conflict)
+            if first_conflict in unconfirmed_ids:
                 action, reason = 'ask_confirmation', 'transcription_conflict'
                 message = '인식한 식과 풀이 검토 결과가 달라요. 인식한 글자가 손글씨와 같은지 확인해 주세요.'
             elif policy_review.judgement == 'incorrect':
@@ -547,11 +556,13 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             if new_submission and latest and latest["kind"] == "check_response" and latest["work_fingerprint"] == fingerprint:
                 response["visual_check"] = {"judgement": latest["judgement"], "verified": False}
     if text_verification is not None:
-        response["text_verification"] = {"scope": "ocr_transcription_only" if text_source == 'handwriting' else "confirmed_text_only", **text_verification}
+        response["text_verification"] = {"scope": "ocr_transcription_only" if transcribed else "confirmed_text_only", **text_verification}
+        if transcribed:
+            response["text_verification"]["ocr_step_ids"] = sorted(transcribed)
     if checks:
         response["numeric_checks"] = [
             {**check, **({'input_source': 'ocr_transcription', 'ignored_as_ocr_mismatch': check['step_id'] in ocr_ids}
-                         if visual_pages else {})} for check in checks
+                         if check['step_id'] in transcribed else {})} for check in checks
         ]
     if answer_format:
         response['answer_format'] = answer_format
@@ -578,5 +589,5 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     save_help_progress(updated, help_plan, response, question=text if intent in {'hint', 'more_help'} else '')
     response['guidance'] = response_guidance(intent, response)
     if submitted and not assessment_mode:
-        attach_step_feedback(response, steps, mode=text_source)
+        attach_step_feedback(response, steps, mode=mode)
     return {"state": updated, "response": response}

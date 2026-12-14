@@ -239,7 +239,10 @@ def collect_evidence(turn):
         }
         observed = {"schema_version": "verification-work-v1", "problem_id": source["id"],
                     "problem_revision": source["revision"], "steps": [
-                        dict(step, confirmed=step["state"] != "uncertain") for step in steps
+                        # Provenance belongs to the transcript. The strict verifier
+                        # only consumes math, identity and readability.
+                        {**{key: step[key] for key in ('id', 'text', 'state')},
+                         'confirmed': step["state"] != "uncertain"} for step in steps
                     ]}
         try:
             # 학생이 쓴 줄을 해석할 수 없어도 확인한 단일 등식의 해는 그대로다.

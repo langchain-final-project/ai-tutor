@@ -17,6 +17,7 @@ from app.tutor.learning_catalog import type_options
 from app.tutor.unit_type_matcher import DEFAULT_BANK, get_unit_matcher
 from app.tutor.visual_classification import classification_context, needs_visual_classification
 from app.tutor.notebook_input import NotebookPage, image_bytes, resolve_notebook
+from app.tutor.step_source import StepSource
 
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ class TutorStepBody(BaseModel):
     id: str = Field(min_length=1, max_length=100, strict=True)
     text: str = Field(max_length=10000, strict=True)
     state: Literal['active', 'deleted', 'uncertain'] = 'active'
+    source: StepSource | None = None
 
 
 class TutorTurnBody(BaseModel):
@@ -71,6 +73,14 @@ class TutorTurnBody(BaseModel):
     notebook_reset: bool = Field(default=False, strict=True)
     work_input_mode: Literal['handwriting', 'keyboard'] | None = None
     schedule_review: bool = Field(default=False, strict=True)
+
+    def stored_payload(self, exclude):
+        # Adding a null source changes the digest of interrupted v1.0.0 requests.
+        payload = self.model_dump(exclude=exclude)
+        for step in payload['steps']:
+            if step['source'] is None:
+                del step['source']
+        return payload
 
     @model_validator(mode='after')
     def valid_work(self):
@@ -185,7 +195,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     @router.post('/tutor-sessions/{session_id}/end')
     def end_tutoring(session_id: Annotated[int, Path(ge=1)], body: EndTutorBody,
                      owner_id: Annotated[str, Depends(current_owner)]):
-        payload = body.model_dump(exclude={'schedule_review'})
+        payload = body.stored_payload(exclude={'schedule_review'})
         if body.schedule_review:
             payload['schedule_review'] = True
         return call(records.end_session, owner_id, write=True, session_id=session_id, request=payload)
@@ -217,7 +227,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
              owner_id: Annotated[str, Depends(current_owner)]):
         timer = TurnTimer(body.intent)
         # Keep the digest of older text-only retries unchanged.
-        payload = body.model_dump(exclude={'notebook', 'notebook_ref', 'notebook_reset', 'work_input_mode', 'schedule_review'})
+        payload = body.stored_payload(exclude={'notebook', 'notebook_ref', 'notebook_reset', 'work_input_mode', 'schedule_review'})
         if body.notebook is not None:
             payload['notebook'] = [page.model_dump() for page in body.notebook]
         if body.notebook_ref is not None:

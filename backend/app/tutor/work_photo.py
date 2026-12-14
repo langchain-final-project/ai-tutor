@@ -1,8 +1,12 @@
 """학생 풀이 사진에서 제출 전 검토할 줄을 읽는다."""
 
+from collections import OrderedDict
+from concurrent.futures import Future
 from contextlib import closing
 from io import BytesIO
 import re
+from threading import Lock
+from time import monotonic
 from typing import Literal
 
 from PIL import Image
@@ -47,6 +51,47 @@ class WorkPhotoLine(BaseModel):
 class WorkPhotoResult(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     lines: list[WorkPhotoLine] = Field(max_length=100)
+
+
+class WorkPhotoReads:
+    """Coalesce concurrent retries and briefly retain successful text, never pixels."""
+
+    def __init__(self, *, ttl=90, capacity=128):
+        self.ttl, self.capacity = ttl, capacity
+        self._lock = Lock()
+        self._pending = {}
+        self._recent = OrderedDict()
+
+    def read(self, key, recognize):
+        with self._lock:
+            now = monotonic()
+            while self._recent and next(iter(self._recent.values()))[0] <= now:
+                self._recent.popitem(last=False)
+            if key in self._recent:
+                return self._recent[key][1], True
+            future = self._pending.get(key)
+            if future is None:
+                self._pending[key] = mine = Future()
+        if future is not None:
+            return future.result(), True
+
+        # Never serialize different photos behind a slow model request.
+        try:
+            lines = recognize()
+        except BaseException as error:
+            mine.set_exception(error)
+            raise
+        else:
+            mine.set_result(lines)
+            if lines and all(line.state != 'uncertain' for line in lines):
+                with self._lock:
+                    self._recent[key] = monotonic() + self.ttl, lines
+                    if len(self._recent) > self.capacity:
+                        self._recent.popitem(last=False)
+            return lines, False
+        finally:
+            with self._lock:
+                del self._pending[key]
 
 
 def read_student_work(backend: Backend, image: bytes, *, visual_work=False) -> list[WorkPhotoLine]:

@@ -2,7 +2,9 @@
 
 from collections import defaultdict
 
-STEP_FEEDBACK_POLICY = 'math-and-ai-review-v2'
+from .step_source import is_ocr_step
+
+STEP_FEEDBACK_POLICY = 'math-and-ai-review-v3'
 
 
 def _by_step(rows):
@@ -105,9 +107,13 @@ def attach_step_feedback(response, steps, *, mode=None):
                 or not step['text'].strip() and step['state'] != 'uncertain'):
             continue
         group = groups.get(key) or {None}
+        ocr = is_ocr_step(step, mode)
+        line_scope = scope
+        if scope and step.get('source'):
+            line_scope = 'ocr_transcription_only' if ocr else 'confirmed_text_only'
         status, label = _line(step, proof, rows.get(key, {}), opinions.get(key, {}), numeric.get(key, ()),
-                              blocked=bool(group & blocked), scope=scope, unconfirmed=unconfirmed,
-                              handwriting=mode == 'handwriting', ai_review=ai_review)
+                              blocked=bool(group & blocked), scope=line_scope, unconfirmed=unconfirmed,
+                              handwriting=ocr, ai_review=ai_review)
         if status in {'first_error', 'ai_incorrect', 'uncertain', 'review'}:
             blocked.update(group)
         feedback.append({'step_id': key, 'status': status, 'label': label})

@@ -61,7 +61,7 @@ from app.tutor.unit_type_matcher import (
 from app.tutor.problem_target import analyze_target
 from app.tutor.classification_input import classification_input, classification_input_metadata
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
-from app.tutor.work_photo import read_student_work
+from app.tutor.work_photo import WorkPhotoReads, read_student_work
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_IMAGE_BYTES = 30 * 1024 * 1024
@@ -450,6 +450,8 @@ def create_submission_app(
             raise HTTPException(409, "현재 풀이를 확인한 뒤 사진을 올려 주세요.")
         return session["revision"]
 
+    work_photo_reads = WorkPhotoReads()
+
     @app.post("/tutor-sessions/{session_id}/work-photo")
     def recognize_work_photo(
         session_id: int,
@@ -465,21 +467,39 @@ def create_submission_app(
             file.file.close()
         validate_photo(content)
         started = monotonic()
+        image_digest = sha256(content).hexdigest()
+        transcription_status = 'ok'
+        reused = False
         try:
-            lines = (read_student_work(build_qwen_backend(), content, visual_work=True) if visual_work
-                     else read_student_work(build_qwen_backend(), content))
+            backend = build_qwen_backend()
+
+            def recognize():
+                return (read_student_work(backend, content, visual_work=True) if visual_work
+                        else read_student_work(backend, content))
+
+            if expected_revision is None:
+                # Legacy uploads request a fresh read on each explicit attempt.
+                lines = recognize()
+            else:
+                key = (student_id, session_id, revision, image_digest, visual_work,
+                       getattr(backend, 'model_name', None), getattr(backend, 'url', None))
+                lines, reused = work_photo_reads.read(key, recognize)
         except (OCRError, ValueError) as error:
             logger.warning("풀이 사진 인식 실패: session=%s, reason=%s", session_id, error)
             if not visual_work:
                 raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
+            # Keep the legacy diagram path, but never mistake a failed read for
+            # evidence that a page's previous transcription has been erased.
+            transcription_status = 'failed'
             lines = []
         work_photo_revision(session_id, student_id, revision)
         if not lines and not visual_work:
             raise HTTPException(422, "읽을 풀이를 찾지 못했어요. 풀이가 잘 보이는 사진으로 다시 올려 주세요.")
 
         # Recognition alone saves no turn; notebook submissions retain the original separately.
-        return {"lines": lines, "recognition_seconds": round(monotonic() - started, 3),
-                "image_sha256": sha256(content).hexdigest(), "session_revision": revision}
+        return {"lines": lines, "transcription_status": transcription_status, "transcription_reused": reused,
+                "recognition_seconds": round(monotonic() - started, 3),
+                "image_sha256": image_digest, "session_revision": revision}
 
     @app.post("/submissions/{submission_id}/equation", status_code=201)
     def submit_photo_equation(

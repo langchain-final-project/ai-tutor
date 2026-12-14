@@ -5,6 +5,7 @@ import json
 from .concept_reference import concept_reference
 from .help_intent import QUESTION_GUIDE, needs_simpler_help, question_kind
 from .learning_state import HINT_ACTIONS
+from .step_source import SOURCE_GUIDANCE
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
 
@@ -202,6 +203,8 @@ def build_text_messages(problem, context, action):
     else:
         compact = _hint_context(context)
         instruction = student_guidance(multiple=bool(context.get('question_items'))) + ' 두 문장 이내로 답하세요.' + '\n' + _hint_instruction(action, compact)
+        if any(step.get('source') for step in compact.get('steps', ())):
+            instruction += '\n' + SOURCE_GUIDANCE
     if evidence:
         compact['problem_evidence'] = evidence
     if context.get('attempt_mode') in {'independent', 'review'}:

@@ -301,12 +301,25 @@ def _turn_history(connection, row, *, include_diagnostics, hide_diagnostics=Fals
     turns = query_all(connection, f'''SELECT id, request_id, status, expected_revision, error,
         lease_expires_at, completed_at, {request_sql} AS request_json, response_json, state_after_json
         FROM tutor_turns WHERE session_id=? AND {where} ORDER BY id''', params)
+    return _turn_events(row, turns, include_diagnostics=include_diagnostics, hide_diagnostics=hide_diagnostics)
+
+
+def _turn_events(row, turns, *, include_diagnostics, hide_diagnostics):
     events = []
     running, failed = [], []
     for turn in turns:
         request = json.loads(turn['request_json'])
         if turn['status'] == 'completed':
             response = json.loads(turn['response_json'])
+            # Keep only a display role for already verified auxiliary arithmetic.
+            # Assessment redaction below removes diagnostic reason codes.
+            check = response.get('verification') or {}
+            if (not include_diagnostics and request['intent'] == 'submit'
+                    and response.get('tool_supported') is True
+                    and check.get('judgement') == 'correct' and check.get('completion') == 'complete'):
+                for step in check.get('steps') or ():
+                    if step.get('reason_code') == 'verified_auxiliary_calculation':
+                        step['auxiliary'] = True
             if hide_diagnostics and request['intent'] == 'submit':
                 _hide_assessment_diagnostics(response)
             elif (not include_diagnostics and request['intent'] == 'submit'
@@ -318,6 +331,7 @@ def _turn_history(connection, row, *, include_diagnostics, hide_diagnostics=Fals
             events.append({
                 'id': turn['id'], 'request_id': turn['request_id'], 'intent': request['intent'],
                 'student_text': request['student_text'], 'steps': request['steps'],
+                **({'work_input_mode': request['work_input_mode']} if request.get('work_input_mode') else {}),
                 'response': response,
                 'state_after': state, 'created_at': turn['completed_at'],
             })
@@ -347,20 +361,31 @@ def _turn_history(connection, row, *, include_diagnostics, hide_diagnostics=Fals
 
 def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
     row = _session(connection, session_id, owner_id)
+    return _snapshot(connection, row, owner_id, include_diagnostics=include_diagnostics)
+
+
+def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None):
+    session_id = row['id']
     stored_state = json.loads(row['state_json'])
     problem = with_saved_classification(json.loads(row['problem_json']), stored_state)
     assessment = problem.get('attempt_mode') in {'independent', 'review'}
     hide_diagnostics = assessment and not include_diagnostics
-    events, pending = _turn_history(connection, row, include_diagnostics=include_diagnostics,
-                                    hide_diagnostics=hide_diagnostics)
-    is_current = _current(connection, row, owner_id)
-    target = prepare_session_target(problem)
+    if page is None:
+        events, pending = _turn_history(connection, row, include_diagnostics=include_diagnostics,
+                                        hide_diagnostics=hide_diagnostics)
+        is_current = _current(connection, row, owner_id)
+        target = prepare_session_target(problem)
+    else:
+        events, pending = _turn_events(row, page.turns[session_id], include_diagnostics=include_diagnostics,
+                                       hide_diagnostics=hide_diagnostics)
+        is_current = page.current(row)
+        target = page.target(session_id, problem)
     target_selection = target.analysis
     type_match = None if hide_diagnostics else _prepared_type_reference(target, problem)
     ended = (stored_state.get('session_end') or {}).get('reason') == 'student'
     can_submit = is_current and _bound_saved_target(problem) and not ended
     if problem.get('learning_context'):
-        activity = query_one(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
+        activity = page.activities.get(session_id) if page else query_one(connection, '''SELECT a.id,a.status,a.mode,p.current_activity_id,p.phase,
             original.submission_id,original.input_version_id
             FROM learning_activities a JOIN learning_paths p ON p.id=a.path_id
             JOIN tutor_sessions original ON original.id=p.source_session_id
@@ -369,7 +394,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         can_submit = bool(can_submit and activity and activity['status'] == 'active'
                           and activity['current_activity_id'] == activity['id']
                           and activity['phase'] == activity['mode']
-                          and _current(connection, activity, owner_id))
+                          and (page.current(activity) if page else _current(connection, activity, owner_id)))
     # 예전에 여러 소문항으로 시작한 세션도 기록은 남기고 대상 선택부터 다시 연결한다.
     can_submit = can_submit and target_selection['status'] != 'selection_required'
     drawing = target_selection.get('drawing') or {}
@@ -390,7 +415,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
                                 if key in learning_context}
     state = _visible_state(stored_state, include_diagnostics=include_diagnostics, hide_diagnostics=hide_diagnostics)
     if is_current:
-        state = apply_assistance(connection, problem, state)
+        state = apply_assistance(connection, problem, state, counts=page.counts.get(session_id) if page else None)
 
     from app.tutor.completion import tutoring_status
     return {
@@ -406,7 +431,7 @@ def snapshot(connection, *, session_id, owner_id, include_diagnostics=False):
         'type_match': type_match, 'condition_extraction': problem.get('condition_extraction'),
         'visual_selection': problem.get('visual_selection'),
         'problem_visuals': [{"id": item["id"], "kind": item["kind"]} for item in _problem_visual_assets(problem)],
-        'revision': row['revision'], 'state': state,
+        'revision': row['revision'], 'state': state, 'step_sources': True,
         'created_at': row['created_at'], 'updated_at': row['updated_at'],
         'is_current': is_current, 'can_submit': can_submit, 'events': events, 'pending_request': None if ended else pending,
         'tutoring_status': tutoring_status(stored_state, events),

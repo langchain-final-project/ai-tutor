@@ -6,7 +6,7 @@ import json
 import time
 from uuid import uuid4
 
-from app.db.student_store import query_one
+from app.db.student_store import query_all, query_one
 
 
 # SOL may spend up to 180 seconds each on input counting and generation.
@@ -70,14 +70,31 @@ def release(connection, reservation):
         pass
 
 
-def apply_assistance(connection, problem, state):
+def session_counts(connection, session_ids):
+    """Count deliveries for an already owner-checked page in one round trip."""
+    if not session_ids:
+        return {}
+    placeholders = ','.join('?' for _ in session_ids)
+    rows = query_all(connection, f"""
+        SELECT t.id, COUNT(CASE WHEN h.mode='hint' THEN 1 END) AS hints,
+            COUNT(DISTINCT CASE WHEN h.mode='explain' THEN SUBSTR(h.revision_key,1,64) || ':' || h.target_choice_id END) AS explanations
+        FROM tutor_sessions t LEFT JOIN problem_photo_help h ON h.submission_id=t.submission_id
+            AND h.message IS NOT NULL
+            AND ((h.target_choice_id='' AND h.input_version_number<=CAST(json_extract(t.problem_json,'$.input_version_number') AS BIGINT))
+              OR (h.target_choice_id=COALESCE(json_extract(t.problem_json,'$.target_choice_id'),'')
+                  AND h.input_version_number=CAST(json_extract(t.problem_json,'$.input_version_number') AS BIGINT)))
+        WHERE t.id IN ({placeholders}) GROUP BY t.id""", session_ids)
+    return {row['id']: row for row in rows}
+
+
+def apply_assistance(connection, problem, state, *, counts=None):
     """Merge successful deliveries once per state, including pre-OCR whole-photo help."""
     if problem.get('input_kind') != 'photo' or problem.get('attempt_mode', 'practice') != 'practice':
         return state
     number = problem['input_version_number']
     # Every variant shares the original 64-character source digest. A regenerated
     # explanation for the same source and choice must not increment assistance.
-    counts = query_one(connection, '''SELECT
+    counts = counts or query_one(connection, '''SELECT
         COUNT(CASE WHEN mode='hint' THEN 1 END) AS hints,
         COUNT(DISTINCT CASE WHEN mode='explain' THEN SUBSTR(revision_key, 1, 64) || ':' || target_choice_id END) AS explanations
         FROM problem_photo_help WHERE submission_id=? AND message IS NOT NULL
