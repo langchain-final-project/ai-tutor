@@ -1,6 +1,6 @@
 {
   "name": "didgo-mobile",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/noto-sans-kr": "^0.4.4",
