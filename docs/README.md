@@ -2,7 +2,15 @@
 
 [서비스 첫 화면](../README.md) · [팀 기여](contributions.md)
 
-처음 살펴본다면 **시스템 구조 → 풀이 검토 → 레벨테스트 → 평가 결과** 순서로 읽어 보세요. 직접 실행할 때는 [로컬 환경](setup/README.md)부터 시작합니다.
+서비스 설계는 [시스템 구조](../README.md#architecture)에서, 구현 과정은 [사진 인식부터 다음 학습까지의 개발 기록](DEVELOPMENT.md)에서 살펴볼 수 있습니다. 직접 실행할 때는 [로컬 환경](setup/README.md)부터 시작합니다.
+
+## 기술 선택과 실험
+
+| 질문 | 실험과 근거 |
+| --- | --- |
+| 두 모델이 좌표의 부호를 다르게 읽으면 어떻게 처리할까? | [OCR 학습과 네 방식 비교, 본문·그림 분리](DEVELOPMENT.md#ocr-experiments) |
+| 모델을 언제 부르고, 어떤 답변을 학생에게 보여 줄까? | [힌트 정책과 로컬 모델 6개 구성 비교](evaluation/README.md#local-tutor) |
+| 같은 단원에서 틀린 두 학생에게 어떤 문제를 추천할까? | [추천 유형 160개에서 500개까지의 변경 기록](features/adaptive-learning.md#catalog-growth) |
 
 ## 설계와 저장
 
@@ -26,5 +34,5 @@
 
 - [API·웹·앱 실행](setup/README.md) · [모델 설정과 환경별 명령](setup/local-development.md) · [OCR 학습과 실험](../backend/experiments/README.md)
 - [복습 정책 전환과 복구](setup/REVIEW_POLICY.md) · [시연 점검표](evaluation/README.md#시연-점검표)
-- [판정과 성능 평가 방법](evaluation/TUTOR_PERFORMANCE.md) · [12월 13일 검사](evaluation/README.md#12월-13일) · [12월 14일 검사](evaluation/README.md#12월-14일)
-- [사진 인식부터 다음 학습까지의 개발 기록](DEVELOPMENT.md)
+- [검증 결과 요약](../README.md#evidence) · [수학 판정 기준](evaluation/README.md#풀이-판정-기준) · [AI 튜터 품질](evaluation/README.md#ai-튜터-평가) · [웹·앱 통합 검증](evaluation/README.md#웹과-앱의-통합-검증)
+- [검사 재현 방법](evaluation/README.md#재검증-방법) · [응답 시간과 성능 평가](evaluation/TUTOR_PERFORMANCE.md)

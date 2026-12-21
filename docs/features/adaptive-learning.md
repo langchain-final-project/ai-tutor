@@ -2,7 +2,7 @@
 
 학생이 `−(x+3)`을 `−x+3`으로 바꾼 경우를 생각해 봅시다. 검증기가 음수 분배 오류를 확인하면 [학습 근거](../../backend/app/tutor/learning_evidence.py)에 `m1.s1.u03.c007`을 기록합니다. 문항이 여러 개념에 연결돼 있어도 오류가 확인된 개념만 다음 문제를 고를 때 사용합니다. 부호가 흐려 판독할 수 없는 경우에는 먼저 학생에게 입력을 확인합니다.
 
-[학습 근거](#학습-근거) · [문항 선택](#문항-선택) · [중1 범위](#중1-범위) · [중2 범위](#중2-범위) · [진단 보충](#진단-보충) · [확인 예시](#확인-예시)
+[학습 근거](#학습-근거) · [문항 선택](#문항-선택) · [추천 범위 확장](#catalog-growth) · [중1 범위](#중1-범위) · [중2 범위](#중2-범위) · [진단 보충](#진단-보충) · [확인 예시](#확인-예시)
 
 <a id="학습-근거"></a>
 
@@ -32,6 +32,24 @@
 5. 지원 문법을 벗어나거나 그래프를 읽지 못하거나 검산과 중복 검사를 통과한 후보가 없으면 같은 유형의 검수 문항을 찾습니다. 검수 후보까지 소진하면 출제를 보류합니다. 중1 2학기 도형은 처음부터 검수 문항을 선택합니다.
 
 첫 복습은 원래 조건에서 시작합니다. 2차는 직전 수행에 맞춰 조건을 조절하고, 가능한 3차에서는 같은 개념을 다른 형식으로 묻습니다. 각 회차를 마친 시점을 기준으로 다음 일정을 잡습니다. 도움을 받은 활동의 완료와 독립 성취는 [복습 정책](../setup/REVIEW_POLICY.md)에서 따로 관리합니다.
+
+<a id="catalog-growth"></a>
+
+## 맞춤 학습의 추천 범위 확장
+
+보충 연습을 마친 학생이 독립 풀이와 세 번의 복습에서 매번 새 문제를 받으려면 같은 유형 안에서도 여러 원본이 필요합니다. 중학교 수학 24개 단원에서 이미 본 문제를 제외하고도 추천을 이어갈 수 있도록 카탈로그를 확장했습니다.
+
+| 단계별 커밋 | 지원 유형 | 추천 항목 | 직접 연결 개념 | 주요 변경과 검증 |
+| --- | ---: | ---: | ---: | --- |
+| [기존](https://github.com/langchain-final-project/ai-tutor/commit/e1aa6b98289a36c27bd34e2481933f7deaf5d21f) | 160 | 917 | 137 | [도형 검수 문항](../../backend/tests/test_geometry_learning_flow.py)을 보충 연습과 독립 풀이에 연결 |
+| [1차](https://github.com/langchain-final-project/ai-tutor/commit/03f6ac3ba9393dd073725241ea4f338703388e95) | 222 | 1,238 | 184 | 대수·도형·수직선·근호 유형을 늘리고 [15개 유형에서 원본 5개씩](../../backend/tests/test_core_222_learning_flow.py) 검산 |
+| [2차](https://github.com/langchain-final-project/ai-tutor/commit/7bd72f67f3a5df1e7253074c45fbee1607d6dd68) | 305 | 1,684 | 262 | [직각삼각형의 합동](../../backend/tests/test_geometry_curriculum_reasoning.py)과 [통계 탐구](../../backend/tests/test_data_investigations.py)에서 풀이 근거까지 확인 |
+| [3차](https://github.com/langchain-final-project/ai-tutor/commit/7c15343b69bd61b6dcb5b38a736214aa678598d8) | 497 | 3,197 | 292 | 중1·중2 여섯 영역의 문항을 보강하고 [오류와 도움 이력](../../backend/tests/test_learning_evidence.py)을 지식그래프 기반 추천에 연결 |
+| [4차](https://github.com/langchain-final-project/ai-tutor/commit/9d3f39883a7a5d458d1a1a621eff75c496d3ec22) | **500** | **3,239** | **293** | 도형 3유형에 [복습 문항 42개](../../backend/tests/test_scheduled_geometry_reviews.py)를 추가하고 기존 예약 유지 여부를 검사 |
+
+**집계 기준** · 각 커밋에서 같은 [문제은행](../../data/problem_bank/problem_bank.seed.sqlite3)을 사용했습니다. [`load_catalog()`](../../backend/app/tutor/learning_catalog.py)가 반환한 항목 수와 서로 다른 `type_code` 수를 세고, 유형별 `concept_cards()`가 반환한 `concept_id`는 중복을 제거했습니다. 4차 추천 항목 3,239건의 원본은 `source_id` 기준 3,204개입니다. 이 수치는 추천 가능한 범위를 보여 주며 실제 학습 효과는 별도 평가가 필요합니다.
+
+[가상 학생 두 명의 통합 검사](../../backend/tests/test_personalized_learning_flow.py#L216-L282)에서는 같은 연립방정식 단원에서도 조건을 식으로 옮기다 틀린 학생에게는 식 세우기를, 소거 과정에서 부호를 틀린 학생에게는 가감법을 추천했습니다. 두 학생 모두 보충·독립 풀이·복습 3회에 걸쳐 서로 다른 원본 5개를 받았습니다.
 
 <a id="중1-범위"></a>
 

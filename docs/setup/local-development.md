@@ -97,4 +97,4 @@ python -m pytest -q backend/tests/test_shared_math_notation.py backend/tests/tes
 python -m pytest -q backend/tests/test_account_settings.py backend/tests/test_mobile_learning_records.py backend/tests/test_mobile_reviews.py
 ```
 
-[웹 빌드](../../frontend/README.md) · [Android 번들과 검사](../../mobile/README.md) · [응답 시간 측정](../evaluation/TUTOR_PERFORMANCE.md) · [팀 통합 검증 기록](../evaluation/README.md#12월-14일)
+[웹 빌드](../../frontend/README.md) · [Android 번들과 검사](../../mobile/README.md) · [응답 시간 측정](../evaluation/TUTOR_PERFORMANCE.md) · [웹·앱 통합 검증](../evaluation/README.md#웹과-앱의-통합-검증)

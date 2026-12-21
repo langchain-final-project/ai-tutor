@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="324" viewBox="0 0 840 324" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">24개 단원의 보충 학습 지원 범위</title>
+  <desc id="desc">기존부터 4차까지 막대는 지원 유형 160, 222, 305, 497, 500개를 나타냅니다. 추천 항목은 917, 1,238, 1,684, 3,197, 3,239건으로, 직접 연결한 개념은 137, 184, 262, 292, 293개로 늘었습니다.</desc>
+  <style>
+    text { font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 20px; font-weight: 600; fill: #14294d; font-variant-numeric: tabular-nums }
+    .heading { font-size: 18px; font-weight: 600; fill: #435976 }
+    .number { text-anchor: end }
+    .last text { font-weight: 750; fill: #005f5a }
+  </style>
+  <rect width="840" height="324" rx="16" fill="#f5f8fc"/>
+  <g>
+    <text class="heading" x="26" y="38">단계</text>
+    <text class="heading" x="116" y="38">지원 유형 수</text>
+    <text class="heading number" x="630" y="38">추천 항목 수</text>
+    <text class="heading number" x="806" y="38">직접 연결한 개념 수</text>
+  </g>
+  <path d="M26 57H814" stroke="#d1dbea"/>
+  <!-- 같은 문제은행에서 측정한 지원 유형 1개당 0.7px -->
+  <g transform="translate(0 76)">
+    <text x="26" y="21">기존</text>
+    <rect x="116" width="112" height="27" fill="#244c82"/>
+    <text x="240" y="21">160</text>
+    <text class="number" x="630" y="21">917</text>
+    <text class="number" x="806" y="21">137</text>
+  </g>
+  <g transform="translate(0 125)">
+    <text x="26" y="21">1차</text>
+    <rect x="116" width="155.4" height="27" fill="#244c82"/>
+    <text x="283.4" y="21">222</text>
+    <text class="number" x="630" y="21">1,238</text>
+    <text class="number" x="806" y="21">184</text>
+  </g>
+  <g transform="translate(0 174)">
+    <text x="26" y="21">2차</text>
+    <rect x="116" width="213.5" height="27" fill="#244c82"/>
+    <text x="341.5" y="21">305</text>
+    <text class="number" x="630" y="21">1,684</text>
+    <text class="number" x="806" y="21">262</text>
+  </g>
+  <g transform="translate(0 223)">
+    <text x="26" y="21">3차</text>
+    <rect x="116" width="347.9" height="27" fill="#244c82"/>
+    <text x="475.9" y="21">497</text>
+    <text class="number" x="630" y="21">3,197</text>
+    <text class="number" x="806" y="21">292</text>
+  </g>
+  <g class="last" transform="translate(0 272)">
+    <text x="26" y="21">4차</text>
+    <rect x="116" width="350" height="27" fill="#00736c"/>
+    <text x="478" y="21">500</text>
+    <text class="number" x="630" y="21">3,239</text>
+    <text class="number" x="806" y="21">293</text>
+  </g>
+</svg>

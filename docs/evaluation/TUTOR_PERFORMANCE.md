@@ -137,4 +137,4 @@ PYTHONPATH=backend python -m experiments.probe_release --run --workers 4
 
 인프라 검사는 새 연결의 읽기 전용 `SELECT 1`과 `HeadBucket`으로 제한됩니다. 동시 작업 수의 두 배만큼 각 서비스를 호출하며 최대 4개를 동시에 실행합니다. 학생 DB 초기화, 사진 읽기·쓰기, 복습 정책 변경을 실행하지 않습니다.
 
-[2026년 12월 14일 검증 기록](README.md#12월-14일) · [12월 13일 검증 기록](README.md#12월-13일)
+[기존 규칙의 한계](README.md#기존-규칙의-한계) · [규칙 보완 후 재검사](README.md#규칙-보완-후-재검사) · [AI 튜터 평가](README.md#ai-튜터-평가)
