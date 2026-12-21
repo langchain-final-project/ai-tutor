@@ -3,7 +3,7 @@ import type { TutorIntent } from './types';
 
 type Stage = 'upload' | 'ocr' | 'fetch' | 'handwriting' | 'prepare' | 'turn' | 'render';
 
-// Same stage names and milliseconds as the web client. No learner data, images or IDs.
+// 학생 정보·이미지·식별자 없이 웹과 같은 단계명과 밀리초 단위로 측정
 export function startTiming(flow: TutorIntent | 'ocr' | 'work-photo') {
   if (!__DEV__) return { step() {}, afterCommit() {} };
   let last = performance.now();
@@ -17,7 +17,7 @@ export function startTiming(flow: TutorIntent | 'ocr' | 'work-photo') {
   return {
     step,
     afterCommit() {
-      // Approximate the first frame after the result has been committed by React.
+      // React 결과 반영 후 첫 화면 표시 시점 추정
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           if (finished) return;

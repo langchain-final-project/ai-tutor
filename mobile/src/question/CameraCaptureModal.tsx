@@ -39,7 +39,7 @@ export function CameraCaptureModal({ close, select, purpose = 'problem' }: Props
       try {
         const sizes = await camera.current?.getAvailablePictureSizesAsync();
         if (alive.current && version === generation.current && sizes) setPictureSize(pictureSizeForOcr(sizes));
-      } catch { /* The native camera can choose its supported default if enumeration fails. */ }
+      } catch { /* 해상도 목록 조회 실패 시 카메라 기본 설정 사용 */ }
     }
     if (alive.current && version === generation.current) setReady(true);
   }

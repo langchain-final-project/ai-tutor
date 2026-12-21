@@ -1,4 +1,4 @@
-"""문제 소유자를 확인하고 저장된 원본 사진을 가져온다."""
+# 소유권 확인 후 원본 문제 사진 조회
 
 from contextlib import closing
 import hashlib
@@ -18,14 +18,14 @@ def get_cloud_photo(
     submission_id: int,
     owner_id: str,
 ) -> dict:
-    """접근 가능한 문제의 사진을 읽고 크기와 해시를 확인한다."""
+    # 접근 권한이 있는 사진의 크기와 해시 검증
     if engine.dialect.name != "postgresql":
         raise ValueError("PostgreSQL 연결이 필요합니다.")
 
     if not isinstance(owner_id, str) or not owner_id.strip():
         raise ValueError("학생 ID가 필요합니다.")
 
-    # 다른 학생의 사진을 가져오지 못하도록 소유자를 함께 확인한다.
+    # 다른 학생의 사진 접근을 막기 위해 문제와 소유자를 함께 조회
     with engine.connect() as connection:
         photo = connection.execute(
             text("""
@@ -54,7 +54,7 @@ def get_cloud_photo(
         raise LookupError("사진이 없거나 접근 권한이 없습니다.")
 
     if photo["image_content"] is not None:
-        # 기존에 DB 안에 사진 바이트를 보관한 기록도 읽을 수 있다.
+        # 원본 바이트를 DB에 직접 보관한 이전 기록 지원
         if not 0 < len(photo["image_content"]) <= MAX_IMAGE_BYTES:
             raise RuntimeError("저장된 사진 크기를 확인해 주세요.")
 

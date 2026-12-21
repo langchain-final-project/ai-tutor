@@ -1,4 +1,4 @@
-"""방향 보정 표시와 원본·학생 수정 이력의 연결을 확인한다."""
+# 사진 방향 보정 표시와 원본·학생 수정 이력의 연결 확인
 
 from contextlib import closing
 from io import BytesIO

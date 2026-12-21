@@ -1,4 +1,4 @@
-"""Reserve, reuse and record photo help for an authorized source revision."""
+# 접근 권한을 확인한 원본 버전별 사진 도움 요청 예약, 재사용 및 기록
 
 from contextlib import closing
 from hashlib import sha256
@@ -9,9 +9,9 @@ from uuid import uuid4
 from app.db.student_store import query_all, query_one
 
 
-# SOL may spend up to 180 seconds each on input counting and generation.
-# Allow a further minute for slot acquisition, image loading and persistence.
-# A failed request releases the lease immediately. Expiry recovers abandoned work.
+# SOL 입력 토큰 집계와 응답 생성에 각각 최대 180초 배정
+# 실행 대기, 사진 로딩, 저장에 1분 추가
+# 실패 시 즉시 점유 해제. 중단된 작업은 만료 후 회수
 EXPLANATION_LEASE_SECONDS = 2 * 180 + 60
 
 
@@ -33,7 +33,7 @@ def ensure_schema(connection):
 
 
 def reserve(connection, *, submission_id, revision, version, choice, mode, cache_variant=None):
-    """The caller authorizes the source and holds the existing record write lock."""
+    # 호출부에서 원본 접근 권한 확인 및 기존 기록 쓰기 잠금 필요
     source_digest = sha256(json.dumps(revision, sort_keys=True, default=str).encode()).hexdigest()
     revision_key = f'{source_digest}:{cache_variant}' if cache_variant else source_digest
     key = (submission_id, revision_key, choice or '', mode)
@@ -71,7 +71,7 @@ def release(connection, reservation):
 
 
 def session_counts(connection, session_ids):
-    """Count deliveries for an already owner-checked page in one round trip."""
+    # 소유권을 확인한 페이지의 도움 제공 횟수를 쿼리 한 번으로 집계
     if not session_ids:
         return {}
     placeholders = ','.join('?' for _ in session_ids)
@@ -88,12 +88,11 @@ def session_counts(connection, session_ids):
 
 
 def apply_assistance(connection, problem, state, *, counts=None):
-    """Merge successful deliveries once per state, including pre-OCR whole-photo help."""
+    # OCR 전 전체 사진 도움을 포함해 성공한 응답만 상태별로 한 번 반영
     if problem.get('input_kind') != 'photo' or problem.get('attempt_mode', 'practice') != 'practice':
         return state
     number = problem['input_version_number']
-    # Every variant shares the original 64-character source digest. A regenerated
-    # explanation for the same source and choice must not increment assistance.
+    # 같은 원본과 선택지의 설명을 재생성해도 도움 횟수가 늘지 않도록 원본 해시 64자 공유
     counts = counts or query_one(connection, '''SELECT
         COUNT(CASE WHEN mode='hint' THEN 1 END) AS hints,
         COUNT(DISTINCT CASE WHEN mode='explain' THEN SUBSTR(revision_key, 1, 64) || ':' || target_choice_id END) AS explanations

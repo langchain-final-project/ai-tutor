@@ -1,4 +1,4 @@
-"""확인한 원문과 서버가 저장한 정규화 식 사이의 검증 경계."""
+# 확정 원문과 서버가 저장한 정규화 식의 검증 범위 구분
 
 from unittest.mock import patch
 
@@ -17,7 +17,7 @@ EQUATION = '다음 방정식을 푸시오. 2x + 1 = 7'
 
 
 def normalized_photo(source=EQUATION):
-    # tutor_sessions.create keeps both the confirmed body and its parsed target.
+    # tutor_sessions.create에서 확정 본문과 해석한 대상 식 모두 유지
     problem, load = photo(analyze_target(source)['normalized_text'])
     problem.update(source_text=source, target_input_text=source)
     return problem, load

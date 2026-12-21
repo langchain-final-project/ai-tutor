@@ -5,6 +5,7 @@ preferences = Table('student_preferences', metadata,
     Column('user_id', ForeignKey(users.c.id, ondelete='CASCADE'), primary_key=True),
     Column('teacher_name', String(20), nullable=False, server_default='딛고'))
 
+# 인증번호 검증과 비밀번호 재설정의 만료 시각을 따로 관리
 recovery = Table('password_recovery_challenges', metadata,
     Column('id', String(64), primary_key=True),
     Column('user_id', ForeignKey(users.c.id, ondelete='CASCADE'), nullable=True, index=True),

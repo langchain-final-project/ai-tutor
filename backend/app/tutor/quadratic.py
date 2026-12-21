@@ -1,4 +1,4 @@
-"""Exact checks for one-variable factorization and factorable quadratic equations."""
+# 문자 하나의 인수분해와 인수분해 가능한 이차방정식 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -159,7 +159,7 @@ _FINAL_LABEL = re.compile(r'^(?:최종)?(?:정답|답|해)(?:은|는)?[:：=]?')
 
 
 def _work_text(text):
-    # Keep the distinction between a single branch and a declared solution set.
+    # 해 하나의 풀이와 전체 해집합 선언 구분
     body, declared = _FINAL_LABEL.subn('', _compact(text))
     if declared:
         body = re.sub(r'(?:입니다|이에요|예요|이다)$', '', body)
@@ -193,7 +193,7 @@ class QuadraticProblem:
 
     @property
     def key(self):
-        # 인수분해에서 본 같은 식을 방정식의 독립 풀이 문항으로 다시 제시하지 않는다.
+        # 인수분해에서 이미 본 식은 방정식 독립 풀이 재출제 제외
         return 'quadratic', self.original.monic()
 
     @property
@@ -262,8 +262,8 @@ class QuadraticProblem:
         return True, True, 'quadratic_roots', '원래 방정식의 해를 모두 확인했어요.'
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        # A conclusion after a complete set restates that set. Before then
-        # students can derive each branch on a separate line.
+        # 전체 해집합 뒤의 결론은 해당 집합의 재진술로 처리
+        # 그 전까지는 각 해를 별도 줄에서 유도 가능
         conclusion = text.startswith('∴') and all(('root', root) in resolved for root in self.roots)
         text, declared = _work_text(text.removeprefix('∴'))
         if self.type_code == QUADRATIC_FACTOR_TYPE:
@@ -378,7 +378,7 @@ def read_quadratic(text):
 
 
 def quadratic_choices(text):
-    """소문항의 조건을 원문 그대로 유지하고, 확인 가능한 항목만 선택하도록 한다."""
+    # 소문항의 원문 조건을 유지하고 확인 가능한 항목만 선택 허용
     from .quadratic_methods import read_quadratic_method
 
     numbered = text.translate(_NUMBER_MARKS)
@@ -400,7 +400,7 @@ def quadratic_choices(text):
 
 
 def quadratic_bank_choice(text, marked, type_code, choice):
-    """정답으로 표시된 원문 보기에서 단독 풀이가 가능한 식만 꺼낸다."""
+    # 정답으로 표시된 원문 보기에서 단독 풀이가 가능한 식만 추출
     if type(choice) is not int or not 1 <= choice <= 20:
         return None
     if not re.fullmatch(r'[①-⑳](?:\s*,\s*[①-⑳])*', marked.strip()):

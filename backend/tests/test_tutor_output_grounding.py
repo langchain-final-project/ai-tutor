@@ -1,4 +1,4 @@
-"""Check generated mathematical claims against the evidence used for display."""
+# 생성된 수학적 주장과 화면 표시의 근거 대조
 
 from unittest.mock import Mock
 

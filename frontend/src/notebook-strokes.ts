@@ -16,10 +16,7 @@ function segmentDistance(a: InkPoint, b: InkPoint, c: InkPoint, d: InkPoint) {
   return Math.min(pointDistance(a,c,d), pointDistance(b,c,d), pointDistance(c,a,b), pointDistance(d,a,b));
 }
 
-/** Find the nearest whole ink stroke, including segments crossed between pointer events.
- * Equal-distance overlaps select the last-drawn stroke. Legacy white eraser marks
- * remain masks; they are never selected as ink or treated as recoverable geometry.
- */
+/** 이동 선분과 가장 가까운 획 선택, 같은 거리면 마지막 획 우선, 지우개 자국은 제외 */
 export function findStrokeHit(strokes: InkStroke[], from: InkPoint, to: InkPoint, radius: number) {
   let selected = -1, nearest = Infinity;
   for (let index = strokes.length - 1; index >= 0; index--) {

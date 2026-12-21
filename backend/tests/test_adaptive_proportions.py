@@ -1,4 +1,4 @@
-"""Independent proportion oracles, domain guards, genuine graphs and learning cycles."""
+# 비례 관계의 독립 검산과 정의역·그래프·학습 과정 검증
 from copy import deepcopy
 from datetime import timedelta
 from fractions import Fraction as F

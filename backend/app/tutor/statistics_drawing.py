@@ -1,4 +1,4 @@
-"""Exact grading for student-created frequency displays and tables."""
+# 학생이 만든 도수분포 그래프와 표의 정확한 채점
 
 import re
 from dataclasses import dataclass
@@ -372,7 +372,7 @@ def matches_statistics_drawing_answer(problem, answer):
 
 
 def checked_statistics_drawing_target(row, entry):
-    """Bind an independently transcribed model answer to its exact bank record."""
+    # 별도로 전사한 모범 답안과 해당 문제은행 기록의 정확한 연결
     digest = sha256(f'{row["answer"] or ""}\n{row["answer_text"] or ""}'.encode()).hexdigest()
     if (row['answer_filename'] != entry['source_model_filename']
             or digest != entry['source_answer_record_sha256']

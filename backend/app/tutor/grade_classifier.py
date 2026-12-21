@@ -1,4 +1,4 @@
-"""문제 내용에서 학년을 추정한다. 입력 학년은 특징으로 사용하지 않는다."""
+# 입력 학년을 특징에서 제외하고 문제 내용만으로 학년 추정
 
 from dataclasses import dataclass
 import hashlib

@@ -1,4 +1,4 @@
-"""Verify authored review maths and explicit preservation of owned reservations."""
+# 자체 제작 복습 문항의 수학적 검산과 학생별 기존 예약 보존 검증
 from datetime import datetime, UTC, timedelta
 from fractions import Fraction
 import json

@@ -3,13 +3,13 @@ type Vault = { getItem(key: string): Promise<string | null>; setItem(key: string
 const pending = new Map<string, Promise<unknown>>();
 const unsaved = new Map<string, string>();
 
-// Only withdrawal discards failed writes, once flushPracticeWrites has settled.
+// 대기 중인 저장이 끝난 뒤 탈퇴 시에만 실패한 쓰기 폐기
 export function forgetPracticeWrites(accountKey: string) {
   const prefix = accountKey + ':';
   for (const key of unsaved.keys()) if (key.startsWith(prefix)) unsaved.delete(key);
 }
 
-// Reads include a possible backup. Serialize them with saves and account cleanup.
+// 조회 중에도 백업이 발생할 수 있어 읽기·저장·계정 정리를 순차 처리
 function queue<T>(key: string, work: () => Promise<T>) {
   const operation = (pending.get(key) ?? Promise.resolve()).catch(() => {}).then(work);
   pending.set(key, operation);
@@ -20,8 +20,7 @@ function queue<T>(key: string, work: () => Promise<T>) {
   return operation;
 }
 
-// Account transitions must wait for every semester, including a newer write
-// queued while the previous one is still being persisted.
+// 계정 전환 전 저장 도중 추가된 요청까지 모든 학기의 쓰기 완료 대기
 export async function flushPracticeWrites(accountKey: string) {
   const prefix = accountKey + ':';
   for (;;) {
@@ -40,10 +39,10 @@ export function createPracticeStorage(vault: Vault) {
         const raw = unsaved.get(key) ?? await vault.getItem(key);
         if (raw === null) return {};
         let parsed: unknown;
-        try { parsed = JSON.parse(raw); } catch { /* Preserve the original bytes below. */ }
+        try { parsed = JSON.parse(raw); } catch { /* 아래에서 원본 데이터 보존 */ }
         const usable = parsed && typeof parsed === 'object' && !Array.isArray(parsed);
         if (!usable || (valid && !valid(parsed))) {
-          // A failed backup rejects the read and leaves the original intact for a retry.
+          // 백업 실패 시 재시도를 위해 원본을 남기고 읽기 중단
           const backup = key + ':recovery';
           if (await vault.getItem(backup) !== raw) await vault.setItem(backup, raw);
         }
@@ -57,8 +56,7 @@ export function createPracticeStorage(vault: Vault) {
           await vault.setItem(key, raw);
           unsaved.delete(key);
         } catch (error) {
-          // Returning to the paper or restarting its WebView must not revert to
-          // an older sheet before the user gets a chance to retry the save.
+          // 시험지를 다시 열거나 WebView를 재시작해도 저장을 재시도할 수 있도록 최신 답안 유지
           unsaved.set(key, raw);
           throw error;
         }

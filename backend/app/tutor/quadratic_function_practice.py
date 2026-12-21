@@ -1,4 +1,4 @@
-"""Exact reasoning for text-defined parabolas and their graph properties."""
+# 글로 주어진 포물선과 그래프 성질의 정확한 근거 검증
 
 import re
 from dataclasses import dataclass
@@ -187,8 +187,8 @@ def _axis_calculation(expression, a, b):
 
 def _expanded_for_completion(expression, prompt):
     candidate = unwrap_parentheses(expression)
-    # The source is sometimes restated with a multiplication symbol or harmless
-    # parentheses around coefficients. The grouped x term is also valid work.
+    # 곱셈 기호나 계수 괄호만 달리 쓴 원식도 고려
+    # x항을 묶은 식도 유효한 풀이로 인정
     def display(text):
         return re.sub(r'\((\d+)\)', r'\1', unwrap_parentheses(text.replace('*', '')))
 
@@ -286,7 +286,7 @@ class ParabolaPractice:
         a = self.coefficients[2]
         if opening := _PARABOLA_OPENING.fullmatch(work):
             direction = opening[1]
-            # 위로 볼록한 포물선은 아래 방향으로 열린다.
+            # 위로 볼록한 포물선의 열린 방향은 아래쪽
             opens_up = (direction == '위') != ('볼록' in work)
             if opens_up != (a > 0):
                 return False, False, 'parabola_wrong_opening', '이차항의 계수 부호와 그래프가 열리는 방향을 확인해 보세요.'
@@ -401,7 +401,7 @@ class ParabolaPractice:
         if wrong:
             return False, False, 'parabola_wrong_substitution', '점의 x좌표와 y좌표를 각각 대입했는지 확인해 보세요.'
         if evidence:
-            # A naked final assignment does not establish how the point was used.
+            # 최종값만으로 점의 사용 과정 입증 불가
             meaningful = any(side not in (symbol, str(self.answer[0])) for side in sides)
             if meaningful:
                 lesson = 'parabola_parameter' if self.goal in ('axis', 'vertex', 'vertex_axis') else 'parabola_setup'
@@ -466,7 +466,7 @@ class ParabolaPractice:
             raise ValueError('Expected a short chain of numeric expressions')
         if any(_number(part) != self.answer[0] for part in parts):
             return False, False, 'parabola_value_changed', '함수식에 넣은 값과 제곱 및 부호를 확인해 보세요.'
-        # A matching number alone cannot establish how the input was substituted.
+        # 일치하는 숫자만으로 입력값 대입 방법 입증 불가
         setup = formula_key(_substitute(self.formula, {'x': x}))
         if setup and any(formula_key(part) == setup for part in parts):
             resolved.add('parabola_setup')
@@ -586,8 +586,7 @@ def _build(source, body, formula):
     point_count = len(_COORDINATE_PAIR.findall(body))
     if point_count > (2 if vertex_point and named_point and task_equation else 1):
         return None
-    # A given vertex and a second point fit the parabola even if the prompt also
-    # shows the requested symbolic form.
+    # 요청한 기호식이 있어도 주어진 꼭짓점과 다른 한 점으로 포물선 결정 가능
     if task_equation and vertex_point and named_point and '지나' in body:
         h, k = _coordinates(*vertex_point.groups())
         x, y = _coordinates(*named_point.groups())
@@ -641,7 +640,7 @@ def _build(source, body, formula):
         return ParabolaPractice(source, AXIS, formula, fixed, 'axis', (h,), setup=setup)
     if ask and (axis := _axis_value(body)):
         h = _number(axis[1])
-        # At a vertex 2ax+b is zero. A finite difference has the same linear relation.
+        # 꼭짓점에서 2ax+b는 0이므로 유한차분에도 같은 일차 관계 적용
         centered = _substitute(formula, {'x': h + 1})
         reflected = _substitute(formula, {'x': h - 1})
         values = _solve(centered, reflected, ask)

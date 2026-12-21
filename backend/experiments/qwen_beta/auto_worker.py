@@ -1,4 +1,4 @@
-"""별도 프로세스에서 현재 Qwen 어댑터 평가 → 추가 학습 → 후보 평가를 수행한다."""
+# 학습 작업을 서비스 요청과 분리해 별도 프로세스에서 실행
 
 import argparse
 import gc
@@ -63,6 +63,7 @@ def train_candidate(checkpoint,snapshot,snapshot_path,options,run,name='qwen'):
         batch,prefix,image_tokens=runtime.batch_for(processor,row,snapshot['prompt'],name,options,
             reference=reference,image_token_id=model.config.image_token_id)
         target=batch['input_ids'][:,prefix:].clone()
+        # 본문만 검수한 자료는 토큰 경계를 대조하고 나머지 구역을 손실 계산에서 제외
         if row['correction_only']:
             encoded=processor.tokenizer(reference,add_special_tokens=False,return_offsets_mapping=True)
             encoded_ids=torch.tensor(encoded['input_ids'],device=target.device)
@@ -94,7 +95,7 @@ def train_candidate(checkpoint,snapshot,snapshot_path,options,run,name='qwen'):
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(description=__doc__)
+    parser=argparse.ArgumentParser(description="현재 Qwen 어댑터 평가 후 추가 학습과 후보 평가 실행")
     parser.add_argument('--snapshot',required=True,type=Path)
     parser.add_argument('--checkpoint',required=True,type=Path)
     parser.add_argument('--model',choices=('qwen','omniedu'),default='qwen')
@@ -108,6 +109,7 @@ def main(argv=None):
         training.checkpoint_info(args.checkpoint,args.model,parent['manifest_sha256'],require_training=True)
         if shared_hash(parent)!=snapshot['shared_manifest_sha256'] or snapshot['prompt']!=data.PROMPT:
             raise ValueError('기존 모델과 공통 분할·지시문이 다릅니다.')
+        # 학습 직전에 자료 분할과 파일 해시를 다시 검사해 평가 자료 혼입 방지
         for row in snapshot['rows']:
             if row['split'] not in {'train','validation'}:
                 raise ValueError('최종 시험 자료를 자동 학습·모델 선택에 사용할 수 없습니다.')

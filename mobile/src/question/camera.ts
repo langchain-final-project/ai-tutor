@@ -1,4 +1,4 @@
-// Keep full-size text readable without asking a tablet to process its largest sensor mode.
+// 작은 글씨 판독과 태블릿 처리 부담을 고려한 촬영 해상도 선택
 export function pictureSizeForOcr(sizes: string[]) {
   const supported = sizes.flatMap(value => {
     const match = /^(\d+)x(\d+)$/.exec(value);

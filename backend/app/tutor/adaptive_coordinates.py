@@ -1,4 +1,4 @@
-"""Typed coordinate generation with exact proof checks and reviewed fallback."""
+# 좌표 문항 생성과 풀이 검증, 실패 시 검수 문항 사용
 from copy import deepcopy
 from fractions import Fraction
 from functools import lru_cache
@@ -96,7 +96,7 @@ def policy(origin,previous,result,mode,review_round):
  if mode=='review' and review_round==1:return deepcopy(origin),'review_baseline'
  if result!='independent':return chosen,'maintain'
  code=origin['family']
- # A bigger number is not a harder quadrant/ordering/axis concept.
+ # 수 크기와 사분면·순서·축 개념의 난이도 구분
  if code in {'7104002','7104004','7104007','7104008'}:return chosen,'maintain_ceiling'
  if mode=='review' and review_round==3:return chosen,'change_presentation'
  counts={'C'} if code=='7104001' else {'C','D'} if code=='7104003' else set()

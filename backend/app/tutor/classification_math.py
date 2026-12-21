@@ -1,8 +1,5 @@
-"""Bounded, non-evaluating math normalization for retrieval only.
-
-The stored OCR/labels and the exact-match key are never rewritten. Fractions,
-radical boundaries, relations and geometric objects remain distinguishable.
-"""
+# 검색용 수식 정규화에만 적용하고 원본 OCR·라벨·완전 일치 키 보존
+# 식의 계산 없이 분수·근호 범위·관계·도형 구분 유지
 
 from collections import Counter
 import re

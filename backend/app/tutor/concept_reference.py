@@ -1,4 +1,4 @@
-"""Look up one definition from the existing concept bank, never example answers."""
+# 기존 개념 자료에서 예제 답안을 제외한 정의 한 건 조회
 
 from functools import lru_cache
 import os
@@ -8,7 +8,7 @@ import re
 from scripts.lookup_problem_concepts import DEFAULT_CONCEPTS
 
 
-# Short mathematical terms that appear in rules but have no standalone card.
+# 규칙에 등장하지만 독립 카드가 없는 짧은 수학 용어
 _TERMS = {
     '기약분수': '기약분수는 분자와 분모의 최대공약수가 1인 분수예요. 더 이상 약분할 수 없어요.',
     '변화량': '변화량은 나중 값에서 처음 값을 뺀 값이에요. 이동 거리와 달리 줄어들면 음수가 돼요.',
@@ -17,8 +17,8 @@ _TERMS = {
     '빗변': '직각삼각형에서 직각의 맞은편 변이에요. 세 변 중 가장 길어요.',
 }
 
-# Worked analogies are independent of a particular exercise and its numbers.
-# Use these only for a simple rephrasing of a definition already requested.
+# 특정 문항과 수치에 의존하지 않는 유사 예시
+# 이미 요청한 정의를 쉽게 바꾸어 설명할 때만 사용
 _CHANGE = '온도계의 눈금을 떠올려 보세요. 처음보다 내려갔다면 나중 값이 더 작으므로 나중 값에서 처음 값을 뺀 변화량은 음수예요.'
 _ANALOGIES = {
     '제곱근': '정사각형의 넓이는 한 변의 길이를 두 번 곱한 값이에요. 그 넓이의 양의 제곱근은 한 변의 길이이고, 부호를 바꾼 수도 제곱하면 같은 넓이가 돼요.',
@@ -38,7 +38,7 @@ _ANALOGIES = {
 
 @lru_cache(maxsize=4)
 def _definitions(root):
-    # Share the catalog cache without loading the practice catalog at session startup.
+    # 세션 시작 시 연습 목록을 미리 읽지 않고 기존 캐시 공유
     from .learning_catalog import _concept_index
     _, cards, _, _ = _concept_index(root)
     index = {}
@@ -46,8 +46,7 @@ def _definitions(root):
         title, definition = card['title'], card.get('definition', '')
         if not definition or len(definition) > 150 or re.search(r'예를 들어|예시|정답', definition):
             continue
-        # Only use a named definition or an exact card heading. A partial title
-        # can refer to a completely different property of the same object.
+        # 제목 일부는 다른 성질을 가리킬 수 있어 정의명·카드 제목의 정확한 일치 필요
         terms = re.findall(r'([가-힣]{2,}?)(?:이라고 한|이라 한|라고 한|라 한|이다[.]|이고[ ,]|이며[ ,])', definition)
         for term in terms:
             if term in title:
@@ -64,7 +63,7 @@ def _term(question):
 
 
 def concept_reference(question, history):
-    """Prefer no reference over guessing a concept from a related word."""
+    # 연관 단어만으로 개념을 추측하는 대신 참조 생략
     if re.search(r'그게|그건|그 부분|방금|더 쉽게|다시 설명', question) and history and '뜻' not in question:
         question = history[-1].get('student_text') or question
     term = _term(question)
@@ -82,7 +81,7 @@ def concept_reference(question, history):
 
 
 def definition_only(question):
-    """Use a single definition only when the student requests exactly that."""
+    # 학생이 정의 하나만 정확히 요청한 경우에만 사용
     if not re.fullmatch(r'[가-힣 ]{2,40}(?:(?:이란|란|의 뜻은|의 정의는|의 뜻이)\s*(?:뭐예요|무엇인가요|뭔가요)'
                         r'|[이가]\s*무슨 뜻인가요|[은는]\s*어느 변인가요|의 뜻을 알려줄 수 있나요)[?？.]?', question.strip()):
         return None
@@ -90,7 +89,7 @@ def definition_only(question):
 
 
 def asks_to_rephrase(question):
-    """Only a request to revisit the previous explanation, with no new topic."""
+    # 새 주제 없이 직전 설명을 다시 요청한 경우만 판별
     compact = ''.join(question.split())
     if not re.search(r'왜|쉽게|예시|예를|이해|어려|다시', compact):
         return False
@@ -99,7 +98,7 @@ def asks_to_rephrase(question):
 
 
 def simpler_example(question, history):
-    """Never use an old topic to answer a new question or a specific calculation."""
+    # 새 주제나 특정 계산에 이전 주제의 답변을 재사용하는 오류 방지
     if not history or not asks_to_rephrase(question):
         return None
     previous = history[-1].get('student_text') or ''

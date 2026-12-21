@@ -8,7 +8,7 @@ export { prepareTutorTurn as prepareWebTurn } from "./tutor-turn.ts";
 export function matchingResponse(snapshot: TutorSnapshot, steps: Step[], studentText: string) {
   return [...snapshot.events].reverse().find(e => e.intent !== "answer" && sameWork(e.steps,steps) && e.student_text.trim() === studentText.trim());
 }
-// Unlike a hint, grading must never fall back to a matching but older submission.
+// 채점 시 내용이 같아도 과거 제출 결과로 대체 금지
 export function matchingSubmission(snapshot: TutorSnapshot | null, steps: Step[], studentText: string) {
   const event = [...(snapshot?.events ?? [])].reverse().find(e => e.intent === "submit");
   return event && sameWork(event.steps, steps) && event.student_text.trim() === studentText.trim() ? event : null;
@@ -68,8 +68,7 @@ export function nextHintIntent(event: GuidanceEvent | null | undefined): 'hint' 
   return guidanceKind(event) === 'hint' ? 'more_help' : 'hint';
 }
 
-// A fresh question opens a blank editor. Keep the last unfinished problem
-// separately so its text/photo can be recovered on a later visit.
+// 새 질문은 빈 편집기로 열고 미완성 문제의 글과 사진은 이후 복구용으로 별도 보관
 export function previousQuestion(prefix: string, fresh: boolean) {
   try {
     const key = prefix + ":previous";

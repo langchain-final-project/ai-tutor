@@ -17,8 +17,7 @@ export function replaceFormula(document: OcrCorrectionDocument, index: number, l
   return next;
 }
 
-// Conversion is explicit. Uneven rows, HTML, or a merged table are left as
-// original transcription rather than silently flattened or padded.
+// 열 수가 다른 표·HTML·병합 셀은 강제 변환 없이 인식 원문 유지
 export function readEditableRows(text: string): string[][] | null {
   if (text.trim().startsWith("[")) {
     try {

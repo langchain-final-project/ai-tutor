@@ -1,3 +1,4 @@
+import { send } from "../auth"
 import { useEffect, useState } from "react"
 
 type CollectionState = {
@@ -20,7 +21,7 @@ export function OcrTrainingReview({ submissionId, version, confirmed, blocked }:
     const controller = new AbortController()
     setState(null)
     setError("")
-    void fetch(`/api/submissions/${submissionId}/training-review`, {
+    void send(`/submissions/${submissionId}/training-review`, {
       credentials: "same-origin", signal: controller.signal,
     }).then(async (response) => {
       const data = await response.json().catch(() => null)

@@ -40,8 +40,8 @@ export function TutorVoiceQuestion({ sessionId, disabled, onBusy, onQuestion }: 
     return () => { recording.dispose(); recorder.current = null; callbacks.current.onBusy(false); };
   }, [sessionId]);
   useEffect(() => {
-    // A background session/state change must not send stale audio. During
-    // sending, the ordinary tutor request owns cancellation and retries.
+    // 취소하거나 세션을 바꾼 뒤 도착한 음성의 전송 차단
+    // 전송 이후 취소와 재시도는 일반 튜터 요청과 동일하게 처리
     if (disabled && recorder.current && ["permission", "recording", "transcribing"].includes(recorder.current.state.phase))
       recorder.current.cancel();
   }, [disabled]);

@@ -1,4 +1,4 @@
-"""새 단원의 직접 입력·사진 학습과 서로 다른 문제에서 반복된 막힘을 확인한다."""
+# 새 단원의 직접 입력과 사진 학습, 서로 다른 문제에서 반복된 어려움 확인
 
 from collections import Counter
 from datetime import timedelta

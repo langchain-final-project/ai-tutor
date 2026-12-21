@@ -1,8 +1,4 @@
-"""Replay all four saved OCR rounds without GPU, network or bank mutations.
-
-Predictions and changes are evidence for review, never gold labels. Output must
-be a fresh directory. A comparison requires identical OCR and bank hashes.
-"""
+# 예측 차이는 검수 근거로만 사용하고 정답 라벨은 유지
 
 import argparse
 from collections import Counter
@@ -84,7 +80,7 @@ def run(output, baseline=None, base=ROOT / ".venv/type-results",
                             "after": [c["source_topic_name"] for c in prediction.get("candidates", [])],
                             "before_selected": before.get("selected_type"),
                             "after_selected": prediction.get("selected_type"), "correctness_reviewed": False})
-        # Preserve completed cases if an evaluation is interrupted.
+        # 평가가 중단돼도 완료된 사례가 남도록 건별 저장
         with (output / "cases.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(case, ensure_ascii=False) + "\n")
         if position % 30 == 0 or position == len(cases):
@@ -102,7 +98,12 @@ def run(output, baseline=None, base=ROOT / ".venv/type-results",
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=(
+            "저장된 OCR 4회차를 GPU·네트워크·문제은행 변경 없이 재실행. 출력은 새 폴더에 저장하고 OCR과 "
+            "문제은행 해시가 같은 경우에만 비교"
+        ),
+    )
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--baseline", type=Path)
     args = parser.parse_args()

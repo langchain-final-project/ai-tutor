@@ -1,4 +1,4 @@
-"""Exact arithmetic and reasoning checks for middle-school radical problems."""
+# 중학교 근호 문제의 정확한 계산과 추론 검증
 
 import re
 from dataclasses import dataclass
@@ -81,13 +81,13 @@ def _normal(text):
     text = text.replace('÷', '/').replace('∓', '±').replace(r'\pm', '±').replace(r'\mp', '±')
     text = text.replace(r'\leq', '≤').replace(r'\geq', '≥').replace(r'\le', '≤').replace(r'\ge', '≥')
     text = re.sub(r'\\begin\{(?:array|aligned)\}(?:\{[lcr]+\})?|\\end\{(?:array|aligned)\}|\\\\', '', text)
-    # OCR 구분자만 정리하고 제곱근 안의 괄호는 보존한다.
+    # OCR 구분자만 정리하고 제곱근 안 괄호 보존
     text = text.replace('[', '(').replace(']', ')') if '\\[' not in text else text
     return compact(text).replace('&', '').strip('.。?!:：')
 
 
 def _parts(text):
-    """Split a formula list or equality at top level."""
+    # 최상위 구분자에서 수식 목록이나 등식 분리
     start = 0
     result = []
     for index in top_level_separators(text, ',=<>≤≥', balanced=True):
@@ -107,7 +107,7 @@ def _same_presentation(expression):
 
 
 def _reduced_terms(source, work):
-    """Recognize extraction of square factors without an explicit equals sign."""
+    # 등호를 생략한 제곱인수 추출 과정 판별
     if not re.fullmatch(r'[+-]?√\d+(?:[+-]√\d+)+', source):
         return False
     reduced = _NUMERIC_RADICAL.sub(lambda m: spelling(value(m[0])), source)
@@ -138,7 +138,7 @@ def _compare(left, right):
         return 0
     if any(power for _, power in diff):
         raise ValueError('Cannot compare expressions with π')
-    # Rational intervals bound every √n. Increase precision only when signs overlap.
+    # 각 √n의 유리수 범위를 구하고 부호 판정 구간이 겹칠 때만 정밀도 확대
     for scale in (10 ** 4, 10 ** 8, 10 ** 16, 10 ** 24, 10 ** 40):
         low = high = Fraction(0)
         for (base, _), coefficient in diff.items():
@@ -173,7 +173,7 @@ def _series_operands(prompt, spans):
 
 
 def _simplified(expression):
-    # Structural check: no arithmetic remains inside a radical or next to a denominator.
+    # 근호 안이나 분모 옆에 미완료 연산이 남았는지 구조 검사
     pieces = re.findall(r'√(?:\(([^()]*)\)|(\d+))', expression)
     if expression.count('√') != len(pieces):
         return False
@@ -198,7 +198,7 @@ def _simplified(expression):
 
 
 def _operands(expression):
-    """Identify the operations in the original presentation, outside radical arguments."""
+    # 원문에서 근호 내부를 제외한 연산 식별
     flat = re.sub(r'√(?:\([^()]*\)|[0-9]+)', 'R', expression)
     return tuple(mark for mark in ('+', '-', '*', '/') if mark in flat[1:])
 
@@ -553,7 +553,7 @@ class RadicalPractice:
         irrational = {key for key in original if any(term != _REAL for term, _ in key)}
         rational = original - irrational
         goal = self.expression
-        # 분류한 원소를 먼저 쓰고, 필요한 경우 다음 줄에서 개수를 적을 수 있다.
+        # 분류한 원소를 먼저 쓰고 다음 줄에 개수 작성 허용
         labelled = re.findall(r'(무리수|유리수)(?:인것은|는|:|=)([^:]+?)(?=무리수|유리수|$)', text)
         if labelled:
             for label, values in labelled:
@@ -614,7 +614,7 @@ class RadicalPractice:
         exact = dict(self.exact)
         if any(result != exact for result in computed):
             return False, False, 'radical_value_changed', '이 줄에서 부호·근호·계산 순서를 확인해 보세요.'
-        # Include a real change anchored in this problem before crediting an independent result.
+        # 문제와 연결된 실제 풀이 변화가 있어야 독립 결과로 인정
         progress = first_form != last_form
         if self.type_code in {MIXED_RADICALS, ROOTS_AND_SQUARES, RADICAL_DISTRIBUTION}:
             first_key = formula_key(parts[0], identities=True)

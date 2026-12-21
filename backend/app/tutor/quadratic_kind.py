@@ -1,4 +1,4 @@
-"""전개한 뒤 이차항이 남는 함수인지 확인한다."""
+# 전개 후 이차항이 남는 함수인지 확인
 
 import re
 from dataclasses import dataclass

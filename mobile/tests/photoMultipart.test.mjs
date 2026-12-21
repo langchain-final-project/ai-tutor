@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { photoBody } from '../src/question/api.ts';
 
-// Exercise the installed Expo serializer that rejected the previous URI-only part.
+// URI만 포함한 기존 입력을 거부했던 Expo 직렬화기로 실제 변환 검증
 const source = readFileSync(new URL('../node_modules/expo/src/winter/fetch/convertFormData.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const module = { exports: {} };

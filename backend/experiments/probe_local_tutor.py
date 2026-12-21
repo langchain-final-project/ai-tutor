@@ -1,4 +1,4 @@
-"""Small, opt-in Qwen concurrency and token probe using only synthetic student questions."""
+# 합성 질문만 사용해 실제 학생 입력과 분리
 
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
@@ -38,12 +38,13 @@ def probe(n):
 
 
 def main():
-    parser = ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description="로컬 Qwen의 동시 요청 처리와 토큰 사용량을 소규모로 점검")
     parser.add_argument('--workers', choices=(1, 2, 4), type=int, default=2)
     args = parser.parse_args()
     local = {'DIDGO_TUTOR_URL': 'http://127.0.0.1:8091/v1', 'DIDGO_TUTOR_MODEL': 'qwen3vl-4b-base-tutor',
              'DIDGO_TUTOR_PROFILE': 'standard', 'DIDGO_TUTOR_API_KEY': ''}
     start = monotonic()
+    # 측정 중에만 로컬 모델 설정을 적용해 외부 모델 호출과 구분
     with patch.dict(os.environ, local), patch('app.tutor.text_fallback.configured_terra_timeout', return_value=None), \
             ThreadPoolExecutor(max_workers=args.workers) as pool:
         report = summarize(list(pool.map(probe, range(len(QUESTIONS)))))

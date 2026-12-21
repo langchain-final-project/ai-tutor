@@ -1,4 +1,4 @@
-"""Plan progressively smaller hints without changing answer or unit verification."""
+# 정답과 단위의 검증 기준은 유지하고 다음 단계를 점차 잘게 나누는 힌트 계획
 
 from hashlib import sha256
 import json
@@ -32,16 +32,16 @@ def plan_help(problem, state, request, events=()):
                     'pages': [{name: page.get(name) for name in ('id', 'sha256')} for page in pages],
                     'inline': inline})
     previous = state.get('_help_progress') or {}
-    if previous.get('problem_key') == key and previous.get('work_key') == work:
+    if previous.get('problem_key') == key and previous.get('work_key') == work:  # 문제와 풀이가 모두 같을 때만 이전 힌트 단계 이어가기
         count, history = previous.get('step', 0), list(previous.get('history', []))
     else:
         history = []
-        # Older sessions have delivered hints but no versioned progress yet.
+        # 힌트 제공 기록은 있으나 버전별 진도가 없는 구버전 세션 고려
         if not previous and steps == state.get('last_steps', []):
             history = [{'message': (event.get('response') or {}).get('message', '')[:1500]}
                        for event in events[-6:] if (event.get('response') or {}).get('action') in HINT_ACTIONS]
         count = max(len(history), state.get('hint_count', 0) if not previous and steps == state.get('last_steps', []) else 0)
-    step = min(100, max(count + 1, 2 if request.get('intent') == 'more_help' else 1))
+    step = min(100, max(count + 1, 2 if request.get('intent') == 'more_help' else 1))  # 추가 도움 요청은 첫 힌트를 반복하지 않도록 최소 2단계부터 시작
     return {'problem_key': key, 'work_key': work, 'step': step,
             'strategy': _STRATEGIES[min(step - 1, len(_STRATEGIES) - 1)], 'history': history[-6:]}
 
@@ -56,7 +56,7 @@ def repeated_hint(message, plan):
         return False
 
     def normalize(text):
-        # 문장 부호만 제거한다. 2.5와 25, 1,2와 12는 다른 수학 표현이다.
+        # 문장 부호만 제거해 2.5와 25, 1,2와 12의 수학적 차이 보존
         return re.sub(r'[\s\\${}!?。？！]|(?<!\d)[.,]|[.,](?!\d)', '', text)
 
     value = normalize(message)
@@ -66,8 +66,8 @@ def repeated_hint(message, plan):
         prior = normalize(item.get('message') or '')
         if prior == value:
             return True
-        # Long duplicate explanations often differ just in a trailing question.
-        # Keep a repeated setup followed by a genuinely new calculation.
+        # 마지막 질문만 바뀐 긴 중복 설명 탐지
+        # 같은 준비 과정 뒤에 새 계산이 이어진 경우 유지
         cutoff = max(32, int(max(len(value), len(prior)) * 0.75))
         if (min(len(value), len(prior)) >= cutoff and value[:cutoff] == prior[:cutoff]
                 and not re.search(r'[\d=<>≤≥]', value[cutoff:] + prior[cutoff:])):

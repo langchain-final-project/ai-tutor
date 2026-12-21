@@ -1,4 +1,4 @@
-"""Plan review goals from delivered help; no extra model call or mastery claim."""
+# 실제 제공한 도움을 바탕으로 추가 모델 호출이나 숙달 단정 없이 복습 목표 설정
 from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import TypedDict

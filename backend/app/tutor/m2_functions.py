@@ -1,4 +1,4 @@
-"""Approved linear-function tasks and exact existing drawing contracts."""
+# 승인된 일차함수 문항과 기존 그림 입력 규칙
 from dataclasses import dataclass,replace
 from fractions import Fraction as F
 from functools import lru_cache
@@ -313,7 +313,7 @@ def solve(code,v):
   else:variables='a';answer=a;proof=[f'기울기가같아야하므로a={a}']
  elif k==88:nonzero(a);kind='special';answer='해가 무수히 많다';proof=[f'두기울기={a}',f'두y절편={b}']
  else:raise ValueError('Unsupported function code')
- # Contexts with explicitly physical quantities stay feasible.
+ # 명시된 물리량이 실제 가능한 범위 유지
  if k in {54,56} and (min(a,b)<0 or c<0 or answer<0):raise ValueError('Negative physical quantity')
  if k==54:integral(c,0)
  if kind=='number' and variables=='xy':variables='a' if k==15 else 'y'

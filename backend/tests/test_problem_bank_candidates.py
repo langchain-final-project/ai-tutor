@@ -1,4 +1,4 @@
-"""Candidate collection and administrator review share the real submission records."""
+# 실제 제출 기록을 공유하는 후보 수집과 관리자 검토 과정 검증
 
 from contextlib import closing
 from copy import deepcopy

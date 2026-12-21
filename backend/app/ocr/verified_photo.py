@@ -1,4 +1,4 @@
-"""Reuse reviewed problem-bank conditions for an exact copy of a known photo."""
+# 사진이 정확히 일치하는 경우 문제은행에서 검수한 조건 재사용
 
 from hashlib import sha256
 

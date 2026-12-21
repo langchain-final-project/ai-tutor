@@ -1,4 +1,4 @@
-"""Bounded, in-memory speech transcription. No tutor turn or audio is stored here."""
+# 메모리에서만 제한된 음성 인식 수행, 튜터 대화와 오디오 저장 제외
 
 from dataclasses import dataclass, field
 import json
@@ -69,7 +69,7 @@ class SpeechTranscriber:
             with urlopen(request, timeout=30) as response:
                 raw = response.read(100_001)
         except HTTPError as error:
-            # Provider prose can contain input. Only expose the numeric status.
+            # 제공자의 설명에 입력값이 포함될 수 있어 숫자 상태만 공개
             raise SpeechInputError(f'음성 인식 서버가 응답하지 못했어요. (HTTP {error.code})') from None
         except (URLError, OSError):
             raise SpeechInputError('음성 인식 서버에 연결하지 못했어요. 다시 시도하거나 질문을 직접 입력해 주세요.') from None

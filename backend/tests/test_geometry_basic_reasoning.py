@@ -1,4 +1,4 @@
-"""Support first-error feedback and a full learning cycle for core geometry reasons."""
+# 기본 도형 추론의 첫 오류 피드백과 전체 학습 과정 검증
 
 import json
 from datetime import timedelta

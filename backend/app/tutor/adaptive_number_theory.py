@@ -1,4 +1,4 @@
-"""Bounded unit-1 number templates sharing the existing assessment/review flow."""
+# 기존 평가·복습 흐름을 활용한 1단원 수 문항 생성
 from functools import lru_cache
 import hashlib
 import json
@@ -99,7 +99,7 @@ def profile(text,code):
         return None
     given_factorization=any(c in text for c in ('^','×','*','²','³','⁴','⁵','⁶'))
     if given_factorization and code==LEAST_COMMON_MULTIPLE:
-        return None  # Mixed factored/integer LCM prompts retain their DB form.
+        return None  # 인수분해식과 정수가 섞인 최소공배수는 문제은행 형식 유지
     return {'family':code,'goal':getattr(parsed,'goal','factor' if code==PRIME_FACTORIZATION else 'gcd'),
             'given_factorization':given_factorization if code in (DIVISORS,DIVISOR_COUNT,COMMON_DIVISORS) else False,'factor_count':factors,'distinct_primes':max(len(row) for row in powers),
             'prime_limit':7 if largest<=7 else 31,'number_count':len(parsed.values),

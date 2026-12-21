@@ -1,4 +1,4 @@
-"""One exercise keeps its internal tasks and finishes only after all required tasks."""
+# 한 문제 안의 세부 과제를 유지하고 필수 과제를 모두 마친 경우에만 완료 처리
 
 import json
 
@@ -121,7 +121,7 @@ def test_all_required_items_correct_complete_the_same_tutor(text):
     assert len(result['response']['visual_review']['item_reviews']) == count
     assert len(solver.contexts) == 1
     assert result['state']['hint_count'] == 0
-    assert result['state']['solved'] is False  # An AI review is not a tool proof.
+    assert result['state']['solved'] is False  # AI 검토와 도구로 확인한 증명 구분
 
 
 @pytest.mark.parametrize('judgements,omit,expected', [

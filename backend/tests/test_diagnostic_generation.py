@@ -1,4 +1,4 @@
-"""Real per-question starts, exact answer checks, and isolated remediation policy."""
+# 문항별 시작과 정답 검증, 보충 학습 정책 분리 확인
 from contextlib import closing
 from copy import deepcopy
 from fractions import Fraction as F

@@ -1,4 +1,4 @@
-"""Evaluate the common tutor without network access or aggregate opt-in performance logs."""
+# 네트워크 없는 회귀 검사와 선택적으로 수집한 성능 로그 집계 분리
 
 from argparse import ArgumentParser
 from collections import Counter, defaultdict
@@ -31,7 +31,7 @@ class NoProvider:
 def cases(variants=6, authored=True):
     for n in range(1, variants + 1):
         for ex in examples(n):
-            # A correct final answer must not mask an active incorrect step.
+            # 최종 답이 맞아도 아직 고치지 않은 중간 오류가 있으면 구분
             key = f'{ex.unit}-{n}'
             wrong = (*ex.work[:-1], ex.wrong, ex.work[-1])
             yield key, ex, 'correct', ex.work
@@ -68,7 +68,7 @@ def evaluate(case):
         row.update(outcome=outcome, hold=hold, first=first, ok=ok, action=response['action'],
                    counts=counters(response.get('usage') or {}))
     except Exception as error:
-        # Keep coverage and failures in the denominator even on a broken parser.
+        # 파서 오류가 나도 전체 시험 건수를 유지해 실패 사례가 분모에서 빠지는 현상 방지
         row.update(outcome='error', error=type(error).__name__)
     row['ms'] = {'total': round((monotonic() - start)*1000, 3)}
     return row
@@ -123,7 +123,7 @@ def curriculum(variants, authored, workers):
 
 
 def timings(paths):
-    """Only aggregate known metrics. Never copy raw log lines into the report."""
+    # 지정한 성능 지표만 집계하고 로그 원문은 보고서에서 제외
     groups = defaultdict(list)
     for path in paths:
         with path.open(encoding='utf-8') as stream:
@@ -148,7 +148,7 @@ def timings(paths):
 
 
 def main():
-    parser = ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description="공통 튜터를 오프라인으로 평가하거나 성능 로그 집계")
     parser.add_argument('--variants', type=int, choices=range(1, 7), default=6)
     parser.add_argument('--workers', type=int, choices=range(1, 17), default=1)
     parser.add_argument('--quick', action='store_true', help='Skip the authored line-by-line corpus')

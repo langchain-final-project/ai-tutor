@@ -7,8 +7,7 @@ export function parseTeamConnection(value: string): TeamConnection | null {
 
 type StoredTeam = TeamConnection & { readonly draftOrigin: string };
 
-// v1.0.0–1 stored just the link. Keep the original draft namespace across
-// verified tunnel rotations without moving tokens or copying student work.
+// 검증된 터널 주소 변경 시 토큰·학생 작업 이동 없이 이전 초안 경로 유지
 export function readStoredTeam(value: string): StoredTeam | null {
   const legacy = parseTeamConnection(value);
   if (legacy) return { ...legacy, draftOrigin: legacy.origin };
@@ -31,7 +30,7 @@ export function verifiedTeamRecord(candidate: TeamConnection, previous: StoredTe
   });
 }
 
-// Keep the connection code in native requests, outside WebView messages and URLs.
+// 연결 코드는 앱의 요청에만 포함하고 WebView 메시지와 URL에서 제외
 export function teamTransport(team: TeamConnection | null, transport: typeof fetch = fetch): typeof fetch {
   return async (input, init) => {
     if (!team || typeof input !== 'string' || !input.startsWith(team.origin + '/') || new URL(input).origin !== team.origin) {
@@ -41,8 +40,7 @@ export function teamTransport(team: TeamConnection | null, transport: typeof fet
     headers.set('X-Didgo-Team', team.access);
     const request = { ...init, headers, credentials: 'omit', redirect: 'error' } as const;
     const response = await transport(input, request);
-    // A sleeping tunnel can briefly return a Cloudflare HTML error. Never
-    // replay a submission, upload, login or any other write.
+    // 터널에서 530 응답을 받으면 취소되지 않은 GET 요청만 한 번 재시도
     if (response.status !== 530 || (init?.method ?? 'GET').toUpperCase() !== 'GET' || init?.signal?.aborted) return response;
     await new Promise(resolve => setTimeout(resolve, 800));
     if (init?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');

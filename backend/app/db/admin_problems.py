@@ -1,4 +1,4 @@
-"""Bank-only administration. Never writes student submissions or tutor sessions."""
+# 학생 제출과 튜터 세션을 변경하지 않는 문제은행 전용 관리 기능
 
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -28,7 +28,7 @@ def token(row):
 
 @contextmanager
 def edit_connection(database):
-    """An explicit write path; existing tutor bank connections remain read-only."""
+    # 튜터의 읽기 전용 연결과 분리한 관리자 쓰기 경로
     if is_postgres(database):
         connection = PostgresStore(database, schema='public')
         connection.row_factory = sqlite3.Row
@@ -63,8 +63,7 @@ def has_changes(connection):
 
 
 def prepare_changes(connection):
-    # Additive, lazy migration: merely viewing the bank never changes its schema.
-    # A failed save rolls this DDL back along with the question update.
+    # 저장할 때만 스키마 확장. 실패 시 문제 변경과 함께 롤백
     connection.execute('''CREATE TABLE IF NOT EXISTS admin_problem_changes (
         problem_id TEXT NOT NULL REFERENCES questions(id),
         version INTEGER NOT NULL CHECK(version > 1),
@@ -188,7 +187,7 @@ def save_problem(connection, problem_id, updates, *, expected_version, expected_
     if CONTENT_FIELDS.intersection(changed):
         changed['review_status'] = 'source_imported'
     after = {**before, **changed}
-    # The import hash describes the 22 source fields, not administrative metadata.
+    # 가져오기 해시는 관리자 메타데이터를 제외한 원본 22개 필드 기준
     source = {key: value for key, value in after.items() if key not in {'source_member', 'content_sha256'}}
     for field in ('skill_tags', 'answer_box_texts'):
         if isinstance(source[field], str):

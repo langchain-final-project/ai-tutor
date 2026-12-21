@@ -1,4 +1,4 @@
-"""Correct intermediate work is feedback, not a delivered mathematical hint."""
+# 올바른 중간 풀이의 확인은 수학 힌트와 구분해 피드백으로 처리
 
 import pytest
 
@@ -34,7 +34,7 @@ class Reviewed(Solver):
             value['diagnosis'].update(error_kind=self.diagnosis, step_id=self.diagnostic_step,
                 concept_id='cone_area', concept_name='원뿔의 옆넓이',
                 check_question='D인가요, O인가요?' if self.diagnosis == 'visual_reading' else '공식의 원리를 설명해 볼까요?')
-        # These candidates must never escape through the confirmation action.
+        # 풀이 확인 동작을 통한 후보 노출 차단
         value['guidance'] = dict.fromkeys(value['guidance'], '부채꼴의 호의 길이와 반지름은 각각 무엇인가요?')
         return generated
 
@@ -50,7 +50,7 @@ def test_correct_geometry_progress_confirms_without_help_or_another_call(work):
     state, response = checked['state'], checked['response']
     assert response['action'] == 'work_confirmation'
     assert '맞아요' not in response['message'] and '이어가' in response['message']
-    # Display the AI opinion without claiming mathematical proof or completion.
+    # 수학적 증명이나 풀이 완료로 판정하지 않고 AI 의견만 표시
     assert response['step_feedback'] == [{'step_id': 'work', 'status': 'ai_correct', 'label': 'AI 검토: 맞음'}]
     assert response['visual_review']['verified'] is False
     assert response['verification']['action'] == 'unsupported'
@@ -164,7 +164,7 @@ def test_old_question_is_not_a_new_help_request():
     assert not asks_for_help(current_request_text(payload, state))
     checked = run_turn(problem(), state, [], payload, visual_client=Reviewed())
     assert checked['response']['action'] == 'work_confirmation'
-    assert checked['state']['hint_count'] == 1  # Preserve only the actual old help.
+    assert checked['state']['hint_count'] == 1  # 실제로 제공한 이전 도움만 보존
 
 
 def test_verified_correct_partial_work_needs_no_generation():

@@ -72,7 +72,7 @@ export function useQuestionFlow() {
   }, []);
 
   useEffect(() => {
-    // enterSession already received the current snapshot. Only restore a missing one.
+    // 세션 진입 시 최신 상태가 없을 때만 복구 요청
     if (!hydrated || !draft.sessionId || received.current?.id === draft.sessionId) return;
     const c = new AbortController();
     questionApi.session(draft.sessionId, c.signal).then(s => { if (!c.signal.aborted) { setError(''); return apply(s, true); } })
@@ -81,7 +81,7 @@ export function useQuestionFlow() {
   }, [hydrated, draft.sessionId, apply]);
   useEffect(() => {
     if (!hydrated || !draft.submissionId || draft.stage !== 'review') return;
-    // Reuse the result just returned by the text/OCR flow, never a previous stored draft.
+    // 이전 초안 대신 방금 받은 텍스트·OCR 처리 결과 재사용
     const prepared = reviewReady.current;
     reviewReady.current = null;
     const c = new AbortController();
@@ -98,7 +98,7 @@ export function useQuestionFlow() {
   const waiting = snapshot?.pending_request?.status === 'running' || (draft.pending && !snapshot?.pending_request);
   const pollId = !busy && waiting ? snapshot?.id : undefined;
   useEffect(() => {
-    // A live POST already returns the full snapshot; poll only while recovering a pending turn.
+    // 일반 제출은 응답에 전체 상태가 포함되므로 대기 요청 복구 중에만 주기적으로 조회
     if (!pollId) return;
     let polling = false; const c = new AbortController();
     const poll = async () => {
@@ -122,7 +122,7 @@ export function useQuestionFlow() {
     if (!typeSessionId) return;
     const c = new AbortController();
     let reading = false;
-    // Only refresh saved classification here. A forced model retry requires a tap.
+    // 저장된 분류만 갱신하고 모델 재호출은 사용자 선택 시에만 실행
     const reload = async () => {
       if (lock.current || reading) return;
       reading = true;
@@ -132,7 +132,7 @@ export function useQuestionFlow() {
           setSnapshot(old => old?.id === saved.id && old.revision === saved.revision && old.input_version_number === saved.input_version_number
             ? { ...old, type_match: saved.type_match } : old);
         }
-      } catch { /* Keep the current work and allow an explicit retry. */ }
+      } catch { /* 현재 풀이를 유지하고 사용자가 직접 재시도 가능 */ }
       finally { reading = false; }
     };
     if (blurredSession.current === typeSessionId) void reload();
@@ -175,7 +175,7 @@ export function useQuestionFlow() {
     const saved = current.sessionId === value.id ? current : await restoreSession(value.id) ?? current;
     if (!alive.current || signal?.aborted) return;
     const work = resumeWork(saved, value);
-    // Preserve the server steps formerly supplied by the redundant restore request.
+    // 중복 복구 요청 없이 서버가 반환한 풀이 단계 보존
     if (!work.steps.length) work.steps = work.pending?.steps ?? lastSubmitted(value)?.steps ?? [];
     sent.current = null;
     received.current = { id: value.id, revision: value.revision };
@@ -186,7 +186,7 @@ export function useQuestionFlow() {
     await savedDraft;
   }, [commit, readDraft, restoreSession]);
   const openSession = useCallback((id: number) => {
-    // A saved request remains in its session archive while another problem is opened.
+    // 다른 문제를 열어도 기존 요청은 해당 세션에 보관
     controller.current?.abort(); lock.current = false;
     return run('풀던 문제를 불러오고 있어요…', async signal => { await enterSession(await questionApi.session(id, signal), signal); });
   }, [run, enterSession]);
@@ -264,7 +264,7 @@ export function useQuestionFlow() {
     if (!retry && d.pending) throw new Error('이전 요청의 저장 상태를 먼저 확인해 주세요.');
     const body = retry ? d.pending : prepareTurn(snapshot, d, intent, question);
     if (!body) return;
-    // Save the exact request before sending it. Retry always reuses this request ID and revision.
+    // 전송 전에 요청 원본을 저장하고 재시도 시 같은 요청 ID와 버전 사용
     await commit({ pending: body, steps: body.steps, ...(intent !== 'answer' && !retry && { entry: '' }), ...(question && { followUp: '' }) });
     if (signal.aborted) return;
     trace.step('prepare');
@@ -272,7 +272,7 @@ export function useQuestionFlow() {
     try { const value = await questionApi.turn(snapshot.id, retry ? retryPayload(snapshot, body) : body, signal); if (!signal.aborted) await apply(value); }
     catch (e) {
       if (!signal.aborted) {
-        try { const value = await questionApi.session(snapshot.id, signal); await apply(value); if (value.events.some(x => x.request_id === body.request_id)) return; } catch { /* Preserve the same pending request for explicit retry. */ }
+        try { const value = await questionApi.session(snapshot.id, signal); await apply(value); if (value.events.some(x => x.request_id === body.request_id)) return; } catch { /* 사용자 재시도를 위해 대기 요청 원본 유지 */ }
       }
       throw e;
     }
@@ -315,8 +315,7 @@ export function useQuestionFlow() {
     if (opened.sessionId && opened.sessionId !== snapshot.id) await enterSession(await questionApi.session(opened.sessionId, signal), signal);
   });
   const reset = useCallback(async (fresh = false) => {
-    // Session-specific drafts were saved on every commit. Stop local work only;
-    // an already submitted server request can be recovered through Continue.
+    // 기기 작업만 중단하고 이미 제출한 서버 요청은 이어서 풀기에서 복원
     if (fresh) { controller.current?.abort(); controller.current = null; lock.current = false; setBusy(''); }
     if (lock.current) return;
     received.current = null; sent.current = null; reviewReady.current = null;
@@ -342,7 +341,7 @@ export function useQuestionFlow() {
         await apply(latest);
         throw new ApiError(409, '풀이가 바뀌었어요.');
       }
-      // Local storage errors may leave the last merge on screen. Replace this photo's rows on retry.
+      // 저장 실패 후 재시도할 때 중복되지 않도록 해당 사진의 인식 줄만 교체
       const next = [...d.steps];
       if (d.entry.trim()) next.push({ id: newId(), text: d.entry.trim(), state: 'active' });
       for (const row of reviewed) {

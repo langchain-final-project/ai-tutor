@@ -12,8 +12,7 @@ type Props = {
 
 export function ReadableContent({text,inline=false,generated=false,className='',mathPreview=false}:Props) {
   const html=readableContent(text,generated);
-  // Keep a single ordinary text field for prose. Check the sanitized result so
-  // the preview never needs a separate, potentially divergent LaTeX parser.
+  // 미리보기와 편집기의 해석 차이를 줄이기 위해 같은 LaTeX 변환 결과로 일반 문장 판별
   if (mathPreview && !/class="(?:katex|readable-math-fallback)"/.test(html)
     && !(text.includes('\\') && html !== escapeHtml(text))) return null;
   const Tag=inline && !/<(?:table|ol|ul)\b/.test(html) ? 'span' : 'div';

@@ -13,7 +13,7 @@ import {
   type LevelTestItem, type LevelTestRound, type LevelTestSummary, type LevelTestOverview,
 } from "./level-test-api";
 import { formatRecordDate } from "./web-learning-model";
-import { useLevelTestRound } from "./useLevelTestRound";
+import { useLevelTestRound, type LevelTestLeaveGuard } from "./useLevelTestRound";
 import "./level-test.css";
 import "./level-result-view.css";
 
@@ -65,6 +65,7 @@ function Start({ loginUrl }: { loginUrl: string }) {
     starting.current = true;
     setBusy(true);
     setError("");
+    // 같은 단원의 시작 요청을 재시도할 때 중복 출제를 막도록 요청 ID 유지
     if (request.current?.unit !== unitId) request.current = { unit: unitId, id: levelTestRequestId() };
     try {
       const round = await levelTestApi.start(unitId, request.current.id);
@@ -148,10 +149,15 @@ function Prompt({ roundId, item }: { roundId: string; item: LevelTestItem }) {
   </div>;
 }
 
-function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTestRound; loginUrl: string; returnItem?: string }) {
-  const flow = useLevelTestRound(initialRound, loginUrl);
+type RoundProps = { userId: string; loginUrl: string; returnItem?: string; canLeave: LevelTestLeaveGuard };
+
+function Round({ initialRound, userId, loginUrl, returnItem, canLeave }: RoundProps & { initialRound: LevelTestRound }) {
+  const flow = useLevelTestRound(initialRound, loginUrl, userId, canLeave);
   const { round, drafts, saveStatus, submitting, error, conflict } = flow;
-  const [index, setIndex] = useState(() => Math.max(0, initialRound.items.findIndex(item => !item.answer.trim())));
+  const [index, setIndex] = useState(() => {
+    const restored = initialRound.items.findIndex(item => drafts[item.id]);
+    return restored >= 0 ? restored : Math.max(0, initialRound.items.findIndex(item => !item.answer.trim()));
+  });
   const [confirm, setConfirm] = useState(false);
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const item = round.items[index];
@@ -173,6 +179,7 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
     waiting: "답안을 저장할 예정이에요.",
     saving: "답안 저장 중…",
     failed: "답안을 저장하지 못했어요.",
+    restored: "이 탭에서 저장하지 못한 답을 복구했어요. 답안을 확인하고 다시 저장해 주세요.",
     conflict: "다른 기기에서 수정한 답안이 있어요.",
   }[saveStatus];
 
@@ -207,7 +214,7 @@ function Round({ initialRound, loginUrl, returnItem }: { initialRound: LevelTest
         </label>
         <div className="level-save-state">
           <span role="status" className={saveStatus === "failed" || saveStatus === "conflict" ? "is-error" : undefined}>{saveMessage}</span>
-          {saveStatus === "failed" && <button type="button" className="level-text-link" onClick={() => { void flow.save(); }}>다시 저장</button>}
+          {(saveStatus === "failed" || saveStatus === "restored") && <button type="button" className="level-text-link" onClick={() => { void flow.save(); }}>다시 저장</button>}
         </div>
         {conflict && <div className="level-conflict" role="alert">
           <strong>{round.items.indexOf(conflict) + 1}번 문제의 답을 선택해 주세요.</strong>
@@ -399,7 +406,8 @@ function Result({ round, loginUrl, returnItem, submissionNotice }: { round: Leve
   </div>;
 }
 
-function RoundLoader({ id, loginUrl, returnItem }: { id: string; loginUrl: string; returnItem?: string }) {
+function RoundLoader({ id, ...props }: RoundProps & { id: string }) {
+  const { loginUrl } = props;
   const [round, setRound] = useState<LevelTestRound | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -418,9 +426,10 @@ function RoundLoader({ id, loginUrl, returnItem }: { id: string; loginUrl: strin
   if (error) return <div className="level-layout"><Trouble message={error} retry={() => setRetry(value => value + 1)} />
     <a className="level-text-link" href="#level-test">← 레벨테스트</a></div>;
   if (!round) return <p className="level-notice" role="status">레벨테스트를 불러오고 있어요.</p>;
-  return <Round initialRound={round} loginUrl={loginUrl} returnItem={returnItem} />;
+  return <Round initialRound={round} {...props} />;
 }
 
-export function LevelTestScreen({ id, loginUrl, returnItem }: { id?: string; loginUrl: string; returnItem?: string }) {
-  return id ? <RoundLoader key={id} id={id} loginUrl={loginUrl} returnItem={returnItem} /> : <Start loginUrl={loginUrl} />;
+export function LevelTestScreen({ id, ...props }: RoundProps & { id?: string }) {
+  // 학생이나 회차가 바뀌면 이전 편집 상태가 섞이지 않도록 화면 재생성
+  return id ? <RoundLoader key={`${props.userId}:${id}`} id={id} {...props} /> : <Start loginUrl={props.loginUrl} />;
 }

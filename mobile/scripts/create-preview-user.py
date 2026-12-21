@@ -1,7 +1,5 @@
-"""Create a disposable account only in mobile/compose.preview.yaml's local API.
-
-The password is entered privately, never put in source code, logs, or command arguments.
-"""
+# mobile/compose.preview.yaml의 로컬 API에만 임시 테스트 계정 생성
+# 소스 코드와 명령 이력, 로그에 비밀번호가 남지 않도록 화면에 표시하지 않고 입력
 import getpass
 import json
 import urllib.error

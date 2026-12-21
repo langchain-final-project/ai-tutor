@@ -1,4 +1,4 @@
-"""Level-test grades feed owner-scoped recommendations and answer-only evidence."""
+# 레벨테스트 성적의 학생별 추천 반영과 정답만 제출한 근거 검증
 
 from contextlib import closing
 import sqlite3
@@ -63,7 +63,7 @@ def test_level_test_practice_refreshes_results_without_duplicate_or_pending_evid
     assert missed_evidence['assessment']['item_version'] == missed['version']
     assert missed_evidence['outcome']['independent_verified'] is None
 
-    # Exercise the reviewed bank source where the legacy diagnostic has no answer parser.
+    # 기존 진단에 정답 해석기가 없는 검수 문제은행 문항 사용
     monkeypatch.setattr(diagnostic_generation, 'supply', lambda *_: None)
     monkeypatch.setattr(diagnostic_generation, 'bank_fallback', lambda *_: None)
     path = f"/diagnostics/{practice['assessment_id']}"

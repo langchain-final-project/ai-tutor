@@ -1,4 +1,4 @@
-# Standalone NVIDIA model server. The image verifies the pinned release before loading.
+# 독립 NVIDIA 모델 서버, 모델 적재 전 이미지에서 고정 릴리스 검증
 services:
   ocr-models:
     build:
@@ -20,7 +20,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
-      # The image resolves the release ID and checkpoint from ocr_release.json.
+      # 이미지 내부에서 ocr_release.json의 릴리스 ID와 체크포인트 확인
       - type: bind
         source: ${DIDGO_OCR_DEPLOY_DIR:-./.venv/ocr-deploy}
         target: /app/.venv/ocr-deploy

@@ -1,4 +1,4 @@
-"""One transaction's owner-scoped history inputs. Never share projections across requests."""
+# 단일 트랜잭션에서 소유자별 이력 조회. 요청 간 가공 결과 공유 방지
 
 from collections import defaultdict
 import json
@@ -56,12 +56,12 @@ class TutorSessionPage:
                 {_LATEST} WHERE s.owner_id=? AND a.session_id IN ({_placeholders(learning)})""",
                 (owner_id, *learning))
             self.activities = {activity['session_id']: activity for activity in activities}
-        # The home projection needs complete turn data only for path decisions.
+        # 홈 화면에서 전체 풀이 이력은 학습 경로 결정에만 사용
         if turn_session_ids is not None:
             ids = tuple(set(ids).intersection(turn_session_ids))
             if not ids:
                 return
-        # Use the same pending-turn eligibility and notebook redaction as detail reads.
+        # 상세 조회와 같은 대기 요청 표시 기준 및 노트 비공개 처리 적용
         request_sql = tutor_sessions._request_without_images(connection)
         turns = query_all(connection, f"""
             SELECT r.session_id,r.id,r.request_id,r.status,r.expected_revision,r.error,r.lease_expires_at,
@@ -84,6 +84,6 @@ class TutorSessionPage:
         return self.targets[session_id]
 
     def snapshot(self, session_id, *, include_diagnostics=False):
-        # Public and internal views must never alias the same state or response.
+        # 공개용과 내부용 상태 및 응답이 같은 객체를 공유하지 않도록 분리
         return tutor_sessions._snapshot(self.connection, self.rows[session_id], self.owner_id,
                                         include_diagnostics=include_diagnostics, page=self, get_catalog=self.get_catalog)

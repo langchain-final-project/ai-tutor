@@ -1,4 +1,4 @@
-"""Verify exact number-line placement through the student learning flow."""
+# 학생 학습 과정에서 수직선 위의 정확한 무리수 위치 검증
 
 import json
 from pathlib import Path

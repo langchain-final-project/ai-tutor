@@ -1,4 +1,4 @@
-"""Resolve one learning type from the confirmed session for recommendations and evidence."""
+# 확정된 세션에서 추천과 학습 근거에 공통으로 사용할 학습 유형 하나 결정
 
 from dataclasses import dataclass
 import re
@@ -18,10 +18,10 @@ class LearningProfile:
 
 
 def resolve_learning_profile(problem: dict) -> LearningProfile:
-    """An optional reference cannot replace the verified shape of a problem."""
+    # 선택적 참조 자료보다 검증된 문항 구조 우선
     no_path = '이 문제에서 이어서 풀 수 있는 학습 경로를 찾지 못했어요.'
     if classification_blocked(problem):
-        # Preserve actionable input checks even when classification also failed.
+        # 분류에도 실패했더라도 조치 가능한 입력 확인 안내 유지
         clarification = prepare_session_target(problem).clarification if problem.get('target_text') else None
         message = '문제의 시각 유형이 아직 확인되지 않아 같은 유형의 추가 학습 연결을 보류했어요.'
         raise ValueError(f'{clarification} {message}' if clarification else message)
@@ -45,8 +45,8 @@ def resolve_learning_profile(problem: dict) -> LearningProfile:
     if prepared.learning_type_code in SUBSTITUTION_TYPES:
         if trusted_type == MIDDLE_2_SUBSTITUTION_TYPE:
             return LearningProfile(trusted_type, 'trusted_reference')
-        # 같은 대입 문제를 이미 지원하는 중2 과정으로 명시적으로 골라 연습할 수 있다.
-        # 이 선택은 문제에서 검증한 개념으로 승격하지 않는다.
+        # 같은 대입 문제를 기존 중학교 2학년 과정에서 명시적으로 선택 가능
+        # 학생의 과정 선택은 문항에서 검증된 개념과 구분
         scope = reference.get('scope') or {}
         if (manual and selected_type == MIDDLE_2_SUBSTITUTION_TYPE
                 and (scope.get('grade'), scope.get('semester'), scope.get('unit_code'))
@@ -78,7 +78,7 @@ def resolve_learning_profile(problem: dict) -> LearningProfile:
             raise ValueError
     except ValueError:
         raise ValueError('검수한 유일해 일차방정식에서만 학습 경로를 시작할 수 있어요.') from None
-    # (x+1)/2처럼 분자가 묶인 평문도 수 분모가 있는 방정식이다.
+    # (x+1)/2처럼 분자가 묶인 평문도 숫자 분모가 있는 방정식으로 처리
     code = equation_focus('방정식 ' + equation + ' 풀어라')[0]
     if '/' in equation:
         code = '7103051' if code in {'7103049', '7103051'} else '7103050'

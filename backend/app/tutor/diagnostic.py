@@ -1,4 +1,4 @@
-"""Answer-only diagnostic policy. Never creates tutor turns or review schedules."""
+# 최종 답안만 평가하는 진단 정책으로 튜터 대화·복습 일정 생성 제외
 from copy import deepcopy
 import hashlib
 import re
@@ -15,18 +15,18 @@ VERSION = 'diagnostic-remediation-v1'
 def next_state(level, streak, correct):
     if type(correct) is not bool:
         raise ValueError('채점 결과가 필요합니다.')
-    streak = streak + 1 if correct else 0
+    streak = streak + 1 if correct else 0  # 오답으로 연속 정답 기록 초기화, 세 번 연속 정답이면 완료
     return {'level': level + 1 if correct else max(1, level - 1),
             'streak': streak, 'completed': streak >= 3}
 
 
 def record_attempt(node, difficulty, correct):
-    """Advance from the served stage, never from an unattainable request."""
+    # 요청한 난이도 대신 실제 출제한 단계에서 다음 난이도 결정
     effective = difficulty.get('effective_level')
     rated = type(effective) is int and effective > 0
     progress = next_state(effective if rated else node['level'], node['streak'], correct)
     if not rated and 'effective_level' in difficulty:
-        # Bank fallback has no measured rank. The answer still counts for streaks.
+        # 문제은행 대체 문항은 난이도 순위 없이 연속 정답 기록에만 반영
         progress['level'] = node['level']
     elif rated:
         ceiling = difficulty.get('max_level')
@@ -39,11 +39,10 @@ def record_attempt(node, difficulty, correct):
 
 
 def grade(item, answer):
-    """Only final answers count; unsupported input is not recorded as an error."""
+    # 최종 답안만 채점하고 미지원 입력은 오답 집계에서 제외
     if not isinstance(answer, str) or not answer.strip() or len(answer) > 1000:
         raise ValueError('답을 1~1000자로 입력해 주세요.')
-    # A word problem can also expect a single number. Check a readable numeric
-    # submission before delegating to its problem-specific completion checker.
+    # 문장제도 단답이 가능하므로 유형별 완료 검사 전에 수치 답안 확인
     try:
         answer = answer_notation(answer)
         numeric = normalize_math_text(answer)
@@ -83,7 +82,7 @@ def grade(item, answer):
                 correct, complete, *_ = problem.check_step(answer, set())
                 return bool(correct and complete)
             return None
-        # The existing exact linear solver also supports a bare numerical answer.
+        # 기존 일차방정식 검증기도 단독 수치 답 허용
         variable = next(iter(set(re.findall(r'[A-Za-z]', text))), None)
         if prepared.analysis.get('status') == 'single_equation' and variable:
             expected = _equation(text, variable)['root']
@@ -130,23 +129,22 @@ def fingerprint(item):
 
 
 def supply(origin, level, used, seed, bank_database, *, allow_bank_fallback=True):
-    """Reversible profile ladder from diagnostic baseline, no shared policy edits."""
+    # 공통 정책 변경 없이 진단 기준 단계에서 양방향 난이도 조절
     code = origin['type_code']
     module = module_for(code)
     if module:
         try:
             baseline = module.profile(origin['target_text'], code)
             if baseline:
-                graph = module.load_graph()  # validates concept/type mapping
+                graph = module.load_graph()  # 개념·유형 연결 검증
                 chosen = deepcopy(baseline)
                 effective = 1
                 for rung in range(level - 1):
                     raised, _ = module.policy(baseline, chosen, 'independent', 'practice', 0)
                     if raised == chosen:
                         break
-                    # A validated preview commits derived output shape/sign/range
-                    # constraints to the rung profile, exactly as existing generators do.
-                    # Preview items are never issued or counted as student answers.
+                    # 검증한 미리 보기의 답 형식·부호·범위를 난이도 단계에 반영
+                    # 미리 보기 문항은 실제 출제·학생 답안 집계에서 제외
                     preview = module.generate(code=code, origin=baseline, previous=chosen,
                         result='independent', mode='practice', review_round=0,
                         seen=[origin['target_text']],
@@ -178,7 +176,7 @@ def supply(origin, level, used, seed, bank_database, *, allow_bank_fallback=True
         source_target=origin['target_text'], mode='practice')
     if item and fresh and supported(item) and fingerprint(item) not in {fingerprint(i) for i in used}:
         item = deepcopy(item)
-        # The bank has no calibrated rank. Never invent achieved difficulty.
+        # 보정된 문제은행 순위가 없어 달성 난이도 추정 제외
         item['diagnostic_difficulty'] = {'requested_level': level, 'effective_level': None,
                                         'basis': 'same_type_bank_unrated'}
         item['concept_ids'] = [c['concept_id'] for c in catalog.concept_cards(code)]
@@ -188,7 +186,7 @@ def supply(origin, level, used, seed, bank_database, *, allow_bank_fallback=True
 
 def answer_evidence(*, assessment_id, owner_id, item, correct, event_id, mode, mapping_source=None,
                     answer_version=VERSION):
-    """Same envelope, explicitly answer-only: never a verified independent solution."""
+    # 공통 형식을 유지하되 단답 결과와 검증된 독립 풀이 구분
     from .learning_evidence import build_learning_evidence
     evidence = build_learning_evidence({'id': None, 'events': [], 'state': {},
         'learning_context': {'type_code': item['type_code']}}, owner_id=owner_id,
@@ -205,8 +203,8 @@ def answer_evidence(*, assessment_id, owner_id, item, correct, event_id, mode, m
                                               'template_id', 'progression_version') if key in difficulty
         }
     elif source := item.get('difficulty'):
-        # The level-test bank and the generated progression use separate scales.
-        # Preserve the served bank label without treating it as a generated stage.
+        # 레벨 테스트 문제은행과 생성 문항의 난이도 척도 분리
+        # 실제 출제한 문제은행 라벨을 생성 단계로 환산하지 않고 보존
         evidence['assessment']['difficulty'] = {
             'basis': source.get('basis'), 'source_level': source.get('level'), 'effective_level': None,
         }

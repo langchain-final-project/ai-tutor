@@ -36,6 +36,7 @@ function RestoredSession({ children }: { children: ReactNode }) {
         name?: string;
         error?: string;
     }>({});
+    // 늦게 도착한 조회가 방금 저장한 설정을 덮어쓰지 않도록 최신 요청만 반영
     const prefVersion = useRef(0);
     const refreshPreferences = useCallback(async () => { if (!profile)
         return; const ticket = ++prefVersion.current; try {

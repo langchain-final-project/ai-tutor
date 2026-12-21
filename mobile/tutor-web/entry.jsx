@@ -23,8 +23,7 @@ function App(){
         current=location.hash;
         setHash(current);
       }else{
-        // Native destinations are not WebView routes. Retain the active
-        // workspace when a redirect (rather than an anchor click) opens one.
+        // 앱 화면으로 연결되는 리디렉션에서도 현재 WebView 작업 공간 유지
         history.replaceState(history.state,'',current);
       }
       bridge.post({type:'navigation',href});

@@ -1,4 +1,4 @@
-"""정수·유리수 문제의 요구와 연산 형태를 읽는다. 계산하거나 답을 생성하지 않는다."""
+# 정수·유리수 문제의 요구와 연산 형태만 추출하고 계산·답 생성 제외
 
 import re
 
@@ -10,8 +10,8 @@ def arithmetic_profile(text):
     text = re.sub(r"\\(?:left|right|mathrm|text|displaystyle)\b", "", text)
     text = re.sub(r"\\(?:dfrac|tfrac|frac)\s*(?:\{[^{}]*\}|\d)\s*(?:\{[^{}]*\}|\d)", "F", text)
     text = re.sub(r"\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?", "F", text)
-    # 분수의 가로줄과 나눗셈 기호를 구분한다. 나눗셈을 먼저 /로 바꾸면
-    # 8÷2까지 분수 한 개로 지워져 연산 종류를 잃는다.
+    # 분수선과 나눗셈 기호를 구분해 연산 종류 보존
+    # 나눗셈을 먼저 /로 바꾸면 8÷2까지 분수 한 개로 지워질 위험
     for old, new in ((r"\times", "*"), (r"\cdot", "*"), ("×", "*"), (r"\div", "/"), ("÷", "/"), ("−", "-"), ("‒", "-")):
         text = text.replace(old, new)
     ops = set()
@@ -116,7 +116,7 @@ def arithmetic_features(text):
 
 
 def suspect_rational_label(row):
-    """유형명과 연산이 뚜렷하게 다른 참고 문항을 표시한다. 원본은 변경하지 않는다."""
+    # 유형명과 연산이 뚜렷하게 다른 참고 문항을 원본 변경 없이 표시
     if row["source_topic_code"] != "7102029":
         return False
     text = row["question_text"]

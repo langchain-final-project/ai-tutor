@@ -14,8 +14,7 @@ type DeviceStorage = {
     multiRemove(keys: string[]): Promise<void>;
 };
 
-// Server switches must stop on failed writes. Withdrawal must still remove
-// everything for this account after outstanding writes have settled.
+// 쓰기 실패 시 서버 전환 중단, 탈퇴 시 대기 중인 쓰기를 마친 뒤 계정 데이터 정리
 export async function flushAccountWrites(user: string, origin: string, flushQuestion: () => Promise<void>) {
     const results = await Promise.allSettled([
         flushQuestion(), flushTutorWrites(origin + ':' + user, true), flushPracticeWrites(storageKey(origin, user)),
@@ -36,8 +35,7 @@ export async function clearAccountStorage(storage: DeviceStorage, user: string, 
         forgetPracticeWrites(storageKey(origin, user));
         forgetTutorWrites(origin + ':' + user);
     }
-    // AsyncStorage can partially complete a multiRemove. Re-read the owned
-    // keys only, retry once and never report success for a partial removal.
+    // 일괄 삭제의 일부만 성공할 수 있어 해당 계정의 남은 키를 다시 조회하고 한 번 더 삭제
     const ownedKeys = async () => {
         const keys = await storage.getAllKeys();
         return scopes.flatMap(origin => accountStorageKeys(keys, origin, user));

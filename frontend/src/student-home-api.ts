@@ -1,12 +1,12 @@
 import { readRecordPages, type RecordView } from "./learning-record-pages";
-import { ApiError } from "./auth";
+import { ApiError, send } from "./auth";
 import type { TutorSnapshot } from "./api/tutorSession";
 import { reviewSession } from "./student-home-model";
 import type { HomePath, HomeRecords } from "./student-home-model";
 
 type Request = <T>(path: string, signal?: AbortSignal, body?: unknown) => Promise<T>;
 async function request<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, { credentials: "same-origin", signal, cache: "no-store",
+  const response = await send(path, { credentials: "same-origin", signal, cache: "no-store",
     ...(body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
   const value = await response.json().catch(() => null);

@@ -1,4 +1,4 @@
-"""Overview selection preserves relationships, native pixels and old OCR evidence."""
+# 전체 그림 선택 시 도형 간 관계와 원본 해상도, 이전 OCR 근거 보존 확인
 
 from copy import deepcopy
 from hashlib import sha256
@@ -18,7 +18,7 @@ from app.ocr.problem_package import (
 def package_for(boxes, *, size=(1200, 1000)):
     output = BytesIO()
     with Image.new('RGB', size, 'white') as image:
-        # Mark outside the individual diagram boxes, like a choice number or axis.
+        # 보기 번호나 축처럼 개별 도형 영역 바깥에 있는 표식
         ImageDraw.Draw(image).rectangle((5, 5, 15, 15), fill='red')
         image.save(output, 'PNG')
     content = output.getvalue()
@@ -31,7 +31,7 @@ def package_for(boxes, *, size=(1200, 1000)):
 
 
 def test_even_an_enclosing_crop_cannot_replace_the_whole_question_and_choices():
-    # The enclosing view is deliberately second, not last.
+    # 전체를 감싼 영역을 두 번째에 배치해 마지막 영역에 의존하는 오류 검사
     content, package = package_for([
         [100, 100, 300, 400], [50, 50, 1000, 600], [600, 100, 900, 400],
     ])
@@ -46,13 +46,13 @@ def test_even_an_enclosing_crop_cannot_replace_the_whole_question_and_choices():
         assert image.size == (1200, 1000)
         assert image.getpixel((10, 10)) == (255, 0, 0)
     assert package == before
-    # The old individual image URL must still resolve after the policy changes.
+    # 정책 변경 후에도 기존 개별 이미지 URL 접근 확인
     assert solver_images(content, package, asset_id='visual-001')[0]['id'] == 'visual-001'
 
 
 def test_rotation_choices_and_axis_margins_stay_in_one_original_image():
     content, package = package_for([
-        [850, 150, 1150, 490],  # target solid
+        [850, 150, 1150, 490],  # 대상 입체도형
         [80, 360, 210, 610], [450, 360, 600, 610],
         [80, 740, 210, 950], [450, 740, 600, 950], [800, 740, 940, 950],
     ])
@@ -83,12 +83,12 @@ def test_details_are_size_gated_and_never_displayed_as_extra_problem_images(widt
     if count > 1:
         first_detail = next(image for image in images if image['id'] == 'visual-001')
         with Image.open(BytesIO(first_detail['data'])) as detail:
-            assert detail.size == (300, 700)  # Native crop, never an invented upscale.
+            assert detail.size == (300, 700)  # 확대 보간 없이 원본 해상도로 자른 영역
 
 
 def test_large_overview_details_drop_nested_duplicates_and_obey_model_image_limit():
     boxes = [[100 + i*250, 100, 300 + i*250, 900] for i in range(10)]
-    boxes.append([110, 110, 200, 300])  # Redundant child of the first detail.
+    boxes.append([110, 110, 200, 300])  # 첫 번째 상세 영역과 중복되는 하위 영역
     _, package = package_for(boxes, size=(3000, 1000))
     selected = solver_image_assets(package)
     assert len(selected) == 8
@@ -135,7 +135,7 @@ def test_extracted_conditions_export_with_real_overview_refs_and_mapped_coordina
     assert condition['evidence_region']['bbox_px'] == pytest.approx([100, 100, 300, 300])
     with ZipFile(BytesIO(package_archive(content, package))) as archive:
         assert condition['image_ref'] in archive.namelist()
-    # The second, unextracted image remains visibly present; do not claim full extraction.
+    # 미추출 이미지가 남아 있는 경우 전체 추출 완료 표시 방지
     assert exported['visual_condition_extraction']['status'] == 'partial'
 
 

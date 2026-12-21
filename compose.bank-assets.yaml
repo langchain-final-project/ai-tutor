@@ -1,4 +1,4 @@
-# Optional override for compose.release.yaml and compose.solution-flow.yaml.
+# compose.release.yaml과 compose.solution-flow.yaml에서 선택적으로 덮어쓸 설정
 services:
   api:
     environment:

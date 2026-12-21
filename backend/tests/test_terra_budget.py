@@ -1,4 +1,4 @@
-"""Budget policy changes preserve cumulative spend and the hard ceiling."""
+# 예산 정책 변경 후 누적 지출액과 절대 상한 유지
 import pytest
 
 from app.ocr.terra_budget import TerraBudget, TerraBudgetExceeded

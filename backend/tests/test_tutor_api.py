@@ -1,4 +1,4 @@
-"""실제 쿠키와 임시 DB로 튜터의 소유권·중복·응답 공개 경계를 검사한다."""
+# 실제 쿠키와 임시 DB로 튜터 소유권·중복 요청·응답 공개 범위 검사
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, nullcontext
@@ -46,7 +46,7 @@ def no_pipeline():
 
 
 class Runner:
-    """교육 정책 대신 저장 경계를 확인할 수 있는 작은 실행 대역이다."""
+    # 교육 정책과 분리해 저장 범위만 확인하는 실행 대역
 
     def __init__(self):
         self.calls = []
@@ -167,7 +167,7 @@ def test_type_picker_validates_catalog_and_keeps_each_independent_question_selec
         assert snapshot['type_match']['method'] == 'manual'
         assert snapshot['type_match']['selected_type']['source_topic_code'] == code
         assert snapshot['can_submit']
-        # 선택한 이름으로 수식의 실제 판정 프로필을 바꾸지 않는다.
+        # 선택한 이름에 관계없이 수식의 실제 판정 기준 유지
         assert snapshot['target_selection']['status'] == 'single_equation'
     assert client.post(target_url, json=first_request).json()['id'] == first.json()['id']
     assert client.get(f'/submissions/{ident}').json()['type_match'] == automatic
@@ -485,7 +485,7 @@ def test_confirmed_photo_problem_reuses_verifier_through_student_api(
     answer, _ = take_turn(session, revision, 'answer')
     assert answer['source'] == 'verified_answer' and answer_term in answer['message']
 
-    # 사진에서 세운 식을 표기만 바꾼 문항은 새 독립 풀이의 후보가 될 수 없다.
+    # 사진에서 세운 식의 표기만 바꾼 문항은 새 독립 풀이 후보에서 제외
     items, catalog_error = learning_catalog.load_catalog()
     sample = next(item for item in items if item['type_code'] == type_code)
     duplicate = dict(sample, id='equivalent-photo', source_id='equivalent-photo',
@@ -569,7 +569,7 @@ def test_turn_releases_database_lock_and_replay_does_not_call_model(tutor):
         connection.commit()
 
     def write_during_model(*_args):
-        # 모델 호출 중 별도 연결에서 즉시 커밋할 수 있어야 한다.
+        # 모델 호출 중에도 별도 연결에서 즉시 커밋 가능한지 확인
         with closing(sqlite3.connect(database, timeout=0.1)) as connection:
             connection.execute("INSERT INTO tutor_write_probe VALUES (1)")
             connection.commit()
@@ -693,7 +693,7 @@ def test_running_retry_takes_priority_over_later_failed_request(tutor):
         retry = executor.submit(client.post, endpoint + "/turns", json=first_body)
         try:
             assert entered.wait(timeout=10)
-            # 생성 순서가 늦은 실패보다 실제 실행 중인 재시도를 보여야 한다.
+            # 늦게 생성된 실패 기록보다 실제 실행 중인 재시도 우선 표시
             current = client.get(endpoint).json()
             assert current["pending_request"]["request_id"] == first_body["request_id"]
             assert current["pending_request"]["status"] == "running"
@@ -740,7 +740,7 @@ def test_grouped_items_preserve_source_and_keep_cookie_ownership(tutor):
     assert value['status'] == 'open_problem' and value['choices'] == []
     assert len(value['question_items']) == 3
     body = {'expected_input_version_number': 1, 'target_text': MULTI_QUESTION}
-    # Internal item IDs cannot be used to silently drop other required tasks.
+    # 내부 문항 ID를 이용한 다른 필수 과제 누락 방지
     for number in (1, 2, 9):
         rejected = client.post(f'/submissions/{ident}/tutor-sessions',
             json={**body, 'target_choice_id': f'subquestion-{number}'})
@@ -764,7 +764,7 @@ def test_grouped_items_preserve_source_and_keep_cookie_ownership(tutor):
 def test_legacy_whole_exercise_resumes_without_changing_its_history(tutor, split_item):
     database, _, client, runner, owner = tutor
     ident = confirmed_multi_problem(client)
-    # 수정 전 저장 형식의 세션과 공개 이력을 임시 DB에 그대로 재현한다.
+    # 임시 DB에 수정 전 저장 형식의 세션과 공개 이력 재현
     from app.tutor.session_service import initial_state
     target = '(4/3)*x-3=x+6' if split_item else MULTI_QUESTION
     with submission_connection(database, write=True) as connection:

@@ -1,4 +1,4 @@
-"""모델 호출 전후의 짧은 트랜잭션으로 튜터 세션과 공개 이력을 저장한다."""
+# 모델 호출 전후의 짧은 트랜잭션으로 튜터 세션과 공개 이력 저장
 
 import hashlib
 import json
@@ -57,7 +57,7 @@ def _json(value):
 def _type_reference(value):
     if not isinstance(value, dict):
         return None
-    # 참고 문항 본문·정답 대신 유형과 그 출처만 세션에 전달한다.
+    # 참고 문항의 본문과 정답은 제외하고 유형과 출처만 세션에 전달
     output = {key: value[key] for key in (
         'status', 'scope', 'selected_type', 'is_provisional', 'reasons', 'method',
         'classifier_version', 'data_version', 'selection_policy_version',
@@ -94,8 +94,8 @@ def _prepared_type_reference(prepared, problem):
     if (problem.get('visual_context') or {}).get('confirmed_conditions') and isinstance(prepared.problem, VisualStatisticsProblem):
         return _verified_type_reference(code, STATISTICS_VISUAL_TYPES[code][1], 'verified_chart',
                                         '원본에서 확인한 그림과 물음에 맞는 학습 유형이에요.')
-    # A complete set of confirmed measurements can distinguish two goals
-    # that share the same shape words. Never overwrite a manual or bank label.
+    # 도형 용어가 같은 두 목표를 구별하기 위해 확인된 측정값 전체 사용
+    # 직접 지정하거나 문제은행에서 가져온 유형 우선
     if (code in GEOMETRY_TYPES and getattr(prepared.problem, 'type_code', None) == code
             and not prepared.clarification and problem.get('target_confirmed')
             and (problem.get('visual_context') or {}).get('confirmed_conditions')
@@ -112,8 +112,8 @@ def _session(connection, session_id, owner_id):
         (session_id, owner_id))
     if row is None:
         raise LookupError('튜터 세션이 없거나 접근 권한이 없습니다.')
-    # Rebind the *read projection* after the student retries classification.
-    # Never edit frozen inputs, previous turns, or the optimistic tutor revision.
+    # 학생이 분류를 재시도하면 조회용 결과만 새 유형에 연결
+    # 확정 입력과 이전 대화, 동시 수정 감지용 버전 유지
     _restore_approved_type(connection, row)
     return row
 
@@ -145,7 +145,7 @@ def _restore_approved_type(connection, row, *, approved_types=None):
     elif (approved.get('method') != 'confirmed_problem_rule'
           or approved.get('type_review_policy_version') != TYPE_REVIEW_POLICY):
         return
-    # A completed retry is newer than this session's pending local review.
+    # 세션에 남은 검토 대기 상태보다 완료된 재시도 결과 우선
     problem['type_match'] = _type_reference(approved)
     state.pop('_visual_type_review', None)
     if state.get('goal_concept_source') in (None, 'unassigned', 'visual_type_reference', 'type_reference'):
@@ -238,7 +238,7 @@ def target_options(connection, *, owner_id, submission_id):
                 target = prepared.analysis
             if prepared.clarification:
                 target = {**prepared.analysis, 'message': prepared.clarification}
-        # 확인한 같은 사진 입력 버전에서 시작한 풀이만 이어갈 수 있게 표시한다.
+        # 확인한 사진의 같은 입력 버전에서 시작한 풀이만 이어 풀기 허용
         sessions = query_all(connection, '''SELECT id,target_text,problem_json
             FROM tutor_sessions
             WHERE submission_id=? AND input_version_id=? AND subject='mathematics'
@@ -256,13 +256,12 @@ def target_options(connection, *, owner_id, submission_id):
 
 
 def _hide_assessment_diagnostics(response):
-    # 학생에게는 입력 확인과 판정 위치만 공개한다. 풀이 단서는 도움을 요청할 때 제공한다.
+    # 학생에게 입력 확인과 판정 위치만 공개. 도움 요청 시 풀이 단서 제공
     response.pop('step_feedback', None)
     response.pop('step_feedback_policy_version', None)
     response.pop('evidence', None)
     if response.get('visual_review') and response.get('tool_supported') is False:
-        # Keep the public shape and the AI-review notice. A tentative AI guess,
-        # including a per-item guess or a hidden goal, is not an assessment.
+        # AI 검토 안내와 공개 형식은 유지하되 항목별 추정과 숨은 목표는 평가에서 제외
         response['visual_review'] = {
             'schema_version': 'visual-work-review-v1', 'verified': False,
             'judgement': 'undetermined', 'completion': 'unknown',
@@ -298,15 +297,15 @@ def _visible_state(state, *, include_diagnostics, hide_diagnostics):
 
 
 def _request_without_images(connection):
-    # Notebook data URLs belong to the stored request for image reads and retries.
-    # Do not transfer them from Neon for every previously completed turn.
+    # 노트 이미지 URL은 이미지 조회와 재시도용 요청에 보관
+    # 완료된 대화를 조회할 때마다 Neon에서 이미지까지 전송하는 비용 방지
     if isinstance(connection, PostgresStore):
         return "(request_json::jsonb - 'notebook')::text"
     return "json_remove(request_json, '$.notebook')"
 
 
 def _turn_history(connection, row, *, include_diagnostics, hide_diagnostics=False, completed_only=False):
-    """Read history of an already owner-checked session, keeping pending input for recovery."""
+    # 소유권을 확인한 세션의 대화 이력 조회. 복구용 대기 입력 유지
     request_sql = _request_without_images(connection)
     if completed_only:
         where, params = "status='completed'", (row['id'],)
@@ -327,8 +326,8 @@ def _turn_events(row, turns, *, include_diagnostics, hide_diagnostics):
         request = json.loads(turn['request_json'])
         if turn['status'] == 'completed':
             response = json.loads(turn['response_json'])
-            # Keep only a display role for already verified auxiliary arithmetic.
-            # Assessment redaction below removes diagnostic reason codes.
+            # 이미 검증한 보조 계산에는 화면 표시용 역할만 유지
+            # 평가 응답에서 진단 사유 코드 제거
             check = response.get('verification') or {}
             if (not include_diagnostics and request['intent'] == 'submit'
                     and response.get('tool_supported') is True
@@ -340,7 +339,7 @@ def _turn_events(row, turns, *, include_diagnostics, hide_diagnostics):
                 _hide_assessment_diagnostics(response)
             elif (not include_diagnostics and request['intent'] == 'submit'
                   and ('step_feedback' not in response or response.get('step_feedback_policy_version') != STEP_FEEDBACK_POLICY)):
-                # 이전 세션도 당시 저장한 근거만 사용한다. 재채점하거나 기록을 변경하지 않는다.
+                # 이전 세션은 재채점 없이 저장 당시의 근거만 사용
                 attach_step_feedback(response, request['steps'], mode=request.get('work_input_mode'))
             state = _visible_state(json.loads(turn['state_after_json']), include_diagnostics=include_diagnostics,
                                    hide_diagnostics=hide_diagnostics)
@@ -370,20 +369,20 @@ def _turn_events(row, turns, *, include_diagnostics, hide_diagnostics):
                 running.append(item)
             elif turn['expected_revision'] == row['revision']:
                 failed.append(item)
-    # 오래된 요청의 재시도는 ID 순서와 다를 수 있으므로 실행 중 요청을 우선한다.
+    # 오래된 요청의 재시도는 ID 순서와 다를 수 있어 실행 중인 요청 우선
     pending = running[-1] if running else failed[-1] if failed else None
     return events, pending
 
 
 def review_catalog(bank_database):
-    """Lazy, request-local unit metadata only. Never load the whole bank for a history read."""
+    # 이력 조회 시 문제은행 전체 대신 요청별로 필요한 단원 정보만 로드
     @lru_cache(maxsize=32)
     def get_catalog(grade, semester, unit_code):
         from app.tutor.learning_catalog import type_options
         try:
             rows = type_options(bank_database, grade=grade, semester=semester, unit_code=unit_code)
         except (sqlite3.Error, OSError):
-            return None  # An unavailable catalog must not prevent opening a saved notebook.
+            return None  # 단원 목록 조회 실패 시에도 저장한 노트 열람 허용
         entries = [{'source_topic_code': row['source_topic_code'], 'source_topic_name': row['source_topic_name'],
                     'scope': {k: row[k] for k in ('grade', 'semester', 'unit_code', 'unit_name')}}
                    for row in rows if row.get('source_topic_code') and row.get('source_topic_name')]
@@ -414,8 +413,8 @@ def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None, get_
         is_current = page.current(row)
         target = page.target(session_id, problem)
     target_selection = target.analysis
-    # A text verifier can still need diagram conditions after a completed visual
-    # review. Only the bank reference may be recovered, never a verified solution.
+    # 그림 검토 후에도 텍스트 검산에 도형 조건이 필요할 수 있어 문제은행 참조만 복원
+    # 검증된 풀이 자체는 복원 대상에서 제외
     if is_current and get_catalog and not assessment and target_selection['status'] != 'selection_required':
         recovered = recover_unmapped_type(problem, stored_state, get_catalog)
         if recovered:
@@ -432,16 +431,16 @@ def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None, get_
             FROM learning_activities a JOIN learning_paths p ON p.id=a.path_id
             JOIN tutor_sessions original ON original.id=p.source_session_id
             WHERE a.session_id=?''', (session_id,))
-        # 문제 버전의 현재 여부와 학습 시도의 종료 여부를 화면에서도 구분한다.
+        # 문제 버전의 최신 여부와 학습 시도의 종료 여부를 화면에서 구분
         can_submit = bool(can_submit and activity and activity['status'] == 'active'
                           and activity['current_activity_id'] == activity['id']
                           and activity['phase'] == activity['mode']
                           and (page.current(activity) if page else _current(connection, activity, owner_id)))
-    # 예전에 여러 소문항으로 시작한 세션도 기록은 남기고 대상 선택부터 다시 연결한다.
+    # 여러 소문항으로 시작한 이전 세션은 이력을 유지하고 대상 선택부터 재개
     can_submit = can_submit and target_selection['status'] != 'selection_required'
     drawing = target_selection.get('drawing') or {}
     if assessment and drawing.get('kind') == 'statistical_inquiry' and not drawing.get('inquiry_groups'):
-        # 학생이 자료를 자유롭게 정하던 이전 독립 과제는 새 문항으로 교체한다.
+        # 학생이 자료를 자유롭게 정하던 이전 독립 과제는 새 문항으로 교체
         can_submit = False
     learning_context = problem.get('learning_context')
     if learning_context and not include_diagnostics:
@@ -485,7 +484,7 @@ def _snapshot(connection, row, owner_id, *, include_diagnostics, page=None, get_
 
 
 def learning_evidence(connection, *, session_id, owner_id):
-    """Read actual completed turns with ownership enforced; no public diagnostics."""
+    # 소유권 확인 후 완료한 대화만 조회. 진단 정보는 비공개
     from app.tutor.learning_evidence import build_learning_evidence
     session = snapshot(connection, session_id=session_id, owner_id=owner_id, include_diagnostics=True)
     return build_learning_evidence(session, owner_id=owner_id)
@@ -507,7 +506,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         raise ValueError('이번에 풀 문제 또는 소문항을 확인해 주세요.')
     source_body = latest['content_text']
     if source['input_kind'] == 'photo':
-        # 확인 메모는 원문 버전에 묶어 두고, 풀이 대상은 본문과 그 소문항에서만 고른다.
+        # 확인 메모는 원문 버전에 연결하고 풀이 대상은 본문과 해당 소문항으로 제한
         source_body = source_body.partition(VISUAL_CONDITIONS_HEADING)[0]
     target_text, target_selection, source_target, target_choice_id = _resolve_confirmed_target(
         source_body, subject, target_text, target_choice_id)
@@ -516,7 +515,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         raise ValueError(target_selection['message'])
     target_text = target_selection['normalized_text'] or target_text
     digest_text = target_text
-    # 같은 식으로 정규화되는 독립 문항도 문제 번호별로 세션을 구분한다.
+    # 같은 식으로 정규화되는 독립 문항도 문제 번호별로 세션 구분
     if target_choice_id and sum(
             (_target_info(item['target_text'], subject)['normalized_text'] or item['target_text']) == target_text
             for item in source_target['choices']) > 1:
@@ -541,7 +540,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
         problem['target_choice_id'] = target_choice_id
     original_target = source_target['normalized_text'] or source_body.strip()
     if subject == 'mathematics' and target_text != original_target and manual_type is None:
-        # 학생이 선택한 소문항도 같은 팀 분류기에 전달한다. 판정 프로필은 별도로 계산한다.
+        # 학생이 선택한 소문항도 같은 분류기에 전달하고 판정 기준은 별도 계산
         try:
             problem['type_match'] = _type_reference(classify_for_tutoring(get_unit_matcher(bank_database), target_input_text))
         except (OSError, ValueError, sqlite3.Error):
@@ -556,7 +555,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
     elif learning_context is None:
         problem['type_match'] = _prepared_type_reference(prepare_session_target(problem), problem)
     if learning_context is not None:
-        # 학습 시도 종류는 학습 경로가 서버에서 정한다. 학생 요청으로 독립 평가를 위조하지 않는다.
+        # 독립 평가 위조 방지를 위해 시도 종류는 서버의 학습 경로에서 결정
         if learning_context.get('mode') not in {'practice', 'independent', 'review'}:
             raise ValueError('지원하지 않는 학습 시도입니다.')
         problem['attempt_mode'] = learning_context['mode']
@@ -601,7 +600,7 @@ def create(connection, *, owner_id, submission_id, expected_input_version_number
 
 
 def preparation_input(connection, *, session_id, owner_id):
-    """Capture an untouched practice session; preparation never reserves a turn."""
+    # 대화 차례를 예약하지 않고 아직 시작하지 않은 연습 세션 조회
     row = _session(connection, session_id, owner_id)
     state = json.loads(row['state_json'])
     problem = with_saved_classification(json.loads(row['problem_json']), state)
@@ -619,7 +618,7 @@ def preparation_input(connection, *, session_id, owner_id):
 
 
 def save_preparation(connection, *, session_id, owner_id, captured, visual_solution):
-    """Store only the private plan, without changing revision, help counts or history."""
+    # 버전, 도움 횟수, 이력 변경 없이 비공개 계획만 저장
     if captured['session_id'] != session_id or captured['owner_id'] != owner_id:
         return False
     row = _session(connection, session_id, owner_id)
@@ -676,7 +675,7 @@ def reserve(connection, *, owner_id, session_id, request):
     if not _bound_saved_target(problem):
         raise ConflictError('확인한 원문과 이 풀이 대상이 달라요. 원래 문제에서 튜터를 다시 시작해 주세요.')
     if problem.get('input_kind') == 'photo':
-        # Upgrade earlier sessions using the same confirmed input version.
+        # 확인된 입력 버전이 같은 이전 세션만 갱신
         source = get_submission(connection, submission_id=row['submission_id'], owner_id=owner_id)
         attach_visual_package(problem, source)
         if problem != json.loads(row['problem_json']):
@@ -687,7 +686,7 @@ def reserve(connection, *, owner_id, session_id, request):
     if row['revision'] != request['expected_revision']:
         raise ConflictError('다른 요청으로 학습 기록이 바뀌었습니다. 최신 기록을 확인해 주세요.')
     now = time.time()
-    # 프로세스 종료로 남은 요청만 유예 시간 뒤 재시도할 수 있다.
+    # 프로세스 중단으로 남은 요청만 유예 시간 뒤 재시도 허용
     connection.execute('''UPDATE tutor_turns SET status='failed',error=?
         WHERE session_id=? AND status='running' AND lease_expires_at < ?''',
         ('이전 응답이 완료되지 않았습니다. 같은 요청으로 다시 시도할 수 있어요.', session_id, now))
@@ -698,18 +697,17 @@ def reserve(connection, *, owner_id, session_id, request):
         raise ConflictError('진행 중인 도움 요청이 있습니다. 완료 후 다시 요청해 주세요.')
     lease = uuid.uuid4().hex
     timeout = min(300, max(10, float(os.getenv('DIDGO_TUTOR_TIMEOUT', '90'))))
-    # A repeated scaffold may regenerate once. Keep a lease for both calls
-    # so a concurrent retry cannot take ownership during that second response.
+    # 같은 힌트를 한 번 더 생성하는 동안 중복 요청이 끼어들지 않도록 두 호출 시간 확보
     if request['intent'] == 'more_help':
         timeout *= 2
     if problem.get('visual_problem_package') or any(page['has_diagram'] for page in notebook):
-        # Keep the existing allowance for image loading as well as model calls.
+        # 모델 호출 외에 이미지 로딩 시간도 포함
         timeout = max(timeout, 390)
     if problem.get('visual_problem_package') or notebook or problem.get('subject', 'mathematics') == 'mathematics':
         from app.tutor.text_fallback import configured_terra_timeout
         if (terra_timeout := configured_terra_timeout()) is not None:
-            # Each generation counts tokens, then makes the response request.
-            # A repeated hint can require one additional generation.
+            # 응답 생성마다 토큰 집계와 응답 요청을 차례로 실행
+            # 힌트가 반복되면 한 차례 추가 생성 가능
             timeout = max(timeout, 4 * terra_timeout)
     if prior:
         if prior['status'] == 'stale':
@@ -724,8 +722,8 @@ def reserve(connection, *, owner_id, session_id, request):
             (session_id, request['request_id'], digest, request['expected_revision'], payload, lease, now + timeout + 30))
         turn_id = cursor.lastrowid
         cursor.close()
-    # We already checked the session, input version and active learning attempt.
-    # The runner does not need a public snapshot or its own pending image upload.
+    # 세션, 입력 버전, 진행 중인 학습 시도는 앞에서 확인
+    # 실행기에는 공개 요약이나 대기 중인 이미지 업로드 제외
     state = json.loads(row['state_json'])
     state = apply_assistance(connection, with_saved_classification(problem, state), state)
     events, _ = _turn_history(connection, row, include_diagnostics=True, completed_only=True)
@@ -748,7 +746,7 @@ def finish(connection, *, owner_id, session_id, reservation, result):
     problem = with_saved_classification(json.loads(row['problem_json']), result['state'])
     type_review = result['state'].get('_visual_type_review') or {}
     if row.get('type_restored'):
-        # A concurrent type retry may have completed while this turn ran.
+        # 응답 생성 중 다른 요청에서 유형 재분류를 마쳤는지 확인
         result['state'].pop('_visual_type_review', None)
         problem = json.loads(row['problem_json'])
     if (not row.get('type_restored') and type_review.get('type_match') and whole_input(problem)
@@ -757,7 +755,7 @@ def finish(connection, *, owner_id, session_id, reservation, result):
             and not (classification_blocked(problem, type_review['type_match'])
                      and not classification_blocked(json.loads(row['problem_json'])))):
         from .type_matches import save_type_match
-        # Publish the same version-bound review to the OCR confirmation screen.
+        # 같은 입력 버전의 검토 결과를 OCR 확인 화면에도 반영
         latest = query_one(connection, 'SELECT * FROM problem_input_versions WHERE id=?', (row['input_version_id'],))
         if latest:
             reference = dict(type_review['type_match'])
@@ -784,12 +782,12 @@ def finish(connection, *, owner_id, session_id, reservation, result):
     if problem.get('learning_context'):
         from app.db.learning_paths import record_tutor_result
         try:
-            # 같은 트랜잭션에서 시도가 유효한지 확인하고 다음 학습 상태를 저장한다.
+            # 같은 트랜잭션에서 시도 유효성 확인과 다음 학습 상태 저장
             record_tutor_result(connection, owner_id=owner_id, session_id=session_id,
                                 intent=request['intent'], result=result,
                                 type_pending=classification_blocked(problem))
         except ConflictError:
-            # 원본 경로가 바뀐 동안 도착한 응답도 완료 처리하거나 다시 공개하지 않는다.
+            # 원본 경로가 바뀐 뒤 도착한 응답의 완료 처리 및 재공개 방지
             connection.execute("UPDATE tutor_turns SET status='stale',error=? WHERE id=?",
                                ('학습 경로가 바뀌어 이전 응답을 공개하지 않았어요.', turn['id']))
             return False
@@ -812,7 +810,7 @@ def fail(connection, *, session_id, reservation):
 
 
 def end_session(connection, *, owner_id, session_id, request):
-    """Save unreviewed work and close atomically, without OCR or a tutor call."""
+    # OCR이나 튜터 호출 없이 미검토 풀이 저장과 종료를 한 번에 처리
     from app.tutor.notebook_input import manifest, resolve_notebook
     row = _session(connection, session_id, owner_id)
     state = json.loads(row['state_json'])

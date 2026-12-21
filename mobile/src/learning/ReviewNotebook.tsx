@@ -29,7 +29,7 @@ export function ReviewNotebook({ items, semester, changeSemester, hasRecords, op
     ...semesters.map(entry => ({ value: entry.id, label: entry.label })),
     { value: 'unknown' as const, label: '학기 미확인' },
   ];
-  // Consume the existing notes() status and schedule text without recalculating either.
+  // 복습 상태와 예정일은 기존 학습 기록의 계산 결과 재사용
   const visible = items.filter(item => status === 'all' || item.status === status);
 
   return <>

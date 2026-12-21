@@ -1,4 +1,4 @@
-"""Versioned visual-source choices; the original model responses stay immutable."""
+# 모델 원본 응답을 유지하고 시각 자료 선택을 버전별로 기록
 
 import json
 from datetime import datetime, timezone

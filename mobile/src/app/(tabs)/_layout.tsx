@@ -5,15 +5,14 @@ import { useSession } from '../../auth/SessionProvider';
 import { AppHeader } from '../../components/AppHeader';
 import { Icon, type IconName } from '../../components/Icon';
 import { colors, fonts } from '../../theme';
-// SDK 58 maps href:null to hidden:true, which removes the route from navigation.
-// Auxiliary pages must remain routable; hide only their tab bar buttons.
+// SDK 58에서 href가 null이면 경로 자체가 숨겨져 보조 화면은 탭 버튼만 숨김
 const icons: Record<string, IconName> = { index: 'home', question: 'question', practice: 'book', learning: 'note', diagnostic: 'check' };
 export default function TabLayout() {
   const { profile } = useSession();
   const { bottom } = useSafeAreaInsets();
   if (!profile) return <Redirect href="/login" />;
-  // Some Android gesture bars overlay the app even when the reported inset is zero.
-  // An explicit tab height includes its bottom padding in Expo Router.
+  // 하단 여백이 0으로 보고되는 Android 기기의 제스처 영역 확보
+  // 하단 안쪽 여백을 포함한 탭 높이 계산
   const bottomSpace = Math.max(20, bottom);
   const androidBar = Platform.OS === 'android'
     ? { height: 60 + bottomSpace, paddingTop: 4, paddingBottom: bottomSpace }

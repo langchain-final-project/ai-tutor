@@ -1,8 +1,5 @@
-"""Portable text/image packages using saved OCR and the original uploaded photo.
-
-Only metadata is stored alongside the OCR result. ZIP files are materialized from
-that metadata on download, without running models or storing public photo paths.
-"""
+# 저장한 OCR과 원본 사진으로 문제 묶음 생성
+# 메타데이터만 보관하고 다운로드 시 모델 재실행이나 사진 경로 공개 없이 ZIP 구성
 
 from contextlib import contextmanager
 from hashlib import sha256
@@ -74,7 +71,7 @@ def build_problem_package(content, result, *, package_id):
                     and region.kind != "table" and region.id not in terra_regions
                 ):
                     continue
-                # File names are generated here; detector IDs never become ZIP paths.
+                # 검출 ID가 ZIP 경로로 쓰이지 않도록 파일명 직접 생성
                 asset_id = f"visual-{len(visuals) + 1:03d}"
                 path = f"images/regions/{asset_id}-{region.kind}.png"
                 recognition = terra_regions.get(region.id)
@@ -95,7 +92,7 @@ def build_problem_package(content, result, *, package_id):
         if routing is not None:
             from .visual_routing import validate_routing
             validate_routing(routing, image_size=source.size, source_sha256=assets[0]['sha256'])
-            # Keep old detector assets readable, but use semantic containers for new requests.
+            # 기존 검출 자료는 계속 읽되 새 요청은 의미 단위로 묶은 영역 사용
             visuals = [v for v in visuals if v['kind'] == 'table']
             for group in routing['groups']:
                 kind = 'graph' if group['kind'] == 'graph' else 'figure'
@@ -132,7 +129,7 @@ def build_problem_package(content, result, *, package_id):
         package['text_transcription_uncertain'] = bool(
             any(w.get('code') in {'trained_unreadable', 'body_unreadable', 'step_reference_unresolved', 'math_syntax'}
                 for w in result.get('transcription_review_warnings', [])))
-        # Observations supplement the original visual pixels; they never replace them.
+        # 원본 그림은 유지하고 관찰값은 보조 자료로만 활용
         if "visual_readings" in package:
             from .visual_pipeline import assemble_visual_package
             package = assemble_visual_package(package)
@@ -179,7 +176,7 @@ def package_visual_image(content, package, asset_id):
 
 
 def visual_image_assets(package):
-    """All original detections, retained for OCR evidence and historical links."""
+    # OCR 판독 근거와 이전 링크를 위해 모든 원본 검출 영역 보존
     visuals = {item["asset_id"] for item in package.get("visuals", [])}
     assets = [item for item in package["assets"] if item["id"] in visuals and item["kind"] in VISUAL_KINDS]
     return assets or [item for item in package["assets"] if item["id"] == "source"]
@@ -195,23 +192,16 @@ def _area(box):
 
 
 def display_image_assets(package):
-    """Keep the entire selected, upright problem, including body and choices.
-
-    Containing all detected diagrams does not establish that a crop also contains
-    the question, choice numbers, inline drawings or construction instructions.
-    """
+    # 도형이 모두 보여도 본문과 선택지가 잘릴 수 있어 방향을 보정한 전체 문제 유지
     return [asset for asset in package['assets'] if asset['id'] == 'source']
 
 
 def solver_image_assets(package):
-    """Overview first, with nonredundant details only for large original images.
-
-    2048px is a size heuristic for possible downscaling, not a claim to detect
-    unreadable characters. Keep native pixels; upscaling cannot recover detail.
-    """
+    # 전체 이미지 우선 제공. 큰 원본에서만 중복되지 않는 세부 영역 추가
+    # 2048픽셀은 축소 가능성 판단 기준이며 원본 확대 없이 세부 정보 유지
     overview, = display_image_assets(package)
     if package.get('visual_routing', {}).get('status') == 'ready':
-        # Small choices and inline diagrams also need their numbered full containers.
+        # 작은 선택지와 본문 속 도형도 번호를 포함한 전체 영역 유지
         crops = [a for a in package['assets'] if a.get('routing_group')]
         return [overview, *crops[:7]]
     box = overview['bbox']
@@ -226,18 +216,18 @@ def solver_image_assets(package):
     for asset in sorted(candidates, key=lambda asset: (-_area(asset['bbox']), asset['id'])):
         if not any(_contains(other['bbox'], asset['bbox']) for other in details):
             details.append(asset)
-    # At most eight problem images, leaving room for five student notebook pages.
+    # 학생 노트 5쪽을 위한 여유를 남기고 문제 이미지는 최대 8장으로 제한
     return [overview, *details[:7]]
 
 
 def solver_images(content, package, *, asset_id=None):
-    """Resolve trusted metadata to bytes; never interpret paths supplied by clients."""
+    # 클라이언트가 보낸 경로 대신 신뢰할 수 있는 메타데이터로 이미지 조회
     if sha256(content).hexdigest() != package.get("uploaded_image_sha256"):
         raise ValueError("문제 자료와 원본 사진이 일치하지 않습니다.")
     images = []
     selected = solver_image_assets(package)
     if asset_id is not None:
-        # Owner-bound image endpoints also keep historical individual crops readable.
+        # 소유권을 확인한 요청에서는 이전에 잘라 둔 개별 이미지도 조회 허용
         selected = [asset for asset in package['assets'] if asset['id'] == asset_id
                     and asset['kind'] in VISUAL_KINDS | {'source'}]
     overview, = display_image_assets(package)
@@ -260,14 +250,14 @@ def solver_images(content, package, *, asset_id=None):
 
 
 def problem_input(package):
-    """Portable, model-independent JSON contract. Images sit beside the JSON."""
+    # 모델에 의존하지 않는 문제 JSON 형식. 이미지는 같은 위치에 별도 보관
     assets = solver_image_assets(package)
     size = (package.get("coordinate_space") or {}).get("image_size")
     source = next((a for a in package["assets"] if a["id"] == "source"), None)
     if (not isinstance(size, (list, tuple)) or len(size) != 2
             or not all(type(v) is int and v > 0 for v in size) or source is None):
         raise ValueError("JSON 내보내기에는 기준 이미지와 픽셀 크기가 필요합니다.")
-    # Non-exported historical crops can still ground conditions; validate them too.
+    # 내보내지 않는 이전 이미지도 조건의 근거일 수 있어 함께 검증
     for asset in package['assets']:
         box = asset.get("bbox")
         if (not isinstance(box, (list, tuple)) or len(box) != 4
@@ -301,7 +291,7 @@ def problem_input(package):
 
 
 def _condition_region(fact, prepared, asset_id):
-    """Map optional detail-view coordinates back to the one exported crop PNG."""
+    # 세부 화면의 좌표를 내보낼 PNG 이미지의 좌표로 환산
     region = fact.get("evidence_region")
     if not isinstance(region, dict):
         return None
@@ -330,7 +320,7 @@ def _relative_box(box, reference):
 
 
 def bind_visual_conditions(package, conditions):
-    """Rebind old crop evidence to actual solver images without inventing pixels."""
+    # 기존 영역의 근거를 실제 풀이 이미지에 맞춰 다시 연결
     selected = solver_image_assets(package)
     assets = {asset['id']: asset for asset in package['assets']}
     refs = {asset['id']: f'figure-{index}.png' for index, asset in enumerate(selected, 1)}
@@ -365,16 +355,16 @@ def bind_visual_conditions(package, conditions):
 
 
 def visual_conditions(package):
-    """Portable candidate observations, bound to flat PNG names with no raw provider output."""
+    # 모델 원문을 제외하고 PNG 파일명과 연결한 관찰 후보만 제공
     from .visual_validation import parse_reading
 
-    # Read all historical evidence before rebinding to the selected overview/details.
+    # 선택한 전체 및 세부 이미지에 연결하기 전 기존 근거를 모두 조회
     refs = {asset["id"]: f"figure-{index}.png" for index, asset in enumerate(package['assets'], 1)}
     historical = {r.get("asset_id") for r in package.get("visual_readings", [])}
     required = {item["asset_id"] for item in package.get("visuals", [])
                 if item["kind"] in {"figure", "graph"} or item["asset_id"] in historical}
     if any(r.get('scope') == 'problem_overview' for r in package.get('visual_readings', [])):
-        # The single overview reading covers all nested/inline visual regions.
+        # 전체 이미지 판독 한 번에 중첩된 도형과 본문 속 그림까지 포함
         required = {'source'}
     conditions, completed, models = [], set(), set()
     for reading in package.get("visual_readings", []):
@@ -430,7 +420,7 @@ def package_archive(content, package):
     text = package["problem_text"]
     if sha256(text.encode("utf-8")).hexdigest() != package["text_sha256"]:
         raise ValueError("문제 자료의 본문과 해시가 일치하지 않습니다.")
-    # Validate historical paths even though exported names are generated locally.
+    # 새 파일명을 생성하는 경우에도 이전 경로의 안전성 검증
     for index, asset in enumerate(package["assets"]):
         expected = "images/source.png" if index == 0 else f"images/regions/visual-{index:03d}-{asset['kind']}.png"
         if asset["path"] != expected:
@@ -458,7 +448,7 @@ def _verified_source(content, package):
 
 
 def two_file_package_archive(content, package):
-    """Export the portable source.png + problem.json contract from a Terra run."""
+    # Terra 실행 결과를 source.png와 problem.json 두 파일로 내보내기
     if package.get("ocr_pipeline") != "qwen-terra" or not package.get("input_version_number"):
         raise ValueError("Terra 판독과 입력 버전이 있는 문제 자료가 필요합니다.")
     with _verified_source(content, package) as source:

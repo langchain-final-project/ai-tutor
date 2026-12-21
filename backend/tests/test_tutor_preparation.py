@@ -1,4 +1,4 @@
-"""No paid models: verify preparation ownership, races and private state boundaries."""
+# 유료 모델 없이 준비 작업의 소유권·동시 요청 충돌·비공개 상태 범위 검증
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -254,14 +254,14 @@ def test_start_and_real_turn_share_preparation_without_holding_the_database(tuto
             login(client, register=False)
             session = start(client, create_problem(client))
             assert entered.wait(2)
-            # Reopening the same untouched session must not queue a second model.
+            # 변경 없는 세션 재진입 시 두 번째 모델 작업 등록 방지
             assert start(client, session['submission_id'])['id'] == session['id']
             with ThreadPoolExecutor(max_workers=1) as executor:
                 pending = executor.submit(client.post, f"/tutor-sessions/{session['id']}/turns", json={
                     'request_id': 'prepared-real-turn-001', 'expected_revision': 0,
                     'intent': 'hint', 'steps': [], 'student_text': ''})
                 assert waiting_started.wait(2)
-                # Reading state while the model waits must remain possible.
+                # 모델 응답 대기 중에도 상태 조회 가능
                 public = client.get(f"/tutor-sessions/{session['id']}")
                 assert public.status_code == 200
                 assert public.json()['events'] == []

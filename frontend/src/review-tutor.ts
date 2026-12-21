@@ -1,7 +1,7 @@
 import { tutorApi, type TutorTargetChoice, type TutorTypeOption } from "./api/tutorSession"
 import type { Submission } from "./api/problemOcr"
 
-// Always re-read the confirmed version before starting; editing cannot silently reuse an old choice.
+// 교정 전 선택이 재사용되지 않도록 튜터 시작 직전 확정 버전 재조회
 export async function openReviewedTutor(
   submission: Submission, selected: TutorTargetChoice | null, signal?: AbortSignal,
   api: Pick<typeof tutorApi, "targets" | "start"> = tutorApi,

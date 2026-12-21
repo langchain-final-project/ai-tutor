@@ -1,4 +1,4 @@
-"""A spoken question with an empty notebook must not become a graded submission."""
+# 필기 없는 음성 질문이 채점 제출로 처리되는 오류 방지
 
 import json
 
@@ -20,7 +20,7 @@ HINTS = ('삼각형 ACD에서 P와 R이 각각 어느 변의 중점인지 찾아
 
 
 class LegacyTransport:
-    """Return useful scaffolds alongside unsupported grading from an older provider."""
+    # 유효한 단계별 도움과 근거 없는 채점을 함께 반환하는 이전 모델 응답 재현
 
     def __init__(self):
         self.calls = []

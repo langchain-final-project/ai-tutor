@@ -17,7 +17,7 @@ test('offline content is identical to all 54 web data files, with 12 exams and 3
     const { data, assets } = read(`${term}.json`); const ids = new Set();
     for (const [name, value] of Object.entries(data)) {
       files++; const raw = JSON.parse(readFileSync(new URL('../../frontend/src/data/' + name, import.meta.url), 'utf8'));
-      assert.equal(JSON.stringify(value), JSON.stringify(raw)); // JSON numbers normalize negative zero during bundling.
+      assert.equal(JSON.stringify(value), JSON.stringify(raw)); // 번들 생성 중 JSON에서 음의 0이 0으로 정규화되는 특성 반영
       if (name.endsWith('_concepts.json')) for (const section of value.sections) for (const sub of section.subsections) for (const c of sub.concepts) { assert(!ids.has(c.concept_id)); ids.add(c.concept_id); concepts++; }
       if (name.endsWith('_exams.json')) for (const e of value) { exams++; questions += e.questions.length; assert.equal(e.questions.length, 25); assert.equal(e.questions.reduce((n,q) => n+q.points, 0), 100); assert.equal(e.questions.filter(q => q.choices.length).length, 20); }
     }

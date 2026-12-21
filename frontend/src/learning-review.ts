@@ -10,14 +10,13 @@ type RecordSnapshot = Pick<TutorSnapshot, 'revision' | 'pending_request'> & {
   events: (Work & Pick<TutorEvent, 'intent' | 'request_id'>)[];
 };
 
-// student_text is a separate question field. Older clients also copied a step there.
+// 이전 앱에서 풀이 단계를 질문 칸에도 복사한 경우 구분
 function activeSteps(event: Work) {
   return event.steps.filter(step => step.state === 'active' && !step.id.startsWith('ink-image-') && step.text.trim());
 }
 const questionLine = (text: string) => /[?？]\s*$|^(?:질문|궁금한 점)\s*[:：]/.test(text.trim());
 const checkLine = (text: string) => /^(?:검산|확인식|대입\s*확인)(?:$|\s|[:：()])/u.test(text.trim());
-// Legacy records may have no per-step role. Recognize a numeric substitution
-// only if it matches the original equation and follows an isolated solution.
+// 단계 역할이 없는 이전 기록은 해를 구한 뒤 원식에 대입한 경우에만 검산으로 분류
 function isSubstitution(source: string, solution: string, candidate: string) {
   const compact = (value: string) => value.replace(/\\(?:cdot|times)|[×·]/g, '*').replace(/\s/g, '')
     .replace(/−/g, '-').replace(/(\d)(?=[a-zA-Z(])/g, '$1*');
@@ -73,8 +72,7 @@ export function reviewAnswerTurn(fresh: RecordSnapshot, local: TutorTurn | null,
   }
   if (server?.intent === 'answer' && server.status !== 'stale' && server.expected_revision !== undefined &&
       (server.status === 'running' || server.expected_revision === fresh.revision)) {
-    // The server compares a digest of the entire request. Keep its original fields
-    // without resending response metadata (status, lease expiry or error).
+    // 서버의 요청 해시 검증을 위해 응답 상태·만료 시각·오류를 제외한 원래 필드만 재전송
     return {
       request_id: server.request_id, expected_revision: server.expected_revision, intent: 'answer',
       student_text: server.student_text ?? '', steps: server.steps ?? [],

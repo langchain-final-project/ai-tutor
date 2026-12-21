@@ -1,4 +1,4 @@
-"""Independent, parameterized examples. Expected work never enters the tutor as an answer key."""
+# 조건을 바꿔 구성한 독립 평가 예시. 참고 풀이는 튜터 입력에서 제외
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -18,7 +18,7 @@ class Example:
 
 
 def examples(n):
-    """Vary the givens, computing the reference directly, without calling a tutor parser."""
+    # 튜터 파서 호출 없이 주어진 조건을 바꾸고 기준 답안 직접 계산
     a = n + 2
     yield Example('m1-s1-numbers', f'({a}-7)×3+5',
                   (f'({a-7})×3+5', str(3*a-16)), str(3*a-15))
@@ -83,7 +83,7 @@ def problem(example):
 
 
 def reference_work():
-    """Replay all pre-authored line-by-line solutions, without filtering by parser success."""
+    # 파싱 성공 여부에 관계없이 미리 작성한 모든 풀이를 줄 단위로 재현
     units = {(grade, semester, code): unit.id for unit in MAJOR_UNITS for grade, semester, code in unit.units}
     for path in sorted((Path(__file__).parents[1] / 'app/tutor').glob('learning_authored*.json')):
         for entry in json.loads(path.read_text(encoding='utf-8')):

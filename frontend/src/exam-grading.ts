@@ -31,7 +31,7 @@ function product(a: Polynomial, b: Polynomial): Polynomial {
   return trim(result);
 }
 
-// A bounded arithmetic parser: compare exact rational coefficients, never execute input.
+// 학생 입력을 실행하지 않고 제한된 연산만 파싱해 유리수 계수를 정확히 비교
 function parse(text: string): Polynomial | null {
   if (!text || text.length > 180) return null;
   const tokens = text.match(/\d+(?:\.\d*)?|\.\d+|[x()+\-*/^]/g) ?? [];
@@ -91,8 +91,7 @@ function parse(text: string): Polynomial | null {
 function normalize(text: string): string {
   if (text.length > 500) return "";
   const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
-  // Do not fold arbitrary compatibility characters or join split digits.
-  // In particular, plain NFKC reads a mixed number such as 1½ as 11/2.
+  // 대분수 1½이 11/2로 바뀌지 않도록 일괄 정규화와 숫자 결합 방지
   let value = text.trim().replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/㎠/g, "cm²").replace(/㎤/g, "cm³").replace(/㎝/g, "cm")
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, s => "^" + [...s].map(c => superscripts.indexOf(c)).join(""))

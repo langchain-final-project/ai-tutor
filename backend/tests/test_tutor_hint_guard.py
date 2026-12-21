@@ -1,4 +1,4 @@
-"""Exercise actual task parsers against generated-style prose, without inference."""
+# 모델 추론 없이 생성 문장과 유사한 본문으로 실제 문항 해석기 검증
 
 import pytest
 

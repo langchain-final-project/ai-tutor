@@ -1,7 +1,5 @@
-"""API 저장 연결 검증. SQLite 메모리 DB·가짜 S3/모델을 사용한다.
-
-PostgreSQL 행 잠금이나 실제 Neon/R2 권한·GPU 성능을 검증하는 테스트는 아니다.
-"""
+# 메모리 SQLite와 모의 S3·모델을 이용한 API 저장 연동 검증
+# PostgreSQL 행 잠금·실제 Neon 및 R2 권한·GPU 성능은 검증 범위에서 제외
 
 from contextlib import contextmanager
 from io import BytesIO
@@ -36,9 +34,9 @@ class MemoryConnection:
 
     def execute(self, statement, parameters=None):
         if isinstance(statement, TextClause):
-            # 실제 PostgreSQL과 다른 SQLite 문법만 변환한다.
+            # PostgreSQL과 다른 SQLite 문법만 변환
             sql = re.sub(r"\s+FOR UPDATE(?: OF j)?\s*$", "", str(statement))
-            # SQLite foreign keys resolve inside the attached table's database.
+            # SQLite 외래 키는 연결된 테이블이 속한 DB 안에서 참조
             sql = sql.replace('REFERENCES didgo_app.', 'REFERENCES ')
             statement = text(sql)
         return self.connection.execute(statement, parameters if parameters is not None else {})
@@ -292,6 +290,8 @@ def test_authentication_and_owner_guards(environment):
         real_session.cookies.set(SESSION_COOKIE, "admin-session")
         assert real_session.get(f"/submissions/{sid}").status_code == 403
         real_session.cookies.set(SESSION_COOKIE, "student-session")
+        assert real_session.get(f"/submissions/{sid}", headers={"X-Didgo-Expected-User": "owner-b"}).status_code == 401
+        assert real_session.get(f"/submissions/{sid}", headers={"X-Didgo-Expected-User": "owner-a"}).status_code == 200
         assert real_session.get(f"/submissions/{sid}").status_code == 200
 
 

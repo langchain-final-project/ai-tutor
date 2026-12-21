@@ -1,4 +1,4 @@
-"""원본 ZIP과 문제은행 연결, 평가용 분리, 영역 좌표 및 추가 메타데이터 준비."""
+# 원본 ZIP과 문제은행을 연결하고 평가 문항을 별도로 분리
 
 import argparse
 from contextlib import ExitStack, closing
@@ -45,7 +45,7 @@ def normalized_body(text: str) -> str:
 
 def input_fingerprints(body: str, figure: str | None) -> tuple[str, str, str]:
     clean = normalized_body(body)
-    # 구분자를 두어 본문/그림 설명 경계가 사라지지 않도록 한다.
+    # 본문과 그림 설명의 경계를 보존하기 위해 구분자 삽입
     full_input = packed([clean, normalized_body(figure or "")])
     template = re.sub(r"\d+(?:\.\d+)?", "NUM", clean)
     return tuple(sha256(text.encode("utf-8")) for text in (clean, full_input, template))
@@ -232,7 +232,7 @@ def export_inputs(database: Path, output_dir: Path) -> None:
                         "question_image": asset, "input_sha256": row["input_sha256"],
                         "same_input_in_training_pool": same_input,
                     }
-                    # 정답/해설/답안 이미지는 분류기 입력 파일에 넣지 않는다.
+                    # 정답 유출 방지를 위해 분류기 입력에서 정답, 해설과 답안 이미지 제외
                     stream.write(packed(data) + "\n")
         with (output_dir / "topic_catalog.json").open("x", encoding="utf-8") as stream:
             json.dump([dict(row) for row in connection.execute("SELECT * FROM raw_topic_catalog ORDER BY split,grade,semester,unit_code,source_topic_code")], stream, ensure_ascii=False, indent=2)
@@ -262,7 +262,7 @@ def build(database: Path, dataset_root: Path, bank_path: Path, grades: list[int]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="문제 원본의 평가용 분할, 영역 좌표와 부가 정보 준비")
     parser.add_argument("--dataset-root", type=Path, default=DEFAULT_DATASET_ROOT)
     parser.add_argument("--bank", type=Path, default=DEFAULT_BANK)
     parser.add_argument("--database", type=Path, default=DEFAULT_RAW_DB)

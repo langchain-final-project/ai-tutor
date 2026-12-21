@@ -1,4 +1,4 @@
-// Both SQLite's offset-free UTC timestamps and ISO instants use the Korean school day.
+// 시간대 없는 SQLite UTC 값과 ISO 시각을 모두 한국 날짜로 환산
 export const recordTimestamp = (value: string) =>
   /^\d{4}-\d\d-\d\d[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/.test(value)
     ? value.replace(' ', 'T') + 'Z' : value;

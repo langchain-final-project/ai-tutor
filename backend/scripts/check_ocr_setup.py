@@ -1,4 +1,4 @@
-"""Check OCR configuration locally, without network, model loading or training."""
+# 모델을 메모리에 올리거나 학습하지 않고 설정만 확인
 
 import argparse
 from importlib.util import find_spec
@@ -24,6 +24,7 @@ def report(*, root=ROOT, local_qwen=False):
 
     layout = folder("DIDGO_LAYOUT_MODEL_DIR", ".venv/layout-model-cache/official_models/PP-DocLayout_plus-L")
     orientation = folder("DIDGO_ORIENTATION_MODEL_DIR", ".venv/ocr-models/PP-LCNet_x1_0_doc_ori")
+    # 실제 모델을 불러오지 않고 파일과 패키지의 설치 여부만 확인
     checks = {
         "qwen_url_configured": bool(setting("DIDGO_QWEN_URL", "http://127.0.0.1:8091/v1")),
         "terra_key_present": bool(setting("DIDGO_TERRA_API_KEY") or setting("OPENAI_API_KEY")),
@@ -48,7 +49,7 @@ def report(*, root=ROOT, local_qwen=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="네트워크 호출 없이 로컬 OCR 설정 점검")
     parser.add_argument("--local-qwen", action="store_true", help="Also check configured existing Qwen/adapter files")
     args = parser.parse_args()
     result = report(local_qwen=args.local_qwen)

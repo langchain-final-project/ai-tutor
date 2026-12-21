@@ -1,4 +1,4 @@
-"""수직선과 좌표평면에 학생이 표시한 결과를 정확한 분수로 검증한다."""
+# 수직선과 좌표평면의 학생 표시를 정확한 분수로 검증
 
 import json
 import re
@@ -159,8 +159,8 @@ class DrawingProblem:
             raise ValueError('Use a short drawing step')
         if (payload := _drawing_payload(text)) is not None:
             checked = self.check_drawing(payload)
-            # The latest submitted drawing replaces the previous one. A partial
-            # replacement cannot inherit a complete graph from earlier work.
+            # 가장 최근 제출한 그림으로 교체
+            # 일부만 다시 그렸을 때 이전 완성 그래프의 상속 방지
             resolved.discard('verified_drawing')
             if checked[1]:
                 resolved.add('verified_drawing')
@@ -170,7 +170,7 @@ class DrawingProblem:
         return self.check_work(_WORK_FINISH.sub('', _compact(text)), resolved)
 
     def drawing_complete(self, rows, resolved, require_reasoning):
-        """Join the drawing and its calculations without reordering student steps."""
+        # 학생의 풀이 순서를 유지하며 그림과 계산 연결
         if 'verified_drawing' not in resolved or self.missing_evidence(resolved, require_reasoning):
             return False
         for row in rows:
@@ -232,7 +232,7 @@ class PointDrawing(DrawingProblem):
 
     @property
     def key(self):
-        # 점 이름이나 제시 순서를 바꿔도 같은 위치를 표시하는 과제다.
+        # 점 이름이나 제시 순서가 달라도 같은 위치 표시는 동일 과제
         return self.type_code, tuple(sorted(point for _, point in self.points))
 
     @property
@@ -301,7 +301,7 @@ class StraightLineDrawing(DrawingProblem):
 
     @property
     def key(self):
-        # 정비례와 일차함수 이름만 달라도 그릴 직선이 같으면 동일한 과제다.
+        # 정비례와 일차함수의 명칭이 달라도 그릴 직선이 같으면 동일 과제
         return 'draw_line', self.slope, self.intercept
 
     @property
@@ -475,7 +475,7 @@ class RayDrawing(DrawingProblem):
         answer = re.sub(r'\\end\{array\}(?=\s*\$?\s*$)', '', answer)
         answer = re.sub(r'\\\\|\\(?:Leftrightarrow|Rightarrow|implies)(?![A-Za-z])', ' ', answer)
         answer = normalize_math_text(_RELATION_COMMAND.sub(lambda match: _RELATIONS[match[1]], answer))
-        # 풀이까지 들어 있는 은행 정답은 마지막으로 따로 적힌 해만 대조한다.
+        # 풀이가 포함된 문제은행 정답은 마지막에 따로 적힌 해만 대조
         if any(word in answer for word in ('또는', '혹은', '그리고')):
             return False
         if final := re.search(rf'(?<!\S){variable}\s*(?:<=|>=|[<>≤≥])\s*{_VALUE}\s*$', answer):
@@ -525,7 +525,7 @@ def read_graph_drawing(text):
             slope, intercept = map(_fraction, match.groups())
             if slope:
                 problem = StraightLineDrawing(text, SLOPE_LINE, slope, intercept)
-        # 입력 눈금으로 나타낼 수 있는 문제만 연다.
+        # 입력 눈금으로 표시할 수 있는 문제만 허용
         if problem and problem.drawing:
             return problem
     except (ValueError, ArithmeticError):

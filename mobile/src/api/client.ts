@@ -62,7 +62,7 @@ export function createApi(origin: string, vault: Vault, transport: typeof fetch 
   }
   return {
     lastRecordsRead: () => lastRecordsRead,
-    // The bundled student UI uses this transport; the session cookie stays native.
+    // 내장 학습 화면의 통신을 앱에서 처리해 세션 쿠키의 WebView 노출 방지
     async webResponse(path: string, init: RequestInit = {}) {
       if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path');
       if (session && session.expiresAt <= Date.now()) { await invalidate(); throw new ApiError(401,'Session expired'); }
@@ -115,7 +115,7 @@ export function createApi(origin: string, vault: Vault, transport: typeof fetch 
       } catch (error) { await forget(); throw error; }
     },
     async logout() {
-      // Keep the session if the server could not revoke it, so the user can retry.
+      // 서버 로그아웃 실패 시 재시도를 위해 세션 유지
       await request('/auth/logout', { method: 'POST' });
       await invalidate();
     },

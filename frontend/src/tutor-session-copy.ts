@@ -1,4 +1,4 @@
-// Presentation only. The server owns grading, assistance and learning credit.
+// 서버 채점·도움·학습 인정 결과를 화면 문구로 변환
 import { learningCopy, learningReason } from "./learning-copy.ts";
 
 export function tutorSessionCopy(state: {
@@ -34,7 +34,7 @@ export function workWithHelp(state?: {
   }
 }
 
-// Older sessions contain diagnostic copy. Leave explanations and student text intact.
+// 이전 세션의 진단 문구만 정리하고 해설과 학생 입력은 보존
 export function tutorMessage(response: { reason?: string; message: string }) {
   switch (response.reason) {
     case "visual_assessment_ai_review": return "풀이를 저장했어요. 아직 정답인지 확인하지 못했어요.";
@@ -47,7 +47,7 @@ export function pathMessage(reason: string) {
   return learningReason(reason) ?? "";
 }
 
-// O and X are reserved for verified judgements, including for screen readers.
+// 화면과 스크린 리더 모두 검증된 판정에만 O·X 사용
 const marks = {
   correct: ["맞음", "O"], "first-error": ["틀림", "X"],
   "ai-correct": ["검토 완료", "✓"], "ai-incorrect": ["다시 확인할 줄", "?"],

@@ -1,8 +1,5 @@
-"""PostgreSQL persistence integration tests against an explicitly isolated DB.
-
-Set DIDGO_TEST_POSTGRES_URL to a localhost database named didgo_neon_test*.
-These tests never accept a Neon/production URL and never invoke an AI model.
-"""
+# DIDGO_TEST_POSTGRES_URL에 지정한 localhost의 didgo_neon_test* 전용 DB에서 PostgreSQL 저장 검증
+# Neon·운영 DB 주소 사용 차단 및 AI 모델 호출 제외
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -170,7 +167,7 @@ def test_postgres_photo_ocr_job_events_and_input_confirmation(postgres, monkeypa
         job = client.get(f'/ocr-jobs/{job_id}')
         assert job.status_code == 200, job.text
         assert job.json()['status'] == 'completed', job.text
-        # Progress readers must not queue behind an unrelated student write.
+        # 다른 학생의 쓰기 작업이 진행 조회를 지연시키는 상황 방지
         with ThreadPoolExecutor(max_workers=1) as executor:
             with record_connection(postgres, write=True):
                 future = executor.submit(app.state.ocr_jobs.read_events, job_id, owner)

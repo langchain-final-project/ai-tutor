@@ -61,8 +61,7 @@ export function solvedCurrent(snapshot: TutorSnapshot | null, steps: Step[], ent
     verifiedResult(check);
 }
 
-// Older mobile consumers can open the server-approved alternative practice,
-// but AI line feedback by itself cannot establish completion.
+// 이전 앱에서도 서버가 승인한 대체 연습만 열고 AI의 줄별 의견은 완료 근거에서 제외
 export function reviewedCurrent(snapshot: TutorSnapshot | null, steps: Step[], entry: string) {
   const completion = snapshot?.state.visual_tutoring;
   if (!snapshot?.is_current || snapshot.alternative_practice !== true || entry.trim() || completion?.status !== 'completed') return false;
@@ -97,7 +96,7 @@ export function alternativeCurrent(snapshot: TutorSnapshot | null, draft: Questi
     event?.intent === 'submit' && sameWork(event.steps, draft.steps);
 }
 
-// Line feedback is presentation only. Completion and independent success come from the session.
+// 줄별 피드백은 표시용으로만 사용하고 완료·독립 해결 여부는 세션 기준으로 판정
 export function practiceReview(snapshot: TutorSnapshot | null, draft: QuestionDraft) {
   if (!snapshot?.is_current || snapshot.id !== draft.sessionId || snapshot.pending_request?.status === 'running' ||
       draft.pending || draft.entry.trim() ||
@@ -120,8 +119,7 @@ export function reconcilePending(snapshot: TutorSnapshot, pending: TutorTurn | n
     ...(server.schedule_review && {schedule_review: true}) };
 }
 
-// Native storage retains only request metadata. Reattach the web notebook from
-// the same pending server request in memory, never store its image data in the draft.
+// 기기에는 요청 정보만 저장하고 필기 이미지는 동일한 서버 대기 요청에서 메모리로 복원
 export function retryPayload(snapshot: TutorSnapshot, body: TutorTurn) {
   const pending = snapshot.pending_request;
   if (pending?.request_id === body.request_id && pending.expected_revision === body.expected_revision && pending.notebook)
@@ -146,7 +144,7 @@ export function resumeWork(draft: QuestionDraft, snapshot: TutorSnapshot) {
   };
 }
 
-// A new-question shortcut must never silently discard unsubmitted work.
+// 새 질문 바로가기 선택 시 미제출 작업 보호
 export function newQuestionAction(draft: QuestionDraft, snapshot: TutorSnapshot | null, hasPhoto = false): 'blocked' | 'reset' | 'confirm' {
   if (draft.pending || snapshot?.pending_request?.status === 'running') return 'blocked';
   if (draft.followUp.trim()) return 'confirm';

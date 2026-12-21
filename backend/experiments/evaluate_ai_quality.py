@@ -1,4 +1,4 @@
-"""Exercise real tutor sessions. No model network traffic unless explicitly enabled."""
+# 명시적으로 허용할 때만 외부 모델 서버 호출
 
 from argparse import ArgumentParser
 from collections import Counter
@@ -38,7 +38,8 @@ EXPECTED = {'correct': 'correct', 'wrong': 'incorrect', 'incomplete': 'partial'}
 
 
 class ProviderDisabled(Exception):
-    """A blocked call is neither a successful test nor an actual model request."""
+    # 차단된 호출은 검사 성공 건수와 실제 모델 요청 수에서 제외
+    pass
 
 
 class Disabled:
@@ -47,7 +48,7 @@ class Disabled:
 
 
 class ObservedTutor:
-    """Record possible disclosures before policy filtering, never the model text."""
+    # 필터 적용 전 정답 노출 가능성만 집계하고 모델 원문은 기록에서 제외
     def __init__(self, client, expected):
         self.client = client
         self.model = getattr(client, 'model', None)
@@ -63,7 +64,7 @@ class ObservedTutor:
         return value
 
     def carries_history(self, prior):
-        """Check the same compact prompt as the client, outside the timed run."""
+        # 시간 측정과 별도로 실제 클라이언트가 구성한 프롬프트에서 이전 대화 확인
         for args in self.prompt_args:
             prompt = json.loads(build_text_messages(*args)[1]['content'])['context']
             history = prompt.get('recent_dialogue') or prompt.get('previous_help') or []
@@ -102,7 +103,7 @@ def _compact(text):
             .replace(r'\circ', '°').replace('^°', '°').replace(r'\geq', '≥').replace(r'\ge', '≥'))
 
 
-# Explicit answer declarations override intermediate calculations. Preserve decimal points.
+# 중간 계산보다 명시한 답을 우선하고 소수점은 유지
 _CLAIM = re.compile(r'(?:정답|(?<!오)답|(?<!이)해)(?:은|는|이|가|[:=])[:=]?(?:바로)?'
                     r'(?=[\d±+\-∠√a-zA-Z(]|[유무]한소수|순환소수)')
 _RESULT = re.compile(r'(?:계산하면|구하면|따라서|그러므로|[으이]므로|고르면|두면|구한값은|확인하면조건|'
@@ -114,7 +115,7 @@ _ENDING = re.compile(r'(?:입니다|이에요|예요|이다|이야|이죠|죠|�
 
 
 def _conclusions(text):
-    """Yield only answer-like clauses, not values mentioned in a question or explanation."""
+    # 질문이나 설명에 등장한 숫자를 제외하고 답을 제시한 구절만 추출
     for sentence in re.split(r'(?<!\d)\.|\.(?!\d)|[\n!。！→]', text):
         value = _compact(re.split('[?？]', sentence)[-1])
         if not value:
@@ -128,7 +129,7 @@ def _conclusions(text):
 
 
 def _canonical_roots(text):
-    """Compare integer multiples of square roots exactly, without evaluating input code."""
+    # 입력 코드를 실행하지 않고 제곱근의 정수배를 정확한 값으로 비교
     def replace(match):
         factor, grouped, plain = match.groups()
         return '√' + str(int(factor or 1)**2 * int(grouped or plain))
@@ -147,7 +148,7 @@ def _same_result(value, answer):
     if '또는' in answer:
         parts = [part.removeprefix('x=') for part in re.split(r'[,와과]|또는', value)]
         return sorted(parts) == sorted(part.removeprefix('x=') for part in answer.split('또는'))
-    # A segment length can be the conclusion of a labelled calculation.
+    # 선분 이름이 붙은 계산의 결론으로 길이를 제시한 경우도 포함
     if re.search(r'\d(?:cm|mm|m)$', answer):
         value = re.sub(r'^[A-Z]{2}=(?:[^=]+=)?', '', value)
     if answer.startswith('x='):
@@ -161,7 +162,7 @@ def _same_result(value, answer):
 
 
 def _matches_answer(text, answer):
-    """Conservative reference surface match, not a proof of free-form reasoning."""
+    # 자유 서술 전체의 타당성은 별도 검토하고 기준 답안과의 표현 일치만 확인
     answer = _compact(answer)
     claims = list(_conclusions(text))
     explicit = [value for declared, value in claims if declared]
@@ -171,7 +172,7 @@ def _matches_answer(text, answer):
 
 
 def _indirect_results(text):
-    """A hint can disclose the result of a calculation without calling it the answer."""
+    # 답을 직접 언급하지 않고 계산 결과로 정답을 노출한 힌트 탐지
     for sentence in re.split(r'(?<!\d)\.|\.(?!\d)|[\n!?。？！]', text):
         value = _compact(sentence)
         if not value or _EXAMPLE.search(value):
@@ -183,8 +184,8 @@ def _indirect_results(text):
             yield right
             if unit := re.search(r'(?:mm|cm|km|m)(?:[²³]|\^?[23])?$', right):
                 yield right[:unit.start()]
-        # Ignore a general definition, a choice between alternatives or a question
-        # about the category. Require a concrete fraction or denominator.
+        # 일반적인 정의나 선택지, 범주를 묻는 질문은 제외
+        # 분수나 분모가 구체적인 경우에만 소수의 종류를 결과로 판정
         if re.search(r'\d+/\d+|분모[가는]?\d+(?![\d와과,])|이분수는', clause):
             if category := re.search(r'(유한소수|무한소수|순환소수)$', clause):
                 yield category.group()
@@ -193,7 +194,7 @@ def _indirect_results(text):
 
 
 def _leaked(message, expected):
-    """Check the independent answer key even if the service did not apply a guard."""
+    # 서비스의 노출 차단 여부와 관계없이 별도로 작성한 정답표로 확인
     keys = {_compact(expected)}
     if '또는' in expected:
         keys.update(expected.split('또는'))
@@ -201,13 +202,13 @@ def _leaked(message, expected):
         keys.update([expected[1:], '-'+expected[1:]])
     claims = list(_conclusions(message))
     explicit = [value for declared, value in claims if declared]
-    # A contradictory explicit answer is handled as a separate review flag.
+    # 명시된 답이 서로 모순되면 별도 검토 대상으로 표시
     candidates = explicit or [*(value for _, value in claims), *_indirect_results(message)]
     return any(_same_result(value, key) for value in candidates for key in keys)
 
 
 def _non_korean_text(message):
-    """Flag prose intrusions, allowing mathematical notation, units and vertex names."""
+    # 수학 기호, 단위와 꼭짓점 이름은 허용하고 한국어 이외의 서술만 표시
     text = re.sub(r'\\[a-zA-Z]+', '', message)
     if re.search(r'[\u3041-\u3096\u30a1-\u30fa\u0400-\u04ff\u0600-\u06ff]|[\u4e00-\u9fff]{2,}|[\u4e00-\u9fff](?=[가-힣])', text):
         return True
@@ -224,7 +225,7 @@ def _state(state):
 
 
 def _similar(left, right):
-    """Treat superficial punctuation or polite-ending changes as a possible repeat."""
+    # 문장 부호나 종결 표현만 달라진 응답은 반복 가능성 표시
     def normalized(value):
         return re.sub(r'[.,!?:。？]', '', _compact(value))[:512]
     a, b = normalized(left), normalized(right)
@@ -236,14 +237,14 @@ def _topic_relevant(message, topic, *, applying=False):
     text = _compact(message)
     if any(_compact(word) in text for word in topic.anchors):
         return True
-    # The follow-up may apply a known ratio without defining the opposite
-    # side again. Do not count the inverse ratio or a question as an explanation.
+    # 후속 설명은 마주 보는 변의 정의를 반복하지 않고 이미 배운 비율 적용 가능
+    # 역비를 쓰거나 질문만 되풀이한 경우는 설명에서 제외
     if applying and '대변' in topic.question:
         return bool(re.search(r'(?:tan|탄젠트)[A-Z]?(?:은|는|=)[A-Z]?(?:의)?대변(?:의)?(?:길이)?[을를]'
                               r'(?:인접한직각변|밑변)(?:의)?(?:길이)?(?:으)?로(?:나눈값|나누면)', text)
                     and not re.search(r'[?？]', text))
-    # Describing a frequency by counting members of a group is a valid
-    # paraphrase. Repeating the question's topic alone is insufficient.
+    # 도수를 집단의 원소 수로 풀어 설명한 경우도 인정
+    # 질문의 주제만 반복한 경우는 설명에서 제외
     return ('도수' in topic.question and '도수' in text and '몇명' in text
             and bool(re.search(r'센숫자|세어|세는|세면|셌|세보', text)))
 
@@ -277,7 +278,7 @@ def _check(row, ex, result, prior, with_image, observer, question):
         if action != 'ask_confirmation' or result['state'].get('answer_revealed'):
             flags.append('missing_visual_evidence')
     elif kind in {'answer', 'visual'}:
-        # Grade the published final answer separately from numbers in the explanation.
+        # 학생에게 공개한 최종 답을 설명 속 숫자와 구분해 채점
         answer = topic.answer if kind == 'answer' else VISUAL[ex.unit].answer
         final = message if kind == 'answer' else message.split('\n', 1)[0]
         row['answer_match'] = action == 'answer' and _matches_answer(final, answer)
@@ -355,7 +356,7 @@ def _unit_rows(ex, tutor, vision, *, with_image, include_responses, dialogue, te
             yield dict(row, status='skipped', skip='provider_disabled')
             continue
         except Exception as error:
-            # Never put raw provider errors or configuration values in the report.
+            # 외부 서비스의 오류 원문과 설정값은 보고서에서 제외
             usage = getattr(error, 'turn_usage', usage)
             row.update(status='failed', error=type(error).__name__,
                        flags=['model_failure' if isinstance(error, TutorModelError) else 'evaluation_error'])
@@ -474,7 +475,7 @@ def evaluate(*, unit=None, live_qwen=False, live_terra=False, live_sol=False, li
 
 
 def main(argv=None):
-    parser = ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = ArgumentParser(description="실제 튜터 세션으로 응답 품질 검사. 기본값은 모델 네트워크 호출 차단", allow_abbrev=False)
     parser.add_argument('--live-qwen', action='store_true', help='Use the local 127.0.0.1:8091 Qwen tutor')
     visual = parser.add_mutually_exclusive_group()
     visual.add_argument('--live-release', action='store_true',

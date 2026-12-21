@@ -1,4 +1,4 @@
-// 팀의 개념 화면이 사용하는 단원 경로를 concept_id에서 찾는다.
+// 개념 ID로 개념 화면의 단원 경로 조회
 const lessons: Record<string, [string, number[][]][]> = {
   "m1.s1.u01": [["u01", [[1, 21]]]],
   "m1.s1.u02": [["u02", [[1, 24]]]],

@@ -1,4 +1,4 @@
-"""Regression samples through the public session service and scope checks."""
+# 공개 세션 서비스의 수학 제출 회귀 사례와 검증 범위 확인
 import pytest
 
 from app.tutor.frequency_problem import read_frequency_total

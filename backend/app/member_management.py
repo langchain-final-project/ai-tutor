@@ -52,7 +52,7 @@ class StudentInquirySummary(InquirySummary):
     @field_validator("created_at")
     @classmethod
     def with_timezone(cls, value: datetime) -> datetime:
-        # SQLite returns a naive timestamp for these dates, which are stored in UTC.
+        # SQLite에서 시간대 없이 반환하는 UTC 시각 보정
         return value.replace(tzinfo=UTC) if value.tzinfo is None else value
 
 

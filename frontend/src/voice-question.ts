@@ -1,5 +1,4 @@
-// Recording lifecycle is separate from React so late permission/transcription
-// responses cannot send a question after cancellation or a session change.
+// 취소·세션 전환 후 늦게 도착한 권한 승인과 인식 결과를 무시하도록 녹음 상태 별도 관리
 export type VoicePhase = "idle" | "permission" | "recording" | "transcribing" | "sending";
 export type VoiceState = { phase: VoicePhase; message: string; transient?: boolean };
 export const MAX_VOICE_BYTES = 2 * 1024 * 1024;
@@ -126,7 +125,7 @@ export class VoiceQuestionRecorder {
     this.aborter = null;
     const recorder = this.recorder;
     this.release();
-    try { if (recorder && recorder.state !== "inactive") recorder.stop(); } catch { /* already stopped */ }
+    try { if (recorder && recorder.state !== "inactive") recorder.stop(); } catch { /* 이미 중지된 녹음 */ }
     if (announce) this.update("idle", "음성 질문을 취소했어요.", true);
   }
 

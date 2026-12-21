@@ -1,4 +1,4 @@
-"""학생 확인 전에 재인식 필요성과 최종 전사 후보를 선택한다."""
+# 학생 확인 전 재인식 여부 판단과 최종 전사 후보 선택
 
 import re
 
@@ -98,6 +98,7 @@ def critical_signature(text: str) -> tuple:
                            (r"\ge", "≥"), (r"\neq", "≠"), (r"\times", "*"), (r"\div", "/")):
         text = text.replace(source, target)
     tokens = re.findall(r"\\(?:frac|sqrt)|\d+(?:\.\d+)?|(?<![A-Za-z])[A-Za-z](?![A-Za-z])|[+*/=<>≤≥≠^\-]", text)
+    # 문제의 뜻을 바꾸는 부정 표현은 숫자와 연산자 외에 별도 비교
     negative = re.findall(r"옳지않|아닌|않은", re.sub(r"\s", "", text))
     return tuple(tokens), tuple(negative)
 
@@ -111,9 +112,11 @@ def select_result(results: list[dict], verified_index: int | None = None) -> tup
         selected = usable[0]
         reason = "retry_recovered" if selected else "first_usable"
     elif critical_signature(results[0]["text"]) != critical_signature(results[1]["text"]):
+        # 수식이나 부정 표현이 다르면 사진으로 검증한 후보 우선. 미확정 시 첫 판독 유지
         selected = verified_index if verified_index in usable else 0
         reason = "source_verified" if verified_index in usable else "unresolved_critical_difference"
     else:
+        # 선택지 누락, 판독 불가, 구문 오류, 영역 결합 문제 순으로 비교하고 동점이면 첫 판독 선택
         selected = min(usable, key=lambda index: (
             len(assessments[index]["missing_choice_labels"]),
             assessments[index]["unreadable_count"],

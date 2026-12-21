@@ -1,4 +1,4 @@
-"""품질 경고 기준, 모델 응답 실패, 업로드 API 연결을 검증한다."""
+# 사진 품질 경고 기준과 모델 응답 실패, 업로드 API 연동 검증
 
 from contextlib import closing
 from io import BytesIO
@@ -92,7 +92,7 @@ def test_basic_warning_skips_model(monkeypatch, normal_metrics, measured_photo):
 )
 def test_content_warnings(monkeypatch, measured_photo, occluded, cropped, expected):
     model_response(monkeypatch, json.dumps({
-        "blur": True,  # 모델의 흐림 추측 대신 측정한 선명도를 사용한다.
+        "blur": True,  # 모델의 흐림 추정보다 실측 선명도 우선
         "content_occluded": occluded,
         "content_cut_off": cropped,
     }))

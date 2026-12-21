@@ -1,4 +1,4 @@
-"""Read-only, owner-scoped history pages for the mobile notebook and analysis."""
+# 모바일 복습 노트와 분석에 필요한 소유자별 이력 조회
 from collections import defaultdict
 
 from app.db import learning_paths
@@ -45,7 +45,7 @@ def _pick(data, *fields):
 
 
 def _project(snapshot, view):
-    """Project the public snapshot only. Always fetch a detail before opening or retrying."""
+    # 목록에는 공개 요약만 제공. 열기와 재시도 전에는 상세 정보 재조회
     if view == 'full':
         return snapshot
     result = _pick(snapshot, 'id', 'submission_id', 'input_version_number', 'subject', 'target_text',
@@ -73,7 +73,7 @@ def _project(snapshot, view):
         event_view['response']['verification'] = _pick(check, 'judgement', 'completion',
             'first_error_step_id', 'earliest_unresolved_step_id') if check else None
         if check:
-            # Keep display roles used by growth evidence, without the full verifier trace.
+            # 검산 과정 전체를 제외하고 성장 기록 표시에 필요한 역할만 유지
             event_view['response']['verification']['steps'] = [
                 _pick(row, 'step_id', 'auxiliary', 'skipped') for row in check.get('steps') or ()
                 if row.get('auxiliary') or row.get('skipped')

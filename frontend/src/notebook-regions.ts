@@ -5,8 +5,8 @@ type Line = Pick<Step, "text" | "state">;
 type Band = { top: number; bottom: number; digest: string };
 type Region = Band & { lines: Step[] };
 
-// Keep raw OCR, never the corrected view, as the baseline for subsequent edits.
-// The student's current draft is authoritative, including manually removed rows.
+// 재인식 비교 기준은 교정 전 OCR 원문
+// 수동 삭제까지 반영한 현재 학생 초안 우선
 export type InkPageCache = {
   version: 1;
   pageId: string;
@@ -32,8 +32,7 @@ type Reading = {
   suggestions: Record<string, string>;
 };
 
-// Operate on the final raster (including legacy background images, white masks
-// and undo/redo) so viewport scale, scrolling and stroke order cannot dirty it.
+// 배율·스크롤·획 순서에 따른 오탐 방지를 위해 배경과 지우개, 실행 취소까지 반영한 최종 픽셀로 비교
 async function inkBands(canvas: HTMLCanvasElement): Promise<Band[]> {
   const { width, height } = canvas;
   const pixels = canvas.getContext("2d")?.getImageData(0, 0, width, height).data;
@@ -65,8 +64,7 @@ function span(bands: Band[]): Band {
   };
 }
 
-// A fraction, brace or two adjacent equations can occupy a different number of
-// visual bands than OCR lines. Keep them together instead of guessing a mapping.
+// 분수나 인접 수식의 이미지 구간 수가 OCR 줄 수와 다를 때 묶음 유지
 function bind(bands: Band[], lines: Step[], diagram: boolean): Region[] {
   if (!bands.length) return [];
   if (diagram || bands.length !== lines.length) return [{ ...span(bands), lines }];
@@ -82,7 +80,7 @@ function cropped(canvas: HTMLCanvasElement, band: Band) {
   if (!context) throw new Error("필기 이미지를 준비하지 못했어요.");
   context.fillStyle = "#fff";
   context.fillRect(0, 0, target.width, target.height);
-  // Add white margins without sending adjacent equations to the recognizer.
+  // 인접 수식을 제외하고 인식 영역에 흰 여백 추가
   context.drawImage(canvas, 0, band.top, canvas.width, height,
     0, Math.floor((target.height - height) / 2), target.width, height);
   return target;
@@ -110,12 +108,10 @@ function mergeRead(pageId: string, incoming: Line[], old: Step[], draft: Map<str
   const retained = new Map<string, Step>();
   const hidden = new Set<string>();
   const known = new Set(old.map(s => s.id));
-  // OCR can split or join a mathematical line. If an edited anchor is lost,
-  // preserve the old correction for explicit confirmation instead of replacing it.
+  // OCR 줄이 분리·병합돼 기존 교정 위치가 불분명하면 원래 교정문을 남겨 사용자 확인
   for (const [index, before] of old.entries()) {
     const line = currentLine(before, draft);
-    // v1.0.0 saved text without provenance. Ask before replacing it if the
-    // new reading disagrees, without treating all legacy text as confirmed.
+    // 출처 정보가 없는 v1.0.0 초안은 재인식 결과와 다를 때 교체 전 확인
     if (line && before.source && line.source !== "corrected" && line.state !== "deleted") continue;
     let after = fresh.find(s => s.id === before.id);
     if (!after) {
@@ -127,10 +123,9 @@ function mergeRead(pageId: string, incoming: Line[], old: Step[], draft: Map<str
         fresh.splice(index, 0, { ...before });
       }
     }
-    // A deleted transcript only hides its original pixels. A new stroke in
-    // that slot can reuse the aligned ID, but not its old deletion state.
+    // 같은 위치의 새 획에는 기존 줄 ID만 재사용하고 삭제 상태는 초기화
     if (!line || line.state === "deleted" || !line.text.trim()) {
-      // When OCR grouped several lines, a matching neighbour may be untouched.
+      // 여러 줄이 함께 인식돼도 내용이 같은 이웃 줄은 보존
       if (old.length > 1 && after && before.text.trim() === after.text.trim()) {
         if (line) retained.set(line.id, line);
         else hidden.add(before.id);
@@ -152,8 +147,7 @@ function mergeRead(pageId: string, incoming: Line[], old: Step[], draft: Map<str
   return fresh;
 }
 
-/** Read one page transactionally. No mutation of the input cache or draft.
- * Page images for tutoring remain full-size even when OCR uses just a crop. */
+/** 페이지 전체 인식 성공 후에만 캐시와 초안 갱신, 튜터용 이미지는 원본 크기 유지 */
 export async function readInkPage(input: PageInput): Promise<Reading> {
   const { pageId, hash, hasDiagram, previousSteps, canvas, previousHash, previousCanvas } = input;
   const prior = previousSteps.filter(s => s.id.startsWith(`ink-${pageId}-`));
@@ -180,8 +174,7 @@ export async function readInkPage(input: PageInput): Promise<Reading> {
     regions = bind(await inkBands(previousCanvas), prior, false);
   }
 
-  // Preserve stable anchors by exact pixel digest and vertical position, even
-  // when there are repeated equations. Adjacent changed bands share one call.
+  // 반복된 수식은 픽셀 해시와 세로 위치로 구분하고 인접한 변경 구간은 한 번에 인식
   const anchors = new Map<number, { region: Region; end: number }>();
   if (!hasDiagram) for (const region of regions ?? []) {
     const start = bands.findIndex(b => b.top === region.top);

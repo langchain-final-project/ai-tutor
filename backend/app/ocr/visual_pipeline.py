@@ -1,4 +1,4 @@
-"""Read cropped visuals once after Qwen selection; assemble and check offline."""
+# Qwen 결과 선택 후 시각 영역을 한 번만 읽고 로컬에서 결합 및 점검
 
 from copy import deepcopy
 import re
@@ -9,7 +9,7 @@ from .visual_validation import body_conditions_from_text, parse_reading, validat
 
 
 def visual_task(text, kind):
-    # Select observation instructions locally; never solve or rewrite the body.
+    # 풀이와 본문 수정 없이 관찰 지시만 로컬에서 선택
     if kind == "table":
         return "table"
     if "수직선" in text:
@@ -24,7 +24,7 @@ def visual_task(text, kind):
 
 
 def question_from_text(text):
-    """Retain a literal question clause, never invent or solve a target."""
+    # 새로운 풀이 목표를 추정하지 않고 원문의 질문 구절만 보존
     before_choices = re.split(r"[①②③④⑤]|\[사진에서 확인한 조건\]", text, maxsplit=1)[0]
     clauses = re.split(r"(?<=[.!?。])\s+|\n+", before_choices)
     matches = [s.strip() for s in clauses if re.search(r"구하|고르|고른|말하|나타내|몇|무엇|어느|[?？]", s)]
@@ -34,13 +34,13 @@ def question_from_text(text):
 
 
 def assemble_visual_package(package):
-    """Recompute checks for the CURRENT body without changing any raw response."""
+    # 모델 원문은 그대로 두고 현재 본문에 맞춰 검토 항목 재계산
     result = {**package}
     text = result["problem_text"]
     body = body_conditions_from_text(text)
     result.update({"body_facts": body, "question": question_from_text(text)})
     if "visual_readings" not in package:
-        return result  # Previously saved packages remain compatible.
+        return result  # 이전 저장 형식과 호환
     issues, facts, readings = [], [], []
     content_type = 'uncertain'
     text_only = False
@@ -76,7 +76,7 @@ def assemble_visual_package(package):
                              and not package.get('text_transcription_uncertain')
                              and not re.search(r'\[그림(?:\s*[:：][^\]]*)?\]', text))
             for fact in parsed.get("visual_facts", []) if isinstance(parsed.get("visual_facts"), list) else []:
-                # Preserve raw facts in raw_response; only bind the local crop ID here.
+                # 원본 관찰값은 raw_response에 두고 여기서는 로컬 영역 ID만 연결
                 if isinstance(fact, dict) and fact.get("asset_id") == "figure-1":
                     facts.append({**fact, "asset_id": asset_id})
                 else:
@@ -88,7 +88,7 @@ def assemble_visual_package(package):
                            "severity": "review", "message": item.get("message", "그림을 읽지 못했습니다.")})
         readings.append(item)
     if routing is not None and routing.get('groups') and text_only:
-        # A later empty observation must not discard already-routed numbered figures.
+        # 이후 빈 관찰값이 들어와도 앞서 분류한 번호별 도형 보존
         text_only, content_type = False, 'uncertain'
         issues.append({'code': 'routing_observation_conflict', 'severity': 'review',
                        'message': '분리된 그림 묶음과 관찰 결과가 다릅니다. 원본 그림을 보존했으니 확인해 주세요.'})
@@ -119,7 +119,7 @@ def assemble_visual_package(package):
 
 
 def read_problem_visuals(content, result, *, package_id, client_factory=None, on_asset=None):
-    """content is the selected problem image BEFORE rotation; no DB transactions."""
+    # 회전 전 선택한 문제 이미지 기준. 판독 중 DB 트랜잭션 미사용
     from .problem_package import build_problem_package
     from .text_structure import needs_visual_reading
 
@@ -148,7 +148,7 @@ def read_problem_visuals(content, result, *, package_id, client_factory=None, on
         except (TerraVisionError, ValueError) as error:
             record.update(status="needs_review", error_code="visual_reading_failed", message=str(error))
         except Exception:
-            # A malformed provider reply must never discard a successful Qwen body.
+            # 외부 응답 형식이 잘못돼도 성공한 Qwen 본문 보존
             record.update(status="needs_review", error_code="visual_reading_failed",
                           message="그림 판독 처리에 실패했습니다. 본문은 보존했으니 원본 그림을 확인하세요.")
         readings.append(record)

@@ -1,4 +1,4 @@
-"""Recognize explicit help without treating every confirmation question as help."""
+# 단순 확인 질문과 명시적인 도움 요청 구분
 
 import re
 
@@ -38,13 +38,13 @@ def asks_for_confirmation(text):
 
 
 def submit_requests_help(request, previous_state):
-    """A repeated submit may still be waiting for its first usable hint."""
+    # 반복 제출이라도 첫 유효 힌트가 아직 제공되지 않은 경우 고려
     if request.get('intent') != 'submit':
         return False
     if asks_for_help(current_request_text(request, previous_state)):
         return True
     if not asks_for_help(request.get('student_text', '')):
         return False
-    # The editor may retain the old question while the student adds a step.
-    # Retry only an unanswered request. Explicit hint/more_help is always fresh.
+    # 학생이 풀이 줄을 추가할 때 편집기에 이전 질문이 남는 경우 고려
+    # 미응답 요청만 재시도하고 명시적 hint·more_help는 새 요청으로 처리
     return not previous_state.get('hint_count')

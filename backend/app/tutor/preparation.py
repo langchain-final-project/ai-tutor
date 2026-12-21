@@ -1,4 +1,4 @@
-"""Prepare the first solver plan without delivering help or recording a turn."""
+# 도움 제공이나 대화 기록 없이 첫 풀이 계획 준비
 
 from concurrent.futures import CancelledError, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from copy import deepcopy
@@ -65,7 +65,7 @@ class TutorPreparation:
                 usage, status = result.get('usage') or {}, 'ok'
             return result
         except Exception as error:
-            # A failed optional preparation must not disable the normal tutor.
+            # 선택적 사전 준비 실패와 일반 튜터 사용 가능 여부 분리
             usage, status = getattr(error, 'turn_usage', None) or {}, 'failed'
             logger.warning('풀이 사전 준비를 완료하지 못했어요: %s', type(error).__name__)
             return None
@@ -79,7 +79,7 @@ class TutorPreparation:
         if entry is None:
             return None
         future = entry[1]
-        # A foreground request must not queue behind another student's warm-up.
+        # 다른 학생의 사전 준비 때문에 실제 요청이 대기하는 현상 방지
         if not future.running() and not future.done() and future.cancel():
             return None
         try:
@@ -94,7 +94,7 @@ class TutorPreparation:
         from .visual_solver import input_key
         if prepared['problem_key'] != input_key(reservation['problem']):
             return None
-        # run_visual_turn also rechecks the loaded image key and solver identity.
+        # run_visual_turn에서 불러온 이미지 키와 풀이 모델 식별자 재확인
         return deepcopy(prepared['visual_solution'])
 
     def _prepare(self, session_id, owner_id):
@@ -113,13 +113,13 @@ class TutorPreparation:
             return None
         problem, state = captured['problem'], captured['state']
         if needs_visual_classification(problem) and classification_blocked(problem):
-            return None  # Type advice is independent; do not add another paid review here.
+            return None  # 유형 조언은 별도 처리하므로 추가 유료 검토 생략
         request = {'intent': 'hint', 'student_text': '', 'steps': [], 'work_input_mode': 'keyboard'}
         observation = collect_evidence({'problem': problem, 'state': state, 'request': request})
         route = select_route(problem, observation, student_images=[], assessment_submission=False,
                              allow_text_fallback=True, text_client_available=False)
         if route == 'local':
-            return None  # Local checks have no solver plan to precompute.
+            return None  # 로컬 검증은 미리 계산할 모델 풀이 계획 없음
         problem_key = input_key(problem)
         problem['session_id'] = session_id
 

@@ -1,4 +1,4 @@
-"""207유형 묶음의 텍스트 풀이 조건과 은행 원본을 확인한다."""
+# 다항식·등식·평행이동·연립방정식의 텍스트 풀이 조건과 문제은행 원본 검증
 
 from collections import Counter
 from datetime import timedelta

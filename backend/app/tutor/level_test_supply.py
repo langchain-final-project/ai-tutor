@@ -1,9 +1,6 @@
-"""Publish-ready bank and generated items for a ten-question level test.
-
-The regular tutor and its remediation provider retain their own policies.
-Only this adapter exposes an approved answer, full solution and concepts
-together to the level-test planner.
-"""
+# 레벨 테스트 열 문항에 필요한 생성 문항과 검수 문항 공급
+# 일반 튜터와 보충 학습 정책은 별도 유지
+# 레벨 테스트 출제기에만 승인된 답·전체 해설·개념을 함께 제공
 
 from collections import Counter, defaultdict
 from functools import lru_cache
@@ -100,7 +97,7 @@ def _values(value, number=_number):
 
 
 def _grader(item, *, number=_number):
-    """Derive a safe mathematical comparison from the vetted canonical answer."""
+    # 검수한 표준 답을 바탕으로 안전한 수학적 동치 비교 방식 결정
     official = _normalize_answer(item["expected_answer"])
     if not official:
         raise ValueError("Missing approved answer")
@@ -148,7 +145,7 @@ def _expression(value, variable, label=None):
 
 
 def judge(item, answer):
-    """Keep blanks, exact differences and undecidable responses distinct."""
+    # 빈칸·명확한 오답·판정 불가 응답 구분
     if isinstance(answer, str) and not answer.strip():
         return "unanswered"
     try:
@@ -156,16 +153,15 @@ def judge(item, answer):
         expected = compare(_normalize_answer(item["expected_answer"]))
         normalized = _normalize_answer(answer)
         def submitted_number(value):
-            # Keep division distinct from fraction notation, including inside a pair.
+            # 순서쌍 안에서도 나눗셈과 분수 표기 구분
             if re.search(r"÷|\\div\b", answer):
                 raise IncompleteAnswer("Evaluate the division before submitting the answer")
             return _final_number(value)
 
         actual = _grader(item, number=submitted_number)(normalized)
         if is_final_number(normalized):
-            # Only inspect a standalone mathematical source. Normalizing an entire
-            # word problem (for example a list before a LaTeX fraction) as an
-            # answer would incorrectly hide otherwise valid reviewed questions.
+            # 단독 수식인 원문만 답과 대조
+            # 문장제 전체를 답처럼 정규화하면 LaTeX 분수 앞의 목록 때문에 유효 문항이 제외될 위험
             raw_source = re.sub(r'^(?:다음을\s*)?계산(?:하시오|하여라|하세요)[.:]?\s*', '', item['target_text'].strip())
             if _MATH_LINE.fullmatch(raw_source):
                 try:
@@ -174,9 +170,9 @@ def judge(item, answer):
                     source = ''
                 if copied_numeric_notation(normalized, source, _normalize_answer(item['expected_answer'])):
                     return "incorrect"
-    except IncompleteAnswer:
+    except IncompleteAnswer:  # 계산을 끝내지 않은 명확한 미완성 답은 오답 처리
         return "incorrect"
-    except _EXPECTED_FAILURES + (AttributeError,):
+    except _EXPECTED_FAILURES + (AttributeError,):  # 해석 실패는 학생 오답으로 집계하지 않고 판정 보류
         return "pending"
     except Exception:
         _LOG.exception("Level-test grader failed for %s", item.get("id"))
@@ -185,7 +181,7 @@ def judge(item, answer):
 
 
 def item_key(item):
-    """Deduplicate normalized math shared with the existing tutor catalog."""
+    # 기존 튜터 문항 목록과 정규화한 수식 기준으로 중복 제거
     return diagnostic.fingerprint(item)
 
 
@@ -239,8 +235,7 @@ def _bank_concepts(row):
 
 
 def _bank_material(row, review):
-    # Additional reviewed pilot rows pin the question, answer and
-    # explanation together, so an edit cannot silently bypass this gate.
+    # 추가 검수 문항은 문제·답·해설을 묶어 고정해 수정 시 검수 우회 방지
     if row["review_status"] != "verified" and review.get(row["id"]) != _review_hash(row):
         return None
     if _SAFE_OUTPUT.search(row["question_text"]) or _SAFE_OUTPUT.search(row["answer_text"]):
@@ -267,11 +262,11 @@ def _bank_material(row, review):
         "difficulty": {"basis": "bank_source_level", "level": row["source_difficulty"]},
     }
     from .diagnostic_generation import attach
-    return attach(item) if judge(item, answer) == "correct" else None
+    return attach(item) if judge(item, answer) == "correct" else None  # 검수 답안도 실제 채점기를 통과해야 출제 가능
 
 
 def bank_candidates(bank_database):
-    """Only issue standalone DB questions with pinned, reviewed full explanations."""
+    # 검수된 전체 해설의 버전이 고정된 독립 문항만 출제
     review = _reviewed_rows()
     marks = ",".join("?" for _ in review)
     with bank_connection(bank_database) as connection:
@@ -321,14 +316,14 @@ def practice_bank_item(bank, origin, level, used, concept_ids):
 
 
 def eligible_difficulty(item, anchor, intent):
-    """An uncalibrated bank grade can guide matching, not prove an increase."""
+    # 보정 전 문제은행 난이도는 문항 연결에만 사용하고 난이도 상승의 증거에서는 제외
     if intent == "explore":
         return True
     if anchor is None or item["type_code"] != anchor["type_code"]:
         return False
     requested, actual = anchor.get("difficulty", {}), item.get("difficulty", {})
     boundary, level = requested.get("level"), actual.get("level")
-    if boundary is None or level is None or requested.get("basis") != actual.get("basis"):
+    if boundary is None or level is None or requested.get("basis") != actual.get("basis"):  # 서로 다른 기준으로 평가한 난이도의 직접 비교 방지
         return False
     if intent == "review":
         return boundary == level
@@ -379,8 +374,7 @@ def _generated_material(candidate, anchor, intent):
         "difficulty": {"basis": "validated_template_profile", "level": level, "relative_to": anchor["id"]},
         "diagnostic_difficulty": difficulty,
     }
-    # Snapshot the generated item's actual verified conditions, rather than
-    # sending all generated exam items back to a generic level-one seed.
+    # 생성 문항을 일괄 1단계로 초기화하지 않도록 실제 검증한 출제 조건 저장
     from .diagnostic_generation import inherit_generated
     if binding := inherit_generated(candidate, anchor):
         item['generation_binding'] = binding
@@ -388,7 +382,7 @@ def _generated_material(candidate, anchor, intent):
 
 
 def generate_candidate(anchor, intent, used, seed, bank_database):
-    """Try the teammate's generator; let the caller pick an approved DB fallback."""
+    # 기존 생성기를 먼저 시도하고 검수된 대체 문항 선택은 호출부에 위임
     try:
         if diagnostic.module_for(anchor["type_code"]) is None:
             return None

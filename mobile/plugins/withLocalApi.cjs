@@ -2,8 +2,8 @@ const { withDangerousMod, withAppBuildGradle, withProjectBuildGradle } = require
 const fs = require('node:fs');
 const path = require('node:path');
 
-// The generated debug variant alone may use the local development server.
-// Never weaken the release manifest or the existing web/backend settings.
+// 디버그 빌드에서만 로컬 개발 서버 연결 허용
+// 배포용 설정과 기존 웹·서버 설정 유지
 module.exports = (config) => {
   config = withAppBuildGradle(config, (mod) => {
     const marker = '// didgo: shorten Windows C++ object paths';

@@ -57,7 +57,7 @@ export function LearningRecord({id,route,data,recordsError,refresh,loginUrl,user
   const current=useRef<AbortController|null>(null),lock=useRef(false),pending=useRef<TutorTurn|null>(null);
   const clearPending=useCallback(()=>{
     pending.current=null;
-    try{sessionStorage.removeItem(learningAnswerKey(userId,id));}catch{/* The server response remains authoritative. */}
+    try{sessionStorage.removeItem(learningAnswerKey(userId,id));}catch{/* 서버 응답 우선 */}
   },[userId,id]);
   const load=useCallback(()=>{
     if(lock.current)return;
@@ -74,13 +74,13 @@ export function LearningRecord({id,route,data,recordsError,refresh,loginUrl,user
       if(e instanceof ApiError&&e.status===401)location.replace(loginUrl);else setError(learningMessage(e));
     }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   },[id,loginUrl,clearPending]);
-  useEffect(()=>{try{pending.current=readLearningAnswer(sessionStorage,userId,id);}catch{/* Storage is optional. */}load();const visible=()=>{if(!document.hidden)load();};window.addEventListener('focus',visible);return()=>{current.current?.abort();window.removeEventListener('focus',visible);};},[load,id,userId]);
+  useEffect(()=>{try{pending.current=readLearningAnswer(sessionStorage,userId,id);}catch{/* 저장소 없이도 기록 조회 가능 */}load();const visible=()=>{if(!document.hidden)load();};window.addEventListener('focus',visible);return()=>{current.current?.abort();window.removeEventListener('focus',visible);};},[load,id,userId]);
   useEffect(()=>{if(reloadKey>0)load();},[reloadKey,load]);
   async function reveal(){
     if(lock.current||!session)return;
     lock.current=true;setBusy(true);setError('');const signal=current.current?.signal;
     try{
-      const value=await learningApi.reveal(id,pending.current,body=>{pending.current=body;try{sessionStorage.setItem(learningAnswerKey(userId,id),JSON.stringify(body));}catch{/* Keep the pending request in memory. */}},signal);
+      const value=await learningApi.reveal(id,pending.current,body=>{pending.current=body;try{sessionStorage.setItem(learningAnswerKey(userId,id),JSON.stringify(body));}catch{/* 재시도할 요청을 메모리에 유지 */}},signal);
       if(signal?.aborted)return;
       setSession(value);
       if(storedSolution(value)){clearPending();refresh();}

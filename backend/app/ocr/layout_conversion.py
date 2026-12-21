@@ -1,9 +1,5 @@
-"""영역 검출 후보를 ProblemLayout으로 변환한다.
-
-중복 병합·부모 관계·읽기 순서는 초기 운용 규칙이다. 의미 역할은 확정하지
-않으며, 원본 검출 후보를 보고서에 보존한다. 이 결과만으로 OCR 실행 영역을
-선택하거나 본문을 대체하지 않는다.
-"""
+# 검출 후보를 ProblemLayout으로 변환하고 원본 후보는 보고서에 보존
+# 병합과 읽기 순서는 임시 기준이며 의미 역할 확정이나 본문 교체에 단독 사용 금지
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -61,7 +57,7 @@ def _duplicate(a: Candidate, b: Candidate) -> bool:
     overlap = _intersection(a.bbox, b.bbox)
     iou = overlap / (_area(a.bbox) + _area(b.bbox) - overlap)
     coverage = overlap / min(_area(a.bbox), _area(b.bbox))
-    # 수식도 크기가 크게 다른 별도 표현을 무조건 합치지는 않는다.
+    # 크기가 크게 다른 수식은 별도 표현일 수 있어 일괄 병합 제외
     return iou >= 0.9 or (a.kind == "formula" and coverage >= 0.98 and iou >= 0.7)
 
 
@@ -79,7 +75,7 @@ def _normalize_box(box, source_id, width, height):
         raise ValueError(f"후보 {source_id}: 유한한 좌표가 필요합니다.") from error
     if not all(math.isfinite(v) for v in (left, top, right, bottom)):
         raise ValueError(f"후보 {source_id}: 유한한 좌표가 필요합니다.")
-    # 선택 범위와 같은 경계 규칙: 바깥으로 반올림한 정수, 오른쪽·아래 제외.
+    # 영역이 줄지 않도록 바깥쪽 정수로 맞추고 오른쪽과 아래 경계 제외
     bbox = [
         max(0, min(width, math.floor(left))),
         max(0, min(height, math.floor(top))),
@@ -93,7 +89,7 @@ def _normalize_box(box, source_id, width, height):
 
 def convert_detections(raw: dict, image_size: tuple[int, int], *, visual_only=False,
                        min_visual_score=MIN_VISUAL_SCORE) -> tuple[ProblemLayout, dict]:
-    """방향 보정 후 검출에 사용한 이미지 크기로 후보를 검증·변환한다."""
+    # 방향 보정 후 검출에 사용한 이미지 크기를 기준으로 후보 검증 및 변환
     if len(image_size) != 2 or any(type(v) is not int or v <= 0 for v in image_size):
         raise ValueError("이미지 크기는 양의 정수 2개여야 합니다.")
     if not isinstance(raw, dict):
@@ -146,7 +142,7 @@ def convert_detections(raw: dict, image_size: tuple[int, int], *, visual_only=Fa
     if len(candidates) > 255:
         raise ValueError("layout-v1의 최대 영역 수를 초과했습니다. 후보는 삭제하지 않았습니다.")
 
-    # 면적이 더 큰 박스만 부모 후보로 삼아 순환 관계를 방지한다.
+    # 더 넓은 영역만 부모 후보로 허용해 순환 참조 방지
     parents = {}
     tolerance = max(2, round(min(width, height) * 0.002))
     for i, child in enumerate(candidates):

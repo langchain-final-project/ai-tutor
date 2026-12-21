@@ -1,4 +1,4 @@
-"""확인된 조건과 검증 결과로 원본 또는 추가 모델 검토가 필요한지 결정한다."""
+# 확정된 조건과 검증 결과로 원본·추가 모델 검토 필요 여부 결정
 
 import re
 
@@ -8,7 +8,7 @@ _FORMULA_TARGETS = {'single_equation', 'linear_expression', 'integer_arithmetic'
 
 
 def _same_target(source, target, status):
-    """줄바꿈·연산자 주변 공백만 무시한다. 수의 경계나 표·그림의 위치는 바꾸지 않는다."""
+    # 줄바꿈·연산자 주변 공백만 무시하고 수의 경계와 표·그림 위치 보존
     if source == target:
         return True
     if status not in _FORMULA_TARGETS | {'linear_inequality'}:
@@ -19,7 +19,7 @@ def _same_target(source, target, status):
 
 
 def _verified_normalized_target(problem, observation):
-    """세션 생성 시 발문·수식 표기를 정리한 경우, 확인 원문에서 같은 단일 식이 다시 나와야 한다."""
+    # 세션 생성 시 발문이나 표기를 정리했다면 확인 원문에서 같은 단일 식 재확인
     from .problem_target import analyze_target
     from .visual_classification import matches_review
 
@@ -50,7 +50,7 @@ def _verified_normalized_target(problem, observation):
 
 
 def confirmed_photo_data(problem, parsed):
-    """Only data checked against the same confirmed input can replace a visual lookup."""
+    # 같은 확정 입력과 대조한 자료에 한해 그림 조회 대체
     from .data_investigations import DataPlot
     from .frequency_problem import FrequencyTableTotal
     from .frequency_percentage import FrequencyTablePercentage
@@ -65,7 +65,7 @@ def confirmed_photo_data(problem, parsed):
 
 
 def can_verify_without_image(problem, observation, *, is_submission=False):
-    """Allow only problems whose required givens come from confirmed text."""
+    # 필수 조건이 확정 텍스트에 있는 문항만 허용
     from .visual_context import VISUAL_CONDITIONS_HEADING
 
     if (not observation['problem_confirmed'] or not observation['problem_supported']
@@ -97,8 +97,8 @@ def can_verify_without_image(problem, observation, *, is_submission=False):
             and assessment.get('vision_input_required') is False
             and package.get('vision_input_required') is False and not package.get('visuals')):
         return True
-    # A layout box alone is not a missing premise. The parser must already
-    # have established a complete, self-contained target before this point.
+    # 배치 영역만으로는 필수 조건 누락 판정 불가
+    # 이 시점 전에 문법 분석으로 독립적인 풀이 대상과 조건의 완전성 확인 필요
     if (observation['table'] or observation['target_analysis'].get('drawing')
             or (problem.get('visual_context') or {}).get('confirmed_conditions')
             or (assessment.get('vision_input_required') and assessment.get('content_type') != 'uncertain')):
@@ -132,13 +132,13 @@ def needs_terra_text(problem, observation):
         return False
     visual = problem.get('visual_context')
     if visual and not visual.get('confirmed_conditions'):
-        return False  # A missing diagram must not become a text-only guess.
+        return False  # 누락된 그림을 텍스트 추측으로 대체하는 오류 방지
     return unresolved_alias or observation.get('verification', {}).get('action') == 'unsupported'
 
 
 def select_route(problem, observation, *, student_images, assessment_submission,
                  allow_text_fallback, text_client_available, configured=None, is_submission=False):
-    """한 번 확인한 근거를 바탕으로 입력 확인, 원본 검토, 텍스트 검토를 구분한다."""
+    # 이미 확인한 근거로 입력 확인·원본 검토·텍스트 검토 구분
     from .visual_classification import needs_visual_classification
 
     if observation['target_analysis']['status'] == 'selection_required':

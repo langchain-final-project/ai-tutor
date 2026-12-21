@@ -1,8 +1,4 @@
-"""Replay saved OCR locally, audit bank labels, optionally score reviewed gold.
-
-No model loading/training, network, production DB writes or label rewriting.
-Folder grades are report metadata only. An unreviewed gold template is not truth.
-"""
+# 폴더의 학년은 보고서용 정보로만 사용하고 검수 전 템플릿은 정답에서 제외
 
 import argparse
 import base64
@@ -136,6 +132,7 @@ def evaluate(input_path, bank_path, output, gold_path=None, image_root=None):
                   "classification_seconds": round(perf_counter() - started, 6),
                   "input_mode": "unedited_ocr_body; model visual descriptions are not human-confirmed"}
         image_case = case
+        # 이전 기록에 사진 경로가 없으면 내용 해시로 같은 원본만 연결
         if not case.get("path") and case.get("image_sha256") in image_index:
             image_case = {**case, "path": image_index[case["image_sha256"]]}
         uri, image_status = image_data(image_case)
@@ -188,7 +185,12 @@ def evaluate(input_path, bank_path, output, gold_path=None, image_root=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=(
+            "저장된 OCR을 로컬에서 재생하고 문제은행 라벨을 점검해 검수한 정답과 비교. 모델 로딩·학습, 네트워크 "
+            "호출, 운영 DB 쓰기와 라벨 변경은 수행하지 않음"
+        ),
+    )
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--bank", type=Path, default=ROOT / "data/problem_bank/problem_bank.seed.sqlite3")
     parser.add_argument("--output-dir", type=Path, required=True)

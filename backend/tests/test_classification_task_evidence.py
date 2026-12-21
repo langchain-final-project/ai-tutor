@@ -1,4 +1,4 @@
-"""Task/condition counterexamples: no filenames or folder grades enter prediction."""
+# 파일명과 폴더 학년 없이 문제 요구사항과 조건의 반례 검증
 
 import pytest
 
@@ -47,7 +47,7 @@ def test_choice_relations_cannot_replace_the_explicit_graph_task():
     assert "a>c" not in main
     assert analyze_question(text).scopes == ((2, 1, "05"),)
     assert "inequality_properties" not in analyze_question(text).concepts
-    # The same choice operators still matter when the actual task is order.
+    # 순서를 묻는 문제에서도 보기의 연산자 구분 필요
     assert "inequality_properties" in analyze_question("a<b, c<0일 때 옳은 것은? ① ac>bc ② a/c<b/c").concepts
 
 

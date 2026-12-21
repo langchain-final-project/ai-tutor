@@ -1,4 +1,5 @@
-"""Paired local OCR smoke test on fixed, non-student fixtures. No model switch or DB."""
+# 학생 자료와 분리한 고정 예시로 로컬 OCR 결과 대조
+
 from argparse import ArgumentParser
 from hashlib import sha256
 from io import BytesIO
@@ -26,6 +27,7 @@ def compare(models):
         with Image.open(ROOT / name) as image:
             image.convert('RGB').save(buf, format='PNG')
         data = buf.getvalue()
+        # 두 모델에 동일한 이미지 바이트를 전달해 입력 차이로 인한 오차 방지
         for port, model in models:
             client = LlamaClient(f'http://127.0.0.1:{port}', model_name=model, timeout=120)
             row = dict(fixture=name, sha256=sha256(data).hexdigest(), model=model, port=port,
@@ -44,7 +46,7 @@ def compare(models):
 
 
 if __name__ == '__main__':
-    parser = ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description="모델 전환과 DB 접근 없이 두 OCR 릴리스 비교")
     parser.add_argument('--baseline-port', type=int, default=18091)
     parser.add_argument('--baseline-model', default='qwen3vl-4b-ocr-lora')
     parser.add_argument('--candidate-port', type=int, default=8091)

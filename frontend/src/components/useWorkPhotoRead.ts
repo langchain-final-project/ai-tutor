@@ -17,7 +17,7 @@ export type WorkPhotoReaderProps = {
 
 export function useWorkPhotoRead({ sessionId, revision, loginUrl, onReading, onRead, onConflict }: WorkPhotoReaderProps) {
   const request = useRef<{ controller: AbortController; timer: number } | null>(null);
-  // Keep only unedited transcriptions, never uploaded files or verdicts.
+  // 파일과 판정 결과를 제외하고 편집 전 인식문만 재사용
   const transcripts = useRef(new Map<string, Step[]>());
   const current = useRef({ sessionId, revision });
   const [startedAt, setStartedAt] = useState<number | null>(null);

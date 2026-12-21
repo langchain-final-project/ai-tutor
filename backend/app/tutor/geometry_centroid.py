@@ -1,4 +1,4 @@
-"""Use confirmed medians and the centroid's 2:1 division of each median."""
+# 확정된 중선과 무게중심의 중선 분할비 2:1 활용
 
 from dataclasses import dataclass
 from fractions import Fraction

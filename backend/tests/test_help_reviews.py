@@ -136,7 +136,7 @@ def test_active_legacy_review_is_preserved_then_requires_missing_learning_stages
     assert done['review_count'] == 1 and done['phase'] == 'remediation'
     assert done['review_due_at'] is None and done['history'][-1]['status'] == 'completed'
 
-    # Completed legacy reviews remain counted after the missing cycle is completed.
+    # 누락된 학습 과정 완료 후에도 이전 복습 완료 횟수 유지
     practice = next_activity(client,done)
     target = client.get(f"/tutor-sessions/{practice['active_session_id']}").json()['target_text']
     turn(client,practice['active_session_id'],lines=equation_work(target,_equation(target,'x')['root']))

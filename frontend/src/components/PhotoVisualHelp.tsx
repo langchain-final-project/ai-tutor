@@ -27,7 +27,7 @@ export function PhotoVisualHelp({ submissionId, version, confirmed, disabled, wh
     const controller = new AbortController();
     void tutorApi.targets(submissionId, controller.signal).then(value => {
       if (!controller.signal.aborted && value.input_version_number === version) setChoices(value.choices);
-    }).catch(() => { /* The full photo remains available if target selection cannot load. */ });
+    }).catch(() => { /* 영역 선택 실패 시 전체 사진 사용 가능 */ });
     return () => controller.abort();
   }, [confirmed, submissionId, version]);
 

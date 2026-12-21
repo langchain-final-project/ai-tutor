@@ -1,4 +1,4 @@
-"""The visual reviewer can select existing authored types absent from the seed bank."""
+# 초기 문제은행에 없는 자체 제작 유형도 그림 검토에서 선택 가능한지 확인
 
 from types import SimpleNamespace
 

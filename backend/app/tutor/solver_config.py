@@ -1,4 +1,4 @@
-"""Problem solving has independent settings; OCR and type review stay on Terra."""
+# 문제 풀이 설정은 독립 관리하고 OCR과 유형 검토는 Terra 유지
 
 import os
 from pathlib import Path
@@ -26,7 +26,7 @@ def solver_transport():
 
 
 def strict_output_schema(contract):
-    """Require every property at the API boundary, including Pydantic default fields."""
+    # API 경계에서 Pydantic 기본값 필드까지 모든 속성 필수 처리
     schema = contract.model_json_schema()
 
     def visit(node):

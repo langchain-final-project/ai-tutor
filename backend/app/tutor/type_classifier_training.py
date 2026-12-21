@@ -1,4 +1,4 @@
-"""공유 문제은행을 읽기 전용으로 학습한다. 평가 문항·숫자만 다른 동일 틀은 제외한다."""
+# 공유 문제은행을 읽기 전용으로 학습하고 평가 문항과 숫자만 바꾼 동일 틀 제외
 
 from collections import Counter
 from contextlib import closing
@@ -28,7 +28,7 @@ DEFAULT_DATABASE = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 
 
 def load_training_corpus(database: Path, *, grade: int = 1) -> tuple[list[dict], dict]:
-    model_directory(grade)  # 학년 인수 검증. 파일을 생성하지 않는다.
+    model_directory(grade)  # 파일 생성 없이 학년 인수 검증
     with closing(sqlite3.connect(Path(database).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN")
@@ -91,7 +91,7 @@ def train_classifier(database: Path = DEFAULT_DATABASE, output_dir: Path | None 
                 raise ValueError("モデルとタイプ一覧の順序が一致しません。")
             coefficients, intercept = model.coef_, model.intercept_
             if coefficients.shape[0] == 1:
-                # 二分類の決定値を各クラスの -margin/+margin にそろえる。
+                # 이진 분류 결정값을 각 클래스의 -margin과 +margin으로 통일
                 coefficients = np.vstack([-coefficients, coefficients])
                 intercept = np.concatenate([-intercept, intercept])
             heads[mode] = {
@@ -99,8 +99,8 @@ def train_classifier(database: Path = DEFAULT_DATABASE, output_dir: Path | None 
                 "idf": vectorizer.idf_, "vocabulary": vectorizer.get_feature_names_out().tolist(),
             }
 
-    # 全モデルの学習成功後に新規フォルダへ保存。manifestは最後に書く。
-    # 保存途中で失敗したフォルダは読み込めず、再学習には別フォルダを指定する。
+    # 모든 모델 학습 성공 후 새 폴더에 저장하고 마지막에 명세 파일 작성
+    # 저장 중 실패한 폴더는 읽기에서 제외하고 재학습 시 다른 폴더 지정
     output_dir.mkdir(parents=True, exist_ok=False)
     metadata = {
         "format_version": FORMAT_VERSION, "preprocessor_version": PREPROCESSOR_VERSION,
@@ -128,7 +128,7 @@ def train_school_classifiers(
     database: Path = DEFAULT_DATABASE, model_root: Path = DEFAULT_MODELS_DIR,
     *, grades: tuple[int, ...] = SUPPORTED_GRADES, progress=None,
 ) -> dict:
-    """학년별로 학습한다. 이미 있는 모델은 데이터·학년·파일을 검증한 후 재사용한다."""
+    # 학년별로 학습하되 기존 모델은 데이터·학년·파일 검증 후 재사용
     grades = tuple(grades)
     if not grades or len(set(grades)) != len(grades):
         raise ValueError("학년은 중복 없이 1개 이상 지정해 주세요.")

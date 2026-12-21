@@ -1,4 +1,4 @@
-"""관리자의 본문·조건 검수본과 학습 대기 자료를 별도로 저장한다."""
+# 관리자가 검수한 본문 및 조건과 학습 대기 자료의 분리 저장
 
 import hashlib
 import json
@@ -21,11 +21,13 @@ TARGET_SCOPE = BODY_SCOPE
 
 
 class ReviewConflict(ValueError):
-    """검수 중 원본 버전이 변경된 경우."""
+    # 검수 중 원본 버전이 변경된 경우
+    pass
 
 
 class ReviewStorageUnavailable(RuntimeError):
-    """The full-review migration has not been applied."""
+    # 전체 검수용 DB 마이그레이션 미적용
+    pass
 
 
 def digest(value):
@@ -60,7 +62,7 @@ def add_training_sample(
     if len(final_text) > 24000:
         raise ValueError("최종 검수본은 24,000자 이내로 입력해 주세요.")
 
-    # 기존 검증·시험용 문제와 같은 자료는 학습에서 제외한다.
+    # 검증 및 시험용 자료의 학습 데이터 유입 방지
     samples = manifest_samples(DEFAULT_MANIFEST) if queue or DEFAULT_MANIFEST.is_file() else []
     reserved = reserved_shapes(DEFAULT_MANIFEST) if queue else frozenset()
     body_text = sections.body if sections else final_text
@@ -129,7 +131,7 @@ def add_training_sample(
         if source is None:
             raise ValueError("사진과 연결된 OCR 결과가 필요합니다.")
 
-        # OCR이 없는 최신 입력 버전도 놓치지 않고 확인한다.
+        # OCR 기록이 없는 최신 입력 버전까지 조회
         latest_version = connection.scalar(
             text("""
                 SELECT MAX(version_number)
@@ -146,8 +148,7 @@ def add_training_sample(
                 "문제 내용이 변경되었습니다. 최신 내용을 다시 검수해 주세요."
             )
 
-        # A complete administrator review is authoritative even when the student
-        # could not finish confirming the OCR text.
+        # 학생의 OCR 확인이 미완료여도 관리자가 완료한 검수 결과 우선
         if queue and sections is None and not source["confirmed_at"]:
             raise ValueError("학생의 문제 내용 확인 완료가 필요합니다.")
 
@@ -188,7 +189,7 @@ def add_training_sample(
         if type(rotation) is not int or rotation not in (0, 90, 180, 270):
             raise ValueError("사진 방향 정보를 확인해 주세요.")
 
-        # 전체 사진을 선택한 경우 동일 사진으로 묶는다.
+        # 전체 사진을 선택하면 같은 사진 단위로 묶어 처리
         normalized_region = region
         if isinstance(region, dict) and region.get("image_size"):
             width, height = region["image_size"]
@@ -310,7 +311,7 @@ def add_training_sample(
             ).mappings().one()
 
         if sections:
-            # A newer reviewed text supersedes older pending labels, preserving their contents.
+            # 새 검수본으로 대기 중인 라벨을 대체하되 이전 내용 보존
             connection.execute(text("""
                 UPDATE didgo_app.ocr_training_samples SET status = 'withdrawn'
                 WHERE source_input_version_id = :version AND target_scope = :scope

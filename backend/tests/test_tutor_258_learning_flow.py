@@ -1,4 +1,4 @@
-"""Exercise the new number, counting, real-triangle and personalization routes."""
+# 수와 경우의 수, 실제 삼각형 및 개인화 경로 검증
 
 from datetime import timedelta
 

@@ -3,8 +3,8 @@ import type { TutorResponse, TutorStepFeedback, TutorVerification } from "./api/
 
 export type StepFeedback = { tone: "correct" | "first-error" | "ai-correct" | "ai-incorrect" | "review" | "uncertain" | "unreviewed"; label: string };
 
-// Keep the model's row-level observations separate from proof and learning credit.
-// Only the submission that still matches the editor can supply this review.
+// 모델의 줄별 의견과 풀이 증명·학습 인정 구분
+// 편집기와 일치하는 제출본의 검토 결과만 사용
 export function currentAiReview(verification: TutorVerification | null, response?: TutorResponse) {
   const review = response?.visual_review;
   if (!verification || verification.steps?.length || verification.action !== "unsupported" ||
@@ -22,8 +22,7 @@ export function visibleStep(step: Step) {
   return step.state !== "deleted" && !step.id.startsWith("ink-image-") && (!!step.text.trim() || step.state === "uncertain");
 }
 
-// The server resolves dependencies, subquestions and conflicting evidence. Missing or
-// ambiguous rows in this response must not inherit a judgement from an older policy.
+// 단계 의존성과 상충 근거는 서버 판정에 따르고 불명확한 줄은 이전 판정으로 보완 금지
 function policyFeedback(steps: Step[], rows: TutorStepFeedback[]) {
   const feedback = new Map<string, StepFeedback>();
   const byId = new Map<string, TutorStepFeedback | null>();
@@ -41,8 +40,7 @@ function policyFeedback(steps: Step[], rows: TutorStepFeedback[]) {
   return feedback;
 }
 
-// Legacy AI opinions do not prove a line. A checked arithmetic equality has only
-// numeric scope, even if a model independently marked the whole solution correct.
+// 이전 AI 의견은 검증 근거에서 제외하고 등식 검산 결과는 해당 계산에만 적용
 function legacyReviewFeedback(steps: Step[], review: NonNullable<TutorResponse["visual_review"]>, checks: TutorResponse["numeric_checks"]) {
   const feedback = new Map<string, StepFeedback>();
   const rows = new Map(review.steps.map(row => [row.step_id, row]));
@@ -71,15 +69,14 @@ function legacyReviewFeedback(steps: Step[], review: NonNullable<TutorResponse["
   return feedback;
 }
 
-// Only pass the response for the current, unchanged practice submission. A server
-// may supply step feedback even when it has no whole-solution verdict.
+// 전체 풀이 판정이 없어도 수정되지 않은 연습 제출본의 단계별 피드백 표시 가능
 export function tutorStepFeedback(steps: Step[], verification: TutorVerification | null, response?: TutorResponse): Map<string, StepFeedback> {
   if (response?.step_feedback !== undefined) {
     return policyFeedback(steps, Array.isArray(response.step_feedback) ? response.step_feedback : []);
   }
   const review = currentAiReview(verification, response);
   if (review) return legacyReviewFeedback(steps, review, response?.numeric_checks);
-  // Legacy verifications need a conservative prefix when earlier evidence is missing.
+  // 이전 기록은 검증 근거가 끊기기 전까지의 연속된 단계만 사용
   const feedback = new Map<string, StepFeedback>();
   const rows = new Map(verification?.steps?.map(row => [row.step_id, row]) ?? []);
   let blocked = false;
@@ -110,8 +107,8 @@ export function tutorStepFeedback(steps: Step[], verification: TutorVerification
   return feedback;
 }
 
-// Display-only history. This never authorizes completion, a hint, or learning
-// credit. Only a server-verified, unchanged leading sequence is eligible.
+// 수정되지 않은 첫 단계부터 서버가 검증한 연속 구간만 이력에 표시
+// 이력 표시 결과는 완료·힌트·학습 인정 판단에서 제외
 export function previousVerifiedPrefix(previous: Step[], current: Step[], response: TutorResponse, limit: number) {
   const history = tutorStepFeedback(previous, response.verification ?? null, response);
   const result = new Map<string, StepFeedback>();

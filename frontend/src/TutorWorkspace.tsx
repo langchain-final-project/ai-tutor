@@ -68,7 +68,7 @@ function readStored<T>(key: string): T | null {
   try { const value = sessionStorage.getItem(key); return value ? JSON.parse(value) as T : null; } catch { return null; }
 }
 function store(key: string, value: unknown) {
-  try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장 공간이 없어도 서버 기록은 유지된다. */ }
+  try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* 기기 저장 실패와 무관하게 서버 기록 유지 */ }
 }
 function timeLabel(value: string) {
   const date = new Date(value.includes("T") ? value : `${value.replace(" ", "T")}Z`);
@@ -157,7 +157,7 @@ async function readSource(id: number, signal?: AbortSignal) {
   const submission = await solutionApi.get(id, signal);
   if (!submission.latest_input) return { submission, preview: null };
   const preview = await tutorApi.targets(id, signal);
-  // 원문과 선택 후보가 같은 입력 버전일 때만 함께 사용한다.
+  // 같은 입력 버전의 원문과 후보만 연결
   if (preview.submission_id !== submission.id || preview.input_version_number !== submission.latest_input?.version_number) throw new ApiError(409, null);
   return { submission, preview };
 }
@@ -183,7 +183,7 @@ function verdict(event: TutorEvent, assessmentSubmission: boolean) {
   return { label: "판정 보류 · 확인이 필요해요", tone: "is-warning" };
 }
 
-// 풀이 판정과 별도로, 당시 튜터가 실제로 제공한 응답을 표시한다.
+// 풀이 판정과 구분해 당시의 튜터 응답 표시
 const responseLabels: Record<string, string> = {
   tutor_complete: "이번 문제 튜터링 완료",
   check_understanding: "개념 확인 질문",
@@ -288,7 +288,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       setPadDirty(false);
       setPadGeneration(n => n + 1);
     } else if (localDraft.current?.notebookRequest !== snapshot.state.last_notebook?.request_id) {
-      // Do not attach another device's notebook to the chosen local work.
+      // 이 기기의 풀이에 다른 기기의 필기가 섞이지 않도록 분리
       padRef.current?.keepLocal();
     }
     setDraftConflict(false);
@@ -348,7 +348,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       setError("");
       store(`${storagePrefix}:pending`, null); stored = null; setRetry(null);
     } else if (stored && value.revision > stored.body.expected_revision && value.pending_request?.status !== "running") {
-      // 다른 요청이 먼저 저장됐으면 입력은 남기고 오래된 요청 키만 해제한다.
+      // 다른 요청이 먼저 저장된 경우 입력을 유지하고 이전 요청 키만 해제
       store(`${storagePrefix}:pending`, null); stored = null; setRetry(null);
     } else setRetry(stored);
     if (keepDraft && (acknowledged || snapshot?.revision === value.revision)) return;
@@ -391,7 +391,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     if (alive.current) setRefreshState("idle");
   }
   async function load(kind: "open" | "recover" | "refresh") {
-    // A manual refresh and the recovery timer can race on slow connections.
+    // 느린 연결에서 수동 새로고침과 자동 복구의 중복 실행 방지
     if (id !== null && sessionRead.current) return;
     const manual = kind === "refresh" && id !== null;
     if (manual) {
@@ -409,13 +409,13 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
         apply(value, kind !== "open" && snapshot !== null);
         if (manual) {
           if (!retry || value.pending_request?.status === "running") setError("");
-          // Recommendations can change even if the last saved turn has not.
+          // 마지막 대화가 같아도 바뀔 수 있는 추천 정보 갱신
           setPathRefreshKey(key => key + 1);
           setRefreshState("checked");
         }
       }
       else {
-        // 새 문제 입력과 선택한 원문 복원은 기록 목록을 기다리지 않는다.
+        // 기록 조회와 별개로 새 문제 입력과 선택한 원문 복원
         if (showSavedProblems) void loadRecords(signal);
         if (sourceSubmissionId !== null || savedEntry.sourceId) {
           const restoredSourceId = sourceSubmissionId !== null ? sourceId : savedEntry.sourceId ?? null;
@@ -457,8 +457,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   useEffect(() => {
     if (id !== null || sourceId !== null) return;
     setPreviousEntry(previousQuestion(storagePrefix, freshStart));
-    // Consume the one-shot route flag. Reloading this editor should restore
-    // the new text/photo, rather than taking another blank snapshot.
+    // 새로고침 때 작성한 글과 사진이 지워지지 않도록 새 문제 표시를 한 번만 처리
     if (freshStart) {
       const url = new URL(location.href);
       const [path, search] = url.hash.split("?");
@@ -478,8 +477,8 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
     refresh(); window.addEventListener("didgo-preferences-changed", refresh); window.addEventListener("focus", visible);
     return () => { current?.abort(); window.removeEventListener("didgo-preferences-changed", refresh); window.removeEventListener("focus", visible); };
   }, [userId]);
-  // A review approved in a second tab/device does not change the tutor revision.
-  // Read only the saved projection on focus. Never re-run a model or replace drafts.
+  // 다른 기기의 검토 승인은 대화 버전에 반영되지 않아 화면 복귀 시 재조회
+  // 모델 재호출이나 초안 교체 없이 저장된 결과만 갱신
   const reviewStatus = snapshot?.type_match?.crosscheck?.status;
   useEffect(() => {
     if (!id || !reviewStatus || ['agreed', 'corrected'].includes(reviewStatus)) return;
@@ -494,7 +493,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           setSnapshot(old => old?.id === value.id && old.revision === value.revision &&
             old.input_version_number === value.input_version_number ? {...old, type_match: value.type_match} : old);
         }
-      } catch { /* The next manual refresh can recover a transient read failure. */ }
+      } catch { /* 일시적인 조회 오류는 다음 새로고침에서 복구 */ }
       finally { read = undefined; }
     };
     window.addEventListener('focus', refresh);
@@ -502,14 +501,14 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
   }, [id, reviewStatus]);
   const lease = snapshot?.pending_request?.status === "running" ? snapshot.pending_request.lease_expires_at : undefined;
   useEffect(() => {
-    // Only the expiry transition changes the UI. Avoid rerendering the notebook every 200 ms.
+    // 필기판의 반복 렌더링을 막기 위해 만료 여부가 바뀔 때만 갱신
     if (!lease || lease * 1000 <= clock) return;
     const timer = window.setTimeout(() => setClock(Date.now()), Math.max(0, lease * 1000 - Date.now()));
     return () => window.clearTimeout(timer);
   }, [lease, clock]);
   useEffect(() => {
     if (id === null || pending || snapshot?.pending_request?.status !== "running" || (lease && lease * 1000 <= clock)) return;
-    // 복원 중에는 저장 상태만 읽으며 새 모델 요청을 만들지 않는다.
+    // 복원 중 모델 재호출 방지를 위해 저장 상태만 조회
     const interval = window.setInterval(() => { if (!busy.current) void load("recover"); }, 3000);
     return () => window.clearInterval(interval);
   }, [id, pending, snapshot?.pending_request?.status, lease, clock]);
@@ -594,8 +593,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
       }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "풀이를 확인해 주세요."); return false; }
     if (!saved && intent !== "answer") {
-      // Pin the pending typed line to its request id once, including for
-      // questions and hints. Retries and later submissions reuse the same row.
+      // 질문·힌트 재시도 시 같은 줄을 두 번 추가하지 않도록 요청 ID에 입력 줄 연결
       setSteps(request.body.steps);
       setEntry("");
     }
@@ -675,7 +673,7 @@ export function TutorWorkspace({ sessionId, sourceSubmissionId, loginUrl, userId
           : snapshot.state.last_notebook ? { notebook_ref: snapshot.state.last_notebook.request_id } : {}) };
       const value = await tutorApi.end(snapshot.id, forServer(body, snapshot.step_sources), controller.current?.signal);
       if (!alive.current) return;
-      // Only a confirmed local end can discard this device's notebook and draft.
+      // 이 기기에서 종료를 확인한 경우에만 필기와 초안 삭제
       store(`${storagePrefix}:pending`, null); store(`${storagePrefix}:draft`, null);
       store(`${storagePrefix}:notebook`, null);
       saveDraft(storagePrefix, null);

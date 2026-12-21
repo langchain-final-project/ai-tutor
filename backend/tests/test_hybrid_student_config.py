@@ -1,4 +1,4 @@
-"""Existing cloud settings must survive the main/hybrid web integration."""
+# 기본 웹과 하이브리드 웹 통합 후 기존 클라우드 설정 유지 확인
 
 from sqlalchemy.engine import make_url
 

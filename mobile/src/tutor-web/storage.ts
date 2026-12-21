@@ -10,8 +10,7 @@ const chunkSize = 200000;
 const maxValue = 50 * 1024 * 1024;
 export const tutorIndexKey = (scope: string) => `didgo.web-tutor.v1:${scope}:index`;
 
-// A tab can be remounted while writes from its previous WebView are in flight.
-// Serialize the read-modify-write of the shared index across those instances.
+// 이전 WebView의 저장 도중 탭을 다시 열어도 공유 색인이 덮어써지지 않도록 읽기와 갱신을 순차 처리
 const tails = new Map<string, Promise<void>>();
 const failures = new Map<string, Set<string>>();
 export function forgetTutorWrites(scope: string) { failures.delete(scope); }
@@ -36,7 +35,7 @@ export function createTutorStorage(storage: Storage, scope: string, onDamage?: (
     try {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-    } catch { /* Preserve the original index in this account's namespace. */ }
+    } catch { /* 해당 계정의 저장 영역에 원래 색인 보존 */ }
     onDamage?.();
     if (writing) await storage.setItem(indexKey + ':damaged', raw);
     return {};
@@ -78,7 +77,7 @@ export function createTutorStorage(storage: Storage, scope: string, onDamage?: (
           }
           next[key] = { token, count };
         }
-        // Keep the previous entry until every new chunk and its index are durable.
+        // 새 데이터 조각과 색인의 저장이 모두 끝날 때까지 이전 항목 유지
         await storage.setItem(indexKey, JSON.stringify(next));
         if (isPart(previous)) {
           for (let i = 0; i < previous.count; i++) {

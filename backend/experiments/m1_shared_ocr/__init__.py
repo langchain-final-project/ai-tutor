@@ -1,1 +1,1 @@
-"""Shared, local-only OCR fine-tuning experiment. Imports do not load models."""
+# 로컬 OCR 미세 조정 실험 공통 모듈. 가져오기 단계에서는 모델 로딩 생략

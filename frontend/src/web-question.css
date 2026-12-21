@@ -13,7 +13,7 @@
 
 .q-problem-card figure{margin:16px 0}
 .q-problem-card .tutor-source-photo{width:100%;height:auto;max-height:none;object-fit:contain}
-/* Keep a resized question field from widening the progress panel and action row. */
+/* 질문 입력창을 늘려도 진행 표시와 버튼 줄의 너비 유지 */
 .q-work-form{grid-template-columns:minmax(0,1fr)}
 .q-work-form>*{min-width:0}
 .q-work-card textarea.q-input{max-width:100%;resize:vertical}
@@ -46,7 +46,7 @@
 .question-flow .solution-button:not(.is-secondary):not(.is-quiet){background:#FEE160;border-color:#FEE160;color:#12254C}
 .question-flow .solution-button.is-secondary{background:white;color:#12254C;border-color:#E2E7F2}
 
-/* Match the app's compact visible controls while retaining a 44px hit area. */
+/* 앱과 같은 작은 버튼 모양에 44px 터치 영역 확보 */
 .q-work-card{position:relative;padding-top:54px}
 .q-work-card .q-card-heading .q-session-actions{position:absolute;top:12px;right:12px;flex-wrap:nowrap;gap:8px}
 .q-work-card .q-card-heading .q-answer{position:relative;min-height:30px;padding:5px 14px;border-color:#DDE1F3}
@@ -70,7 +70,7 @@
 .q-plus .student-icon{width:20px;height:20px;display:block}
 .q-minus .student-icon{width:18px;height:18px;display:block}
 
-/* Photo and equation entry share one card width, typography and spacing. */
+/* 사진과 수식 입력 카드의 너비·글꼴·간격 통일 */
 .question-photo-review.review-page{width:100%;max-width:800px;margin:0;border:0;background:transparent}
 .question-photo-review.review-page .review-main{width:100%;max-width:none;margin:0;padding:0;gap:18px}
 .question-photo-review.review-page .review-workspace{grid-template-columns:minmax(0,1fr);gap:18px}

@@ -1,4 +1,4 @@
-"""Choose the minimum Terra instructions and evidence for the current tutor turn."""
+# 현재 튜터 요청에 필요한 최소한의 Terra 지시문과 근거 선택
 
 from .concept_reference import concept_reference
 from .help_intent import question_kind
@@ -143,7 +143,7 @@ assessment_submission=true이면 message는 풀이 검토 여부만 안내하고
 
 
 def _help_history(context):
-    """Keep complete, distinct hints for this work. Never truncate a math expression."""
+    # 수식을 자르지 않고 같은 풀이의 서로 다른 완전한 힌트 유지
     history = []
     for item in reversed(context.get('previous_help') or []):
         if item.get('action') == 'answer':
@@ -161,7 +161,7 @@ def _help_history(context):
 
 
 def build_terra_prompt(problem, context, *, text_only):
-    """Keep evidence used by validation intact. Only compact the outbound copy."""
+    # 검증 근거 원본은 보존하고 전송 사본만 축약
     target = problem.get('target_input_text', problem['target_text'])
     metadata = {**context, 'target_text': target, 'input_mode': 'text' if text_only else 'visual',
                 'input_version_number': problem.get('input_version_number')}
@@ -193,7 +193,7 @@ def build_terra_prompt(problem, context, *, text_only):
         if not text_only and any(img.get('kind') == 'student_work' for img in problem.get('_visual_images', ())):
             instructions.append(HANDWRITING_INSTRUCTIONS)
     else:
-        # A question cannot answer a pending check or revive a deleted line.
+        # 질문으로 미결 확인을 끝내거나 삭제한 줄을 되살리는 오류 방지
         metadata['steps'] = []
         for key in ('pending_check', 'numeric_checks', 'text_verification', 'progress',
                     'student_notebook', 'changed_step_ids'):

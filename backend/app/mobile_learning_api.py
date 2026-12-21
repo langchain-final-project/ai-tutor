@@ -1,4 +1,4 @@
-"""앱의 기존 학습 경로와 학습 기록 조회를 로그인·DB에 연결한다."""
+# 로그인한 학생의 앱 학습 경로 및 기록 조회
 from typing import Annotated, Literal
 import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Path, Query

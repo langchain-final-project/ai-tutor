@@ -1,4 +1,4 @@
-"""사용자 확인·세션 버전·중복 요청을 지키며 실제 튜터 도움을 연결한다."""
+# 튜터 도움 요청의 사용자, 세션 버전 및 중복 여부 검증
 
 from typing import Annotated, Literal
 import logging
@@ -75,7 +75,7 @@ class TutorTurnBody(BaseModel):
     schedule_review: bool = Field(default=False, strict=True)
 
     def stored_payload(self, exclude):
-        # Adding a null source changes the digest of interrupted v1.0.0 requests.
+        # 중단된 v1.0.0 요청의 해시를 유지하기 위해 값이 없는 출처 필드 생략
         payload = self.model_dump(exclude=exclude)
         for step in payload['steps']:
             if step['source'] is None:
@@ -105,7 +105,7 @@ class PreviewTutorTargetBody(BaseModel):
 
 
 class EndTutorBody(TutorTurnBody):
-    # Reuse image/size/ID validation while allowing an entirely empty draft.
+    # 빈 초안도 허용하되 이미지, 크기, ID 검증은 그대로 적용
     intent: Literal['end'] = 'end'
 
 
@@ -142,7 +142,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
                 raise HTTPException(409, '현재 요청이 끝난 뒤 음성 질문을 해 주세요.')
             content = file.file.read(MAX_AUDIO_BYTES + 1)
             mime = validate_audio(content, file.content_type)
-            # Read ownership/state before the remote request; hold no DB transaction during it.
+            # 원격 요청 전에 소유권과 상태를 확인하고 DB 트랜잭션 종료
             return SpeechTranscriber.from_env().transcribe(content, mime)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
@@ -175,7 +175,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         values = body.model_dump(exclude={'grade', 'semester', 'unit_code', 'topic_code'})
         if body.topic_code:
             try:
-                # 이전 화면의 요청은 중1 1학기 단원에서 해석한다.
+                # 이전 화면에서 보낸 요청은 중1 1학기 단원 기준으로 해석
                 matches = type_options(bank_database, grade=body.grade or 1, semester=body.semester or 1,
                                        unit_code=body.unit_code, topic_code=body.topic_code)
             except (sqlite3.Error, OSError) as error:
@@ -232,7 +232,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
     def turn(session_id: Annotated[int, Path(ge=1)], body: TutorTurnBody, response: Response,
              owner_id: Annotated[str, Depends(current_owner)]):
         timer = TurnTimer(body.intent)
-        # Keep the digest of older text-only retries unchanged.
+        # 이전 텍스트 전용 요청을 다시 보낼 때도 같은 해시 유지
         payload = body.stored_payload(exclude={'notebook', 'notebook_ref', 'notebook_reset', 'work_input_mode', 'schedule_review'})
         if body.notebook is not None:
             payload['notebook'] = [page.model_dump() for page in body.notebook]
@@ -276,10 +276,10 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
                 prepared = preparation.for_turn(session_id, owner_id, reservation)
                 if prepared is not None:
                     reservation['state']['visual_solution'] = prepared
-            # 외부 모델 응답을 기다리는 동안 DB 연결·쓰기 잠금을 보유하지 않는다.
+            # 외부 모델 응답 대기 중에는 DB 연결과 쓰기 잠금 해제
             reservation['problem']['session_id'] = session_id
-            # Injected runners receive the original image list. The default tutor
-            # fetches R2 bytes only after deciding that the image is necessary.
+            # 주입된 실행기에는 원래 이미지 목록 전달
+            # 기본 튜터는 이미지가 필요하다고 판단한 경우에만 R2 원본 조회
             if runner and reservation['problem'].get('visual_problem_package'):
                 reservation['problem']['_visual_images'] = load_problem_images(reservation['problem'])
             working_payload = dict(reservation.get('request', payload))
@@ -308,7 +308,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
             args = reservation['problem'], reservation['state'], reservation['events'], working_payload
             result = runner(*args) if runner else run_turn(*args, load_problem_images=load_problem_images)
             timer.mark('turn')
-            # 모델 요청 시간과 도구·정책을 포함한 전체 턴 시간을 덮어쓰지 않고 구분한다.
+            # 모델 요청 시간과 도구 및 정책 처리를 포함한 전체 응답 시간 구분
             result['response'].setdefault('usage', {})['turn_wall_seconds'] = round(monotonic() - started, 4)
         except Exception as error:
             timer.mark('turn')
@@ -329,7 +329,7 @@ def create_tutor_router(database, current_owner, *, runner=None, bank_database=D
         except Exception as error:
             timer.mark('finish')
             timer.finish(response, status='save_failed', usage=result['response'].get('usage'))
-            # 롤백으로 남은 예약만 해제한다. 이미 완료한 요청은 같은 번호로 다시 읽을 수 있다.
+            # 롤백으로 남은 예약만 해제하고 완료한 요청은 같은 번호로 재조회 허용
             release_failed_turn()
             if isinstance(error, HTTPException):
                 raise

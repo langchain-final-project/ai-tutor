@@ -1,4 +1,4 @@
-"""Qwen chat adapter for the common math teaching policy."""
+# 공통 수학 지도 정책을 적용하는 Qwen 대화 연결부
 
 from .teaching_policy import TEACHING_VERSION, build_text_messages
 

@@ -1,5 +1,4 @@
-/* A tap on the typeset label focuses the original, keyboard-accessible field.
-   Keep the source mounted to retain selection and IME state during edits. */
+/* 수식을 눌러도 선택 범위와 한글 조합 상태가 유지되도록 원래 입력창에 초점 이동 */
 .q-math-field {
   display: flex;
   flex-direction: column;

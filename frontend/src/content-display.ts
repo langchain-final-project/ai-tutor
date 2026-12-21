@@ -10,7 +10,7 @@ import { createLatexListFormatter } from './utils/reviewLatex.ts';
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, char =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
 
-// A blanket <...> replacement would swallow inequalities like 2 < x < y > 4.
+// 부등식의 꺾쇠가 HTML 태그로 지워지지 않도록 처리
 function stripHtml(text: string): string {
   return text.replace(/<br\s*\/?\s*>/gi, '\n')
     .replace(/<\/?(?:p|b|i|strong|em|span|div|u|sub|sup|img|script|style|ol|ul|li|table|thead|tbody|tr|td|th|caption)(?:\s[^<>]*)?\/?>/gi, '');
@@ -33,8 +33,8 @@ export function mathMarkup(latex: string, displayMode = false): { html: string; 
 function inlineContent(text: string): string {
   const formatList = createLatexListFormatter();
   const displayed = formatList(text).replace(/\\setcounter\{[^{}]*\}\{\d+\}/g,'');
-  // Bare textbook equations may start with a base before the first command.
-  // Keep grouped powers and escaped braces together instead of splitting 6^{\square}.
+  // 교재 수식의 첫 명령 앞에 있는 밑까지 포함
+  // 지수와 이스케이프된 중괄호를 함께 묶어 수식 분리 방지
   if (/(?:\^\{|\\[{}])/.test(displayed) && !/[가-힣$\r\n]|\\[()[\]]|\\begin\b/.test(displayed)
     && /^[a-zA-Z0-9α-ωΑ-Ω\s\\{}()[\]^_.,:;'"=+\-<>!|°×÷≤≥≠]+$/.test(displayed)) {
     const equation = mathMarkup(displayed);
@@ -123,7 +123,7 @@ export function readableTextPreview(text: string, limit = 80): string {
   return plainMathText(createLatexListFormatter()(stripHtml(text))).replace(/\s+/g,' ').trim().slice(0,limit);
 }
 
-// Native fallback and editing labels must not expose layout commands or HTML.
+// 대체 표시와 편집용 이름에서 배치 명령과 HTML 제거
 export function readablePlainText(source: string): string {
   const format = createLatexListFormatter();
   return parseOcrTables(source,true).map(block => block.kind === 'table'

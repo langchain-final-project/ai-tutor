@@ -91,7 +91,7 @@ export function clearWithdrawnDrafts(storage: DraftStorage, userId: string) {
 export function clearWithdrawnDeviceData(userId: string, stores: readonly (() => DraftStorage)[] = [() => sessionStorage, () => localStorage]) {
   let cleared = true;
   for (const open of stores) {
-    // Browsers can deny access to either store independently.
+    // 브라우저가 저장소별로 접근을 차단할 수 있어 각각 처리
     try { if (!clearWithdrawnDrafts(open(), userId)) cleared = false; } catch { cleared = false; }
   }
   return cleared;

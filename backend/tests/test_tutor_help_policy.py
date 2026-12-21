@@ -1,4 +1,4 @@
-"""Exercise both Terra contracts through the public turn policy, without a live provider."""
+# 외부 모델 호출 없이 공개 대화 정책에서 두 가지 Terra 응답 규약 검증
 
 from copy import deepcopy
 import json
@@ -16,7 +16,7 @@ from test_visual_tutor import DiagnosingSolver, Solver, problem, request, result
 
 
 class HelpTransport:
-    """Respond with only the requested help fields, including on a follow-up."""
+    # 후속 질문에도 요청받은 도움 항목만 반환
 
     def __init__(self):
         self.calls = []

@@ -1,8 +1,5 @@
-"""Known task families exercised against the actual read-only bank.
-
-These are explicit regression assertions, not adjudicated gold for all photos.
-The classifier receives text only, never filenames or a folder grade.
-"""
+# 읽기 전용 문제은행의 알려진 유형에 한정한 회귀 검사, 전체 사진의 정답 기준으로 사용 금지
+# 파일명과 폴더 학년을 제외한 본문만 분류기에 전달
 
 import re
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""실제 원본과 검수 그림으로 도형 입력·숙련 확인·복습 연결을 검증한다."""
+# 실제 원본과 검수 그림을 이용한 도형 입력·숙련도 확인·복습 연결 검증
 
 from collections import Counter
 from datetime import timedelta
@@ -139,7 +139,7 @@ def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None
         content = (PHOTOS / file).read_bytes()
     media_type = 'image/jpeg' if file.endswith('.jpg') else 'image/png'
     if legacy_thumbnail:
-        # Source-only thumbnails without visual crops use the confirmed text verifier.
+        # 별도 그림 영역이 없는 원본 섬네일은 확정 본문 검증기 사용
         with Image.open(BytesIO(content)) as image, BytesIO() as output:
             image.thumbnail((192, 192))
             image.save(output, format='JPEG' if media_type == 'image/jpeg' else 'PNG')

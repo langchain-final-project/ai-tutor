@@ -1,4 +1,4 @@
-"""Check named solid properties and exact measurements from confirmed conditions."""
+# 확인된 조건에서 입체도형의 성질과 정확한 측정값 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -116,7 +116,7 @@ def _positive_root(number, order):
     if order == 2:
         root = rational_square_root(number)
     else:
-        # Limits on source numbers keep this search small and exact.
+        # 원본 숫자 범위를 제한해 작은 범위에서 정확히 탐색
         def cube_root(n):
             high = 1 << ((n.bit_length() + 2) // 3)
             low = 0
@@ -260,7 +260,7 @@ def _setup_keys(formula, facts):
 
 
 def _unrelated_formula(terms, rules):
-    """Disambiguate explicit formulas that happen to produce one correct value."""
+    # 같은 정답이 나오는 서로 다른 공식 구별
     for term in terms:
         names = set(re.findall(r'[BCELFPSVdhlrtn]', term))
         if not names or term in names:
@@ -365,7 +365,7 @@ class SolidMeasurement:
         resolved.update(unit_evidence)
         if implicit:
             resolved.add(('solid_formula', main))
-            # An equation for a given measure can establish the inverse relationship as well.
+            # 주어진 측정량의 등식으로 역관계도 확인 가능
             if (len(self.goals) == 1 and main in self.facts
                     and any(self.goals[0] in part for part in pieces if part != main)):
                 resolved.add(('solid_formula', self.goals[0]))
@@ -483,7 +483,7 @@ class SolidClassification:
 
 
 def _base_geometry(text, *, check_units=False):
-    """Return formulas for the base measures and any rectangular side lengths."""
+    # 밑면의 측정 공식과 직사각형 변의 길이 반환
     dimension = 1 if check_units else None
     square = bool(re.search(r'정사각형|정육면체', text))
     side = _measure(text, '정사각형인밑면의한변|정사각형의한변|한변|한모서리', dimension=dimension) if square else None
@@ -546,7 +546,7 @@ def _measurement(text, goals):
         (r'(?:구(?:의|가|에대하여)|야구공)', 'sphere'),
     ) if re.search(pattern, text)]
     if 'hemisphere' in round_shapes and 'sphere' in round_shapes:
-        # 반구의 literally contains 구의. A separate sphere name is a different solid.
+        # ‘반구의’ 내부의 ‘구의’와 별도 구를 뜻하는 표현 구분
         if not re.search(r'(?:구(?:의|가|에대하여)|야구공)', text.replace('반구', '')):
             round_shapes.remove('sphere')
     poly_shapes = [shape for pattern, shape in ((_PRISM, 'prism'), ('각뿔', 'pyramid')) if re.search(pattern, text)]
@@ -779,11 +779,11 @@ def matches_catalog_answer(problem, answer):
     if not isinstance(answer, str):
         return False
     if isinstance(problem, SolidClassification):
-        # Some labels include the derivation after the stored answer.
+        # 저장된 정답 뒤에 유도식이 붙는 라벨 고려
         match = re.match(r'^\s*(?:\$\s*)?([가-힣]+|\d+)', answer)
         return bool(match and match[1].removesuffix('개') == problem.answer)
     try:
-        # A single-answer label can be followed by a separate displayed derivation.
+        # 단답 라벨 다음에 별도 유도식이 표시되는 경우 고려
         answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
         if len(problem.goals) == 1 and (first := re.match(r'^\s*\$([^$]+)\$', answer)):
             answer = first[1]

@@ -1,4 +1,4 @@
-"""차수·동류항·중첩 괄호·부등식의 새 유형을 검증한다."""
+# 차수·동류항·중첩 괄호·부등식 유형 검증
 
 import json
 from collections import Counter

@@ -1,4 +1,4 @@
-"""Select fraction originals for the existing tutor call without another model call."""
+# 추가 모델 호출 없이 기존 튜터 요청에 넣을 분수 원본 선택
 
 import re
 
@@ -8,7 +8,7 @@ _SIMPLE = re.compile(r'[+-]?(?:\d+(?:\.\d+)?|[A-Za-z])\Z')
 
 
 def normalize_geometry_notation(text):
-    """Only canonicalize an unambiguous named-angle equality, never inequalities."""
+    # 명확한 각 이름의 등식만 표준화하고 부등식은 유지
     angle = r'(?:<|∠)\s*[A-Z]{3}'
     value = r'[+-]?\d+(?:\.\d+)?(?:\s*(?:°|도))?'
     if re.fullmatch(rf'\s*{angle}(?:\s*=\s*(?:{angle}|{value}))+\s*', text):
@@ -33,14 +33,13 @@ def _argument(text, position):
 
 
 def needs_fraction_review(lines):
-    """A routing decision, never a change to a student's mathematical expression."""
+    # 학생 수식 변경 없이 처리 경로만 결정
     for line in lines:
         state = line.get('state') if isinstance(line, dict) else line.state
         if state == 'deleted':
             continue
         text = line.get('text', '') if isinstance(line, dict) else line.text
-        # A detached denominator (e.g. OCR rows "14 x 9", "/2") has lost
-        # its fraction bar relationship even though the denominator is simple.
+        # OCR에서 ‘14 x 9’와 ‘/2’가 분리되면 단순한 분모도 분수선의 범위 확인 필요
         if re.match(r'^\s*(?:/|÷|／)\s*\S', text) or re.search(r'\S\s*[/／]\s*$', text):
             return True
         for match in _FRAC.finditer(text):
@@ -50,19 +49,17 @@ def needs_fraction_review(lines):
                 return True
             if not _SIMPLE.fullmatch(re.sub(r'\s+', '', denominator)):
                 return True
-            # A legacy adapter may put an omitted denominator factor immediately
-            # after a fraction. The original decides whether it belongs inside.
+            # 기존 변환기에서 분모의 인수가 분수 뒤로 빠진 경우 원본에서 포함 범위 확인
             if re.match(r'\s*(?:[([{]|[A-Za-z])', text[end:]):
                 return True
-        # Older plain-text adapters are still accepted. Their ambiguous grouping
-        # must be read from the image rather than repaired by string substitution.
+        # 기존 평문 입력의 모호한 묶음은 문자열 치환 대신 이미지에서 확인
         if re.search(r'/\s*(?:[({\[]|[A-Za-z0-9]+\s*(?:\(|\^|[A-Za-z]))', text):
             return True
     return False
 
 
 def fraction_page_ids(pages, steps):
-    """Match OCR rows to their pages; unbound legacy rows need all originals."""
+    # OCR 줄과 원본 페이지 연결, 페이지 정보가 없는 기존 줄에는 전체 원본 필요
     selected = set()
     for step in steps:
         if not needs_original_review(step):
@@ -74,7 +71,7 @@ def fraction_page_ids(pages, steps):
 
 
 def needs_original_review(step):
-    """Fractions and confusable geometry notation share the existing image call."""
+    # 분수와 혼동하기 쉬운 도형 표기를 기존 이미지 요청에 함께 전달
     if step.get('state') == 'deleted':
         return False
     return needs_fraction_review([step]) or bool(re.search(

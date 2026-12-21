@@ -1,4 +1,4 @@
-"""Read only validated DocLayout visual crops after choosing the Qwen body."""
+# Qwen 본문 선택 후 검증된 DocLayout 시각 영역만 판독
 
 from dataclasses import dataclass, field
 import json
@@ -75,7 +75,7 @@ class CropRead(BaseModel):
 
 
 def missing_question_stem(body: str) -> bool:
-    """Catch choice-only output without trying to repair valid short prompts."""
+    # 짧은 문제는 유지하고 선택지밖에 없는 출력만 탐지
     match = _BODY_CHOICE.search(body)
     if match is None:
         return False
@@ -87,7 +87,7 @@ def missing_question_stem(body: str) -> bool:
 
 
 def _retain_complete_qwen_body(result):
-    """Keep completed body/table sections when the unused visual tail is malformed."""
+    # 쓰지 않는 시각 정보의 끝부분이 잘못돼도 완성된 본문과 표 보존
     row, = result["regions"]
     if row["finish_reason"] not in {"stop", "repetition", "length", "limit"}:
         return
@@ -140,7 +140,7 @@ def _overlap_area(a, b):
 
 
 def _visual_nodes(layout):
-    """Keep crop candidates, accounting for DocLayout's overlapping label classes."""
+    # DocLayout 분류가 겹치는 경우를 고려해 자를 영역 선택
     regions = layout.get("regions") or []
     size = layout.get("image_size")
     if not regions or not size:
@@ -154,14 +154,14 @@ def _visual_nodes(layout):
         if by_id.get(node.get("parent_id"), {}).get("kind") == "table":
             continue
         box = node["bbox"]
-        # The same formula/table can receive a second generic image label.
+        # 같은 수식이나 표에 일반 이미지 분류가 중복될 가능성 고려
         if any(_overlap_area(box, item["bbox"]) >= 0.85 * max(_box_area(box), _box_area(item["bbox"]))
                for item in local):
             continue
         eligible.append(node)
 
-    # Prefer the encompassing diagram to its nested fragments. For the same box,
-    # DocLayout's more specific chart label wins over the generic figure label.
+    # 내부 조각보다 전체 도형 우선
+    # 같은 영역에서는 일반 그림보다 구체적인 차트 분류 우선
     picked = []
     for node in sorted(eligible, key=lambda item: (-_box_area(item["bbox"]), item["kind"] != "graph")):
         box = node["bbox"]
@@ -202,7 +202,7 @@ def _read_crop(data, *, size, model, timeout, api_key):
 
 
 class QwenTerraOCRPipeline(TrainingAlignedOCRPipeline):
-    """Transcribe with Qwen and call Terra once per selected eligible crop."""
+    # Qwen으로 본문을 읽고 선택한 유효 영역마다 Terra 한 번 호출
 
     def __init__(self, backend, *, terra_model=MODEL_NAME, terra_timeout=35, terra_api_key=None, **kwargs):
         super().__init__(backend, **kwargs)
@@ -385,7 +385,7 @@ class TerraVisionClient:
             budget_path = setting("DIDGO_TERRA_BUDGET_PATH", shared.get("budget_path", ""))
         except (ValueError, TypeError, AttributeError, OSError):
             raise TerraVisionError("Terra 예산 장부 설정을 확인해 주세요.") from None
-        # Both SOL and Terra must use the same ledger and limit, regardless of prefix.
+        # 환경변수 접두어와 관계없이 SOL과 Terra가 같은 사용 기록과 한도 공유
         try:
             limit = parse_budget_limit(setting("DIDGO_TERRA_BUDGET_LIMIT_USD"))
         except ValueError as error:
@@ -408,7 +408,7 @@ class TerraVisionClient:
             with urlopen(request, timeout=self.timeout) as response:
                 result = json.load(response)
         except HTTPError as error:
-            # Keep only the machine error code. Provider prose may contain input or credentials.
+            # 입력이나 인증 정보가 섞일 수 있는 제공자 메시지를 제외하고 오류 코드만 보관
             code = None
             try:
                 detail = json.loads(error.read(8192)).get("error")
@@ -435,7 +435,7 @@ class TerraVisionClient:
             return result
 
     def generate_response(self, payload):
-        """Shared budgeted transport for OCR experiments and visual tutor turns."""
+        # OCR 실험과 시각 자료 튜터가 공유하는 예산 제한 요청 경로
         dispatch = start_preflight()
         if not self.enabled:
             raise TerraVisionError("Terra 그림 판독이 비활성화되어 있습니다.")
@@ -454,7 +454,7 @@ class TerraVisionClient:
             ticket = budget.reserve(model=self.model)
         except TerraBudgetExceeded as error:
             raise TerraVisionError(str(error)) from None
-        # A transport failure retains its reservation. Never retry automatically.
+        # 통신 실패 시 중복 과금 방지를 위해 예약액 유지 및 자동 재시도 금지
         dispatch.sent = True
         response = self._request("/responses", payload)
         usage = response.get("usage")

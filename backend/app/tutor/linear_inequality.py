@@ -1,4 +1,4 @@
-"""일차부등식에서 경계값과 범위를 정확한 분수로 비교한다."""
+# 일차부등식의 경계값과 범위를 정확한 분수로 비교
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -102,7 +102,7 @@ def read_linear_inequality(text):
     text = source_text = text.strip()
     number = re.match(r'^[1-9]\d?(?:[.)]|번)?[ \t]*\n', text)
     if number and INEQUALITY_HEADER.match(text[number.end():]):
-        # A selected numbered exercise retains its label in the saved source.
+        # 선택한 소문항의 번호를 저장 원문에 유지
         text = text[number.end():].lstrip()
     if not any(symbol in text for symbol in ('<', '>', '≤', '≥', '＜', '＞', '≦', '≧', r'\le', r'\ge', r'\lt', r'\gt')):
         return None
@@ -133,7 +133,7 @@ def read_inequality_step(text, variable):
 
 
 def inequality_answer_exposed(text, problem):
-    """Read a final range in model output with the same notation as student work."""
+    # 학생 풀이와 같은 표기 규칙으로 모델 응답의 최종 범위 해석
     if _UNBOUNDED_INTERVAL.search(text):
         return True
     text = re.sub(r'(?m)^[ \t]*\d{1,3}\.[ \t]+(?=\S)', '', _normalize_relations(text))
@@ -160,7 +160,7 @@ def check_stored_inequality_answer(problem, answer):
     if not answer:
         return False
     answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
-    # 수식 끝의 LaTeX 줄바꿈만 버리고 나머지 설명이나 복수 답은 그대로 확인한다.
+    # 수식 끝의 LaTeX 줄바꿈만 제거하고 설명·복수 답은 그대로 확인
     answer = re.sub(r'\\\\(?=\s*(?:\$|\\[)\]]|$))', ' ', answer)
     try:
         step = read_inequality_step(answer, problem.variable)

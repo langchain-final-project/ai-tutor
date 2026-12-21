@@ -1,4 +1,4 @@
-"""Offline inconsistency detection. A clean report never certifies a model reading."""
+# 외부 호출 없이 불일치 탐지. 이상이 없어도 판독 정확성 확정 보류
 
 import ast
 from fractions import Fraction
@@ -21,11 +21,8 @@ def parse_reading(value):
 
 
 def polynomial_formula(text):
-    """Canonicalize small polynomial formulas without eval/exec or symbolic code parsing.
-
-    Return None for unsupported notation; never treat an unparsed formula as a match.
-    Coefficients are exact rational numbers and variable names remain symbolic.
-    """
+    # 코드 실행 없이 단순 다항식을 유리수 계수와 문자 변수로 정규화
+    # 지원하지 않는 표기는 일치로 간주하지 않고 None 반환
     if not isinstance(text, str) or len(text) > 300:
         return None
     text = text.translate(str.maketrans({"²": "^2", "³": "^3", "−": "-", "×": "*", "·": "*"}))
@@ -110,23 +107,20 @@ RELATIONS = {"parallel", "perpendicular", "equal_lengths", "midpoint", "trisecti
 
 
 def body_conditions_from_text(text):
-    """Conservative explicit formula/number extraction, before answer choices.
-
-    Unsupported notation is left for review; this does not replace text OCR.
-    """
+    # 선택지 앞에 명시된 수식과 숫자만 추출하고 미지원 표기는 검토 대상으로 유지
     text = re.split(r"①|보기|\[사진에서 확인한 조건\]", text or "", maxsplit=1)[0]
     values = []
     spans = re.findall(r"\\\((.*?)\\\)|\\\[(.*?)\\\]|\$([^$]+)\$", text, re.DOTALL)
     candidates = [next(v for v in match if v) for match in spans if any(match)]
     candidates += re.findall(r"y\s*=\s*[-+A-Za-z0-9²³^*/().{}\s]+", text)
     for candidate in candidates:
-        # A surrounding Korean sentence is never interpreted as an equation.
+        # 수식을 둘러싼 한국어 문장은 방정식 해석에서 제외
         if polynomial_formula(candidate) is not None and candidate not in values:
             values.append(candidate)
     facts = [{"kind": "graph_equation", "target": f"body-graph-{i+1}", "value": v} for i, v in enumerate(values)]
     for number in re.findall(r"학생\s*(\d{1,6})\s*명", text):
         facts.append({"kind": "population_size", "target": "학생", "value": number})
-    # Only explicit equalities, not geometry inferred from the sentence or shape.
+    # 문장이나 도형에서 추론한 관계를 제외하고 명시된 등식만 사용
     plain = re.sub(r"\\overline\{([A-Z]{2})\}", r"\1", text)
     plain = re.sub(r"\\angle\s*", "∠", plain)
     number_pattern = r"([-+]?\d{1,12}(?:\.\d{1,8})?)"
@@ -139,7 +133,7 @@ def body_conditions_from_text(text):
 
 
 def validate_visual_reading(problem, reading=None, *, image_manifest=None):
-    """Retain raw facts, report issues, and leave all visual premises unverified."""
+    # 원래 관찰값과 문제점을 함께 남기고 시각 조건은 미검증 상태 유지
     issues = []
 
     def issue(code, message, *, index=None, details=None, severity="review"):

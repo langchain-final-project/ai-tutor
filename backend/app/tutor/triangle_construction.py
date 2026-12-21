@@ -1,4 +1,4 @@
-"""Replay ruler-and-compass actions for SSS, SAS, and ASA triangle constructions."""
+# 삼각형의 SSS·SAS·ASA 작도에서 자와 컴퍼스 사용 과정 재현
 
 import re
 from dataclasses import dataclass
@@ -348,7 +348,7 @@ def _photo_givens(conditions):
 
 
 def prepare_triangle_construction_photo(body, confirmed_notes):
-    """Use confirmed photo givens to complete a separate construction prompt."""
+    # 사진에서 확인한 조건으로 별도 작도 지시문 완성
     if '작도' not in body:
         return None, None
     direct = read_triangle_construction(body)

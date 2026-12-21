@@ -115,7 +115,7 @@ def main():
     type_bank = Path(os.getenv("DIDGO_TYPE_BANK_DATABASE", str(DEFAULT_BANK))).expanduser().resolve()
     if not type_bank.is_file():
         raise RuntimeError("유형 검색용 문제은행 파일을 찾지 못했습니다.")
-    # 클라이언트 생성은 접속·업로드를 수행하지 않는다.
+    # 클라이언트 생성 단계에서는 원격 접속과 업로드 생략
     client, _bucket = create_r2_client()
     client.close()
     if args.check_only:

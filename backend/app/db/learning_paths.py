@@ -1,4 +1,4 @@
-"""원본 튜터와 새 문항의 연습·독립 풀이·지연 복습 시도를 따로 보관한다."""
+# 원본 튜터 기록과 연습, 독립 풀이, 지연 복습 시도 분리
 
 import json
 from contextlib import closing
@@ -255,7 +255,7 @@ def _selection_context(connection, bank_database, owner_id):
     targets, seen_questions = {}, []
     for session_id, target_text, problem_json in previous:
         problem = json.loads(problem_json)
-        # 같은 사진 내용을 식으로 다시 입력해도 새로운 독립 시도로 추천하지 않는다.
+        # 같은 사진의 식을 다시 입력한 경우 새 독립 풀이 후보에서 제외
         target_text = _verified_learning_target(target_text, problem)
         targets[session_id] = target_text
         seen_questions.append({'target_text': target_text, 'source_text': problem.get('source_text', '')})
@@ -271,11 +271,11 @@ def _adaptive_history(connection, owner_id):
 
 
 def _adaptive_candidate(connection, path, source, mode, owner_id, practice, adaptive_context=None):
-    """Preview is deterministic and read-only; the actual item is saved by advance."""
+    # 미리보기에서는 같은 조건에 같은 후보를 반환하고 실제 출제는 advance에서 저장
     code = path['type_code']
     info = catalog.TYPES.get(code)
     if str(code).startswith('72') or info and info.unit[:2] == (1, 2):
-        return None  # 중1-2는 도형 생성 대신 기존 검수 DB 선택 경로를 유지한다.
+        return None  # 중1-2 도형은 검수된 DB 문항에서 선택
     from app.tutor import adaptive_linear, adaptive_number_theory, adaptive_m1_foundations, adaptive_coordinates, adaptive_proportions, adaptive_inequalities, adaptive_systems, adaptive_functions
     adaptive = (adaptive_functions if code in adaptive_functions.SUPPORTED else
                 adaptive_systems if code in adaptive_systems.SUPPORTED else
@@ -312,16 +312,16 @@ def _adaptive_candidate(connection, path, source, mode, owner_id, practice, adap
         generated = adaptive.generate(code=code, origin=origin, previous=previous, result=result, mode=mode,
             review_round=review_round, seen=seen, seed=seed, focus=focus)
         if generated is not None:
-            # Already-hidden server metadata; never add this DTO to public responses.
+            # 서버 내부용 메타데이터로 공개 응답에서 제외
             generated['adaptive']['learning_evidence'] = evidence
         return generated
     except (OSError, ValueError, KeyError, ArithmeticError):
-        # Missing/invalid graph or unrepresentable candidates use the reviewed DB selector.
+        # 그래프가 없거나 후보를 표현할 수 없으면 검수된 DB 문항에서 선택
         return None
 
 
 def _supports_verification(item, mode):
-    """Use the same problem-level capability check as the tutor, without any model calls."""
+    # 모델 호출 없이 튜터와 같은 문항별 검증 가능 여부 확인
     from app.tutor.session_evidence import collect_evidence
     target = item['target_text']
     return collect_evidence({
@@ -334,7 +334,7 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
                prefer_prerequisite=False, require_fresh=False, selection_context=None, adaptive_context=None,
                require_verifier=False):
     eligible = (lambda item: _supports_verification(item, mode)) if require_verifier else None
-    # Preserve explicit prerequisite remediation; generate only verified same-type work.
+    # 지정된 선수 개념 보충은 유지하고 검증 가능한 같은 유형의 문항만 생성
     if not ((mode == 'practice' or prefer_prerequisite) and support and support.get('practice_type')):
         generated = _adaptive_candidate(connection, path, source, mode, owner_id, practice, adaptive_context)
         if generated is not None and (not eligible or eligible(generated)):
@@ -359,7 +359,7 @@ def _candidate(connection, path, source, mode, bank_database, owner_id, *, pract
             related_types = RECOVERY_TYPES - {code}
         elif code in INEQUALITY_TYPES and focus:
             related_types = INEQUALITY_TYPES.keys() - {code}
-    # 교체용 복습 문항도 이미 사용한 문항을 다시 고르지 않는다.
+    # 복습 대체 문항도 기존 출제 이력과 중복 방지
     selection_mode = 'practice' if require_fresh and mode == 'review' else mode
     item, fresh, reason = selection.choose(type_code=code, source_text=source['source_text'], related_types=related_types,
                                            source_target=target, concept_error=focus, mode=selection_mode, eligible=eligible)
@@ -398,7 +398,7 @@ def _observed_error(connection, source, owner_id):
     if source.get('input_kind') == 'photo' or VISUAL_CONDITIONS_HEADING in target:
         problem = tutor_sessions.saved_problem(connection, session_id=source['id'], owner_id=owner_id)
         target = _verified_learning_target(target, problem)
-    # 확인되지 않은 재시도나 오답 수정 뒤에도 이 문제에서 가장 최근에 확인한 막힘을 보존한다.
+    # 미확인 재시도나 오답 수정 뒤에도 마지막으로 확인한 막힘 유지
     for event in reversed(submits):
         if error := _remediation_error(target, event['response']):
             return error, event, target
@@ -412,7 +412,7 @@ def _repeated_concept(connection, source, owner_id, observed):
     evidence_codes = _REPEATED_EVIDENCE_CODES.get(error)
     if evidence_codes is None or (current_key := catalog.problem_key(target)) is None:
         return None
-    # 해당 오개념의 현재 입력 버전만 보고, 같은 식의 재업로드는 한 문제로 센다.
+    # 현재 입력 버전만 반영하고 같은 식의 재업로드는 한 문제로 집계
     if completed_at := event.get('created_at'):
         timestamp = 'coalesce(r.completed_at,r.created_at)'
         chronology = f'({timestamp}<? OR ({timestamp}=? AND r.id<?))'
@@ -453,7 +453,7 @@ def _path_support(connection, path, source, active, active_session, owner_id):
         return None
     if path['phase'] == 'remediation':
         if active and active['mode'] in {'independent', 'review'}:
-            # 도움을 받아 마친 평가에서는 그 문제의 막힌 단계부터 다시 연습한다.
+            # 도움을 받아 마친 평가는 막힌 단계부터 다시 연습
             observed = _observed_error(connection, active_session, owner_id)
             error = observed[0] if observed else None
             if path['type_code'] == QUADRATIC_SOLVE_TYPE and error == QUADRATIC_FACTOR_ERROR:
@@ -516,8 +516,8 @@ def _next_activity(connection, path, source, active, active_session, bank_databa
         if item is not None:
             choice = (mode, item, fresh, prerequisite)
         if alternative:
-            # The existing activity stays resumable until the student explicitly
-            # requests a new one. Clients archive 'activity_changed' sessions.
+            # 새 활동을 요청할 때까지 기존 활동 재개 허용
+            # 활동 변경 시 클라이언트에서 activity_changed 세션 보관
             status = 'in_progress'
         elif replacing:
             status = 'activity_changed'
@@ -581,14 +581,14 @@ def _path_snapshot(connection, path, activities, owner_id, bank_database, *, now
 
 
 def _concept_links(code):
-    # Navigation only. Don't expose solutions or promote provisional bank labels.
+    # 화면 이동용 정보만 제공하고 해설과 미확정 유형 제외
     return [{'concept_id': card['concept_id'], 'title': card['title']}
             for card in catalog.concept_cards(code)[:3]]
 
 
 def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_BANK, now=None,
                     include_availability=False):
-    # 활동 세션에서 다시 열어도 같은 원본 학습 경로를 반환한다.
+    # 활동 세션에서 다시 열어도 원본 학습 경로 유지
     row = query_one(connection, '''SELECT p.id FROM learning_paths p
         JOIN tutor_sessions t ON t.id=p.source_session_id JOIN problem_submissions s ON s.id=t.submission_id
         WHERE s.owner_id=? AND (p.source_session_id=? OR EXISTS (
@@ -596,7 +596,7 @@ def get_for_session(connection, *, session_id, owner_id, bank_database=DEFAULT_B
         (owner_id, session_id, session_id))
     if row is None:
         if include_availability:
-            # Availability checks ownership too. This never creates a path.
+            # 새 경로 생성 없이 소유권과 이용 가능 여부만 확인
             return {'path': None, 'availability': availability(
                 connection, session_id=session_id, owner_id=owner_id, bank_database=bank_database,
                 include_concepts=True)}
@@ -615,8 +615,8 @@ def _new_path_type(connection, source, owner_id):
     try:
         return resolve_learning_profile(problem).type_code
     except ValueError:
-        # An agreed same-version type can guide selection of a *new* verified
-        # exercise without upgrading the AI review into a confirmed KG mapping.
+        # 같은 버전에서 일치한 유형은 새 연습 선택에만 활용
+        # AI 검토 결과를 지식 그래프의 확정 연결로 승격하지 않도록 구분
         reference = problem.get('type_match') or {}
         code = (reference.get('selected_type') or {}).get('source_topic_code')
         if (source.get('alternative_practice') and problem.get('subject') == 'mathematics'
@@ -680,7 +680,7 @@ def create(connection, *, source_session_id, owner_id, bank_database=DEFAULT_BAN
 
 
 def page_context(connection, bank_database, owner_id):
-    # 다음 추천이 필요한 경로가 있을 때만 이 조회에서 한 번 준비한다.
+    # 다음 추천이 필요한 경로가 있을 때만 조회당 한 번 준비
     @lru_cache(maxsize=1)
     def selection_context():
         return _selection_context(connection, bank_database, owner_id)
@@ -730,7 +730,7 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
         VALUES(?,?,?,?,?,?,?,?,?)''', (path_id, item['id'], item['source_question_id'], item['question_text'],
         item['target_text'], mode, int(fresh), reason, _json({'code': 'pending'})))
     activity_id = cursor.lastrowid
-    # 각 시도는 새 제출·세션으로 만들고 원본의 답 공개·힌트 이력을 복사하지 않는다.
+    # 시도마다 새 제출과 세션 생성. 원본의 정답 열람 및 힌트 이력 제외
     submitted = create_text_submission(connection, owner_id=owner_id, content_text=item['target_text'])
     confirm_input_version(connection, submission_id=submitted['submission_id'], owner_id=owner_id, expected_version_number=1)
     learning_context = {'path_id': path_id, 'activity_id': activity_id, 'mode': mode, 'catalog_item_id': item['id'],
@@ -738,8 +738,7 @@ def advance(connection, *, path_id, owner_id, expected_revision, bank_database=D
     if item.get('adaptive'):
         learning_context['adaptive'] = item['adaptive']
     elif item.get('source_difficulty'):
-        # Freeze the issued bank label. A later edit of the bank entry must not
-        # change historical evidence, and this is not a generated stage number.
+        # 문제은행 수정 후에도 출제 당시 난이도를 보존하고 생성 단계 번호와 구분
         learning_context['source_difficulty'] = item['source_difficulty']
     if prerequisite:
         learning_context['prerequisite_type'] = prerequisite
@@ -770,7 +769,7 @@ def require_active_attempt(connection, *, owner_id, session_id):
 
 
 def record_tutor_result(connection, *, owner_id, session_id, intent, result, now=None, type_pending=False):
-    """튜터 응답 저장과 같은 트랜잭션에서 실제 검산·도움 이력으로만 전이한다."""
+    # 튜터 응답과 같은 트랜잭션에서 실제 검산 및 도움 이력에 따라 단계 변경
     attempt = require_active_attempt(connection, owner_id=owner_id, session_id=session_id)
     if attempt is None or type_pending:
         return
@@ -778,8 +777,7 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
     state, response = result['state'], result['response']
     verification = response.get('verification') or {}
     complete = verified_submission(intent, state, response)
-    # Preserve completion of an already-open legacy visual review without
-    # representing the AI review as a mathematical proof or independent success.
+    # 진행 중인 이전 복습은 완료 허용. AI 검토를 검산이나 독립 성공으로 인정하지 않도록 구분
     tutoring_complete = False
     if intent == 'submit' and activity['mode'] == 'review' and response.get('action') == 'tutor_complete':
         problem = tutor_sessions.saved_problem(connection, session_id=session_id, owner_id=owner_id)
@@ -787,6 +785,7 @@ def record_tutor_result(connection, *, owner_id, session_id, intent, result, now
             from app.tutor.bank_recommendations import completed_visual_source
             tutoring_complete = completed_visual_source(
                 {'is_current': True, 'subject': problem.get('subject', 'mathematics'), 'state': state}, problem)
+    # 도움 사용 여부와 검산 성공 여부를 분리해 독립 풀이 성취 구분
     assisted = has_received_help(state)
     independent = independent_credit(activity['mode'], intent, state, response)
     code = 'incorrect' if verification.get('judgement') == 'incorrect' else 'undetermined' if verification.get('judgement') == 'undetermined' else 'in_progress'
@@ -807,6 +806,7 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
         elif activity['mode'] in {'review', 'independent'}:
             code, status, phase = (('review_pass' if outcome['independent_verified'] else 'review_assisted_complete')
                                    if activity['mode'] == 'review' else ('independent_pass' if outcome['independent_verified'] else 'independent_assisted_complete')), 'completed', 'review_due'
+            # 독립 풀이 완료 시 1일 뒤, 1차와 2차 복습 완료 시 각각 3일과 7일 뒤 예약
             reviews += int(activity['mode'] == 'review')
             due = (_stamp(instant + timedelta(days=REVIEW_INTERVALS[reviews]))
                    if reviews < len(REVIEW_INTERVALS) else None)
@@ -814,11 +814,10 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
             code, status, phase, due = 'assisted_complete', 'needs_support', 'remediation', None
     if completed and not outcome['verified_complete']:
         code = 'review_tutoring_complete'
-    # Old reviews stay in history, but cannot bypass the newly unified practice cycle.
+    # 이전 복습의 이력은 유지하되 새 연습 단계 생략 방지
     if completed and activity['mode'] == 'review' and reviews < len(REVIEW_INTERVALS):
         gate = query_one(connection, "SELECT id FROM learning_activities WHERE path_id=? AND mode='independent' AND status='completed' LIMIT 1", (path['id'],))
-        # An operator may explicitly retain a previously scheduled review.
-        # This admits the review cycle; it does not invent an independent pass.
+        # 운영자가 기존 예약 유지를 선택하면 독립 성공 기록 없이 복습 주기만 허용
         source = query_one(connection, 'SELECT state_json FROM tutor_sessions WHERE id=?', (path['source_session_id'],))
         entry = json.loads(source['state_json']).get('scheduled_review_enrollment', {}) if source else {}
         enrolled = (entry.get('path_id') == path['id'] and entry.get('policy_version') == catalog.POLICY_VERSION
@@ -832,21 +831,17 @@ def persist_outcome(connection, activity, path, outcome, *, now=None):
 
 
 def review_policy_counts(connection):
-    """Only documented predecessors may migrate. Never guess a future version's semantics."""
+    # 알려진 이전 버전만 이전 대상으로 허용
     if not connection.execute('PRAGMA table_info(learning_paths)').fetchone():
         return {}
     counts = dict(connection.execute('SELECT policy_version, COUNT(*) FROM learning_paths GROUP BY policy_version'))
     if set(counts) - {HELP_POLICY, PREVIOUS_CYCLE, catalog.POLICY_VERSION}:
-        raise RuntimeError('지원하지 않는 복습 정책이 있습니다. 현재 DB와 호환되는 API 버전과 REVIEW_POLICY.md를 확인하세요.')
+        raise RuntimeError('지원하지 않는 복습 정책이 있습니다. 현재 DB와 호환되는 API 버전과 docs/setup/REVIEW_POLICY.md를 확인하세요.')
     return counts
 
 
 def adopt_scheduled_reviews(connection, *, owner_id, path_ids, bank_database=DEFAULT_BANK, now=None):
-    """Explicitly retain existing reservations after validating new exercises.
-
-    Scoped to named owned paths. No completed attempts or learner credit are
-    created. Ordinary migration and automatic review enrollment stay unchanged.
-    """
+    # 지정한 경로의 새 연습을 검증한 뒤 완료 기록이나 성취 부여 없이 기존 예약 유지
     if (not path_ids or len(path_ids) > 100
             or any(type(ident) is not int or ident <= 0 for ident in path_ids)
             or len(set(path_ids)) != len(path_ids)):
@@ -858,7 +853,7 @@ def adopt_scheduled_reviews(connection, *, owner_id, path_ids, bank_database=DEF
         if path['policy_version'] not in {HELP_POLICY, PREVIOUS_CYCLE, catalog.POLICY_VERSION}:
             raise ConflictError('현재 서버와 호환되는 복습 정책인지 확인해 주세요.')
         source = _source(connection, path, owner_id)
-        # Snapshots redact private work and model caches; retain the stored state.
+        # 공개용 요약에서는 비공개 풀이와 모델 캐시를 숨기고 저장 상태는 유지
         state = json.loads(query_one(connection, 'SELECT state_json FROM tutor_sessions WHERE id=?',
                                      (path['source_session_id'],))['state_json'])
         entry = state.get('scheduled_review_enrollment', {})
@@ -876,7 +871,7 @@ def adopt_scheduled_reviews(connection, *, owner_id, path_ids, bank_database=DEF
         if pending.get('status') == 'running' and pending.get('lease_expires_at', 0) > _now(now).timestamp():
             raise ConflictError('현재 풀이 확인이 끝난 뒤 복습 예약을 옮겨 주세요.')
         hypothetical = {**path, 'policy_version': catalog.POLICY_VERSION}
-        # Check the actual candidate even for a reservation whose time is future.
+        # 예약 시각이 남아 있어도 실제 출제 후보 검증
         _, action, choice = _next_activity(connection, hypothetical, source, active, None,
             bank_database, owner_id, _time(path['review_due_at']))
         if choice is None:
@@ -901,12 +896,8 @@ def adopt_scheduled_reviews(connection, *, owner_id, path_ids, bank_database=DEF
 
 
 def unify_review_policy(connection):
-    """One-time, transactional conversion; never delete attempts or reset review counts.
-
-    An active legacy review remains resumable. After it finishes, missing practice
-    stages are required before another review can be scheduled. Completed three-
-    round cycles remain completed. The prior schedule is archived on the root.
-    """
+    # 시도와 복습 횟수를 유지하고 이전 일정을 원본에 보관하는 일괄 정책 전환
+    # 진행 중인 복습은 재개 허용. 이후 누락된 연습 단계를 요구하고 3회 완료 기록은 유지
     counts = review_policy_counts(connection)
     pending = counts.get(HELP_POLICY, 0) + counts.get(PREVIOUS_CYCLE, 0)
     if not pending:
@@ -932,8 +923,8 @@ def unify_review_policy(connection):
             phase, due, current = 'remediation', None, None
         connection.execute('UPDATE learning_paths SET policy_version=?,phase=?,review_due_at=?,current_activity_id=?,revision=revision+1,updated_at=? WHERE id=?',
             (catalog.POLICY_VERSION, phase, due, current, _stamp(_now()), path['id']))
-    # Previously completed assisted independent attempts used to return to practice.
-    # Recover only the current terminal attempt, never overwrite later work.
+    # 도움을 받아 완료한 독립 풀이가 연습으로 돌아가던 이전 기록 보완
+    # 이후 풀이를 덮어쓰지 않도록 현재 마지막 시도만 복원
     assisted = query_all(connection, """SELECT p.id AS path_id,p.review_count,a.* FROM learning_paths p
         JOIN learning_activities a ON a.id=p.current_activity_id AND a.path_id=p.id
         WHERE a.mode='independent' AND a.status='needs_support' AND p.phase='remediation'

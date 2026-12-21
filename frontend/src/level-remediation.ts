@@ -2,8 +2,7 @@ import type { LevelTestRemediation } from './level-test-api';
 
 type Remediation = Pick<LevelTestRemediation, 'types' | 'concepts'>;
 
-// A type may span multiple concepts. Keep its practice action available until
-// all linked concepts have actually run out of questions.
+// 여러 개념에 걸친 유형은 연결된 모든 개념의 문항이 소진될 때까지 보충 연습 유지
 export function remediationTargets({ types, concepts }: Remediation) {
   if (!types?.length) return concepts.map(concept => ({
     ...concept, type_code: undefined, relatedIds: [concept.concept_id],
@@ -30,8 +29,7 @@ export function practiceDifficulty(level?: number | null) {
   return level == null ? '같은 유형의 새 문제 · 난이도 등급 미확정' : `연습 수준 ${level}`;
 }
 
-// A refresh may show the last action from a different device or another type.
-// Scope depletion to the selected target whenever the server identifies it.
+// 다른 기기나 유형의 마지막 활동과 섞이지 않도록 선택한 대상의 소진 여부만 적용
 export function practiceUnavailable(remediation: Remediation | null | undefined, blocked: string | null | undefined,
   conceptId?: string, typeCode?: string) {
   if (typeCode) {

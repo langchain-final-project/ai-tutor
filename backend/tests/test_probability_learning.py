@@ -1,4 +1,4 @@
-"""확률 검증이 풀이 근거와 새 독립·복습 기록을 연결하는지 확인한다."""
+# 확률 풀이 근거와 새 독립 풀이·복습 기록의 연결 검증
 
 from collections import Counter
 from datetime import timedelta
@@ -187,7 +187,7 @@ def test_probability_requires_counts_that_come_from_the_experiment(mode):
 
 def test_formatting_or_repeating_a_bare_answer_does_not_supply_reasoning():
     problem = prepare_target('공정한 주사위를 두 번 던질 때, 첫 번째 눈이 짝수일 확률을 구하여라.').problem
-    # This event can be counted in 18/36 ways, and writing a reduced fraction is not a count.
+    # 36가지 중 18가지가 해당하므로 약분한 분수만 제시한 경우에는 경우의 수 증명 부족
     assert problem.answer == Fraction(1, 2)
     for work in ('(1/2)', r'\frac{1}{2}', '1/2=01/2'):
         assert problem.check_step(work, set(), require_reasoning=True)[2] == 'probability_reasoning_required'

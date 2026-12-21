@@ -1,4 +1,4 @@
-"""사진의 영역 검출 결과를 JSON과 박스 이미지로 저장한다."""
+# 검출 영역의 좌표와 원본 사진 위의 위치를 함께 확인
 
 import argparse
 import json
@@ -10,7 +10,7 @@ from datetime import datetime
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-# 다운로드한 모델과 캐시를 프로젝트 안에 보관합니다.
+# 내려받은 모델과 캐시를 프로젝트 안에 보관
 os.environ["PADDLE_PDX_CACHE_HOME"] = str(
     ROOT / ".venv/layout-model-cache"
 )
@@ -24,7 +24,7 @@ from app.ocr.orientation import get_orientation_detector
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="사진 영역 검출 결과를 JSON과 경계 상자 이미지로 저장")
     parser.add_argument("image", type=Path)
     args = parser.parse_args()
 
@@ -36,7 +36,7 @@ def main():
     output_dir = ROOT / ".venv/layout-check" / run_name
     output_dir.mkdir(parents=True, exist_ok=False)
 
-    # EXIF 처리와 방향 보정 후의 사진을 검출 기준으로 사용합니다.
+    # EXIF와 방향 보정 후의 사진을 검출 기준으로 사용
     with open_image(args.image.read_bytes()) as original:
         orientation = get_orientation_detector().detect(original)
 
@@ -89,7 +89,7 @@ def main():
                 encoding="utf-8",
             )
 
-            # 검출한 위치를 같은 기준 사진 위에 표시합니다.
+            # 같은 기준 사진 위에 검출 위치 표시
             with image.copy() as preview:
                 draw = ImageDraw.Draw(preview)
                 line_width = max(2, round(image.width / 500))

@@ -1,4 +1,4 @@
-"""Classify the diagonal properties that hold for a whole quadrilateral family."""
+# 사각형 종류별 모든 도형에 성립하는 대각선 성질 분류
 
 import re
 from dataclasses import dataclass
@@ -77,7 +77,7 @@ class QuadrilateralDiagonals:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         text = _PREFIX.sub('', _clean(text)).removesuffix('이다').removesuffix('입니다')
-        # Supports individual facts, a list of facts, or one explanation followed by its answer.
+        # 개별 사실·사실 목록·설명 뒤의 답 형식 지원
         facts, sep, conclusion = re.split(r'(따라서|그러므로|∴)', text, maxsplit=1) if re.search(r'따라서|그러므로|∴', text) else ('', '', text)
         if not sep and (answer := self._answer(conclusion)) is None:
             facts, conclusion = conclusion, ''

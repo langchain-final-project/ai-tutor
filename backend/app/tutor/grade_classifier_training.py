@@ -1,4 +1,4 @@
-"""학년 모델과 추가 확인 기준을 학습한다. 원천 Validation은 튜닝에 사용하지 않는다."""
+# 학년 모델과 추가 확인 기준 학습, 원본 검증 자료의 튜닝 사용 제외
 
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -24,7 +24,8 @@ from .type_classifier_training import DEFAULT_DATABASE, load_training_corpus
 
 
 def calibration_threshold(scores, truth, *, target_accuracy=0.95) -> tuple[float | None, dict]:
-    """점수 차이 내림차순에서 목표 정확도를 만족하는 최대 범위를 고른다. 점수는 확률이 아니다."""
+    # 점수 차이가 큰 순서로 목표 정확도를 만족하는 최대 범위 선택
+    # 점수와 확률의 구분
     order = np.argsort(-scores, axis=1, kind="stable")
     predicted = np.array(SUPPORTED_GRADES)[order[:, 0]]
     margins = scores[np.arange(len(scores)), order[:, 0]] - scores[np.arange(len(scores)), order[:, 1]]
@@ -32,7 +33,7 @@ def calibration_threshold(scores, truth, *, target_accuracy=0.95) -> tuple[float
     correct = predicted == truth
     prefix_correct = np.cumsum(correct[ranked])
     counts = np.arange(1, len(scores) + 1)
-    # 같은 margin의 일부만 골라 기준이 좋아 보이는 것을 막는다.
+    # 같은 점수 차이 중 일부만 골라 성능을 과대평가하는 오류 방지
     boundary = np.r_[margins[ranked][:-1] != margins[ranked][1:], True]
     minimum = max(20, math.ceil(len(scores) * 0.05))
     valid = np.flatnonzero(boundary & (counts >= minimum)
@@ -68,7 +69,7 @@ def train_grade_classifier(database: Path = DEFAULT_DATABASE, output_dir: Path =
         return {"status": "reused", "model_dir": str(output_dir.resolve()),
                 "calibration": {mode: model.metadata["heads"][mode]["calibration"] for mode in MODES}}
     labels = np.array([row["grade"] for row in rows])
-    # 숫자만 다른 본문, 같은 본문에 그림만 다른 문항을 양쪽에 나누지 않는다.
+    # 숫자나 그림만 다른 동일 문항의 학습·평가 자료 중복 방지
     groups = np.array([re.sub(r"\d+(?:\.\d+)?", "NUM", normalize_input(row["question_text"])) for row in rows])
     group_count = len(set(groups))
     if group_count < 6:

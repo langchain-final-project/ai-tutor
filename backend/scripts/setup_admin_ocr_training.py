@@ -1,4 +1,4 @@
-"""Check OCR review migrations; --apply explicitly creates/extends their tables."""
+# 기본 실행은 스키마 확인으로 제한하고 --apply로 요청한 경우에만 테이블 생성·확장
 
 import argparse
 import hashlib
@@ -21,7 +21,7 @@ MIGRATIONS = (
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="관리자 OCR 검수 테이블 점검 또는 마이그레이션 적용")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
@@ -30,6 +30,7 @@ def main():
         parser.error("A PostgreSQL student database is required.")
     report = []
     with connect_postgres(database, connect_timeout=10) as connection:
+        # 실제 변경을 요청한 경우에만 쓰기 잠금 획득
         if args.apply:
             connection.execute("SELECT pg_advisory_xact_lock(hashtext('didgo.student.schema'))")
         else:
@@ -41,6 +42,7 @@ def main():
                 "SELECT sha256 FROM schema_migrations WHERE id=%s", (version,),
             ).fetchone()
             if row:
+                # 같은 이름으로 적용한 SQL이 달라진 경우 덮어쓰기 방지
                 if row[0] != checksum:
                     raise RuntimeError("Applied migration differs from file: " + version)
                 status = "already_applied"

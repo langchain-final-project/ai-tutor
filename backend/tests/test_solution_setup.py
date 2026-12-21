@@ -1,4 +1,4 @@
-# 별도 개발 DB 생성·재실행·업그레이드와 기존 파일 보호를 검사
+# 별도 개발 DB 생성·재실행·업그레이드와 기존 파일 보호 검사
 
 from contextlib import closing
 import importlib.util

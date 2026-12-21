@@ -1,4 +1,4 @@
-"""V5 policy regression tests with independent numbers and synthetic model replies."""
+# 독립적인 수치와 모의 모델 응답을 이용한 V5 정책 회귀 검사
 
 from unittest.mock import Mock
 

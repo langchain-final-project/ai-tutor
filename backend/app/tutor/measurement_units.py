@@ -1,14 +1,11 @@
-"""Normalize explicit student measurements in the unit of the confirmed problem.
-
-The calling verifier still checks the dimension and the mathematical expression.
-Never convert the givens, infer an omitted unit, or treat a conversion as proof.
-"""
+# 명시한 학생 측정값만 확정된 문제 단위로 변환
+# 원문 단위와 생략된 단위는 그대로 두고 차원·수식의 타당성은 호출부에서 별도 검증
 
 from fractions import Fraction
 import re
 
 
-# Length exponents are relative to a metre, capacities to a cubic metre.
+# 길이 지수는 미터, 용량은 세제곱미터 기준
 _METRIC = {'mm': -3, 'cm': -2, 'dm': -1, 'm': 0, 'km': 3}
 _VOLUME = {'kL': 0, 'L': -3, 'dL': -4, 'cL': -5, 'mL': -6, 'ml': -6, 'μL': -9}
 _LENGTH_WORDS = {
@@ -33,14 +30,14 @@ _VALUE = re.compile(rf'(?P<sign>[+-]?)(?P<number>{_NUMBER})?(?P<pi>π)?(?:/(?P<d
 
 
 def canonical_measurements(text):
-    """Make powers and unit spellings explicit before detecting a common scale."""
+    # 공통 단위 판별 전 지수와 단위 표기 명시
     text = _ALIAS.sub(lambda m: _SPELLINGS[m[1]], text).replace('²', '^2').replace('³', '^3')
     text = re.sub(r'\^\{([23])\}', r'^\1', text)
     return re.sub(r'(?<=[\dπ)])(mm|cm|dm|km|m)([23])(?![\w^])', r'\1^\2', text)
 
 
 def _coefficient(value, exponent):
-    """Keep π symbolic and convert terminating decimals or fractions exactly."""
+    # π 기호를 유지하고 유한소수와 분수는 정확한 값으로 변환
     if value.startswith('(') and value.endswith(')'):
         value = value[1:-1]
     value = re.sub(r'(?<=\d)\*(?=π)', '', value)
@@ -62,11 +59,8 @@ def _exponent(unit, power):
 
 
 def normalize_measurements(text: str, target: str | None) -> str:
-    """Convert scalar sides of a compact equality, preserving each written power.
-
-    A compound expression in a foreign unit is ambiguous. Leave it for
-    confirmation instead of scaling only its last number or dropping the unit.
-    """
+    # 간단한 등식의 수치 항만 지수를 유지해 단위 변환
+    # 다른 단위가 섞인 복합식은 마지막 수만 변환하는 오류를 막기 위해 확인 보류
     if not target:
         return text
     destination = _UNIT.fullmatch(target.replace('²', '^2').replace('³', '^3'))

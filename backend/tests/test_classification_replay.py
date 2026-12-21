@@ -1,4 +1,4 @@
-"""Metrics require reviewed labels; portable reports preserve input evidence."""
+# 검수 라벨 기반 지표 계산과 보고서의 입력 근거 보존 확인
 
 import hashlib
 import json
@@ -63,7 +63,7 @@ def test_replay_embeds_photos_and_does_not_edit_bank_or_original_input(tmp_path)
     report = (output / "review.html").read_text(encoding="utf-8")
     assert 'src="data:image/png;base64,' in report and "file://" not in report
     result = json.loads((output / "results.json").read_text(encoding="utf-8"))["cases"][0]
-    assert result["after"]["scope"]["grade"] == 1  # reporting folder grade is not classifier input
+    assert result["after"]["scope"]["grade"] == 1  # 폴더의 학년은 보고서 표시용으로만 사용
     assert all(p.read_bytes() == value for p, value in before.items())
     assert not json.loads((output / "gold_review_template.json").read_text())["cases"][0]["verified"]
     with pytest.raises(ValueError):

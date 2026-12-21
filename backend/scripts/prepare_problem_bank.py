@@ -1,4 +1,4 @@
-"""pull 받은 완성 DB를 검증하고 개인 작업용 DB로 복사한다. 재적재/외부 패키지는 필요 없다."""
+# 원본 재적재나 외부 패키지 설치 없이 배포된 DB 활용
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sqlite3
 import sys
 
 
-# Docker에서는 이 파일만 /tools에 마운트해서 실행할 수도 있다.
+# Docker에서 이 파일만 /tools에 마운트하는 실행 방식 지원
 ROOT = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT / "data" / "problem_bank"
 TABLES = (
@@ -36,7 +36,7 @@ def inspect_database(path: Path, manifest: dict, *, seed: bool) -> dict:
         require(not connection.execute("PRAGMA foreign_key_check").fetchall(), "DB 외래키 검사 실패")
         counts = {table: connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in TABLES}
         for table, expected in manifest["counts"].items():
-            # 개인 작업 DB의 업로드/OCR/분류 이력은 이미 존재할 수 있다.
+            # 개인 작업 DB에 기존 업로드, OCR 및 분류 이력이 있는 경우 허용
             if seed or table not in manifest["operational_tables"]:
                 require(counts[table] == expected, f"DB 문항/테이블 수 불일치: {table}")
         benchmark = connection.execute("SELECT id, content_sha256 FROM benchmark_sets").fetchall()
@@ -64,13 +64,13 @@ def prepare(seed_path: Path, database: Path, manifest: dict) -> dict:
         with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=rw", uri=True)) as connection:
             objects = connection.execute("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchall()
             if not objects:
-                # 이전 health 확인만 실행한 빈 SQLite 볼륨도 자동 초기화한다.
+                # 상태 확인만 실행해 비어 있는 SQLite 볼륨도 자동 초기화
                 with closing(read_connection(seed_path)) as source:
                     source.backup(connection)
                 return {"action": "initialized_empty_database", **inspect_database(database, manifest, seed=True)}
         return {"action": "kept_existing_database", **inspect_database(database, manifest, seed=False)}
     database.parent.mkdir(parents=True, exist_ok=True)
-    # 기존 파일을 덮어쓰지 않는다. 복사 실패 시 이번 실행에서 만든 파일만 제거한다.
+    # 기존 파일 보존. 복사 실패 시 이번 실행에서 만든 파일만 정리
     with database.open("xb") as destination:
         try:
             with seed_path.open("rb") as source:
@@ -88,7 +88,7 @@ def prepare(seed_path: Path, database: Path, manifest: dict) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="저장소에서 받은 문제은행 검증 후 개인 작업용 DB로 복사")
     parser.add_argument("--seed", type=Path, default=DATA_DIR / "problem_bank.seed.sqlite3")
     parser.add_argument("--manifest", type=Path, default=DATA_DIR / "problem_bank.seed.json")
     parser.add_argument("--database", type=Path, default=DATA_DIR / "didgo.sqlite3")

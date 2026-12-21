@@ -1,4 +1,4 @@
-"""확인된 그림 조건을 유형별 도형 검증기로 연결한다."""
+# 확정한 그림 조건을 유형별 도형 검증기에 연결
 
 import re
 from typing import Protocol
@@ -157,7 +157,7 @@ class GeometryProblem(Protocol):
 
 
 def prepare_geometry(target: str, notes: str = '', *, catalog_answer: str | None = None) -> tuple[GeometryProblem | None, str | None]:
-    """각 검증기에는 문제 본문과 원본에서 확인된 조건만 넘긴다."""
+    # 각 검증기에 문제 본문과 원본에서 확인된 조건만 전달
     if len(target) + len(notes) > 5000 or not (_GEOMETRY_WORD.search(target) or _GEOMETRY_WORD.search(notes)):
         return None, None
     parts = [int(index) if index else ord(mark) - ord('⑴') + 1 for index, mark in _NUMBERED_PART.findall(target)]

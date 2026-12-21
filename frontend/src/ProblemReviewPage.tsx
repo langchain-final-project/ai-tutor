@@ -165,7 +165,7 @@ useEffect(() => { onBusyChange?.(locked) }, [locked, onBusyChange])
 function remember(id: number | null) {
   if (!embedded) { rememberSubmission(id); return }
   if (!storageKey) return
-  try { if (id === null) sessionStorage.removeItem(storageKey); else sessionStorage.setItem(storageKey,String(id)) } catch { /* Server records remain available. */ }
+  try { if (id === null) sessionStorage.removeItem(storageKey); else sessionStorage.setItem(storageKey,String(id)) } catch { /* 로컬 복구 실패 시 서버 기록으로 재개 */ }
 }
 const liveReading = phase === "queued" || phase === "running"
 const retakeRequired = phase === "quality_review" && photoQuality?.retake_required === true
@@ -295,7 +295,7 @@ useEffect(() => {
   const viewport = window.visualViewport
   if (!viewport) return
 
-  // 모바일 기본 키보드가 올라와도 편집창과 적용 버튼을 볼 수 있게 합니다.
+  // 모바일 키보드 위에 편집창과 적용 버튼이 보이도록 위치 조정
   const syncViewport = () => {
     const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
     for (const dialog of [textDialogRef.current, mathDialogRef.current]) {
@@ -315,7 +315,7 @@ useEffect(() => {
 
 useEffect(() => {
   let savedId: string | null = initialSubmissionId ? String(initialSubmissionId) : null
-  try { if (savedId === null) savedId = embedded ? storageKey && restoreSaved ? sessionStorage.getItem(storageKey) : null : new URL(window.location.href).searchParams.get("submission") } catch { /* Continue without local restoration. */ }
+  try { if (savedId === null) savedId = embedded ? storageKey && restoreSaved ? sessionStorage.getItem(storageKey) : null : new URL(window.location.href).searchParams.get("submission") } catch { /* 임시 저장 없이 편집 계속 */ }
   if (savedId !== null) {
     const id = Number(savedId)
     if (/^[1-9]\d*$/.test(savedId) && Number.isSafeInteger(id)) {
@@ -498,7 +498,7 @@ async function continuePhotoRecognition() {
   try {
     let uploaded = pending.submission
 
-    // 범위를 확정한 뒤 업로드하고, 품질 경고 확인 후에는 업로드를 재사용합니다.
+    // 선택 영역 확정 후 업로드하고 품질 경고 확인 시 같은 사진 재사용
     if (!uploaded) {
       timing.mark("upload-started")
       const trace = startTiming("ocr")

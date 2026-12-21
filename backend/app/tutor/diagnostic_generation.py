@@ -1,4 +1,4 @@
-"""Question-specific frozen starts and reviewed form progressions for diagnostics."""
+# 진단 문항별 고정 시작점과 검수된 유형별 난이도 단계
 from copy import deepcopy
 from functools import lru_cache
 import hashlib
@@ -49,7 +49,7 @@ def _binding(path_id, path, *, generated=False):
 
 
 def binding_for(item):
-    """V1 records upgrade by exact reviewed ID+revision, never by reparsing prose."""
+    # 설명문 재해석 없이 검수 ID와 개정 번호가 정확히 맞는 구버전 기록만 변환
     entry = manifest()['questions'].get(item['id'])
     saved = item.get('generation_binding')
     if saved and saved.get('schema_version') == VERSION:
@@ -161,7 +161,7 @@ def bank_fallback(origin, level, used, seed, bank_database):
 def _draw(recipe, seed, seen):
     module = _validate(recipe)
     if module:
-        # This is a saved reviewed profile, NOT profile(origin['target_text']).
+        # 원문 재분석 없이 저장된 검수 조건 사용
         baseline = deepcopy(recipe['profile'])
         item = module.generate(code=recipe['type_code'], origin=baseline, previous=baseline,
             result='unknown', mode='practice', review_round=0,
@@ -222,7 +222,7 @@ def supply(origin, level, used, seed, bank_database):
 
 
 def inherit_generated(candidate, anchor):
-    """A generated test question starts from its actual already-verified profile."""
+    # 생성 문항의 검증된 실제 조건에서 진단 시작
     binding = binding_for(anchor)
     metadata = candidate.get('adaptive', {})
     if not binding or not metadata.get('profile'):

@@ -1,4 +1,4 @@
-"""Rehearse explicit policy conversion on disposable SQLite files only."""
+# 폐기 가능한 SQLite 파일에서만 명시적 복습 정책 전환 예행연습
 from contextlib import closing
 import json
 import sqlite3
@@ -39,7 +39,7 @@ def test_review_policy_upgrade_rollback_backup_restore_and_reapply(learner, tmp_
     backup = tmp_path / 'before-upgrade.sqlite3'
     _copy(database, rehearsal)
 
-    # Recreate a resumable legacy review with an earlier completed round.
+    # 이전 회차 완료 이력이 있는 재개 가능한 구버전 복습 재현
     due = '2026-11-23T00:00:00Z'
     plan = {'policy_version': POLICY, 'due_at': due, 'status': 'scheduled'}
     with solution_connection(rehearsal, write=True) as db:
@@ -78,7 +78,7 @@ def test_review_policy_upgrade_rollback_backup_restore_and_reapply(learner, tmp_
     assert after != before
     _copy(backup, rehearsal)
     assert _snapshot(rehearsal) == before
-    # learner freezes the clock, so reapplying must reproduce the full migrated state.
+    # 고정된 시각에서 정책 재적용 후 전체 이관 상태 일치 확인
     assert apply_and_verify() == after
     assert _snapshot(backup) == before
 

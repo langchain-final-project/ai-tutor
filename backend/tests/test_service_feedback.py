@@ -1,6 +1,6 @@
-# 합성 등식으로 고정 안내·오류 근거·입력 연결의 회귀 사례를 검증함
+# 합성 등식으로 고정 안내·오류 근거·입력 연결 회귀 검사
 # 저장소 루트: python3 -B -m unittest discover -s backend/tests -p 'test_service_feedback.py'
-# 모델 호출 없이 실행하며 OCR 정확도·자유 힌트 품질·학습 효과는 검증하지 않음
+# 모델 호출 없이 실행하며 OCR 정확도·자유 힌트 품질·학습 효과는 검증 범위에서 제외
 
 import copy
 from pathlib import Path
@@ -77,7 +77,7 @@ class ServiceFeedbackTests(unittest.TestCase):
         self.assertEqual(feedback["hint_template_id"], "verify_submitted")
 
     def test_correct_final_answer_does_not_erase_middle_error(self):
-        """완료 상태와 풀이 이력의 정오 판정은 독립적이다."""
+        # 완료 상태와 풀이 이력의 정오 판정을 독립적으로 확인
         problem, work, result = pair("2*(x+3)=10", ["2*(x+3)=10", "2*x+3=10", "x=2"])
         self.assertEqual(result["completion"], "complete")
         self.assertEqual(result["judgement"], "incorrect")
@@ -86,7 +86,7 @@ class ServiceFeedbackTests(unittest.TestCase):
         self.assertEqual(guided.student_feedback(problem, work, result)["first_error_step_id"], "s2")
 
     def test_unknown_prefix_does_not_claim_first_error_or_local_cause(self):
-        """관찰된 오류와 최초 오류라고 확정할 수 있는 위치는 다르다."""
+        # 관찰한 오류와 최초 오류로 확정 가능한 위치 구분
         problem, work, result = pair("2*(x+2)=3*(x-1)", ["?", "2*x+2=3*x-3"],
                                      states=["uncertain", "active"], confirmed=[False, True])
         evidence = guided.error_evidence(problem, work, result)

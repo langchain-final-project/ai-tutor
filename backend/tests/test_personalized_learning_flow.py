@@ -1,4 +1,4 @@
-"""학생용 API에서 입력부터 서로 다른 보충과 간격 복습까지 확인한다."""
+# 학생 API에서 문제 입력부터 서로 다른 보충 문항과 간격 복습까지 검증
 
 from datetime import datetime, timedelta
 from io import BytesIO
@@ -219,7 +219,7 @@ def test_two_accounts_follow_different_support_and_restore_spaced_reviews(learne
         calculation_email = 'learning-calculation@example.com'
         login(calculation_client, calculation_email)
 
-        # 같은 문항을 텍스트와 사진으로 제출해도 한 문항의 오류로 센다.
+        # 같은 문항을 텍스트와 사진으로 제출한 경우 한 문항의 오류로 집계
         original = new_tutor(setup_client, PENCIL_PROBLEM)
         duplicate = photo_tutor(app, setup_client, PENCIL_PROBLEM)
         for source in (original, duplicate):
@@ -230,7 +230,7 @@ def test_two_accounts_follow_different_support_and_restore_spaced_reviews(learne
                                         step='line-2', reason='weighted_setup_total')
         assert '식 세우기' in setup_suggestion
 
-        # 다른 계정에서 한 번 등장한 같은 식 세우기 오류는 반복으로 이어지지 않는다.
+        # 다른 계정의 같은 식 세우기 오류는 반복 횟수에서 제외
         calculation_source = new_tutor(calculation_client, ZOO_PROBLEM)
         assert record_error(calculation_client, calculation_source, ('x+y=23',),
                             step='line-1', reason='weighted_setup_count') is None

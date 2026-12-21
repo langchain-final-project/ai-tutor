@@ -1,4 +1,4 @@
-"""Same-type bank practice after visual tutoring, without mastery or scheduled-review claims."""
+# 그림 문제 지도 후 같은 유형 연습 추천, 숙달 판정과 복습 예약 제외
 
 from difflib import SequenceMatcher
 import re
@@ -84,7 +84,7 @@ def prior_opening(connection, owner_id, source_session_id, question_id):
 
 
 def start_opened_practice(connection, *, owner_id, source_session_id, question_id, submission_id, bank_database):
-    """Accept a stored bank item and bind its original image to a new tutor; no OCR/model call."""
+    # OCR·모델 재호출 없이 저장된 문제은행 문항의 원본 그림을 새 튜터 세션에 연결
     from app.db import tutor_sessions
     from app.db.submissions import confirm_input_version, get_submission
     from .problem_target import analyze_target
@@ -98,8 +98,8 @@ def start_opened_practice(connection, *, owner_id, source_session_id, question_i
     latest = source.get('latest_input')
     if not latest:
         raise ValueError('추천 문제의 본문을 확인할 수 없습니다.')
-    # User edits still require review. A bank page containing several questions
-    # must retain the existing target picker instead of choosing one silently.
+    # 사용자 수정 후 재검토 필요
+    # 여러 문항이 담긴 페이지는 임의 선택 없이 기존 선택 화면 유지
     if ((latest['origin'] != 'ocr' and not latest['confirmed_at'])
             or analyze_target(latest['content_text'])['status'] == 'selection_required'):
         return {'submission_id': submission_id, 'review_required': True}

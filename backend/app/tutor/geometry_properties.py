@@ -1,4 +1,4 @@
-"""확인된 표시로 중2 삼각형과 평행사변형의 기본 성질을 검증한다."""
+# 확인된 표시로 중학교 2학년 삼각형·평행사변형 기본 성질 검증
 
 import ast
 from dataclasses import dataclass, field
@@ -25,7 +25,7 @@ _ANGLE = r'∠(?:[A-Z]{3}|[A-Z]|[xyz])'
 _SIDE = r'[A-Z]{2}'
 _LABEL = rf'(?:{_ANGLE}|{_SIDE}|[xyz])'
 _TOKEN = rf'(?:{_LABEL}|\d+(?:\.\d+)?)'
-# No backtracking into long numeric tokens when malformed OCR adds a suffix.
+# OCR 오류로 접미사가 붙을 때 긴 숫자 토큰 내부의 역추적 방지
 _EXPRESSION = rf'(?:{_TOKEN}|[+*/()\-])++'
 _UNITS = r'(?:cm|mm|㎝|m|°|˚)?'
 _ATOM = re.compile(_LABEL)
@@ -143,7 +143,7 @@ def _signature(expression):
 
 
 def _quantity_kinds(text, symbols):
-    """Read labels before linear reduction. Even cancelled terms have a dimension."""
+    # 약분으로 사라지는 항도 차원이 있으므로 일차식 정리 전에 기호 판독
     kinds = set()
     for label in _ATOM.findall(text):
         if label.startswith('∠'):
@@ -156,7 +156,7 @@ def _quantity_kinds(text, symbols):
 
 
 def _given_symbols(equations):
-    """Propagate confirmed length/angle types across at most three linked symbols."""
+    # 서로 연결된 기호 최대 세 개에 확인된 길이·각도 유형 전파
     symbols = {}
     for _ in range(len(_SYMBOLS) + 1):
         before = len(symbols)
@@ -264,7 +264,7 @@ def _line_data(text):
     lines.update((edge[0], point, edge[1]) for point, edge in re.findall(_POINT_ON_SIDE, text))
     for point, edge in re.findall(rf'(?:점)?([A-Z])(?:는|가)변({_SIDE})의중점', text):
         lines.add((edge[0], point, edge[1]))
-    # Two paths with identical points must agree on their order.
+    # 같은 점을 지나는 두 경로의 점 순서 일치 확인
     canonical = {min(line, line[::-1]) for line in lines}
     if any(len(set(line)) != len(line) for line in canonical):
         raise ValueError('Invalid point order')
@@ -591,7 +591,7 @@ class PropertyProblem:
         return any(self.facts.linear(part).keys() & related for part in parts)
 
     def _radius_perimeter(self):
-        """두 반지름과 길이가 주어진 현으로 이루어진 삼각형의 둘레만 사용한다."""
+        # 두 반지름과 길이가 주어진 현으로 이루어진 삼각형 둘레만 사용
         if self.type_code != CIRCUMCENTER or not re.fullmatch(_SIDE, self.goal):
             return None
         radii = self.facts.radii
@@ -610,11 +610,8 @@ class PropertyProblem:
         return None
 
     def _substitution_patterns(self, values):
-        """Record only visible equations with named quantities and a scalar side.
-
-        Collapse labels via the geometry rule, never via equal numerical answers.
-        The rule itself must also be demonstrated before a pattern can be used.
-        """
+        # 이름이 있는 양과 수치가 등호로 연결된 식만 기록
+        # 수치가 같아도 도형 규칙의 근거가 확인된 경우에만 기호 통합
         if not re.fullmatch(_RELATION_LABEL, self.goal):
             return
         goal = self.facts.part(self.goal)
@@ -639,7 +636,7 @@ class PropertyProblem:
                     yield ('geometry_substitution', multiplier, offset, right.get('', 0))
 
     def _implicit_target(self, resolved, parts, symbol):
-        """Match structure before checking arithmetic, including an incorrect substitution."""
+        # 잘못된 대입까지 식별하도록 산술 계산보다 식 구조 먼저 비교
         if 'geometry_properties_justified' not in resolved or len(parts) != 2:
             return False
         left, right = map(self.facts.linear, parts)
@@ -650,7 +647,7 @@ class PropertyProblem:
         if symbol not in left or symbol in right:
             return False
         multiplier, offset = left[symbol], left.get('', 0)
-        # An isolated x = answer never establishes what x stands for.
+        # x = 답만으로는 x가 가리키는 대상 확인 불가
         if multiplier == 1 and not offset:
             return False
         for item in resolved:
@@ -663,7 +660,7 @@ class PropertyProblem:
         return False
 
     def _equal_angle_partition(self, parts, values, resolved):
-        """Recognize division of a verified base-angle sum into its equal parts."""
+        # 검증된 두 밑각의 합을 같은 크기로 나누는 식 판별
         if self.type_code != ISOSCELES_ANGLES or not re.fullmatch(_ANGLE, self.goal):
             return False
         goal = self.facts.part(self.goal)
@@ -689,7 +686,7 @@ class PropertyProblem:
         return False
 
     def _bind_symbols(self, parts, resolved):
-        """Return provisional bindings. Commit them only after validating the entire row."""
+        # 한 줄 전체 검증이 끝나기 전까지 기호 대응 관계 임시 유지
         aliases = {item[1]: item[2] for item in resolved
                    if isinstance(item, tuple) and len(item) == 3 and item[0] == 'geometry_alias'}
         given = self.facts.symbol_kinds.keys() | _SYMBOLS.intersection(self.facts.basis)
@@ -937,7 +934,7 @@ def _angle_goal(goal, equations):
 
 
 def prepare_properties(target, notes=''):
-    """은행 문항과 사진에서 확인한 점·각·길이를 같은 검증기로 처리한다."""
+    # 문제은행과 사진에서 확인한 점·각·길이에 공통 검증기 적용
     if not isinstance(target, str) or not isinstance(notes, str) or len(target) + len(notes) > MAX_TEXT:
         return None, None
     try:
@@ -977,7 +974,7 @@ def prepare_properties(target, notes=''):
 
 
 def select_criterion_answer(answer, part):
-    """은행에 저장된 순서대로 사각형 증명 빈칸 하나의 정답을 골라낸다."""
+    # 문제은행 저장 순서대로 사각형 증명의 빈칸 하나에 해당하는 답 추출
     if type(part) is not int or not 1 <= part <= 10:
         raise ValueError('Invalid proof blank')
     markers = list(_PART_MARKER.finditer(answer))
@@ -994,7 +991,7 @@ def select_criterion_answer(answer, part):
 def matches_catalog_answer(problem, answer):
     if not isinstance(answer, str):
         return False
-    # Numbered bank answers sometimes include a worked solution after the first math span.
+    # 번호가 있는 문제은행 답안의 첫 수식 뒤에 풀이가 붙는 경우 고려
     found = re.match(r'^\s*\$([^$]+)\$', answer)
     if found:
         answer = found[1]

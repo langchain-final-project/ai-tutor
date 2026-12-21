@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { photoBody } from '../src/question/api.ts';
 import {base64Bytes,bytesBase64} from '../src/tutor-web/protocol.ts';
 
-// Exercise the installed SDK's real encoder: a network mock alone missed this failure.
+// 모의 통신에서 놓친 오류를 확인하기 위해 설치된 SDK의 인코더 사용
 const code = ts.transpileModule(readFileSync(new URL('../node_modules/expo/src/winter/fetch/convertFormData.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;

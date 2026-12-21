@@ -6,7 +6,7 @@ import { createLatexListFormatter, splitLooseLatex } from '../../../frontend/src
 export type ReviewEditPart = { kind: 'text' | 'formula' | 'label'; start: number; end: number; text: string; raw: string }
   | { kind: 'table'; start: number; end: number; raw: string; table: OcrTable; tableIndex: number };
 
-// Keep source offsets, so editing one fragment never rewrites other OCR formulas.
+// 일부 조각 편집 시 다른 수식이 바뀌지 않도록 원문 위치 유지
 export function reviewEditParts(source: string): ReviewEditPart[] {
   const parts: ReviewEditPart[] = [], formatList = createLatexListFormatter();
   let cursor = 0, tableIndex = 0;

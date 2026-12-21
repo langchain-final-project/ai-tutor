@@ -1,4 +1,4 @@
-"""Check which candidates satisfy a given linear equation or inequality."""
+# 주어진 일차방정식·부등식을 만족하는 후보 판별
 
 import re
 from dataclasses import dataclass

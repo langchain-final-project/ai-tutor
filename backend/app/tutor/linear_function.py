@@ -1,4 +1,4 @@
-"""일차함수의 입력·출력을 기존 대입과 일차방정식 검증에 연결한다."""
+# 일차함수의 입력·출력을 기존 대입과 일차방정식 검증에 연결
 
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -82,7 +82,7 @@ def _prompt(text):
 
 
 def linear_function_choice_stem(text):
-    """함수식 하나를 공유하는 소문항의 공통 조건을 꺼낸다."""
+    # 함수식 하나를 공유하는 소문항의 공통 조건 추출
     prompt = _prompt(text)
     if prompt and (stem := _STEM.match(prompt)) and not stem['direct'] and re.fullmatch(
         r'\s*(?:일\s*때|에\s*대하여)\s*[,，]?\s*다음(?:을|의\s*값을)\s*구(?:하여라|하시오|하세요)[.。:：]?\s*',
@@ -303,7 +303,7 @@ def read_graph_problem(text):
 
 
 def graph_choice(prefix, part):
-    """공통 지시문이 있는 소문항을 조건이 완전한 한 문제로 만든다."""
+    # 공통 지시문을 포함해 소문항을 조건이 완전한 한 문제로 구성
     if coordinate := coordinate_choice(prefix, part):
         return coordinate
     if system := linear_system_choice(prefix, part):
@@ -334,7 +334,7 @@ def graph_choice(prefix, part):
 
 
 def graph_choice_stem(text):
-    """선택형 원문에서 문항 본문을 분리한다."""
+    # 선택형 원문에서 문제 본문 분리
     stem = re.split(r'[①-⑳]|(?<![A-Za-z0-9\\])\([1-9]\d?\)', text, 1)[0].strip()
     stem = re.sub(r'^다음\s*중\s*', '', stem)
     return stem.replace('기울기들 구하면?', '기울기를 구하면?')
@@ -397,7 +397,7 @@ def _check_line_equation(problem, text):
         progress = 'line_intercept_known' if parsed['complete'] else 'line_intercept_work'
         return True, False, progress, '상수항을 구하는 풀이를 확인했어요.'
 
-    # 두 문자의 계수를 같은 파서에서 읽어 등식의 양쪽을 한 번에 비교한다.
+    # 두 문자 계수를 같은 분석기로 읽어 등식 양변 동시 비교
     left, right = _equation_sides(text, 'xy')
     y_coefficient = left.second_coefficient - right.second_coefficient
     if not y_coefficient:
@@ -472,7 +472,7 @@ def check_graph_step(problem, text, resolved):
 
 
 def slope_progress(problem, verification):
-    """현재 풀이의 연속된 유효 구간에서 두 변화량과 최종 계산의 근거를 찾는다."""
+    # 현재 풀이의 연속된 유효 구간에서 두 변화량과 최종 계산의 근거 탐색
     dx, dy = problem.change
     point_order_step_id = None
     for row in verification['steps']:
@@ -534,7 +534,7 @@ def _line_help(problem, verification, action):
 
 
 def graph_follow_up(problem, question):
-    """확인된 조건에서 이유를 설명할 수 있는 질문에 계산 결과 없이 답한다."""
+    # 확인된 조건으로 이유를 설명할 수 있는 질문에 계산 결과 없이 답변
     if not re.search(r'왜|이유', question):
         return None
     if problem.type_code == SLOPE_TYPE and re.search(r'순서|반대|부호', question):

@@ -1,4 +1,4 @@
-"""Notebook pixels, OCR, policy and saved references keep separate responsibilities."""
+# 필기 이미지·OCR·튜터 정책·저장된 참조의 역할 분리 검증
 
 import base64
 from copy import deepcopy
@@ -61,7 +61,7 @@ def test_completed_history_omits_image_bytes_and_retains_pending_recovery(tutor,
         assert snapshot['pending_request']['notebook'] == pending['notebook']
         assert len(histories[1]) == 2 and 'notebook' not in histories[1][0]
         assert histories[1][1]['notebook'] == pending['notebook']
-        # Original records still support photo recovery and same-id replay.
+        # 원래 기록으로 사진 복구와 같은 ID의 요청 재전송 지원
         raw = connection.execute('SELECT request_json FROM tutor_turns WHERE request_id=?',
                                  (completed['request_id'],)).fetchone()[0]
         assert json.loads(raw)['notebook'] == completed['notebook']
@@ -156,7 +156,7 @@ def test_a_student_diagram_routes_to_vision_even_for_a_text_problem_and_ink_chan
     second=client.post(endpoint+'/turns',json={**turn('notebook-visual-002',revision=1),
         'steps':[],'notebook_ref':'notebook-visual-001'})
     assert second.status_code==200,second.text
-    assert len(solver.contexts)==1  # Same pixels and work already completed.
+    assert len(solver.contexts)==1  # 같은 이미지와 풀이로 이미 완료된 사례
     edited=client.post(endpoint+'/turns',json={**turn('notebook-visual-003',revision=2,intent='submit'),'student_text':'',
         'steps':[],'notebook':[page(diagram=True,color='red')]})
     assert edited.status_code==200,edited.text

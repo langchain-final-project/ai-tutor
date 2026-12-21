@@ -1,4 +1,4 @@
-"""Replay a complete handwritten solution without GPU, paid models or DB writes."""
+# GPU·유료 모델·DB 쓰기 없이 전체 손글씨 풀이 재현
 
 from copy import deepcopy
 from fractions import Fraction
@@ -31,7 +31,7 @@ class Model:
 def problem():
     return {'id': 1, 'subject': 'mathematics', 'input_kind': 'photo', 'target_confirmed': True,
             'input_version_number': 1, 'source_text': BODY, 'target_text': BODY,
-            # Frozen sessions created before the fix can contain this stale hint.
+            # 수정 전 확정된 세션에 남아 있는 이전 힌트 재현
             'visual_context': {'kind': '그림·표', 'confirmed_conditions': ''}}
 
 
@@ -74,8 +74,8 @@ def test_whole_wrong_notebook_points_to_first_error_and_renders_a_hint():
     assert response['source'] == 'verified_error_hint'
     assert '2배' in response['message'] and '오른쪽 상수항' in response['message']
     assert response['evidence']['step_id'] == 's2'
-    assert not model.calls  # This exact arithmetic comparison needs no available LLM server.
-    assert payload == before  # Neither the parser nor feedback repairs student work.
+    assert not model.calls  # LLM 서버 없이 정확한 산술 비교 수행
+    assert payload == before  # 파서와 피드백 모두 학생 풀이의 오류를 임의로 수정하지 않도록 확인
 
 
 def test_corrected_whole_notebook_completes_existing_session_without_extra_hint_calls():

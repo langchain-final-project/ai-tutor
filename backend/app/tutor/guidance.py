@@ -1,4 +1,4 @@
-"""Describe the final policy action consistently for web and mobile clients."""
+# 웹과 앱이 공유할 최종 지도 행동 설명
 
 
 def response_guidance(intent, response):

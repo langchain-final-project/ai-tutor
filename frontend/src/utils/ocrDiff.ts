@@ -1,7 +1,6 @@
 export type DiffPart = { kind: "same" | "removed" | "added"; text: string };
 
-// Bound computation for unusually large transcriptions. The fallback still
-// preserves both texts exactly, highlighting the unmatched middle as a block.
+// 긴 인식문은 비교 연산을 제한하고 양쪽 원문을 유지한 채 다른 구간을 통째로 강조
 const MAX_DIFF_CELLS = 2_000_000;
 
 export function diffOcrText(original: string, student: string): DiffPart[] {

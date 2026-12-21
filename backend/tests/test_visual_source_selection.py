@@ -1,4 +1,4 @@
-"""Student choices use stored model outputs, versioned independently of the OCR original."""
+# 저장된 모델 결과에 대한 학생 선택을 OCR 원본과 별도 버전으로 관리
 
 from contextlib import closing
 from io import BytesIO
@@ -104,7 +104,7 @@ def test_table_and_visual_are_selected_independently_and_carried_into_body_edit(
         assert result["visual_selection"]["choices"] == choices
         assert result["hybrid_transcription"]["merged_sections"]["[표]"] == QWEN_TABLE
         assert result["hybrid_transcription"]["merged_sections"]["[그림에 표시된 정보]"] == OMNI_VISUAL
-        # Old clients that omit visual_sources preserve the saved choices.
+        # 이전 앱에서 visual_sources를 생략해도 저장된 선택 유지
         result = client.patch(f"/submissions/{sid}/input", headers=HEADERS, json=payload(2, body=BODY + " 수정")).json()
         assert result["latest_input"]["version_number"] == 3
         assert result["visual_selection"]["choices"] == choices
@@ -173,7 +173,7 @@ def test_confirmed_selected_table_and_figure_reach_type_matcher(saved, monkeypat
 
 def test_failed_omniedu_cannot_be_chosen(saved):
     path, sid, oid, original = saved
-    # Simulate a stored partial OCR run before a student chooses anything.
+    # 학생 선택 전 일부만 저장된 OCR 작업 재현
     raw = json.loads(original)
     raw["hybrid_transcription"]["omniedu"]["status"] = "failed"
     with submission_connection(path) as connection:
@@ -248,7 +248,7 @@ def test_classification_excludes_filtered_formula_box_and_unselected_observation
 
 @pytest.mark.skipif(os.getenv("DIDGO_TEST_POSTGRES") != "1", reason="Opt-in PostgreSQL temporary-table check")
 def test_postgresql_temporary_choice_storage_and_foreign_keys():
-    """All records/DDL are temporary and rolled back; no production tables are used."""
+    # 운영 테이블 접근 없이 임시 데이터·스키마 변경 후 전부 롤백
     import psycopg
     from dotenv import load_dotenv
     from app.db.student_store import PostgresStore, configured_student_database, driver_dsn
@@ -289,7 +289,7 @@ def test_postgresql_temporary_choice_storage_and_foreign_keys():
             with raw.transaction():
                 with pytest.raises(sqlite3.IntegrityError):
                     save_context(store, 999, context)
-                # Roll back the failed INSERT before releasing the savepoint.
+                # 저장점 해제 전 실패한 INSERT 롤백
                 raise psycopg.Rollback()
         finally:
             raw.rollback()

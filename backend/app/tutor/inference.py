@@ -1,4 +1,4 @@
-"""Per-turn accounting and bounded provider concurrency. No student content is retained."""
+# 대화 차례별 사용량 집계와 제공자별 동시 요청 제한, 학생 입력은 저장 제외
 
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -12,11 +12,13 @@ from app.performance import track_dispatch
 
 
 class TutorModelError(RuntimeError):
-    """모델 실패를 학생의 오답이나 성공한 힌트로 저장하지 않기 위한 오류."""
+    # 모델 실패를 학생 오답이나 성공한 힌트로 기록하지 않기 위한 예외
+    pass
 
 
 class ModelBusy(TutorModelError):
-    """No provider slot was available within the queue budget."""
+    # 대기 제한 시간 안에 모델 동시 실행 한도에 여유가 생기지 않은 경우
+    pass
 
 
 @dataclass
@@ -33,8 +35,8 @@ class _Attempt:
     cost: int | None = None
 
 
-# LangGraph propagates the request context to synchronous nodes. Never share a
-# counter between concurrent students or save prompts in an analytics object.
+# LangGraph의 동기 노드까지 전달되는 요청별 문맥 활용
+# 동시 접속 학생별 집계 분리와 통계 객체의 프롬프트 저장 방지
 _attempts = ContextVar('tutor_attempts', default=None)
 _current = ContextVar('current_generation', default=None)
 _init_lock = Lock()
@@ -42,7 +44,7 @@ _init_lock = Lock()
 
 @lru_cache(maxsize=3)
 def _slots(provider):
-    # Limits are per API process. Configure before starting the server.
+    # API 프로세스별 한도이므로 서버 시작 전 설정 필요
     key = {'tutor': 'DIDGO_TUTOR_MAX_INFLIGHT', 'sol': 'DIDGO_SOLVER_MAX_INFLIGHT', 'terra': 'DIDGO_TERRA_MAX_INFLIGHT'}[provider]
     try:
         limit = int(os.getenv(key, '2'))
@@ -55,13 +57,13 @@ def _slots(provider):
 
 @contextmanager
 def model_slot(provider, *, timeout=10):
-    """Bound only remote generation. Local checks and cache hits never wait here."""
-    # lru_cache can initialize twice on the first concurrent cache miss.
+    # 원격 생성에만 동시 요청 제한 적용, 로컬 검사와 캐시 조회는 대기 생략
+    # 동시 첫 요청에서 lru_cache 초기화가 두 번 실행될 가능성 고려
     with _init_lock:
         slots = _slots(provider)
     attempt = _current.get()
     started = monotonic()
-    # Shorter than the reservation grace period, including a possible second hint.
+    # 두 번째 힌트를 포함해도 예약 유예 시간보다 짧게 제한
     acquired = slots.acquire(timeout=min(10, timeout))
     if attempt is not None:
         attempt.queue = monotonic() - started
@@ -79,7 +81,7 @@ def _count(value):
 
 
 def record_tokens(incoming, outgoing):
-    """Keep provider usage even when a truncated or invalid response is rejected."""
+    # 잘리거나 잘못된 응답을 폐기해도 제공자 사용량 유지
     attempt = _current.get()
     if attempt is not None:
         if _count(incoming) is not None:
@@ -126,7 +128,7 @@ def _generation(provider, *, flow='type-review'):
 
 @contextmanager
 def measured_reference(provider):
-    """Photo reference help runs outside the normal tutor turn."""
+    # 일반 튜터 대화와 별도로 실행하는 사진 참고 도움
     with _generation(provider, flow='visual-help'), model_slot(provider):
         yield
 
@@ -137,7 +139,7 @@ def measured_classification(client, problem, context, images):
 
 
 def measured_generate(provider, client, *args):
-    """Count each generation, including a rejected explanation or a retry."""
+    # 폐기한 설명과 재시도를 포함해 생성 요청별 사용량 집계
     model = getattr(client, 'model', None)
     provider = {'gpt-6.2-sol': 'sol', 'gpt-6.1-terra': 'terra'}.get(model, provider)
     with _generation(provider):

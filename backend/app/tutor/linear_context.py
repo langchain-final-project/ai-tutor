@@ -1,4 +1,4 @@
-"""Translate bounded speed, admission and temperature stories into exact linear models."""
+# 지원 범위의 속력·입장료·온도 문제를 정확한 일차식으로 변환
 
 import re
 from dataclasses import dataclass

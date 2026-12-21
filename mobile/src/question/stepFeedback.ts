@@ -3,7 +3,7 @@ import { feedbackStatuses, type Step, type StepFeedback, type TutorResponse } fr
 type Lines = Map<string, Pick<StepFeedback, 'status' | 'label'>>;
 const unreviewed = { status: 'unreviewed', label: '검토 전' } as const;
 
-// A partial or ambiguous server response must never pick up a second verdict from legacy fields.
+// 서버 판정이 불완전하거나 모호할 때 이전 필드의 판정 제외
 function serverLines(steps: Step[], feedback: StepFeedback[]) {
   const byId = new Map<string, StepFeedback | null>();
   for (const row of feedback) {
@@ -18,7 +18,7 @@ function serverLines(steps: Step[], feedback: StepFeedback[]) {
   return lines;
 }
 
-// Older snapshots have no step_feedback. Only verified steps before a gap can be green or red.
+// 단계별 피드백이 없는 이전 기록은 검증이 끊기기 전까지만 정오 표시
 function legacyVerification(steps: Step[], check: TutorResponse['verification']) {
   const lines: Lines = new Map();
   const rows = new Map(check?.steps?.map(row => [row.step_id, row]));
@@ -48,7 +48,7 @@ function legacyVerification(steps: Step[], check: TutorResponse['verification'])
   return lines;
 }
 
-// A checked equality does not prove the rest of a line or a whole answer.
+// 한 등식의 검산 결과를 풀이 한 줄이나 답안 전체에 확대 적용 금지
 function legacyReview(steps: Step[], review: NonNullable<TutorResponse['visual_review']>, checks: TutorResponse['numeric_checks']) {
   const lines: Lines = new Map();
   const observations = new Map(review.steps.map(row => [row.step_id, row]));

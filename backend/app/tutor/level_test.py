@@ -1,4 +1,4 @@
-"""Level-test curriculum and round selection, separate from remediation policy."""
+# 보충 학습 정책과 분리한 레벨 테스트의 교육과정과 회차 선택
 
 from collections import Counter
 from dataclasses import dataclass
@@ -8,8 +8,8 @@ from . import level_test_supply as supply
 
 
 SIZE = 10
-FIRST_QUOTAS = {"current": 4, "core": 3, "prerequisite": 3}
-NEXT_QUOTAS = {"review": 4, "explore": 3, "challenge": 3}
+FIRST_QUOTAS = {"current": 4, "core": 3, "prerequisite": 3}  # 첫 회차는 현재 단원·핵심·선수 개념의 균형 확보
+NEXT_QUOTAS = {"review": 4, "explore": 3, "challenge": 3}  # 후속 회차는 오답 복습과 새 유형 탐색·난이도 도전 병행
 CURRICULUM_VERSION = "didgo-major-units-v1"
 POLICY_VERSION = "level-test-v1"
 
@@ -55,7 +55,7 @@ MAJOR_UNITS = (
 
 
 def resolve_scope(unit_id, *, selected_unit_ids=None):
-    """Both cumulative and future explicitly selected units use the same snapshot."""
+    # 누적 범위와 직접 선택하는 이후 단원에 같은 기준 자료 적용
     by_id = {unit.id: unit for unit in MAJOR_UNITS}
     if unit_id not in by_id:
         raise ValueError("현재 대단원을 선택해 주세요.")
@@ -86,7 +86,7 @@ def _in_scope(items, scope):
 
 
 def fresh_items(items, seen):
-    ids = {item["id"] for item in seen}
+    ids = {item["id"] for item in seen}  # 다른 ID로 등록된 동일 수식까지 걸러내기 위해 내용 지문도 사용
     keys = {supply.item_key(item) for item in seen}
     return [item for item in items if item["id"] not in ids and supply.item_key(item) not in keys]
 
@@ -96,7 +96,7 @@ def _stable(seed, item):
 
 
 def _baseline(item):
-    # Reviewed bank levels 1–2 are the basic/intermediate pool for initial rounds.
+    # 첫 회차의 기본·중간 문항은 검수된 문제은행 1~2단계에서 선택
     return item.get("difficulty", {}).get("level") in (1, 2)
 
 
@@ -138,7 +138,7 @@ def first_items(items, scope, seen, seed):
         return []
     candidates = fresh_items(allowed, seen)
     current = [item for item in candidates if tuple(item["unit"]) in current_keys]
-    if not current or len({item["type_code"] for item in candidates}) < SIZE:
+    if not current or len({item["type_code"] for item in candidates}) < SIZE:  # 첫 회차에서 같은 유형을 반복해 열 문항을 채우는 현상 방지
         return []
     prerequisites = _prerequisites([item for item in allowed if tuple(item["unit"]) in current_keys])
     pools = {
@@ -182,14 +182,14 @@ def _latest_evidence(rounds, scope):
             code = item["type_code"]
             occurrences[code] += 1
             judgement = record["judgements"][item["id"]]
-            if judgement != "pending":
-                status.pop(code, None)
+            if judgement != "pending":  # 판정 대기 중인 답안은 직전 확정 결과 유지
+                status.pop(code, None)  # 동일 유형을 맨 뒤에 다시 넣어 최근 판정 순서 보존
                 status[code] = (item, judgement)
     return status, occurrences
 
 
 def following_items(items, scope, rounds, seen, seed, bank_database):
-    """Generate first within each requested group, then try verified bank items."""
+    # 요청 그룹마다 문항 생성을 먼저 시도하고 실패 시 검산한 문제은행 문항 사용
     scoped = _in_scope(items, scope)
     current, occurrences = _latest_evidence(rounds, scope)
     by_code = {}
@@ -237,9 +237,9 @@ def following_items(items, scope, rounds, seen, seed, bank_database):
         for _ in range(min(quota, SIZE - len(placed))):
             if not take(group, True):
                 break
-    for unique in (True, False):
+    for unique in (True, False):  # 새 유형이 부족할 때만 같은 유형의 다른 문항 허용
         while len(placed) < SIZE:
-            # Redistribute to the most underrepresented available original quota.
+            # 원래 배정량 대비 부족한 비율이 가장 큰 가용 그룹에 우선 재배분
             order = sorted((group for group, quota in NEXT_QUOTAS.items() if quota > 0),
                            key=lambda group: totals[group] / NEXT_QUOTAS[group])
             if not any(take(group, unique) for group in order):

@@ -1,4 +1,4 @@
-"""OCR review chooses the question without dropping its shared material."""
+# OCR 검토에서 문항 선택 시 공통 자료 보존 확인
 
 from fastapi.testclient import TestClient
 import pytest

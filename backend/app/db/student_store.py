@@ -1,8 +1,4 @@
-"""Student persistence connections; retain SQLite for local development and tests.
-
-The existing record layer uses a small DB-API surface. PostgreSQL adapts that
-surface here so ownership checks, versions and tutor policies stay in one place.
-"""
+# SQLite와 PostgreSQL에서 동일한 소유권, 버전, 튜터 정책을 적용하기 위한 DB 연결 계층
 
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -46,7 +42,7 @@ def query_all(connection, sql, values=()):
 
 
 def configured_student_database(default):
-    """Keep existing Neon configuration when the student API is introduced."""
+    # 학생 API에서도 기존 Neon 연결 설정 유지
     configured = os.getenv("NEON_DATABASE_URL") or os.getenv("DIDGO_DATABASE")
     if configured:
         return configured
@@ -55,7 +51,7 @@ def configured_student_database(default):
 
 
 def configured_problem_bank(student_database, explicit=None):
-    """Resolve a single bank for OCR, student learning and administration."""
+    # OCR, 학생 학습, 관리자 기능이 같은 문제은행을 참조하도록 경로 통일
     bank = explicit if explicit is not None else os.getenv("DIDGO_TYPE_BANK_DATABASE", "").strip()
     if not bank:
         bank = student_database if is_postgres(student_database) else DEFAULT_BANK
@@ -95,14 +91,14 @@ def build_student_engine(database):
 
     @event.listens_for(engine, 'begin')
     def transaction_schema(connection):
-        # SET LOCAL is transaction-scoped: safe with Neon's PgBouncer pooler.
+        # Neon 연결 풀에서 다음 사용자에게 설정이 남지 않도록 현재 트랜잭션에만 적용
         connection.exec_driver_sql('SET LOCAL search_path TO didgo_app,public')
 
     return engine
 
 
 def translate_sql(statement, *, parameters=False):
-    """Translate only the SQL constructs used by the existing record layer."""
+    # 기존 저장 계층에서 사용하는 SQL 구문만 변환
     statement = re.sub(r"strftime\(\s*'%Y-%m-%dT%H:%M:%fZ'\s*,\s*'now'\s*\)",
                        "to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')", statement)
     statement = re.sub(r"json_extract\(\s*([\w.]+)\s*,\s*'\$\.([\w.]+)'\s*\)",
@@ -126,7 +122,7 @@ def translate_sql(statement, *, parameters=False):
 
 
 class RecordRow:
-    """sqlite3.Row-compatible named and positional access."""
+    # sqlite3.Row와 동일하게 열 이름과 위치로 접근 가능
     def __init__(self, names, values):
         self.names, self.values = names, values
 
@@ -183,8 +179,7 @@ class PostgresStore:
             self.raw.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" if not write else
                              "SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
             if write:
-                # SQLite's BEGIN IMMEDIATE serialized these writes too. Preserve
-                # that behavior while the existing version checks are retained.
+                # 버전 검사를 유지하면서 SQLite의 BEGIN IMMEDIATE와 같이 쓰기를 순차 처리
                 self.raw.execute("SELECT pg_advisory_xact_lock(hashtext('didgo.student.write'))")
         except psycopg.Error as error:
             if hasattr(self, 'raw'):

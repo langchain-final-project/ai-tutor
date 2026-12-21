@@ -1,4 +1,4 @@
-# 문제 제출과 학생 입력 버전의 저장·조회를 담당
+# 문제 제출과 학생 입력 버전 저장 및 조회
 import sqlite3
 from app.db.student_store import record_connection, PostgresStore
 from app.db.problem_bank_candidates import register_photo_candidate
@@ -14,7 +14,7 @@ def create_submission(
     input_kind: str,
     uploaded_problem_id: int | None = None,
 ) -> int:
-    """문제 제출을 저장하고 생성된 제출 ID를 반환한다."""
+    # 문제 제출 저장 후 생성된 제출 ID 반환
     if not owner_id.strip():
         raise ValueError("학생 ID가 필요합니다.")
 
@@ -53,7 +53,7 @@ def save_uploaded_problem(
     image_content: bytes,
     r2_asset: dict | None = None,
 ) -> int:
-    """사진 원본을 저장하고 생성된 사진 ID를 반환한다."""
+    # 사진 원본 저장 후 생성된 사진 ID 반환
     if not original_filename.strip():
         raise ValueError("원본 파일명이 필요합니다.")
 
@@ -106,16 +106,7 @@ def save_uploaded_problem(
     return uploaded_problem_id
 
 def create_photo_submission(connection: sqlite3.Connection, *, owner_id: str, original_filename: str, mime_type: str, image_content: bytes, r2_asset: dict | None = None) -> dict[str, int]:
-    # 사진 원본과 문제 제출 기록을 하나의 작업으로 저장한다.
-    """
-    → OCR 실행
-    → record_ocr_attempt()로 실행 결과 기록
-    → 내부적으로 재시도·최종 결과 선택
-    → create_initial_input_version()
-    → 학생이 수정·확인
-    → save_and_confirm_input()
-    → get_submission()으로 다시 조회
-    """
+    # 사진 원본과 문제 제출, 문제은행 후보 등록을 하나의 작업으로 처리
 
     if connection.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
         raise ValueError("DB 연결의 외래키 검사를 먼저 활성화해 주세요.")
@@ -161,7 +152,7 @@ def save_ocr_result(
     result: dict,
     model_version: str | None = None,
 ) -> int:
-    """OCR 파이프라인의 실행 결과를 저장하고 OCR 결과 ID를 반환한다."""
+    # OCR 실행 결과 저장 후 생성된 결과 ID 반환
     if not model_name.strip() or not pipeline_version.strip():
         raise ValueError("모델 이름과 파이프라인 버전이 필요합니다.")
 
@@ -221,7 +212,7 @@ def save_ocr_result(
     return ocr_result_id
 
 def create_initial_input_version(connection: sqlite3.Connection, *, submission_id: int, owner_id: str, ocr_result_id: int,) -> int:
-    # 최종 선택된 OCR 원문을 확인 대기 중인 입력 버전 1로 저장한다.
+    # 최종 선택된 OCR 원문을 확인 대기 중인 첫 입력으로 저장
 
     if not owner_id.strip():
         raise ValueError("학생 ID가 필요합니다.")
@@ -269,7 +260,7 @@ def create_initial_input_version(connection: sqlite3.Connection, *, submission_i
 def submission_connection(
     database: str | Path | None = None, *, immediate: bool = False, write: bool = False,
 ):
-    """개인 DB를 열고, 성공 시 확정하고 오류 시 되돌린 뒤 닫는다."""
+    # 개인 DB 연결 관리. 성공 시 커밋하고 오류 시 롤백한 뒤 연결 종료
     path = (
         database
         if database is not None
@@ -282,7 +273,7 @@ def submission_connection(
 
 @contextmanager
 def _submission_write(connection):
-    """이 작업 범위만 함께 저장하거나 되돌린다."""
+    # 호출한 작업 범위만 함께 저장하거나 롤백
     if connection.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
         raise ValueError("외래키 검사가 활성화된 연결이 필요합니다.")
 
@@ -363,7 +354,7 @@ def _latest_input(connection, submission_id, owner_id):
 
 
 def get_submission_head(connection, *, submission_id: int, owner_id: str) -> dict:
-    """Check ownership and the latest version without loading OCR or classification data."""
+    # OCR 원문과 분류 자료를 읽지 않고 소유권과 최신 버전만 확인
     if not owner_id.strip():
         raise ValueError("학생 ID가 필요합니다.")
     row = _fetch_one(connection, """
@@ -384,12 +375,12 @@ def get_submission(
     submission_id: int,
     owner_id: str,
 ) -> dict:
-    """제출 정보와 최신 입력 내용을 조회한다."""
+    # 제출 정보와 최신 입력 내용 조회
     result = _require_submission(connection, submission_id, owner_id)
     latest = _latest_input(connection, submission_id, owner_id)
 
     result["latest_input"] = latest
-    # Student input confirmation is separate from administrator OCR approval.
+    # 학생의 입력 확인과 관리자의 OCR 승인 구분
     result["training_collection_available"] = False
     result["source_photo"] = None
     if connection.execute(
@@ -416,7 +407,7 @@ def get_submission(
         else "needs_review"
     )
 
-    # 학생 수정본도 최초 OCR 결과를 참조하므로 방향 정보가 함께 복원된다.
+    # 학생 수정본에서도 최초 OCR 결과를 참조해 방향 정보 복원
     result["image_rotation_ccw"] = 0
     result["image_orientation"] = None
     result["selected_region"] = None
@@ -507,7 +498,7 @@ def get_input_version_history(
     submission_id: int,
     owner_id: str,
 ) -> list[dict]:
-    """OCR 원문과 학생 수정본을 버전 순서대로 조회한다."""
+    # OCR 원문과 학생 수정본을 버전 순서대로 조회
     _require_submission(connection, submission_id, owner_id)
 
     return _fetch_all(
@@ -529,7 +520,7 @@ def get_uploaded_photo(
     submission_id: int,
     owner_id: str,
 ) -> dict:
-    """학생이 제출한 원본 사진 바이트와 파일 정보를 조회한다."""
+    # 학생이 제출한 사진 원본과 파일 정보 조회
     _require_submission(connection, submission_id, owner_id)
 
     storage_columns = ", p.r2_bucket, p.r2_key, p.r2_byte_count" if isinstance(connection, PostgresStore) else ""
@@ -557,7 +548,7 @@ def get_ocr_history(
     submission_id: int,
     owner_id: str,
 ) -> list[dict]:
-    """성공·실패를 포함한 OCR 실행 이력을 조회한다."""
+    # 실패한 실행을 포함한 전체 OCR 이력 조회
     _require_submission(connection, submission_id, owner_id)
 
     rows = _fetch_all(
@@ -590,7 +581,7 @@ def record_ocr_attempt(
     result: dict,
     model_version: str | None = None,
 ) -> int:
-    """학생 수정 단계로 넘기기 전에 OCR 실행 결과를 저장한다."""
+    # 학생 수정 단계로 넘어가기 전 OCR 실행 결과 저장
     with _submission_write(connection):
         submission = _require_submission(
             connection, submission_id, owner_id
@@ -636,7 +627,7 @@ def save_student_input_version(
     expected_version_number: int,
     visual_sources: dict | None = None,
 ) -> int:
-    """현재 버전을 기준으로 학생 수정본을 새 버전으로 저장한다."""
+    # 현재 입력 버전을 기준으로 학생 수정본을 새 버전으로 저장
     if not isinstance(content_text, str) or not content_text.strip():
         raise ValueError("문제 내용을 입력해 주세요.")
 
@@ -696,7 +687,7 @@ def confirm_input_version(
     owner_id: str,
     expected_version_number: int,
 ) -> dict:
-    """학생이 보고 있는 최신 버전을 확인 완료한다."""
+    # 학생이 보고 있는 버전이 최신인 경우에만 확인 처리
     with _submission_write(connection):
         latest = get_latest_input_version(
             connection,
@@ -752,7 +743,7 @@ def save_and_confirm_input(
     expected_version_number: int,
     visual_sources: dict | None = None,
 ) -> dict:
-    """수정 내용 저장과 확인 완료를 하나의 작업으로 처리한다."""
+    # 수정본 저장과 확인 완료를 하나의 작업으로 처리
     with _submission_write(connection):
         save_student_input_version(
             connection,
@@ -783,7 +774,7 @@ def create_text_submission(
     owner_id: str,
     content_text: str,
 ) -> dict[str, int]:
-    """직접 입력한 문제와 확인 대기 중인 첫 버전을 저장한다."""
+    # 직접 입력한 문제와 확인 대기 중인 첫 버전 저장
     if not isinstance(content_text, str) or not content_text.strip():
         raise ValueError("문제 내용을 입력해 주세요.")
 
@@ -814,7 +805,7 @@ def create_equation_submission(
     connection, *, source_submission_id: int, owner_id: str,
     content_text: str, expected_version_number: int,
 ) -> dict[str, int]:
-    """확인한 사진 원문은 그대로 두고 학생의 등식과 출처를 함께 저장한다."""
+    # 확인한 사진 원문을 보존하고 학생이 입력한 등식과 출처를 별도로 저장
     if not isinstance(content_text, str) or not content_text.strip() or len(content_text) > 512:
         raise ValueError("등식을 512자 이내로 직접 입력해 주세요.")
     with _submission_write(connection):

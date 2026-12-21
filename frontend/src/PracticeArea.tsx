@@ -21,7 +21,7 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevel
   useEffect(()=>{const sync=()=>setHash(location.hash);window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
   useLayoutEffect(()=>{
     if(route.mode&&route.missingSemester) {
-      // Normalize old menu URLs without adding an extra Back step or changing deep links.
+      // 뒤로 가기 단계를 늘리지 않고 이전 메뉴 주소만 변환
       const target=practiceHref(route.mode,route.semester);
       history.replaceState(history.state,"",location.pathname+location.search+target);
       window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -30,7 +30,7 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevel
   useEffect(()=>{
     if(!route.mode||route.missingSemester||route.invalidSemester)return;
     setRemembered(route.semester);
-    try {savePracticeSemester(window.sessionStorage,userId,route.semester);}catch{/* Keep URL navigation usable. */}
+    try {savePracticeSemester(window.sessionStorage,userId,route.semester);}catch{/* 저장소 오류 시에도 URL 이동 허용 */}
   },[route.mode,route.semester,route.missingSemester,route.invalidSemester,userId]);
   useLayoutEffect(()=>{
     const page=root.current,bar=toolbar.current;
@@ -47,7 +47,7 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevel
   function choose(semester:PracticeSemester) {
     if(!route.mode)return;
     setRemembered(semester);
-    try{savePracticeSemester(window.sessionStorage,userId,semester);}catch{/* Answer storage remains independent. */}
+    try{savePracticeSemester(window.sessionStorage,userId,semester);}catch{/* 메뉴 상태와 답안 저장 분리 */}
     location.hash=practiceHref(route.mode,semester);
   }
   if(!route.mode)return <PracticeMenu semester={remembered}/>;

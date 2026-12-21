@@ -1,5 +1,5 @@
-// Used by native list summaries, accessibility labels and the safe KaTeX fallback.
-// No changes to the OCR source, editable text or mathematical value.
+// 앱 목록 요약·접근성 이름·KaTeX 오류 시 대체 표기 공유
+// 원본 OCR과 편집 내용, 수학적 의미 보존
 const symbols: Record<string,string> = {
   times:'×', cdot:'·', cdotp:'·', div:'÷', pm:'±', mp:'∓', mid:'∣', vert:'|', lvert:'|', rvert:'|',
   angle:'∠', measuredangle:'∡', triangle:'△', bigtriangleup:'△', square:'□', Box:'□', blacktriangle:'▲',
@@ -18,16 +18,14 @@ const grouped = new Set(['frac','tfrac','dfrac','overline','underline','widehat'
   'overleftarrow','overleftrightarrow','vec','hat','dot','overset','stackrel','xrightarrow','left','right',
   'text','mathrm','mathbf','mathbb','operatorname','boxed']);
 
-// Recover an extra escape layer in stored steps. Leave TeX row separators
-// in tables, cases and aligned expressions intact.
+// 저장된 풀이의 중복 이스케이프만 해제하고 표·연립식의 줄 구분자 유지
 export function displayCommands(source: string): string {
   let text = source.replace(/\u000crac/g,'\\frac');
   if (text.includes('\\\\') && !/\\begin\s*\{/.test(text)) {
     text = text.replace(/(^|[^\\])\\\\([A-Za-z]+|[()[\]%])/g, (raw, prefix:string, name:string) =>
       Object.hasOwn(symbols,name) || grouped.has(name) || /^[()[\]%]$/.test(name) ? prefix+'\\'+name : raw);
   }
-  // Keep the degree mark with its base, even when the base precedes the
-  // first command in Korean prose. Preserve the composition operator f\circ g.
+  // 한글 문장 속 각도 기호를 앞 수와 묶고 합성함수 기호는 보존
   return text.replace(/\\(angle|measuredangle|triangle|square|parallel|perp|Rightarrow)(?=[A-Z])/g, '\\$1 ')
     .replace(/\^[ \t]*(?:\{[ \t]*(?:\\(?:circ|degree)|°)[ \t]*\}|\\(?:circ|degree)(?![A-Za-z])|°)/g,'°')
     .replace(/(\d)[ \t]*\\(?:degree|circ|deg)(?![A-Za-z])/g,'$1°');
@@ -60,7 +58,7 @@ export function plainMathText(source: string): string {
     });
   if (/\\begin\{(?:align|cases|gather)/.test(source)) text = text.replace(/&/g,' ');
   for (let depth = 0; depth < 12; depth++) {
-    // TeX accepts both \frac{1}{2} and single-token arguments such as \frac12.
+    // 중괄호 묶음과 단일 기호를 모두 분수의 인수로 허용
     const next = text.replace(/\\[dt]?frac(?![a-zA-Z])\s*(?:\{([^{}]*)\}|([a-zA-Z0-9α-ωΑ-Ω]))\s*(?:\{([^{}]*)\}|([a-zA-Z0-9α-ωΑ-Ω]))/g,
       (_,a,b,c,d) => '('+(a ?? b)+')/('+(c ?? d)+')')
       .replace(/√\s*\{([^{}]*)\}/g, '√($1)')

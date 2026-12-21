@@ -1,4 +1,4 @@
-"""Connect image reasoning to the existing hint levels and learning history."""
+# 이미지 추론과 기존 힌트 단계·학습 이력 연결
 
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 def _prepare_terra_type(problem, current, updated, context):
-    """Only Terra may update the type reference; solver changes do not invalidate it."""
+    # 유형 참조 갱신은 Terra만 담당하고 풀이 모델 변경 시에도 참조 유지
     problem = with_saved_classification(problem, current)
     key = input_key(problem)
     previous = current.get('_visual_type_review') or {}
@@ -66,7 +66,7 @@ def _prepare_terra_type(problem, current, updated, context):
             if classified.status == 'ready' and reference['crosscheck']['status'] in {'agreed','corrected','unmapped'}:
                 reference['crosscheck']['observation'] = classified.model_dump(include={'concept_name','task','representation'})
         except (RuntimeError, ValueError, OSError, KeyError):
-            # Missing type advice must not turn a solver opinion into a classified type.
+            # 유형 조언이 없어도 풀이 모델 의견을 확정 유형으로 대체하는 오류 방지
             retryable = True
             logger.warning('Terra 유형 보완을 완료하지 못해 참고 유형을 보류합니다.')
     updated['_visual_type_review'] = {'input_key': key, 'type_match': reference,
@@ -79,7 +79,7 @@ def _prepare_terra_type(problem, current, updated, context):
 
 
 def public_state(state):
-    """Never expose the cached answer or future-step hints in a session snapshot."""
+    # 세션 조회 결과에서 캐시된 정답과 이후 단계 힌트 제외
     return {key: value for key, value in state.items() if key not in PRIVATE_STATE_KEYS}
 
 
@@ -89,7 +89,7 @@ def _scaffold(generated):
 
 
 def _submission_key(problem, request, context):
-    """Additional review inputs not covered by the problem and work fingerprints."""
+    # 문제·풀이 지문에 포함되지 않은 추가 검토 입력
     if (request['intent'] != 'submit' or problem.get('attempt_mode', 'practice') != 'practice'
             or request.get('notebook_reset') or context['pending_check'] or not context['has_work']
             or is_submitted_question(context['student_text'])
@@ -113,7 +113,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     identity = solver_identity(text_only=input_mode == 'text', model=getattr(client, 'model', None))
     old_solution = current.get('visual_solution') or {}
     if old_solution and old_solution.get('solver_identity') != identity:
-        # Keep student input, assistance history and Terra type advice, but never reuse another solver's plan.
+        # 학생 입력·도움 이력·Terra 유형 조언은 유지하고 다른 풀이 모델의 계획은 재사용 제외
         for field in ('visual_solution','visual_learning','visual_diagnosis','visual_tutoring',
                       'visual_progress','visual_help_fingerprint','_help_progress'):
             current.pop(field, None)
@@ -125,7 +125,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         current.update(last_work_fingerprint=None, last_error_signature=None, consecutive_errors=0,
                        goal_concept=None, goal_concept_source="unassigned", goal_concept_is_provisional=True)
     updated = deepcopy(current)
-    # AI opinions cannot be promoted to verified independent completion.
+    # AI 의견만으로 검증된 독립 완료로 승격 금지
     updated.update(solved=False, independent_verified=False)
     intent = request["intent"]
     steps = deepcopy(request.get("steps", []) if intent == "submit" or request.get('notebook_reset')
@@ -136,20 +136,20 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     visual_pages = [page for page in notebook_key(request) if 'student-' + page['id'] in student_image_ids]
     mode = request.get('work_input_mode') or ('handwriting' if visual_pages else 'keyboard')
     if mode == 'handwriting' or original_steps(steps, mode):
-        # A page review lets the model distinguish a bad OCR denominator from a
-        # student's actual work, without a separate transcription request.
+        # 별도 전사 요청 없이 페이지 원본을 함께 검토
+        # 분모의 OCR 오독과 학생이 실제 작성한 식 구분
         for page in visual_pages:
             marker = 'ink-image-' + page['id']
             if not any(step['id'] == marker for step in steps):
                 steps.append({'id': marker, 'text': '학생 필기 원본 대조', 'state': 'active'})
     observed = observation if observation is not None else _evidence({"problem": problem, "state": current, "request": request})["observation"]
     assessment_mode = problem.get("attempt_mode") in {"independent", "review"}
-    # Identify a question before converting a plain text submission to a work row.
-    # Keep an actual response to a previous concept check on the review path.
+    # 평문 제출을 풀이 줄로 바꾸기 전에 질문 여부 판별
+    # 이전 개념 확인에 대한 실제 답변은 검토 경로 유지
     learning = learning_context(current, key)
     has_steps = any(step['state'] != 'deleted' and step['text'].strip() for step in steps or observed['steps'])
-    # A bare "모르겠어요" is a comment. Keep actual calculations and replies
-    # to a concept check even when the student also expresses difficulty.
+    # ‘모르겠어요’만 적으면 의견으로 처리
+    # 어려움을 함께 표현해도 실제 계산과 개념 확인 답변은 유지
     if (not learning.get('pending_check') and question_only_submission(
             intent, text, assessment=assessment_mode, has_steps=has_steps, help_comment=observed['help_comment'])):
         intent = 'more_help'
@@ -161,15 +161,15 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
     has_work = bool(active or (text and submitted))
     help_plan = plan_help(problem, current, dict(request, intent=intent), events)
     text_verification = observed["verification"] if observed["tool_supported"] else None
-    # A follow-up restores the synthetic response row but has no duplicate inline text.
+    # 후속 요청에서 합성 응답 줄을 복원하되 본문 중복 제외
     text_lines = [step for step in active if not step['id'].startswith('ink-image-')]
     transcribed = {step['id'] for step in text_lines if is_ocr_step(step, mode)}
     text_source = mode
     if text_lines and all(step.get('source') for step in text_lines):
         text_source = ('keyboard' if not transcribed else
                        'handwriting' if len(transcribed) == len(text_lines) else 'mixed')
-    # Before any work exists, the input-mode toggle is not mathematical evidence.
-    # A background first hint can therefore serve an empty S Pen or keyboard pad.
+    # 작성한 풀이가 없으면 입력 방식 전환은 수학적 근거에서 제외
+    # 빈 S펜·키보드 입력란에는 미리 생성한 첫 힌트 공용 사용 가능
     fingerprint_data = {"steps": steps, "text": "" if inline_work else text,
                         "text_source": text_source if has_work else "no_work"}
     if visual_pages:
@@ -220,8 +220,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                         and step != old_steps[step['id']]]
     pending = learning.get('pending_check') or {}
     if changed_step_ids and (not pending.get('step_id') or pending['step_id'] in changed_step_ids):
-        # An amended claim replaces the old clarification target. Appended
-        # answers to a still-current question remain available for assessment.
+        # 주장을 수정하면 이전 확인 대상 교체
+        # 현재 유효한 질문에 추가한 답은 평가 대상으로 유지
         learning['pending_check'] = None
     if (goal := (problem.get('learning_context') or {}).get('review_goal')):
         learning['review_goal'] = goal
@@ -263,11 +263,11 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                   and (intent in {'answer', 'hint'} or same_submission))
         images = problem.get("_visual_images") or []
         provider = None if reused else client or create_problem_solver(text_only=text_mode)
-        # An explicit new request can repair a failed type check without paying for another solution.
+        # 새 명시적 요청에서 풀이 비용을 다시 들이지 않고 실패한 유형 검사 복구 가능
         if classify and (cache.get('model') if reused else getattr(provider, 'model', None)) == SOL_MODEL:
             problem = _prepare_terra_type(problem, current, updated, context)
         if reused:
-            # Cached turns skip the transport's image integrity check.
+            # 캐시된 대화는 전송 단계 이미지 무결성 검사를 거치지 않는 점 고려
             for image in images:
                 data = image.get('data')
                 if not isinstance(data, bytes) or sha256(data).hexdigest() != image.get('sha256'):
@@ -286,7 +286,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                     generated = measured_generate('sol' if getattr(provider, 'model', None) == SOL_MODEL else 'terra', provider, problem, context)
                     candidate = (generated.get('result', {}).get('guidance') or {}).get('scaffold', '')
                     if repeated_hint(candidate, help_plan):
-                        pass  # The final repeated-hint policy below supplies a safe retry.
+                        pass  # 아래 반복 힌트 정책에서 안전한 재시도 처리
         images = problem.get("_visual_images") or []
         try:
             result = validate_result(generated["result"], image_ids={image["id"] for image in images},
@@ -316,8 +316,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             review, solution.final_answer, {step['id']: step['text'] for step in active})
         review, policy_checks, calculation_conflict = reconcile_review(
             review, checks, active, items, diagnosis=result.diagnosis)
-        # OCR text is a reading candidate. The handwriting image, when supplied,
-        # can contradict it without the student having made an algebra error.
+        # OCR 텍스트는 판독 후보로만 사용
+        # 손글씨 원본과 다르더라도 학생의 대수 오류로 단정 금지
         unconfirmed_ids = transcribed if observed['problem_confirmed'] else {step['id'] for step in active}
         confirmed_work = not transcribed and observed['problem_confirmed']
         review, text_conflict = reconcile_verified_steps(
@@ -382,8 +382,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             action, reason = "ask_confirmation", "visual_input_uncertain"
             message = ("문제 조건에서 확인이 필요해요. " if text_mode else "원본 그림에서 확인이 필요해요. ") + (solution.uncertain[0] if solution.uncertain else "본문의 수식과 조건을 확인해 주세요." if text_mode else "점 이름과 수치·표식을 다시 확인해 주세요.")
         elif text_conflict and intent != 'answer':
-            # Do not infer a concept deficit, count help, or cache completion
-            # based on the conflicting provider response.
+            # 제공자 응답이 충돌하면 개념 부족 추정과 도움 집계 제외
+            # 완료 상태의 캐시 저장도 보류
             reason = 'confirmed_work_conflict'
             first_conflict = next(step['id'] for step in active if step['id'] in text_conflict)
             if first_conflict in unconfirmed_ids:
@@ -403,8 +403,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                 revision_corrections = record_notebook_corrections(updated, current, policy_review, steps,
                                                                    fingerprint=fingerprint, submitted=submitted)
             policy_intent = "more_help" if intent == "hint" and action == "scaffold" else intent
-            # A missing, ambiguous or blocked review is not cached. Preserve the
-            # exact help request on retry, never carry it onto new work.
+            # 누락·모호·차단된 검토는 캐시에서 제외
+            # 재시도 때 같은 도움 요청을 보존하되 새 풀이에는 이월 금지
             repeat_help = submitted and not new_submission and text == current.get('last_student_text') and asks_for_help(text)
             help_requested = intent in {'hint', 'more_help'} or submit_requests_help(request, current) or repeat_help
             if (intent != 'answer' and policy_review.request_kind == 'confirmation' and context['student_request_text'].strip()
@@ -463,7 +463,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                 message = f"{solution.final_answer}\n\n{solution.solution_summary}"
                 reason = "visual_answer_requested"
         elif reused and submitted and action in HINT_ACTIONS:
-            # Keep the line review, without delivering or counting the same hint twice.
+            # 줄별 검토는 유지하면서 동일 힌트의 중복 전달과 집계 방지
             action, reason = "request_attempt", "unchanged_work_review"
             message = "앞서 확인한 풀이와 같아요. 검토한 줄을 보고 풀이를 이어가거나 수정해 주세요."
         elif assessment and action != "ask_confirmation":
@@ -472,7 +472,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
         if not message or len(message) > 16000:
             raise TutorModelError("학생에게 보여줄 풀이 안내를 받지 못했습니다.")
         if action != "answer" and guard.blocks(message):
-            # Confirmations and follow-up questions are also untrusted output.
+            # 확인 문구와 후속 질문도 검증 전에는 신뢰 대상에서 제외
             reason = "visual_answer_leak_blocked"
             if action == 'ask_confirmation':
                 message = "문제의 조건과 현재 풀이를 확인해 주세요. 정답은 답·해설 요청에서 확인할 수 있어요."
@@ -483,8 +483,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
               and contradicts_judgement(message, text_verification['judgement'])):
             action, reason = 'request_attempt', 'current_verified_work_preserved'
             message = '입력한 식의 검증 결과를 확인하고 궁금한 줄을 짚어 주세요.'
-        # Only after validating the solution and the selected guidance. A repeated
-        # explanation is not a transport failure and must not consume another hint.
+        # 풀이와 선택한 안내의 검증을 모두 마친 뒤에만 처리
+        # 설명 반복은 전송 실패와 구분하고 추가 힌트 차감 제외
         if intent in {"hint", "more_help"} and action in {"scaffold", "guide", "next_step", "first_hint"} and repeated_hint(message, help_plan):
             action, reason = "request_attempt", "scaffold_already_shown"
             message = "어느 부분이 어려운가요? 조건을 읽는 부분과 식을 세우는 부분 중 하나를 골라 질문해 주세요."
@@ -495,8 +495,8 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
             previous_pending = learning.get("pending_check")
             if pending and (not previous_pending or pending["id"] != previous_pending["id"]):
                 updated["visual_learning"]["pending_check"] = None
-        # Only a resolved practice submission can answer another submit. Partial
-        # and conflicting reviews must remain retryable even on unchanged work.
+        # 해결된 연습 제출만 반복 제출에 재사용
+        # 부분·충돌 검토는 풀이가 같아도 재시도 허용
         if (not text_conflict and submission_key is not None and not updated['visual_learning'].get('pending_check')
                 and (action in {'work_confirmation', 'next_step', 'error_hint', 'scaffold', 'retry'} or reason == 'unchanged_work_review')
                 and not solution.uncertain and review.judgement == policy_review.judgement
@@ -522,7 +522,7 @@ def run_visual_turn(problem, state, events, request, *, client=None, input_mode=
                 "model": generated["model"] if generated else None, "usage": generated.get("usage", {}) if generated else {},
                 "output_verification": {"scope": "text_model" if text_mode else "visual_model", "status": "ai_review", "prose_verified": False}}
     if review is not None:
-        # Store the current-work review with the turn. Do not publish hidden goal explanations.
+        # 현재 풀이 검토를 대화와 함께 저장하고 비공개 목표 해설은 노출 제외
         response["visual_review"] = {"schema_version": "visual-work-review-v1", "verified": False,
                                      "input_key": key, **review.model_dump(),
                                      "current_judgement": policy_review.judgement,

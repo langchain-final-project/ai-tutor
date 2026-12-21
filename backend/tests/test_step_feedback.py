@@ -1,4 +1,4 @@
-"""학생 화면에 내보내는 줄별 판정과 전체 학습 기록의 경계."""
+# 학생 화면의 줄별 판정과 전체 학습 기록의 구분 확인
 
 from copy import deepcopy
 import json
@@ -210,7 +210,7 @@ def test_api_and_legacy_replay_use_saved_evidence_without_writing_or_calling_pro
         assert replay['step_feedback'] == expected
         stored, = connection.execute('SELECT response_json FROM tutor_turns WHERE session_id=?', (session['id'],)).fetchone()
         assert 'step_feedback' not in json.loads(stored)
-        # Already stored legacy yellow labels must also refresh without another model call or DB write.
+        # 모델 재호출이나 DB 쓰기 없이 이전에 저장한 노란색 표시도 갱신
         legacy = ai_response(body['steps'])
         legacy['step_feedback'] = [{'step_id': step['id'], 'status': 'uncertain', 'label': '풀이 확인 필요'}
                                    for step in body['steps']]

@@ -1,9 +1,6 @@
-"""Bounded M1 algebra grammars with exact rational/polynomial verification.
-
-Only explicit text conditions in registered grammars are accepted. Unreadable
-photos, unspecified diagrams and other wordings remain on the existing route.
-No model, answer guessing, eval, or changes to the concept bank are used here.
-"""
+# 중학교 1학년 대수 문항에서 등록된 문법의 명시적 조건만 유리수·다항식으로 검증
+# 판독이 어려운 사진·미지정 그림·다른 표현은 기존 경로 유지
+# 모델 호출·정답 추측·코드 실행·개념 자료 변경 제외
 from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import lru_cache
@@ -46,7 +43,7 @@ def equivalent_step(a,b):
     if tidy(a)==tidy(b): return True
     if '=' in a or '=' in b:
         try:
-            # True but irrelevant identities are not acceptable proof steps.
+            # 참이어도 문제와 무관한 항등식은 증명 근거에서 제외
             ka,kb=equation_key(a),equation_key(b)
             return bool(ka) and ka==kb
         except (ValueError,ArithmeticError,IndexError):return False
@@ -178,7 +175,7 @@ class Unit2Problem(CoreM1Problem):
     def goal(self):return self.kind+':'+self.relation
     def help(self,verification,action):
         if action=='answer':return self.explanation
-        # Explicit help gives the actual model; wrong-submit responses stay neutral.
+        # 명시적 도움 요청에만 실제 식을 제공하고 오답 제출 시 중립 안내 유지
         return '문제의 조건을 다음처럼 식으로 연결해 보세요: '+self.proof[0]
     def _answer(self,work):
         if self.kind=='set':
@@ -213,8 +210,8 @@ class Unit2Problem(CoreM1Problem):
                     resolved.add('unit2:'+expected.split('=')[0])
                     if {'unit2:a','unit2:b'}<=resolved:return True,True,'unit2_complete','두 상수를 모두 확인했어요.'
                 return True,False,'unit2_evidence','조건을 확인했어요. 답까지 정리해 주세요.'
-        # Accept a student's equivalent linear equation only when it has the same
-        # unique root as the model; an unrelated true equality is never evidence.
+        # 학생의 일차방정식은 모형과 유일해가 같을 때만 동치로 인정
+        # 관련 없는 참인 등식은 근거에서 제외
         if self.kind=='number' and '=' in work:
             for expected in self.proof:
                 if re.search('[a-zA-Z]',expected) and equivalent_step(work,expected):
@@ -241,7 +238,7 @@ def read_unit2(text):
     try:
         body=tidy(text)
     except _ExpressionIssue:
-        # Let the relevant problem reader request clarification for ambiguous notation.
+        # 모호한 표기의 확인 요청은 해당 문제 해석기에 위임
         return None
     for code,pattern,template in grammars():
         if m:=pattern.fullmatch(body):
@@ -266,11 +263,8 @@ def matches_unit2_answer(problem,answer):
 
 
 def repair_candidate(text,code,rng):
-    """Construct integral-count/concentration parameters before the proof gate.
-
-    This is not answer guessing or a relaxed verifier: the adjusted prompt is
-    parsed again and must retain all requested widths and semantic constraints.
-    """
+    # 풀이 검증 전에 정수 개수와 농도 조건 구성
+    # 조정한 문제를 다시 읽어 요청한 수치 범위와 의미 조건 재검증
     body=tidy(text)
     for c,pattern,template in grammars():
         if c!=code:continue

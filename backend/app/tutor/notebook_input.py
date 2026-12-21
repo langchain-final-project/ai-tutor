@@ -1,4 +1,4 @@
-"""Immutable notebook pages bound to an owned tutor turn, never external image URLs."""
+# 외부 이미지 주소 대신 소유권이 확인된 대화 차례에 고정한 노트 페이지
 
 import base64
 from hashlib import sha256
@@ -45,7 +45,7 @@ def image_bytes(page):
 
 
 def resolve_notebook(connection, *, session_id, request, seen=()):
-    """Caller has checked session ownership. References stay inside that session."""
+    # 호출부에서 소유권을 확인한 세션 내부로 참조 범위 제한
     if request.get('notebook'):
         return request['notebook'], request['request_id']
     reference = request.get('notebook_ref')

@@ -1,8 +1,4 @@
-"""Lossless access to saved OCR payloads, with a separate editable projection.
-
-The original JSON is always returned unchanged. Blocks are editing aids, never a
-replacement for the raw model outputs or a claim of mathematical verification.
-"""
+# 원본 OCR 응답과 편집용 블록 분리
 
 import json
 import re
@@ -50,7 +46,7 @@ class OcrCorrectionDocument(BaseModel):
 
 
 def editing_document(record):
-    """Keep unsupported/nested output available in raw_response_json as well."""
+    # 중첩 구조와 편집기 미지원 항목도 raw_response_json에 원문 그대로 보존
     body = record.get('ocr_text') or ''
     document = {'schema_version': 'ocr-document-v1', 'body': body, 'blocks': []}
     raw_text = record.get('raw_response_json')
@@ -87,7 +83,7 @@ def editing_document(record):
     if isinstance(sections, dict):
         for heading, value in sections.items():
             if heading == '[본문과 선택지]':
-                # Keep a differing/raw body accessible instead of discarding it.
+                # 본문이 다르면 원문도 별도 제공
                 if value != body:
                     add('text', str(heading), value)
                 continue
@@ -117,13 +113,12 @@ def editing_document(record):
             cells = table.get('cells', []) if isinstance(table, dict) else []
             if isinstance(cells, list) and any(isinstance(cell, dict) and
                     (cell.get('rowspan', 1) != 1 or cell.get('colspan', 1) != 1) for cell in cells):
-                # A flat editor must not silently destroy merged-cell geometry.
+                # 병합 셀의 구조 손실을 막기 위해 평면 편집 제한
                 rows = None
             if not isinstance(rows, list) or not rows or not rows[0] or any(not isinstance(row, list) for row in rows) or any(len(row) != len(rows[0]) for row in rows):
                 rows = None
             if rows is not None:
                 rows = [[value if isinstance(value, str) else json.dumps(value, ensure_ascii=False) for value in row] for row in rows]
             add(kind, '인식 영역 ' + str(item.get('id', '')), item.get('text', ''), rows=rows)
-    # All other parser versions/metadata/model-specific structures remain in the
-    # exact raw string. No allow-list filtering is applied to that original data.
+    # 파서 버전과 모델별 메타데이터를 포함한 전체 원문 유지
     return document

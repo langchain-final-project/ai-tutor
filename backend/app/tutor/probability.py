@@ -1,4 +1,4 @@
-"""Exact counts for bounded, equiprobable middle-school experiments."""
+# 각 결과의 확률이 같은 중학교 실험에서 정확한 경우의 수 계산
 
 import re
 from collections import Counter
@@ -134,7 +134,7 @@ _CONDITIONAL_CONTAINER = re.compile(
 
 
 def _normalize(text):
-    # 띄어 쓴 숫자를 이어 붙이면 OCR에서 빠진 기호나 조건을 추측하게 된다.
+    # 공백으로 분리된 숫자를 합쳐 누락된 OCR 기호·조건을 추측하는 오류 방지
     text = re.sub(r'(?<=\d)\s+(?=\d)', '?', text)
     text = re.sub(r'(한|두|세|네|다섯|여섯)\s*(?=개|번(?!째))', lambda m: str(_SIZES[m[1]]), text)
     return canonical(text).strip('.').replace('，', ',').replace('공평한', '공정한')
@@ -322,7 +322,7 @@ def _event(devices, condition):
         return lambda outcome: len(set(outcome)) == 1
     if rule := _event_clause(devices, condition):
         return rule
-    # '이고'의 '이'가 수의 조사인 경우도 있어 전체 절부터 검사한다.
+    # ‘이고’의 ‘이’가 수의 조사일 수 있으므로 절 전체부터 검사
     for match in re.finditer(r'이고동시에|인동시에|이고|나오고|이며', condition):
         first = condition[:match.start()] + ('나올' if match[0] == '나오고' else '인')
         second = condition[match.end():].lstrip(',')
@@ -333,7 +333,7 @@ def _event(devices, condition):
 
 
 def _factorizations(devices, favorable):
-    """Project events onto individual trials and device groups with exact product counts."""
+    # 개별 시행과 도구 묶음으로 사건을 나누어 곱의 법칙 적용
     if not favorable:
         return ()
     by_kind = {}
@@ -375,7 +375,7 @@ class ProbabilityProblem:
 
     @cached_property
     def key(self):
-        # Reordering distinct device kinds preserves the experiment. Trial order within each kind does not.
+        # 서로 다른 도구 종류의 순서 변경은 허용하되 같은 도구의 시행 순서는 보존
         indices = sorted(range(len(self.devices)), key=lambda index: self.devices[index][0])
         devices = tuple(self.devices[index] for index in indices)
         favorable = tuple(sorted(tuple(outcome[index] for index in indices) for outcome in self.favorable))
@@ -385,7 +385,7 @@ class ProbabilityProblem:
         return bool(re.search(r'\d', text) or re.fullmatch(r'\s*[앞뒤뒷면,;()\-\s]+\s*', text))
 
     def _enumerated(self, text):
-        """Ordered tuples are evidence only when exactly the favorable outcomes were listed."""
+        # 조건을 만족하는 결과만 빠짐없이 나열한 순서쌍을 풀이 근거로 인정
         flat = text.strip('{}')
         if self.type_code == DIGIT_CARD_COUNT:
             values = unwrap_parentheses(flat)
@@ -466,7 +466,7 @@ class ProbabilityProblem:
         reduced = self.answer.numerator, self.answer.denominator
         if numerator.isdecimal() and denominator.isdecimal() and (opposite or (count, self.total) != reduced):
             return True
-        # The denominator can show how many outcomes each trial contributes.
+        # 시행별 결과의 수를 분모에서도 확인 가능
         factors = _expand_powers(denominator).replace('(', '').replace(')', '')
         total_factors = _integer_terms(factors, '*')
         return ((total_factors is not None and sorted(total_factors) == sorted(len(values) for _, values in self.devices))
@@ -574,7 +574,7 @@ class SingleBallDraw(ProbabilityProblem):
         if key is None and _integer_terms(label, '+') is not None:
             key, rhs = 'total', value
         if key:
-            # An equal sum made from invented group sizes is not the count from the problem.
+            # 합이 같아도 임의로 정한 집단 크기는 문제의 경우의 수에서 제외
             sides = [re.sub(r'(?:개|가지)$', '', side) for side in rhs.split('=')]
             if any(not side.isdecimal() and not (key == 'total' and self._is_total_sum(side)) for side in sides):
                 raise ValueError('Unverified count calculation')

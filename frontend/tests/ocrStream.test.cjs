@@ -4,7 +4,7 @@ const fs = require("node:fs")
 const path = require("node:path")
 const ts = require("typescript")
 
-// 테스트에서는 실제 TypeScript 모듈을 메모리에서 컴파일합니다.
+// 실제 TypeScript 모듈을 메모리에서 컴파일
 const modules = new Map()
 function load(relative) {
   const file = path.resolve(__dirname, "../src", relative)

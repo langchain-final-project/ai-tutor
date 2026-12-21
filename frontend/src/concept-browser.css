@@ -118,7 +118,7 @@ a.concept-term-option { background: var(--yellow); border-color: var(--yellow); 
   .concept-illustrations, .concept-solution { padding: 14px; }
 }
 
-/* A dialog keeps lesson figures available offline and preserves the cropped source. */
+/* 오프라인에서도 잘라낸 원본 그림을 확대할 수 있는 대화상자 */
 .concept-expand {min-width:0; margin-block:16px}
 .concept-expand > figure {margin-bottom:6px}
 .concept-expand-open, .concept-zoom-controls button {

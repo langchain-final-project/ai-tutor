@@ -1,4 +1,4 @@
-"""Mixed input provenance must survive saving, retries, routing and review."""
+# 저장·재시도·경로 선택·검토 과정에서 혼합 입력의 출처 보존 확인
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from threading import Event

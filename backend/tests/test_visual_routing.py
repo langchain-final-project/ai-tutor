@@ -1,8 +1,5 @@
-"""Routing integration: inspect the actual Qwen pixels and Terra/solver bytes.
-
-Provider responses here are controlled fixtures, not an accuracy benchmark for
-Terra's real image localization. No paid requests or GPU model runs occur.
-"""
+# Qwen에 전달된 픽셀과 Terra·풀이 모델에 전달된 바이트를 대조해 분기 검증
+# 모의 응답만 사용하며 실제 Terra 영역 탐지 정확도 평가·유료 요청·GPU 추론은 제외
 
 from contextlib import contextmanager
 from copy import deepcopy
@@ -24,12 +21,12 @@ from app.tutor.visual_input import attach_visual_package
 def photo():
     with Image.new('RGB', (1000, 1000), 'white') as image:
         draw = ImageDraw.Draw(image)
-        draw.rectangle((20, 20, 450, 90), fill='red')       # body/formulas
-        draw.rectangle((600, 120, 940, 450), fill='blue')   # cylinder + dimensions
+        draw.rectangle((20, 20, 450, 90), fill='red')       # 본문과 수식
+        draw.rectangle((600, 120, 940, 450), fill='blue')   # 원기둥과 치수
         draw.rectangle((30, 510, 940, 900), outline='black', width=3)
-        draw.rectangle((50, 530, 400, 600), fill='green')  # example prose
-        draw.rectangle((70, 650, 900, 850), fill='orange') # labels + diagrams
-        draw.rectangle((30, 920, 400, 970), fill='purple') # table
+        draw.rectangle((50, 530, 400, 600), fill='green')  # 예시 설명문
+        draw.rectangle((70, 650, 900, 850), fill='orange') # 표기와 도형
+        draw.rectangle((30, 920, 400, 970), fill='purple') # 표
         out = BytesIO()
         image.save(out, 'PNG')
     return out.getvalue()
@@ -40,7 +37,7 @@ class Layout:
         self.kind = kind
 
     def detect(self, image):
-        # Deliberately wrong: an outer figure box encloses body AND formulas.
+        # 도형의 외곽 상자가 본문과 수식까지 감싼 오탐 재현
         return {'status': 'detected', 'layout': {'image_size': list(image.size), 'regions': [
             {'id': 'outer', 'kind': self.kind, 'bbox': [0, 0, *image.size], 'reading_order': 0}]}}
 
@@ -101,10 +98,10 @@ def test_pixels_containers_and_solver_handoff(name, groups, body):
     router = VisualRegionRouter(lambda: client)
     result = TextImageOCRPipeline(backend, layout_detector=Layout(), visual_router=router).recognize(content)
     assert result['status'] == 'needs_review'
-    assert result['text'] == body  # Existing OCR output is not rewritten by routing.
+    assert result['text'] == body  # 처리 경로가 바뀌어도 기존 OCR 결과 보존
     assert len(client.bundles) == len(backend.images) == 1
     assert result['visual_routing']['raw_response']['model'] == MODEL
-    # Check the exact bytes delivered to Qwen, not just a mask count.
+    # 마스크 개수와 함께 Qwen에 전달된 실제 바이트 확인
     with Image.open(BytesIO(backend.images[0])) as actual:
         expected = original.copy()
         for entry in groups:
@@ -119,7 +116,7 @@ def test_pixels_containers_and_solver_handoff(name, groups, body):
     assert package['assets'][0]['bbox'] == [0, 0, 1000, 1000]
     exported = problem_input(package)
     assert len(exported['visuals']) == 1+len(groups)
-    # Even small photos must deliver the original container crops to Terra.
+    # 작은 사진도 원본의 전체 영역을 잘라 Terra로 전달하는지 확인
     class Observer:
         def __init__(self):
             self.bundles = []
@@ -143,7 +140,7 @@ def test_pixels_containers_and_solver_handoff(name, groups, body):
     if groups:
         assert len(observer.bundles[0].images) == 1+len(groups)
         assert observer.bundles[0].images[1] == images[1]['data']
-    # Frozen tutor sessions must retain routing, or small grouped crops disappear.
+    # 작은 묶음 그림의 누락을 막기 위해 확정 세션에도 분기 정보 보존
     problem = attach_visual_package({'source_text': body}, {'input_kind': 'photo', 'problem_package': package})
     if groups:
         assert len(solver_images(content, problem['visual_problem_package'])) == 1+len(groups)

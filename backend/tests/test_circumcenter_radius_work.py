@@ -1,4 +1,4 @@
-"""Verify a student's local variable in the perimeter of a triangle with two radii."""
+# 두 반지름을 포함한 삼각형 둘레 풀이에서 학생이 정의한 변수 검증
 
 import pytest
 
@@ -24,8 +24,7 @@ def test_circumcenter_radius_substitution_is_scored_line_by_line():
     assert (result['judgement'], result['completion']) == ('correct', 'complete')
     assert [s['judgement'] for s in result['steps']] == ['correct'] * 5
     assert result['first_error_step_id'] is None
-    # Once both the equal radii and the perimeter establish what x means,
-    # repeating the same answer under the original name is optional.
+    # 두 반지름과 둘레로 x의 의미가 확정되면 원래 변수명으로 같은 답을 반복할 필요 없음
     assert verify(WORK[:-2])['completion'] == 'incomplete'
     assert verify(WORK[:-1])['completion'] == 'complete'
 

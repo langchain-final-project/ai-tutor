@@ -1,4 +1,4 @@
-"""Build the pinned OCR GGUF offline. Original model and active preset stay untouched."""
+# 원본 모델과 사용 중인 설정을 유지한 채 별도 변환
 
 import argparse
 import os
@@ -31,7 +31,7 @@ def merge(base, adapter, output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="지정한 OCR 가중치로 Mac용 GGUF 파일을 오프라인에서 생성")
     parser.add_argument('--base', required=True, type=Path)
     parser.add_argument('--checkpoint', type=Path, default=CHECKPOINT)
     parser.add_argument('--converter', type=Path, required=True, help='llama.cpp convert_hf_to_gguf.py')
@@ -54,7 +54,7 @@ def main():
                         '--model-name', LOCK['mac_conversion_name'], '--outtype', 'q8_0',
                         '--outfile', str(gguf)], check=True)
         verify(gguf, 'mac_q8_sha256')
-        # Atomic, same filesystem, no overwrite if another export completed.
+        # 같은 파일 시스템에서 결과를 한 번에 등록하고 다른 실행이 먼저 만든 파일 보존
         os.link(gguf, args.output)
     print(RELEASE, 'export verified', LOCK['mac_q8_sha256'])
 

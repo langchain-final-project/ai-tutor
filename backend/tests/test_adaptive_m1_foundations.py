@@ -1,4 +1,4 @@
-"""Course-wide coverage audit, exact template constraints, API and fallback checks."""
+# 전 과정의 유형 범위와 문항 틀 제약, API 및 대체 출제 검증
 from copy import deepcopy
 from collections import Counter,defaultdict,deque
 from datetime import timedelta
@@ -131,7 +131,7 @@ def test_shared_api_keeps_steps_help_policy_and_finishes_three_reviews(study,cod
         if metadata:
             assert metadata['version']==gen.VERSION
         else:
-            # Bounded generation may legitimately exhaust a narrow numeric family.
+            # 수치 범위가 좁은 유형은 생성 시도 횟수 안에 후보 소진 가능
             assert path['type']['code']==code
             assert not session['learning_context'].get('adaptive')
         key=gen.signature(session['target_text'])

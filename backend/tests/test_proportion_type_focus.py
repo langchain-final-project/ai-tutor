@@ -1,4 +1,4 @@
-"""Relation-based classification, same-name types, and unrelated candidates."""
+# 관계 기반 분류와 이름이 같은 유형, 관련 없는 후보 구분
 import pytest
 import sqlite3
 

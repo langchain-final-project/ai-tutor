@@ -129,7 +129,7 @@ def _visual_help_revision(submission):
 
 
 def _require_practice_photo(connection, submission):
-    # 초기 사진 접수 스키마에는 아직 학습 경로가 없을 수 있다.
+    # 학습 경로가 없는 초기 사진 접수 스키마 지원
     activities_table = isinstance(connection, PostgresStore) or query_one(
         connection, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_activities'",
     )
@@ -253,7 +253,7 @@ def create_submission_app(
             counts = review_policy_counts(connection)
             pending = sum(n for policy, n in counts.items() if policy != POLICY_VERSION)
             if pending:
-                logger.warning('복습 정책 전환 대기 %d건. 해당 경로만 읽기 전용입니다. REVIEW_POLICY.md를 확인하세요.', pending)
+                logger.warning('복습 정책 전환 대기 %d건. 해당 경로만 읽기 전용입니다. docs/setup/REVIEW_POLICY.md를 확인하세요.', pending)
             ensure_candidate_schema(connection)
             ensure_type_match_schema(connection)
             ensure_visual_choice_schema(connection)
@@ -262,7 +262,7 @@ def create_submission_app(
             level_tests.migrate(connection)
             level_tests.link_submitted_evidence(connection)
             recover_verified_submissions(connection)
-        # DB 복구와 모델 작업의 종료 대기는 별도 스레드에서 처리한다.
+        # DB 복구와 모델 작업 종료 대기는 별도 스레드에서 처리
         await run_in_threadpool(manager.start)
         try:
             yield
@@ -406,7 +406,7 @@ def create_submission_app(
             photo_quality = check_photo_quality(content)
             photo_quality["retake_required"] = requires_photo_retake(photo_quality)
 
-            # 재촬영 대상은 제출 ID를 발급하지 않아 OCR을 시작할 수 없다.
+            # 재촬영이 필요하면 제출 ID 발급을 생략해 OCR 시작 방지
             if photo_quality["retake_required"]:
                 raise HTTPException(422, detail={
                     "code": "photo_retake_required",
@@ -414,7 +414,7 @@ def create_submission_app(
                     "photo_quality": photo_quality,
                 })
 
-            # Remote I/O precedes the DB transaction; failed uploads create no submission.
+            # 업로드 실패 시 제출 기록이 남지 않도록 원격 저장 후 DB 트랜잭션 시작
             r2_asset = photo_store.put(content, mime_type) if photo_store else None
             with submission_connection(database, write=is_postgres(database)) as connection:
                 ids = create_photo_submission(
@@ -478,7 +478,7 @@ def create_submission_app(
                         else read_student_work(backend, content))
 
             if expected_revision is None:
-                # Legacy uploads request a fresh read on each explicit attempt.
+                # 이전 업로드 방식은 사용자가 명시적으로 요청할 때마다 재판독
                 lines = recognize()
             else:
                 key = (student_id, session_id, revision, image_digest, visual_work,
@@ -488,15 +488,14 @@ def create_submission_app(
             logger.warning("풀이 사진 인식 실패: session=%s, reason=%s", session_id, error)
             if not visual_work:
                 raise HTTPException(503, "풀이 사진을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.") from error
-            # Keep the legacy diagram path, but never mistake a failed read for
-            # evidence that a page's previous transcription has been erased.
+            # 기존 도형 판독 방식 유지. 새 판독 실패를 이전 페이지의 전사 삭제로 해석하지 않도록 구분
             transcription_status = 'failed'
             lines = []
         work_photo_revision(session_id, student_id, revision)
         if not lines and not visual_work:
             raise HTTPException(422, "읽을 풀이를 찾지 못했어요. 풀이가 잘 보이는 사진으로 다시 올려 주세요.")
 
-        # Recognition alone saves no turn; notebook submissions retain the original separately.
+        # 인식만으로 대화를 저장하지 않고 노트 제출 시 원본을 별도 보관
         return {"lines": lines, "transcription_status": transcription_status, "transcription_reused": reused,
                 "recognition_seconds": round(monotonic() - started, 3),
                 "image_sha256": image_digest, "session_revision": revision}
@@ -507,7 +506,7 @@ def create_submission_app(
         body: EquationSubmissionBody,
         student_id: Annotated[str, Depends(current_owner)],
     ):
-        # 원문 확인·버전 검사와 파생 문제 생성을 같은 쓰기 잠금 안에서 처리한다.
+        # 같은 쓰기 잠금 안에서 원문 확인, 버전 검사 및 파생 문제 생성
         with submission_connection(database, write=True) as connection:
             source = get_submission(
                 connection, submission_id=submission_id, owner_id=student_id,
@@ -608,7 +607,7 @@ def create_submission_app(
             saved = False
             try:
                 if body.mode == "hint":
-                    # 사진 답을 검산하지 않은 상태에서는 생성 문장으로 답을 유출하지 않는다.
+                    # 사진 답안 검산 전 생성 문장을 통한 정답 노출 방지
                     message = "문제에서 구하라는 것과 그림에 적힌 조건을 하나씩 찾아볼까요?"
                 else:
                     content = read_photo_bytes(photo)
@@ -821,8 +820,7 @@ def create_submission_app(
                     original = result
                     try:
                         result = review_input_type(current, result, matcher, database, student_id)
-                        # A fully parsed text equation can have a known bank type
-                        # even when the model cannot choose a catalog code.
+                        # 모델이 유형 코드를 고르지 못해도 완전히 해석된 등식은 문제은행 유형과 대조 가능
                         if not has_visuals and (result.get('crosscheck') or {}).get('status') == 'unmapped':
                             result = verified_text_type(current, original, matcher) or result
                     except (RuntimeError, ValueError, OSError, KeyError):
@@ -858,8 +856,7 @@ def create_submission_app(
                 connection, submission_id, student_id, expected,
             )
             existing = load_type_match(connection, latest["id"])
-            # Explicit refresh runs the reviewer again. Only changed results
-            # should add history for this confirmed input version.
+            # 명시적 새로고침 시 재검토하되 해당 입력 버전의 결과가 바뀔 때만 이력 추가
             if existing == {**result, "input_version_number": latest["version_number"]}:
                 return existing
             if (

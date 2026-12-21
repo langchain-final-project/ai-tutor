@@ -1,4 +1,4 @@
-"""영역 분석의 좌표·저장·실패 처리가 주 OCR에 영향을 주지 않는지 검사한다."""
+# 영역 분석의 좌표 처리·저장·실패가 주 OCR에 미치는 영향 점검
 
 from contextlib import closing, contextmanager
 from copy import deepcopy

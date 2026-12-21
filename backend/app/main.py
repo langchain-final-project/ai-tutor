@@ -13,14 +13,11 @@ from app.db.connection import build_engine
 from migrations.auth_initial import initialize_database
 
 
-# FastAPI 애플리케이션 생성 함수
-# database_url: 데이터베이스 연결 URL
-# 반환값: 구성된 FastAPI 애플리케이션
 def create_app(database_url: str | None = None) -> FastAPI:
-    # Compose 밖에서 직접 실행할 때는 현재 작업 폴더에 로컬 SQLite 파일을 사용합니다.
+    # 별도 DB 설정이 없으면 현재 작업 폴더의 SQLite 파일 사용
     engine = build_engine(database_url or os.getenv("DATABASE_URL", "sqlite:///./didgo.sqlite3"))
 
-    # FastAPI 애플리케이션의 수명 주기 관리
+    # 시작 시 DB 초기화 및 종료 시 연결 풀 정리
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
@@ -33,10 +30,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.include_router(create_auth_router(engine))
 
     @app.get("/health")
-    # 헬스 체크 엔드포인트
-    # 반환값: 상태 정보와 사용 중인 데이터베이스 종류
     def health() -> dict[str, str]:
-        # API 응답뿐 아니라 현재 환경에서 선택된 DB에 실제로 쿼리할 수 있는지 확인
+        # 실제 쿼리로 현재 DB 연결 상태 확인
         try:
             with engine.connect() as connection:
                 connection.execute(text("SELECT 1"))

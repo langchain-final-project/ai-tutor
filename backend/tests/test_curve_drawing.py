@@ -1,4 +1,4 @@
-"""Exercise the curve answer, source checks, and verified no-hint learning flow."""
+# 곡선 답안과 출처 확인, 검증된 무힌트 학습 과정 검사
 
 import json
 from collections import Counter

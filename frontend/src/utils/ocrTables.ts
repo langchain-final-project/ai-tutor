@@ -1,4 +1,4 @@
-// Display-only parsing. Values and missing cells are never calculated or filled.
+// 표시는 원문 기준으로 제한하고 값 계산이나 빈칸 채우기 생략
 export type OcrTableCell = { text: string; header: boolean; rowSpan: number; colSpan: number; scope?: "row" | "col" | "rowgroup" | "colgroup" };
 export type OcrTable = { rows: OcrTableCell[][]; columns: number; caption?: string };
 export type OcrTableBlock = { kind: "text"; text: string } | { kind: "table"; table: OcrTable; raw: string };
@@ -90,7 +90,7 @@ function htmlTable(source: string): OcrTable | null {
   return depth === 0 && !row && !entry ? validateTable(rows, caption.trim()) : null;
 }
 
-// A pipe within escaped text, inline code or a delimited formula is not a cell boundary.
+// 이스케이프된 문자·코드·수식 안의 세로줄은 셀 구분에서 제외
 function pipeRow(line: string): string[] | null {
   const cells: string[] = [];
   let value = "", math = "", code = false, separated = false;
@@ -146,7 +146,7 @@ function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[]
         break;
       }
       if (separator(next)) break;
-      if (separator(pipeRow(lines[end + 1] ?? ""))) break; // A following table starts here.
+      if (separator(pipeRow(lines[end + 1] ?? ""))) break; // 다음 표의 시작 지점
       rows.push(next.map((value) => cell(value))); end++;
     }
     const table = !brokenRow && (hasDivider || rows.length >= 2) ? validateTable(rows) : null;
@@ -157,7 +157,7 @@ function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[]
   return blocks;
 }
 
-// Parse layout commands as a table, never as individual KaTeX expressions.
+// 표 배치 명령은 개별 수식으로 분리하지 않고 하나의 표로 해석
 function latexTable(source: string): OcrTable | null {
   const begin = /\\begin\{(tabular\*?|tabularx|longtable|array)\}/.exec(source);
   if (!begin) return null;
@@ -181,7 +181,7 @@ function latexTable(source: string): OcrTable | null {
   const end = source.lastIndexOf('\\end{' + begin[1] + '}');
   if (end < position) return null;
   const body = source.slice(position, end);
-  // Numeric/algebraic arrays are math matrices, not OCR data tables.
+  // 숫자·대수식 배열은 자료 표와 구분해 행렬로 처리
   if (begin[1] === 'array' && !/[가-힣]{2,}|\b(?:Time|Count|Total|Score|Frequency)\b/.test(body)) return null;
   const rows: OcrTableCell[][] = []; let row: OcrTableCell[] = [], value = '', depth = 0;
   function clean(text: string) {
@@ -198,7 +198,7 @@ function latexTable(source: string): OcrTable | null {
     if (char === '\\') {
       if (body[i+1] === '\\' && depth === 0) {
         flushRow(); i++;
-        // Some OCR outputs a third slash at the end of a row.
+        // OCR이 행 끝의 역슬래시를 세 번 출력하는 경우 보정
         if (body[i+1] === '\\' && /^(?:\s|$)/.test(body[i+2] ?? '')) i++;
         continue;
       }
@@ -275,8 +275,8 @@ export function completeTablePreview(text: string): string {
   const rows = [...text.slice(start.index).matchAll(/\\\\(?=\s|$)/g)];
   const last = rows.at(-1);
   if (!last) return text.slice(0,start.index);
-  // Display only complete rows. This synthetic closing command is preview-only;
-  // the saved OCR text and incomplete next row remain untouched.
+  // 완성된 행만 표시하도록 미리보기에만 닫기 명령 추가
+  // 저장할 OCR 원문과 미완성 행은 그대로 유지
   const preview = text.slice(0,start.index+last.index+2)+'\n\\end{'+start[1]+'}';
   return parseOcrTables(preview,true).some(block=>block.kind==='table') ? preview : text.slice(0,start.index);
 }
@@ -291,7 +291,7 @@ export function replaceOcrTableCell(source: string, tableIndex: number, row: num
       const tag = entry.header ? 'th' : 'td';
       return `<${tag} rowspan="${entry.rowSpan}" colspan="${entry.colSpan}">` + escape(r===row && c===column ? value : entry.text) + `</${tag}>`;
     }).join('')+'</tr>').join('')+'</tbody></table>';
-  // Change exactly this table, including when identical tables occur twice.
+  // 같은 표가 반복돼도 선택 위치의 표만 교체
   const tables = parseOcrTables(source,true).filter(b => b.kind === 'table'); let start=0;
   for (let i=0;i<=tableIndex;i++) {
     const raw = (tables[i] as Extract<OcrTableBlock,{kind:'table'}>).raw;

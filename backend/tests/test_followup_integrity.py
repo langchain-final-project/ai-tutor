@@ -1,4 +1,4 @@
-"""Ownership, type binding, verified alternatives and observed difficulty."""
+# 후속 문항의 소유권·유형 연결·검증된 대체 문항·관찰 난이도 확인
 import json
 from uuid import uuid4
 

@@ -1,4 +1,4 @@
-"""Drawing source code is model-generated geometry, never a transcription."""
+# 도형 생성 코드는 모델이 구성한 기하 정보로 사진 전사와 구분
 
 import re
 

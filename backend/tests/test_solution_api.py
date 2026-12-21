@@ -1,5 +1,5 @@
-# 별도 SQLite와 OCR로 질문·풀이·검증 API의 연결을 확인
-# OCR 은 아직 기능 구현 안되어서 그냥 임의
+# 별도 SQLite와 모의 OCR로 질문·풀이·검증 API 연동 확인
+# OCR 정확도는 검증 범위에서 제외
 
 from contextlib import closing
 from pathlib import Path

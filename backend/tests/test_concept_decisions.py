@@ -1,4 +1,4 @@
-"""Verify the three concept decisions and their independent learning cycles."""
+# 세 가지 개념 판정과 각각의 독립 학습 과정 검증
 
 import json
 from collections import Counter

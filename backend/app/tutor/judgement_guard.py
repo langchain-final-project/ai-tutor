@@ -1,4 +1,4 @@
-"""Keep the tutor's wording subordinate to the current mathematical evidence."""
+# 현재 수학적 근거에 맞춘 튜터 표현 제한
 
 import re
 
@@ -19,7 +19,7 @@ _APPROVAL = re.compile(
 
 
 def contradicts_judgement(message: str, judgement: str) -> bool:
-    """Protect both directions without classifying a student's question as a verdict."""
+    # 학생의 질문을 판정으로 오인하지 않도록 정답·오답 양방향 검증
     compact = re.sub(r'\s+', '', message)
     if judgement == 'correct':
         return bool(_ERROR.search(_NO_ERROR.sub('', compact)))
@@ -29,7 +29,7 @@ def contradicts_judgement(message: str, judgement: str) -> bool:
 
 
 def verified_notice(verification):
-    """A replaced response communicates status only and consumes no help attempt."""
+    # 대체 응답은 상태만 전달하고 도움 횟수 차감 제외
     if verification['judgement'] == 'incorrect':
         return '확인한 풀이에서 처음 틀린 줄을 표시했어요. 그 줄을 다시 살펴보세요.'
     if verification.get('completion') == 'complete':

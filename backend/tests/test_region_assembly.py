@@ -1,4 +1,4 @@
-"""자동 수식 영역 인식과 위치·읽기 순서에 따른 결합·보존을 검증한다."""
+# 자동 수식 영역 인식과 위치·읽기 순서에 따른 결합 및 원문 보존 검증
 
 from contextlib import closing, contextmanager
 from io import BytesIO

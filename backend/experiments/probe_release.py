@@ -1,4 +1,5 @@
-"""Read-only, bounded dependency smoke test. Never reads learner rows or photo keys."""
+# 학생 행과 원본 사진 키에 접근하지 않는 읽기 전용 점검
+
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -14,6 +15,7 @@ from .evaluate_tutor import percentiles
 
 
 def neon():
+    # 학생 자료 조회 없이 읽기 전용 쿼리로 DB 연결 확인
     with psycopg.connect(driver_dsn(os.environ['NEON_DATABASE_URL']), connect_timeout=7) as conn:
         conn.execute('SET TRANSACTION READ ONLY')
         conn.execute("SET LOCAL statement_timeout = '3s'")
@@ -24,6 +26,7 @@ def neon():
 def r2():
     store = R2PhotoStore.from_env()
     with store.client() as client:
+        # 개별 사진의 이름이나 내용을 읽지 않고 버킷 접근만 확인
         client.head_bucket(Bucket=store.bucket)
 
 
@@ -44,7 +47,7 @@ def probe(operation, workers, requests):
 
 
 if __name__ == '__main__':
-    parser = ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description="릴리스 의존성의 연결 상태를 제한된 범위에서 확인")
     parser.add_argument('--workers', choices=(1, 2, 4), type=int, default=2)
     parser.add_argument('--run', required=True, action='store_true')
     args = parser.parse_args()

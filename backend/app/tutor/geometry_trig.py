@@ -1,4 +1,4 @@
-"""Check trigonometric ratios against the confirmed right triangle."""
+# 확인된 직각삼각형에 대한 삼각비 검증
 
 import re
 from dataclasses import dataclass
@@ -114,7 +114,7 @@ _TRIG_TERM = re.compile(r'(?:sin|cos|tan)(?:\^[23])?(?:[A-Z]|\d{1,3}°?)')
 
 
 def _wrong_dimensions(pieces, expected=None):
-    # The degree sign in a function argument is not a unit on its value.
+    # 함수 인수의 각도 기호와 함숫값의 단위 구분
     forms = [_TRIG_TERM.sub('삼각비', piece) for piece in pieces]
     dimensions = {'삼각비': RATIO}
     for name in re.findall(r'∠[A-Z]{1,3}|[A-Z]{2}|[xy]', '='.join(forms)):
@@ -331,7 +331,7 @@ class TrigProblem:
             for index, target in enumerate(self.targets):
                 if target not in pieces:
                     continue
-                # A definition can replace a product by its known ratio without finding the other two ratios.
+                # 나머지 두 비 없이 정의만으로 곱을 알려진 비로 대체 가능
                 target_key = self._formula_key(target)
                 for left, right, _ in equations:
                     pair = {self._formula_key(left), self._formula_key(right)}
@@ -362,7 +362,7 @@ class TrigProblem:
         return True, False, 'trig_step', self.instruction
 
     def _special_substitution(self, pieces):
-        """Compare the full substituted expression before reducing the arithmetic."""
+        # 수치 계산 전에 대입식 전체 비교
         if self.type_code != TRIG_SPECIAL_VALUES or len(_SPECIAL.findall(self.targets[0])) < 2:
             return False
 
@@ -492,7 +492,7 @@ def _request(body):
     matches = list(_TARGET.finditer(prefix))
     if matches:
         return matches[-1][1] or matches[-1][2].lstrip(",")
-    # Stand-alone special-angle calculations can follow an imperative.
+    # 명령문 뒤의 독립된 특수각 계산 허용
     expression_text = re.split(r'[가-힣。:,.]', body.rstrip('.。'))[-1]
     return expression_text if _SPECIAL.search(expression_text) or _AXIS.search(expression_text) else ''
 
@@ -610,8 +610,8 @@ class TrigApplication:
         text = re.sub(r'^(?:높이|수평거리|거리|그림자(?:의)?길이)=', 'x=', text)
         text = re.sub(r'^(?:답|정답)[:=]', '', text)
         text, _ = geometry_measurements(text, 'm', resolved)
-        # A degree sign is valid in the function argument only. Unmarked
-        # factors such as the given ladder length need no extra unit.
+        # 각도 기호는 함수의 인수에만 허용
+        # 주어진 사다리 길이처럼 표시가 없는 인수의 추가 단위 생략 허용
         measured = [part for part in text.split('=') if re.search(r'(?<=[\d)])m', part)]
         if '°' in _TRIG_TERM.sub('', text) or _wrong_dimensions(measured, 1):
             return False, False, 'trig_wrong_unit', '구하는 길이와 삼각비의 단위를 구분해 적어 주세요.'

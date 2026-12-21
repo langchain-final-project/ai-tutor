@@ -1,4 +1,4 @@
-"""Provider-independent prompts. Building a prompt never invokes a model."""
+# 모델 호출 없이 제공자와 독립적인 프롬프트 구성
 
 TASKS = ("geometry", "function_graph", "scatterplot", "table", "number_line", "construction")
 
@@ -74,7 +74,7 @@ def visual_prompt(task: str, image_ids=("figure-1",)) -> str:
 
 
 def problem_overview_prompt(task, image_ids):
-    """One full problem can contain text boxes, inline drawings and visual choices."""
+    # 전체 문제에서 글상자, 본문 속 그림과 그림 선택지까지 함께 관찰
     prompt = visual_prompt(task, image_ids)
     prompt = prompt.replace('본문은 제공되지 않았습니다. body_facts=[], question_target=null을 유지하세요.',
         '이미지는 본문·보기·선택지를 포함한 문제 전체입니다. 본문 전사는 Qwen이 담당합니다. body_facts=[], question_target=null을 유지하세요.')

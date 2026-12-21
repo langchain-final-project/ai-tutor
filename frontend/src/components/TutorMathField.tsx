@@ -16,8 +16,7 @@ const Preview = memo(function Preview({ value, className }: { value: string; cla
   return <ReadableContent inline mathPreview className={`${className} q-math-preview`} text={value} />;
 });
 
-// The same native field stays mounted throughout editing, including Korean IME
-// composition. Only its original value can reach the draft or submission.
+// 한글 조합 중에도 입력창을 유지하고 저장·제출에는 입력 원문만 사용
 export function TutorMathField({ label, className = "", inputClassName = "q-input", rows, value, onValueChange, ...attrs }: Props) {
   const field = {
     ...attrs, className: inputClassName, "aria-label": label, value,

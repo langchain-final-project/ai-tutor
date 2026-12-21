@@ -1,12 +1,9 @@
-"""유형 분류의 입력·출력 계약. 모델 실행·검색·DB 저장은 하지 않는다.
-
-사용: request = ClassificationRequest.model_validate(payload)
-      result = validate_decision(request, decision_payload)
-      result.model_dump(mode="json")
-
-확정은 문항 자체의 일치 여부와 구분한다. matched_question_id가 없어도 유형은
-확정할 수 있다. 상태의 형식 검사는 분류 결과가 수학적으로 맞다는 보증이 아니다.
-"""
+# 유형 분류의 입출력 형식 검증 전용 모듈
+# 모델 실행·검색·DB 저장은 별도 처리
+# 동일 문항을 찾지 못해도 유형 확정 가능
+# 형식 검증과 수학적 정오 판정은 별개
+# 입력 검증은 ClassificationRequest.model_validate(payload) 사용
+# 판정 검증은 validate_decision(request, decision_payload), 출력은 result.model_dump(mode="json") 사용
 
 from typing import Annotated, Literal, Self
 
@@ -29,7 +26,7 @@ ClarificationField = Literal[
 def _not_blank(value: str) -> str:
     if not value.strip():
         raise ValueError("공백만 있는 문자열은 사용할 수 없습니다.")
-    # 수식·기호·숫자는 정규화하거나 고치지 않고 그대로 보존한다.
+    # 수식·기호·숫자 원문 보존
     return value
 
 
@@ -38,7 +35,7 @@ Identifier = Annotated[str, StringConstraints(strict=True, strip_whitespace=True
 
 
 class ContractModel(BaseModel):
-    # 잘못된 필드 이름이나 학생 풀이·정답의 별도 입력을 묵시적으로 무시하지 않는다.
+    # 오타 필드나 별도 학생 풀이·정답 입력이 묵시적으로 무시되는 오류 방지
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False, revalidate_instances="always")
 
 
@@ -52,7 +49,7 @@ class FigureInput(ContractModel):
 
 class TableInput(ContractModel):
     id: Identifier
-    # 병합 머리글을 펼친 직사각형 격자. 의도적인 빈칸은 ""로 보존한다.
+    # 병합 머리글을 펼친 직사각형 격자, 의도한 빈칸은 ""로 보존
     rows: list[Annotated[list[StrictStr], Field(min_length=1, max_length=100)]] = Field(min_length=1, max_length=200)
     unreadable_parts: list[Text] = Field(default_factory=list, max_length=32)
     region_id: Identifier | None = None
@@ -72,7 +69,7 @@ class ClassificationRequest(ContractModel):
     equations: list[Text] = Field(default_factory=list, max_length=64)
     conditions: list[Text] = Field(default_factory=list, max_length=64)
     targets: list[Text] = Field(default_factory=list, max_length=16)
-    # None은 존재 여부를 아직 확인하지 않은 상태다. 데이터 없음과 구분한다.
+    # 존재 여부 미확인(None)과 자료 없음 구분
     has_figure: StrictBool | None = None
     has_table: StrictBool | None = None
     figures: list[FigureInput] = Field(default_factory=list, max_length=16)
@@ -95,7 +92,7 @@ class ClassificationRequest(ContractModel):
         return self
 
     def blocking_fields(self) -> list[ClarificationField]:
-        """명시적으로 빠진 정보를 찾는다. 본문에서 필요한 도형을 추론하지는 않는다."""
+        # 명시된 누락 정보만 탐지하고 본문을 통한 도형 추측 제외
         missing = list(self.missing_information)
         if self.grade is None:
             missing.append("grade")
@@ -118,7 +115,7 @@ class TypeCandidate(ContractModel):
     source_topic_code: TopicCode
     source_topic_name: Text
     reference_question_ids: list[Identifier] = Field(default_factory=list, max_length=5)
-    # LinearSVC 점수는 음수이거나 1보다 클 수 있다. 확률 필드가 아니다.
+    # LinearSVC 점수는 음수나 1 초과도 가능하므로 확률 해석 금지
     score: Annotated[float, Field(strict=True, allow_inf_nan=False)] | None = None
     score_name: Identifier | None = None
     reasons: list[Text] = Field(min_length=1, max_length=16)
@@ -165,7 +162,7 @@ class ClassifiedResult(DecisionBase):
     status: Literal["classified"] = "classified"
     source_topic_code: TopicCode
     source_topic_name: Text
-    # 유형만 확정되고 같은 문항을 못 찾았으면 None이다.
+    # 유형만 확정되고 동일 문항이 없으면 None
     matched_question_id: Identifier | None = None
     method: Literal["exact_match", "retrieval", "model", "hybrid", "manual"]
     candidates: CandidateList = Field(default_factory=list)
@@ -210,7 +207,7 @@ def validate_decision(
     request: ClassificationRequest | dict,
     decision: ClassificationDecision | dict,
 ) -> ClassificationDecision:
-    """입력과 결과의 일관성을 검사한다. 유형·문항의 DB 실재 여부는 저장 단계에서 검증한다."""
+    # 입력과 결과의 일관성 검사, DB 내 실제 유형·문항 존재 여부는 저장 단계에서 확인
     request = ClassificationRequest.model_validate(request)
     result = DECISION_ADAPTER.validate_python(decision)
     effective = request
@@ -237,5 +234,5 @@ def validate_decision(
 
 
 def classification_json_schema() -> dict:
-    """프런트엔드·API가 같은 계약을 사용하도록 JSON Schema를 제공한다."""
+    # 프런트엔드와 API가 공유할 JSON 스키마 제공
     return {"input": ClassificationRequest.model_json_schema(), "output": DECISION_ADAPTER.json_schema()}

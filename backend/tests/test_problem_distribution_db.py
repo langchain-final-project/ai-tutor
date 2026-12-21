@@ -1,4 +1,4 @@
-"""Git으로 받은 완성 DB만으로 실행하고 개인 데이터가 보존되는지 검사한다."""
+# Git으로 받은 완성 DB만으로 실행할 때 개인 데이터 보존 검사
 
 from contextlib import closing
 import copy

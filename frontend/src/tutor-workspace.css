@@ -146,7 +146,7 @@
 .tutor-voice-question .q-text-button { min-height: 44px; padding: .5rem .8rem; }
 .tutor-voice-question .tutor-voice-stop { border-color: #b42318; background: #fff1f0; color: #9b1c13; }
 
-/* The app and desktop share the same session controls and hit targets. */
+/* 앱과 PC의 세션 조작 방식과 터치 영역 통일 */
 .q-heading .q-return-links.q-session-nav {
   display: flex;
   align-items: center;

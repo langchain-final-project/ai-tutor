@@ -144,7 +144,7 @@ test('six semesters of saved practice math leave no commands in visible content 
   assert.ok(sources.size > 0);
   for (const source of sources) {
     const html = mathContent(source);
-    // KaTeX stores the original LaTeX in a hidden MathML annotation.
+    // KaTeX는 숨겨진 MathML 주석에 원본 LaTeX 보존
     const visible = html.replace(/<annotation[^>]*>[\s\S]*?<\/annotation>/g,'').replace(/<[^>]+>/g,'');
     const preview = readablePlainText(source);
     assert.doesNotMatch(html, /katex-error|readable-math-fallback/,source);

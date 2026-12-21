@@ -1,4 +1,4 @@
-"""분수의 소수 분류와 부등식의 의미를 확인한다."""
+# 분수의 소수 분류와 부등식의 의미 확인
 
 import re
 from dataclasses import dataclass, field
@@ -122,7 +122,7 @@ def _is_finite(value):
 
 def _decimal_answer(value):
     if _is_finite(value):
-        # 읽을 수 있는 기약분수의 분모는 10^6 이하라서 유한소수의 자리는 최대 19개예요.
+        # 기약분수 분모가 10^6 이하이므로 유한소수는 최대 19자리
         return format(value, '.20f').rstrip('0').rstrip('.')
     whole, prefix, period = _fraction_digits(value)
     if len(prefix) > 12 or len(period) > 12:

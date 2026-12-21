@@ -1,4 +1,4 @@
-"""Exact bounds, integer-domain oracles and real three-review lifecycle contracts."""
+# 부등식 경계와 정수 해의 독립 검산 및 실제 3회 복습 과정 검증
 from copy import deepcopy
 from datetime import timedelta
 from fractions import Fraction as F
@@ -17,7 +17,7 @@ from test_adaptive_linear import internal
 ROWS={r['code']:r for r in definitions()}
 def source(code):
  r=ROWS[code];return r['texts'][0].format(**r['seeds'])
-# Computed independently from the original numerical statements, not generator output.
+# 생성 결과에 의존하지 않고 원문의 수치로 별도 계산
 ANSWERS={1:'2',2:'3x+2<=11',3:'x+1<6',4:'해이다',5:'-3a>-3b',6:'2a<2b',7:'y<7',8:'y<8',10:'a≠3',11:'x<5',12:'1,2,3,4',14:'x<2',15:'x<6',16:'x<6',17:'x<3',18:'8',19:'x<5/(a-3)',20:'4',21:'13',22:'5',23:'3',24:'2',26:'x>3',27:'4',28:'5',29:'4',30:'90',31:'5',32:'6',33:'7',34:'17',35:'20',36:'7',37:'6',39:'4',40:'3',41:'100',42:'100',43:'7'}
 @pytest.mark.parametrize('number,answer',ANSWERS.items())
 def test_independent_numeric_and_boundary_oracles(number,answer):
@@ -63,7 +63,7 @@ def test_performance_and_review_baseline_do_not_mutate_origin(code):
  assert origin==saved
  assert gen.policy(origin,chosen,'independent','review',1)==(origin,'review_baseline')
  item=gen.generate(code=code,origin=origin,previous=None,result='independent',mode='independent',review_round=1,seen=[source(code)],seed='increase'+code)
- # Bounded rejection is allowed only when the verified same-type DB fallback takes over.
+ # 검증된 동일 유형 DB 문항으로 대체할 수 있을 때만 생성 시도 소진 허용
  if item:assert checked_solution(item['target_text'],code)
 
 def test_real_graph_ids_and_unit_scope():
@@ -204,7 +204,7 @@ def test_clean_third_review_uses_verified_transfer_or_falls_back(code):
  origin=gen.profile(source(code),code)
  item=gen.generate(code=code,origin=origin,previous=origin,result='independent',mode='review',review_round=3,seen=[source(code)],seed='transfer'+code)
  if code=='8103013':
-  assert item is None  # no approved alternate drawing presentation; DB fallback
+  assert item is None  # 승인된 대체 그림이 없어 DB 문항 사용
  else:
   assert item,code
   assert item['adaptive']['transfer']

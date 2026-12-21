@@ -1,4 +1,4 @@
-"""Local tutoring for the signed sum of original numbers selected by absolute value."""
+# 절댓값으로 고른 수를 원래 부호대로 더하는 튜터 풀이 검증
 
 from fractions import Fraction
 from unittest.mock import patch

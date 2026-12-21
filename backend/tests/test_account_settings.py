@@ -1,4 +1,4 @@
-"""Account workflows against temporary databases; never contact a mail server."""
+# 메일 서버 접속 없이 임시 DB에서 계정 처리 검증
 import hashlib
 import time
 from contextlib import ExitStack
@@ -56,6 +56,33 @@ def confirm(client, token, password='replacement-password'):
     return client.post('/auth/password-reset/confirm', json={
         'reset_token': token, 'new_password': password, 'password_confirmation': password,
     })
+
+
+def test_previous_tab_cannot_read_change_or_log_out_the_new_cookie_owner(account):
+    student, other, anonymous, *_ = account
+    expected = {'X-Didgo-Expected-User': student.get('/me').json()['user_id']}
+    assert anonymous.get('/me', headers=expected).status_code == 401
+    assert student.get('/me', headers=expected).status_code == 200
+    assert student.get('/admin/session', headers=expected).status_code == 403
+    assert student.patch('/me/preferences', headers=expected, json={'teacher_name': 'A'}).status_code == 200
+
+    current = other.get('/me').json()
+    for method, path, body in [
+        ('GET', '/me', None),
+        ('GET', '/admin/session', None),
+        ('GET', '/me/preferences', None),
+        ('PATCH', '/me/preferences', {'teacher_name': 'A'}),
+        ('PATCH', '/me/password', {'current_password': PASSWORD, 'new_password': 'new-password',
+                                   'password_confirmation': 'new-password'}),
+        ('POST', '/me/withdrawal', {'password': PASSWORD}),
+        ('POST', '/auth/logout', None),
+    ]:
+        response = other.request(method, path, headers=expected, json=body)
+        assert response.status_code == 401, (path, response.text)
+        assert 'set-cookie' not in response.headers
+    assert other.get('/me').json() == current
+    assert other.get('/me/preferences').json() == {'teacher_name': '딛고'}
+    assert student.post('/auth/logout', headers=expected).status_code == 204
 
 
 def test_preferences_are_persistent_private_and_validated(account):
@@ -185,7 +212,7 @@ def test_unconfigured_or_failed_mail_reports_failure_without_echoing_code(accoun
 
 def test_public_rate_limit_uses_bounded_hashed_keys(account):
     _, _, anonymous, engine, _, _ = account
-    # Recreate the router with a tiny limit; all persisted keys must fit PostgreSQL varchar(64).
+    # 제한을 낮춘 라우터에서 저장 키의 PostgreSQL varchar(64) 적합성 확인
     from app.db.auth import login_attempts
     from dataclasses import replace
     from app.auth import AuthSettings, consume_login_attempt

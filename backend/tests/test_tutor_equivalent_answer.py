@@ -1,4 +1,4 @@
-"""A decimal restatement stays subject to the same checks as the fraction."""
+# 같은 값을 소수로 바꿔도 분수와 동일한 검증 기준 적용
 
 import pytest
 

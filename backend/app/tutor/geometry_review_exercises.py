@@ -1,8 +1,6 @@
-"""Exact checks for self-contained review exercises in three uncovered bank types.
-
-These readers accept complete authored conditions, not inferred photo geometry.
-The existing solid/trigonometry checkers retain step and unit validation.
-"""
+# 문제은행 세 유형의 조건이 완결된 복습 문항 검증
+# 사진에서 도형 관계를 추론하지 않고 명시된 조건만 사용
+# 입체도형·삼각비의 기존 단계와 단위 검증 유지
 from dataclasses import dataclass
 from math import isqrt
 import re

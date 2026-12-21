@@ -1,4 +1,4 @@
-"""Verify circle arguments using confirmed chord, tangent, diameter, and arc marks."""
+# 확인된 현·접선·지름·호 표시로 원의 성질 증명 검증
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -310,7 +310,7 @@ class CircleProblem:
         expected = ['2*i', 'c/2', '0.5*c'] if same_arc else [
             '360-2*i', '(360-c)/2', '0.5*(360-c)', 'c+2*i',
         ]
-        # A calculated number may stand in for an original, labeled angle.
+        # 원래 이름 붙은 각을 계산값으로 대체 가능
         expected += [formula.replace(labels[label], known)
                      for formula in tuple(expected) for label in (center, inner) if label in self.given_names
                      for known in _angle_literals(self.names[label])]

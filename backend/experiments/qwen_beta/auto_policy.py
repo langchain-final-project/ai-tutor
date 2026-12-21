@@ -1,4 +1,4 @@
-"""추가 학습 어댑터의 보수적인 자동 교체 기준. GPU와 독립적으로 검사한다."""
+# GPU 없이 검사 가능한 추가 학습 어댑터의 자동 교체 기준
 
 import re
 
@@ -47,6 +47,7 @@ def gate(before, after, *, minimum_cer_gain=0.002, minimum_samples=12, full_revi
             bucket[0]+=errors; bucket[1]+=len(reference)
             if phase=='candidate' and (not valid or not record.get('finished') or record.get('deadline_hit')):
                 reasons.append('새 모델의 출력 형식·종료 상태가 불완전합니다.')
+        # 전체 문자 오류율이 개선돼도 한 문항의 수식 오류가 늘면 교체 보류
         if critical[1]>critical[0]:
             reasons.append('숫자·부호·수식 토큰 오류가 늘어난 검증 문제가 있습니다.')
     for total in totals.values():
@@ -66,6 +67,7 @@ def gate(before, after, *, minimum_cer_gain=0.002, minimum_samples=12, full_revi
 
 
 def correction_mask(reference, offsets, total_length):
+    # 본문만 검수한 경우 표 제목 앞에서 끝나는 토큰만 학습에 사용
     boundary=reference.index('[표]')
     if len(offsets)>total_length:
         raise ValueError('정답 토큰 경계가 맞지 않습니다.')

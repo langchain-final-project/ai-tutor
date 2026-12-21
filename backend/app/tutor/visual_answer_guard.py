@@ -1,4 +1,4 @@
-"""Guard student-facing explanations and hints across text and visual providers."""
+# 텍스트·그림 모델에서 학생에게 제공할 설명과 힌트 검증
 
 import re
 
@@ -55,7 +55,7 @@ def _notation(text):
 
 
 def _quantity(match, value):
-    """Compare exact values in metres, square/cubic metres or the stated dimension."""
+    # 미터·제곱미터·세제곱미터 또는 명시된 차원의 정확한 값 비교
     number, unit = match['number'], match['unit'] or ''
     if unit in ('%', '퍼센트'):
         return value / 100, ''
@@ -83,12 +83,12 @@ def _same_amount(candidate, expected):
 
 
 def exposes_answer(message, answer, target):
-    """A matching number alone may be a given, intermediate value or option to inspect."""
+    # 같은 숫자도 주어진 값·중간값·확인 대상 보기일 수 있어 정답 단정 보류
     return AnswerGuard(answer, target).blocks(message)
 
 
 class AnswerGuard:
-    """Parse the private solution once per turn, then check each public field."""
+    # 비공개 해설은 요청당 한 번만 해석하고 공개 필드별로 검사
 
     def __init__(self, answer, target):
         self.scopes = [(answer, target)]
@@ -113,8 +113,8 @@ class AnswerGuard:
             return False
         text = _notation(message)
         if self.multiple:
-            # A labelled assignment can give away a result through substitution
-            # or a numeric expression. An equation like '3x=9' is still a given.
+            # 이름 붙은 대입식은 치환이나 수치식으로 결과를 노출할 수 있어 검사
+            # 3x=9 같은 등식은 여전히 주어진 조건으로 구분
             if _SUBANSWER.search(text):
                 return True
             for candidate in _SCALAR.finditer(text):
@@ -133,13 +133,13 @@ class AnswerGuard:
         return value
 
     def identifier(self, value):
-        """The solver controls condition and goal IDs. Keep prose out of public IDs."""
+        # 풀이 모델이 정한 조건·목표 ID에서 공개용 식별자 이외의 서술문 제외
         if value and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.:-]*', value) and self.blocks(value):
             return None
         return value
 
     def protect_review(self, review):
-        """Sanitize only the public projection. Never alter the saved solver contract."""
+        # 저장된 풀이 결과는 그대로 두고 공개용 사본만 정리
         for key in ('current_goal_id', 'next_goal_id'):
             review[key] = self.identifier(review[key])
         for item in review['item_reviews']:
@@ -161,21 +161,21 @@ def _exposes_one(text, answer, target):
         names.add(match[1])
         expected = expected.lstrip('∠')[match.end():]
     names.update(name[::-1] for name in list(names) if name.isupper())
-    # A known length of AC is not the requested length of OB.
+    # 알려진 AC의 길이와 문제에서 요구한 OB의 길이 구분
     scoped = _LABEL.sub(lambda m: m[0] if m[1] in names else '중간값은 ', text) if names else text
     if terminal_answer_claim(scoped, target, include_unlabeled=True):
         return True
     scalar = _SCALAR.fullmatch(expected)
     if not scalar:
-        # Keep the literal guard for compound symbolic answers.
+        # 복합 기호 답안의 원문 일치 검사 유지
         compact = re.sub(r'\s+', '', expected)
         return len(compact) >= 3 and compact in re.sub(r'\s+', '', text)
     for candidate in _SCALAR.finditer(text):
         if not _ASSERTION.match(text, candidate.end()) or not _same_amount(candidate, scalar):
             continue
         prefix = text[max(0, candidate.start() - 64):candidate.start()]
-        # A concluding calculation can precede the final scalar: "전체 학생 수는 10÷0.4=25명".
-        # Preserve the named quantity while removing only an arithmetic chain ending in '='.
+        # ‘전체 학생 수는 10÷0.4=25명’처럼 최종값 앞에 계산이 있는 결론 허용
+        # 등호로 끝난 계산 부분만 제거하고 수량의 이름은 유지
         prefix = re.sub(r'[+\-]?\d[\d\s.+*/÷×−()=\-]*=\s*$', '', prefix)
         if any(m[1] in names and m.end() == len(prefix) for m in _LABEL.finditer(prefix)):
             return True

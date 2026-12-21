@@ -1,4 +1,4 @@
-"""Check the new extremum and spread work through the shared learning cycle."""
+# 공통 학습 과정에서 최댓값·최솟값과 산포도 풀이 검증
 
 import json
 from pathlib import Path

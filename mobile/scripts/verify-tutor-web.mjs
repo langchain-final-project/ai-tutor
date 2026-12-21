@@ -1,5 +1,5 @@
-// Real, isolated Chromium check of the exact HTML bundled in the APK.
-// All API responses are fixtures: no paid model calls or user records are changed.
+// 앱용 HTML과 생성된 튜터 번들을 별도 Chromium 환경에서 검증
+// 유료 모델 호출과 사용자 기록 변경을 피하려고 모든 API 응답을 테스트 데이터로 대체
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
@@ -66,7 +66,7 @@ async function main(){
           value={...snapshot,id:angle?81:80,submission_id:angle?149:148,source_text:problem,target_text:problem,input_kind:'text',problem_visuals:[],events:[],
             state:{solved:false,last_steps:lines.map((text,index)=>({id:'example-'+index,text,state:'active',source:'keyboard'}))},alternative_practice:false};
         }
-        // Leave the last fixture pending to inspect the disabled fields before closing the browser.
+        // 요청 대기 중 입력란이 비활성화되는지 확인하기 위해 마지막 응답 보류
         else if(['/api/tutor-sessions/79/turns','/api/tutor-sessions/80/turns'].includes(message.path))return;
         else if(message.path==='/api/tutor-sessions/78/learning-availability')value=recommendationReady
           ? {available:true,reason:'같은 유형의 문제',bank_recommendations:{items:[{question_id:'similar-001',question_text:'비슷한 문제',type_code:'test',type_name:'연습',selection_reason:'같은 유형'}]}}
@@ -155,8 +155,8 @@ async function main(){
   assert.equal(await evaluate(`document.querySelector('.q-work-response')===null`),true,'no empty hint placeholder');
   assert.equal(await evaluate(`(()=>{const modes=document.querySelector('.q-notebook-modes').getBoundingClientRect(),tools=document.querySelector('.handwriting-toolbar').getBoundingClientRect();return tools.top-modes.bottom<32;})()`),true,'toolbar sits under the mode tabs without reserved hint space');
   assert.equal(await evaluate(`(()=>{const tools=document.querySelector('.handwriting-toolbar'),fold=tools.querySelector('[aria-label="필기 접기"]'),expand=tools.querySelector('[aria-label="필기판 확대"]'),page=tools.querySelector('.handwriting-page-label'),menu=tools.querySelector('[aria-label="페이지 관리"]');const bounds=[fold,expand,page,menu].map(node=>node.getBoundingClientRect());return bounds.every((rect,index)=>index===0||rect.left>=bounds[index-1].right)&&Math.abs(fold.getBoundingClientRect().top-tools.querySelector('[aria-label="펜"]').getBoundingClientRect().top)<4;})()`),true,'fold, expand and page menu share the tablet toolbar row');
-  // A resizable question can retain a pixel width after dragging or rotating the tablet.
-  // Exercise the real pending form, including the progress card and all three actions.
+  // 크기 조절이나 기기 회전 후에도 문제 영역의 너비가 픽셀 단위로 남는 상황 재현
+  // 제출 대기 화면에서 진행 카드와 세 동작 버튼의 배치 확인
   snapshot.pending_request={request_id:'check-layout',intent:'submit',status:'running'};
   await call('Page.reload');
   for(let i=0;i<100;i++){if(await evaluate(`!!document.querySelector('.q-work-form .operation-progress')`))break;await wait(60);}
@@ -210,7 +210,7 @@ async function main(){
   await evaluate(`document.querySelector('button[title^="취소한 작업 다시 실행"]')?.click()`);await wait(100);
   assert.ok(Object.entries(storage).filter(([key])=>key.endsWith(':notebook')).some(([,value])=>JSON.parse(value).pages.some(page=>page.strokes.length>0)),'redo stroke');
   const beforeFold=Object.entries(storage).find(([key])=>key.endsWith(':notebook'))?.[1];
-  // A manual refresh must preserve the live draft, even while the server is slow.
+  // 서버 응답이 늦어도 새로고침 후 작성 중인 풀이 유지
   const questionField=`document.querySelector('textarea[aria-label="궁금한 점과 내 생각"]')`;
   await evaluate(`(()=>{
     const field=${questionField};
@@ -296,7 +296,7 @@ async function main(){
   for(let i=0;i<100;i++){if(await evaluate(`!!document.querySelector('.review-quality-warning')`))break;await wait(80);}
   assert.equal(await evaluate(`document.querySelector('.review-quality-warning').hidden&&getComputedStyle(document.querySelector('.review-quality-warning')).display==='none'&&!document.body.innerText.includes('원본과 비교해서 확인할 부분이 있어요')&&!document.body.innerText.includes('수식 일부를 원본과 확인해 주세요.')`),true,'the full OCR comparison warning panel is hidden without changing stored warnings');
   assert.equal(await evaluate(`document.body.innerText.includes('사진 방향을 확실히 판별하지 못했어요.')`),false,'orientation warning stays hidden in a mixed warning list');
-  // Reopening an AI-reviewed geometry solution must show its saved row verdicts.
+  // 검토한 도형 풀이를 다시 열었을 때 저장된 줄별 판정 복원 확인
   for(const key of Object.keys(storage))delete storage[key];
   const geometrySteps=['각 COB=90°','각 COD=a','각 AOB=5a','세 각의 합=180°','90+a+5a=180°','6a=90°','a=15°','각 AOB=75°'].map((text,index)=>({id:'geometry-'+index,text,state:'active'}));
   const aiCompletion={status:'completed',source:'ai_review',verified:false,hints_delivered:1};
@@ -322,7 +322,7 @@ async function main(){
   assert.equal(await evaluate(`document.querySelector('.q-eyebrow')?.textContent.includes('풀이 검토 완료')`),true);
   assert.equal(await evaluate(`document.body.innerText.split('AI 검토 결과').length - 1`),1,'one source label, no repeated verdict');
   assert.equal(await evaluate(`/정답이에요|독립 성공|풀이가 맞는 것으로 보여요|마이크로 질문하면/.test(document.body.innerText)`),false);
-  // Recommendations can change independently of the saved session revision.
+  // 저장된 세션 버전이 같아도 추천 문항만 바뀌는 경우 검증
   const waitingForPath=`document.querySelector('.q-completion .q-learning-actions')?.textContent.includes('추천 문제 준비 중')`;
   for(let i=0;i<100&&!await evaluate(waitingForPath);i++)await wait(50);
   assert.equal(await evaluate(waitingForPath),true,'initially there is no recommended question');
@@ -397,8 +397,7 @@ async function main(){
   for(const width of [360,1280]){
     await call('Emulation.setDeviceMetricsOverride',{width,height:860,deviceScaleFactor:1,mobile:true});
     await wait(100);
-    // The minus button deliberately extends its invisible hit area by 8px.
-    // Measure visible controls and the viewport, independently of that pseudo-element.
+    // 빼기 버튼의 터치 영역을 8px 넓힌 가상 요소는 제외하고 보이는 버튼과 화면 경계 비교
     const overflow=await evaluate(`[...document.querySelectorAll('.q-line-field')].flatMap(field=>{
       const row=field.closest('.q-work-line').getBoundingClientRect();
       return [...field.querySelectorAll('.q-math-preview, input')].map(el=>el.getBoundingClientRect())

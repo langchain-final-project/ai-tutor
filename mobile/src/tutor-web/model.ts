@@ -1,8 +1,7 @@
 import type {QuestionDraft} from '../question/state';
 import type {TutorValues} from './storage';
 
-// Keep the home/continue list aware of a new, unsubmitted WebView question.
-// Never copy work, OCR corrections or session requests into another draft.
+// 미제출 질문의 존재만 홈과 이어서 풀기에 알리고 풀이·OCR 교정·세션 요청은 복사 대상에서 제외
 export function newQuestionMetadata(draft: QuestionDraft, userId: string, key: string, raw: string | null): Partial<QuestionDraft> | null {
   if (draft.stage !== 'input' || draft.sessionId) return null;
   const prefix = `didgo:tutor:${userId}:new:`;
@@ -38,7 +37,7 @@ export function tutorEntryHash(params:{session?:string;origin?:string;fresh?:str
 }
 export function migrateTutorDraft(values:TutorValues,draft:QuestionDraft,userId:string):TutorValues{
   const result={...values},prefix=`didgo:tutor:${userId}:${draft.sessionId??'new'}`;
-  // One-time migration. An existing web draft is always more recent.
+  // 기존 웹 초안을 우선하고 이전 형식은 한 번만 이관
   if(result[`${prefix}:mobile-migrated`])return result;
   if(!draft.sessionId){
     result[`${prefix}:entry`]??=JSON.stringify({question:draft.text,mode:draft.mode,...(draft.submissionId?{sourceId:draft.submissionId,reviewingInput:true}:{})});

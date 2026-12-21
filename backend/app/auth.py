@@ -125,7 +125,7 @@ class AuthRoute(APIRoute):
             try:
                 response = await handler(request)
             except RequestValidationError as error:
-                # Validation errors can include the raw password in the input field.
+                # 비밀번호 원문이 포함될 수 있는 검증 오류의 입력값 제외
                 response = JSONResponse(
                     status_code=422,
                     content={"detail": [
@@ -173,22 +173,29 @@ def active_session(token_hash: str):
     )
 
 
+def check_expected_user(request: Request, user_id: str) -> None:
+    expected = request.headers.get("X-Didgo-Expected-User")  # 화면을 열 때의 계정, 인증 기준은 세션 쿠키
+    if expected is not None and expected != user_id:  # 다른 탭의 로그인으로 쿠키가 바뀐 요청 차단
+        raise HTTPException(401, "Account changed")
+
+
 def require_admin(engine: Engine, request: Request) -> None:
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         raise HTTPException(401, "Authentication required")
     with engine.connect() as connection:
-        role = connection.scalar(select(users.c.role).where(
+        user = connection.execute(select(users.c.id, users.c.role).where(
             users.c.id == active_session(token_digest(token)).scalar_subquery(),
-        ))
-    if role is None:
+        )).one_or_none()
+    if user is None:
         raise HTTPException(401, "Authentication required")
-    if role != ADMIN_ROLE:
+    check_expected_user(request, user.id)
+    if user.role != ADMIN_ROLE:
         raise HTTPException(403, "Administrator access required")
 
 
 def require_session_profile(engine: Engine, request: Request) -> Profile:
-    """로그인 쿠키의 유효한 세션과 실제 계정을 확인한다."""
+    # 로그인 쿠키로 유효한 세션과 실제 계정 확인
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         raise HTTPException(401, "Authentication required")
@@ -206,6 +213,7 @@ def require_session_profile(engine: Engine, request: Request) -> Profile:
 
     if user is None:
         raise HTTPException(401, "Authentication required")
+    check_expected_user(request, user.id)
     return Profile(user_id=user.id, name=user.name, email=user.email)
 
 
@@ -222,6 +230,7 @@ def consume_login_attempt(engine: Engine, client: str, now: int, settings: AuthS
     expires_at = (now // window + 1) * window
     dialect_insert = sqlite_insert if engine.dialect.name == "sqlite" else postgres_insert
     statement = dialect_insert(login_attempts).values(client=client, expires_at=expires_at, count=1)
+    # 동시 로그인 요청이 제한 횟수에서 빠지지 않도록 같은 시간 구간의 시도 횟수를 DB에서 증가
     statement = statement.on_conflict_do_update(
         index_elements=[login_attempts.c.client, login_attempts.c.expires_at],
         set_={"count": login_attempts.c.count + 1},
@@ -252,6 +261,7 @@ def create_auth_router(engine: Engine) -> APIRouter:
             )).one_or_none()
         if user is None:
             raise HTTPException(401, "Authentication required")
+        check_expected_user(request, user.id)
         if user.role != STUDENT_ROLE:
             raise HTTPException(403, "Student access required")
         return user.id
@@ -301,8 +311,8 @@ def create_auth_router(engine: Engine) -> APIRouter:
         duration = settings.remembered_session_seconds if payload.remember_me else settings.session_seconds
         token = secrets.token_urlsafe(32)
         with engine.begin() as connection:
-            # Lock the matching account while issuing the session on PostgreSQL.
-            # On SQLite the INSERT serializes this check with account changes.
+            # 세션 발급 중 계정 변경을 막기 위해 PostgreSQL에서는 해당 행 잠금
+            # SQLite에서는 INSERT 시점에 계정 변경과 발급 조건 검사를 순차 처리
             source = select(literal(token_digest(token)), users.c.id, literal(now + duration)).where(
                 users.c.id == user.id, users.c.password_hash == user.password_hash,
             ).with_for_update(of=users)
@@ -322,6 +332,8 @@ def create_auth_router(engine: Engine) -> APIRouter:
     @router.post("/auth/logout", status_code=204, response_class=Response)
     def logout(request: Request) -> Response:
         token = request.cookies.get(SESSION_COOKIE)
+        if "X-Didgo-Expected-User" in request.headers:
+            require_session_profile(engine, request)
         if token:
             with engine.begin() as connection:
                 connection.execute(delete(auth_sessions).where(auth_sessions.c.token_hash == token_digest(token)))
@@ -350,6 +362,7 @@ def create_auth_router(engine: Engine) -> APIRouter:
         if user is None:
             raise HTTPException(401, "Authentication required")
 
+        check_expected_user(request, user.id)
         consume_login_attempt(engine, f"account:{user.id}", int(time.time()), settings)
         if not password_matches(password, user.password_hash):
             raise HTTPException(403, "Incorrect current password")

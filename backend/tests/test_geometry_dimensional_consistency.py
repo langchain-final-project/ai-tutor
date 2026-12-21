@@ -1,4 +1,4 @@
-"""Verify the complete text-only tutoring turn, including independent credit."""
+# 텍스트 튜터의 전체 응답 과정과 독립 해결 인정 검증
 
 import pytest
 
@@ -129,8 +129,8 @@ def test_partial_and_mixed_units_cannot_change_scale_or_quantity(target, lines):
 
 
 @pytest.mark.parametrize(('target', 'line'), [
-    (NO_SCALE_PRISM, 'V=20mm²*4cm=80m³'),  # conversion exceeds the arithmetic bound
-    (RADIUS, 'OB=8cm+0mm'),  # mixed-unit sum is outside this verifier's scope
+    (NO_SCALE_PRISM, 'V=20mm²*4cm=80m³'),  # 연산 한도를 초과하는 단위 변환
+    (RADIUS, 'OB=8cm+0mm'),  # 검증 범위를 벗어나는 서로 다른 단위의 덧셈
 ])
 def test_ambiguous_or_out_of_range_conversions_are_deferred(target, line):
     turn = _submit(target, line)

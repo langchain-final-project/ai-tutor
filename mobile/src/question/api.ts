@@ -31,8 +31,7 @@ export async function photoBody(asset: PhotoAsset, field: 'files' | 'file', read
   form.append(field, file, asset.fileName || 'problem.jpg');
   return form;
 }
-// The submission endpoint reviews a whole confirmed input, never a chosen
-// subquestion or generated exercise. The server verifies the exact input key.
+// 소문항이나 생성 문제를 제외하고 서버가 입력 키를 검증한 전체 확정본만 검토
 export function canRetryType(snapshot: TutorSnapshot | null) {
   const status = snapshot?.type_match?.crosscheck?.status;
   if (!snapshot?.is_current || !status || status === 'agreed' || status === 'corrected' ||
@@ -49,7 +48,7 @@ export function createQuestionApi(api: Transport, readFile: PhotoFileReader = re
     async retryType(snapshot: TutorSnapshot, signal?: AbortSignal) {
       if (!canRetryType(snapshot)) throw new ApiError(409, null);
       const session = () => api.get<TutorSnapshot>(`/tutor-sessions/${idPath(snapshot.id)}`, signal);
-      // Another device may already have reclassified this version. Avoid a second model call.
+      // 다른 기기에서 이미 재분류했을 수 있어 모델의 중복 호출 방지
       const current = await session();
       if (current.submission_id !== snapshot.submission_id || current.input_version_number !== snapshot.input_version_number ||
           !current.is_current || current.revision !== snapshot.revision) throw new ApiError(409, null);

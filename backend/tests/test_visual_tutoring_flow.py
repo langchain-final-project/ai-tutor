@@ -1,4 +1,4 @@
-"""A formula reminder can lead to assisted completion without extra questioning."""
+# 공식 안내 후 추가 질문 없이 도움을 받은 풀이로 완료 가능한지 검증
 
 from copy import deepcopy
 

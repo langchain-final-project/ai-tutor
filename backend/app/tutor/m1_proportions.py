@@ -1,4 +1,4 @@
-"""Exact proportional tasks and drawing grammars, limited to explicit conditions."""
+# 명시된 조건에 한정한 비례 문항과 그림 입력 검증
 from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import lru_cache

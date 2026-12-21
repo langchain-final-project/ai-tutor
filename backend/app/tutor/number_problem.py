@@ -1,4 +1,4 @@
-"""정수와 유리수 단원에서 빈칸 등식과 바른 계산 문제를 검증기에 연결한다."""
+# 정수와 유리수 단원의 빈칸 등식과 바른 계산 문제를 검증기에 연결
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -42,7 +42,7 @@ def is_blank_prompt(text):
 
 
 def read_number_problem(text):
-    """확인된 원문이 허용한 문제 구조와 일치할 때만 판정 대상을 만든다."""
+    # 확정 원문이 지원하는 문제 구조와 일치할 때만 판정 대상 생성
     if not text:
         return None
     compact = ''.join(text.split()).replace(r'\square', '□')
@@ -79,7 +79,7 @@ def read_number_problem(text):
 
 
 def verify_number_problem(problem, source, work):
-    """미지수를 구한 등식과, 필요한 경우 바른 연산 결과를 각각 기존 도구로 확인한다."""
+    # 미지수를 구한 등식과 필요한 바른 연산 결과를 각각 기존 도구로 확인
     steps = work['steps']
     active = [i for i, step in enumerate(steps) if step['state'] != 'deleted']
     if not active:

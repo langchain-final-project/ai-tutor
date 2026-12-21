@@ -1,4 +1,4 @@
-"""부분 도수와 상대도수가 주어진 문제를 같은 일차방정식으로 확인한다."""
+# 부분 도수와 상대도수를 같은 일차방정식으로 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -61,7 +61,7 @@ _SETUP_RETRY = '첫 식에서 확인한 도수와 상대도수가 각각 어떻�
 
 
 def division_terms(text):
-    """수 전체를 한 번 나누는 식에서 피제수와 제수를 찾는다."""
+    # 수 전체를 한 번 나누는 식의 피제수와 제수 탐색
     text = expression_notation(text).strip()
     for _ in range(MAX_DEPTH + 1):
         depth, slash = 0, None
@@ -69,7 +69,7 @@ def division_terms(text):
         for index, char in enumerate(text):
             if depth == 0 and index:
                 wrapped = False
-                # 10+2/x에서 나누어지는 항은 2뿐이다. (10+2)/x와 구별한다.
+                # 10+2/x에서 나눠지는 항은 2뿐이므로 (10+2)/x와 구분
                 if char in '+-' and slash is None:
                     return None
             if char == '/' and depth == 0:
@@ -136,7 +136,7 @@ class FrequencyTableTotal:
         return self._stated_step(text) is not None or bool(re.fullmatch(r'[0-9x+*/=().\s-]+', self.work_text(text)))
 
     def _stated_step(self, text):
-        """학생이 원본 표에서 확인한 계급과 도수만 근거로 설명을 대조한다."""
+        # 학생이 원본 표에서 확인한 계급과 도수만으로 설명 대조
         if self.lower is None or self.upper is None:
             return None
         try:
@@ -183,7 +183,7 @@ class FrequencyTableTotal:
         sides = text.split('=')
         if (len(sides) == 3 and sides[0].strip() == 'x' and '/' in sides[1]
                 and 'x' not in sides[1] and re.fullmatch(_NUMBER, sides[2].strip())):
-            # x = 도수 ÷ 상대도수 = 전체값에서 두 번째 등호의 계산부터 확인한다.
+            # x = 도수 ÷ 상대도수 = 전체값에서 두 번째 등호의 계산부터 확인
             if expression_value(sides[1], '')[1] != Fraction(sides[2].strip()):
                 return False, False, 'frequency_total_calculation', '두 번째 등호 뒤의 계산 결과를 확인해 보세요.'
             sides = sides[:2]
@@ -220,7 +220,7 @@ class FrequencyTableTotal:
                             return True, False, _SETUP, '해당 도수를 전체 도수로 나눈 비율을 확인했어요.'
                         return False, False, 'frequency_total_setup', _SETUP_RETRY
                 elif calculation.count('x') == 1 and re.search(r'/\s*(?:x|\(\s*x\s*\))\s*$', calculation) and 'x' not in result:
-                    # 분모가 미지수인 다른 식은 오직 확인한 전체값과 모순될 때만 오답으로 처리한다.
+                    # 분모에 미지수가 있는 다른 식은 확인한 전체값과 모순될 때만 오답 처리
                     substituted = calculation.replace('x', str(self.answer))
                     if expression_value(substituted, '')[1] != expression_value(result, '')[1]:
                         return False, False, 'frequency_total_setup', '분자 전체를 나누려면 괄호로 묶었는지 확인해 보세요.'
@@ -271,12 +271,12 @@ class FrequencyTableTotal:
 
 
 def read_frequency_total(text):
-    """한 계급의 도수와 비율이 함께 주어진, 전체 도수 한 값을 묻는 본문만 처리한다."""
+    # 한 계급의 도수와 비율로 전체 도수 한 값을 묻는 문항만 처리
     if len(text) > 768 or any(marker in text for marker in ('<', '|', '\\begin', '[사진에서 확인한 조건]')):
         return None
     try:
         plain = normalize_math_text(text.split('①', 1)[0]).replace(r'\%', '%')
-        # 숫자 사이의 공백은 다른 두 수를 한 수로 만들지 않는다.
+        # 숫자 사이 공백 제거로 서로 다른 수가 합쳐지는 오류 방지
         if re.search(r'\d\s+\d', plain):
             return None
         stem = re.sub(r'\s+', '', plain)
@@ -291,7 +291,7 @@ def read_frequency_total(text):
         asked_scope = _TOTAL_SCOPE.fullmatch(given[match.end():])
         if not asked_scope:
             return None
-        # 부분 도수를 준 학년·반과 전체를 묻는 학년·반이 같은 경우만 계산한다.
+        # 부분 도수와 전체 도수의 대상 학년·반이 같을 때만 계산
         before = given[:match.start()]
         source_scopes = set(_GRADE_SCOPE.findall(before) + _CLASS_SCOPE.findall(before))
         if stated_scope := match.groupdict().get('scope'):

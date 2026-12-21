@@ -1,4 +1,4 @@
-"""검수된 길이·각과 대응 순서를 이용한 기본 합동·닮음 풀이 검증."""
+# 검수된 길이·각과 대응 순서를 이용한 기본 합동·닮음 풀이 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -362,7 +362,7 @@ def _criteria(facts, first, second, similar):
 
 
 def _congruence_parts(angle_matches, side_matches):
-    """Keep the actual side and angle indices used for each proof."""
+    # 증명별 실제 사용한 변과 각의 인덱스 유지
     parts = {}
     if all(side_matches):
         parts['SSS'] = ((0, 1, 2), ())
@@ -775,7 +775,7 @@ class TriangleProblem:
                 return False, False, 'geometry_triangle_order', '대응하는 꼭짓점을 같은 순서로 적었는지 확인해 보세요.'
             if any(not self._criterion(text, mapping) for mapping in mappings):
                 return False, False, 'geometry_triangle_condition', '대응하는 변과 각이 그 합동·닮음 조건을 만족하는지 확인해 보세요.'
-            # 관계식이 여러 개면 각 관계식 사이에 적은 근거도 확인한다.
+            # 관계식이 여러 개면 식 사이에 적은 근거도 확인
             after = [0, *(relation.end() for relation in relations)]
             before = [*(relation.start() for relation in relations), len(text)]
             for start, end in zip(after, before):
@@ -793,7 +793,7 @@ class TriangleProblem:
                 resolved.add(('triangle_criterion', criterion))
             if self.correspondence:
                 resolved.add('triangle_reason')
-            # 관계식 뒤에 붙인 조건·비를 같은 줄에서도 확인한다.
+            # 관계식 뒤 같은 줄에 붙은 조건·비도 확인
             tail = self._answer_parts(text[relations[-1].end():].strip('(),，;이고'))
             if tail and any(kind == 'ratio' for kind, _ in self.goals):
                 for value in tail:
@@ -959,7 +959,7 @@ def _goals(question, pair):
 
 
 def prepare_triangles(target, notes=''):
-    """본문·학생 확인란에서 주어진 조건만 읽고, 관계가 부족하면 확인을 요청한다."""
+    # 본문·학생 확인란에 주어진 조건만 읽고 관계가 부족하면 확인 요청
     if not re.search(r'합동|닮|[≡∼∽△]|삼각형|\\(?:equiv|sim|triangle)', target + notes):
         return None, None
     try:
@@ -978,7 +978,7 @@ def prepare_triangles(target, notes=''):
         unmapped_goals = _goals(question, ())
         asks_length = asks_unknown or any(kind == 'value' and part and not part.startswith('∠')
                                           for kind, part in unmapped_goals)
-        # 중점이 주어져도 넓이 같은 다른 목표에는 중점연결정리의 추가 조건을 요구하지 않는다.
+        # 중점이 있어도 넓이 등 다른 목표에는 중점연결정리의 추가 조건 요구 제외
         midpoint_question = None
         if '중점' in text and asks_length:
             midpoint_question = '두 점이 각각 어느 변의 중점인지 원본에서 확인해 주세요.'

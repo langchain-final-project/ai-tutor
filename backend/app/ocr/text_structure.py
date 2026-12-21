@@ -1,4 +1,4 @@
-"""Keep literal OCR blanks and transition labels, without inventing missing links."""
+# OCR 원문의 빈칸과 전환 표시를 보존하고 빠진 연결은 추정하지 않도록 처리
 
 import re
 
@@ -28,8 +28,8 @@ def read_text_structure(text, *, source='qwen_transcription'):
 
 
 def needs_visual_reading(result, package):
-    # A missing label is not proof that no drawing exists: keep detector and
-    # semantic hints as independent reasons for one conservative visual review.
+    # 표시가 없어도 그림이 있을 수 있어 검출 결과와 본문 단서를 각각 확인
+    # 두 근거 중 하나라도 있으면 시각 자료 검토를 한 번만 수행
     routing = package.get('visual_routing')
     if routing is not None and routing.get('status') == 'ready':
         if routing['groups']:

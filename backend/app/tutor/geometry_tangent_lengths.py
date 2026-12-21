@@ -1,4 +1,4 @@
-"""Verify lengths from two tangents to a circle and their common external point."""
+# 원 밖의 한 점에서 그은 두 접선의 길이 검증
 
 import re
 from dataclasses import dataclass

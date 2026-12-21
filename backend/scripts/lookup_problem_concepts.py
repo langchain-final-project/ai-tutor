@@ -1,4 +1,4 @@
-"""Look up concept cards for a problem in the existing SQLite problem bank."""
+# 기존 SQLite 문제은행의 문항과 개념 카드 연결 조회
 
 import argparse
 import json
@@ -118,6 +118,7 @@ def lookup(db, question_id, index):
         raise ValueError(f"Question not found: {question_id}")
     unit = key_for(question, UNIT_FIELDS)
     override = overrides.get(question["question_filename"])
+    # 검수된 문항별 예외를 유형 공통 연결보다 먼저 적용
     if override:
         kind = override["status"]
         cards = [by_id[concept_id][1] for concept_id in override.get("concept_ids", [])]
@@ -179,7 +180,7 @@ def verify(db, index):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="문항에 연결된 개념 카드 검색")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--question-id")
     action.add_argument("--verify", action="store_true")

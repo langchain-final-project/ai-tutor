@@ -1,9 +1,5 @@
-"""Build reviewed diagnostic paths. Run explicitly; never runs during API requests.
-
-Question IDs/revisions pin this inventory. Canonical exceptions below are manual
-annotations of the approved bank questions, not a general prose understanding
-algorithm. Frozen profiles are validated against the existing exact generators.
-"""
+# API 요청과 분리해 검수된 진단 문항의 출제 경로 생성
+# 예외 규칙은 검수된 문항 ID와 버전에만 적용하고 문항별 조건은 기존 생성기로 검증
 import argparse
 import json
 from pathlib import Path
@@ -183,10 +179,10 @@ def build(bank):
         elif code=='7104035':
             extensions=[custom(code,{'kind':'inverse_transfer','point':[2,-5]},'상수를 구한 뒤 다른 점의 함숫값 구하기'),
                         custom(code,{'kind':'inverse_transfer','point':[2,-5],'mode':'two'},'상수를 두 입력값에 적용해 합 구하기')]
-        # Do not count the identical frozen profile as a form expansion.
+        # 기존과 완전히 같은 문항 특성은 출제 형태 확장 건수에서 제외
         base_signature={k:v for k,v in recipes[base].items() if k not in ('label','template_id')}
         extensions=[r for r in extensions if {k:v for k,v in recipes[r].items() if k not in ('label','template_id')}!=base_signature]
-        # Earlier support is optional, the actual source-matched baseline is mandatory.
+        # 보충 단계는 선택 사항이지만 원본 문항에 대응하는 기준 단계는 필수
         support=None
         if code in ('7103048','7103050'):
             f='2*(x+1)=8' if code=='7103048' else 'x/2+1=4'

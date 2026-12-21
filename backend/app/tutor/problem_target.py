@@ -1,4 +1,4 @@
-"""원문은 보존하고 검증할 수 있는 문제와 선택이 필요한 소문항을 구분한다."""
+# 원문을 보존하면서 검증 가능한 문제와 선택이 필요한 소문항 구분
 
 import re
 from dataclasses import dataclass, replace
@@ -198,7 +198,7 @@ _HEADER = re.compile(
     _EQUATION_PREFIX +
     r'(?:을\s*(?:풀(?:어라|어보세요|어보자|으시오)|푸시오)|의\s*해를\s*구(?:하여라|하시오|하세요))\s*[.:：]?\s*'
 )
-# OCR에서 '푸시오'의 받침이 잘못 붙은 경우에도 단일 방정식만 허용한다.
+# OCR에서 ‘푸시오’의 받침이 잘못 붙은 경우에도 단일 방정식만 허용
 _OCR_EQUATION_HEADER = re.compile(_EQUATION_PREFIX + r'을\s*품시오\s*[.。:：]?\s*')
 EQUALITY_PROPERTY_TYPE = '7103042'
 EQUALITY_PROPERTY_HEADER = re.compile(
@@ -247,11 +247,11 @@ def _subquestion(number, display, target):
 
 
 def _numbered_questions(text, *, include_internal=False):
-    """Separate numbered question blocks while retaining their shared introduction/table."""
+    # 공통 도입문과 표를 유지하며 번호별 문제 영역 분리
     marker = re.compile(r'(?m)^[ \t]*(?:\(([1-9]\d?)\)|([1-9]\d?)(?:[.)]|번)?)(?:[ \t]+(?=[가-힣])|[ \t]*(?=\n))')
     markers = list(marker.finditer(text))
     shared_range = re.search(r'\[\s*(\d+)\s*[~～\-–]\s*(\d+)\s*\]', text)
-    # Parenthesized numbers are internal tasks unless the shared header says otherwise.
+    # 공통 머리말에 다른 지시가 없으면 괄호 번호는 내부 과제로 처리
     if not include_internal:
         markers = [match for match in markers if match[2] or (
             shared_range and int(shared_range[1]) <= int(match[1]) <= int(shared_range[2]))]
@@ -271,7 +271,7 @@ def _numbered_questions(text, *, include_internal=False):
         return _selection([], '문항이 너무 많아요. 필요한 공통 자료와 풀 문제들이 포함되도록 사진 범위를 줄여 주세요.')
     shared = text[:blocks[0][1].start()].strip()
     if re.search(r'다음\s*중|고르(?:시오|세요|면)|옳(?:은|지\s*않은).*?(?:것|설명)|바른.*?(?:것|설명)', shared):
-        # Numeric answer options are not independent questions.
+        # 숫자 답안 선택지를 독립 문항에서 제외
         if not re.search(r'\[\s*\d+\s*[~～\-–]\s*\d+\s*\]', shared):
             return None
     choices = []
@@ -280,14 +280,14 @@ def _numbered_questions(text, *, include_internal=False):
         body = text[match.end():end].strip()
         if not body or len(body) > MAX_CHOICE_TEXT:
             return None
-        # Include only the chosen question after the common material, never its neighbour.
+        # 공통 자료 다음에 선택한 문제만 포함하고 이웃 문항 제외
         target = '\n\n'.join(part for part in (shared, f'{number}\n{body}') if part)
         choices.append({**_subquestion(number, body, target), 'label': f'{number}번'})
     return _selection(choices, '함께 사용하는 표·그림·공통 조건을 유지하고, 이번에 풀 문제를 선택해 주세요.')
 
 
 def _notation(text, *, expression=False, preserve_division=False):
-    """숫자 분모의 분수와 수식 표식만 변환하며 모호한 평문 나눗셈은 보류한다."""
+    # 숫자 분모의 분수와 수식 표식만 변환하고 모호한 평문 나눗셈은 보류
     if len(text) > MAX_CHOICE_TEXT:
         return None
     value = normalize_math_operators(text.strip(), preserve_division=preserve_division)
@@ -302,35 +302,34 @@ def _notation(text, *, expression=False, preserve_division=False):
     def fraction(match):
         numerator, denominator = (match[1] or match[2]).strip(), (match[3] or match[4]).strip()
         if not re.fullmatch(_NUMBER, numerator):
-            # 분자 전체를 묶어 x+1/2와 (x+1)/2를 구분한다.
+            # 분자 전체를 묶어 x+1/2와 (x+1)/2 구분
             numerator = '(' + numerator + ')'
         if not re.fullmatch(_NUMBER, denominator):
             denominator = '(' + denominator + ')'
         before, after = value[:match.start()].rstrip(), value[match.end():].lstrip()
         grouped = '(' + numerator + '/' + denominator + ')'
-        # LaTeX의 분수 계수만 명시 곱셈으로 옮긴다. 평문 4/3x는 그대로 보류한다.
+        # LaTeX 분수 계수만 명시 곱셈으로 변환하고 평문 4/3x는 보류
         if after and (re.match(r'[A-Za-z]', after[0]) or after[0] == '('):
             return grouped if before.endswith('/') else grouped + '*'
         if not before or before[-1] in '+-=(':
             return numerator + '/' + denominator
         return grouped
 
-    # Reduce innermost fraction notation first, then its containing fraction.
-    # This changes representation only; the verifier still rejects variable
-    # denominators, division by zero and expressions outside its supported scope.
+    # 가장 안쪽 분수부터 바깥쪽으로 표기 변환
+    # 표현만 변환하고 변수 분모·0으로 나누기·미지원 식은 기존 검증기에서 거부
     for _ in range(MAX_DEPTH):
         for match in _FRACTION.finditer(value):
             before = value[:match.start()].rstrip()
             if before and (before[-1].isdigit() or before[-1] == '.'):
-                return None  # A mixed numeral must never become a product.
+                return None  # 대분수가 곱셈으로 해석되는 오류 방지
             if re.match(r'\s*(?:[\d.]|\\(?:dfrac|tfrac|frac))', value[match.end():]):
-                return None  # Never join an adjacent digit to the denominator.
+                return None  # 인접한 숫자가 분모에 합쳐지는 오류 방지
         converted = _FRACTION.sub(fraction, value)
         if converted == value:
             break
         value = converted
     if re.search(r'\\(?:dfrac|tfrac|frac)\b', value):
-        return None  # Unbalanced or over-nested notation is not a valid target.
+        return None  # 짝이 맞지 않거나 중첩이 지나친 표기는 검증 대상에서 제외
     value = expression_notation(value) if expression else value.translate(str.maketrans({'[': '(', ']': ')', '{': '(', '}': ')'}))
     value = value.strip()
     if not value or len(value) > MAX_TEXT:
@@ -349,7 +348,7 @@ def _normalize(text):
         parsed = _equation(value, next(iter(letters)))
     except ValueError:
         return None
-    # 파싱 전에 공백을 합치면 '1 2x'가 '12x'로 바뀔 수 있어 검증 뒤에만 정리한다.
+    # ‘1 2x’가 ‘12x’로 바뀌지 않도록 검증 후에만 공백 정리
     return re.sub(r'\s+', '', value) if parsed['root'] is not None else None
 
 
@@ -369,14 +368,14 @@ def normalize_expression(text):
 
 
 def expression_type(text):
-    """확인한 연산의 구조를 기존 문제은행 유형에 연결한다."""
+    # 확인한 연산 구조를 기존 문제은행 유형에 연결
     variable = re.search(r'[A-Za-z]', text or '')
     if variable is None or is_simplified_expression(text, variable[0]):
         return None
     depth, operations, previous = 0, set(), None
     for token in _tokens(text, variable[0]):
         symbol = token.value
-        # 괄호 안의 합과 단항 부호는 식 전체의 덧셈·뺄셈으로 세지 않는다.
+        # 괄호 안의 합과 단항 부호는 식 전체의 덧셈·뺄셈 집계에서 제외
         if depth == 0 and (symbol in {'*', '/'} or
                           (symbol in {'+', '-'} and previous not in {None, '+', '-', '*', '/'})):
             operations.add(symbol)
@@ -395,7 +394,7 @@ def expression_type(text):
 
 
 def product_operation(text):
-    """수의 곱과 나눗셈을 읽는다. 괄호 안 분수는 한 피연산자로 보존한다."""
+    # 수의 곱과 나눗셈을 읽고 괄호 안 분수는 한 피연산자로 보존
     if ambiguous_divisor(text):
         return None
     try:
@@ -409,7 +408,7 @@ def product_operation(text):
     atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL}(?:/{_NUMERAL})?)'
     match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
     if match is None:
-        # 6/3은 한 분수 표기인 동시에 나눗셈 문제로도 계산할 수 있다.
+        # 6/3은 분수 표기와 나눗셈 문제로 모두 해석 가능
         atom = rf'[+-]?(?:\({_NUMBER}(?:/{_NUMBER})?\)|{_NUMERAL})'
         match = re.fullmatch(rf'({atom})((?:[*/÷]{atom})+)', normalized)
     if match is None:
@@ -425,7 +424,7 @@ def product_operation(text):
 
 
 def arithmetic_operation(text):
-    """지원하는 수 계산의 연산 기호와 피연산자를 읽는다."""
+    # 지원하는 수 계산의 연산 기호와 피연산자 추출
     if product := product_operation(text):
         return product[:4]
     if '÷' in text or r'\div' in text:
@@ -434,7 +433,7 @@ def arithmetic_operation(text):
         raw = _notation(_ANSWER_BOX.sub('', text), expression=True)
         if raw is None:
             return None
-        # 공백을 정리하기 전에 파싱해 띄어 쓴 두 숫자를 하나로 해석하지 않는다.
+        # 띄어 쓴 두 숫자가 합쳐지지 않도록 공백 정리 전 분석
         _, value = expression_value(raw, 'x')
     except ValueError:
         return None
@@ -449,14 +448,14 @@ def arithmetic_operation(text):
 
 
 def _grouped_arithmetic_target(text):
-    """혼합 계산과 괄호식을 검증한다. 단순 연산의 학습 유형을 임의로 부여하지 않는다."""
+    # 혼합 계산과 괄호식 검증 시 단순 연산 학습 유형의 임의 부여 방지
     if len(text) > MAX_CHOICE_TEXT or re.search(r'[\n\r=＝□]', text):
         return None
     try:
         raw = _notation(text, expression=True, preserve_division=True)
         if not raw or not re.fullmatch(r'[0-9\s.()+*/÷-]+', raw):
             return None
-        # 나누는 분수의 경계나 생략한 곱셈을 임의로 추측하지 않는다.
+        # 나누는 분수의 경계나 생략한 곱셈의 임의 추측 금지
         if re.search(r'[÷/]\s*[+-]?[\d.]+\s*/', raw):
             return None
         tokens = _tokens(raw, '')
@@ -498,7 +497,7 @@ def _arithmetic_target(text):
     elif not mixed:
         code = RATIONAL_TYPES[operator]
     else:
-        # 맨 앞 음수는 부호를 줄인 식에도 남으므로 그 부호만으로 유형을 바꾸지 않는다.
+        # 맨 앞 음수 부호만으로 유형 변경 방지
         signed = terms[0].startswith('+') or any(term.startswith(('+', '-')) for term in terms[1:])
         code = RATIONAL_TYPES['signed' if signed else 'unsigned']
     return {'status': 'integer_arithmetic' if integer else 'rational_arithmetic',
@@ -578,11 +577,10 @@ class PreparedTarget:
 
 
 def prepare_target(text, *, confirmed_conditions=''):
-    """공개 응답과 서버에서 재사용할 풀이 조건을 한 번에 얻는다."""
+    # 공개 응답과 서버에서 재사용할 풀이 조건 동시 구성
     analysis = _analyze_target(text, confirmed_conditions=confirmed_conditions)
-    # Legacy arithmetic/substitution parsers also expose internal numbered
-    # tasks as choices. Keep their task boundaries, but never ask the student
-    # to split one exercise just to fit a single-expression verifier.
+    # 구버전 산술·대입 분석기에서 선택지로 노출한 번호별 과제 경계 유지
+    # 단일 식 검증기에 맞추기 위한 불필요한 문항 분리 요청 방지
     if (analysis['status'] == 'selection_required' and len(analysis.get('choices', [])) >= 2
             and not _numbered_questions(text.strip().translate(_SUBQUESTION_NUMBERS))):
         items = [{'id': f'item-{index + 1}', 'label': choice['label'],
@@ -593,7 +591,7 @@ def prepare_target(text, *, confirmed_conditions=''):
     clarification = analysis.pop('_clarification', None)
     verification_target = None
     if analysis['status'] == STRUCTURED_REASONING_STATUS:
-        # 일반 입력의 그림은 본문으로 읽는다. 검수 원본이나 확인된 사진 메모는 세션에서 결합한다.
+        # 일반 입력의 그림은 본문으로 읽고 검수 원본·확인된 사진 메모는 세션에서 결합
         if problem.type_code in GEOMETRY_TYPES or isinstance(problem, VisualStatisticsProblem):
             text = text.partition(VISUAL_CONDITIONS_HEADING)[0]
         verification_target = text.strip()
@@ -605,13 +603,13 @@ def prepare_target(text, *, confirmed_conditions=''):
 
 
 def prepare_session_target(session):
-    """같은 확인 원문에서 검증 대상과 학습 유형을 얻는다."""
+    # 같은 확정 원문에서 검증 대상과 학습 유형 추출
     if session.get('subject', 'mathematics') != 'mathematics':
         return PreparedTarget(_open(''), None)
     target = session['target_text'].strip()
     original = session.get('source_text', target)
     if session.get('input_kind') != 'photo':
-        # 추천 문항의 그림과 조건은 원본과 대조한 같은 문항에서 서버가 함께 저장한다.
+        # 추천 문항의 그림과 조건은 같은 원본과 대조한 뒤 서버에서 함께 저장
         if (session.get('learning_context') and session.get('geometry_image')
                 and session.get('target_confirmed', True) and target == original.strip()
                 and VISUAL_CONDITIONS_HEADING in target
@@ -674,7 +672,7 @@ def prepare_session_target(session):
     if isinstance(prepared.problem, RelativeFrequencyProblem) and prepared.problem.given_count is not None:
         return prepared
     if isinstance(prepared.problem, FrequencyTablePercentage):
-        # 사진 OCR의 표는 학생이 원본과 대조한 확인란을 통해서만 검증한다.
+        # 사진 OCR 표는 학생이 원본과 대조한 확인란으로만 검증
         prepared = PreparedTarget(_open(), None)
     geometry_target = prepared.learning_type_code in GEOMETRY_TYPES
     if prepared.analysis['status'] != 'open_problem' and not geometry_target:
@@ -696,7 +694,7 @@ def prepare_session_target(session):
         return replace(prepared, clarification=chart_question or question)
     geometry, question = prepare_geometry(body, notes)
     if geometry is not None:
-        # 검증기는 학생이 확인한 메모만 다시 읽는다. OCR 후보나 요청 본문의 추가 메모는 사용하지 않는다.
+        # 학생 확인 메모만 다시 읽고 OCR 후보·요청 본문의 추가 메모는 제외
         verification_target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}' if notes else body
         return PreparedTarget(_instruction_analysis(STRUCTURED_REASONING_STATUS, geometry.instruction),
                               geometry, verification_target)
@@ -741,7 +739,7 @@ def _read_text_reasoning(text):
 
 
 def _analyze_target(text, *, confirmed_conditions='', group_items=True):
-    """소문항 선택은 풀이 대상 확정이며 원문 전체의 정오·인식 정확도 판정이 아니다."""
+    # 소문항 선택은 풀이 대상만 확정하고 원문 전체의 정오·인식 정확도 판정은 제외
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_SOURCE:
         return _open('풀 문제를 24000자 이내로 확인해 주세요.')
     original = text.strip().translate(_SUBQUESTION_NUMBERS)
@@ -896,8 +894,8 @@ def _analyze_target(text, *, confirmed_conditions='', group_items=True):
                 part = part.strip(' \t\r\n;；')
                 parsed = _single(_equality_property_part(part) if property_header else part)
                 normalized = parsed['normalized_text']
-                # 명확한 풀이 지시가 있으면 표기 미지원도 먼저 소문항을 고르게 한다.
-                # 이때 모호한 4/3x 등에 괄호를 넣어 정답 검증 대상으로 바꾸지 않는다.
+                # 풀이 지시가 명확하면 표기 미지원 시에도 소문항 선택 우선
+                # 모호한 4/3x 등에 임의로 괄호를 넣어 채점 대상으로 바꾸는 오류 방지
                 if (not part or len(part) > MAX_CHOICE_TEXT
                         or (normalized is None and not parsed.get('number_type_code')
                             and not (inequality_header and parsed['status'] == INEQUALITY_STATUS)
@@ -906,7 +904,7 @@ def _analyze_target(text, *, confirmed_conditions='', group_items=True):
                 choices.append(_subquestion(number, part, normalized or part))
             else:
                 return _selection(choices)
-    # 명확한 풀이 지시 뒤의 단일 식만 분리한다. 일반 서술의 조건은 지우지 않는다.
+    # 명확한 풀이 지시 뒤의 단일 식만 분리하고 일반 서술의 조건 보존
     if misread := _OCR_EQUATION_HEADER.match(original):
         body = original[misread.end():].strip()
         if body.count('=') != 1 or _JOINT_OR_CHOICE.search(body):
@@ -928,14 +926,14 @@ def _analyze_target(text, *, confirmed_conditions='', group_items=True):
         return _single(body)
     if len(markers) == 1 and markers[0].start() == 0:
         after = original[markers[0].end():].lstrip()
-        # 번호 뒤 수식 구분자가 있을 때만 소문항 번호로 간주한다.
+        # 번호 뒤에 수식 구분자가 있을 때만 소문항 번호로 처리
         if after.startswith(('$', r'\(', r'\[')):
             return _single(after)
     return _single(_EXPRESSION_SUFFIX.sub('', original))
 
 
 def catalog_subquestion_target(text, number):
-    """Extract a pre-reviewed bank excerpt, without exposing an exercise picker to students."""
+    # 학생에게 문항 선택기를 노출하지 않고 검수된 문제은행 발췌문 추출
     analysis = _analyze_target(text, group_items=False)
     return next((item['target_text'] for item in analysis['choices']
                  if item['id'] == f'subquestion-{number}'), None)

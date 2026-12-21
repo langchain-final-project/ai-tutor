@@ -44,7 +44,7 @@ export function OcrDocumentEditor({ document, onChange, disabled = false }: {
       {editing && <div className="admin-ocr-block-meta">
         <label>항목 이름<input value={block.label} disabled={disabled} onChange={(event) => update(index, { label: event.target.value })} /></label>
         <label>종류<select value={block.kind} disabled={disabled} onChange={(event) => {
-          // Preserve all text; don't discard a table grid on a type switch.
+          // 블록 유형 변경 시 원문과 표 구조 보존
           update(index, { kind: event.target.value as OcrBlockKind, rows: [], text: block.rows.length ? tableText(block.rows) : block.text });
         }}>{kinds.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
       </div>}

@@ -1,4 +1,4 @@
-"""Carry forward verified submissions from the previous explicit completion flow."""
+# 이전 완료 절차에서 검증된 제출 기록 승계
 
 from contextlib import closing
 import json

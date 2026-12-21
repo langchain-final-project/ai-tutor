@@ -1,8 +1,5 @@
-"""Curriculum cues from the question stem, separately from answer choices.
-
-Only strong textual/math cues constrain a unit. A generic diagram or a variable
-alone does not determine a grade. Unknown questions retain the wider search.
-"""
+# 보기와 본문을 분리하고 명확한 문장·수식 단서로만 단원 제한
+# 일반적인 도형이나 변수만 있는 미확정 문항은 넓은 검색 범위 유지
 
 import re
 
@@ -12,14 +9,14 @@ from .visual_context import VISUAL_CONDITIONS_HEADING
 
 def question_parts(text):
     body, _, confirmed = text.partition(VISUAL_CONDITIONS_HEADING)
-    # A labelled statement list is answer material, just like circled choices.
-    # Keep it in the original text for comparison, not in the task's stem.
+    # 기호가 붙은 진술 목록은 원문자 보기와 같은 답안 자료로 처리
+    # 비교용 원문에는 남기고 문제 본문에서 제외
     main = re.split(r"(?m)^\s*(?:\[보기\]|<보기>|【보기】|보기\s*:)\s*", stem(body), maxsplit=1)[0]
     return main, confirmed
 
 
 def has_trig_functions(text):
-    """Read function tokens before whitespace removal joins sin and its argument."""
+    # 공백 제거로 sin과 인수가 합쳐지기 전에 함수 토큰 판독
     return bool(re.search(
         r"(?<![A-Za-z])\\?(?:sin|cos|tan)"
         r"(?=\s|[({\\]|[xyzA-Zα-ωΑ-Ω](?![A-Za-z])|$)", text,
@@ -31,8 +28,8 @@ def intent_scope(text):
     body = canonical(main).lower()
     visual = canonical(confirmed).lower()
 
-    # Explicit tasks outrank incidental symbols, e.g. a quadratic equation
-    # whose coefficients contain square roots is still an equation problem.
+    # 부수적인 기호보다 명시한 과제 우선
+    # 계수에 근호가 있어도 이차방정식 문제로 유지
     for pattern, scope in (
         (r"이차함수", (3, 1, "04")),
         (r"이차방정식", (3, 1, "03")),
@@ -51,8 +48,8 @@ def intent_scope(text):
     if has_trig_functions(main):
         return (3, 2, "05")
 
-    # These ask to identify a relation; geometry in a choice is irrelevant to
-    # the unit. This is distinct from constructing an application equation.
+    # 관계 판별 문제는 보기 속 도형으로 단원을 결정하지 않도록 처리
+    # 응용 방정식을 직접 세우는 문제와 구분
     if re.search(r"정비례|반비례", body):
         return (1, 1, "04")
     if "x" in body and "y" in body and re.search(r"관계|비례", body):
@@ -69,8 +66,8 @@ def intent_scope(text):
             return (3, 1, "04")
         if re.search(r"y=(?:\\frac\{[^{}]+\}\{x\}|[^가-힣=;]+/x)", body + visual):
             return (1, 1, "04")
-        # Coordinates alone belong to the coordinates unit. Straight-line
-        # equations, gradients and intersections provide the additional cue.
+        # 좌표만 있으면 좌표 단원으로 처리
+        # 직선의 방정식·기울기·교점을 추가 단서로 사용
         if re.search(r"직선|기울기|절편|y=[^가-힣=;]*x", body + visual):
             return (2, 1, "05")
     return None

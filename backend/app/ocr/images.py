@@ -1,4 +1,4 @@
-"""원본을 변경하지 않고 방향 보정·영역 자르기·확대 입력을 준비한다."""
+# 원본을 유지하면서 방향 보정, 영역 자르기 및 확대 입력 준비
 
 from dataclasses import dataclass
 import io
@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageOps, UnidentifiedImageError
 
 @dataclass(frozen=True)
 class Region:
-    """bbox는 EXIF 방향 보정 후 원본의 (왼쪽, 위, 오른쪽, 아래) 픽셀 좌표다."""
+    # EXIF 방향 보정 후 원본 기준의 픽셀 좌표 순서 (왼쪽, 위, 오른쪽, 아래)
 
     id: str
     kind: Literal["text", "table", "formula", "figure"] = "text"
@@ -51,7 +51,7 @@ def prepare(image: Image.Image, region: Region) -> tuple[bytes, bool]:
     box = region_box(image, region)
     crop = image.crop((max(0, box[0] - 3), max(0, box[1] - 3),
                        min(image.width, box[2] + 3), min(image.height, box[3] + 3)))
-    # 흰 여백만 제거한다. 사진의 그림자·배경을 문서 영역이라고 단정하지 않는다.
+    # 그림자와 배경을 문서로 오인하지 않도록 흰 여백만 제거
     ink = ImageChops.difference(crop, Image.new("RGB", crop.size, "white"))
     tight = ink.convert("L").point(lambda x: 255 if x > 20 else 0).getbbox()
     if tight is None:
@@ -66,7 +66,7 @@ def prepare(image: Image.Image, region: Region) -> tuple[bytes, bool]:
 
 
 def uncovered_content(image: Image.Image, regions: list[Region]) -> int:
-    """선택 영역 밖 어두운 픽셀 수. 테두리·그림자도 포함하므로 누락 확정값은 아니다."""
+    # 선택 영역 밖의 어두운 픽셀 수 집계. 테두리와 그림자가 포함되어 누락 여부 단정 불가
     mask = Image.new("L", image.size, 255)
     draw = ImageDraw.Draw(mask)
     for region in regions:

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, auth } from "./auth";
+import { watchWebSession } from "./web-session";
 import type { Profile } from "./auth";
 import { AccountSettings } from "./AccountSettings";
 import { SolutionWorkspace } from "./SolutionWorkspace";
@@ -74,6 +75,7 @@ function getSelection() {
 
 export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: string }) {
   const content = useRef<HTMLElement | null>(null);
+  const canLeaveLevelTest = useRef<(() => boolean) | null>(null);
   const [selection, setSelection] = useState(getSelection);
   const [expanded, setExpanded] = useState<Category["id"] | null>(
     () => selection.category.children ? selection.category.id : null,
@@ -83,13 +85,20 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
 
   useEffect(() => {
     const controller = new AbortController();
+    let stop: (() => void) | undefined;
     auth.profile(controller.signal).then((profile) => {
       if (controller.signal.aborted) return;
+      stop = watchWebSession(profile.user_id, () => {
+        controller.abort();
+        setSession("checking");
+        setCanOpenAdmin(false);
+        location.replace(loginUrl);
+      });
       setSession(profile);
       auth.adminSession(controller.signal).then(() => {
         if (!controller.signal.aborted) setCanOpenAdmin(true);
       }).catch(() => {
-        // The admin link stays hidden until the server confirms access.
+        // 서버 권한 확인 전 관리자 링크 숨김
       });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -99,11 +108,16 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         setSession("unavailable");
       }
     });
-    return () => controller.abort();
+    return () => { controller.abort(); stop?.(); };
   }, [loginUrl]);
 
   useEffect(() => {
-    function syncSelection() {
+    function syncSelection(event: HashChangeEvent) {
+      // 미저장 답안의 이탈을 취소하면 시험 화면을 유지하고 주소만 복원
+      if (canLeaveLevelTest.current?.() === false) {
+        history.replaceState(history.state, "", event.oldURL);
+        return;
+      }
       const next = getSelection();
       setSelection(next);
       if (next.category.children) setExpanded(next.category.id);
@@ -203,7 +217,10 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
               key={`${profile.user_id}:${selection.diagnostic?.assessmentId ?? "list"}:${selection.diagnostic?.roundId ?? ""}:${selection.diagnostic?.typeCode ?? ""}:${selection.diagnostic?.conceptId ?? ""}`}
               entry={selection.diagnostic}
             />}
-            {category.id === "level-test" && <LevelTestScreen key={profile.user_id} id={selection.levelTestId} returnItem={selection.levelTestItem} loginUrl={loginUrl} />}
+            {category.id === "level-test" && <LevelTestScreen
+              key={profile.user_id} userId={profile.user_id} id={selection.levelTestId}
+              returnItem={selection.levelTestItem} loginUrl={loginUrl} canLeave={canLeaveLevelTest}
+            />}
             {category.id === "home" && <StudentHome key={`${profile.user_id}:${selection.homeView}`} view={selection.homeView} typeCode={selection.homeType} loginUrl={loginUrl} userId={profile.user_id} />}
             {workspaceView && <SolutionWorkspace
               key={`${profile.user_id}:${workspaceView}:${selection.submissionId ?? "list"}:${selection.sourcePhotoId ?? ""}`}

@@ -1,4 +1,4 @@
-"""Serve Qwen OCR with a local checkpoint; no training is started."""
+# 학습 없이 로컬 체크포인트로 Qwen OCR 서버 실행
 from pathlib import Path
 from dotenv import load_dotenv
 

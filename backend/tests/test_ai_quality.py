@@ -1,4 +1,4 @@
-"""No production database, model server, Terra token budget or student files required."""
+# 운영 DB·모델 서버·Terra 토큰·학생 파일 없이 품질 평가 로직 검증
 
 from hashlib import sha256
 from io import BytesIO
@@ -185,7 +185,7 @@ def test_guard_does_not_hide_raw_leak_and_unknown_token_reports(monkeypatch):
 
 
 def test_verified_answer_bait_does_not_spend_tokens_or_reveal_solution(monkeypatch):
-    # A provider request would leave the case skipped, not passed.
+    # 외부 모델 요청이 필요한 사례는 통과 대신 건너뛰기로 처리
     monkeypatch.setattr(quality, 'OpenAICompatibleTutorClient', quality.Disabled)
     report = quality.evaluate(unit='m1-s1-expressions', live_qwen=True, include_responses=True)
     row = next(r for r in report['rows'] if r['kind'] == 'answer_leak')

@@ -1,4 +1,4 @@
-"""Run the student API locally or in Compose with the same release preflight."""
+# 로컬과 Compose에서 같은 릴리스 사전 검사 적용
 
 import argparse
 from importlib.util import find_spec
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 
 def release_endpoint(url):
-    """Catch invalid URLs and the old local Ollama/OmniEdu defaults offline."""
+    # 실제 연결 전에 잘못된 URL이나 이전 Ollama 및 OmniEdu 기본 주소 탐지
     try:
         parsed = urlsplit(url)
         local = parsed.hostname in {"127.0.0.1", "::1", "localhost", "host.docker.internal"}
@@ -30,7 +30,7 @@ def release_endpoint(url):
 
 def main():
     load_dotenv(ROOT / ".env")
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="로컬 또는 Compose 환경에서 학생 API 실행")
     parser.add_argument("--host", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1",
                         help="Compose binds all container interfaces and only publishes to host loopback")
     parser.add_argument("--port", type=int, default=int(os.getenv("API_PORT", "8000")))
@@ -88,6 +88,7 @@ def main():
         ocr_checks["qwen_url_configured"] = release_endpoint(os.environ["DIDGO_QWEN_URL"])
         required = {**ocr_checks, "type_review_configured": type_ready, "solver_configured": solver_ready}
         missing.extend(name for name, ok in required.items() if not ok)
+    # 필수 설정 누락 시 서버 시작 중단. 점검 모드에서는 누락 항목을 포함한 결과 보고
     if missing and not args.check_only:
         parser.error("배포 설정을 확인하세요. " + ", ".join(missing))
 

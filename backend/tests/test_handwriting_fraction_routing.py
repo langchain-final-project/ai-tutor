@@ -1,4 +1,4 @@
-"""Keep recognition Qwen-only and review fraction pixels in the tutor request."""
+# 인식은 Qwen에만 맡기고 분수 이미지는 튜터 요청에서 검토하는지 확인
 
 from contextlib import contextmanager
 from copy import deepcopy
@@ -131,7 +131,7 @@ def test_work_photo_and_tutor_share_one_terra_review_and_keep_pixels_out_of_meta
     assert context['steps'][-1]['id'] == 'ink-image-page-one'
     assert context['student_text_source'] == 'handwriting'
     assert client.post(endpoint + '/turns', json=body).status_code == 200
-    assert len(calls) == 1  # Retried HTTP request is idempotent, not a new hint.
+    assert len(calls) == 1  # 같은 HTTP 요청의 재전송은 새 힌트 사용에서 제외
 
 
 def test_original_changes_invalidate_completion_and_same_original_reuses_completion():

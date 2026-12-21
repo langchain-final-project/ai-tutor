@@ -1,4 +1,4 @@
-"""Verify relation modeling, trusted photo rows, and independent review."""
+# 비례 관계 모델링과 검증된 사진 행, 독립 복습 과정 확인
 
 import json
 from datetime import timedelta
@@ -42,12 +42,12 @@ def test_proportion_needs_grounded_evidence_for_independent_completion(prompt, c
 
 
 @pytest.mark.parametrize('rows', [
-    '(1, 2), (2, 4), (3, 7)',  # neither pattern
-    '(-1, -2), (1, 2)',  # both fit these rows
-    '(0, 0), (1, 2)',  # only one observed nonzero x
-    '(1, 3), (1, 6)',  # conflicting observations
-    '(1, □), (1, 6), (2, 12)',  # a duplicate x with an empty y
-    '(2, 12), (3, 8), (0, -1)',  # reciprocal cannot include x=0
+    '(1, 2), (2, 4), (3, 7)',  # 두 관계 모두 불일치
+    '(-1, -2), (1, 2)',  # 두 관계 모두 일치
+    '(0, 0), (1, 2)',  # 0이 아닌 x의 관측값이 한 개뿐인 경우
+    '(1, 3), (1, 6)',  # 서로 모순되는 관측값
+    '(1, □), (1, 6), (2, 12)',  # 같은 x에 대응하는 y 중 하나가 빈칸인 경우
+    '(2, 12), (3, 8), (0, -1)',  # 반비례 관계에서 x=0 제외
 ])
 def test_proportion_does_not_conclude_a_relation_from_inadequate_rows(rows):
     assert read_proportion_context(f'{TABLE_ASK}\n좌표 자료: {rows}') is None

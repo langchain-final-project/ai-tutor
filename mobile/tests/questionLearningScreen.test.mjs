@@ -7,7 +7,7 @@ import * as state from '../src/question/state.ts';
 import * as feedback from '../src/question/stepFeedback.ts';
 import { formatStudyDate } from '../src/study/model.ts';
 
-// Render the real screen and buttons, replacing only native modules and the hook's I/O.
+// 기기 모듈과 훅 입출력만 대체하고 실제 화면과 버튼 렌더링
 const code = ts.transpileModule(readFileSync(new URL('../src/screens/QuestionScreen.tsx', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;

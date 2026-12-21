@@ -1,4 +1,4 @@
-"""Independent mathematical oracles and actual shared learning API lifecycle."""
+# 연립방정식의 독립 검산과 실제 공통 학습 API의 처리 과정 검증
 from copy import deepcopy
 from datetime import timedelta
 from fractions import Fraction as F
@@ -163,7 +163,7 @@ def test_existing_native_equation_wording_is_still_verified_and_generates(target
  code=prepare_target(target).learning_type_code
  assert checked_solution(target,code)
  origin=gen.profile(target,code);assert origin
- assert json.dumps(origin)  # No Fraction leaks into persisted metadata.
+ assert json.dumps(origin)  # 저장 메타데이터에서 Fraction 객체 제외
  item=gen.generate(code=code,origin=origin,previous=None,result='self_corrected',mode='practice',review_round=1,seen=[target],seed='native'+code)
  assert item and checked_solution(item['target_text'],code)
 

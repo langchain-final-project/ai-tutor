@@ -10,7 +10,7 @@ export const needsReading = (s: Step) => s.source === "photo" ||
   s.source === "handwriting" || (!s.source && isInk(s));
 
 export function sameWork(a: Step[], b: Step[]) {
-  // Server-added image review markers are evidence, not student text edits.
+  // 서버가 추가한 이미지 검토 표시는 학생 편집 내역에서 제외
   const left = writtenWork(a).filter(s => !s.id.startsWith('ink-image-'));
   const right = writtenWork(b).filter(s => !s.id.startsWith('ink-image-'));
   return left.length === right.length && left.every((s,i) => s.id === right[i].id &&
@@ -26,8 +26,8 @@ export function editLine(step: Step, changes: Partial<Step>): Step {
   return { ...changed, source: needsReading(step) || step.source === "corrected" ? "corrected" : "keyboard" };
 }
 
-// Match unchanged rows first. Substitutions keep the original ink link, inserts
-// belong to the keyboard, and only the edited rows acquire confirmed provenance.
+// 변경 없는 줄부터 대조하고 수정한 줄만 원래 필기와 연결해 사용자 확인 처리
+// 새로 삽입한 줄은 키보드 입력으로 분류
 export function editTranscript(previous: Step[], text: string, newId = () => crypto.randomUUID() as string): Step[] {
   const before = previous.filter(isTranscription);
   const after = text.split("\n");
@@ -58,7 +58,7 @@ export function editTranscript(previous: Step[], text: string, newId = () => cry
   return next.concat(previous.filter(s => !isTranscription(s)));
 }
 
-// Record input order on the device. The OCR request only receives pixels.
+// 입력 순서는 기기에서 기록하고 OCR에는 이미지만 전달
 export function inkOrder(regions: InkPageCache["regions"], strokes: InkStroke[]) {
   const order = new Map<string, string | null>();
   for (const region of regions) {
@@ -68,7 +68,7 @@ export function inkOrder(regions: InkPageCache["regions"], strokes: InkStroke[])
       if (stroke.tool !== "eraser" && start && start.y >= region.top && start.y < region.bottom &&
           stroke.afterStepId !== undefined) anchors.add(stroke.afterStepId);
     }
-    // A single OCR crop may span lines written on both sides of a typed row.
+    // 하나의 인식 영역이 키보드 입력 줄의 앞뒤에 걸치는 경우 처리
     const links = [...anchors];
     if (links.length) region.lines.forEach((line, i) =>
       order.set(line.id, links.length === region.lines.length ? links[i] : links[0]));
@@ -97,9 +97,7 @@ export function mergePhoto(rows: Step[], photo: Step[], replace: boolean, drawin
 }
 
 export function mergeInk(previous: Step[], ink: Step[], order: ReadonlyMap<string, string | null> = new Map()) {
-  // Manual rows form an immutable spine. Each ink line belongs to a gap
-  // between them. Never attach a batch of manual rows to a possibly removed
-  // OCR id — two matches can otherwise overwrite one another when pages move.
+  // 페이지 이동 시 수동 입력 줄끼리 덮어쓰지 않도록 수동 입력 순서를 고정하고 그 사이에 필기 배치
   const manual: Step[] = [];
   const after = new Map<string, number>();
   const old: { id: string; gap: number }[] = [];
@@ -127,8 +125,8 @@ export function mergeInk(previous: Step[], ink: Step[], order: ReadonlyMap<strin
       gap = old[index].gap;
       nextOld = Math.max(nextOld, index + 1);
     } else {
-      // If OCR reissued an id, match replacements only between surviving
-      // rows. New strokes carry their own entry order even on earlier pages.
+      // OCR이 줄 ID를 바꾸면 남아 있는 줄 사이에서만 대체 항목 탐색
+      // 이전 페이지에 추가한 새 획도 실제 입력 순서 유지
       const anchor = order.get(row.id);
       const recorded = anchor === null ? 0 : anchor !== undefined ? after.get(anchor) : undefined;
       while (nextOld < nextAnchor[i] && present.has(old[nextOld].id)) nextOld++;

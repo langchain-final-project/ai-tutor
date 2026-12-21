@@ -1,4 +1,4 @@
-"""Explicit user-run training and evaluation commands; never run on import."""
+# 모듈을 불러올 때는 실행하지 않고 사용자가 지정한 학습 및 평가 명령만 처리
 
 import json
 import random
@@ -289,7 +289,7 @@ def compare(manifest_path, name, checkpoint, *, final_selection=None):
 
 
 def lock_final(manifest_path, checkpoints, output):
-    """Both choices are frozen before either model sees test answers."""
+    # 시험 정답을 보기 전에 두 모델의 선택 결과를 모두 고정
     data.load_manifest(manifest_path)
     manifest_hash = data.digest(manifest_path)
     entries = {}

@@ -173,7 +173,7 @@ def test_rectangle_opposite_vertex_distances_require_a_grounded_relation():
     seen = set()
     assert problem.check_step('DP=4', seen, require_reasoning=True)[2] == 'pythagorean_reasoning_required'
     assert problem.check_step('AP²+BP²=CP²+DP²', seen)[0] is False
-    # 숫자로는 맞지만 마주 보는 꼭짓점의 짝을 잘못 적었다.
+    # 수치는 맞지만 마주 보는 꼭짓점의 짝이 틀린 사례
     assert problem.check_step('AP²+DP²=BP²+CP²', seen)[2] == 'pythagorean_square_terms'
     assert not seen
     assert problem.check_step('PD²=2²+4²-2²', seen)[:2] == (True, False)

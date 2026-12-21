@@ -1,4 +1,4 @@
-"""Cross-topic failures and counterexamples; no photo names enter prediction."""
+# 사진 파일명 없이 주제 간 분류 오류와 반례 검증
 
 import pytest
 

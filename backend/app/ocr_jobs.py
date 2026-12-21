@@ -1,4 +1,4 @@
-"""OCR 작업을 순서대로 실행하고 상태·스트리밍 이벤트를 기록한다."""
+# OCR 작업 순차 실행 및 상태와 스트리밍 이벤트 기록
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
@@ -25,7 +25,7 @@ from app.ocr import Backend
 from app.ocr.pipeline import OCRPipeline
 from app.ocr.problem_package import build_problem_package
 from app.ocr.visual_pipeline import read_problem_visuals
-# Historical hybrid classes are retained for old results and explicit experiments.
+# 기존 결과 조회와 별도 실험을 위한 이전 하이브리드 클래스 유지
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.trained import TextImageOCRPipeline
 from app.ocr.visual_routing import VisualRegionRouter
@@ -95,7 +95,7 @@ def build_qwen_backend() -> Backend:
 
 
 def build_qwen_pipeline():
-    """Construct the configured OCR pipeline for web and CLI requests."""
+    # 설정에 따라 웹과 CLI가 공유하는 OCR 처리 경로 구성
     backend = build_qwen_backend()
     if configured_ocr_pipeline() == "qwen-visual":
         return TextImageOCRPipeline(
@@ -148,7 +148,7 @@ class OCRJobManager:
     def connection(self, *, write=True):
         import sqlite3
 
-        # SSE readers need a consistent snapshot, never the student-wide write lock.
+        # SSE 조회는 전체 학생의 쓰기를 막지 않고 같은 시점의 상태만 조회
         with submission_connection(self.database, write=write and is_postgres(self.database)) as connection:
             connection.row_factory = sqlite3.Row
             yield connection
@@ -298,7 +298,7 @@ class OCRJobManager:
         if selected_region is not None:
             with self.connection(write=False) as connection:
                 photo = get_uploaded_photo(connection, submission_id=submission_id, owner_id=owner_id)
-            # 큰 사진의 디코딩은 DB 트랜잭션 밖에서 수행한다.
+            # 큰 사진의 디코딩은 DB 트랜잭션 밖에서 처리
             selected_region = validate_photo_region(read_photo_bytes(photo), selected_region)
 
         with self.connection() as connection:
@@ -394,8 +394,8 @@ class OCRJobManager:
         if not events:
             return
 
-        # The stream flushes at most 20 events. Encode before entering the write lock
-        # and keep their order in a single parameterized INSERT on both backends.
+        # 쓰기 잠금 전 이벤트를 최대 20건씩 인코딩
+        # 두 DB 모두 매개변수를 바인딩한 단일 INSERT로 저장 순서 유지
         parameters = []
         for event in events:
             parameters.extend((job_id, event["type"], json.dumps(event, ensure_ascii=False, allow_nan=False)))
@@ -422,8 +422,8 @@ class OCRJobManager:
             )
 
     def _complete(self, job_id, result, source_image, selected_region, ocr_id=None):
-        # Use the exact owner-checked bytes acquired by _begin. No R2 round-trip or
-        # image rendering while holding a write transaction. _finish rechecks status.
+        # _begin에서 소유권을 확인한 원본 바이트 재사용
+        # 쓰기 잠금 중 R2 통신과 이미지 렌더링을 피하고 _finish에서 상태 재확인
         result = {**result, "selected_region": selected_region}
         if result["status"] == "needs_review":
             result["problem_package"] = build_problem_package(source_image, result, package_id=job_id)
@@ -446,7 +446,7 @@ class OCRJobManager:
                     pipeline_version=self.pipeline_version, result=result,
                 )
             else:
-                # 저장한 전사 원문은 보존하고 최종 선택·검토 정보만 함께 기록한다.
+                # 저장한 전사 원문을 보존하고 최종 선택과 검토 정보만 추가
                 connection.execute(
                     "UPDATE problem_ocr_results SET raw_response_json = ? WHERE id = ?",
                     (json.dumps(result, ensure_ascii=False, allow_nan=False), ocr_id),
@@ -590,7 +590,7 @@ class OCRJobManager:
                     status = 'reference'
                     return
             if selected_region is not None:
-                # 먼저 원본 좌표로 정확히 자른 뒤, 선택된 문제에 방향 보정·OCR을 적용한다.
+                # 원본 좌표로 선택 영역을 자른 뒤 해당 문제만 방향 보정 및 OCR 실행
                 image = crop_photo_region(image, selected_region)
 
             timer.mark('prepare')
@@ -606,7 +606,7 @@ class OCRJobManager:
                     break
                 pipeline = copy(self.pipeline_factory())
                 if isinstance(pipeline, TextImageOCRPipeline) and pipeline.visual_router is not None:
-                    # One routing request per selected, upright photo, even on OCR retry.
+                    # OCR 재시도 시에도 방향을 보정한 사진 한 장당 영역 분류는 한 번만 요청
                     if visual_router is None:
                         visual_router = pipeline.visual_router
                     else:
@@ -619,7 +619,7 @@ class OCRJobManager:
                 if isinstance(pipeline, OCRPipeline):
                     if condition_pipeline is None:
                         condition_pipeline = copy(pipeline)
-                    # 부가 조건은 선택된 본문에 대해서만 한 번 추출한다.
+                    # 최종 선택한 본문에서만 부가 조건을 한 번 추출
                     pipeline.condition_extractor = None
                     pipeline.max_tokens = tokens
                     pipeline.deadline = deadline
@@ -703,8 +703,8 @@ class OCRJobManager:
                     with closing(events):
                         for event in events:
                             self._publish(job_id, [event])
-            # Extract diagram observations once, after the final Qwen attempt is selected.
-            # The original crops remain part of the package; observations never replace them.
+            # 최종 Qwen 결과 선택 후 도형 관찰값을 한 번만 추출
+            # 관찰값과 함께 원본 영역 이미지도 보존
             if result["status"] == "needs_review" and isinstance(condition_pipeline, TextImageOCRPipeline):
                 result = read_problem_visuals(image, result, package_id=job_id,
                     on_asset=lambda asset_id: self._publish(job_id, [{"type": "stage", "stage": "terra", "asset_id": asset_id}]))

@@ -1,4 +1,4 @@
-"""Administrator question-bank API, following team API sheet rows 41/43/44."""
+# 팀 API 명세 41, 43, 44행에 해당하는 관리자 문제은행 API
 
 import base64
 import binascii
@@ -20,7 +20,7 @@ from app.submission_api import InputBody
 
 logger = logging.getLogger(__name__)
 Difficulty = Literal['low', 'medium', 'high']
-# Use the existing input text limit instead of creating another content policy.
+# 본문 길이는 기존 입력 제한과 동일하게 검증
 Text = Annotated[str, *InputBody.model_fields['content_text'].metadata]
 
 
@@ -42,7 +42,7 @@ class ProblemPatch(BaseModel):
             raise ValueError('수정할 내용을 선택해 주세요.')
         if any(getattr(self, key) is None for key in changed if key not in {'equation', 'answer'}):
             raise ValueError('빈 값을 사용할 수 없는 항목입니다.')
-        # Answer explanations may legitimately be empty in the imported bank.
+        # 가져온 문제은행에서 비어 있는 해설 허용
         maximum = next(v.max_length for v in InputBody.model_fields['content_text'].metadata if hasattr(v, 'max_length'))
         if self.answer_text is not None and len(self.answer_text) > maximum:
             raise ValueError('해설 길이를 확인해 주세요.')
@@ -102,7 +102,7 @@ def create_admin_problem_router(*, bank_database, auth_engine):
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except (sqlite3.Error, psycopg.Error, SQLAlchemyError, OSError) as error:
-            # Do not log connection objects/URLs containing credentials.
+            # 접속 정보 유출 방지를 위해 연결 객체와 URL 기록 제외
             logger.warning('관리자 문제은행 처리 실패: %s', type(error).__name__)
             raise HTTPException(503, '문제은행에 연결하지 못했습니다. 연결과 쓰기 권한을 확인해 주세요.') from error
 

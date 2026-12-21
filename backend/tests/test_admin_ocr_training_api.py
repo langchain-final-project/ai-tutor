@@ -1,4 +1,4 @@
-"""Approval HTTP contract with real local sessions and a fake storage function."""
+# 실제 로컬 세션과 모의 저장 함수로 승인 API의 HTTP 응답 검증
 
 from fastapi.testclient import TestClient
 import pytest

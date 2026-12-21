@@ -1,4 +1,4 @@
-"""문제 사진 한 장을 Qwen 본문·표 + Terra 도형·그래프로 인식한다."""
+# 본문과 표는 Qwen, 도형과 그래프는 Terra로 처리
 
 import argparse
 import json
@@ -18,7 +18,7 @@ from app.ocr.problem_package import build_problem_package, package_archive
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Qwen과 Terra로 문제 사진 한 장 인식")
     parser.add_argument("image", type=Path)
     parser.add_argument("--release", action="store_true", help="학생 API와 같은 고정 OCR 설정 사용")
     parser.add_argument("--package-output", type=Path, help="Write the JSON+PNG ZIP without overwriting an existing file")
@@ -51,6 +51,7 @@ def main() -> int:
                 print(json.dumps(event, ensure_ascii=False), flush=True)
             if event["type"] == "result":
                 result = event["result"]
+        # 본문 판독을 마친 경우에만 그림 정보를 읽고 원본을 포함한 문제 묶음 생성
         if result and result["status"] == "needs_review":
             result = read_problem_visuals(content, result, package_id=args.image.stem)
             result["problem_package"] = build_problem_package(content, result, package_id=args.image.stem)

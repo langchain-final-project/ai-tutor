@@ -1,4 +1,4 @@
-"""Typed proportional generation with exact proof checks and reviewed fallback."""
+# 비례 문항 생성과 풀이 검증, 실패 시 검수 문항 사용
 from copy import deepcopy
 from fractions import Fraction
 from functools import lru_cache
@@ -116,7 +116,7 @@ def policy(origin,previous,result,mode,review_round):
  if mode=='review' and review_round==1:return deepcopy(origin),'review_baseline'
  if result!='independent':return chosen,'maintain'
  code=origin['family']
- # A larger constant is not a harder qualitative sign/scale-factor concept.
+ # 상수의 크기와 부호·배율 개념의 난이도 구분
  if code in {'7104016','7104027'}:return chosen,'maintain_ceiling'
  if mode=='review' and review_round==3:return chosen,'change_presentation'
  if code=='7104014':return chosen,'maintain_ceiling'

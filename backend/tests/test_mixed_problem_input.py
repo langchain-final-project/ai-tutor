@@ -1,4 +1,4 @@
-"""Text boxes, transition labels, construction blanks and inline figures coexist."""
+# 본문·전환 문구·작도 빈칸·인라인 도형이 섞인 문제 처리 검증
 
 from contextlib import contextmanager
 from io import BytesIO
@@ -32,7 +32,7 @@ class Backend:
 class Layout:
     def detect(self, image):
         return {'status': 'detected', 'layout': {'image_size': list(image.size), 'regions': [
-            # Deliberately wrong/overlapping detector boxes must not mask any text.
+            # 잘못 겹친 탐지 상자에 본문이 가려지지 않는지 확인
             {'id': 'outer', 'kind': 'figure', 'bbox': [0, 0, 580, 650], 'reading_order': 0},
             {'id': 'inner', 'kind': 'figure', 'bbox': [10, 100, 570, 640], 'reading_order': 1},
         ]}}
@@ -42,8 +42,8 @@ def photo():
     output = BytesIO()
     with Image.new('RGB', (600, 800), 'white') as image:
         draw = ImageDraw.Draw(image)
-        draw.rectangle((10, 10, 100, 50), fill='red')  # heading inside false figure
-        draw.rectangle((10, 730, 550, 770), fill='blue')  # choices outside figure
+        draw.rectangle((10, 10, 100, 50), fill='red')  # 잘못 탐지된 도형 안의 제목
+        draw.rectangle((10, 730, 550, 770), fill='blue')  # 도형 밖의 보기
         image.save(output, 'PNG')
     return output.getvalue()
 

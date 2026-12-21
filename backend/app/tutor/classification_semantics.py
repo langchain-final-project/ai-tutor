@@ -1,9 +1,6 @@
-"""Question objects, goals and mathematical structure used by bank retrieval.
-
-These are explicit, inspectable curriculum cues, not a probability model or a
-solver. Unknown/compound questions retain several scopes. No filename or folder
-grade is an input, and no problem-bank topic is invented.
-"""
+# 문제은행 검색을 위한 대상·목표·수학 구조 추출
+# 교육과정 단서만 사용하고 파일명·폴더 학년·임의 유형 배제
+# 모호하거나 복합적인 문항은 여러 후보 범위 유지
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -148,8 +145,8 @@ def analyze_question(text):
         concepts.add("statistics")
         add(STATISTICS, "본문 또는 확인된 조건의 통계 자료 형태를 확인했습니다.")
 
-    # A radius or the circle at a solid's base is not evidence of a tangent
-    # problem. Keep the search open for volume, similarity and rate problems.
+    # 반지름·밑면의 원만으로 접선 문제 확정 보류
+    # 부피·닮음·비율 문제도 검색 범위에 유지
     solid = re.search(r"원기둥|원뿔|각기둥|각뿔|육면체|회전체|입체도형|반구|쇠공|구의(?:부피|겉넓이|반지름)", context)
     plane_circle = re.search(r"외접원|내접원|접선|현의|원주각|단면이호", context)
     sector = re.search(r"부채꼴|호의길이|중심각", body)
@@ -162,8 +159,8 @@ def analyze_question(text):
         r"(?:(?:sin|cos|tan)(?:\{?[A-Za-zα-ωΑ-Ω]\}?|\([^()]+\)|\\(?:theta|alpha|beta))|삼각비)(?:의)?값(?:을|은|이|는)?(?:구|얼마|[?？])", body
     ):
         target = "삼각비의값"
-    # Comparison words can express a mathematical condition without '<'.
-    # A coin is an object here, not evidence of a random experiment.
+    # 부등호가 없어도 대소 비교 표현을 수학 조건으로 인정
+    # 동전이 등장해도 확률 실험으로 단정 금지
     word_comparison = bool(not geometry and re.search(r"무게|길이|금액|가격", body)
                            and re.search(r"보다(?:더)?(?:작|크|무겁|가볍)|합은.{0,36}보다", body)
                            and target != "확률" and not primary_function)
@@ -198,8 +195,8 @@ def analyze_question(text):
         concepts.add("inequality")
         add(INEQUALITIES, "응용 조건이 등식의 값 하나가 아닌 범위를 제한합니다.")
 
-    # A coefficient/product/range in the premises must not replace the task.
-    # Preserve explicit composite tasks, such as inequalities in square roots.
+    # 전제의 계수·곱·범위와 실제 질문 구분
+    # 제곱근 안의 부등식 같은 명시적 복합 과제 보존
     explicit_other = bool(re.search(r"이차방정식|함수|연립|삼각비|부등식|인수분해|곱셈공식|지수법칙", body)) or trig
     if not explicit_other and not geometry and not forms:
         strong_scope = None
@@ -252,8 +249,8 @@ def analyze_question(text):
         concepts.add("exponents")
         add(POLYNOMIALS, "거듭제곱의 밑과 지수 표현을 비교합니다.")
 
-    # Monetary/rate applications require at least two named unknowns and
-    # repeated numerical observations, not merely the phrase 'a, b의 값'.
+    # 금액·비율 응용은 이름 붙은 미지수 두 개 이상과 여러 수치 관측 필요
+    # ‘a, b의 값’만으로는 응용 문제 판정 보류
     named_pair = re.search(r"[abxy](?:원|명|개)?[,，와과][abxy](?:원|명|개)?", body)
     rate_application = bool(
         not geometry and named_pair and re.search(r"요금|가격|농도|소금물|무게|학생수", body)
@@ -368,8 +365,7 @@ def analyze_question(text):
 
     base = intent_scope(text)
     explicit_task = bool(re.search(r"이차함수|이차방정식|연립(?:일차)?방정식|일차부등식|일차함수|삼각비", body))
-    # A printed task is evidence; incidental roots or a number line are not
-    # allowed to discard the stronger mathematical structure above.
+    # 부수적인 근호·수직선보다 명시된 과제와 수학 구조 우선
     if base and (explicit_task or trig or not (concepts & {"inequality", "circle", "similarity", "polynomial", "factorization", "graph_area"})):
         add(base, "본문에 명시된 단원 개념을 확인했습니다.")
     if not scopes and not geometry and re.search(r"제곱근|실수|sqrt|루트", body):
@@ -389,7 +385,7 @@ def analyze_question(text):
 
 @lru_cache(maxsize=8192)
 def topic_evidence(profile, name, scope=None):
-    """Compatibility and an ordinal priority; neither is a correctness chance."""
+    # 정답 확률과 구분한 호환 여부와 우선순위
     name = normalize_search(name)
     reasons, priority = [], 0
     if "triangle_determination" in profile.concepts and re.search(r"삼각형이하나로|삼각형이정해", name):
@@ -502,8 +498,7 @@ def topic_evidence(profile, name, scope=None):
         if re.search(r"그래프.*부호|그래프의성질", name):
             priority += 2
         elif re.search(r"그래프의평행|평행한그래프", name):
-            # Parallelism must be established from confirmed conditions before
-            # using a parallel-line calculation type for a statement judgement.
+            # 명제 판별에 평행선 계산 유형을 쓰기 전에 주어진 조건에서 평행 관계 확인
             priority -= 1
     if scope and scope == profile.primary_scope:
         priority += 2
@@ -580,7 +575,7 @@ def topic_evidence(profile, name, scope=None):
 
 
 def reference_label_issues(row):
-    """Flag reference-label conflicts without modifying the bank or labels."""
+    # 문제은행과 라벨 원본 변경 없이 기준 라벨 충돌 표시
     from .rational_type_focus import suspect_rational_label
     issues = []
     if suspect_rational_label(row):
@@ -597,11 +592,8 @@ def reference_label_issues(row):
 
 
 def unestablished_type_conditions(profile, name):
-    """Reasons to keep a related type provisional, not to assume its premises.
-
-    A property might follow from the diagram. Until the supplied context or a
-    verifier establishes it, lexical similarity alone cannot establish it.
-    """
+    # 도형 성질은 문맥이나 검증기로 확인할 때까지 보류
+    # 단어 유사성만으로 관련 유형의 전제 조건을 확정하는 오류 방지
     name = normalize_search(name)
     missing = []
     if "geometry" in profile.concepts:

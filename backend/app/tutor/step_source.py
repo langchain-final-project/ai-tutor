@@ -1,4 +1,4 @@
-"""Separate transcription provenance from mathematical truth and UI input mode."""
+# 입력 전사 출처와 수학적 정오·화면 입력 방식 구분
 
 from typing import Literal
 
@@ -7,15 +7,15 @@ StepSource = Literal['handwriting', 'photo', 'keyboard', 'corrected']
 
 
 def is_ocr_step(step, mode):
-    # Older requests have just the input mode, with keyboard for corrected pages.
+    # 구버전 요청은 입력 방식만 기록하고 교정한 페이지는 키보드로 표시
     if step.get('source') is not None:
         return step['source'] in {'photo', 'handwriting'}
     return mode == 'handwriting'
 
 
 def original_steps(steps, mode):
-    # Uploaded photos are independent of the pad. Never compare their text
-    # against unrelated pen strokes just because a notebook is attached.
+    # 업로드 사진과 필기 패드는 독립적인 입력
+    # 노트가 첨부되어도 사진 텍스트와 무관한 펜 획의 비교 방지
     return [step for step in steps if is_ocr_step(step, mode)
             and step.get('source') != 'photo' and not step['id'].startswith('ink-image-')]
 

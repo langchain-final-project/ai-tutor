@@ -1,4 +1,4 @@
-"""Build classification input from the confirmed version and selected visuals."""
+# 확정한 문제 버전과 선택한 그림으로 분류 입력 구성
 
 import hashlib
 

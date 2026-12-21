@@ -1,4 +1,4 @@
-"""Upload-to-package integration, without GPU/model calls or student data."""
+# GPU·모델 호출·학생 데이터 없이 업로드부터 문제 패키지 생성까지 연동 검증
 
 from contextlib import closing, contextmanager
 from hashlib import sha256
@@ -93,7 +93,7 @@ def app_for(database, monkeypatch, backend, owner="student-A", layout=None, rota
     })
     def pipeline():
         options = {"primary_engine": "qwen", "layout_detector": layout or Layout(), "rotation": rotation}
-        if alternate is not None:  # Explicit historical hybrid coverage.
+        if alternate is not None:  # 이전 하이브리드 방식의 처리 사례 검증
             return HybridOCRPipeline(backend, alternate, **options)
         return TextImageOCRPipeline(backend, **options,
                                     visual_router=visual_router_factory() if visual_router_factory else None)
@@ -235,8 +235,8 @@ def test_qwen_retry_extracts_conditions_once_for_the_whole_problem_after_text_se
     with TestClient(app) as client:
         sid, saved = upload_and_read(client, app)
         assert saved["review_status"] == "needs_review"
-        assert len(backend.calls) == 2  # Qwen retried before visual generation.
-        assert len(calls) == 1  # One overview request covers all nested figures/graphs.
+        assert len(backend.calls) == 2  # 시각 자료 생성 전 Qwen 재시도
+        assert len(calls) == 1  # 중첩된 모든 도형과 그래프를 전체 그림 요청 한 번으로 처리
         package = saved["problem_package"]
         assert len(package["visual_readings"]) == 1 and len(package["visual_facts"]) == 1
         assert len(package["visuals"]) == 3
@@ -247,7 +247,7 @@ def test_qwen_retry_extracts_conditions_once_for_the_whole_problem_after_text_se
             assert len(exported["visuals"]) == 1 and len(exported["visual_conditions"]) == 1
             assert all(item['image_id'] == 'source' for item in exported['visual_conditions'])
             assert exported["visual_condition_extraction"]["status"] == "completed"
-        # Reading or downloading saved results must never invoke a provider again.
+        # 저장된 결과 조회·다운로드 시 모델 재호출 방지
         client.get(f"/submissions/{sid}", headers=HEADERS)
         assert len(calls) == 1
 

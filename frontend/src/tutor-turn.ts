@@ -1,5 +1,5 @@
-// This is the request contract shared by WebView, web and native entry points.
-// Authentication, retry storage and notebook references belong to the caller.
+// 웹·WebView·앱에서 공유하는 튜터 요청 형식
+// 인증·재시도 저장·필기 참조는 호출부에서 관리
 import type { Step } from './api/solutionFlow';
 import type { TutorIntent, TutorTurn } from './api/tutorSession';
 import { writtenWork } from './work-document.ts';
@@ -7,7 +7,7 @@ import { writtenWork } from './work-document.ts';
 export function prepareTutorTurn(snapshot: {revision:number}, steps: Step[], entry: string, studentText: string, intent: TutorIntent, requestId: string, stepId: string, drawingStepId?: string): TutorTurn {
   const work = writtenWork(steps);
   if (intent !== "answer" && entry.trim()) work.push({id: stepId, text: entry.trim(), state: "active"});
-  // Keep the structured graph together with its preceding calculations, even after edits.
+  // 편집 후에도 구조화된 그래프와 앞선 계산 과정의 연결 유지
   if (intent !== "answer" && drawingStepId) {
     const at = work.findIndex(step => step.id === drawingStepId && step.state === "active");
     if (at >= 0 && at !== work.length - 1) work.push(...work.splice(at, 1));

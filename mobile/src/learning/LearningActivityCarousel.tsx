@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function LearningActivityCarousel({ slides, opening, error, open, selectionChanged }: Props) {
-  // Choose once on entry. Refreshing records never advances the student's card.
+  // 처음 열 때만 카드를 선택하고 기록 갱신 시 현재 위치 유지
   const [selected, setSelected] = useState(() => {
     const available = (id: ActivitySlide['id']) => slides.findIndex(slide => slide.id === id
       && slide.recommendation.item && !slide.recommendation.item.disabled);
@@ -28,7 +28,7 @@ export function LearningActivityCarousel({ slides, opening, error, open, selecti
   const selectedRef = useRef(selected);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const [width, setWidth] = useState(0);
-  // Android cannot infer a horizontal pager's height inside a vertical ScrollView.
+  // Android의 세로 스크롤 영역 안에서 가로 목록의 높이를 직접 지정
   const [height, setHeight] = useState(320);
   const [moving, setMoving] = useState(false);
 
@@ -41,7 +41,7 @@ export function LearningActivityCarousel({ slides, opening, error, open, selecti
 
   function select(index: number) {
     remember(index);
-    // A tab click moves immediately; it never starts a timed rotation.
+    // 탭 선택 시 자동 순환 없이 해당 카드로 즉시 이동
     pager.current?.scrollTo({ x: index * width, animated: false });
     setMoving(false);
   }

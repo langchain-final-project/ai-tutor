@@ -1,4 +1,4 @@
-"""Versioned extension, preserving the checksum of the original migration."""
+# 원본 마이그레이션의 체크섬을 유지하기 위한 별도 확장 버전
 
 import hashlib
 from pathlib import Path
@@ -13,6 +13,7 @@ def prepare(database):
     with connect_postgres(database) as connection:
         connection.execute("SELECT pg_advisory_xact_lock(hashtext('didgo.student.schema'))")
         row = connection.execute('SELECT sha256 FROM schema_migrations WHERE id=%s', (version,)).fetchone()
+        # 이미 적용한 SQL이 변경되면 실행을 중단하고 별도 버전으로 이전
         if row:
             if row[0] != digest:
                 raise RuntimeError('R2 schema changed; an explicit migration is required.')

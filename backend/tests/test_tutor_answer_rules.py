@@ -1,4 +1,4 @@
-"""Final answer format, equivalent values, unchanged units, and progressive help."""
+# 최종 답안 형식과 동치인 값, 단위 보존 및 단계별 도움 검증
 
 from copy import deepcopy
 

@@ -1,4 +1,4 @@
-"""Session completion is separate from a correct answer or independent mastery."""
+# 세션 완료와 정답·독립 숙달의 구분
 
 
 def tutoring_status(state, events=()):

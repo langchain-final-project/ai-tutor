@@ -1,4 +1,4 @@
-# Paddle을 포함한 학생 API에서 Terra를 별도로 검증할 때 추가한다.
+# Paddle을 포함한 학생 API에서 Terra를 별도로 검증할 때 추가
 services:
   api:
     environment:

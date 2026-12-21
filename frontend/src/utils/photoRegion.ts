@@ -14,8 +14,8 @@ export function toPhotoRegion(
     crop.width <= 0 || crop.height <= 0
   ) return null
 
-  // 화면 크기와 무관한 비율을 원본 픽셀로 변환합니다.
-  // 바깥으로 반올림하되 이미지 경계를 넘지 않게 합니다.
+  // 화면 비율 좌표를 원본 픽셀로 환산
+  // 선택 영역이 잘리지 않도록 이미지 경계 안에서 바깥쪽으로 반올림
   const left = Math.floor(imageWidth * clampPercent(crop.x) / 100 + 1e-7)
   const top = Math.floor(imageHeight * clampPercent(crop.y) / 100 + 1e-7)
   const right = Math.ceil(imageWidth * clampPercent(crop.x + crop.width) / 100 - 1e-7)
@@ -71,7 +71,7 @@ export async function createPhotoRegionPreviewUrl(
   const width = right - left
   const height = bottom - top
 
-  // 화면에 보여줄 사본만 축소합니다.
+  // 화면 표시용 사본만 축소
   const ratio = Math.min(1, 1600 / Math.max(width, height))
 
   const canvas = document.createElement("canvas")

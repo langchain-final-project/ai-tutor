@@ -1,4 +1,4 @@
-"""Verify a solid of revolution from its confirmed profile and axis."""
+# 확인된 단면과 회전축으로 회전체 검증
 
 from dataclasses import dataclass
 import re

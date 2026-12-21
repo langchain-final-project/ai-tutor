@@ -1,4 +1,4 @@
-"""힌트 요청에서 학생이 묻는 부분을 고른다. 정오 판정에는 사용하지 않는다."""
+# 힌트 요청에서 질문 대상을 고르고 정오 판정에서는 제외
 
 import re
 
@@ -22,7 +22,7 @@ QUESTION_GUIDE = {
 
 
 def question_kind(text: str) -> str:
-    """잘못된 줄을 묻는 '왜 틀렸나요'는 일반적인 계산 이유보다 우선한다."""
+    # 일반 계산 이유보다 잘못된 줄을 묻는 요청을 우선 처리
     question = ''.join(text.split())
     if _ERROR.search(question):
         return 'error'
@@ -38,7 +38,7 @@ def explicit_help_request(text: str) -> bool:
 
 
 def asks_only_for_answer(text: str) -> bool:
-    """힌트 안에서 답만 요구해도 답 보기로 전환하지 않는다."""
+    # 힌트에서 답만 요구해도 답 보기로 전환하지 않고 힌트 유지
     question = ''.join(text.split())
     return bool(re.search(r'(?<!오)(?:정답|답)(?:을|만|이|은)?(?:바로|그냥)?(?:알려|말해|보여|뭐|얼마)', question)
                 and not re.search(r'왜|이유|설명|어떻게|맞는|틀린|말고|말아|않|하지마|지마', question))

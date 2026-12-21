@@ -1,4 +1,4 @@
-"""학생 풀이 사진에서 제출 전 검토할 줄을 읽는다."""
+# 학생 풀이 사진에서 제출 전 검토할 줄 판독
 
 from collections import OrderedDict
 from concurrent.futures import Future
@@ -54,7 +54,7 @@ class WorkPhotoResult(BaseModel):
 
 
 class WorkPhotoReads:
-    """Coalesce concurrent retries and briefly retain successful text, never pixels."""
+    # 동시 재시도는 하나로 묶고 원본 픽셀 대신 성공한 텍스트만 잠시 보관
 
     def __init__(self, *, ttl=90, capacity=128):
         self.ttl, self.capacity = ttl, capacity
@@ -75,7 +75,7 @@ class WorkPhotoReads:
         if future is not None:
             return future.result(), True
 
-        # Never serialize different photos behind a slow model request.
+        # 모델 응답 지연으로 서로 다른 사진 요청까지 순차 처리되는 현상 방지
         try:
             lines = recognize()
         except BaseException as error:
@@ -101,7 +101,7 @@ def read_student_work(backend: Backend, image: bytes, *, visual_work=False) -> l
         prepared = output.getvalue()
 
     completed = None
-    # 풀이 사진에서는 같은 줄도 전사한다. 출력 제한·완료 여부·JSON 검증을 적용한다.
+    # 풀이 사진의 같은 줄도 전사하고 출력 제한·완료 여부·JSON 검증 적용
     prompt = WORK_PROMPT
     if visual_work:
         prompt += '\nA separate visual reviewer will read the original drawing. Transcribe prose and equations outside drawings. Do not turn diagram shapes, angle marks or point labels into guessed text lines. Return an empty lines list if only drawings are visible.'
@@ -111,7 +111,7 @@ def read_student_work(backend: Backend, image: bytes, *, visual_work=False) -> l
                 completed = event
 
     if completed is None or completed["finish_reason"] != "stop":
-        # 풀이 본문 대신 종료 상태와 수신량만 남겨 중단 원인을 확인한다.
+        # 중단 원인 확인을 위해 풀이 본문을 제외한 종료 상태와 수신량만 기록
         reason = completed.get('finish_reason', 'unknown') if completed else 'missing_complete_event'
         characters = len(completed.get('text', '')) if completed else 0
         seconds = completed.get('seconds', 'unknown') if completed else 'unknown'
@@ -137,7 +137,7 @@ def read_student_work(backend: Backend, image: bytes, *, visual_work=False) -> l
     from .handwriting_math import normalize_geometry_notation
     for line in result.lines:
         line.text = normalize_geometry_notation(line.text)
-        # 모델이 판독하지 못한 글자는 학생 확인 전 검증기로 넘기지 않는다.
+        # 모델이 판독하지 못한 글자는 학생 확인 전 검증기 전달 보류
         if line.state == "active" and (not line.text or re.search(r"[?□�]|\[판독불가\]", line.text)):
             line.state = "uncertain"
     return result.lines

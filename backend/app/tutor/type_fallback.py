@@ -1,4 +1,4 @@
-"""Classify weak/visual OCR inputs once, without solving or changing their text."""
+# 판독이 불완전하거나 그림이 필요한 OCR 입력을 풀이·원문 변경 없이 한 번만 분류
 
 import base64
 from hashlib import sha256
@@ -23,7 +23,7 @@ def needs_type_fallback(reference, has_visuals):
 
 
 def agreed_text_type(current, reference, matcher):
-    """Skip paid type review only for a matching parser and eligible bank candidate."""
+    # 문법 분석 결과와 적격 문제은행 후보가 일치할 때만 유료 유형 검토 생략
     if (current.get('input_kind') != 'text' or not (current.get('latest_input') or {}).get('confirmed_at')
             or current.get('visual_selection') or reference.get('status') != 'classified'
             or reference.get('auto_select_allowed') is not True
@@ -45,7 +45,7 @@ def agreed_text_type(current, reference, matcher):
 
 
 def _proportion_reference(current, reference, matcher, text):
-    """A confirmed relation may identify a type even when solving it is unsupported."""
+    # 풀이 지원 범위 밖에서도 확인된 관계로 유형 식별 가능
     from .proportion_type_focus import APPLICATION_TYPES, PROPORTION_UNIT, read_proportion_focus
     code = (reference.get('selected_type') or {}).get('source_topic_code')
     if (current.get('input_kind') != 'text' or reference.get('auto_select_allowed') is not True
@@ -61,7 +61,7 @@ def _proportion_reference(current, reference, matcher, text):
 
 
 def verified_text_type(current, reference, matcher):
-    """An unavailable model must not erase a type established by a supported parser."""
+    # 모델 사용 불가 시에도 지원 문법으로 확인한 유형 보존
     from .learning_profile import resolve_learning_profile
     from .classification_input import classification_input
     text, has_visuals = classification_input(current)
@@ -77,8 +77,8 @@ def verified_text_type(current, reference, matcher):
         name, scope = matcher.catalog[code], dict(matcher.scopes[code])
         reason = '지원하는 문제 해석 규칙으로 기존 문제은행 유형을 연결했어요.'
     else:
-        # Parser-backed authored exercises can exist without a matching seed
-        # topic. Require a reviewed exercise and the same curriculum unit.
+        # 문법 분석기가 지원하는 자체 제작 문항은 초기 유형이 없어도 존재 가능
+        # 검수된 문항과 같은 교육과정 단원인지 확인 필요
         if current.get('input_kind') != 'text' or code in matcher.catalog or code in matcher.scopes:
             return None
         from .learning_catalog import authored_type_option
@@ -107,8 +107,8 @@ class TerraTypeReviewer:
         return cls(TerraVisionClient.from_env())
 
     def classify(self, problem, context, images):
-        # A retry from the tutor has the notes separated from the solving
-        # target. Send the same confirmed input as the original photo review.
+        # 튜터 재시도에서 메모와 풀이 대상이 분리된 경우 재결합
+        # 원래 사진 검토와 동일한 확정 입력 전송
         text = problem['target_text']
         notes = (problem.get('visual_context') or {}).get('confirmed_conditions')
         if notes and whole_input(problem):

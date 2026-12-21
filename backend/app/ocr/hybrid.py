@@ -1,4 +1,4 @@
-"""전체 사진을 두 모델이 읽고 본문과 시각 정보를 출처별로 연결한다."""
+# 두 모델이 읽은 전체 사진의 본문과 시각 정보를 출처별로 연결
 
 import re
 from dataclasses import replace
@@ -40,7 +40,7 @@ def mark_visual_candidates(extraction, sections, sources, warnings, *, missing_b
 
 
 def fallback_result(primary, alternate, *, qwen_model, omniedu_model):
-    """Only a complete OmniEdu transcription can replace the failed Qwen body."""
+    # Qwen 본문 판독 실패 시 완전한 OmniEdu 전사만 대체 허용
     succeeded = alternate.get("status") == "needs_review" and (
         (alternate.get("trained_transcription") or {}).get("format_valid") is True
     )
@@ -75,7 +75,7 @@ def fallback_result(primary, alternate, *, qwen_model, omniedu_model):
 
 
 def merge_transcriptions(qwen, omniedu, *, qwen_model="qwen", omniedu_model="omniedu"):
-    """원문 두 개를 보존하며 차이를 정답으로 자동 보정하지 않는다."""
+    # 두 원문을 모두 보존하고 판독 차이는 자동 보정 대상에서 제외
     first = qwen["trained_transcription"]["sections"]
     second = (omniedu.get("trained_transcription") or {}).get("sections")
     omni_ok = omniedu.get("status") == "needs_review" and second is not None
@@ -156,7 +156,7 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
             remaining = self.deadline - monotonic() if self.deadline is not None else float("inf")
             if remaining <= 1:
                 raise TimeoutError("전체 OCR 제한 시간이 끝나 OmniEdu 판독을 시작하지 못했습니다.")
-            # Qwen이 확정한 회전만 적용한다. 같은 문제 전체를 사용하며 도형만 자르지 않는다.
+            # Qwen이 확정한 회전만 문제 전체에 적용
             with open_image(image) as original:
                 source = original.rotate(primary["rotation_ccw"], expand=True)
                 try:
@@ -176,9 +176,9 @@ class HybridOCRPipeline(TrainingAlignedOCRPipeline):
                 if event["type"] == "result":
                     alternate = event["result"]
                 elif recovering and event["type"] != "conditions_complete":
-                    # region_start clears the failed live preview before OmniEdu deltas.
+                    # OmniEdu 응답 표시 전 region_start로 실패한 미리보기 초기화
                     yield {**event, **({"stage": stage} if event["type"] == "stage" else {}), "model": "omniedu"}
-                # Successful Qwen body is never replaced by secondary live deltas.
+                # 보조 모델의 실시간 출력이 성공한 Qwen 본문을 덮어쓰지 않도록 분리
             if alternate is None:
                 raise ValueError("OmniEdu의 전체 문제 판독 결과가 없습니다.")
         except Exception as error:

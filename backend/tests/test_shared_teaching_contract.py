@@ -1,4 +1,4 @@
-"""Same learner protection across input modes, classification retries and adapters."""
+# 입력 방식과 분류 재시도, 어댑터에 관계없이 동일한 학생 보호 기준 적용
 import json
 from types import SimpleNamespace
 

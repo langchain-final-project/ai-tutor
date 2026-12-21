@@ -1,4 +1,4 @@
-"""Image and text adapters for reference help and controlled model comparisons."""
+# 참고 도움과 동일 조건의 모델 비교를 위한 이미지·텍스트 연결부
 
 from base64 import b64encode
 from dataclasses import dataclass, field
@@ -102,7 +102,7 @@ def _response_text(provider, payload):
 
 def generate_response(*, provider, model, instruction, text, images=(), url=None, api_key=None,
                       timeout=60, max_output_tokens=2048, effort=None):
-    """Return visible output and provider-native usage. Never log request contents or credentials."""
+    # 표시할 결과와 제공자 사용량만 반환하고 요청 내용·인증 정보 로그 저장 금지
     if provider not in _PROVIDER_DEFAULTS or not model or not text.strip():
         raise TutorModelError("이미지 모델과 보낼 내용을 확인해 주세요.")
     default_url, route, key_env = _PROVIDER_DEFAULTS[provider]
@@ -180,7 +180,7 @@ def visual_help_model_settings():
 
 
 def _solver_reference(settings, instruction, text, image, effort):
-    """Use the same solver credentials, budget and concurrency as session reviews."""
+    # 세션 검토와 같은 풀이 모델의 인증 정보·예산·동시 요청 제한 적용
     from app.ocr.terra import TerraVisionError
     from .inference import measured_reference, record_usage
     from .solver_config import SOL_MODEL, solver_transport

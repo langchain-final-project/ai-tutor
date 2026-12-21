@@ -30,7 +30,7 @@ def create_student_app(
     tutor_runner=None,
     type_bank_database: str | Path | None = None,
 ) -> FastAPI:
-    """학생 API는 세션 쿠키만 사용하며 개발용 Bearer 토큰으로 우회하지 않는다."""
+    # 학생 인증은 세션 쿠키만 허용하고 개발용 Bearer 토큰 우회 차단
     configured_neon = os.getenv("NEON_DATABASE_URL")
     if database is None and configured_neon and not is_postgres(configured_neon):
         raise ValueError("NEON_DATABASE_URL must be a PostgreSQL connection URL")
@@ -64,7 +64,7 @@ def create_student_app(
     @asynccontextmanager
     async def lifespan(current_app):
         try:
-            # Recommendations are optional. Missing ZIPs must not block tutoring or login.
+            # 추천용 ZIP이 없어도 로그인과 튜터 기능은 유지
             assets = await run_in_threadpool(archive_status)
             log = logging.getLogger('uvicorn')
             if assets['issues']:

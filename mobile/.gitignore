@@ -1,15 +1,15 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+# 파일 제외 규칙 참고 https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
-# dependencies
+# 설치한 의존성
 node_modules/
 
-# Expo
+# Expo 실행 결과
 .expo/
 dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# 네이티브 빌드와 서명 정보
 .kotlin/
 *.orig.*
 *.jks
@@ -18,29 +18,29 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
-# Metro
+# Metro 상태 검사 파일
 .metro-health-check*
 
-# debug
+# 디버그 로그
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# macOS 로컬 파일과 인증서
 .DS_Store
 *.pem
 
-# local env files
+# 로컬 환경 설정
 .env*.local
 
-# typescript
+# TypeScript 빌드 캐시
 *.tsbuildinfo
 
-# generated native folders
+# 자동 생성한 네이티브 폴더
 /ios
 /android
 
-# local preview credentials and logs
+# 로컬 미리보기용 인증 정보와 로그
 .qa-*.local.json
 *.log
 .env.local

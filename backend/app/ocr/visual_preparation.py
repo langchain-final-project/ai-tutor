@@ -1,4 +1,4 @@
-"""Local PDF rendering and lossless visual crops. No network or model imports."""
+# 네트워크나 모델 없이 로컬에서 PDF 렌더링 및 무손실 영역 추출
 
 from dataclasses import dataclass
 from hashlib import sha256
@@ -37,7 +37,7 @@ class PreparedVisual:
 
 
 def prepare_image_visual(content: bytes, *, task="geometry", detail_boxes=None, source=None):
-    """Keep the full crop and native-pixel detail crops. Never upscale lost detail."""
+    # 전체 영역과 원래 해상도의 세부 영역 유지. 추가 확대 생략
     source = source or {"kind": "image", "sha256": sha256(content).hexdigest()}
     with open_image(content) as image:
         width, height = image.size
@@ -47,7 +47,7 @@ def prepare_image_visual(content: bytes, *, task="geometry", detail_boxes=None, 
         if min(width, height) < 200:
             warnings.append({"code": "small_source", "message": "작은 원본입니다. PDF에서 그림을 더 크게 추출하세요. 단순 확대는 세부 정보를 복원하지 않습니다."})
         if detail_boxes is None:
-            # A whole view will be reduced by providers; overlapping tiles retain native detail.
+            # 외부 서비스의 전체 이미지 축소에 대비해 원본 해상도로 영역을 겹쳐 분할
             if max(width, height) > 900:
                 half_w, half_h = math.ceil(width * .6), math.ceil(height * .6)
                 detail_boxes = [(0, 0, half_w, half_h), (width-half_w, 0, width, half_h),
@@ -61,7 +61,7 @@ def prepare_image_visual(content: bytes, *, task="geometry", detail_boxes=None, 
         for index, box in enumerate(boxes):
             _box(box, width, height)
             with image.crop(box) as crop:
-                # This cap is explicit; details are cropped before the full view is reduced.
+                # 전체 화면을 축소하기 전에 세부 영역부터 추출
                 crop.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
                 data = _png(crop)
                 image_id = "figure-1" if index == 0 else f"figure-1-detail-{index}"
@@ -77,7 +77,7 @@ def prepare_image_visual(content: bytes, *, task="geometry", detail_boxes=None, 
 
 
 def prepare_pdf_visual(path, *, page_number, bbox, task="geometry", dpi=300, detail_boxes=None):
-    """bbox is in PDF points from the displayed page's top left; page_number is 1 based."""
+    # 화면 왼쪽 위를 원점으로 한 PDF 포인트 좌표 사용. 페이지 번호는 1부터 시작
     if isinstance(dpi, bool) or not isinstance(dpi, (int, float)) or not math.isfinite(dpi) or not 72 <= dpi <= 600:
         raise ValueError("DPI는 72~600 범위여야 합니다.")
     if type(page_number) is not int or page_number < 1:
@@ -114,11 +114,8 @@ def prepare_pdf_visual(path, *, page_number, bbox, task="geometry", dpi=300, det
 
 
 def prepare_problem_visual(content, package, *, task):
-    """Use the solver's overview/details in ONE OCR observation request.
-
-    Unlike the standalone experiment helper, do not automatically tile every
-    900px crop. Existing detections supply details only for large originals.
-    """
+    # 전체 화면과 세부 영역을 하나의 OCR 요청에 포함
+    # 큰 원본만 기존 검출 영역으로 세분화하고 일괄 분할은 생략
     from .problem_package import solver_images
     from .visual_prompts import problem_overview_prompt
 
@@ -166,7 +163,7 @@ def write_prepared_visual(bundle, output):
 
 
 def draft_vision_request(bundle, provider):
-    """Return a request draft, without credentials, token counting or HTTP requests."""
+    # 인증 정보나 토큰 집계, 실제 HTTP 전송 없이 요청 초안 구성
     import base64
     if provider not in {"terra", "claude"}:
         raise ValueError("provider는 terra 또는 claude여야 합니다.")

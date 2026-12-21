@@ -1,4 +1,4 @@
-"""모델 다운로드 없이 전체 문제 전사·회전·수식 영역 분기를 검사한다."""
+# 모델 다운로드 없이 문제 전체 전사·회전·수식 영역 분기 검증
 
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 import importlib.util

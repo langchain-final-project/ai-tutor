@@ -31,7 +31,7 @@ export async function saveVerifiedTeam(candidate: TeamConnection, confirmedRotat
 }
 
 export const apiOrigin = teamBuild ? (team?.origin ?? 'https://unconfigured.invalid') : (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
-// Only for per-user local storage. Authentication and HTTP remain origin-bound.
+// 사용자별 기기 저장 범위만 지정하고 인증과 HTTP 요청은 실제 서버 주소 기준으로 처리
 export const draftOrigin = team?.draftOrigin ?? apiOrigin;
 const url = new URL(apiOrigin);
 if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') {

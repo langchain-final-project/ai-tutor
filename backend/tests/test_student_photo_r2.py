@@ -68,7 +68,7 @@ def test_r2_http_pool_shared_across_requests_and_rotated_without_closing_infligh
     barrier = Barrier(4)
 
     def read(_):
-        # A new store instance is created by read_photo_bytes() on every request.
+        # 요청마다 read_photo_bytes()에서 새 저장소 인스턴스 생성
         with replace(store).client() as client:
             barrier.wait(timeout=5)
             return client

@@ -3,6 +3,7 @@ import type { FormEvent, InputHTMLAttributes } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/noto-sans-kr";
 import { ApiError, auth, authMessage } from "./auth";
+import { watchWebSession } from "./web-session";
 import { AdminPage } from "./AdminPage";
 import type { Profile } from "./auth";
 import { HomePage } from "./HomePage";
@@ -19,6 +20,7 @@ const signupUrl = "/signup";
 const homeUrl = "/home";
 const adminUrl = "/admin";
 const reviewUrl = "/review";
+// 로그인 후 복귀 주소는 내부 검토 화면으로 제한
 function afterLoginUrl() {
   const next = new URLSearchParams(location.search).get("next");
   return next && /^\/review(?:-preview)?(?:\?|$)/.test(next) ? next : homeUrl;
@@ -98,7 +100,7 @@ function AuthPage({ signup }: { signup: boolean }) {
     auth.profile(controller.signal).then(() => {
       if (!controller.signal.aborted) location.replace(afterLoginUrl());
     }).catch(() => {
-      // The login form is available even when there is no active session.
+      // 활성 세션이 없는 경우에도 로그인 폼 표시
     });
     return () => controller.abort();
   }, [signup]);
@@ -218,15 +220,21 @@ function ReviewRoute() {
   const [session, setSession] = useState<Profile | "checking" | "unavailable">("checking");
   useEffect(() => {
     const controller = new AbortController();
+    let stop: (() => void) | undefined;
     auth.profile(controller.signal).then((profile) => {
-      if (!controller.signal.aborted) setSession(profile);
+      if (controller.signal.aborted) return;
+      stop = watchWebSession(profile.user_id, () => {
+        setSession("checking");
+        location.replace(loginUrl);
+      });
+      setSession(profile);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiError && error.status === 401) {
         location.replace(`${loginUrl}?next=${encodeURIComponent(location.pathname + location.search)}`);
       } else setSession("unavailable");
     });
-    return () => controller.abort();
+    return () => { controller.abort(); stop?.(); };
   }, []);
   if (session === "checking") return <p role="status">로그인 상태를 확인하고 있어요.</p>;
   if (session === "unavailable") return <div className="review-page">

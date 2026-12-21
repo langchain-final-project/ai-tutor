@@ -1,4 +1,4 @@
-"""학습 상태와 풀이 근거에 따라 다음 도움을 선택하는 공통 튜터 흐름."""
+# 학습 상태와 풀이 근거에 따라 다음 도움을 선택하는 공통 튜터 흐름
 
 from copy import deepcopy
 from functools import lru_cache
@@ -82,12 +82,12 @@ class Turn(TypedDict, total=False):
 
 
 def _evidence(turn):
-    """기존 튜터 호출부에서 사용하는 관찰 결과 형식."""
+    # 기존 튜터 호출부의 관찰 결과 형식
     return {'observation': collect_evidence(turn)}
 
 
 def _linear_text(coefficient, constant, variable):
-    """정확한 Fraction 값을 기존 검증기가 읽을 수 있는 평문 일차식으로 쓴다."""
+    # 정확한 Fraction 값을 기존 검증기가 읽는 평문 일차식으로 변환
     if not coefficient:
         return str(constant)
     magnitude = abs(coefficient)
@@ -104,7 +104,7 @@ def _linear_text(coefficient, constant, variable):
 
 
 def _verified_scaffold(observed):
-    """양변에 문자가 남은 올바른 등식에서 한 번의 같은 연산만 시연한다."""
+    # 양변에 문자가 남은 올바른 등식에서 같은 연산을 한 번만 시연
     result, source = observed["verification"], observed["source"]
     if (not observed["tool_supported"] or result["judgement"] != "correct"
             or result["completion"] != "incomplete" or source is None):
@@ -127,7 +127,7 @@ def _verified_scaffold(observed):
         })
     except ValueError:
         return None
-    # 답 형태가 되는 변형은 힌트로 공개하지 않는다.
+    # 답 형태가 되는 변형은 힌트 공개에서 제외
     if checked["judgement"] != "correct" or checked["completion"] != "incomplete":
         return None
     term = _linear_text(abs(left_coefficient), 0, variable)
@@ -150,7 +150,7 @@ def _constant_removal_hint(constant, other_value, side, *, show_calculation=Fals
 
 
 def _verified_first_hint(observed):
-    """검산된 일차방정식에서 먼저 할 연산 하나를 정한다."""
+    # 검산한 일차방정식에서 먼저 할 연산 하나 선택
     source = observed["source"]
     if not observed["tool_supported"] or source is None:
         return None
@@ -162,7 +162,7 @@ def _verified_first_hint(observed):
             return '괄호 앞의 음수는 부호까지 함께 곱해요. 괄호 안의 각 항에 곱하면 부호가 어떻게 바뀔까요?'
     grouped_fraction = (observed['target_analysis']['status'] == 'single_equation'
                         and re.search(r'\)\s*/\s*\d+', equation))
-    # 문자항이 괄호 안에 있는 식에는 먼저 전개할 기회를 남긴다.
+    # 문자항이 괄호 안에 있으면 학생이 먼저 전개할 기회 보장
     if re.search(rf"\([^=]*{variable}[^=]*\)", equation):
         if grouped_fraction and any(term.denominator > 1 for side in guided_feedback._sides(equation, variable)
                                     for term in side):
@@ -177,7 +177,7 @@ def _verified_first_hint(observed):
 
 
 def _verified_error_hint(observed, *, show_calculation):
-    """확인된 최초 오류 앞뒤의 식에서 학생이 다시 할 계산을 고른다."""
+    # 최초 오류 앞뒤의 식에서 학생이 다시 할 계산 선택
     result, source = observed["verification"], observed["source"]
     if not observed["tool_supported"] or source is None or result["first_error_step_id"] is None:
         return None
@@ -205,7 +205,7 @@ def _verified_error_hint(observed, *, show_calculation):
         if constant and not after[other][0] and after[side] == (coefficient, 0):
             return _constant_removal_hint(constant, before[other][1], side, show_calculation=show_calculation)
         if not constant and coefficient != 1 and step_verifier._equation(error_equation, variable)["complete"]:
-            # 검증기가 오답으로 확인한 학생 식을 그대로 인용한다.
+            # 검증기가 오답으로 확인한 학생 식을 그대로 인용
             hint = (f"적은 식 ‘{error_text}’을 다시 볼까요? "
                     f"양변을 같은 수로 나눠 문자를 혼자 남겨 보세요. 나눌 수는 {coefficient}입니다.")
             if show_calculation:
@@ -225,8 +225,8 @@ def _verified_error_hint(observed, *, show_calculation):
             if not before[anchor][0]:
                 continue
             factor = after[anchor][0] / before[anchor][0]
-            # Compare observed coefficients and constants exactly. Do not claim
-            # to know which operation the student intended or supply the answer.
+            # 관찰된 계수와 상수를 정확히 비교
+            # 학생의 연산 의도 추측이나 정답 제공 방지
             if (factor not in (0, 1)
                     and after[anchor][1] == factor * before[anchor][1]
                     and after[other][0] == factor * before[other][0]
@@ -244,7 +244,7 @@ def _verified_error_hint(observed, *, show_calculation):
     side = 0 if side_name == "lhs" else 1
     if not before[side][0] or before[side][0] != after[side][0]:
         return None
-    # 반대쪽과 문자항이 유지되고, 괄호 전개로 달라진 상수항만 확인한다.
+    # 반대쪽과 문자항이 유지된 경우 괄호 전개로 달라진 상수항만 확인
     before_text = previous_equation.split("=")[side]
     after_text = error_equation.split("=")[side]
     product = guided_feedback.distribution_product(before_text, variable)
@@ -259,7 +259,7 @@ def _verified_error_hint(observed, *, show_calculation):
 
 
 def _expression_help(observed, action):
-    """검증된 항을 바탕으로 일차식의 다음 한 단계만 안내한다."""
+    # 검증된 항을 바탕으로 일차식의 다음 한 단계만 안내
     source, evidence = observed["source"], observed["evidence"]
     if action == "answer":
         value = step_verifier.expression_value(source["equation"], source["variable"])
@@ -336,7 +336,7 @@ def _work_signature(steps):
 
 
 def _events_for_work(turn):
-    """다른 풀이가 작성되기 전까지 실제로 사용한 같은 풀이의 응답을 읽는다."""
+    # 다른 풀이가 작성되기 전까지 같은 풀이에 실제로 사용한 응답 조회
     observed = turn["observation"]
     fingerprint = observed["verification"].get("input_fingerprint")
     current = _work_signature(observed['steps'])
@@ -527,7 +527,7 @@ def _inequality_help(observed, *, additional=False):
 
 
 def _verified_type_hint(observed, action, *, explicit_more_help=False):
-    """선택된 행동에 맞는 유형별 문구를 만들고 도움 이력은 정책에서 처리한다."""
+    # 선택한 행동별 유형 문구 생성, 도움 이력은 정책에서 처리
     if not (observed['tool_supported'] or (action == 'answer' and observed['problem_supported'])):
         return None
     verification = observed['verification']
@@ -612,7 +612,7 @@ def _policy(turn):
     confirmation_requested = asks_for_confirmation(current_request_text(request, previous))
     submitted_help = submit_requests_help(request, previous)
     concept_help_requested = question_only or explicit_question or submitted_help
-    # A hint must not become an answer reveal by following the student's wording.
+    # 학생의 표현을 따라 힌트에서 정답까지 공개하는 오류 방지
     if intent in {'hint', 'more_help'} and observed['tool_supported'] and asks_only_for_answer(student_text):
         concept_help_requested = False
         intent = 'more_help'
@@ -652,7 +652,7 @@ def _policy(turn):
                                   and (intent == 'answer' or turn['problem'].get('input_kind') == 'photo'
                                        or turn['problem'].get('needs_confirmation')))
     if needs_selection:
-        # 여러 문항의 풀이를 한 문제의 연속 과정으로 추측하거나 첫 문제를 대신 고르지 않는다.
+        # 여러 문항을 한 풀이로 연결하거나 첫 문제를 임의 선택하는 오류 방지
         action, reason, needs_model = "select_target", "multiple_subquestions", False
         message = observed["target_analysis"]["message"] or "여러 소문항이 있어요. 이번에 풀 소문항 하나를 먼저 선택해 주세요."
     elif target_confirmation_needed:
@@ -767,7 +767,7 @@ def _policy(turn):
                         message = f'{explanation} {hint}'
                 reason, response_source, needs_model = 'verified_concept_follow_up', 'verified_scaffold', False
     elif intent == "more_help":
-        # 유형별 첫 힌트보다 학생의 추가 도움 요청을 먼저 반영한다.
+        # 유형별 첫 힌트보다 학생의 추가 도움 요청 우선
         action, reason = "scaffold", "additional_help_requested"
         message = _verified_type_hint(observed, action, explicit_more_help=True)
         if message is None:
@@ -853,8 +853,8 @@ def _policy(turn):
             and observed['tool_supported'] and repeated_hint(message, help_plan)):
         task = observed['structured_reasoning'] or observed['graph'] or observed['table'] or observed['number_theory']
         message = next_setup(task) or message
-    # A finer model hint is appropriate when the text policy already needs a model.
-    # Preserve verified explanations, assessment decisions, and explicit questions.
+    # 텍스트 정책에서 이미 모델이 필요한 경우 더 세밀한 모델 힌트 허용
+    # 검증한 해설·평가 판정·명시적 질문 보존
     progressive = bool(help_plan and help_plan['step'] > 1 and intent in {'hint', 'more_help'}
                        and not assessment and not concept_help_requested
                        and not observed['problem_supported'] and not observed['tool_supported']
@@ -892,21 +892,21 @@ def _policy(turn):
 
 
 def _follow_up_history(turn):
-    """직전 설명을 가리키는 질문을 위해 같은 문항과 풀이에 속한 도움만 연결한다."""
+    # 직전 설명을 가리키는 질문에 같은 문항·풀이의 도움만 연결
     plan = turn.get('help_plan') or {}
     previous = turn['state'].get('_help_progress') or {}
     if previous and previous.get('problem_key') != plan.get('problem_key'):
         return []
     if previous and previous.get('work_key') != plan.get('work_key'):
-        # 첫 도움 직후 새 줄을 써서 되묻는 경우에는 학생 풀이를 평가하지 않은
-        # 첫 힌트만 남긴다. 지우거나 바꾼 풀이에 대한 진단은 다시 전달하지 않는다.
+        # 첫 도움 직후 새 줄을 쓴 질문에는 풀이를 평가하지 않은 첫 힌트만 유지
+        # 지우거나 바꾼 풀이의 진단 재전달 방지
         last = (turn['events'][-1].get('response') or {}) if turn['events'] else {}
         if (last.get('action') == 'first_hint' and last.get('message')
                 and not (last.get('verification') or {}).get('steps')):
             return [{'action': 'first_hint', 'message': last['message']}]
         return []
     if not turn['events']:
-        # 입력이 바뀌면 plan_help에서 이전 풀이를 제외한다.
+        # 입력이 바뀌면 plan_help에서 이전 풀이 제외
         return [] if turn['state'].get('answer_revealed') else plan.get('history', [])[-2:]
     recent = []
     for event in _events_for_work(turn):
@@ -931,11 +931,11 @@ def _model_context(turn, state, action, reason, *, has_work, fresh_follow_up, co
     intent = turn['request']['intent']
     help_plan = turn.get('help_plan')
     if action == "next_step":
-        # 수정된 풀이가 확인됐으면 예전 오답 문구를 모델에 다시 주지 않는다.
+        # 수정된 풀이 확인 후 예전 오답 문구를 모델 입력에서 제외
         history = [{"action": (event.get("response") or {}).get("action"), "status": "historical_help_not_current_work"}
                    for event in turn["events"][-6:]]
     elif action == "answer":
-        # 이전 소크라테스식 힌트의 문체가 명시적인 해설 요청을 덮어쓰지 않도록 분리한다.
+        # 이전 문답식 힌트 문체가 명시적 해설 요청을 덮지 않도록 분리
         history = []
     else:
         history = _follow_up_history(turn)
@@ -968,12 +968,12 @@ def _model_context(turn, state, action, reason, *, has_work, fresh_follow_up, co
     if help_plan and intent in {'hint', 'more_help'} and not concept_help_requested:
         context.update(help_context(help_plan))
     elif help_plan and fresh_follow_up and history:
-        # 같은 풀이에서 계속 질문하면 이미 보여 준 설명보다 더 구체적으로 돕는다.
+        # 같은 풀이의 반복 질문에는 이전 설명보다 구체적인 도움 제공
         strategy = help_plan['strategy']
         if not has_work and asks_to_rephrase(observed['student_text']):
             strategy = '직전 질문의 핵심 용어를 한 번 쓰고 그 뜻이나 이유를 일상적인 말로 풀어 주세요. 문제 풀이는 진행하지 마세요.'
         elif not has_work and observed['tool_supported'] and question_kind(observed['student_text']) == 'direction':
-            # Keep a single safe next operation, never the worked solution.
+            # 전체 풀이 대신 안전한 다음 연산 하나만 유지
             step = _verified_type_hint(observed, 'first_hint') or _replacement_hint(observed)
             if step != _UNCONFIRMED_WORK_PROMPT and not repeated_hint(step, help_plan):
                 context['grounded_next_operation'] = step
@@ -987,7 +987,7 @@ def _model_context(turn, state, action, reason, *, has_work, fresh_follow_up, co
         context["normalized_target_text"] = observed["target_analysis"]["normalized_text"]
     if action == "next_step":
         context["historical_error_status"] = "superseded_by_current_verified_work"
-    # 정답 공개를 요청했을 때만 입력에서 직접 계산한 해를 모델의 해설 근거로 제공한다.
+    # 정답 공개 요청 시에만 입력에서 직접 계산한 해를 모델의 해설 근거로 제공
     if action == "answer":
         context["verified_solution"] = {"variable": observed["source"]["variable"], "value": str(observed["solution"])}
         if observed["target_analysis"]["status"] == "single_equation":
@@ -1025,7 +1025,7 @@ _ANSWER_NOT_VERIFIED = "이 문제의 답은 아직 확인하지 못했어요."
 
 
 def _replacement_hint(observed):
-    """모델 문장을 보내지 못할 때 확인된 풀이에서 이어갈 계산을 고른다."""
+    # 모델 문장을 보낼 수 없을 때 검증된 풀이에서 다음 계산 선택
     result, source = observed["verification"], observed["source"]
     if observed["tool_supported"] and result['completion'] == 'no_work':
         task = observed['structured_reasoning'] or observed['graph'] or observed['table'] or observed['number_theory']
@@ -1063,7 +1063,7 @@ def _replacement_hint(observed):
 
 
 def _without_checked_student_quote(text, observed):
-    """오답 첫 줄을 그대로 인용해 확인을 요청한 문장만 수식 주장 검사에서 뺀다."""
+    # 오답 첫 줄을 그대로 인용해 확인을 요청한 문장만 수식 주장 검사에서 제외
     result, source = observed["verification"], observed["source"]
     first_error = result.get("first_error_step_id")
     if not observed["tool_supported"] or source is None or first_error is None:
@@ -1087,7 +1087,7 @@ def _without_checked_student_quote(text, observed):
             pass
         return match[0]
 
-    # 인용 밖의 문장과 등식은 그대로 두어 뒤에 붙인 새 주장과 답 공개도 검사한다.
+    # 추가 주장과 답 공개를 검사하도록 인용 밖의 문장과 등식 보존
     return re.sub(r"(?m)^[ \t]*(?:현재 식|학생이 적은 식)\s+"
                   r"(?P<quote>[\x60\x22])(?P<equation>[^\x60\x22\n]+)(?P=quote)"
                   r"\s*(?:을|를)\s*(?:다시\s*)?확인해\s*(?:보세요[.]|볼까요[?])(?=\s|$)",
@@ -1095,15 +1095,15 @@ def _without_checked_student_quote(text, observed):
 
 
 def _guard_output(response, observed, *, target_text=None):
-    """모델 문장의 권위보다 지원 수식의 계산 근거와 답 공개 정책을 우선한다."""
-    # 응답 검사용 사본에서만 줄 첫 목록 기호를 제거하고, 수식·코드 블록의 부호는 보존한다.
+    # 모델 문장보다 수식 검산 근거와 답 공개 정책 우선
+    # 검사용 사본에서만 줄 첫 목록 기호를 제거하고 수식·코드 블록의 부호 보존
     check_text = re.sub(
         r"(?m)(?P<literal>^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*\r?$"
         r"|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))|^[ \t]*-[ \t]+",
         lambda match: match.group("literal") or "",
         response["message"],
     )
-    # 굵게 표시한 문장의 장식만 제거하고 수식·코드 안의 곱셈 기호는 보존한다.
+    # 굵은 글씨 장식만 제거하고 수식·코드의 곱셈 기호 보존
     check_text = re.sub(
         r"(?P<literal>```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$"
         r"|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))"
@@ -1189,7 +1189,7 @@ def _guard_output(response, observed, *, target_text=None):
                 output_verification={"scope": "conclusion_consistency", "status": "replaced", "prose_verified": False},
             )
             return response
-    # 분수·역방향·자연어 답 표기도 공개로 읽되, 차단한 내용은 공개 이력에 넣지 않는다.
+    # 분수·역방향·자연어 답도 공개로 판별하되 차단한 내용은 공개 이력에서 제외
     if not showing_answer:
         terminal = bool(claims) or terminal_answer_claim(
             output_text, target_text, include_unlabeled=not observed['problem_supported'],
@@ -1203,7 +1203,7 @@ def _guard_output(response, observed, *, target_text=None):
             terminal = terminal or inequality_answer_exposed(output_text, observed['inequality'])
         line_task = observed['graph'] and observed['graph'].type_code in LINE_EQUATION_TYPES
         if line_task:
-            # A numeric equation for the entire line also gives the answer in rearranged form.
+            # 전체 줄을 수치 등식으로 변형해 답을 드러내는 경우도 확인
             for text in equations:
                 letters = set(re.findall(r'[A-Za-z]', re.sub(r'f\s*\(\s*x\s*\)', 'y', text)))
                 if letters == {'x', 'y'}:
@@ -1238,8 +1238,8 @@ def _guard_output(response, observed, *, target_text=None):
 def _without_repeated_hint(turn, response):
     if response['action'] in HINT_ACTIONS and response.get('output_guard') and repeated_hint(
             response['message'], turn['help_plan']):
-        # Two different unsafe outputs can resolve to the very same safe hint.
-        # Compare the final student-visible text, after all replacements.
+        # 서로 다른 부적절한 출력도 같은 안전한 힌트로 대체될 가능성 고려
+        # 모든 대체 후 학생에게 보일 최종 문장끼리 비교
         observed = turn['observation']
         alternative = (_verified_type_hint(observed, 'first_hint')
                        if observed['verification']['completion'] == 'no_work' else None)
@@ -1279,7 +1279,7 @@ def _generate(turn):
     try:
         client = turn.get("model_client") or create_tutor_client()
         generated, message = _generate_message(client, turn, turn['context'])
-        # 질문에 같은 힌트를 돌려준 경우에도 한 번만 다시 요청한다.
+        # 질문에 같은 힌트를 돌려준 경우에도 재요청은 한 번으로 제한
         if response['reason'] in {'student_follow_up', 'progressive_help'}:
             plan = turn['help_plan']
             if response['reason'] == 'student_follow_up':
@@ -1335,7 +1335,7 @@ def _generate(turn):
         elif turn["events"]:
             previous_message = (turn["events"][-1].get("response") or {}).get("message", "")
             if previous_message and re.sub(r"\s+", "", message) == re.sub(r"\s+", "", previous_message):
-                # 이미 수행한 단계를 똑같이 요구하면 검증된 다음 발판이나 고정 질문으로 바꾼다.
+                # 이미 수행한 단계의 반복 요구를 검증된 다음 단계나 고정 질문으로 대체
                 follow_up = _verified_scaffold(observed)
                 response.update(
                     message=follow_up or "여기까지 입력한 식은 확인됐어요. 마지막 식에서 문자를 혼자 남기는 다음 한 줄을 적어 볼까요?",
@@ -1360,7 +1360,7 @@ def _graph():
     graph = StateGraph(Turn)
     graph.add_node("policy", _policy)
     graph.add_node("model", _generate)
-    graph.add_edge(START, "policy")
+    graph.add_edge(START, "policy")  # 검증 결과와 지도 정책을 먼저 적용한 뒤 필요한 경우에만 모델 호출
     graph.add_conditional_edges("policy", lambda turn: "model" if turn["needs_model"] else "done",
                                {"model": "model", "done": END})
     graph.add_edge("model", END)
@@ -1370,7 +1370,7 @@ def _graph():
 @measure_turn
 def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_client=None,
              visual_client=None, text_client=None, load_problem_images=None) -> dict:
-    """호출 실패 시 상태를 저장하지 않도록 복사본에서 한 교육 행동만 실행한다."""
+    # 호출 실패 시 상태가 저장되지 않도록 복사본에서 한 교육 행동만 실행
     if request.get("intent") not in {"hint", "submit", "more_help", "answer"}:
         raise ValueError("지원하지 않는 튜터 요청입니다.")
     if not isinstance(problem.get("target_text"), str) or not problem["target_text"].strip():
@@ -1384,7 +1384,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     assessment_submission = request['intent'] == 'submit' and problem.get('attempt_mode') in {'independent', 'review'}
     notebook = request.get('notebook', [])
     current = initial_state()
-    current.update(deepcopy(state))
+    current.update(deepcopy(state))  # 응답 확정 전 원본 학습 상태 변경 방지
     current["assisted"] = has_received_help(current)
     if request.get('notebook_reset'):
         current.update(last_steps=[], last_student_text='', solved=False, independent_verified=False)
@@ -1393,7 +1393,7 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
     observed = collect_evidence({'problem': problem, 'state': current, 'request': request})
     configured = None
     fraction_steps = ()
-    # 정답을 확인할 때는 문제의 조건만 쓴다. 풀이 검토·질문에서는 손글씨 원본을 보존한다.
+    # 정답 확인 시 문제 조건만 사용하고 풀이 검토·질문에는 손글씨 원본 보존
     answer_from_problem = request['intent'] == 'answer' and can_explain_equation(observed)
     handwritten = original_steps(observed['steps'], request.get('work_input_mode') or 'handwriting')
     if (notebook and handwritten and not assessment_submission
@@ -1412,8 +1412,8 @@ def run_turn(problem: dict, state: dict, events: list, request: dict, *, model_c
                          allow_text_fallback=model_client is None or text_client is not None,
                          text_client_available=text_client is not None)
     if route != 'local' and notebook and request.get('work_input_mode') != 'keyboard':
-        # Any handwritten line can be misread, including a simple equation.
-        # Keep local tool checks fast, but give AI reviews every submitted original.
+        # 간단한 등식을 포함해 모든 손글씨 줄에 오독 가능성 존재
+        # 로컬 검증은 빠르게 유지하되 AI 검토에는 제출된 모든 원본 전달
         student_images = notebook_images(notebook, include_all=True)
         route = 'visual'
     if route != 'local':

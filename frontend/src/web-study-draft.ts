@@ -6,7 +6,7 @@ export function localStudyDraft(storage: Storage, userId: string): HomeStudyItem
     const prefix = `didgo:tutor:${userId}:new`;
     const raw = storage.getItem(prefix + ":entry");
     let value: Record<string, unknown> = {};
-    try { const parsed = raw ? JSON.parse(raw) : null; if (parsed && typeof parsed === "object") value = parsed; } catch { /* A saved photo can still be resumed. */ }
+    try { const parsed = raw ? JSON.parse(raw) : null; if (parsed && typeof parsed === "object") value = parsed; } catch { /* 저장된 사진으로 재개 가능 */ }
     const question = typeof value.question === "string" ? value.question.slice(0,10000).trim() : "";
     const photo = storage.getItem(prefix + ":photo");
     const photoId = photo && /^[1-9]\d*$/.test(photo) && Number.isSafeInteger(Number(photo)) ? Number(photo) : null;

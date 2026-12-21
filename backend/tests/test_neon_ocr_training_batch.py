@@ -1,4 +1,4 @@
-"""The Neon collector must count distinct reviewed problems, not saves or rephotos."""
+# 재저장·재촬영 횟수와 무관하게 Neon에서 검토한 고유 문제 수 집계
 
 import importlib.util
 from pathlib import Path

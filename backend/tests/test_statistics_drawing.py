@@ -1,4 +1,4 @@
-"""Check student-created statistics answers, including their saved learning paths."""
+# 학생이 작성한 통계 답안과 저장된 학습 경로 검증
 
 import json
 from collections import Counter

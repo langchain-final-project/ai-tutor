@@ -1,4 +1,4 @@
-"""실제 쿠키·임시 DB·모델 대역으로 학습 순환과 독립 수행의 저장 경계를 확인한다."""
+# 실제 쿠키·임시 DB·모델 대역으로 학습 과정과 독립 수행의 저장 범위 검증
 
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -90,8 +90,8 @@ def new_tutor(client, text, **selection):
 
 @pytest.fixture
 def learner(tmp_path, monkeypatch):
-    # These regressions intentionally assert reviewed bank IDs/answers and fallback exhaustion.
-    # Generated-question lifecycles run with generation enabled in test_adaptive_linear.py.
+    # 검수 문항 ID와 정답, 대체 문항 소진에 대한 회귀 검사
+    # 생성 문항의 학습 과정은 생성을 활성화한 test_adaptive_linear.py에서 검증
     from app.tutor import adaptive_linear, adaptive_number_theory, adaptive_m1_foundations, adaptive_coordinates, adaptive_proportions, adaptive_inequalities, adaptive_systems, adaptive_functions
     monkeypatch.setattr('app.submission_api.check_photo_quality', lambda _: {
         'policy_version': 'test', 'status': 'no_warning', 'warnings': [],
@@ -160,11 +160,10 @@ def equation_work(target, answer):
     numerator = right.constant - left.constant
     if coefficient == 1:
         if not left.constant:
-            # In a reversed review such as 6x=5x+5, x=5/1 only repeats the answer.
+            # 양변을 바꾼 6x=5x+5 복습에서 x=5/1은 정답을 반복한 경우
             return f'x=({numerator})/({left.coefficient}-({right.coefficient}))', f'x={answer}'
         if right.coefficient:
-            # Show the cancellation when both sides contain x; x=D-B alone is
-            # only the final answer and cannot establish independent reasoning.
+            # 양변에 x가 있으면 소거 과정이 필요하며 x=D-B만으로는 독립 추론 근거 부족
             return (f'({left.coefficient})*x=({right.coefficient})*x+({numerator})',
                     f'x=({right.constant})-({left.constant})', f'x={answer}')
         return f'x=({right.constant})-({left.constant})', f'x={answer}'
@@ -347,7 +346,7 @@ def test_repeated_sign_error_across_distinct_problems_offers_existing_remediatio
     snapshot, _ = turn(client, second['id'], '-3x-6=12')
     assert '음수 곱셈과 분배법칙' in availability(client, second)['remediation_suggestion']
     assert snapshot['events'][-1]['response']['verification']['judgement'] == 'incorrect'
-    # 덧붙인 힌트 요청이나 화면 재진입 후에도 마지막 제출의 추천을 볼 수 있다.
+    # 추가 힌트 요청이나 재진입 후에도 마지막 제출의 추천 유지
     turn(client, second['id'], intent='more_help')
     assert 'remediation_suggestion' in availability(client, second)
     assert client.get(f"/tutor-sessions/{second['id']}/learning-path").status_code == 404
@@ -380,7 +379,7 @@ def test_cycle_uses_new_attempts_waits_for_review_and_restores(learner):
     assert len({item['session_id'] for item in path['history']}) == 2
     assert path['history'][-1]['outcome']['code'] == 'independent_pass'
     assert client.post(f"/learning-paths/{path['id']}/next", json={'expected_revision': path['revision']}).status_code == 409
-    # 완료 요청 재전송은 같은 결과지만 종료된 독립 시도에 새 힌트를 추가할 수 없다.
+    # 완료 요청 재전송 시 결과 유지, 종료된 독립 시도의 새 힌트 추가 차단
     assert client.post(f'/tutor-sessions/{independent_id}/turns', json=replay).status_code == 200
     assert client.post(f'/tutor-sessions/{independent_id}/turns', json={**replay,
         'request_id': 'another-help-001', 'expected_revision': completed['revision'], 'intent': 'hint'}).status_code == 409
@@ -392,7 +391,7 @@ def test_cycle_uses_new_attempts_waits_for_review_and_restores(learner):
     assert path['phase'] == 'review_due' and path['review_count'] == 1
     assert path['history'][-1]['outcome']['code'] == 'review_pass'
     assert path['review_due_at'].startswith('2026-11-27')
-    # 서버를 다시 만들어도 같은 계정의 순환과 복습 예약을 복원한다.
+    # 서버 재시작 후 같은 계정의 학습 과정과 복습 예약 복원
     with TestClient(create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)) as restored:
         login(restored, register=False)
         assert read(restored, path) == path
@@ -644,7 +643,7 @@ def test_word_problem_lifecycle_requires_setup_and_preserves_question(learner):
 def limited_equation_catalog(monkeypatch):
     items, error = learning_catalog.load_catalog()
     assert error is None
-    # 운영 문항이 보강되어도 이 두 테스트는 의도적으로 새 문항이 소진되는 상황을 재현한다.
+    # 운영 문항 추가와 무관하게 두 테스트에서 새 문항이 소진된 상태 재현
     equations = [item['id'] for item in items if item['type_code'] == '7103047'][:4]
     limited = [item for item in items if item['type_code'] != '7103047' or item['id'] in equations]
     monkeypatch.setattr(learning_catalog, 'load_catalog', lambda _bank: (limited, None))
@@ -654,7 +653,7 @@ def test_independent_help_is_not_a_pass_and_delayed_review_can_reuse(learner, li
     _, _, client, source, clock = learner
     path = independent(client, source)
     for intent in ('hint', 'more_help', 'answer'):
-        # 답을 입력한 채 도움을 요청해도 제출 전에는 독립 풀이가 끝나지 않는다.
+        # 답을 입력한 채 도움을 요청해도 제출 전에는 독립 풀이 진행 상태 유지
         help_response, _ = turn(client, path['active_session_id'], intent=intent, lines=('x=2',))
         assert not help_response['state']['solved'] and not help_response['state']['independent_verified']
         assert help_response['state']['attempts'] == 0
@@ -779,7 +778,7 @@ def test_new_questions_exclude_the_students_other_paths_and_answer_history(learn
         someone_elses = new_tutor(other, '-3x+4=-2')
         turn(other, someone_elses['id'], intent='answer')
     path = next_activity(client, start(client, source))
-    # 다른 학생에게 공개한 문항은 이 학생의 새 문항 후보에서 제외하지 않는다.
+    # 다른 학생에게 공개된 문항도 현재 학생의 새 문항 후보에 포함
     assert path['history'][-1]['target_text'] == '-3x+4=-2'
     turn(client, path['active_session_id'], 'x=2')
     path = next_activity(client, read(client, path))
@@ -1571,7 +1570,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     items, error = learning_catalog.load_catalog()
     assert error is None
     new_codes = {code for code, _ in _NEW_TYPE_PROBLEMS}
-    # Keep the 2001-item historical baseline separate from authored supplements.
+    # 기존 2,001개 기준 문항과 자체 제작 보충 문항 분리
     from app.tutor.m1_unit2 import UNIT2_TYPES
     from app.tutor.m1_coordinates import SUPPORTED as COORDINATE_ADAPTIVE_TYPES
     from app.tutor.m1_proportions import SUPPORTED as PROPORTION_ADAPTIVE_TYPES
@@ -1636,7 +1635,7 @@ def test_catalog_is_bounded_and_missing_bank_is_unavailable(learner, tmp_path, m
     assert [sum(item['type_code'] == code for item in original_items) for code in INEQUALITY_TYPES] == [8, 5, 5, 5, 5]
     assert [sum(item['type_code'] == code for item in items) for code in INEQUALITY_TYPES] == [14, 11, 11, 11, 11]
     assert all('answer' not in item for item in items)
-    # 곱셈 기호·변수 표기만 바꾼 원문을 새 독립 문항으로 내지 않는다.
+    # 곱셈 기호나 변수 표기만 바꾼 문제는 새 독립 문항에서 제외
     selected, fresh, _ = learning_catalog.choose(items, type_code='7103047',
         source_text='2*y-3=-5', source_target='2*y-3=-5', used_ids=[], mode='independent')
     assert fresh and selected['target_text'] != '2x-3=-5'
@@ -1664,7 +1663,7 @@ def test_product_catalog_preserves_choice_provenance_and_equivalent_problem_hist
     assert len(bank) == 3
     assert all('원문 보기' in item['question_text'] for item in bank)
     assert all(item['source_question_text'] != item['question_text'] for item in bank)
-    # 표기·순서만 바꾼 곱셈과 역수로 고친 나눗셈은 새 독립 문제로 세지 않는다.
+    # 표기·순서만 바꾼 곱셈과 역수로 고친 나눗셈은 새 독립 문항에서 제외
     key = learning_catalog.problem_key
     assert key('0.5*(-3)') == key('(-3)*(1/2)')
     assert key('6÷(3/4)') == key('6*(4/3)')
@@ -1695,7 +1694,7 @@ def test_independent_equation_excludes_swapped_sides_from_tutor_history(learner)
     seen = new_tutor(client, '-2=-3x+4')
     key = learning_catalog.problem_key
     assert key(seen['target_text']) == key('-3x+4=-2')
-    assert key(seen['target_text']) != key('-6x+8=-4')  # Same solution, different starting equation.
+    assert key(seen['target_text']) != key('-6x+8=-4')  # 해는 같고 처음 주어진 방정식이 다른 사례
 
     path = independent(client, source)
     assert [activity['target_text'] for activity in path['history']] == ['2x-3=-5', 'x=3x-8']

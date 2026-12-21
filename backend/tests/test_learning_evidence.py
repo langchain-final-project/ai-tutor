@@ -1,16 +1,23 @@
-"""Trusted recorded evidence: stable classification, privacy and real shared cycles."""
+# 학습 근거 기록의 분류 일관성·개인정보 보호·공통 학습 과정 검증
 from copy import deepcopy
 from datetime import timedelta
 import json
+
 import pytest
+from fastapi.testclient import TestClient
+
 from app.tutor.learning_evidence import build_learning_evidence,performance_from_evidence,SCHEMA_VERSION
 from app.tutor import adaptive_linear,adaptive_functions,adaptive_systems,adaptive_inequalities
 from app.tutor.adaptive_m1_proofs import checked_solution
 from app.db import learning_paths,tutor_sessions
 from app.db.solution_records import solution_connection
+from app.db.learning_evidence import _GraphHistory, _visual_observation
+from app.tutor.session_service import run_turn
 from test_mobile_reviews import study
 from test_learning_paths import new_tutor,turn,next_activity,read,equation_work
 from test_adaptive_linear import internal
+from test_tutor_api import login as photo_login, problem as photo_problem, start as photo_start, tutor, turn as photo_turn
+from test_visual_tutor import RECTANGLE_STEPS, RepairSolver, Solver, problem as visual_problem, request as visual_request
 
 
 def event(intent='submit',*,id=1,judgement='correct',completion='complete',supported=True,action='complete',**extra):
@@ -61,7 +68,7 @@ def test_requests_responses_state_and_screen_display_are_distinct():
     assert e['help']['hint_request_count']==1 and e['help']['hint_response_count']==0
     assert e['help']['recorded_hint_count']==0 and not e['help']['assistance_recorded']
     assert e['help']['hint_display_count'] is None and e['active_solve_seconds'] is None
-    assert e['outcome']['performance']=='independent'  # A clarification request delivered no learning support.
+    assert e['outcome']['performance']=='independent'  # 추가 설명을 요청한 경우는 학습 도움 제공에서 제외
     assert 'mastery_score' not in json.dumps(e)
 
 
@@ -159,7 +166,7 @@ def test_authenticated_db_projection_is_read_only_and_not_public(study):
 def checked_steps(target,code):
     steps=checked_solution(target,code)
     if steps is not None:return steps
-    # Native one-variable equations have their own exact adapter, unchanged here.
+    # 일원일차방정식은 기존 전용 검증기 유지
     from app.tutor.step_verifier import _equation
     assert code in adaptive_linear.SUPPORTED
     return equation_work(target,_equation(target,'x')['root'])
@@ -213,18 +220,7 @@ def test_replaying_same_request_does_not_duplicate_evidence_or_help(study):
     assert 'learning_evidence' not in json.dumps(client.get('/learning-paths').json())
 
 
-"""Public evidence boundaries and the local Terra integration."""
-
-import json
-
-from fastapi.testclient import TestClient
-
-from app.db.learning_evidence import _GraphHistory, _visual_observation
-from test_tutor_api import login as photo_login, problem as photo_problem, start as photo_start, tutor, turn as photo_turn
-from test_visual_tutor import RECTANGLE_STEPS, RepairSolver, Solver, problem as visual_problem, request as visual_request
-from app.tutor.session_service import run_turn
-
-
+# 학습 근거의 공개 범위와 로컬 Terra 연동 검증
 def test_evidence_api_is_owner_scoped_cursor_bound_and_rejects_stale_input(tutor):
     _, app, client, _, _ = tutor
     submission_id = photo_problem(client)
@@ -244,7 +240,7 @@ def test_evidence_api_is_owner_scoped_cursor_bound_and_rejects_stale_input(tutor
     second = client.get(url, params={'after_turn_id': page['next_after_turn_id']}).json()
     assert not second['has_more']
     event, = second['events']
-    assert event['verification'] is None  # The fixture runner makes no proof claims.
+    assert event['verification'] is None  # 모의 실행 결과는 수학적 증명 근거에서 제외
     assert event['help']['hint_requests'] == 1
     assert 'steps' not in json.dumps(event)
     assert client.get(url, params={'limit': 0}).status_code == 422

@@ -1,4 +1,4 @@
-"""Independent function oracles, real drawing payloads and shared review cycles."""
+# 함수의 독립 계산 결과와 실제 그리기 입력, 공통 복습 과정 검증
 from copy import deepcopy
 from datetime import timedelta
 from fractions import Fraction as F
@@ -239,7 +239,7 @@ def test_catalog_keeps_all_eighty_function_types_with_unique_sources():
   assert len({r['source_question_id'] for r in authored})==len(authored)
 
 def test_same_drawn_line_remains_a_duplicate_across_curriculum_types():
- # Separate source categories do not make the same mathematical drawing a fresh question.
+ # 출처 분류가 달라도 같은 그림을 그리는 문제는 새 문항에서 제외
  direct=source('8105013')
  other=ROWS['8105032']['texts'][0].format(A=2,B=0)
  assert gen.signature(direct)==gen.signature(other)

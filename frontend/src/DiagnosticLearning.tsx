@@ -1,5 +1,5 @@
 import { exhaustedPractice, practiceDifficulty, practiceUnavailable, unsupportedPractice } from './level-remediation';
-import { ApiError } from './auth';
+import { ApiError, send } from './auth';
 import { MathText } from './MathText';
 import { useDiagnostic, type DiagnosticTransport } from './diagnostic-client';
 import { levelTestRoundHref, type readLevelTestPractice } from './level-test-api';
@@ -9,7 +9,7 @@ const transport: DiagnosticTransport = {
   async post<T>(path: string, body: unknown): Promise<T> { return request(path, body); },
 };
 async function request<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {credentials:'same-origin', cache:'no-store',
+  const response = await send(path, {credentials:'same-origin', cache:'no-store',
     ...(body !== undefined ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})});
   const value = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, value?.detail);

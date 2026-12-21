@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {normalizeSourceText} from '../scripts/practice-fingerprint.mjs';
 import {studentApiPath,webFetchRequest,base64Bytes,bytesBase64,tutorWebRoute} from '../src/tutor-web/protocol.ts';
 import {createTutorTransport} from '../src/tutor-web/transport.ts';
 import {createTutorStorage,flushTutorWrites,tutorIndexKey} from '../src/tutor-web/storage.ts';
@@ -118,8 +119,18 @@ test('web navigation preserves tutor IDs and routes student destinations nativel
   assert.equal(tutorWebRoute('https://didgo.tutor.local/#home/continue').path,'continue');
   assert.equal(tutorWebRoute('https://bad.test/#tutor/78'),null);
 });
+test('tutor source normalization preserves edits and ignores only CRLF checkout differences',()=>{
+  const source = '풀이\n  x = 2;\n';
+  assert.equal(normalizeSourceText(Buffer.from(source.replaceAll('\n','\r\n'))),source);
+  assert.notEqual(normalizeSourceText(Buffer.from(source.replace('2','3'))),source);
+  assert.notEqual(normalizeSourceText(Buffer.from(source.trimEnd())),source);
+});
 test('shared tutor bundle stays synchronized with the student web sources',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../src/tutor-web/generated/manifest.json',import.meta.url),'utf8'));
-  for(const [path,hash]of Object.entries(manifest.sources))assert.equal(createHash('sha256').update(readFileSync(new URL('../'+path,import.meta.url))).digest('hex'),hash,`Run npm run build:tutor: ${path}`);
+  assert.deepEqual(Object.keys(manifest.sources),Object.keys(manifest.sources).sort());
+  for(const [path,hash]of Object.entries(manifest.sources)){
+    const source=normalizeSourceText(readFileSync(new URL('../'+path,import.meta.url)));
+    assert.equal(createHash('sha256').update(source).digest('hex'),hash,`Run npm run build:tutor: ${path}`);
+  }
   for(const component of ['TutorWorkspace.tsx','TutorHandwritingPad.tsx','TutorVisualAnswer.tsx','MathPad.tsx','TutorVoiceQuestion.tsx','ProblemReviewPage.tsx','LearningPathPanel.tsx'])assert.ok(Object.keys(manifest.sources).some(p=>p.endsWith('/'+component)),component);
 });

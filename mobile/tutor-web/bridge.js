@@ -1,5 +1,5 @@
 import {readPending} from '../../frontend/src/work-draft.ts';
-// This UI is bundled in the APK. Network access and credentials stay native.
+// 튜터 화면은 앱에 내장하고 네트워크 요청과 인증 정보는 앱에서 관리
 export function installBridge(config) {
   const post = message => window.ReactNativeWebView.postMessage(JSON.stringify(message));
   const pending = new Map(); let sequence = 0;
@@ -47,7 +47,7 @@ export function installBridge(config) {
       ...(parts?{parts}:body!=null?{body:String(body)}:{})});
     return call.result;
   };
-  // Protect image requests too. Blob URLs also keep notebook canvases readable.
+  // 이미지도 인증 요청으로 가져오고 필기 캔버스에서 읽을 수 있도록 Blob URL 사용
   const imageSrc=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
   const imageVersions=new WeakMap();const imageBlobs=new WeakMap();
   function image(element,value){
@@ -63,7 +63,7 @@ export function installBridge(config) {
   Object.defineProperty(HTMLImageElement.prototype,'src',{get:imageSrc.get,set(value){image(this,value);},configurable:true});
   const setAttribute=Element.prototype.setAttribute;
   Element.prototype.setAttribute=function(name,value){if(this instanceof HTMLImageElement&&name.toLowerCase()==='src')image(this,value);else setAttribute.call(this,name,value);};
-  // A chooser stays in this Android activity, avoiding Samsung camera process loss.
+  // 일부 삼성 기기의 카메라 전환 중 프로세스 종료를 피하도록 현재 화면에서 사진 선택
   let choosing=false;
   async function choose(input){
     if(choosing)return;choosing=true;
@@ -95,7 +95,7 @@ export function installBridge(config) {
     const id=/^#tutor\/(\d+)/.exec(location.hash)?.[1]??'new',prefix=`didgo:tutor:${config.userId}:${id}`;
     if(readPending(prefix)){alert('이전 요청의 저장 상태를 먼저 확인해 주세요.');return;}
     let entry;
-    try{entry=JSON.parse(storage.getItem(prefix+':entry')??'null');}catch{/* Invalid data must not trap a student in this view. */}
+    try{entry=JSON.parse(storage.getItem(prefix+':entry')??'null');}catch{/* 손상된 데이터가 있어도 화면 이탈 허용 */}
     if((id!=='new'||entry?.question?.trim?.()||entry?.sourceId||storage.getItem(prefix+':photo'))&&!confirm('새 문제를 입력할까요? 현재 문제의 작성 내용은 보관됩니다.'))return;
     const from=['today','continue','learning'].includes(origin)?'&origin='+origin:'';
     location.hash='#tutor/new?fresh=1&entry='+Date.now()+from;
@@ -104,8 +104,7 @@ export function installBridge(config) {
   const hidden=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');
   Object.defineProperty(document,'hidden',{get:()=>nativeHidden||hidden?.get?.call(document)||false});
   window.addEventListener('didgo-native-visibility',event=>{nativeHidden=!event.detail;document.dispatchEvent(new Event('visibilitychange'));if(!nativeHidden)window.dispatchEvent(new Event('focus'));});
-  // Android WebView's native fullscreen surface is intended for video. Keep a
-  // notebook expansion inside the app instead, so canvas/tools remain attached.
+  // 영상용 전체 화면으로 전환해 필기 도구가 분리되지 않도록 앱 안에서 필기판만 확대
   let expandedPad=null;
   const fullscreen=Object.getOwnPropertyDescriptor(Document.prototype,'fullscreenElement');
   const requestFullscreen=Element.prototype.requestFullscreen,exitFullscreen=document.exitFullscreen?.bind(document);

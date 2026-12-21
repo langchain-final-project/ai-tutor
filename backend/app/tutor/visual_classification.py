@@ -1,4 +1,4 @@
-"""Cross-check bank retrieval against the same image review used for tutoring."""
+# 튜터와 동일한 이미지 검토 결과로 문제은행 검색 결과 교차 검증
 
 from copy import deepcopy
 from hashlib import sha256
@@ -51,14 +51,14 @@ def needs_visual_classification(problem):
         return True
     package = problem.get('visual_problem_package') or {}
     if not package:
-        return False  # Student handwriting alone does not change a text problem's type.
+        return False  # 학생이 손글씨를 쓴 사실만으로 텍스트 문제의 유형 변경 방지
     assessment = package.get('visual_content_assessment') or {}
     if (assessment.get('content_type') == 'text_only'
             and assessment.get('vision_input_required') is False
             and not package.get('vision_input_required') and not package.get('visuals')):
         return False
-    # A confirmed two-column table or plotted dataset supplies its own type.
-    # Never discard a pending or conflicting cross-check from an existing session.
+    # 확인된 두 열 표와 점으로 표시한 자료는 자체 유형 사용
+    # 기존 세션의 대기·충돌 상태인 교차 검토 보존
     if (problem.get('input_kind') == 'photo' and problem.get('target_text')
             and (problem.get('visual_context') or {}).get('confirmed_conditions')
             and (problem.get('type_match') or {}).get('method') != METHOD):
@@ -78,7 +78,7 @@ def original_reference(problem):
 
 
 def whole_input(problem):
-    """Only a full question may share the submission's classification."""
+    # 문항 전체를 다룰 때만 기존 제출의 분류 공유
     from .visual_context import VISUAL_CONDITIONS_HEADING
     if problem.get('target_choice_id') or problem.get('learning_context') or problem.get('bank_reference'):
         return False
@@ -91,7 +91,7 @@ def whole_input(problem):
 
 
 def classification_key(problem):
-    """Keep student-confirmed conditions in the identity even when separated for solving."""
+    # 풀이용으로 조건을 분리하더라도 문항 식별에는 학생 확인 조건 유지
     from .visual_solver import input_key
     canonical = {**problem, 'target_input_text': problem['source_text']} if whole_input(problem) else problem
     key = input_key(canonical)
@@ -99,7 +99,7 @@ def classification_key(problem):
     choice = problem.get('target_choice_id')
     if not choice and not selection.get('choices'):
         return key
-    # A selected table or figure can supply conditions outside content_text.
+    # 선택한 표·그림에서 content_text 밖의 조건 추가 가능
     bound = [key, choice, selection.get('choices'), (problem.get('visual_context') or {}).get('confirmed_conditions')]
     return sha256(json.dumps(bound, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -149,7 +149,7 @@ def classification_blocked(problem, reference=None):
 
 
 def with_saved_classification(problem, state):
-    """Keep frozen problem JSON immutable; the version-bound review lives in state."""
+    # 고정된 문제 JSON을 보존하고 버전별 검토 결과는 상태에 저장
     if not needs_visual_classification(problem):
         reference = reference_for_problem(problem)
         return {**problem, 'type_match': reference} if reference != problem.get('type_match') else problem
@@ -165,7 +165,7 @@ def with_saved_classification(problem, state):
 
 
 def classification_context(problem, matcher=None, *, force=False):
-    """Only server-owned catalog entries may be chosen; no answers or reference text."""
+    # 서버가 관리하는 목록만 선택 가능하며 답·참고 문구 제외
     if not force and not needs_visual_classification(problem):
         return None
     reference = original_reference(problem)
@@ -174,7 +174,7 @@ def classification_context(problem, matcher=None, *, force=False):
     if catalog and scopes and not any('산점도' in name or '상관관계' in name for name in catalog.values()):
         from .learning_catalog import scatterplot_type_options
         for code, name, unit in scatterplot_type_options():
-            # Preserve imported metadata on collisions; never rename a bank type.
+            # 충돌 시 가져온 메타데이터를 보존하고 문제은행 유형명 변경 금지
             if code in catalog:
                 continue
             scope = next((value for value in scopes.values()
@@ -189,8 +189,8 @@ def classification_context(problem, matcher=None, *, force=False):
         if code in catalog and code in scopes:
             options[code] = {'source_topic_code': code, 'source_topic_name': catalog[code],
                              'scope': dict(scopes[code])}
-    # Expand relevant catalog metadata before the model call; a wrong top three
-    # must not be the only choices offered to the reviewer.
+    # 모델 호출 전에 관련 문항 목록의 메타데이터 확장
+    # 상위 세 후보가 틀려도 검토자가 다른 유형을 선택할 수 있도록 범위 확보
     related = catalog_candidates(problem.get('target_text', ''), catalog_types)
     for item in related:
         options[item['source_topic_code']] = item
@@ -204,7 +204,7 @@ def classification_context(problem, matcher=None, *, force=False):
 
 
 def _solids(text):
-    """Keep a sphere distinct from 구하다, 반구 and generic 입체도형."""
+    # 입체도형 구와 구하다·반구·일반 입체도형 표현 구분
     shapes = set(re.findall(r'원기둥|원뿔|각기둥|각뿔|육면체|반구', text))
     if re.search(r'쇠공|고무공|(?<![가-힣])(?:공|구)(?=$|[^가-힣]|와|의|는|가|를|에|로|인|을|이)', text):
         shapes.add('구')
@@ -223,7 +223,7 @@ class _SolidFit(NamedTuple):
 
 
 def _solid_fit(text):
-    """Return the enclosing body and the solids. Reversing the fit changes the task."""
+    # 포함 관계가 바뀌면 다른 문제이므로 바깥 도형과 내부 입체의 순서 유지
     if not re.search(r'꼭\s*맞(?:게|는|아|도록|는다)', text) or re.search(r'맞게\s*들어가지\s*않', text):
         return _SolidFit(None, set())
     outer = re.search(r'(원기둥|원뿔|각기둥|각뿔|육면체|반구|(?<![가-힣])구)'
@@ -232,7 +232,7 @@ def _solid_fit(text):
 
 
 def catalog_candidates(description, entries, *, representation=None, scope=None):
-    """Search server-owned names, using concept evidence rather than student answers."""
+    # 학생 답 대신 개념 근거로 서버의 명칭 목록 검색
     compact = re.sub(r'\s+', '', description)
     terms = set(re.findall(r'[가-힣A-Za-z]{2,}', description))
     scatter = representation == 'scatterplot' or '산점도' in compact or '상관관계' in compact
@@ -255,7 +255,7 @@ def catalog_candidates(description, entries, *, representation=None, scope=None)
 
 
 def reconcile_classification(problem, observation, context, *, image_ids, allow_text=False):
-    """Agreement is an AI-supported reference, never proof of student mastery."""
+    # 모델 간 일치는 참고 자료로만 사용하고 숙달 증거에서 제외
     if observation is None:
         return _reference(problem, 'pending')
     if (observation.status != 'ready' or not observation.evidence
@@ -275,8 +275,8 @@ def reconcile_classification(problem, observation, context, *, image_ids, allow_
     description = observation.concept_name + ' ' + observation.task
     fit = _solid_fit(problem.get('target_text', ''))
     if len(fit.shapes) >= 2 and (fit.outer or code is None):
-        # A missing shortlist entry can be recovered from two agreeing sources.
-        # Never silently replace an explicit conflicting choice from the reviewer.
+        # 두 출처가 일치하면 후보 목록에서 누락된 항목 복원 가능
+        # 검토자가 명시한 상충 선택의 자동 대체 방지
         if observation.representation != 'geometry' or _solids(description) != fit.shapes:
             return _reference(problem, 'unmapped')
         retrieved = [item for item in entries
@@ -296,7 +296,7 @@ def reconcile_classification(problem, observation, context, *, image_ids, allow_
         code = retrieved[0]['source_topic_code']
     candidate = options.get(code)
     if not candidate:
-        return _reference(problem, 'unmapped')  # No invented IDs or names enter persistence.
+        return _reference(problem, 'unmapped')  # 임의 생성한 ID와 이름의 저장 차단
     scope = candidate['scope']
     if scope_key != tuple(scope.get(key) for key in ('grade', 'semester', 'unit_code')):
         return _reference(problem, 'uncertain')
@@ -308,7 +308,7 @@ def reconcile_classification(problem, observation, context, *, image_ids, allow_
 
 
 def recover_unmapped_type(problem, state, get_catalog):
-    """Reuse a bound Terra observation without retrying inference or changing the stored record."""
+    # 추론 재시도나 저장 기록 변경 없이 해당 문항에 연결된 Terra 관찰 재사용
     from app.ocr.problem_package import solver_image_assets
     from .solver_config import TERRA_MODEL
     from .visual_solver import input_key

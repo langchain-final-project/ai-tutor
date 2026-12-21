@@ -35,7 +35,7 @@ function Reader() {
     return () => window.removeEventListener('hashchange', changed);
   }, []);
   useEffect(() => {
-    // Scroll only when the lesson/paper changes. Number anchors use the web's exact scrolling code.
+    // 단원·시험지 변경 시에만 스크롤 초기화, 문항 번호 이동은 웹 동작 재사용
     const parts = hash.split('/');
     if (parts.length <= 4 || parts[4] === 'answers' && !parts[5]) window.scrollTo(0, 0);
     send({ type: 'ready' });

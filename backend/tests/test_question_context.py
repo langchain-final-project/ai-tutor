@@ -1,4 +1,4 @@
-"""Question intent, confirmed context and missing-body regressions."""
+# 질문 의도와 확정 문맥, 본문 누락 사례 회귀 검사
 
 import pytest
 

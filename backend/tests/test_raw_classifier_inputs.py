@@ -1,4 +1,4 @@
-"""학습 split과 모델 입력으로 정답 메타데이터가 섞이는 실수를 방지한다."""
+# 학습 데이터 분할과 모델 입력에 정답 메타데이터가 섞이는 오류 방지
 
 import importlib.util
 import json

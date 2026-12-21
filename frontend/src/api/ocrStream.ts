@@ -1,10 +1,11 @@
+import { send } from "../auth"
 export type OcrStreamEvent = {
   id?: string
   event: string
   data: string
 }
 
-// TCP 청크 경계와 SSE 이벤트 경계는 다르므로 줄 단위로 조립합니다.
+// 수신 조각과 SSE 이벤트의 경계가 달라 줄 단위로 조립
 export async function readEventStream(
   body: ReadableStream<Uint8Array>,
   onEvent: (event: OcrStreamEvent) => boolean | void,
@@ -56,7 +57,7 @@ export async function readEventStream(
       }
       if (chunk.done) break
     }
-    // 빈 줄로 끝나지 않은 마지막 이벤트는 재연결 때 다시 받습니다.
+    // 빈 줄로 끝나지 않은 마지막 이벤트는 재연결 시 다시 수신
   } finally {
     await reader.cancel().catch(() => {})
     reader.releaseLock()
@@ -89,7 +90,8 @@ export async function connectOcrStream(
 
   try {
     activity()
-    const response = await fetch(`/api/ocr-jobs/${encodeURIComponent(jobId)}/events`, {
+    // 재연결 시 마지막으로 처리한 이벤트 ID를 보내 누락된 진행 상황부터 수신
+    const response = await send(`/ocr-jobs/${encodeURIComponent(jobId)}/events`, {
       headers: { Accept: "text/event-stream", "Last-Event-ID": afterId },
       signal: connection.signal,
       cache: "no-store",

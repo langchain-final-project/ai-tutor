@@ -1,4 +1,4 @@
-"""Speech input authenticates first and leaves the existing tutor transaction in charge."""
+# 음성 입력 전 인증과 기존 튜터 트랜잭션 유지 검증
 from io import BytesIO
 import json
 from urllib.error import HTTPError, URLError

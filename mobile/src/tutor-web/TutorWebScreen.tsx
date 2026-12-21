@@ -112,7 +112,7 @@ function ScopedTutor({userId}:{userId:string}){
   }
   function navigate(href:string){
     const route=tutorWebRoute(href);if(!route)return;
-    // Keep the original WebView (and its ink, photos, scroll and in-flight state) mounted.
+    // 필기·사진·스크롤 위치와 진행 중인 요청을 보존하도록 기존 WebView 유지
     if(route.kind==='concept'){setLesson(route);return;}
     if(route.kind==='tutor'){
       const previous=latest.current.read();
@@ -151,7 +151,7 @@ function ScopedTutor({userId}:{userId:string}){
         void Promise.all([storage.write(value.key,value.value),metadata&&latest.current.commit(metadata)])
           .then(()=>setSaveError('')).catch(()=>setSaveError('노트를 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.'));
       }else if(value.type==='reload')reopen();
-    }catch{/* Ignore malformed bridge messages. */}
+    }catch{/* 형식이 잘못된 브리지 메시지 무시 */}
   }
   return <View style={[styles.fill,{paddingTop:insets.top}]}>
     {damaged&&<Pressable accessibilityRole="button" accessibilityLabel="저장 오류 안내 닫기" onPress={()=>setDamaged(false)}>

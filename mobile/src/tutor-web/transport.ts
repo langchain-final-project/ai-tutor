@@ -15,6 +15,7 @@ export function createTutorTransport(deps:Dependencies) {
       if(requests.has(request.id))return;
       const path=studentApiPath(request.path);if(!path)return;
       const controller=new AbortController();requests.set(request.id,controller);
+      // 종료된 WebView의 늦은 응답을 새 화면에 전달하지 않도록 세대 번호 확인
       const current=generation;
       const send=(message:unknown)=>{if(current===generation)deps.send(message);};
       const timer=setTimeout(()=>controller.abort(),15*60*1000);
@@ -28,6 +29,7 @@ export function createTutorTransport(deps:Dependencies) {
         if(controller.signal.aborted)throw new Error('Aborted');
         const response=await deps.response(path,{method:request.method,headers,body:files?.body??request.body,signal:controller.signal});
         send({type:'response-start',id:request.id,status:response.status,headers:{'content-type':response.headers.get('content-type')??'application/json'}});
+        // OCR 진행 상황을 즉시 표시할 수 있도록 전체 응답을 기다리지 않고 조각별 전송
         reader=response.body?.getReader();
         if(reader)for(;;){
           const {done,value}=await reader.read();if(done)break;

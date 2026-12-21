@@ -1,4 +1,4 @@
-"""Common student-notation handling, through the same verification path as submit."""
+# 실제 제출과 같은 검증 경로에서 학생 표기 처리 확인
 
 import pytest
 

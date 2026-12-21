@@ -1,4 +1,4 @@
-"""기존 문자와 식 검색기를 확장한 유형별 문항 비교·후보 재정렬."""
+# 기존 문자·수식 검색을 확장한 유형별 문항 비교와 후보 재정렬
 
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -33,7 +33,7 @@ def canonical(text: str) -> str:
 
 
 def stem(text: str) -> str:
-    # 선택지의 숫자를 계수나 주어진 조건으로 잘못 해석하지 않는다.
+    # 선택지 번호를 계수나 주어진 조건으로 오인하는 오류 방지
     return re.split(r"[①②③④⑤]|\\textcircled\s*\{1\}", text, maxsplit=1)[0]
 
 
@@ -48,7 +48,7 @@ def features(text: str, *, normalize_math=False) -> Counter:
         full, primary = normalize_search(text), normalize_search(stem(text))
     else:
         full, primary = canonical(text), canonical(stem(text))
-    # 요구 문장은 더 강하게 반영하되, 선택지에만 있는 수식도 버리지 않는다.
+    # 질문에 높은 가중치를 적용하되 보기에만 있는 수식도 유지
     for part, weight in ((full, 1), (primary, 2)):
         for size in (2, 3, 4):
             for index in range(max(0, len(part) - size + 1)):
@@ -288,8 +288,8 @@ def _cached_matcher(path: str, modified: int, size: int):
 
 def get_unit_matcher(path: Path = DEFAULT_BANK):
     if is_postgres(path):
-        # Edits are committed with an append-only audit entry. All workers see
-        # the new generation, even if another process handled the admin request.
+        # 수정과 추가 전용 감사 기록을 함께 저장
+        # 관리 요청을 다른 프로세스가 처리해도 모든 작업자가 새 버전 확인 가능
         with bank_connection(path) as bank:
             exists = bank.execute("SELECT to_regclass('public.admin_problem_changes')").fetchone()[0]
             generation = bank.execute('SELECT COUNT(*) FROM admin_problem_changes').fetchone()[0] if exists else 0

@@ -1,4 +1,4 @@
-"""No GPU, credentials or real model files are required for release integrity checks."""
+# GPU·인증 정보·실제 모델 파일 없이 배포 무결성 검증
 from hashlib import sha256
 import json
 import os

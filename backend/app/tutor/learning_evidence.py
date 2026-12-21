@@ -1,8 +1,6 @@
-"""Read-only learning_evidence.v1 projection of trusted, persisted tutor snapshots.
-
-This is an internal server contract, never a client-supplied declaration of success.
-No migrations, model calls, clocks, raw work/answers or mastery estimates are used.
-"""
+# 서버에 저장된 튜터 기록을 읽기 전용 learning_evidence.v1 형식으로 변환
+# 클라이언트가 선언한 성공 여부·풀이 원문·답안·숙달 추정치 제외
+# DB 변경·모델 호출·현재 시각 의존 없이 결과 구성
 from copy import deepcopy
 from .learning_state import HINT_ACTIONS, has_received_help
 from .student_request import submit_requests_help
@@ -20,7 +18,7 @@ def verified_submission(intent, state, response):
 
 
 def independent_credit(mode, intent, state, response):
-    """A completion can move the schedule on without awarding independent credit."""
+    # 독립 풀이로 인정하지 않아도 완료한 활동은 일정 진행 가능
     return (mode in {'independent', 'review'} and state.get('independent_verified') is True
             and not has_received_help(state) and not state.get('photo_explanations_viewed')
             and response.get('action') not in HINT_ACTIONS | {'answer'}
@@ -28,7 +26,7 @@ def independent_credit(mode, intent, state, response):
 
 
 def needs_alternative_practice(state, events):
-    """An AI-only review can offer another item but cannot prove the current one."""
+    # AI 단독 검토로 다음 문항은 추천 가능하나 현재 풀이의 입증은 보류
     if state.get('solved') or state.get('session_end') or not events:
         return False
     last = events[-1]
@@ -37,15 +35,14 @@ def needs_alternative_practice(state, events):
         return False
     if response.get('action') == 'tutor_complete':
         return (state.get('visual_tutoring') or {}).get('status') == 'completed'
-    # The alternative button must not reveal any hidden AI judgement. Keep the
-    # same option for reviewed submissions independent of the model's opinion.
+    # 숨겨진 AI 판정이 대체 버튼에 드러나지 않도록 검토된 제출에 같은 선택지 제공
     return (response.get('reason') == 'visual_assessment_ai_review' and bool(response.get('visual_review'))
             and (response.get('verification') or {}).get('completion') != 'no_work')
 
 
 def _events(session):
-    # DB snapshots contain completed turns only. Explicit pending/failed rows from
-    # callers are also ignored; a missing status means the normal snapshot format.
+    # DB 기록은 완료한 대화만 포함하므로 명시된 대기·실패 행도 제외
+    # 상태가 빠진 경우 일반 DB 기록 형식으로 처리
     return [e for e in session.get('events', []) if isinstance(e,dict)
             and e.get('status','completed') == 'completed' and isinstance(e.get('response'),dict)]
 
@@ -55,7 +52,7 @@ def _count(value):
 
 
 def difficulty_mapping(context):
-    """Use only a label frozen at issuance. An adaptive profile has no numeric rank."""
+    # 출제 시 확정한 라벨만 사용하고 맞춤 출제 조건에 수치 순위 부여 금지
     level = context.get('source_difficulty')
     if type(level) is int and level in (1, 2, 3):
         return {'difficulty': level, 'difficulty_basis': 'bank_source_level'}
@@ -83,7 +80,7 @@ def _mapping(session, type_code, concept_ids, mapping_source):
     else:
         ids = []
         source = 'saved_learning_context' if context.get('type_code') else 'saved_type_match' if code else None
-    # A saved classifier candidate is not promoted to a confirmed concept mapping.
+    # 저장된 분류 후보를 확정 개념으로 승격하는 오류 방지
     confirmed = bool(code and ids and source in {'validated_adaptive_graph', 'saved_adaptive_graph', 'level_test_review'})
     return {'type_code':code,'concept_ids':ids,'status':'confirmed' if confirmed else 'provisional' if code else 'unknown',
             **difficulty_mapping(context),
@@ -98,8 +95,8 @@ def _error_records(session, submitted):
         response=event['response'];verification=response.get('verification') or {}
         if verification.get('judgement') != 'incorrect':
             continue
-        # A request ID identifies delivery, not a new mathematical attempt.
-        # Keep all turns in event_ids, just as the graph exporter does.
+        # 요청 ID는 전달 식별용이므로 별도 수학 풀이 시도 집계에서 제외
+        # 그래프 내보내기와 동일하게 모든 대화를 event_ids에 유지
         attempt = _count((event.get('state_after') or {}).get('attempts'))
         work = tuple(' '.join(step['text'].split()) for step in event.get('steps') or ()
                      if step.get('state', 'active') == 'active' and step.get('text', '').strip())
@@ -111,15 +108,15 @@ def _error_records(session, submitted):
             seen_attempts.add(attempt)
         if work:
             seen_work.add(work)
-        if repeated:
+        if repeated:  # 같은 풀이의 재전송으로 오류 횟수가 늘어나는 현상 방지
             continue
         first=verification.get('first_error_step_id')
         row=next((r for r in verification.get('steps',[]) if r.get('step_id')==first),{})
         supported=response.get('tool_supported') is True
         grounded=supported and first is not None and verification.get('earliest_unresolved_step_id') is None
         concept_ids=[]
-        # This is the same narrowly verified rule the existing KG caller used.
-        # Generic error codes do not identify every concept linked to a question.
+        # 기존 지식 그래프 호출부와 같은 제한적 검증 규칙 유지
+        # 일반 오류 코드만으로 문항에 연결된 모든 개념의 오류 단정 불가
         if grounded:
             from .guided_feedback import negative_distribution_error
             try:
@@ -138,11 +135,8 @@ def _error_records(session, submitted):
 
 
 def performance_from_evidence(evidence):
-    """Preserve the existing adaptive policy, including correct partial submissions.
-
-    Requests remain separate from delivered help. Confirmation and input-reading
-    questions do not become assistance merely because help was requested.
-    """
+    # 부분 정답을 포함한 기존 맞춤 출제 정책 유지
+    # 도움 요청과 실제 도움 제공을 구분해 단순 확인·입력 판독 질문의 과대 집계 방지
     if evidence.get('schema_version') != SCHEMA_VERSION:
         raise ValueError('Unsupported learning evidence version')
     history=evidence['history'];helped=evidence['help'];outcome=evidence['outcome'];check=evidence['verification']
@@ -159,12 +153,9 @@ def performance_from_evidence(evidence):
 
 def build_learning_evidence(session, *, owner_id=None, type_code=None, concept_ids=None,
                             mapping_source=None, review_round=None):
-    """Project a full trusted DB snapshot. Unknown/unmeasured fields remain null.
-
-    owner_id must come from the authenticated DB lookup, not request JSON. Mapping
-    arguments must come from the server's verified graph/type selection. This
-    function performs no concept lookup and never changes the supplied snapshot.
-    """
+    # 서버가 인증한 계정과 검증된 그래프·유형 정보로 DB 기록 변환
+    # 요청 본문의 계정 ID는 제외하고 미확인·미측정 값은 null 유지
+    # 추가 개념 조회와 원본 기록 변경 없이 처리
     session=session or {};state=session.get('state') or {};context=session.get('learning_context') or {}
     if review_round is None and (session.get('attempt_mode') or context.get('mode')) == 'review':
         saved_round=(context.get('adaptive') or {}).get('review_round')

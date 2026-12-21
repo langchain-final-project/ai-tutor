@@ -228,7 +228,7 @@ def test_new_m3_methods_are_registered_and_have_at_least_five_distinct_reviewed_
             assert target.learning_type_code == code
             problem = target.problem
             if code == SUBSTITUTE_ROOT_TYPE:
-                # Candidate substitution has its own proof-path tests.
+                # 후보 대입의 증명 경로는 별도 테스트에서 확인
                 assert problem.candidates
                 continue
             if code in method_codes:

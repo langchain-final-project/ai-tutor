@@ -1,4 +1,4 @@
-"""Fixed, synthetic topic questions and visual tasks. Never pass the rubric to a tutor."""
+# 합성 질문과 시각 자료를 활용한 고정 평가 과제. 채점 기준은 튜터 입력에서 제외
 from dataclasses import dataclass
 from io import BytesIO
 
@@ -13,8 +13,8 @@ class Topic:
     partial: str = ''
 
 
-# Independent answer keys for examples(3). Use unambiguous intermediate work
-# for the three examples whose reference solution occupies only a single line.
+# examples(3)의 기준 답안을 튜터와 별도로 정의
+# 참고 풀이가 한 줄인 세 문항에는 검증 가능한 중간 계산 추가
 TOPICS = {
     'm1-s1-numbers': Topic('괄호와 곱셈이 함께 있을 때 계산 순서란 무엇인가요?', ('괄호', '곱셈', '순서'), '-1'),
     'm1-s1-expressions': Topic('분배법칙의 뜻을 쉽게 설명해 주세요.', ('분배', '각 항', '괄호'), 'x=5'),
@@ -50,8 +50,8 @@ def table(question, answer, *rows):
     return Visual('표', '다음 표에서 ' + question, answer, rows)
 
 
-# The question requires data present only in the PNG. No real student inputs,
-# API tokens, answer keys or private photos are embedded in a visual task.
+# PNG에만 있는 정보를 읽어야 풀 수 있는 문제 구성
+# 실제 학생 입력, API 토큰, 정답표와 개인 사진은 시각 자료에서 제외
 VISUAL = {
     'm1-s1-numbers': table('a-b의 값을 구하여라.', '-12', ('a', '-5'), ('b', '7')),
     'm1-s1-expressions': table('a와 b의 값을 읽고 ax=b의 해를 구하여라.', '6', ('a', '4'), ('b', '24')),
@@ -80,7 +80,7 @@ VISUAL = {
 
 
 def curriculum_examples():
-    """Catch added or duplicate units before any provider is contacted."""
+    # 모델 호출 전 단원 추가, 누락 및 중복 여부 검사
     from app.tutor.level_test import MAJOR_UNITS
 
     values = list(examples(3))
@@ -93,7 +93,7 @@ def curriculum_examples():
 def _draw_task(task):
     from PIL import Image, ImageDraw
 
-    # Integer scaling keeps the fixtures independent of installed native fonts.
+    # 설치된 글꼴에 따라 평가 이미지가 달라지지 않도록 정수 배율 사용
     image = Image.new('RGB', (220, 180), 'white')
     pen = ImageDraw.Draw(image)
     if task.kind == '표':
@@ -127,7 +127,7 @@ def _draw_task(task):
 
 
 def visual_problem(task, *, with_image):
-    """Use the tutor's normal validated image packaging without contacting OCR."""
+    # OCR 호출 없이 튜터의 기존 이미지 검증과 입력 구성 방식 재사용
     item = dict(target_text=task.question, source_text=task.question, input_kind='photo',
                 target_confirmed=True, subject='mathematics', input_version_number=1,
                 visual_context={'kind': task.kind, 'confirmed_conditions': ''})

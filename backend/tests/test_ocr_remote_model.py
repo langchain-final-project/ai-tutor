@@ -1,4 +1,4 @@
-"""모델을 실행하지 않고 서버 모델 선택·기존 SSE 전사 계약을 검사한다."""
+# 모델 실행 없이 서버 모델 선택과 기존 SSE 전사 형식 검증
 
 from io import BytesIO
 import importlib.util

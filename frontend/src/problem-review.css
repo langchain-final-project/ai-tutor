@@ -209,7 +209,7 @@
   background: var(--tint);
 }
 
-/* 여러 줄 본문이 수식 옆에서도 원래 읽기 순서대로 흐르게 합니다. */
+/* 수식 옆 여러 줄 본문의 읽기 순서 유지 */
 .review-text-part {
   display: inline;
   vertical-align: baseline;
@@ -479,7 +479,7 @@
   display: none;
 }
 
-/* 터치 중심 기기에서는 버튼 대신 손가락으로 조작합니다. */
+/* 터치 기기에서 손가락으로 직접 조작 */
 @media (hover: none) and (pointer: coarse) {
   .review-photo-controls,
   .review-photo-mouse-help,
@@ -840,7 +840,7 @@
   .review-page--compare .review-photo-panel { position: static; }
 }
 
-/* 가로로 돌린 휴대폰에서는 수식과 키보드를 함께 볼 수 있게 나눕니다. */
+/* 휴대폰 가로 화면에서 수식과 키보드를 나란히 배치 */
 @media (min-width: 640px) and (max-height: 600px) {
   .review-editor.review-math-editor {
     width: calc(100% - 24px);

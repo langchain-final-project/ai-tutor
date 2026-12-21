@@ -11,8 +11,8 @@ export type Draft = {
   notebookRequest?: string;
 };
 
-// A read-only refresh must never turn an older draft into a current write.
-// Legacy drafts with no revision are safe to restore on a brand new session.
+// 새로고침으로 이전 초안이 최신 입력으로 잘못 저장되는 상황 방지
+// 버전 없는 이전 초안은 새 세션에서만 복원
 export function needsDraftChoice(draft: Draft | null, server: Draft, dirty: boolean) {
   if (draft && (draft.revision ?? 0) === server.revision) return false;
   if (dirty) return true;
@@ -39,8 +39,7 @@ export function discardDraft(prefix: string) {
   } catch { return false; }
 }
 
-// Store the raw region baseline and user edits together. Never recover one
-// without the other or a stale region might be mistaken for an erased line.
+// 이전 영역이 삭제된 줄로 오인되지 않도록 인식 기준과 사용자 편집 내용을 함께 저장·복원
 function validRows(rows: unknown): rows is Step[] {
   return Array.isArray(rows) && rows.every((s: Step) => s && typeof s.id === "string" && s.id.length > 0 &&
     typeof s.text === "string" && ["active","uncertain","deleted"].includes(s.state) &&
@@ -62,8 +61,7 @@ export function validPending(value: unknown): value is Pending {
         typeof page.data_url === "string" && page.data_url.startsWith("data:image/png;base64,"))));
 }
 
-// Restoring and leaving a session use the same check. Truncated JSON must
-// not block new questions or get replayed as a tutor request.
+// 복원과 이탈 시 같은 형식 검사로 손상된 초안의 재전송과 새 질문 차단 방지
 export function readPending(prefix: string, onCorrupt?: () => void): Pending | null {
   const key = prefix + ":pending";
   let raw: string | null;
@@ -73,12 +71,12 @@ export function readPending(prefix: string, onCorrupt?: () => void): Pending | n
   try {
     const value: unknown = JSON.parse(raw);
     if (validPending(value)) return value;
-  } catch { /* Quarantine the original string below. */ }
+  } catch { /* 손상된 원문은 아래에서 별도 보관 */ }
   onCorrupt?.();
   try {
     sessionStorage.setItem(key + ":damaged", raw);
     sessionStorage.removeItem(key);
-  } catch { /* Preserve the original if a backup cannot be written. */ }
+  } catch { /* 백업 실패 시 원문 보존 */ }
   return null;
 }
 
@@ -88,7 +86,7 @@ export function loadDraft(prefix: string, onCorrupt?: () => void): Draft | null 
   function damaged() {
     onCorrupt?.();
     if (raw && onCorrupt) {
-      try { localStorage.setItem(key + ":damaged", raw); } catch { /* Keep server restoration available. */ }
+      try { localStorage.setItem(key + ":damaged", raw); } catch { /* 서버에서 복원 가능 */ }
     }
     return null;
   }

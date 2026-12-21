@@ -1,4 +1,4 @@
-"""Check multiplication laws, function rules, and the shared solutions of two lines."""
+# 곱셈 법칙·함수 규칙·두 직선의 공통해 검증
 
 import ast
 import hashlib
@@ -159,7 +159,7 @@ def _law(before, after):
 
 
 def _law_options(text, labels):
-    """원문에 순서대로 있는 보기를 각 변형의 법칙 이름에 연결한다. 누락된 보기는 추측하지 않는다."""
+    # 원문 보기 순서대로 법칙 이름을 연결하고 누락된 보기 추측 방지
     markers = list(_LAW_OPTION.finditer(text))
     if len(markers) < 2 or [ord(marker[0]) - ord('①') + 1 for marker in markers] != list(range(1, len(markers) + 1)):
         return ()
@@ -206,7 +206,7 @@ class LawIdentification(ConceptDecisionProblem):
             number = ord(token) - ord('①') + 1 if _LAW_OPTION.fullmatch(token) else int(token)
             if not 1 <= number <= len(self.answer_options):
                 return _error('multiplication_law_choice_range', '문제에 있는 보기 번호를 선택해 주세요.')
-            # Reuse law and reasoning checks; a choice number is not reasoning evidence.
+            # 법칙과 추론을 검증하고 보기 번호는 근거에서 제외
             work = ','.join(law + '법칙' for law in self.answer_options[number - 1])
         else:
             work = _PREFIX.sub('', original)
@@ -680,7 +680,7 @@ def _stock_choice(question, answer, choice):
 
 
 def curated_concept_decision_target(row, entry):
-    """Bind a tidied exercise to the original expressions, option or numbered part."""
+    # 정리한 문항과 원문 식·보기·소문항 번호의 연결
     answer = row['answer'] or ''
     if hashlib.sha256(canonical(answer).encode()).hexdigest() != entry.get('source_answer_sha256'):
         return None
@@ -711,7 +711,7 @@ def curated_concept_decision_target(row, entry):
                 original = read_concept_decision('연립방정식의 해의 개수\n' + (source or ''))
             else:
                 original = read_concept_decision(source)
-            # Some models append a reformulation after the categorical answer.
+            # 모델이 분류 답 뒤에 설명을 덧붙이는 경우 고려
             status = _count_answer(answer or '')
             answer = _COUNT_TEXT.get(status, '')
         elif code == MULTIPLICATION_LAW and part is None:

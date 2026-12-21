@@ -1,4 +1,4 @@
-"""A diameter alone should not restrict solid questions to plane circles."""
+# 지름만으로 입체도형 문제를 평면 원 유형으로 제한하는 오류 방지
 
 from pathlib import Path
 

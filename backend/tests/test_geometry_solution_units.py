@@ -1,4 +1,4 @@
-"""Check the complete tutoring turn for unit errors and equivalent written work."""
+# 튜터 응답 전 과정에서 단위 오류와 동치인 풀이 구분
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""Exercise the common policy at the authenticated student endpoint."""
+# 인증된 학생 API에서 공통 튜터 정책 검증
 
 from datetime import datetime, timedelta
 import json

@@ -1,4 +1,4 @@
-"""Check one unknown angle from explicitly confirmed planar angle relationships."""
+# 확인된 평면각 관계로 미지각 하나 검증
 
 import re
 from dataclasses import dataclass, replace
@@ -160,7 +160,7 @@ def _angle_label(label):
 
 
 def _found_rules(text):
-    # 동측외각의 '외각'은 삼각형의 외각을 주장한 것이 아니다.
+    # 동측외각과 삼각형의 외각 구분
     standalone = re.sub(_RULE_TERMS['same_side_outside'], '', text)
     return tuple(rule for rule, pattern in _RULE_TERMS.items()
                  if re.search(pattern, standalone if rule == 'exterior' else text))
@@ -191,7 +191,7 @@ def _forms_for_labels(labels, assignments):
 
 def _named_parallel_pair_is_grounded(text, labels):
     first, second = labels
-    # Alternating or corresponding angles are at two distinct intersections.
+    # 엇각·동위각은 서로 다른 두 교점 필요
     if (len(first) != 3 or len(second) != 3 or len(set(first)) != 3 or len(set(second)) != 3
             or first[1] == second[1]):
         return False
@@ -266,8 +266,8 @@ def _addition(parts):
 
 
 def _work_shape(value):
-    # Ignore redundant parentheses, retaining operations and numbers as distinct
-    # evidence. Multiplication by juxtaposition remains accepted in computation.
+    # 불필요한 괄호만 무시하고 연산과 숫자는 독립 근거로 보존
+    # 계산 과정에서 생략한 곱셈 기호 허용
     return re.sub(r'[()]', '', value)
 
 
@@ -346,8 +346,8 @@ class AngleProblem:
         return re.sub(rf'∠({_ANGLE_LABEL})', angle, expression)
 
     def _math_and_reason(self, text):
-        # A recognized theorem can be added before an equation or in a note.
-        # An arbitrary phrase never grants independent reasoning credit.
+        # 확인 가능한 정리는 식 앞이나 메모에도 허용
+        # 임의 문구는 독립 추론 근거에서 제외
         if not re.search(r'[가-힣]', text):
             return text, ()
         reason_head = re.match(
@@ -408,7 +408,7 @@ class AngleProblem:
                     '확인한 각의 관계에 맞게 두 변이나 합을 비교해 보세요.')
         possible_shapes = _proof_shapes(self.rule, self.forms)
         if self.rule == 'straight' and self.variable in self.forms:
-            # A numerical subtraction can show the supplementary relation without naming x.
+            # x를 쓰지 않은 뺄셈도 보각 관계의 근거로 인정
             substituted = tuple(str(self.answer) if form == self.variable else form for form in self.forms)
             possible_shapes |= _proof_shapes(self.rule, substituted)
         if self.transfer:
@@ -425,8 +425,8 @@ class AngleProblem:
                             or (self.variable == unwrap_parentheses(second) and not values[index][0]))
             named_relation = all(re.fullmatch(rf'∠{_ANGLE_LABEL}', part)
                                  for part in parts[index:index + 2])
-            # A named relation or an actual theorem can justify a simple equality.
-            # Merely writing x=60 does not justify why the angles are equal.
+            # 명시한 관계나 정리로 단순 등식의 근거 확인
+            # x=60만으로 두 각이 같은 이유는 입증 불가
             if direct_value and self.rule in {'vertical', 'corresponding', 'alternate'} and not (claimed or named_relation):
                 continue
             has_angle_proof = True
@@ -527,7 +527,7 @@ def _triangle_transfers(text, named_target, assignments):
 
 
 def prepare_angles(target, notes=''):
-    """Return a checkable problem or a request for a missing confirmed condition."""
+    # 검증 가능한 문제 반환 또는 누락 조건 확인 요청
     if not isinstance(target, str) or not isinstance(notes, str) or len(target) + len(notes) > 2400:
         return None, None
     source = target.strip()
@@ -614,7 +614,7 @@ def prepare_angles(target, notes=''):
             return None, '본문과 확인란에서 읽은 각의 크기나 위치가 달라요. 원본과 다시 대조해 주세요.'
         if candidates:
             selected = next(iter(candidates.values()))
-            # The equation may be established before some equivalent names were filled in.
+            # 같은 각의 다른 이름을 채우기 전에 세운 등식도 고려
             named = {**assignments, **dict(selected.named)} if selected.transfer else assignments
             return replace(selected, named=tuple(sorted(named.items()))), None
     except (ValueError, ArithmeticError):

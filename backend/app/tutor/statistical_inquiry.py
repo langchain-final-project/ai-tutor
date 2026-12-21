@@ -1,4 +1,4 @@
-"""Check inquiry practice with student data and assessment against assigned data."""
+# 탐구 연습은 학생 자료로, 평가는 지정 자료로 검증
 
 import re
 from dataclasses import dataclass

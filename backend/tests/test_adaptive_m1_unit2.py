@@ -1,4 +1,4 @@
-"""Independent answer oracles, condition guards and complete learning cycles."""
+# 독립 검산과 조건 검사, 학습 전 과정 검증
 from datetime import timedelta
 import json
 import pytest

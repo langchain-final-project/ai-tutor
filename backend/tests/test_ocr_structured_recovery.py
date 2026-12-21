@@ -1,4 +1,4 @@
-"""Recovery must preserve originals and cannot invent missing printed content."""
+# 인쇄 내용 누락 시 임의 보완 없이 원문을 유지하는 복구 동작 검증
 
 from time import monotonic
 import pytest

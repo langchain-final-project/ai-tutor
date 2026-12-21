@@ -1,4 +1,4 @@
-"""소수, 거듭제곱, 약수와 배수의 개념을 확인한다."""
+# 소수·거듭제곱·약수·배수 개념 확인
 
 import re
 from collections import Counter
@@ -579,8 +579,8 @@ def matches_number_property_answer(problem, answer):
     try:
         answer = re.sub(r'^(?:\(해답\)|\[해답\])\s*', '', answer).rstrip().rstrip('\\').rstrip()
         if problem.type_code == DIVISORS:
-            # Some bank answers contain a completed table plus a separate divisor list.
-            # Remove only table markup/content; never derive a missing list from the table.
+            # 완성된 표와 별도 약수 목록이 함께 있는 문제은행 답안 고려
+            # 표 내용과 표식만 제거하고 누락된 목록은 표에서 추론 금지
             answer = re.sub(r'<table\b[^>]*>.*?</table>', '', answer, flags=re.I|re.S).strip()
             leading_list = re.match(r'^\$\s*([0-9][0-9,\s]*)\s*\$(?=\s+)', answer)
             if leading_list and ',' in leading_list[1]:

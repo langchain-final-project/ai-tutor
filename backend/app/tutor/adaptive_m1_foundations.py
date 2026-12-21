@@ -1,4 +1,4 @@
-"""Finite typed parameter templates, exact proof validation and conservative DB fallback."""
+# 유한한 매개변수 조합과 풀이 검증, 실패 시 문제은행 문항 사용
 from copy import deepcopy
 from functools import lru_cache
 from fractions import Fraction
@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[3]
 GRAPH=ROOT/'data/adaptive_learning/m1_s1_foundations_graph.json'
 VERSION='m1-s1-foundations-v1'
 SUPPORTED=frozenset(['7101001', '7101002', '7101005', '7101008', '7101017', '7101022', '7101038', '7102001', '7102003', '7102012', '7102013', '7102014', '7102015', '7102016', '7102018', '7102020', '7102022', '7102023', '7102025', '7102026', '7102027', '7102029', '7102030', '7102035', '7102036', '7102042', '7103001', '7103016', '7103017', '7103018', '7103022', '7103023', '7103024', '7103025', '7103027', '7103028', '7103029', '7103030', '7103032', '7103033', '7103038', '7103040', '7103044', '7103052', '7103057', '7103058', '7103063', '7103064', '7103079'])
-# Unit 2 extensions use the same exact proof gate and DB fallback.
+# 2단원 확장에도 동일한 풀이 검증과 문제은행 대체 적용
 from .m1_unit2 import UNIT2_TYPES
 SUPPORTED=SUPPORTED | UNIT2_TYPES.keys()
 MAX_TRIES=48
@@ -37,7 +37,7 @@ def clean(text):
 
 
 def mutable(text,match):
-    # Exponents, 0/1 identities, and numbered task labels are structural constants.
+    # 지수·0과 1의 항등 성질·과제 번호는 고정
     prefix=text[:match.start()]
     if (re.search(r'\^\s*\(?\s*[+-]?\s*$',prefix)
             or re.search(r'(?:^|\n)\s*\(\s*$',prefix) and text[match.end():].startswith(')')
@@ -143,7 +143,7 @@ def profile(text,code):
         candidate=describe(text,code)
         if candidate is None or not checked_solution(candidate['template'],code):
             return None
-        # Expression type is catalog-labelled rather than parsed: accept only reviewed syntax.
+        # 목록 라벨로 식 유형을 판단하므로 검수된 문법만 허용
         if prepare_target(text).analysis['status']=='linear_expression' and not any(
                 skeleton(candidate['template'])==skeleton(graph['templates'][i]['source_text'])
                 for i in graph['types'][code]['template_ids']):
@@ -162,8 +162,7 @@ def policy(origin,previous,result,mode,review_round):
     if chosen.get('difficulty_rule')=='conceptual_hold':
         return chosen,'maintain_ceiling'
     indices=list(range(len(chosen['widths'])))
-    # Increasing a numerator beyond a one-digit denominator/concentration would
-    # violate the original relationship; raise the upper bound instead.
+    # 분자가 한 자리 분모나 농도 조건을 넘지 않도록 상한만 확대
     if chosen.get('family') in {'7103077','7103084','7103085','7103086'}:
         indices.sort(key=lambda i: chosen['parameters'][i]!=str(dict(prepare_target(chosen['template']).problem.values).get('B')))
     for i in indices:
@@ -213,7 +212,7 @@ def generate(*,code,origin,previous,result,mode,review_round,seen,seed,focus=())
                     and abs(len(p['parameters'])-len(chosen['parameters']))<=1):
                 peers.append(p)
         if not peers:
-            return None  # No approved transfer form: use the existing same-type DB selector.
+            return None  # 승인된 응용 형태가 없으면 문제은행의 같은 유형 사용
         chosen=deepcopy(rng.choice(peers))
     used={signature(t) for t in seen}
     for _ in range(MAX_TRIES):

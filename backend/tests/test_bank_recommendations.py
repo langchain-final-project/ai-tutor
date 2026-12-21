@@ -20,7 +20,7 @@ IDS = ['M3_1_04_00043_65655.png', 'M3_1_04_00043_65656.png', 'M3_1_04_00043_6565
 
 
 def confirm_visual_type(problem, state):
-    """A completed-image-review fixture; real provider reconciliation has API coverage."""
+    # 이미지 검토 완료 상태를 재현하고 실제 모델 결과 대조는 API 테스트에서 검증
     selected = original_reference(problem)['selected_type']
     code = selected['source_topic_code']
     scope = {'grade': int(code[0])-6, 'semester': int(code[1]), 'unit_code': code[2:4], 'unit_name': '이차함수'}
@@ -81,7 +81,7 @@ def test_unsupported_visual_type_recommends_bank_practice_without_granting_maste
     response = client.get(f'/tutor-sessions/{session_id}/learning-availability')
     assert response.status_code == 200, response.text
     result = response.json()
-    assert result['available'] is False  # The old verified learning-cycle contract is unchanged.
+    assert result['available'] is False  # 기존 검증 문항의 학습 과정 유지 확인
     suggestions = result['bank_recommendations']
     assert suggestions['type_code'] == '9104052' and len(suggestions['items']) == 1
     assert suggestions['mastery_claim'] is False and suggestions['requires_input_confirmation'] is True

@@ -1,4 +1,4 @@
-"""승인/취소·중복 그룹·최신 버전·평가용 제외·권한·10개 집계를 확인한다."""
+# 승인·취소와 중복 그룹, 최신 버전·평가용 제외·권한 및 10개 단위 집계 검증
 
 from contextlib import closing
 from io import BytesIO

@@ -1,4 +1,4 @@
-"""Exercise the new exact verifiers and their ordinary student learning flow."""
+# 비례와 대각선의 정밀 검증기 및 학생 학습 과정 검사
 
 from collections import Counter
 from pathlib import Path

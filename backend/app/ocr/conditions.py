@@ -1,4 +1,4 @@
-"""사진에서 읽은 조건의 공통 데이터 형식."""
+# 사진에서 판독한 조건의 공통 데이터 형식
 
 from typing import Annotated, Literal, Self
 
@@ -61,11 +61,10 @@ class ProblemCondition(BaseModel):
     label: ConditionLabel
     value: ConditionValue
 
-    # latex인 경우 \( \) 같은 바깥 구분 기호는 제외합니다.
+    # LaTeX 수식에서 \( \) 같은 바깥 구분 기호 제외
     value_format: Literal["text", "latex"] = "text"
 
-    # 모델이 사진에서 읽었다고 보고한 원래 표기입니다.
-    # 사진과 일치한다고 검증된 근거를 의미하지는 않습니다.
+    # 모델이 판독한 표기를 그대로 보관하되 사진 대조를 마친 근거와 구분
     source_text: Annotated[
         str,
         Field(strict=True, max_length=1000),

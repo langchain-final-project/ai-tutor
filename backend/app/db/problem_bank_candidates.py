@@ -1,4 +1,4 @@
-"""Unclassified photo submissions; photos and OCR reviews keep their own storage."""
+# 미분류 사진 제출 관리. 사진 원본과 OCR 검수본은 별도 보관
 
 from pathlib import Path
 
@@ -19,7 +19,7 @@ def ensure_candidate_schema(connection):
 
 
 def register_photo_candidate(connection, submission_id):
-    # Direct callers can still use a database prepared before this migration.
+    # 마이그레이션 이전 DB를 사용하는 직접 호출 지원
     if isinstance(connection, PostgresStore):
         ready = connection.execute("SELECT to_regclass('didgo_app.problem_bank_candidates')").fetchone()[0]
     else:
@@ -34,7 +34,7 @@ def register_photo_candidate(connection, submission_id):
 
 
 def prepare_engine_candidates(engine):
-    """Prepare the standalone PostgreSQL/R2 API using its existing engine."""
+    # 독립 실행형 PostgreSQL 및 R2 API의 기존 엔진으로 후보 저장소 준비
     schema = SCHEMA.read_text(encoding='utf-8').replace(
         'problem_bank_candidates', 'didgo_app.problem_bank_candidates'
     ).replace('REFERENCES problem_submissions', 'REFERENCES didgo_app.problem_submissions')

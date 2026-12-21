@@ -1,4 +1,4 @@
-"""Student preferences and email-verified recovery, using the existing auth database."""
+# 학생 설정과 이메일 인증을 통한 계정 복구
 import hashlib
 import os
 import secrets
@@ -55,7 +55,7 @@ def mail_configured():
 
 
 def deliver_code(email, code):
-    """No developer-code echo, password logging, or plaintext delivery to remote hosts."""
+    # 인증번호 노출 방지를 위해 개발용 응답과 비밀번호 로그, 원격 평문 전송 차단
     host, sender = os.getenv('DIDGO_SMTP_HOST'), os.getenv('DIDGO_SMTP_FROM')
     if not host or not sender:
         raise HTTPException(503, 'Password recovery email is not configured')
@@ -144,6 +144,7 @@ def register_account_routes(router, engine, student_access, settings):
         now, token = int(time.time()), secrets.token_urlsafe(32)
         accepted = False
         with engine.begin() as connection:
+            # 한 인증번호로 재설정 권한이 중복 발급되지 않도록 사용 여부와 횟수를 잠금 안에서 검사
             row = connection.execute(select(recovery).where(recovery.c.id == body.challenge_id).with_for_update()).mappings().one_or_none()
             if row and row['expires_at'] > now and row['attempts'] < 5 and row['grant_hash'] is None:
                 correct = password_matches(body.code, row['code_hash']) and row['user_id'] is not None
@@ -165,6 +166,7 @@ def register_account_routes(router, engine, student_access, settings):
             if not row or not row['user_id'] or (row['grant_expires_at'] or 0) <= now:
                 raise HTTPException(400, 'Invalid or expired reset token')
             previous = connection.scalar(select(users.c.password_hash).where(users.c.id == row['user_id'], users.c.role == STUDENT_ROLE))
+            # 발급 후 비밀번호가 바뀌면 이전 재설정 권한 무효화
             if not previous or digest(previous) != row['password_fingerprint']:
                 raise HTTPException(400, 'Invalid or expired reset token')
             changed = connection.execute(update(users).where(users.c.id == row['user_id'], users.c.password_hash == previous).values(password_hash=hash_password(body.new_password)))

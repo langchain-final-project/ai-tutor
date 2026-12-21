@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check and start exactly the same preset from the same working directory.
+# 같은 작업 디렉터리에서 동일한 프리셋을 검사한 뒤 실행
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 preset="${DIDGO_MAC_PRESET:-.venv/team-local-8091/models.ini}"

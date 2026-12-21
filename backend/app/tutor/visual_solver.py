@@ -1,4 +1,4 @@
-"""Text-and-image problem solving; provider output is an AI review, not tool proof."""
+# 텍스트와 이미지의 풀이 모델 응답은 AI 검토로만 기록하고 도구 검증과 구분
 
 import base64
 from hashlib import sha256
@@ -211,7 +211,7 @@ def input_key(problem):
              "ocr_extraction": package.get("visual_condition_extraction"),
              "selection": package.get("selected_region"), "rotation": package.get("rotation_ccw")}
     if package:
-        # Never reuse a plan whose image IDs belonged to the previous crop policy.
+        # 이전 자르기 정책의 이미지 ID로 만든 계획 재사용 금지
         value['image_selection'] = [asset['id'] for asset in solver_image_assets(package)]
     if not package and problem.get('geometry_image'):
         value['geometry'] = problem['geometry_image']
@@ -219,11 +219,11 @@ def input_key(problem):
 
 
 def _help_result(value):
-    """Only the server can describe unsubmitted work, including on cache hits."""
+    # 캐시를 사용해도 미제출 상태 설명은 서버만 담당
     if not isinstance(value, dict):
         raise ValueError("도움 응답이 올바르지 않습니다.")
-    # Older transports and saved turns may include an unsolicited evaluation.
-    # Discard it before parsing, without relaxing the solution/evidence schema.
+    # 기존 전송 방식과 저장 기록에 요청하지 않은 평가가 포함될 가능성 고려
+    # 풀이·근거 형식 검증은 유지하고 해당 평가만 분석 전에 제거
     data = {k: v for k, v in value.items() if k not in {"review", "diagnosis", "message"}}
     if isinstance(guidance := data.get("guidance"), dict):
         data["guidance"] = {k: v for k, v in guidance.items() if k not in {"guide", "error_hint", "next_step"}}
@@ -296,15 +296,15 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
                  and step.step_id in positions and replacement.step_id in positions
                  and positions[step.step_id] < positions[replacement.step_id])
         if not valid:
-            # An invalid correction claim cannot erase a current error.
+            # 유효하지 않은 교정 주장으로 현재 오류가 사라지는 현상 방지
             step.superseded_by_step_id = None
     incomplete_review = bool(active_steps - set(step_ids))
     conflicting_review = review.judgement == "correct" and any(
         step.judgement != "correct" and step.role not in {"question", "ocr_candidate"} and step.superseded_by_step_id is None
         for step in review.steps)
     if incomplete_review or conflicting_review:
-        # Missing model opinions are not a transport failure or evidence of student error.
-        # Keep the usable line reviews, add explicit unknowns, and never promote overall success.
+        # 모델 의견 누락은 전송 실패·학생 오류와 구분
+        # 유효한 줄별 검토는 보존하고 미확인 항목을 명시해 전체 성공 판정 방지
         for step_id in sorted(active_steps - set(step_ids)):
             review.steps.append(StepReview(step_id=step_id, judgement="undetermined",
                                            reason="이 줄의 AI 검토가 누락되어 판단을 보류했어요.",
@@ -331,7 +331,7 @@ def validate_result(value, *, image_ids, active_steps, has_work, step_order=None
 
 
 def _validate_item_reviews(review, expected_items, *, active_steps, has_work):
-    """Missing task opinions hold completion; absence is never a student error."""
+    # 과제별 모델 의견 누락은 학생 오류로 기록하지 않고 완료 보류
     if not expected_items:
         review.item_reviews = []
         return
@@ -422,8 +422,8 @@ class TerraVisualSolver:
             reference = problem.get('type_match') or {}
             metadata['type_reference'] = {key: reference.get(key) for key in (
                 'method', 'status', 'selected_type', 'scope', 'is_provisional', 'crosscheck')}
-        # For a whole-photo question the visual contract uses problem_text.
-        # A distinct selected subquestion must keep both it and the original.
+        # 사진 전체의 질문은 시각 자료 입력 규칙에 따라 problem_text 사용
+        # 따로 선택한 소문항은 원본과 함께 유지
         if not self.text_only and 'problem_text' not in metadata:
             metadata['problem_text'] = metadata.pop('target_text')
         content = [{"type": "input_text", "text": json.dumps(
@@ -457,7 +457,7 @@ class TerraVisualSolver:
                 raise TutorModelError(f"{self.model} 응답의 모델 식별자가 요청과 다릅니다.")
             parsed = json.loads(response["text"])
             if separate_type_review:
-                # Saved full responses may predate the lightweight no-work contract.
+                # 경량 미제출 규칙 도입 전 저장된 전체 응답 고려
                 candidate = parsed
                 if not has_work and isinstance(parsed, dict):
                     candidate = {key: value for key, value in parsed.items() if key not in {'review', 'diagnosis', 'message'}}
@@ -466,8 +466,8 @@ class TerraVisualSolver:
                                                  if key in {'first_hint', 'scaffold'}}
                 contract.model_validate(candidate)
             if followup:
-                # Resolve the plan first. Both full and follow-up turns then pass
-                # the same assessment boundary and all evidence checks below.
+                # 풀이 계획부터 확정한 뒤 전체 요청과 후속 요청에 같은 평가 기준 적용
+                # 두 요청 모두 아래의 모든 근거 검사 통과 필요
                 if not isinstance(parsed, dict) or "solution" in parsed:
                     raise ValueError("후속 응답의 풀이 갱신 형식이 올바르지 않습니다.")
                 update = parsed.pop("solution_update")
@@ -483,7 +483,7 @@ class TerraVisualSolver:
         except TerraVisionError as error:
             raise TutorModelError(f"{self.model} 호출 실패: " + str(error)) from error
         except ValidationError as error:
-            # Schema locations and error types only; never log student work or response values.
+            # 학생 풀이·응답값을 제외하고 형식 오류 위치와 종류만 기록
             fields = {name for model in (VisualTutorResult, VisualTutorFollowup, Solution, Goal, VisualCondition, DerivedCondition,
                                          WorkReview, StepReview, Diagnosis, Guidance) for name in model.model_fields}
             details = []
@@ -504,7 +504,7 @@ class TerraVisualSolver:
 
 
 class TerraTextSolver(TerraVisualSolver):
-    """Use the existing Terra transport and tutor contract with text input only."""
+    # 텍스트 입력만으로 기존 Terra 전송 방식과 튜터 응답 규칙 적용
     text_only = True
 
 

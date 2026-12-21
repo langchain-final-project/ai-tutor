@@ -133,7 +133,7 @@ test('Markdown pipes within formulas, escaped text and inline code do not create
 | $|x|$ | a\|b |
 | \(\frac{1}{2}\) | \text{a|b} |
 | 3 | ` + '`a|b` |';
-  // The undelimited command containing a raw pipe is ambiguous and must remain raw.
+  // 구분 기호 없이 세로줄이 포함된 명령은 경계가 모호해 원문 유지
   assert.equal(tables(text).length, 0);
   const valid = text.replace(String.raw`\text{a|b}`, String.raw`\(\text{a|b}\)`);
   assert.equal(tables(valid)[0].columns, 2);

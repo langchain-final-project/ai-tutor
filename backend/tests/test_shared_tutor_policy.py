@@ -1,4 +1,4 @@
-"""검증 경로와 판정은 문항 번호, 입력 UI, 모델 가용성에 의존하지 않는다."""
+# 문항 번호·입력 화면·모델 가용성과 무관한 검증 경로와 판정 확인
 
 from copy import deepcopy
 from unittest.mock import Mock, patch

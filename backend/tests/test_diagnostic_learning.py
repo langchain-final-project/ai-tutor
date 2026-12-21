@@ -1,4 +1,4 @@
-"""Temporary DB tests: answer-only policy, ownership, fresh items and retry safety."""
+# 임시 DB에서 정답만 제출하는 정책과 소유권·새 문항·재시도 검증
 import json
 import sqlite3
 from uuid import uuid4

@@ -1,4 +1,5 @@
-"""Verify explicitly pinned weights before starting a release server, without network calls."""
+# 릴리스 서버가 시작되기 전에 고정된 모델 가중치 대조
+
 import argparse
 from configparser import ConfigParser
 import hashlib
@@ -39,8 +40,8 @@ def verify_mac(preset):
         models.read_string("[preset]\n" + stream.read())
     if any('lora' in key for cfg in models.values() for key in cfg):
         raise ValueError('병합된 GGUF에 추가 어댑터를 적용할 수 없습니다.')
-    # An alias, alternate repo or wildcard model can route the checked names to
-    # different weights. Only accept the two local roles in the team preset.
+    # 별칭이나 다른 저장소, 와일드카드로 검증한 가중치가 바뀌는 상황 방지
+    # 팀에서 지정한 두 로컬 모델 역할만 허용
     common = {'ctx-size', 'parallel', 'jinja'}
     allowed = {'preset': {'version'}, '*': common,
                LOCK['model']: common | {'model', 'mmproj'},
@@ -57,11 +58,11 @@ def verify_mac(preset):
 
 
 def configure_runtime(environ):
-    # Explicit release mode uses a single non-secret profile. URLs/keys stay local.
+    # 배포 모드는 공개 가능한 설정 하나만 사용하고 URL 및 키는 로컬에 보관
     environ.update(LOCK['runtime'])
     environ['DIDGO_OCR_RELEASE'] = RELEASE
-    # The preflight resolves paths from the checkout root, while Paddle accepts
-    # paths relative to the process working directory. Always use the same files.
+    # 점검기는 저장소 루트, Paddle은 현재 실행 폴더를 기준으로 상대 경로 해석
+    # 같은 파일을 가리키도록 모델 경로 통일
     for name in ('DIDGO_LAYOUT_MODEL_DIR', 'DIDGO_ORIENTATION_MODEL_DIR'):
         directory = environ.get(name, '').strip()
         if directory:
@@ -71,7 +72,7 @@ def configure_runtime(environ):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="네트워크 호출 없이 릴리스 가중치 검증")
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--mac-preset', type=Path)
     group.add_argument('--checkpoint', type=Path, default=CHECKPOINT)

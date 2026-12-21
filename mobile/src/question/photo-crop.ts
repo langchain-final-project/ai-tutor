@@ -3,7 +3,7 @@ export type CropHandle = 'nw' | 'ne' | 'sw' | 'se' | 'move';
 export const wholePhoto: PhotoCrop = { x: 0, y: 0, width: 1, height: 1 };
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
-// Coordinates are fractions of the photo, so rotating the tablet keeps the same selection.
+// 태블릿 회전 후에도 선택 영역을 유지하도록 사진 크기 대비 비율로 좌표 저장
 export function dragPhotoCrop(start: PhotoCrop, handle: CropHandle, dx: number, dy: number,
   minimum = { width: 0.04, height: 0.04 }): PhotoCrop {
   if (handle === 'move') return { ...start, x: clamp(start.x + dx, 0, 1 - start.width), y: clamp(start.y + dy, 0, 1 - start.height) };

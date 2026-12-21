@@ -1,4 +1,4 @@
-"""EXIF 보정 원본의 선택 영역을 검증하고 모델 입력 사본을 만든다."""
+# EXIF 보정 원본에서 선택 영역 검증 후 모델 입력용 사본 생성
 
 from io import BytesIO
 
@@ -21,6 +21,7 @@ def validate_photo_region(content: bytes, region: dict) -> dict:
         or any(type(value) is not int for value in [*size, *bbox])
     ):
         raise InvalidPhotoRegion("사진 크기와 선택 영역은 정수 픽셀 좌표로 지정해 주세요.")
+    # 화면과 원본의 방향이나 크기가 달라 엉뚱한 영역을 자르지 않도록 실제 크기 대조
     with open_image(content) as image:
         if tuple(size) != image.size:
             raise InvalidPhotoRegion("사진 크기가 선택 당시와 다릅니다. 원본에서 범위를 다시 선택해 주세요.")

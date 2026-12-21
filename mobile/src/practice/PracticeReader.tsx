@@ -58,7 +58,7 @@ export const PracticeReader = forwardRef<PracticeReaderHandle, Props>(function P
             if (value) persist(value);
             else setSaveError(true);
           }
-        } catch { /* Ignore malformed reader messages. */ }
+        } catch { /* 형식이 잘못된 학습 화면 메시지 무시 */ }
       }} />}
     {!ready && !failed && <View pointerEvents="none" style={styles.loading}><ActivityIndicator color={colors.navy} /></View>}
   </View>;

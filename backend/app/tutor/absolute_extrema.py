@@ -1,4 +1,4 @@
-"""절댓값으로 두 수를 고른 뒤 원래 부호를 유지해 더하는 문제."""
+# 절댓값으로 고른 두 수의 원래 부호를 유지한 덧셈
 
 import re
 from dataclasses import dataclass
@@ -28,7 +28,7 @@ _COMMON_DENOMINATOR = re.compile(r'\([+-]?\d+[+-][+-]?\d+\)/(?:\d+|\(\d+\))')
 def _normalize(text):
     text = normalize_math_text(text).translate(str.maketrans('，＜＞：', ',<>:'))
     text = re.sub(r'\\(?:lvert|rvert|vert)(?![A-Za-z])', '|', text)
-    # 구분 기호가 없는 숫자를 붙여서 다른 수로 읽지 않는다.
+    # 구분되지 않은 숫자의 임의 연결 방지
     if re.search(r'\d\s+\d', text):
         raise ValueError
     return re.sub(r'\s+', '', text).replace('절대값', '절댓값')
@@ -56,7 +56,7 @@ def read_absolute_extrema(text):
         values = tuple(sorted(map(_value, items), key=abs))
     except ValueError:
         return None
-    # 같은 거리의 양수와 음수 중 어떤 수를 택할지 결정할 수 없다.
+    # 원점에서 같은 거리인 양수·음수의 선택 보류
     if abs(values[0]) == abs(values[1]) or abs(values[-1]) == abs(values[-2]):
         return None
     return AbsoluteExtremaSum(values)
@@ -114,7 +114,7 @@ class AbsoluteExtremaSum:
             comparisons = [self._check_comparison(part) for part in order.split(',')]
             if not all(valid for valid, _ in comparisons):
                 return False, False, 'absolute_order_error', '각 수에서 0까지의 거리와 비교 기호를 확인해 보세요.'
-            # 한 수의 절댓값을 구하거나 일부만 비교한 줄은 전체 순서의 근거로 쓰지 않는다.
+            # 일부 절댓값 비교를 전체 순서의 근거에서 제외
             if not any(full for _, full in comparisons):
                 return True, False, 'absolute_magnitude', '절댓값을 확인했어요. 나머지 수와 비교해 보세요.'
             resolved.add('order')
@@ -144,7 +144,7 @@ class AbsoluteExtremaSum:
                     return False, False, 'absolute_terms_error', '고른 두 수의 부호를 유지해서 더했는지 확인해 보세요.'
                 value, has_sum = left + right, True
             elif (has_sum or 'sum' in resolved) and _COMMON_DENOMINATOR.fullmatch(unwrap_parentheses(part)):
-                # 원래 두 수가 확인된 뒤의 통분식은 계산만 검사하고, 최종값이나 독립 근거로 세지 않는다.
+                # 원래 두 수 확인 후 통분식은 계산만 검사하고 최종값·독립 근거에서 제외
                 value = expression_value(part, '')[1]
             else:
                 value, has_value = _value(part), True

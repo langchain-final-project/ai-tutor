@@ -20,7 +20,7 @@ from app.tutor.visual_input import attach_visual_package
 from app.tutor.visual_solver import SCHEMA, TerraVisualSolver, input_key
 from app.tutor.visual_service import public_state
 from app.tutor.visual_policy import numeric_checks
-from test_tutor_api import login, tutor  # Reuse the real cookie/database fixture.
+from test_tutor_api import login, tutor  # 실제 쿠키와 DB를 쓰는 기존 테스트 환경 재사용
 
 
 TEXT = "오른쪽 그림의 직사각형 ABCD에서 선분 AB의 길이를 구하여라."
@@ -240,7 +240,7 @@ def test_unchanged_work_uses_saved_guidance_without_model_calls_and_edits_invali
 def test_visual_failure_reports_safe_specific_reason(failure, expected):
     context = {"steps": [], "has_work": False, "selected_action": "first_hint"}
     if failure == "schema":
-        # Only the review contract asks the provider to supply a diagnosis.
+        # 검토 요청에만 모델의 진단 항목 포함
         context.update(has_work=True, selected_action="guide", steps=[{"id": "s1", "text": "DM=3", "state": "active"}])
 
     class Transport:
@@ -406,7 +406,7 @@ def test_repaired_errors_and_questions_do_not_block_tutoring_completion_or_trigg
     completed = run_turn(value, initial_state(), [], request("submit", original), visual_client=solver)
     response, state = completed["response"], completed["state"]
     assert response["action"] == "tutor_complete"
-    assert response["visual_review"]["judgement"] == "incorrect"  # Literal historical work is retained.
+    assert response["visual_review"]["judgement"] == "incorrect"  # 이전 풀이 원문 유지
     assert response["visual_review"]["current_judgement"] == "correct"
     assert response["visual_review"]["current_completion"] == "complete"
     assert response["visual_review"]["steps"][2]["superseded_by_step_id"] == "s4"
@@ -784,7 +784,7 @@ def test_photo_session_end_to_end_saves_private_solution_and_enforces_owner_vers
     assert len(solver.contexts) == 1
     assert client.get(endpoint).json()["state"]["visual_tutoring"]["status"] == "completed"
 
-    # An edited confirmed source invalidates this session and its cached visual plan.
+    # 확정 원문 수정 시 기존 세션과 캐시된 시각 자료 처리 계획 무효화
     edited = client.post(f"/submissions/{sid}/confirm", json={"content_text": TEXT + " 추가 조건", "expected_version_number": 1})
     assert edited.status_code == 200, edited.text
     assert client.post(endpoint + "/turns", json={**body, "request_id": "visual-stale-request", "expected_revision": 3}).status_code == 409

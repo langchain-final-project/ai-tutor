@@ -1,4 +1,4 @@
-"""Text/image OCR contracts, without model downloads or GPU inference."""
+# 모델 다운로드나 GPU 추론 없이 텍스트·이미지 OCR 처리 규약 검증
 
 from contextlib import contextmanager
 from io import BytesIO
@@ -90,7 +90,7 @@ def test_invalid_or_empty_body_is_not_saved_as_success(response):
     "\n[표]\n[판독 불가]\n",
     "\n[표]\n[그림에 표시된 정보]\n[판독 불가]\n",
     "\n[표]\n| 점수 | 도수 |\n| 60~80 | 10 |",
-    # Regression: the failed 10–11 OCR output omitted only the last heading.
+    # 10~11번 OCR에서 마지막 제목만 누락된 회귀 사례
     "\n[표]\n없음\n[그림에 표시된 정보]\n없음",
 ])
 def test_optional_sections_do_not_require_a_reread_or_claim_verified_accuracy(suffix):
@@ -202,4 +202,4 @@ def test_generated_drawing_code_is_never_accepted_as_printed_math(finish):
     assert result['raw_text'] == response
     assert result['trained_transcription']['failure_category'] == 'diagram_codegen'
     assert 'diagram_codegen' in assess_result(result)['retry_reasons']
-    assert len(backend.calls) == 1  # The outer retry owns the one corrective reread.
+    assert len(backend.calls) == 1  # 바깥 재시도 단계에서만 한 차례 교정용 재인식 수행

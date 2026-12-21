@@ -1,4 +1,4 @@
-"""Read-only view of the shared learning path for existing mobile clients."""
+# 기존 모바일 앱용 공통 학습 경로 조회
 
 from app.db import learning_paths as paths
 from app.db.solution_records import ConflictError
@@ -49,6 +49,7 @@ def adopt(connection, *, path_id, owner_id, bank_database):
 
 def finish(connection, *, path_id, owner_id, expected_revision, expected_session_id, bank_database):
     path = paths.snapshot(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database)
+    # 이미 검증한 세션의 완료 요청은 복습을 중복 예약하지 않고 현재 경로 반환
     if expected_revision <= path['revision'] and any(
         item['session_id'] == expected_session_id and _verified(item) for item in path['history']
     ):

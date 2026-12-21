@@ -1,4 +1,4 @@
-"""Completed work ends tutoring without an extra oral concept examination."""
+# 풀이 완료 후 추가 구두 개념 검사 없이 튜터 종료
 
 from copy import deepcopy
 
@@ -13,8 +13,8 @@ from test_visual_tutor import Solver, problem, request
 
 def cone_problem():
     value = problem()
-    # Height is visible only in the diagram. A fully transcribed cone is handled
-    # by the deterministic solid verifier and would never exercise this policy.
+    # 높이가 그림에만 표시된 사례로 시각 자료의 완료 정책 검증
+    # 원뿔 조건이 모두 전사되면 별도 입체도형 검증기에서 처리
     value['target_text'] = value['source_text'] = (
         '오른쪽 그림에서 밑면의 반지름이 3cm인 원뿔의 부피를 구하여라.'
     )

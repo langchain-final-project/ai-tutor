@@ -1,4 +1,4 @@
-"""Visual type decisions must not silently relabel recommendations or reviews."""
+# 그림 유형 판정으로 추천과 복습의 분류가 임의로 바뀌는 오류 방지
 
 from copy import deepcopy
 import json
@@ -289,7 +289,7 @@ def test_api_persists_crosscheck_and_retry_does_not_call_the_model_twice(tutor, 
             'expected_revision': value['revision'], 'student_text': '', 'steps': [], 'schedule_review': True})
         assert ended.status_code == 200, ended.text
         assert ended.json()['state']['help_summary']['type_code'] is None
-        # Ending the original session cannot start a review schedule.
+        # 원래 세션 종료만으로 복습 일정 생성 금지
         assert 'review_plan' not in ended.json()['state']
         available = client.get(endpoint + '/learning-availability').json()
         assert not available['available'] and 'bank_recommendations' not in available
@@ -355,7 +355,7 @@ def test_curated_geometry_assessment_keeps_owned_type_and_deterministic_completi
     snapshot = response.json()
     assert snapshot['events'][0]['response']['action'] == 'complete'
     assert snapshot['state']['independent_verified']
-    assert snapshot['type_match'] is None  # Keep hints about type private during assessment.
+    assert snapshot['type_match'] is None  # 평가 중 유형 단서 비공개
     with submission_connection(database) as connection:
         status, outcome = connection.execute('SELECT status,outcome_json FROM learning_activities WHERE id=?',
                                              (activity_id,)).fetchone()

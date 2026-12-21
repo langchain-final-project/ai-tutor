@@ -1,4 +1,4 @@
-"""Compatibility hooks for help evidence; scheduling belongs to learning_paths."""
+# 도움 이력 호환 처리. 복습 예약은 learning_paths에서 관리
 import json
 
 from app.tutor.review_planner import record_help
@@ -51,8 +51,7 @@ def on_session_saved(connection, *, session_id, owner_id, now=None):
     summary = _summary(source, code)
     summary = {**summary, 'type_code': code}
     state['help_summary'] = summary
-    # Help evidence is observational. Only completion of the independent activity
-    # in learning_paths.persist_outcome may start the review schedule.
+    # 도움 기록만으로 복습 예약 불가. 독립 풀이 완료 후 persist_outcome에서 예약
     _save_state(connection, session_id, state)
 
 

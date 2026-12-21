@@ -1,4 +1,4 @@
-"""Verify area and volume ratios derived from confirmed similar shapes."""
+# 확인된 닮은 도형의 넓이비와 부피비 검증
 
 import re
 from dataclasses import dataclass
@@ -237,7 +237,7 @@ class SimilarMeasure:
 
 
 def _outside_region(outer, inner, lines):
-    """Return the unsplit region when inner uses two rays from an outer vertex."""
+    # 안쪽 영역이 바깥 꼭짓점의 두 반직선을 사용할 때 분할 전 영역 반환
     for pivot in set(outer) & set(inner):
         endpoints = [v for v in outer if v != pivot]
         for first, second in permutations(v for v in inner if v != pivot):

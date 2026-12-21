@@ -1,4 +1,4 @@
-"""Test verified graphs and exact differences from theory through the learning cycle."""
+# 학습 과정에서 그래프 검증과 이론값 대비 차이의 정확한 계산 확인
 
 import json
 from collections import Counter

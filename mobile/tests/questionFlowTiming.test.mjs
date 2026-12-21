@@ -6,7 +6,7 @@ import { canRetryType } from '../src/question/api.ts';
 import * as state from '../src/question/state.ts';
 import { selectedProblemPhoto } from '../src/question/photo-recovery.ts';
 
-// Exercise the real hooks with an in-memory draft, deterministic frames and no native modules.
+// 기기 모듈 없이 메모리 초안과 고정된 프레임 순서로 실제 훅 검증
 function compile(name) {
   const code = readFileSync(new URL(`../src/question/${name}.ts`, import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(code, {

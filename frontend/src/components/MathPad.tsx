@@ -27,7 +27,7 @@ export function MathPad({
   const [error, setError] = useState("")
   const [Editor, setEditor] = useState<typeof MathfieldElement | null>(null)
 
-  // Only the interactive keyboard needs the full MathLive browser runtime.
+  // 수식 키보드를 열 때만 MathLive 전체 모듈 로드
   useEffect(() => {
     let active = true
     import("mathlive").then(({ MathfieldElement }) => {
@@ -54,7 +54,7 @@ export function MathPad({
     const keyboard = window.mathVirtualKeyboard
     const previousLayouts = keyboard.layouts
 
-    // 키보드를 편집창 안에 표시합니다.
+    // 편집창 안에 수식 키보드 배치
     keyboard.container = keyboardHost
     keyboard.layouts = ["numeric", "symbols", "alphabetic"]
 
@@ -114,7 +114,7 @@ export function MathPad({
       return
     }
 
-    // 문제 화면에서도 정상적으로 표시할 수 있는지 검사합니다.
+    // 문제 화면에서도 같은 수식으로 표시 가능한지 검증
     try {
       katex.renderToString(latex, {
         throwOnError: true,

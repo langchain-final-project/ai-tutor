@@ -13,19 +13,19 @@ SHARED_DB = ROOT / "data/problem_bank/problem_bank.seed.sqlite3"
 
 # 공백과 일부 기호 정리
 def normalize_text(text: str) -> str: 
-    # 서로 다른 모양의 마이너스를 같은 문자로 맞춥니다.
+    # 서로 다른 모양의 마이너스 기호 통일
     text = text.replace("−", "-").replace("‒", "-")
 
-    # 연속된 공백과 줄바꿈을 공백 하나로 정리합니다.
+    # 연속 공백과 줄바꿈을 공백 하나로 통일
     text = re.sub(r"\s+", " ", text).strip()
 
-    # 연산 기호와 괄호 주변의 공백을 정리합니다.
+    # 연산 기호와 괄호 주변 공백 정리
     text = re.sub(r"\s*([=+\-*/()])\s*", r"\1", text)
     return text
 
 
 def find_exact_candidates(question_text: str, database_path: Path,) -> list[dict]:
-    """정규화한 본문이 같은 문항들을 모두 반환합니다."""
+    # 정규화한 본문이 같은 문항 모두 반환
 
     normalized_input = normalize_text(question_text)
 
@@ -56,9 +56,9 @@ def find_exact_candidates(question_text: str, database_path: Path,) -> list[dict
     return candidates
 
 def make_bigrams(text: str) -> set[str]:
-    """유사도 비교에 사용할 두 글자 묶음을 만듭니다."""
+    # 유사도 비교용 두 글자 묶음 생성
 
-    # 공백을 제외하는 처리는 유사 검색용 특징 추출에만 사용합니다.
+    # 유사 검색용 특징 추출에 한해 공백 제거
     compact_text = normalize_text(text).replace(" ", "")
 
     return {
@@ -72,7 +72,7 @@ def find_similar_candidates(
     database_path: Path,
     top_k: int = 5,
 ) -> list[dict]:
-    """문자 묶음의 겹침 정도로 유사 문항을 검색합니다."""
+    # 문자 묶음의 겹침 정도로 유사 문항 검색
 
     input_bigrams = make_bigrams(question_text)
 
@@ -119,7 +119,7 @@ def find_similar_candidates(
             candidate["similarity_score"] = similarity
             candidates.append(candidate)
 
-    # 점수가 높은 순서로 정렬하고, 동점이면 문항 ID로 정렬합니다.
+    # 점수 내림차순 정렬 후 동점은 문항 ID 기준 정렬
     candidates.sort(
         key=lambda candidate: (
             -candidate["similarity_score"],
@@ -140,9 +140,9 @@ def get_problem_features(
     question_text: str,
     equation_latex: str | None = None,
 ) -> dict:
-    """문제 목표와 비교 가능한 수식 모양을 추출합니다."""
+    # 문제 목표와 비교 가능한 수식 형태 추출
 
-    # 수식 안의 글자는 제외하고 문제의 요구 문장을 살펴봅니다.
+    # 수식 안의 글자를 제외하고 문제의 요구 문장 확인
     prompt = re.sub(
         r"\$[^$]*\$",
         "",
@@ -163,10 +163,10 @@ def get_problem_features(
     ):
         goals.add("find_parameter")
 
-    # 목표가 없거나 여러 목표가 감지되면 판단을 보류합니다.
+    # 목표가 없거나 여러 개면 판단 보류
     goal = next(iter(goals)) if len(goals) == 1 else "unknown"
 
-    # 별도 수식이 없으면 본문의 $...$에서 등식 하나를 찾습니다.
+    # 별도 수식이 없으면 본문 $...$ 안에서 등식 하나 탐색
     if not equation_latex:
         equations = [
             part
@@ -187,7 +187,7 @@ def get_problem_features(
             equation_latex
         ).replace(" ", "")
 
-        # 첫 버전은 x와 기본 기호로 적힌 등식만 비교합니다.
+        # 첫 버전은 x와 기본 기호로 적힌 등식만 비교
         if (
             compact_equation.count("=") == 1
             and re.fullmatch(
@@ -210,7 +210,7 @@ def rerank_candidates(
     question_text: str,
     candidates: list[dict],
 ) -> list[dict]:
-    """목표와 수식 모양을 비교해 후보 순서를 조정합니다."""
+    # 목표와 수식 형태를 비교해 후보 순서 조정
 
     input_features = get_problem_features(question_text)
     ranked_candidates = []
@@ -241,7 +241,7 @@ def rerank_candidates(
         else:
             shape_relation = "different"
 
-        # 원래 후보에 비교 근거를 추가합니다.
+        # 기존 후보에 비교 근거 추가
         reviewed_candidate = {
             **candidate,
             "features": features,
@@ -275,7 +275,7 @@ def main() -> None:
 
     database_path = LOCAL_DB if LOCAL_DB.exists() else SHARED_DB
 
-    # 먼저 동일 본문을 검색합니다.
+    # 동일 본문 우선 검색
     candidates = find_exact_candidates(args.text, database_path)
 
     if candidates:
@@ -283,14 +283,14 @@ def main() -> None:
         status = "exact_text_candidates_found"
 
     else:
-        # 먼저 문자 유사도로 후보를 넉넉하게 가져옵니다.
+        # 문자 유사도로 충분한 수의 후보 우선 확보
         candidates = find_similar_candidates(
             question_text=args.text,
             database_path=database_path,
             top_k=30,
         )
 
-        # 목표와 수식 모양을 비교한 뒤 상위 5개를 보여줍니다.
+        # 목표와 수식 형태 비교 후 상위 5개 표시
         candidates = rerank_candidates(
             question_text=args.text,
             candidates=candidates,

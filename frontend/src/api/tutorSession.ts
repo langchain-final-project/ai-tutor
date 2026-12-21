@@ -1,4 +1,4 @@
-import { ApiError } from "../auth";
+import { ApiError, send } from "../auth";
 import type { TutorDrawing } from "../tutor-drawing";
 import type { Step } from "./solutionFlow";
 import type { ConditionExtraction } from "../types/problemCondition";
@@ -7,6 +7,7 @@ export type TutorIntent = "hint" | "submit" | "more_help" | "answer";
 export type ReviewGoal = { focus: string; title: string; description: string; round: number; mastery_claim: false };
 export type NotebookPage = { id: string; sha256: string; data_url: string; has_diagram: boolean };
 export type NotebookSummary = { request_id: string; pages: { id: string; sha256: string; has_diagram: boolean; image_url?: string }[] };
+// 요청 ID로 같은 전송을 식별하고 대화 버전으로 다른 기기의 변경 감지
 export type TutorTurn = {
   request_id: string;
   expected_revision: number;
@@ -200,7 +201,7 @@ async function request<T>(path: string, signal?: AbortSignal, body?: unknown): P
   signal?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(abort, body ? 150_000 : 30_000);
   try {
-    const response = await fetch(`/api${path}`, {
+    const response = await send(path, {
       signal: controller.signal, credentials: "same-origin",
       ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
@@ -245,7 +246,7 @@ export const tutorApi = {
     const body = new FormData();
     const extension = audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm";
     body.append("file", audio, `question.${extension}`);
-    const response = await fetch(`/api/tutor-sessions/${id}/voice-question`, {
+    const response = await send(`/tutor-sessions/${id}/voice-question`, {
       method: "POST", credentials: "same-origin", body, signal,
     });
     const payload = await response.json().catch(() => null);
@@ -263,13 +264,14 @@ export const tutorApi = {
     body.append("file", file);
     if (visualWork) body.append("visual_work", "true");
     const query = revision === undefined ? "" : `?expected_revision=${revision}`;
-    const response = await fetch(`/api/tutor-sessions/${id}/work-photo${query}`, {
+    const response = await send(`/tutor-sessions/${id}/work-photo${query}`, {
       method: "POST", credentials: "same-origin", body, signal,
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(response.status, payload?.detail);
     if (payload?.transcription_status === "failed") throw new Error("필기에서 글자를 읽지 못했어요. 이전 풀이는 유지됩니다. 다시 시도해 주세요.");
     if (!Array.isArray(payload?.lines) || !visualWork && !payload.lines.length) throw new Error("인식한 풀이를 읽을 수 없어요.");
+    // 다른 대화 버전의 사진 인식 결과가 현재 풀이에 섞이지 않도록 검사
     if (revision !== undefined && payload.session_revision !== undefined && payload.session_revision !== revision)
       throw new ApiError(409, "풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.");
     return payload as TutorWorkPhoto;

@@ -18,8 +18,7 @@ export function newStudyQuestionParams(origin: StudyOrigin) {
   return {session:'', origin, fresh:'1', resume:''};
 }
 
-// Expo Router may retain params from the previous question. A missing path
-// session must never fall through to whichever draft is open on this device.
+// 이전 질문의 경로 값이 남을 수 있어 경로에 세션이 없으면 기기 초안으로 대체 금지
 export function studyQuestionParams(item: StudyItem, origin: StudyOrigin, sessionId?: number) {
   if (item.localDraft && origin === 'continue' && !item.pathId && !item.sessionId && sessionId === undefined) {
     return { session:'', origin, fresh:'', resume:'1' };

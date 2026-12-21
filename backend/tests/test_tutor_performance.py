@@ -1,4 +1,4 @@
-"""Exercise the offline suite, concurrency isolation, opt-in events and counter semantics."""
+# 오프라인 검사와 동시 실행 격리, 선택적 이벤트 및 집계 기준 검증
 
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO

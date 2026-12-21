@@ -1,4 +1,4 @@
-"""Expose the failure stage to server logs without retaining student input."""
+# 학생 입력을 저장하지 않고 서버 로그에 실패 단계 기록
 import logging
 import sqlite3
 

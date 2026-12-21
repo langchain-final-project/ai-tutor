@@ -1,4 +1,4 @@
-"""Photo OCR must not return draft work for a session revision changed in flight."""
+# 사진 인식 도중 세션 버전이 바뀌면 이전 풀이 초안 반환 차단
 
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO

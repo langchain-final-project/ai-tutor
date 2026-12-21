@@ -1,4 +1,4 @@
-"""AI-only photo practice uses the configured question archive without awarding mastery."""
+# AI 단독 사진 연습에서 설정한 문제 압축 파일 사용과 숙달 인정 제외 확인
 
 import sqlite3
 from io import BytesIO
@@ -25,7 +25,7 @@ OTHER_TOPIC = 'M3_2_05_00007_00004.png'
 
 @pytest.fixture(autouse=True)
 def trig_bank(tmp_path, monkeypatch):
-    # Configure the local bank before the student API fixture constructs its routes.
+    # 학생 API 테스트 경로 생성 전 로컬 문제은행 설정
     bank = tmp_path / 'bank.sqlite3'
     with sqlite3.connect(bank) as db:
         db.execute('CREATE TABLE topics(source_topic_code TEXT, source_topic_name TEXT)')

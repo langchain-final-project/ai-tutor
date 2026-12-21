@@ -1,4 +1,4 @@
-"""확인된 계급의 도수와 전체 도수로 상대도수를 검증한다."""
+# 확인된 계급 도수와 전체 도수로 상대도수 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -20,7 +20,7 @@ _DIRECT = re.compile(
     rf'(?:도수의총합이(?P<sum>{_COUNT})인도수분포표에서어떤계급의|전체도수가(?P<total>{_COUNT})일때[,]?계급의?)'
     rf'도수가(?P<count>{_COUNT})일때[,]?(?:이계급의)?상대도수{_ASK}(?:□)?'
 )
-# The observation and the requested group must describe the same activity.
+# 관찰 대상과 질문 대상의 활동 일치 확인
 _STUDENT_GROUP = re.compile(
     rf'(?:(?:어느|어떤|우리|한|이)?(?:학교|학급|반)의?)?(?:전체|총)?학생(?:들)?(?:총)?'
     rf'(?P<total>{_COUNT})명중(?P<count>{_COUNT})명이'

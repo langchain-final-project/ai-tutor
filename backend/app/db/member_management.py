@@ -18,6 +18,7 @@ inquiries = Table(
     Index("ix_inquiries_status_created_id", "status", "created_at", "id"),
 )
 
+# 문의 하나에 답변이 중복 저장되지 않도록 문의 ID에 고유 제약 적용
 inquiry_replies = Table(
     "inquiry_replies",
     metadata,

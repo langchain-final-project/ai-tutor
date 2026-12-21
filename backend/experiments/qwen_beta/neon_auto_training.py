@@ -1,4 +1,4 @@
-"""Automatically retrain both local OCR adapters from administrator Neon reviews."""
+# Neon에 저장된 관리자 검수 자료로 로컬 OCR 어댑터 두 개 자동 재학습
 
 import gc
 import json
@@ -77,7 +77,7 @@ def train_one(inference, name, snapshot_path, run, run_id):
         config = data.read_json(candidate.parent / "run_config.json")
         info, _ = training.checkpoint_info(candidate, name, config["manifest_sha256"], require_training=True)
         inference.checkpoints[name], inference.configs[name] = candidate, config
-        inference.activate(name)  # Only publish a pointer after the new adapter loads.
+        inference.activate(name)  # 새 어댑터가 정상 로드된 뒤에만 활성 경로 갱신
         POINTER_ROOT.mkdir(parents=True, exist_ok=True)
         pointer = POINTER_ROOT / f"active-{name}.json"
         temporary = pointer.with_suffix(".new")

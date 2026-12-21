@@ -1,4 +1,4 @@
-"""Construct consistent givens from latent values; independently re-read before use."""
+# 기준값으로 일관된 조건 구성 후 사용 전 별도 재해석
 from fractions import Fraction as F
 from math import lcm,ceil
 

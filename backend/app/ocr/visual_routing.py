@@ -1,9 +1,6 @@
-"""Partition visual input without changing OCR text, original pixels or answers.
-
-Layout boxes are only hints: a formula box can be misclassified as a figure.
-Terra resolves these ambiguous containers before any pixels are hidden from Qwen.
-The resulting native-pixel crop/mask plan is shared by OCR and the solver package.
-"""
+# OCR 원문과 원본 픽셀, 답안을 바꾸지 않고 시각 자료 분리
+# 수식이 그림으로 분류될 수 있어 모호한 영역은 Qwen 입력에서 가리기 전에 Terra로 확인
+# OCR과 풀이 자료에서 동일한 원본 좌표 및 마스크 계획 사용
 
 from dataclasses import replace
 from hashlib import sha256
@@ -76,7 +73,7 @@ def _normalized_box(value, size, *, inward=False):
 
 
 def validate_routing(plan, *, image_size, source_sha256=None):
-    """Validate server-produced pixel metadata again before masking or cropping."""
+    # 영역을 가리거나 자르기 전 서버가 생성한 픽셀 좌표 재검증
     if (not isinstance(plan, dict) or plan.get("schema_version") != SCHEMA
             or plan.get("status") != "ready" or plan.get("image_size") != list(image_size)
             or source_sha256 is not None and plan.get("source_sha256") != source_sha256):

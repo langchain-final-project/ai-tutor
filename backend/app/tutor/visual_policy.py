@@ -1,4 +1,4 @@
-"""시각 진단 후보를 공통 튜터 도움 정책에 연결한다. 모델 호출·숙달 승인은 하지 않는다."""
+# 시각 진단 후보를 공통 도움 정책에 연결하고 모델 호출·숙달 승인 제외
 
 from copy import deepcopy
 from hashlib import sha256
@@ -13,8 +13,8 @@ def _numeric_equality(text):
     text = normalize_math_text(text)
     if not re.fullmatch(r"[\d\s+*/()=.\-]+", text):
         label, separator, remainder = text.partition("=")
-        # Check the numeric chain in '넓이 = 10 * 30 = 300', never an
-        # arbitrary expression embedded in prose or a variable equation.
+        # ‘넓이 = 10 * 30 = 300’에서 수치 계산의 연결만 검증
+        # 서술문 속 임의 수식이나 문자 방정식은 제외
         if not separator or not re.fullmatch(r"[가-힣A-Za-z_\s]{1,40}", label):
             return None
         text = remainder.strip()
@@ -24,7 +24,7 @@ def _numeric_equality(text):
 
 
 def numeric_checks(steps, student_text="", *, items=()):
-    """학생이 직접 쓴 숫자 등식만 기존 Fraction 파서로 확인한다. 도형 조건은 검증하지 않는다."""
+    # 학생이 직접 쓴 숫자 등식만 기존 Fraction 분석기로 확인하고 도형 조건은 검증 제외
     checks = []
     observations = list(steps)
     if student_text and not any(step["text"].strip() == student_text.strip() for step in steps if step["state"] == "active"):
@@ -51,7 +51,7 @@ def numeric_checks(steps, student_text="", *, items=()):
 
 
 def reconcile_review(review, checks, steps, items, *, diagnosis):
-    """Apply deterministic counterexamples before deciding completion, without granting mastery."""
+    # 완료 결정 전에 확정적 반례부터 확인하고 숙달 인정은 별도 처리
     active = {s['id']: s['text'] for s in steps if s['state'] == 'active'}
     ignored = {s.step_id for s in review.steps if s.superseded_by_step_id or s.role == 'ocr_candidate'}
     checks = [c for c in checks if c['step_id'] not in ignored]
@@ -84,8 +84,8 @@ def reconcile_review(review, checks, steps, items, *, diagnosis):
             (key for key in active if key in wrong_ids), None))
     elif any(not item.complete for item in decisions) and review.completion == 'complete':
         update['completion'] = 'incomplete'
-    # A valid operation only establishes arithmetic, not its applicability to the problem.
-    # Do not convert a model's contradictory judgement into proof of the whole solution.
+    # 유효한 연산은 산술적 정확성만 입증하고 문제 적용 가능성은 별도 확인
+    # 서로 모순된 모델 판정을 전체 풀이의 증명으로 승격하는 오류 방지
     conflict = (not wrong and diagnosis.error_kind == 'calculation' and
                 any(c['step_id'] == diagnosis.step_id for c in checks))
     if conflict:
@@ -99,7 +99,7 @@ def reconcile_review(review, checks, steps, items, *, diagnosis):
 
 
 def reconcile_verified_steps(review, verification, active, diagnosis, *, unconfirmed_ids):
-    """A confirmed counterexample blocks completion. A valid line proves only its own scope."""
+    # 확인된 반례가 있으면 완료 보류, 유효한 줄은 해당 범위만 입증
     if not verification or verification.get('judgement') not in {'correct', 'incorrect'}:
         return review, set()
     texts = {step['id']: step['text'] for step in active}
@@ -119,8 +119,8 @@ def reconcile_verified_steps(review, verification, active, diagnosis, *, unconfi
                 'reason': '인식한 식을 원본과 대조해 주세요.' if transcription else '입력한 식이 확인한 문제 조건과 맞지 않아요.'})
         elif checked == 'correct' and (step.judgement == 'incorrect' or (
                 diagnosis.step_id == step.step_id and diagnosis.error_kind in {'calculation', 'concept_application'})):
-            # A diagram may supply an additional condition. A model disagreement
-            # is not by itself evidence against an independently checked equation.
+            # 그림에서 추가 조건을 제공할 가능성 고려
+            # 독립 검증한 등식은 모델 의견 차이만으로 반박 불가
             changes[step.step_id] = step.model_copy(update={
                 'judgement': 'undetermined',
                 'reason': '인식한 식을 원본과 대조해 주세요.' if transcription else '식은 맞지만 원본 조건과의 관계를 더 확인해야 해요.'})
@@ -148,7 +148,7 @@ def learning_context(state, key):
 
 
 def _contains_calculation(text):
-    """Recognize written working, without treating its syntax as a correctness proof."""
+    # 작성한 풀이의 존재만 판별하고 문법 자체는 정답 근거에서 제외
     if len(text) > 512:
         return False
     try:
@@ -157,7 +157,7 @@ def _contains_calculation(text):
         text = normalize_math_text(text)
     except (ValueError, ArithmeticError, RecursionError):
         return False
-    # Read the expression before the result in V = (1/3)*pi*3^2*4 = 12pi.
+    # V = (1/3)*pi*3^2*4 = 12pi에서 결과 앞의 식 추출
     sides = text.split('=')
     if len(sides) < 2:
         return False
@@ -170,7 +170,7 @@ def _contains_calculation(text):
 
 
 def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
-    """원래 판독은 보존하고 현재 질문·수정 전 오류를 제외한 정책용 검토를 만든다."""
+    # 원본 판독을 보존하고 현재 질문·수정 전 오류를 제외한 정책용 검토 생성
     positions = {step_id: index for index, step_id in enumerate(step_order)}
     steps = sorted((step for step in review.steps if step.role not in {"question", "ocr_candidate"} and step.superseded_by_step_id is None),
                    key=lambda step: positions.get(step.step_id, len(positions)))
@@ -192,8 +192,8 @@ def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
                             for step in review.steps)))
     if held:
         judgement = "undetermined"
-    # An explanation may follow the answer. A calculated answer can contain
-    # its own working, so a separate UI row is not a completion requirement.
+    # 정답 뒤에 설명이 이어지거나 답 자체에 계산이 포함될 수 있음
+    # 별도 풀이 줄을 필수 완료 조건에서 제외
     reasoning = any(step.role == "work" for step in steps) or any(
         final.step_id in image_work_ids and final.image_ids for final in finals)
     for final in finals:
@@ -211,7 +211,7 @@ def current_review(review, step_order, step_texts=None, *, image_work_ids=()):
 
 
 def record_formula_support(state, *, problem, steps, student_text, review, action, message, fingerprint):
-    """Record explicit recall difficulty separately from concept-error candidates."""
+    # 명시적인 기억 어려움과 개념 오류 후보 분리 기록
     learning = state["visual_learning"]
     needs = learning.setdefault("support_needs", [])
     question_ids = {step.step_id for step in review.steps if step.role == "question"} if review else set()
@@ -280,8 +280,8 @@ def current_diagnosis(diagnosis, review, *, completed_review=None):
     if (completed_review is not None and completed_review.judgement == 'correct'
             and completed_review.completion == 'complete'
             and diagnosis.error_kind in {'none', 'concept_application', 'insufficient_evidence'}):
-        # A general concept-check suggestion cannot contradict correct, complete
-        # current work. Concrete visual/calculation errors still need resolution.
+        # 일반적인 개념 확인 제안만으로는 정확히 완료한 현재 풀이를 뒤집지 않도록 처리
+        # 구체적인 그림·계산 오류는 별도 해결 필요
         return diagnosis.model_copy(update={
             'error_kind': 'none', 'step_id': None, 'condition_ids': [],
             'concept_id': None, 'concept_name': None, 'student_interpretation': None,
@@ -299,7 +299,7 @@ def current_diagnosis(diagnosis, review, *, completed_review=None):
 
 
 def record_corrections(state, review, *, fingerprint, submitted, source="terra"):
-    """수정 전 오류와 수정 제출의 연결을 보관하고 개념 상태는 잠정 진전까지만 갱신한다."""
+    # 수정 전 오류와 수정 제출의 연결을 유지하고 개념 상태는 잠정 진전까지만 갱신
     if not submitted:
         return
     learning = state["visual_learning"]
@@ -325,7 +325,7 @@ def record_corrections(state, review, *, fingerprint, submitted, source="terra")
 
 
 def record_notebook_corrections(state, previous, review, steps, *, fingerprint, submitted):
-    """Keep revisions as history; an OCR-only change is not student self-correction."""
+    # 수정 이력은 보관하되 OCR 변경만으로는 학생의 자가 수정 인정 보류
     before = previous.get('last_notebook') or {}
     after = state.get('last_notebook') or {}
     if (not submitted or not before.get('pages') or not after.get('pages')
@@ -371,14 +371,14 @@ def record_notebook_corrections(state, previous, review, steps, *, fingerprint, 
 
 
 def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submission, has_work, assessment, checks, source="terra"):
-    """확인 질문과 추가 제출을 연결하되 AI 정답 의견을 개념 숙달로 승인하지 않는다."""
+    # 확인 질문과 추가 제출을 연결하되 AI 정답 의견은 개념 숙달 근거에서 제외
     learning = learning_context(state, key)
     concepts, pending = learning["concepts"], learning["pending_check"]
     if (review.judgement == 'correct' and review.completion in {'complete', 'incomplete'}
             and diagnosis.error_kind == 'none'
             and not any(item['judgement'] == 'incorrect' for item in checks)):
-        # Close an optional check using completed work rather than issuing another
-        # question or inferring a concept deficit from an unnecessary answer.
+        # 완료된 풀이를 근거로 선택적 확인 종료
+        # 불필요한 후속 질문이나 개념 부족 추정 방지
         if pending:
             concept = concepts.get(pending.get('concept_id'))
             if concept:
@@ -443,7 +443,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
                 check_id = sha256(f"{key}:{concept_id}:{fingerprint}".encode()).hexdigest()[:24]
                 learning["pending_check"] = {"id": check_id, "concept_id": concept_id, "question": question,
                                              "step_id": error_step, "work_fingerprint": fingerprint}
-    # 원인을 아직 구분하지 못해도 질문은 가능하다. 이 단계에서는 개념 부족을 기록하지 않는다.
+    # 원인을 구분하기 전에도 질문은 허용하되 개념 부족 기록은 보류
     if (new_submission and not answered and not question and not concept_id and diagnosis.check_question
             and kind in {"visual_reading", "concept_application", "insufficient_evidence"}
             and review.judgement != "correct" and has_work and not assessment and not wrong_numeric):
@@ -458,7 +458,7 @@ def apply_diagnosis(state, *, key, diagnosis, review, fingerprint, new_submissio
 
 
 def select_action(*, intent, has_work, assessment, review, decision, help_requested=False):
-    """행동은 서버가 결정하고 Terra는 각 도움 수준에 맞는 문장 후보만 제공한다."""
+    # 서버에서 행동을 결정하고 Terra는 도움 수준별 문장 후보만 제공
     if intent == "answer":
         return "answer"
     if assessment:

@@ -3,6 +3,7 @@ import type { Semester } from '../practice/model';
 export type WebFilePart = { field: string; name?: string; mime?: string; data?: string; text?: string };
 export type WebFetchRequest = { id: string; type: 'fetch'; path: string; method: 'GET'|'POST'|'PATCH'|'DELETE'; headers: Record<string,string>; body?: string; parts?: WebFilePart[] };
 export const tutorWebOrigin = 'https://didgo.tutor.local';
+// 앱 인증 정보가 임의의 주소로 전달되지 않도록 내장 화면의 학생 API 경로만 허용
 export function studentApiPath(value: string): string | null {
   try {
     const url = new URL(value,tutorWebOrigin);
@@ -19,6 +20,7 @@ export function webFetchRequest(value: unknown): WebFetchRequest | null {
   if (v.type!=='fetch' || typeof v.id!=='string' || !/^[\w-]{1,100}$/.test(v.id) || typeof v.path!=='string' || !studentApiPath(v.path) ||
     typeof v.method!=='string' || !['GET','POST','PATCH','DELETE'].includes(v.method)) return null;
   if (v.body!==undefined && (typeof v.body!=='string' || v.body.length>12*1024*1024)) return null;
+  // WebView가 인증 정보를 덮어쓸 수 없도록 형식 관련 헤더만 전달
   const headers:Record<string,string>={};
   if (v.headers && typeof v.headers==='object') for (const [key,value] of Object.entries(v.headers)) {
     if (['accept','content-type'].includes(key.toLowerCase()) && typeof value==='string' && value.length<200) headers[key.toLowerCase()]=value;

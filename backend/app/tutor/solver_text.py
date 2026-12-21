@@ -1,4 +1,4 @@
-"""SOL wording for tool-backed text tutor actions, preserving existing tool evidence."""
+# 기존 검증 도구의 근거를 보존한 텍스트 튜터용 SOL 표현 생성
 
 from time import monotonic
 

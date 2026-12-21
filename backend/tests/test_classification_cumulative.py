@@ -1,4 +1,4 @@
-"""Cross-round task evidence, including counterexamples to scope shortcuts."""
+# 회차별 문항 근거와 범위만으로 분류할 때 생기는 반례 검증
 
 import pytest
 

@@ -33,7 +33,7 @@ function ScopedStore({ children, storageKey, signedIn }: { children: ReactNode; 
   const restoreSession = useCallback(async (id: number) => { await queue.current.catch(() => {}); return readSessionDraft(AsyncStorage, storageKey, id); }, [storageKey]);
   useEffect(() => {
     let alive = true;
-    // Reuse the native result when development Strict Mode mounts the effect twice.
+    // 개발용 Strict Mode에서 효과가 두 번 실행돼도 같은 앱 처리 결과 재사용
     const task = restoring.current ??= (signedIn ? AsyncStorage.getItem(storageKey) : Promise.resolve(null)).then(async raw => {
       const saved = parseDraft(raw);
       const value = signedIn ? await recoverProblemPhoto(saved, ImagePicker.getPendingResultAsync) : saved;

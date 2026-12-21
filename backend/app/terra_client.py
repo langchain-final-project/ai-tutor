@@ -1,4 +1,4 @@
-# 돈 나가는 코드임
+# 이미지 판독 시 요금이 발생하는 외부 API 호출
 
 import base64
 import os
@@ -27,7 +27,7 @@ def read_visual(
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY 설정이 필요합니다.")
 
-    # 이미지 바이트를 API 요청에 담을 수 있는 문자열로 변환합니다.
+    # API 요청에 포함할 수 있도록 이미지 바이트를 문자열로 변환
     encoded = base64.b64encode(image).decode("ascii")
     image_url = f"data:{mime_type};base64,{encoded}"
 

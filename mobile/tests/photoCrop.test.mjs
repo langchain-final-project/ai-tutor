@@ -86,7 +86,7 @@ test('real crop view maps a corner drag and a move across letterboxing and rotat
   }, exports);
   function render() { index = 0; return exports.PhotoCropView(props).props; }
   render().onLayout({ nativeEvent: { layout: { width: 848, height: 648 } } });
-  let view = render(); // Image is 800x400, offset 24,124.
+  let view = render(); // 이미지 크기 800×400, 시작 좌표 (24, 124)
   view.onResponderGrant({ nativeEvent: { locationX: 24, locationY: 124, pageX: 24, pageY: 124 } });
   view.onResponderMove({ nativeEvent: { pageX: 224, pageY: 224, touches: [{}] } }); view.onResponderRelease();
   assert.deepEqual(props.crop, { x: 0.25, y: 0.25, width: 0.75, height: 0.75 });

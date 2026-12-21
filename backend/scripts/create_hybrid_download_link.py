@@ -1,4 +1,4 @@
-"""Create a temporary download ticket without exposing R2 credentials."""
+# R2 인증 정보 노출 없이 임시 다운로드 링크 발급
 
 import json
 import sys
@@ -31,7 +31,7 @@ def main():
     prefix = f"model-releases/{RELEASE}/"
 
     with store.client() as client:
-        # 원격 버전 정보가 로컬 배포본과 같은지 확인합니다.
+        # 원격 버전 정보와 로컬 배포본의 일치 여부 확인
         response = client.get_object(
             Bucket=store.bucket,
             Key=prefix + "release.json",
@@ -49,7 +49,7 @@ def main():
         if head["ContentLength"] != release["archive_bytes"]:
             raise ValueError("R2 ZIP 파일 크기가 다릅니다.")
 
-        # 이 ZIP 하나만 다운로드할 수 있는 링크입니다.
+        # 해당 ZIP 파일만 내려받을 수 있는 링크 발급
         url = client.generate_presigned_url(
             "get_object",
             Params={
@@ -84,6 +84,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        # 연결 오류에 포함될 수 있는 인증 정보는 출력하지 않습니다.
+        # 접속 오류에 포함될 수 있는 인증 정보 출력 차단
         print(f"생성 실패: {type(error).__name__}")
         sys.exit(1)

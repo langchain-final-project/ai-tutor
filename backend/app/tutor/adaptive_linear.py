@@ -1,4 +1,4 @@
-"""Bounded, exact-arithmetic linear generation; no model calls or writes on preview."""
+# 범위가 정해진 일차식 생성과 정확한 연산, 미리 보기에서는 모델 호출과 저장 생략
 from fractions import Fraction
 from functools import lru_cache
 import hashlib
@@ -83,7 +83,7 @@ def equation_text(text):
 
 
 def signature(text):
-    """Exclude swapped sides, scalar multiples and cosmetic variable changes."""
+    # 식의 좌우 교환·상수배·문자만 바꾼 중복 문항 제외
     text = equation_text(text)
     letters = set(re.findall(r'[A-Za-z]', text))
     if len(letters) != 1:
@@ -108,15 +108,15 @@ def profile(text, code):
         left, right = _equation_sides(text, next(iter(letters)))
         root = _equation(text, next(iter(letters)))['root']
         if root is None or root.denominator != 1:
-            return None  # Fractional-answer templates are not enabled; keep same-type DB fallback.
+            return None  # 분수 답안 생성 미지원 시 문제은행의 동일 유형 사용
     except (ValueError, ArithmeticError):
         return None
     if '(' in text and code not in {'7103048'}:
-        return None  # Do not erase an unclassified prerequisite from a free-entry problem.
+        return None  # 자유 입력 문항의 미분류 선행 조건 보존
     family = {'7103048': 'bracket', '7103049': 'decimal', '7103050': 'fraction', '7103051': 'mixed'}.get(code, 'integer')
     both = bool(left.coefficient and right.coefficient)
     negative = left.coefficient < 0 or right.coefficient < 0
-    # Independent features, not a claim that every student shares one difficulty rank.
+    # 학생별 차이를 고려해 단일 난이도 순위 대신 독립 특징 사용
     return {'family': family, 'both_sides': both, 'negative_coefficient': negative,
             'answer_sign': -1 if root < 0 else 1 if root > 0 else 0,
             'allow_negative_constants': left.constant < 0 or right.constant < 0,
@@ -124,7 +124,7 @@ def profile(text, code):
 
 
 def performance(session):
-    """Compatibility wrapper; all adaptive modules use learning_evidence.v1."""
+    # 모든 맞춤 출제 모듈의 learning_evidence.v1 형식 호환
     from .learning_evidence import build_learning_evidence, performance_from_evidence
     return performance_from_evidence(build_learning_evidence(session))
 
@@ -154,7 +154,7 @@ def policy(origin, previous, result, mode, review_round):
 def _number(value, decimal=False):
     value = Fraction(value)
     if decimal:
-        # Generated decimal denominators divide ten: no floating point rounding.
+        # 분모를 10의 약수로 제한해 소수 반올림 방지
         tenth = value * 10
         if tenth.denominator != 1:
             raise ValueError('Non-terminating decimal')
@@ -227,7 +227,7 @@ def generate(*, code, origin, previous, result, mode, review_round, seen, seed, 
         if template not in node['template_ids']:
             continue
         target = target.replace('*x', 'x').replace('*(', '(')
-        # Third review transfers the same concept through a changed presentation.
+        # 세 번째 복습은 같은 개념을 다른 표현에 적용
         transfer = mode == 'review' and review_round == 3 and result == 'independent'
         if transfer:
             target = '='.join(reversed(target.split('=')))

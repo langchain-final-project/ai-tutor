@@ -5,11 +5,10 @@ type MathPart = { kind: "text"; text: string } |
   { kind: "math"; latex: string; displayMode: boolean };
 
 function explicitFractions(expression: string): string {
-  // MathLive leaves x/2 and sqrt(2)/3 as slashes unless both operands are
-  // grouped. Find complete operands, including powers, without evaluating them.
+  // 수식 계산 없이 지수까지 포함한 분자와 분모를 묶어 MathLive의 분수 표시 유도
   const tokens = expression.match(/\d+(?:\.\d+)?|sqrt|sin|cos|tan|log|ln|[A-Za-zα-ωΑ-Ω]|[^\s]/g) ?? [];
   const functions = /^(sqrt|sin|cos|tan|log|ln)$/;
-  // Resolve inner divisions before the containing fraction consumes its operands.
+  // 바깥 분수가 안쪽 피연산자를 먼저 가져가지 않도록 안쪽 나눗셈부터 변환
   for (let index = 0; index < tokens.length; index++) {
     if (tokens[index] !== "(" && tokens[index] !== "[") continue;
     let end = index, depth = 1;
@@ -59,7 +58,7 @@ function explicitFractions(expression: string): string {
 }
 
 function asLatex(expression: string): string {
-  // Existing LaTeX is already typeset data. Never interpret it as ASCII math.
+  // 기존 LaTeX 수식은 일반 입력 변환에서 제외
   if (expression.includes("\\") || expression.length > 6000) return expression;
   return convertAsciiMathToLatex(explicitFractions(expression.replace(/\*\*/g, "^").replace(/²/g, "^2").replace(/³/g, "^3")));
 }
@@ -76,8 +75,7 @@ function balanced(expression: string): boolean {
 
 function plainParts(text: string): MathPart[] {
   const parts: MathPart[] = [];
-  // Sentence periods separate assignments ("r=12. h=24"). A decimal point
-  // stays with its digits, and URLs must still be skipped in one piece.
+  // 소수점과 URL은 유지하고 대입식 사이의 마침표만 문장 경계로 처리
   const candidates = /https?:\/\/[^\s]+|[A-Za-z0-9α-ωΑ-Ω√(+\-|](?:[A-Za-z0-9α-ωΑ-Ω\t ()+\-*/=<>!^_%{}\[\]|×÷·≤≥≠²³√]|\.(?=\d))*/g;
   let cursor = 0;
   for (const match of text.matchAll(candidates)) {
@@ -96,7 +94,7 @@ function plainParts(text: string): MathPart[] {
       parts.push({ kind: "math", latex, displayMode: false });
       cursor = match.index + expression.length;
     } catch {
-      // An unsupported expression stays visible as text, without changing input.
+      // 지원하지 않는 수식은 입력 원문으로 표시
     }
   }
   if (cursor < text.length) parts.push({ kind: "text", text: text.slice(cursor) });

@@ -10,7 +10,7 @@ type ProgressProps = {
   startedAt?: number
 }
 
-// Keep the one-second updates inside this small component, away from the editor.
+// 매초 편집기 전체가 다시 그려지지 않도록 진행 시간 표시 분리
 export function OperationProgress({ label, detail, teacher, skeleton, startedAt }: ProgressProps) {
   const [mounted] = useState(Date.now)
   const [now, setNow] = useState(Date.now)

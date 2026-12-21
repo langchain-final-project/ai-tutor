@@ -69,7 +69,7 @@ a.dashboard-study-item:hover { text-decoration: none; border-color: #AAB8D4; }
 
 
 
-/* Frontal open book and writing, with a downward-only scan inside the marked area. */
+/* 펼친 책의 표시 영역 안에서 아래 방향으로만 스캔 */
 .book-writing{position:relative;width:232px;max-width:100%;aspect-ratio:320/200;flex-shrink:0;align-self:center;margin:4px 0;pointer-events:none;user-select:none;container-type:inline-size}
 .book-writing-book{display:block;width:100%;height:100%;overflow:visible}
 .book-writing-pencil{position:absolute;left:53.75%;top:33%;width:27.5%;height:44%;overflow:visible;animation:book-writing-stroke 4.8s linear infinite;will-change:transform}

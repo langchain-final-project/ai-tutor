@@ -1,4 +1,4 @@
-"""잘라낸 도형의 관찰·미지수·불확실성을 본문과 별도로 보존한다."""
+# 잘라낸 도형의 관찰값, 미지수, 불확실한 지점을 본문과 별도 보존
 
 from contextlib import closing
 from dataclasses import replace
@@ -35,7 +35,7 @@ def parse_figure(text):
 
 
 def angle_values(text):
-    # 선택지는 주어진 조건과 비교하지 않는다. 서로 다른 각을 수치만으로 묶지 않는다.
+    # 선택지는 조건 비교에서 제외하고 수치만 같은 각은 별도로 처리
     text = re.split(r"①|\\textcircled\s*\{1\}", text, maxsplit=1)[0]
     text = text.replace(r"\angle", "∠").replace(r"\circ", "°")
     text = re.sub(r"[{}^\s]", "", text)
@@ -56,7 +56,7 @@ def angle_conflicts(baseline, observation):
             exact = first_name == second_name or (
                 len(first_name) == len(second_name) == 3 and first_name == second_name[::-1]
             )
-            # 한 글자 각 이름은 여러 각을 뜻할 수 있으므로 '가능성'으로만 알린다.
+            # 한 글자 이름은 여러 각을 가리킬 수 있어 가능성만 표시
             possible = (len(first_name) == 3 and len(second_name) == 1 and first_name[1] == second_name) or (
                 len(second_name) == 3 and len(first_name) == 1 and second_name[1] == first_name
             )
@@ -73,7 +73,7 @@ def angle_conflicts(baseline, observation):
 
 
 def extract_figures(image, detection, backend, baseline):
-    """원본 좌표로 도형만 잘라 읽는다. 실패한 원문도 진단용으로 보존한다."""
+    # 원본 좌표로 도형만 잘라 판독하고 실패한 응답도 진단용으로 보존
     report = {"schema_version": "figure-reading-v1", "status": "not_run", "regions": []}
     conditions, warnings = [], []
     if not detection or detection.get("status") != "detected" or not detection.get("layout"):

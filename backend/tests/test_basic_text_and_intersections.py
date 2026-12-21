@@ -1,4 +1,4 @@
-"""Focused coverage for the new exact reasoning and figure-confirmation paths."""
+# 정밀 계산과 도형 확인 경로의 주요 사례 검증
 
 import re
 from collections import Counter

@@ -22,5 +22,5 @@ export function savedPracticeSemester(storage:Pick<Storage,"getItem">,userId:str
   try {const value=storage.getItem(`didgo.practice.semester.v1:${userId}`);return isPracticeSemester(value)?value:"m1-s1";}catch{return "m1-s1";}
 }
 export function savePracticeSemester(storage:Pick<Storage,"setItem">,userId:string,semester:PracticeSemester) {
-  try {storage.setItem(`didgo.practice.semester.v1:${userId}`,semester);}catch{/* Navigation remains available without local storage. */}
+  try {storage.setItem(`didgo.practice.semester.v1:${userId}`,semester);}catch{/* 저장소 없이도 화면 이동 허용 */}
 }

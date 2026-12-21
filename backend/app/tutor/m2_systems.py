@@ -1,4 +1,4 @@
-"""Explicit two-variable problem contracts; no unconstrained text or diagram inference."""
+# 명시된 두 미지수 조건만 사용하고 자유 서술·그림 추론 제외
 from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import lru_cache
@@ -137,7 +137,7 @@ class SystemTask(CoreM1Problem):
     row=_row(work) if work.count('=')==1 else None
     calculated=row is not None and any(row[:2]) and not re.fullmatch('[xy]=[+-]?[0-9]+(?:/[0-9]+)?',work)
     if good and (system_has_reasoning(self.model,resolved) or calculated):resolved.add('system_evidence')
-    # Original x,y values are intermediate when the question asks for a or a,b.
+    # a 또는 a,b를 물으면 원래 x,y는 중간값으로 처리
     return good,False,reason,message
    except (ValueError,ArithmeticError):pass
   return False,False,'system_condition_changed','표시된 줄의 계수, 부호와 원래 조건을 다시 확인해 주세요.'

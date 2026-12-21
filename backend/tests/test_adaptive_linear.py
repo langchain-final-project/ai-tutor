@@ -1,4 +1,4 @@
-"""Exact generation, policy, graph integrity and shared API lifecycle regressions."""
+# 일차식 생성·정책·그래프 무결성과 공통 API 학습 과정의 회귀 검사
 import copy
 import json
 from fractions import Fraction
@@ -102,7 +102,7 @@ def test_performance_never_infers_mastery_from_a_hint_or_network_failure():
     assert gen.performance(session([])) == 'unknown'
 
 
-# Real session APIs, temporary database, synthetic model. No live student data.
+# 실제 학생 정보 없이 임시 DB와 모의 모델로 세션 API 호출
 from test_mobile_reviews import study, adopt, submit
 from test_learning_paths import next_activity, read
 

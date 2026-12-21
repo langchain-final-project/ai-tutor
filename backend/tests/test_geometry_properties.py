@@ -1,4 +1,4 @@
-"""중2 도형 조건 검증과 검수 문항의 출처를 확인한다."""
+# 중2 도형 조건 검증과 검수 문항의 출처 확인
 
 from collections import Counter
 from hashlib import sha256

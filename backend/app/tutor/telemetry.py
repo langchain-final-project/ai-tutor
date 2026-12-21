@@ -1,4 +1,4 @@
-"""Safe, comparable metrics for the live API and offline curriculum evaluation."""
+# 실시간 API와 오프라인 교육과정 평가의 공통 비교 지표
 
 import re
 
@@ -11,7 +11,7 @@ _CODE = re.compile('[a-z][a-z0-9_]{0,79}')
 
 
 def verdict(response):
-    """Separate unresolved submissions from valid partial work and AI-only reviews."""
+    # 미해결 제출·유효한 부분 풀이·AI 단독 검토 구분
     check = response.get('verification') or {}
     action = response.get('action')
     review = response.get('visual_review') or {}
@@ -22,8 +22,8 @@ def verdict(response):
             return 'incorrect', None
         if check.get('judgement') == 'correct':
             return ('correct' if action == 'complete' else 'partial'), None
-        # A student can send a concept question through the submission control.
-        # Measure its latency and usage, but there is no work to grade.
+        # 제출 버튼으로 개념 질문을 보낸 경우도 고려
+        # 채점할 풀이가 없어도 대기 시간과 사용량은 측정
         if check.get('completion') == 'no_work' or response.get('reason') in {
             'student_follow_up', 'verified_concept_follow_up',
         }:
@@ -37,14 +37,14 @@ def verdict(response):
 
 
 def counters(usage):
-    # Unknown tokens are never imputed. Use the number of missing reports
-    # alongside the measured subtotal, including unsuccessful generations.
+    # 누락된 토큰 수의 임의 추정 금지
+    # 실패한 생성을 포함해 측정한 소계와 사용량 보고 누락 횟수 병기
     return {key: usage[key] if type(usage.get(key)) is int and usage[key] >= 0 else 0
             for key in _METRICS}
 
 
 class TurnTimer(StageTimer):
-    """Capture server stage durations independently of client upload and rendering."""
+    # 클라이언트 업로드·렌더링 시간과 분리해 서버 단계별 소요 시간 측정
 
     def finish(self, http_response, *, result=None, status='ok', usage=None):
         sample = self.sample(status)

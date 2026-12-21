@@ -1,4 +1,4 @@
-"""Request replay and student-specific first-round supply."""
+# 요청 재전송 처리와 학생별 첫 회차 출제 검증
 
 from fastapi.testclient import TestClient
 
@@ -50,8 +50,7 @@ def test_available_scopes_match_a_students_unseen_current_unit_items(tutor, monk
         "request_id": "coordinates-submit-001",
     }).status_code == 200
 
-    # The rest of the cumulative pool is ample, but this student has already
-    # viewed all coordinate questions in level tests or remediation.
+    # 전체 후보는 충분하지만 해당 학생이 레벨테스트나 보충 학습에서 좌표 문항을 모두 본 사례
     seen = [item for item in bank if item["unit"] == [1, 1, "04"]]
     monkeypatch.setattr(level_tests, "_remediation_items",
                         lambda _connection, owner_id: seen if owner_id == owner else [])

@@ -1,6 +1,6 @@
 # 일차방정식 검증기의 합성 회귀 사례
 # 실행: python3 -B -m unittest discover -s backend/tests -p 'test_step_verifier.py' -v
-# 정상·오류·미확인·삭제·지원 범위와 완료 상태를 검사함
+# 정상·오류·미확인·삭제·지원 범위와 완료 상태 검사
 
 
 from copy import deepcopy

@@ -1,4 +1,4 @@
-"""Unsupported text math can receive Terra hints without an Ollama dependency."""
+# Ollama 없이도 미지원 텍스트 수학 문제에 Terra 힌트 제공 가능
 
 from copy import deepcopy
 import json

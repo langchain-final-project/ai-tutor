@@ -1,4 +1,4 @@
-"""Private student photos; credentials never reach responses or object names."""
+# 비공개 학생 사진 관리. 응답과 객체 이름에서 인증 정보 제외
 
 from dataclasses import dataclass, field
 from contextlib import contextmanager
@@ -13,11 +13,12 @@ from weakref import finalize
 
 
 class PhotoStorageError(RuntimeError):
-    """Public, credential-free error for storage failures."""
+    # 인증 정보를 제외한 사용자용 저장 오류
+    pass
 
 
 class _ClientHandle:
-    """Retain the HTTP pool through in-flight requests, including during key rotation."""
+    # 키 교체 중에도 진행 중인 요청이 끝날 때까지 HTTP 연결 풀 유지
 
     def __init__(self, client):
         self.client = client
@@ -29,7 +30,7 @@ _client_lock = Lock()
 
 @lru_cache(maxsize=1)
 def _shared_client(store, process_id):
-    # Both store credentials and PID are part of the key. Never retain image bytes.
+    # 저장소 인증 정보와 프로세스 ID를 캐시 키에 포함하고 사진 원본은 캐시에서 제외
     import boto3
     from botocore.config import Config
 
@@ -69,7 +70,7 @@ class R2PhotoStore:
 
     @contextmanager
     def client(self):
-        # Serialize creation only. boto3 clients can serve concurrent requests.
+        # 동시 요청을 지원하는 boto3 클라이언트의 생성 단계만 순차 처리
         with _client_lock:
             handle = _shared_client(self, os.getpid())
         yield handle.client
@@ -81,8 +82,7 @@ class R2PhotoStore:
                 client.put_object(Bucket=self.bucket, Key=key, Body=content,
                                   ContentType=mime_type, IfNoneMatch='*')
         except Exception:
-            # A timed-out PUT might have succeeded. Retain the unique orphan
-            # instead of risking deletion of a committed/retried object.
+            # PUT 시간 초과 후에도 업로드가 완료됐을 수 있어 원격 객체의 임의 삭제 방지
             raise PhotoStorageError('사진 저장소에 업로드하지 못했습니다. 다시 시도해 주세요.') from None
         return {'r2_bucket': self.bucket, 'r2_key': key, 'r2_byte_count': len(content)}
 
@@ -105,7 +105,7 @@ class R2PhotoStore:
 
 
 def read_photo_bytes(photo):
-    """Call only after the database ownership check, outside its transaction."""
+    # DB에서 소유권을 확인하고 트랜잭션을 닫은 뒤 사진 조회
     if photo.get('r2_key'):
         store = R2PhotoStore.from_env()
         if store is None:

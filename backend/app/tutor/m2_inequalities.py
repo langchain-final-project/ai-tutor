@@ -1,4 +1,4 @@
-"""Bounded M2 inequality tasks with exact rational bounds and integer domains."""
+# 중학교 2학년 부등식의 정확한 유리수 경계와 정수 범위 검증
 from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import lru_cache
@@ -141,7 +141,7 @@ class InequalityTask(CoreM1Problem):
    resolved.add('inequality_evidence');return True,False,'inequality_evidence','조건을 확인했어요. 정수 조건과 답까지 정리해 주세요.'
   return False,False,'inequality_condition_changed','부등호 방향, 경계 포함 여부 또는 계산을 다시 확인해 주세요.'
 
-# Currency/count givens stay integral. Fractional percents/speeds are permitted.
+# 금액·개수 조건은 정수로 제한하고 비율·속력은 분수 허용
 INTEGER_FIELDS={
  '8103012':set(), '8103021':{'B'},'8103024':{'C'},
  '8103028':set('ABC'),'8103029':set('ABCD'),'8103030':set('AB'),

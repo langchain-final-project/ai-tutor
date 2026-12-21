@@ -1,4 +1,4 @@
-"""Full OCR review text, preserving the four headings used by both readers."""
+# 두 판독기가 공유하는 네 개의 제목을 유지한 OCR 검수 본문
 
 import re
 
@@ -39,7 +39,7 @@ class ReviewedSections(BaseModel):
 
 
 def recognized_sections(raw, body):
-    """Missing legacy information remains unknown rather than becoming 'none'."""
+    # 이전 기록에 없는 정보는 ‘없음’으로 단정하지 않고 미확인 처리
     raw = raw if isinstance(raw, dict) else {}
     hybrid = raw.get("hybrid_transcription") or {}
     trained = raw.get("trained_transcription") or {}
@@ -52,7 +52,7 @@ def recognized_sections(raw, body):
         value = merged.get(heading, original.get(heading))
         result[key] = value if isinstance(value, str) else None
 
-    # Older OCR runs stored conditions without the four-section transcript.
+    # 네 구역으로 나뉜 본문 없이 조건만 저장한 이전 형식 지원
     extraction = raw.get("condition_extraction") or {}
     buckets = {key: [] for key in SECTION_KEYS[1:]}
     conditions = extraction.get("conditions", []) if isinstance(extraction, dict) else []

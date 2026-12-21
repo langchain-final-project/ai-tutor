@@ -1,4 +1,4 @@
-// Narrow signatures keep the web and native React types out of each other's bundles.
+// 웹과 앱의 React 타입 의존성을 분리하기 위한 최소 인터페이스
 type Hooks = {
   useState<T>(initial:T): [T, (value:T | ((previous:T) => T)) => void];
   useRef<T>(initial:T): {current:T};
@@ -39,7 +39,7 @@ function failureMessage(error: unknown): string {
 async function loadRecords(api: DiagnosticTransport, assessmentId?: string, conceptId?: string, typeCode?: string) {
   if (!assessmentId) return api.get<Diagnostic[]>('/diagnostics');
   let value = await api.get<Diagnostic>(`/diagnostics/${encodeURIComponent(assessmentId)}`);
-  // Only initial entry through a specific deep link may open a question.
+  // 특정 문항 링크로 처음 진입할 때만 문제 열기
   const matches = value.current && (!typeCode || value.current.type_code === typeCode)
     && (!conceptId || value.current.concept_ids?.includes(conceptId));
   if (!matches && (conceptId || typeCode) && value.phase === 'remediation'
@@ -51,7 +51,7 @@ async function loadRecords(api: DiagnosticTransport, assessmentId?: string, conc
   return [value];
 }
 const newId = () => `diagnostic_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,14)}`;
-// Inject the host hooks so Metro never loads the browser's second React runtime.
+// Metro에서 React가 중복 로드되지 않도록 실행 환경의 훅 주입
 export function createDiagnosticHook({useEffect, useRef, useState}: Hooks) {
 return function useDiagnostic(api: DiagnosticTransport, assessmentId?: string, conceptId?: string, typeCode?: string) {
   const [records, setRecords] = useState<Diagnostic[]>([]);
@@ -84,7 +84,7 @@ return function useDiagnostic(api: DiagnosticTransport, assessmentId?: string, c
   };
   async function refresh() {
     await run(async () => {
-      // Refresh is a read, even on a deep link. Never generate the next item.
+      // 직접 링크를 새로고침해도 다음 문항 생성 없이 현재 상태만 조회
       const values = await loadRecords(api, assessmentId);
       if (!mounted.current) return;
       const latest = values.find(v => v.id === (assessmentId ?? active?.id)) ?? null;
@@ -117,7 +117,7 @@ return function useDiagnostic(api: DiagnosticTransport, assessmentId?: string, c
       .catch(e => { if (live) setError(failureMessage(e)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [api, assessmentId, conceptId, typeCode]); // account-scoped parent remounts this screen
+  }, [api, assessmentId, conceptId, typeCode]); // 계정 변경 시 상위 화면에서 다시 마운트
   async function submit() {
     const current = active?.current;
     if (!active || !current || stale || !answer.trim()) return;

@@ -1,4 +1,4 @@
-#임시 SQLite에서 문제·풀이 버전과 검증/안내 기록의 연결을 검사
+# 임시 SQLite에서 문제·풀이 버전과 검증·안내 기록의 연결 검사
 
 from contextlib import closing
 from pathlib import Path

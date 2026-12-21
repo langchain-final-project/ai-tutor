@@ -1,4 +1,4 @@
-"""Regression checks on the public verification and independent tutoring paths."""
+# 공개 검증 경로와 튜터의 독립 풀이 경로 회귀 검사
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""Regressions from the reported circumcenter, notation and type review cases."""
+# 외심·수식 표기·유형 검토에서 보고된 오류의 회귀 검사
 
 from copy import deepcopy
 import json
@@ -72,7 +72,7 @@ def test_edited_O_row_clears_the_old_D_question_before_generating_the_next_revie
     checked=run_turn(value,state,[],{**request('submit',new),'work_input_mode':'keyboard'},visual_client=Corrected())
     assert checked['response']['action']=='tutor_complete'
     assert checked['state']['visual_learning']['pending_check'] is None
-    assert state['last_steps']==old  # Reviewing never mutates the saved prior state.
+    assert state['last_steps']==old  # 검토 과정에서 기존 저장 상태 보존
 
 
 def test_AI_complete_review_offers_an_alternative_without_ending_the_assessment():

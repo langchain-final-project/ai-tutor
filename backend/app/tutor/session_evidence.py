@@ -1,4 +1,4 @@
-"""확인된 문제와 풀이에서 공통 검증 근거를 만든다. 모델 호출 및 세션 저장은 하지 않는다."""
+# 모델 호출과 세션 저장 없이 확정된 문제와 풀이에서 공통 검증 근거 생성
 
 from copy import deepcopy
 import hashlib
@@ -50,7 +50,7 @@ def _generic_verification(reason="unsupported_scope"):
 
 
 def _variable_denominator_in_stem(text):
-    """객관식 보기 앞의 단일 등식에서 채점 보류 이유만 확인한다."""
+    # 객관식 보기 앞의 단일 등식에서 채점 보류 사유만 확인
     stem = re.split(r"[①-⑳]", text, maxsplit=1)[0]
     if len(stem) > step_verifier.MAX_TEXT:
         return False
@@ -69,7 +69,7 @@ def _variable_denominator_in_stem(text):
 
 
 def _is_inline_work(student_text, analysis, parsed):
-    """직접 입력한 한 줄도 steps와 같은 표기 규칙으로 검사하되 원문은 보존한다."""
+    # 직접 입력한 한 줄도 steps와 같은 표기 규칙으로 검사하고 원문 보존
     if analysis.get('question_items'):
         return False
     if not student_text:
@@ -81,7 +81,7 @@ def _is_inline_work(student_text, analysis, parsed):
             variable = re.search(r'[a-zA-Z]', target) if status == 'single_equation' else None
             math, _ = step_verifier.split_linear_work(student_text, variable[0] if variable else None)
         except step_verifier._ExpressionIssue:
-            # 모호한 수식도 검증기에 전달해야 확인할 기호를 안내할 수 있다.
+            # 확인할 기호를 안내할 수 있도록 모호한 식도 검증기에 전달
             return bool(re.fullmatch(r"[\dA-Za-z\s+*/()=.\-\[\]{}$\\]+",
                                      step_verifier.normalize_math_operators(student_text)))
         if re.fullmatch(r"[\dA-Za-z\s+*/()=.\-\[\]{}]+", math):
@@ -91,7 +91,7 @@ def _is_inline_work(student_text, analysis, parsed):
         try:
             student_text = step_verifier.normalize_linear_work(original)
         except step_verifier._ExpressionIssue:
-            # 모호한 원문은 줄 검증기에서 다시 확인한다.
+            # 모호한 원문은 줄 검증기에서 재확인
             student_text = original
     else:
         student_text = step_verifier.normalize_math_operators(original)
@@ -128,7 +128,7 @@ def _is_inline_work(student_text, analysis, parsed):
 
 
 def _only_unsupported_notation(verification):
-    """해석할 수 있는 줄이 하나라도 있거나 고칠 기호가 특정되면 줄별 확인을 유지한다."""
+    # 해석 가능한 줄이나 고칠 기호가 특정되면 줄별 확인 유지
     rows = [row for row in verification["steps"] if not row.get("skipped")]
     return bool(rows) and all(row["reason_code"] == "unsupported_notation" for row in rows)
 
@@ -141,7 +141,7 @@ _CONCEPT_SIDES = {
 
 
 def _error_evidence(source, work, verification, *, table, number_problem):
-    """첫 오류가 확인된 범위에 한해 유형별 사유를 공통 피드백 형식으로 변환한다."""
+    # 첫 오류가 확인된 범위에서만 유형별 사유를 공통 피드백 형식으로 변환
     profile = source['profile']
     if profile == 'linear-equation-v1' and table is None:
         if number_problem or verification['reason_code'].startswith('word_setup_'):
@@ -170,7 +170,7 @@ def _error_evidence(source, work, verification, *, table, number_problem):
 
 
 def collect_evidence(turn):
-    """한 번 분석한 문제와 학생 풀이를 라우팅, 학습 정책, 모델이 함께 사용한다."""
+    # 한 번 분석한 문제와 학생 풀이를 경로 결정·학습 정책·모델에서 공유
     request, problem, state = turn["request"], turn["problem"], turn["state"]
     steps = deepcopy(request.get("steps", []) if request["intent"] == "submit"
                      else request.get("steps") or state.get("last_steps", []))
@@ -239,13 +239,13 @@ def collect_evidence(turn):
         }
         observed = {"schema_version": "verification-work-v1", "problem_id": source["id"],
                     "problem_revision": source["revision"], "steps": [
-                        # Provenance belongs to the transcript. The strict verifier
-                        # only consumes math, identity and readability.
+                        # 입력 출처는 전사 기록에만 유지
+                        # 엄격한 검증기에는 수식·식별 정보·판독 가능 여부만 전달
                         {**{key: step[key] for key in ('id', 'text', 'state')},
                          'confirmed': step["state"] != "uncertain"} for step in steps
                     ]}
         try:
-            # 학생이 쓴 줄을 해석할 수 없어도 확인한 단일 등식의 해는 그대로다.
+            # 학생 풀이 줄을 해석하지 못해도 확인한 단일 등식의 해 유지
             if frequency_total:
                 solution = table.answer
             elif target_analysis['status'] == 'single_equation' or number_problem or word_problem:
@@ -270,7 +270,7 @@ def collect_evidence(turn):
                 if consecutive and anchor is not None:
                     check_consecutive_answer(word_problem, anchor, verification)
             else:
-                # 정상적인 다른 종류의 문제를 등호 누락 등 입력 오류로 안내하지 않는다.
+                # 다른 정상 유형의 문제를 등호 누락 등 입력 오류로 안내하는 상황 방지
                 code = verification["reason_code"]
                 verification = _generic_verification(code if code == "variable_denominator" else "unsupported_problem")
         except ValueError:
@@ -290,7 +290,7 @@ def collect_evidence(turn):
     if (supported and not uncertain and verification["action"] == "ask_confirmation"
             and source["profile"] in {"linear-equation-v1", step_verifier.INTEGER_PROFILE, step_verifier.RATIONAL_PROFILE}
             and _only_unsupported_notation(verification)):
-        # 학생이 확인한 표현을 도구가 읽지 못하는 경우와 OCR 확인 필요를 구분한다.
+        # 도구가 학생의 확인 표현을 읽지 못한 경우와 OCR 재확인 필요 구분
         verification.update(action="unsupported", judgement="undetermined", reason_code="unsupported_observation",
                             reason="현재 풀이 표현은 자동 검증 범위 밖이에요. 오답으로 판단하지 않았어요.")
         evidence, supported = {}, False

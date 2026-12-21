@@ -1,4 +1,4 @@
-"""Authenticated, shared web/mobile API for complete level-test rounds."""
+# 웹과 앱에서 같은 레벨테스트 회차를 관리하는 로그인 학생용 API
 
 import sqlite3
 from typing import Annotated
@@ -28,7 +28,7 @@ class AnswerBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     item_id: ItemKey
     answer: str = Field(max_length=1000)
-    expected_version: int = Field(ge=0, strict=True)
+    expected_version: int = Field(ge=0, strict=True)  # 학생이 마지막으로 확인한 문항 버전
 
 
 class SubmitBody(RequestBody):
@@ -44,7 +44,7 @@ def create_level_test_router(database, current_owner, *, bank_database):
                 return function(connection, owner_id=owner_id, **values)
         except level_tests.SupplyUnavailable as error:
             raise HTTPException(503, str(error)) from None
-        except ConflictError as error:
+        except ConflictError as error:  # 최신 답과 현재 입력을 비교할 수 있도록 충돌 상태 전달
             raise HTTPException(409, str(error)) from None
         except LookupError:
             raise HTTPException(404, "레벨테스트를 찾을 수 없어요.") from None
@@ -54,7 +54,7 @@ def create_level_test_router(database, current_owner, *, bank_database):
             raise HTTPException(503, "레벨테스트를 저장하거나 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") from None
 
     def private(response):
-        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Cache-Control"] = "private, no-store"  # 공용 기기의 답안 캐시 방지
 
     @router.get("")
     def dashboard(response: Response, owner_id: Annotated[str, Depends(current_owner)]):
@@ -90,7 +90,7 @@ def create_level_test_router(database, current_owner, *, bank_database):
             return context["existing"]
         if context.get("existing"):
             return call(level_tests.next_round, owner_id, write=True, chosen=(), **keys)
-        # Generation can be slow. Do it before acquiring the student DB write lock.
+        # 문항 생성 시간 동안 다른 저장을 막지 않도록 쓰기 잠금 전에 생성
         try:
             chosen = level_tests.choose_next(context, bank_database)
         except level_tests.SupplyUnavailable as error:

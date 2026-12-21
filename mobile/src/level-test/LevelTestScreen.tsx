@@ -57,6 +57,7 @@ function StartScreen({ open, back }: { open(id: string): void; back(): void }) {
     lock.current = true;
     setStarting(true);
     setFailure('');
+    // 같은 단원의 시작 요청을 재시도할 때 중복 출제를 막도록 요청 ID 유지
     if (request.current?.unitId !== selected.id) request.current = { unitId: selected.id, id: newId() };
     try { open((await levelApi.start(selected.id, request.current.id)).id); }
     catch (failure) { setFailure(levelError(failure)); }
@@ -138,6 +139,7 @@ function RoundScreen({ id, open, back }: { id: string; open(id: string): void; b
   }
 
   async function leave() {
+    // 화면을 닫기 전 대기 중인 답안을 저장하고 실패 시 이탈 여부 재확인
     if (await flow.flush()) { back(); return; }
     Alert.alert('저장되지 않은 답이 있어요', '나가면 이 기기에서 아직 저장하지 못한 답은 이어서 볼 수 없어요.', [
       { text: '계속 풀기', style: 'cancel' }, { text: '나가기', onPress: back },

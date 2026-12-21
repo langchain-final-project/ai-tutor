@@ -1,4 +1,4 @@
-"""Check public tutor responses with deliberately contradictory provider output."""
+# 의도적으로 모순되는 모델 출력에 대한 공개 튜터 응답 검증
 
 import pytest
 

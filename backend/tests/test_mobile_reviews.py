@@ -1,4 +1,4 @@
-"""웹·모바일이 같은 검증, 자동 복습 예약과 기존 기록을 사용하는지 확인한다."""
+# 웹과 앱의 검증 방식·자동 복습 예약·기존 기록 공유 확인
 
 from datetime import UTC, datetime, timedelta
 import json
@@ -152,8 +152,7 @@ def test_adoption_is_read_only_and_record_ownership_is_required(study):
     assert adopt(client, path) == path
     records = client.get('/mobile/learning-records').json()
     assert records['paths'] == [path]
-    # A path needs diagnostic state internally, but public assessment history
-    # must expose exactly the same redacted information as individual reads.
+    # 학습 경로 내부에 진단 상태가 있어도 공개 이력에는 개별 조회와 같은 정보만 노출
     assert records['sessions'] == [client.get(f"/tutor-sessions/{s['id']}").json()
                                    for s in records['sessions']]
     assert client.get('/mobile/learning-records?before_session_id=0').json() == dict(records, sessions=[])

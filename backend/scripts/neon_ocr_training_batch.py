@@ -1,4 +1,4 @@
-"""Claim reviewed Neon OCR samples and freeze their R2 images for local GPU training."""
+# 검수가 끝난 Neon 표본을 선점하고 해당 R2 이미지를 학습용으로 고정
 
 import argparse
 import hashlib
@@ -155,6 +155,7 @@ def claim(engine):
     with engine.begin() as connection:
         if connection.scalar(text("SELECT to_regclass('didgo_app.ocr_auto_training_runs')")) is None:
             return {"status": "migration_required", "migration": "admin-ocr-auto-training-v3"}
+        # 여러 작업자가 같은 검수 자료로 동시에 학습을 시작하지 않도록 트랜잭션 잠금
         connection.execute(text("SELECT pg_advisory_xact_lock(hashtext('didgo.ocr.auto-training'))"))
         connection.execute(text("""
             UPDATE didgo_app.ocr_auto_training_runs
@@ -173,6 +174,7 @@ def claim(engine):
             SELECT sample_ids FROM didgo_app.ocr_auto_training_runs
             WHERE status = 'failed' AND attempt_number = 3
         """)).scalars().all()
+        # 이미 완료했거나 세 번 실패한 자료는 자동 재시도 대상에서 제외
         attempted_ids = {sample_id for batch in previous + exhausted for sample_id in batch}
         rows = eligible_rows(connection, attempted_ids)
         if len(rows) < COUNT:
@@ -204,6 +206,7 @@ def claim(engine):
              "ids": json.dumps([r["id"] for r in rows])})
     run = RUN_ROOT / run_id
     try:
+        # 사진과 검수본 사본이 모두 준비된 뒤에만 실행 중 상태로 전환
         snapshot_for(rows, run)
         with engine.begin() as connection:
             connection.execute(text("UPDATE didgo_app.ocr_auto_training_runs SET status='running' WHERE id=:id"), {"id": run_id})
@@ -246,6 +249,7 @@ def verify(engine, run_id):
         if row["status"] != "running":
             raise ValueError("Training run is no longer active")
         current = {item["id"] for item in eligible_rows(connection)}
+        # 학습 도중 검수 자료가 바뀌면 이전 자료를 사용한 결과의 적용 차단
         if not set(row["sample_ids"]).issubset(current):
             raise ValueError("Administrator review changed during training")
     return {"status": "current", "run_id": run_id}
@@ -263,7 +267,7 @@ def fail(engine, run_id, error_type):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="로컬 GPU 학습에 사용할 OCR 검수 데이터와 이미지 준비")
     parser.add_argument("action", choices=("claim", "finish", "verify", "fail"))
     parser.add_argument("--result", type=Path)
     parser.add_argument("--run-id")

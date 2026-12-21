@@ -1,4 +1,4 @@
-"""Bounded two-variable templates with real concept references and DB fallback."""
+# 실제 개념 자료와 연결한 미지수 두 개의 문항 생성, 실패 시 문제은행 사용
 from copy import deepcopy
 from fractions import Fraction as F
 from functools import lru_cache
@@ -130,7 +130,7 @@ def generate(*,code,origin,previous,result,mode,review_round,seen,seed,focus=())
    values=givens(code,x,y,rng.randint(1,6),rng.randint(1,6),truth=chosen['shape'][1] if chosen['shape'][0]=='boolean' else True)
    target=template.format(**values);current=profile(target,code)
    if not current or current['shape']!=chosen['shape'] or current['formats']!=chosen['formats'] or current['places']!=chosen['places']:continue
-   # Keep signs and zero conditions; new questions do not silently change positive-context domains.
+   # 양수 조건이 바뀌지 않도록 부호와 0 조건 유지
    if current['signs']!=chosen['signs']:continue
    if any(current['denominators'][k]>chosen['denominators'][k] for k in values if chosen['formats'][k]=='fraction'):continue
    if any(F(current['values'][k])>F(limit) for k,limit in chosen['denominator_limits'].items()):continue
@@ -141,7 +141,7 @@ def generate(*,code,origin,previous,result,mode,review_round,seen,seed,focus=())
    if not steps:continue
    tid=next(i for i in node['template_ids'] if graph['templates'][i]['source_template']==template)
    saved=deepcopy(chosen);saved['template']=template
-   # After a clean increase, later maintain uses the actual resulting input-width contract.
+   # 난이도 상승 후 유지 단계는 실제 출제된 수의 범위 사용
    if decision=='increase_one_range':saved['digits']=current['digits']
    ident='generated-systems:'+hashlib.sha256((VERSION+code+repr(key)).encode()).hexdigest()[:24]
    meta={'version':VERSION,'template_id':tid,'origin_profile':origin,'profile':saved,'concept_ids':node['concept_ids'],

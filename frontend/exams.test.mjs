@@ -218,7 +218,7 @@ test('calibrated m2-s1 midterm satisfies recurring decimal, exponent, polynomial
  }
  assert.deepEqual(possible,[2,4,6]);assert.equal(possible.reduce((a,b)=>a+b),12);
  assert.equal((427-4)/990,47/110);assert.equal(47+110,157);
- // Verify all eight lines of the polynomial magic square, including its reconstructed entry.
+ // 복원한 항을 포함해 다항식 마방진의 가로·세로·대각선 여덟 줄 검증
  const coefficients=value=>{
   const c=[0,0,0];
   for(const term of value.replaceAll('−','-').match(/[+-]?[^+-]+/g)){
@@ -427,7 +427,7 @@ test('m3-s1 final factoring, real roots, parameter cases and function extrema ar
  assert.deepEqual(roots(1,-3,-18),[-3,6]);assert.equal(-3+6,3);
  assert.deepEqual(roots(1,-1,-6),[-2,3]);
  assert.deepEqual(Array.from({length:30},(_,i)=>i+1).filter(m=>m*m===12*m),[12]);
- // Independently enumerate rational candidate coefficients, then verify their actual roots.
+ // 유리수 계수 후보를 별도로 열거한 뒤 실제 근 검증
  const ratio=[];for(let i=-200;i<=500;i++){const m=i/20,r=roots(1,-m-2,2*m).sort((a,b)=>a-b);if(r.length===2&&r[0]>0&&Math.abs(r[1]/r[0]-2)<1e-9)ratio.push(m);}
  assert.deepEqual(ratio,[1,4]);assert.equal(ratio.reduce((a,b)=>a+b),5);
  assert.equal(2*((1-3)+1)**2-3-2,-3);

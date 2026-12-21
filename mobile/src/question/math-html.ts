@@ -1,6 +1,6 @@
 import { readableContent, readablePlainText } from '../../../frontend/src/content-display.ts';
 export { readablePlainText };
-// Parse steps independently so list numbers and unmatched delimiters never become part of another formula.
+// 번호나 닫히지 않은 구분 기호가 다음 수식에 섞이지 않도록 단계별로 해석
 export type MathSource = string | readonly string[];
 export function accessibleMathText(source: MathSource) {
   return typeof source === 'string' ? readablePlainText(source)

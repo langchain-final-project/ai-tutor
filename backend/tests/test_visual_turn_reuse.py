@@ -1,4 +1,4 @@
-"""Session-local reuse must not promote a model review to verified work."""
+# 세션 내 결과 재사용 시 모델 검토를 검증 완료로 오인하는 오류 방지
 
 from copy import deepcopy
 from hashlib import sha256
@@ -147,7 +147,7 @@ def test_inline_text_reuses_synthetic_row_but_only_reveals_on_answer_request():
     solver = HelpTextReview()
     payload = request('submit', text='1/2')
     first = run_turn(value, initial_state(), [], payload, text_client=solver)
-    # An unsolicited model request_kind cannot spend the student's hint.
+    # 요청하지 않은 모델의 request_kind로 학생의 힌트가 소진되는 상황 방지
     assert first['response']['action'] == 'work_confirmation'
     again = run_turn(value, first['state'], [], payload, text_client=solver)
     assert again['response']['source'] == 'saved_text_turn' and again['state']['hint_count'] == 0

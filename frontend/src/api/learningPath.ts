@@ -1,4 +1,4 @@
-import { ApiError } from "../auth";
+import { ApiError, send } from "../auth";
 import type { ReviewGoal } from "./tutorSession";
 
 type ConceptLink = {concept_id:string; title:string};
@@ -44,7 +44,7 @@ export type LearningPath = {
 };
 
 async function request<T = LearningPath>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(path, {
     signal, cache: 'no-store', credentials: "same-origin",
     ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
@@ -59,7 +59,7 @@ export async function readLearningState(sessionId: number, signal?: AbortSignal)
   const root = "/tutor-sessions/" + sessionId;
   try {
     const result = await request<LearningState | LearningPath>(root + "/learning-path?include_availability=true", signal);
-    // v1.0.2 ignores the query parameter and returns an unwrapped path.
+    // 쿼리 옵션을 무시하고 경로를 바로 반환하는 v1.0.2 응답 지원
     return "path" in result ? result : {path: result, availability: null};
   } catch (error) {
     if (signal?.aborted || !(error instanceof ApiError) || error.status !== 404) throw error;
@@ -69,7 +69,7 @@ export async function readLearningState(sessionId: number, signal?: AbortSignal)
 
 export const learningPathApi = {
   async list(signal?: AbortSignal): Promise<LearningPath[]> {
-    const response = await fetch("/api/learning-paths", { signal, credentials: "same-origin" });
+    const response = await send("/learning-paths", { signal, credentials: "same-origin" });
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(response.status, payload?.detail);
     if (!Array.isArray(payload)) throw new Error("학습 경로 목록을 읽을 수 없어요.");

@@ -1,4 +1,4 @@
-"""Separate classification ownership, image delivery and solver cache reuse."""
+# 유형 분류 주체와 이미지 전달, 풀이 캐시 재사용을 각각 검증
 
 from copy import deepcopy
 import json
@@ -238,7 +238,7 @@ def test_terra_alone_classifies_and_reuses_type_advice_across_solver_changes(mon
     assert len(solver.calls) == 1 and len(type_calls) == 1
     assert cached['response']['source'] == 'saved_visual_turn'
 
-    # Treat a Terra solution or an old prompt as incompatible, retaining its type advice.
+    # Terra 풀이와 이전 프롬프트의 결과는 재사용에서 제외하고 유형 조언은 유지
     old = deepcopy(first['state'])
     old['visual_solution']['solver_identity'] = solver_identity(model=TERRA_MODEL)
     changed = run_turn(value, old, [], request('answer'), visual_client=solver)

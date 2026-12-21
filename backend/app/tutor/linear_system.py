@@ -1,4 +1,4 @@
-"""두 일차식의 공통 해를 기존 계수 해석으로 검증한다."""
+# 기존 계수 해석으로 두 일차식의 공통해 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -59,7 +59,7 @@ class LinearSystem:
 
     @property
     def key(self):
-        # 식 순서, 양변 바꾸기, 식 전체에 같은 수를 곱한 정도는 중복으로 본다.
+        # 식 순서·양변 교환·식 전체의 상수배만 다르면 중복 처리
         return 'linear_system', _source_relation_keys(self)
 
     @property
@@ -88,7 +88,7 @@ def system_row_key(row):
 
 
 def solve_system_rows(rows):
-    """두 일차방정식의 교점이 유일하면 정확한 좌표를 반환한다."""
+    # 두 일차방정식의 교점이 유일할 때만 정확한 좌표 반환
     (a, b, c), (d, e, f) = rows
     determinant = a * e - b * d
     if not determinant:
@@ -99,7 +99,7 @@ def solve_system_rows(rows):
 def _source_relation_keys(problem):
     rows = problem.rows
     if problem.type_code == CHAINED_EQUALITIES_SYSTEM:
-        # A=B와 B=C를 더해 얻는 A=C도 세 식의 순서를 바꿀 때 유지된다.
+        # A=B와 B=C에서 얻은 A=C는 세 식의 순서가 달라도 유지
         rows = (*rows, tuple(a + b for a, b in zip(*rows)))
     return frozenset(map(system_row_key, rows))
 
@@ -134,7 +134,7 @@ def _system_body(source):
 
 
 def linear_system_choice(prefix, part):
-    """소문항 각각에 공통 풀이 방법을 포함한다."""
+    # 각 소문항에 공통 풀이 방법 포함
     if re.fullmatch(rf'{_SYSTEM_HEAD}{_SYSTEM_TASK}\s*[.。]?\s*', prefix):
         return prefix.strip() + ' ' + part.strip()
     return None
@@ -149,7 +149,7 @@ def _chained_equations(text):
 
 
 def _compile_relation(equation):
-    """비례식은 교차곱과 원래 비의 분모 조건을 함께 보존한다."""
+    # 비례식의 교차곱과 원래 비의 분모 조건을 함께 보존
     if ':' not in equation:
         return equation, ()
     sides = equation.split('=')
@@ -174,7 +174,7 @@ def _has_isolated_variable(equation):
 
 
 def _substitution_from_source(problem, equation, remaining):
-    """원래 식에서 정리한 표현을 다른 식의 양변에 넣은 결과와 비교한다."""
+    # 원래 식에서 정리한 표현을 다른 식의 양변에 넣은 결과와 비교
     if _VARIABLES[1 - remaining] in equation:
         return False
     written = frozenset(expression_value(side, _VARIABLES[remaining]) for side in equation.split('='))
@@ -201,7 +201,7 @@ def _record_system_reasoning(problem, equations, rows, resolved):
     keys = _source_relation_keys(problem)
     for equation, row in zip(equations, rows):
         if ':' in equation or '：' in equation:
-            continue  # 원래 비례식을 옮겨 적은 줄은 교차곱으로 쓴 등식과 구분한다.
+            continue  # 원래 비례식의 단순 복사와 교차곱 등식 구분
         key = system_row_key(row)
         isolated = _has_isolated_variable(equation)
         single_variable = bool(row[0]) != bool(row[1])
@@ -217,7 +217,7 @@ def _record_system_reasoning(problem, equations, rows, resolved):
 
 
 def system_has_reasoning(problem, resolved):
-    """검증된 연립방정식 풀이의 근거를 현재 확인한 줄에서 읽는다."""
+    # 현재 확인한 줄에서 연립방정식 풀이의 근거 추출
     if 'system_calculation' in resolved:
         return True
     return sum(('system_written_row', key) in resolved for key in _source_relation_keys(problem)) >= 2

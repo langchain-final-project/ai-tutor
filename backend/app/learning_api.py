@@ -1,4 +1,4 @@
-"""로그인 사용자의 최소 학습 경로 생성·재개·다음 시도를 연결한다."""
+# 로그인 사용자의 학습 경로 생성, 재개, 다음 시도 연결
 
 from typing import Annotated
 import sqlite3
@@ -100,7 +100,7 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
                 item = next((item for item in (recommended or {}).get('items', []) if item['question_id'] == question_id), None)
                 if item is None:
                     raise ValueError('현재 추천 목록에 없는 문제예요. 추천 목록을 다시 확인해 주세요.')
-            # Archive and optional R2 I/O happen outside the student DB transaction.
+            # 학생 DB의 잠금 시간을 줄이기 위해 압축 파일과 R2 읽기는 트랜잭션 밖에서 처리
             content = question_image(question_id)
             store = R2PhotoStore.from_env()
             r2_asset = store.put(content, 'image/png') if store else None
@@ -112,7 +112,7 @@ def create_learning_router(database, current_owner, *, bank_database=DEFAULT_BAN
             package.update(origin='problem_bank', bank_reference=result['bank_reference'])
             result['problem_package'] = package
             with solution_connection(database, write=True) as connection:
-                context(connection)  # Recheck source ownership and version after external I/O.
+                context(connection)  # 외부 파일을 읽은 뒤 소유권과 원본 버전 재확인
                 prior = bank.prior_opening(connection, owner_id, session_id, question_id)
                 if prior:
                     return opened_response(connection, prior)

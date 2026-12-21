@@ -1,4 +1,4 @@
-"""One resolved question bank for admin, OCR and students, without any network."""
+# 네트워크 연결 없이 관리자·OCR·학생이 같은 문제은행을 사용하는지 확인
 
 from contextlib import contextmanager
 from unittest.mock import Mock

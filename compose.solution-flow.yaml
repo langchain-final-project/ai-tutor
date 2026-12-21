@@ -1,4 +1,4 @@
-# .env.example을 .env로 복사한 뒤 compose.yaml과 함께 실행한다.
+# .env.example을 .env로 복사한 뒤 compose.yaml과 함께 실행
 # docker compose -f compose.yaml -f compose.solution-flow.yaml up --build --wait
 services:
   solution-flow-init:
@@ -54,7 +54,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - solution_data:/var/lib/didgo-solution
-      # 팀 문제은행과 개념 카드는 학생 DB와 분리해 읽기 전용으로 사용한다.
+      # 팀 문제은행과 개념 카드는 학생 DB와 분리해 읽기 전용으로 사용
       - type: bind
         source: ./data/problem_bank/problem_bank.seed.sqlite3
         target: /opt/didgo/problem_bank.seed.sqlite3

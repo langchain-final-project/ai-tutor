@@ -15,7 +15,7 @@ type NotePage = { id: string; strokes: Stroke[]; scrollTop: number; hasDiagram: 
 type ActivePointer = { id: number; moving: boolean; erasing: boolean; changed: boolean; lastPoint: Point; clientY: number; scrollTop: number };
 type NotebookEdit = { pages: NotePage[]; currentPage: number };
 
-// 화면 배율이 바뀌어도 저장 좌표와 페이지별 인식 이미지의 크기는 유지한다.
+// 화면 배율과 무관하게 저장 좌표와 페이지별 인식 해상도 고정
 const PAGE_WIDTH = 1000;
 const PAGE_HEIGHT = 1600;
 const newPage = (): NotePage => ({ id: crypto.randomUUID(), strokes: [], scrollTop: 0, hasDiagram: false });
@@ -94,8 +94,7 @@ function pageData(blob: Blob) {
 function pageCanvas(strokes: Stroke[], background?: HTMLImageElement) {
   const output = document.createElement("canvas");
   output.width = PAGE_WIDTH; output.height = PAGE_HEIGHT;
-  // Keep fingerprint rendering on the CPU. GPU antialiasing may change the
-  // original row's pixels when more strokes are batched on the same page.
+  // 획 추가 시 GPU 보정으로 기존 픽셀이 달라지지 않도록 CPU에서 비교용 이미지 생성
   output.getContext("2d", { willReadFrequently: true });
   paintPage(output, strokes, background);
   return output;
@@ -113,7 +112,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   const initialized = useRef(false);
   const dirty = useRef(false);
   const reviewedRequest = useRef<string | undefined>(initialNotebook?.request_id);
-  // Reuse completed crops when a later page fails without committing half a document.
+  // 뒷페이지 인식 실패 시 부분 저장 없이 완료한 영역만 재사용
   const retryCrops = useRef(new Map<string, Pick<Step, "text" | "state">[]>());
   const identity = useRef({ sessionId, revision });
   identity.current = { sessionId, revision };
@@ -133,7 +132,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
               Array.isArray(stroke.points) && stroke.points.length <= 50000 && stroke.points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))))) {
         pages.current = saved.pages; dirty.current = !!saved.dirty; reviewedRequest.current = saved.reviewedRequest; restored = true;
       }
-    } catch { /* A malformed browser draft never replaces the server notebook. */ }
+    } catch { /* 손상된 초안으로 서버 필기를 덮어쓰지 않도록 제외 */ }
     if (!restored && !preferLocal && initialNotebook?.pages.length) pages.current = initialNotebook.pages.map(page => ({
       id: page.id, imageUrl: page.image_url, strokes: [], scrollTop: 0, hasDiagram: page.has_diagram,
     }));
@@ -202,8 +201,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   }
 
   function copyEdit(): NotebookEdit {
-    // Completed strokes are immutable; share point arrays instead of copying
-    // every coordinate on each edit. The next stroke is always a new object.
+    // 완성된 획의 좌표 배열을 공유하고 새 획만 별도 생성
     return {pages: pages.current.map(page => ({...page, strokes: [...page.strokes]})), currentPage: currentPage.current};
   }
 
@@ -238,7 +236,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
     if (previous) {
       pages.current = previous.pages.map(page => ({...page, strokes: [...page.strokes]}));
       currentPage.current = previous.currentPage;
-    } else pages.current[currentPage.current].strokes.pop(); // Existing browser drafts.
+    } else pages.current[currentPage.current].strokes.pop(); // 이전 형식의 브라우저 초안 지원
     refreshPage(); markDirty(); setEditNotice("되돌렸어요. 다시 실행할 수 있어요.");
   }
 
@@ -283,7 +281,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
     const canvas = canvasRef.current;
     const width = canvas?.getBoundingClientRect().width ?? 0;
     if (!canvas || width <= 0) return;
-    // 화면은 고해상도로 그리고, 인식용 이미지는 별도로 한 페이지씩 만든다.
+    // 고해상도 화면과 분리해 인식용 이미지를 페이지별로 생성
     const nextWidth = Math.min(2000, Math.max(5, Math.ceil(width * (window.devicePixelRatio || 1) / 5) * 5));
     const nextHeight = nextWidth * PAGE_HEIGHT / PAGE_WIDTH;
     if (canvas.width === nextWidth && canvas.height === nextHeight) return;
@@ -341,7 +339,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
     finishStroke(); saveScroll(); rememberEdit();
     pages.current[currentPage.current].strokes = [];
     delete pages.current[currentPage.current].imageUrl;
-    // Keep loaded originals in memory so clearing a restored PNG is reversible.
+    // 지운 필기 이미지를 되살릴 수 있도록 원본 PNG를 메모리에 유지
     pages.current[currentPage.current].hasDiagram = false;
     refreshPage(); closePageMenu(); markDirty(); setEditNotice("이 페이지를 비웠어요. 되돌리기로 복구할 수 있어요.");
   }
@@ -395,7 +393,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
       return;
     }
     if (!pointer.changed) { rememberEdit(); pointer.changed = true; }
-    // Removing the stroke object deletes the entire gesture, never a white patch.
+    // 흰색 덧칠 대신 선택한 획 전체 삭제
     page.strokes.splice(hit, 1);
     setStrokeCount(page.strokes.length); setEditNotice(""); redrawCanvas();
   }
@@ -403,7 +401,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
   function startDrawing(event: PointerEvent<HTMLCanvasElement>) {
     const penEraser = event.pointerType === "pen" && event.button === 5;
     if (locked || event.button !== 0 && !penEraser || activePointer.current) return;
-    // 이동 모드의 손가락 제스처는 브라우저의 자연스러운 스크롤을 사용한다.
+    // 이동 모드에서는 손가락 조작을 브라우저 스크롤로 처리
     if (tool === "scroll" && event.pointerType === "touch") return;
     if ((tool === "eraser" || penEraser) && !hasInk) return;
     const canvas = event.currentTarget;
@@ -596,8 +594,7 @@ export const TutorHandwritingPad = forwardRef<TutorHandwritingPadHandle, Props>(
           style={{ touchAction: tool === "scroll" ? "pan-y" : "none", cursor: locked ? "not-allowed" : tool === "scroll" ? "grab" : tool === "eraser" ? "cell" : "crosshair" }} />
       </div>
       <div className="handwriting-footer" hidden={collapsed}>
-        {/* <label className="handwriting-visual-toggle" title="현재 페이지에 직접 그린 도형·그래프가 있을 때 선택하세요"><input type="checkbox" checked={hasDiagram} disabled={locked}
-          onChange={event => { rememberEdit(); pages.current[currentPage.current].hasDiagram = event.target.checked; setHasDiagram(event.target.checked); markDirty(); }} /> 직접 그린 도형·그래프도 확인</label> */}
+        {/* 인식·검사 중 이전 임시 저장 상태 숨김 */}
         <span className="handwriting-save-state" role="status">{recognizing || checking ? "" : draftSaved ? "기기에 임시 저장됨" : initialNotebook ? "저장된 필기" : ""}</span>
       </div>
       {editNotice && !collapsed && <p className="handwriting-edit-notice" role="status">{editNotice}</p>}

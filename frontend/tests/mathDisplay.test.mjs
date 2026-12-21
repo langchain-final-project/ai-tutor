@@ -50,7 +50,7 @@ for (const [name,renderer] of [['튜터',TutorText],['학습 기록·복습',Lea
     assert.equal((html.match(/<tr>/g)??[]).length,7);
     assert.equal((html.match(/\[빈칸\]/g)??[]).length,3);
     for (const raw of ['\\begin','\\end','\\hline','[표]','katex-error']) assert.ok(!html.includes(raw),raw);
-    assert.ok(html.includes('11 ~ 16')); // Display must not silently correct OCR values.
+    assert.ok(html.includes('11 ~ 16')); // 화면 표시 과정에서 OCR 값의 임의 교정 방지
   });
   test(`${name}: enumerate choices become five readable choices with typeset units`,()=>{
     const html=render(renderer,CHOICES);

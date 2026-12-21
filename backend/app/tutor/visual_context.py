@@ -1,4 +1,4 @@
-"""원본 영역과 학생이 확인한 조건을 튜터 요청에 연결한다."""
+# 원본 영역과 학생이 확인한 조건을 튜터 요청에 연결
 
 import re
 
@@ -38,8 +38,8 @@ def visual_context(submission, text):
         notes = '\n\n'.join(([notes] if notes else []) + chosen)
     visual_kinds = visual_region_kinds(submission)
     match = _VISUAL_REFERENCE.search(text)
-    # A detector's formula-box candidate is not a geometric premise. Respect
-    # semantic OCR evidence without dropping explicit references or reviewed notes.
+    # 감지된 수식 영역 후보와 실제 도형 조건 구분
+    # OCR의 의미 단서를 반영하되 명시적 참조와 검수 메모 보존
     package = submission.get('problem_package') or {}
     assessment = package.get('visual_content_assessment') or {}
     routing = package.get('visual_routing') or {}
@@ -50,10 +50,10 @@ def visual_context(submission, text):
                               and routing.get('method') == 'terra_container_routing'
                               and routing.get('groups') == [])
     if routing.get('status') == 'ready' and routing.get('groups'):
-        text_only = False  # Conflicting observations cannot discard known visual groups.
+        text_only = False  # 관찰 내용이 충돌해도 알려진 시각 자료 묶음 유지
     if not notes and not match and text_only:
         return None
-    # 정제한 표가 본문에 있는 경우에는 본문이 바로 학생이 확인한 자료다.
+    # 정리한 표가 본문에 있으면 본문을 학생이 확인한 자료로 사용
     if not notes and re.search(r'<table\b[^>]*>.+?</table>', text, re.S | re.I):
         return None
     if notes or match or visual_kinds:

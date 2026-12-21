@@ -1,4 +1,4 @@
-"""Check method-specific quadratic work with exact rational and radical roots."""
+# 풀이 방법별 이차방정식의 유리수·근호 해 검증
 
 import re
 from dataclasses import dataclass
@@ -107,7 +107,7 @@ def _input_text(text):
 
 
 def _square_equality(left, right):
-    """Check that one side is a perfect square and the other is constant."""
+    # 한쪽은 완전제곱식이고 다른 쪽은 상수인지 확인
     if left.degree == 0:
         left, right = right, left
     if left.degree != 2 or right.degree:

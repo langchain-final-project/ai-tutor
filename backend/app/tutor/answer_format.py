@@ -1,4 +1,4 @@
-"""Final-answer presentation rules, separate from mathematical equivalence."""
+# 수학적 동치 여부와 구분한 최종 답안 표기 규칙
 
 from copy import deepcopy
 from fractions import Fraction
@@ -24,7 +24,7 @@ def requires_reduced_fraction(problem):
 
 
 def numeric_final_value(text):
-    """Exact numeric answer only. Units and symbolic answers keep their own policy."""
+    # 정확한 수치 답안만 처리하고 단위·문자식은 개별 규칙 적용
     if not isinstance(text, str) or len(text) > 512:
         return None
     value = text.replace('−', '-').replace('⁄', '/')
@@ -51,7 +51,7 @@ def numeric_final_value(text):
 
 
 def correct_equivalent_visual_final(review, expected_answer, texts):
-    """Correct a representation mismatch, never a wrong calculation or unknown row."""
+    # 값이 맞는 답안의 표기만 교정하고 오답·미확인 줄은 유지
     expected = numeric_final_value(expected_answer)
     if expected is None:
         return review, []
@@ -74,7 +74,7 @@ def correct_equivalent_visual_final(review, expected_answer, texts):
 
 
 def final_fraction_issues(text):
-    """Inspect answer values only; 4/8 = 1/2 is an acceptable reduction chain."""
+    # 답의 값만 검사하므로 4/8 = 1/2 같은 약분 과정 허용
     if not isinstance(text, str) or len(text) > 10000:
         return []
     text = text.replace('−', '-').replace('⁄', '/')
@@ -84,14 +84,14 @@ def final_fraction_issues(text):
         answer = _LATEX_FRACTION.sub(lambda m: f'({m[1] or m[2]}/{m[3] or m[4]})', answer)
         for match in _FRACTION.finditer(answer):
             numerator, denominator = int(match[1]), int(match[2])
-            # A zero denominator is a mathematical error, not a format error.
+            # 분모 0은 표기 오류와 구분해 수학 오류로 처리
             if denominator and gcd(abs(numerator), abs(denominator)) > 1:
                 issues.append({'fraction': match[0], 'common_factor': gcd(abs(numerator), abs(denominator))})
     return issues
 
 
 def check_verified_final_fraction(verification, *, required):
-    """Report a presentation issue separately from the mathematical value."""
+    # 수학적 값과 표기 오류를 구분해 안내
     if verification.get('judgement') != 'correct' or verification.get('completion') != 'complete':
         return verification, None
     rows = [row for row in verification.get('steps', [])
@@ -118,7 +118,7 @@ def check_verified_final_fraction(verification, *, required):
 
 
 def check_visual_final_fraction(review, current, texts, *, required):
-    """Keep the raw AI result separate; enforce format on the current final row."""
+    # AI 원본 판정 보존 후 현재 마지막 답안 줄에만 표기 규칙 적용
     finals = [row for row in current.steps if row.role == 'final_answer' and row.judgement == 'correct']
     if current.judgement != 'correct' or not finals:
         return review, None

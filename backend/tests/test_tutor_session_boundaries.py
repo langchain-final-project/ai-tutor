@@ -25,7 +25,7 @@ def test_confirmed_equation_stays_bound_and_obsolete_mismatched_target_cannot_su
     assert started.json()['target_text'] == source['target_text'] == '2x+3=17'
 
     with submission_connection(database, write=True) as connection:
-        # Before target binding, a caller could store a different equation for this input version.
+        # 대상 연결 전에는 같은 입력 버전에 다른 방정식을 저장할 수 있었던 사례
         saved = connection.execute('SELECT problem_json FROM tutor_sessions WHERE id=?', (source['id'],)).fetchone()
         problem = json.loads(saved[0])
         problem.update(target_text='x=7', target_input_text='x=7')

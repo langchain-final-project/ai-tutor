@@ -1,4 +1,4 @@
-"""Coordinate graph, exact oracles, real drawing payloads and shared API cycles."""
+# 좌표 그래프의 독립 계산 결과와 실제 그리기 입력, 공통 API 학습 과정 검증
 from copy import deepcopy
 from datetime import timedelta
 from fractions import Fraction as F

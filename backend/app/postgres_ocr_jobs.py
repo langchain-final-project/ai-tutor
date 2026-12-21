@@ -1,4 +1,4 @@
-"""R2 사진과 PostgreSQL 저장소를 사용하는 OCR 작업 관리자."""
+# R2 사진과 PostgreSQL 저장소를 사용하는 OCR 작업 관리자
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -40,7 +40,7 @@ def _now():
 
 
 class PostgresOCRJobManager(OCRJobManager):
-    """기존 재시도·결과 선택 로직을 재사용하고 저장소를 교체한다."""
+    # 기존 재시도와 결과 선택 방식은 유지하고 저장소만 교체
 
     def __init__(
         self,
@@ -203,7 +203,7 @@ class PostgresOCRJobManager(OCRJobManager):
                 },
             )
 
-        # R2 통신 중에는 DB 연결이나 행 잠금을 유지하지 않는다.
+        # R2 통신 전 DB 연결과 행 잠금 해제
         photo = get_cloud_photo(
             self.engine,
             submission_id=job["submission_id"],
@@ -245,7 +245,7 @@ class PostgresOCRJobManager(OCRJobManager):
             if job["status"] != "running":
                 raise ValueError("실행 중인 OCR 작업이 아닙니다.")
 
-            # 진행 이벤트를 묶어서 저장해 DB 왕복 통신을 줄인다.
+            # DB 왕복 횟수를 줄이기 위해 진행 이벤트 일괄 저장
             connection.execute(
                 text("""
                     INSERT INTO didgo_app.problem_ocr_job_events (
@@ -333,7 +333,7 @@ class PostgresOCRJobManager(OCRJobManager):
             ):
                 raise ValueError("선택한 OCR 결과와 최종 결과가 다릅니다.")
 
-            # 최초 시도의 실행 정보를 관리자 비교용으로 보존한다.
+            # 관리자 비교용으로 최초 시도의 실행 정보 보존
             raw = selected["raw_response_json"]
             result["attempt_response"] = (
                 json.loads(raw) if isinstance(raw, str) else raw

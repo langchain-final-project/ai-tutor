@@ -1,15 +1,14 @@
-"""모델별 역할·전체 이미지·판독 차이·웹 저장의 회귀 검사."""
+# 모델별 역할과 전체 이미지·판독 차이·웹 저장의 회귀 검사
 
 from contextlib import contextmanager, closing
 from io import BytesIO
 from pathlib import Path
 import sqlite3
 from time import monotonic
-import pytest
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-import pytest
 
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.trained import TRAINING_PROMPT
@@ -81,7 +80,7 @@ def test_failed_omniedu_retains_qwen_candidates_and_marks_partial():
 @pytest.mark.parametrize("body", ("없음", "", "해당 없음."))
 def test_missing_omniedu_body_preserves_its_visuals_as_review_candidates(body):
     qwen = Backend(transcription("∠ABC=26°를 확인하세요.", "선분 AB", table="Qwen 표"), "qwen")
-    # 두 모델이 같은 그림을 읽어도 본문이 빠진 OmniEdu 결과는 후보로 남긴다.
+    # 같은 그림을 읽어도 본문이 빠진 OmniEdu 결과는 후보로만 유지
     raw = transcription(body, figure="선분 AB")
     omni = Backend(raw, "omniedu")
     result = HybridOCRPipeline(qwen, omni).recognize(photo())
@@ -219,7 +218,7 @@ def test_web_job_preserves_both_models_and_does_not_repeat_the_failed_pair(tmp_p
     from app.db.admin_ocr_reviews import get_ocr_review_detail
     from migrations.admin_ocr_corrections import prepare
     with submission_connection(path, write=True) as connection:
-        # Standalone OCR API fixtures do not have the student auth table.
+        # 독립 OCR API 테스트 환경에는 학생 인증 테이블 부재
         connection.execute("CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT)")
     prepare(path)
     with submission_connection(path) as connection:

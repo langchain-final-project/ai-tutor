@@ -24,7 +24,7 @@ export function createWebLearningFlow(port:Port={...learningPathApi,openPath:hom
       try {return await port.complete(path.id,path.revision,sessionId,signal);}
       catch(error) {
         if(signal?.aborted || error instanceof ApiError && error.status===401)throw error;
-        try {const fresh=await port.get(path.id,signal);if(fresh.mobile_review?.last_completed_session_id===sessionId)return fresh;} catch { /* Keep the original failure; never automatically POST twice. */ }
+        try {const fresh=await port.get(path.id,signal);if(fresh.mobile_review?.last_completed_session_id===sessionId)return fresh;} catch { /* 중복 제출 방지를 위해 자동 재전송 없이 처음 오류 유지 */ }
         throw error;
       }
     },

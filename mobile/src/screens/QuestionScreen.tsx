@@ -94,7 +94,7 @@ export function QuestionScreenContent({ flow }: { flow: QuestionScreenFlow }) {
     if (!flow.hydrated || freshHandled.current) return;
     freshHandled.current = true;
     router.setParams({ fresh: '' });
-    // Home explicitly starts a fresh input; per-session drafts remain resumable.
+    // 홈에서는 새 입력으로 시작하고 세션별 초안은 복원 가능하도록 유지
     void resetFlow(true).then(() => updateDraft({ origin: params.origin === 'learning' ? 'learning' : 'question' })).catch(e => setFlowError(questionMessage(e)));
   }, [params.fresh, params.origin, flow.hydrated, resetFlow, updateDraft, setFlowError]);
   function back() {

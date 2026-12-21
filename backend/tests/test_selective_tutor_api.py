@@ -1,4 +1,4 @@
-"""Exercise the default tutor runner with a confirmed photo in temporary SQLite."""
+# 임시 SQLite와 확정된 사진으로 기본 튜터 실행 경로 검증
 
 from unittest.mock import Mock
 
@@ -28,7 +28,7 @@ def _submit(database, monkeypatch, target, lines, **options):
         session = started.json()
         assert session['problem_visuals'] == [{'id': 'source', 'kind': 'source'}]
 
-        # Count original-photo reads only during tutoring, after upload and OCR.
+        # 업로드와 OCR이 끝난 뒤 튜터 실행 중의 원본 사진 조회만 집계
         load = Mock(return_value=photo())
         terra = Solver()
         unexpected = Mock(side_effect=AssertionError('Unexpected text model call'))

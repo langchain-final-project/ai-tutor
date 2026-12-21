@@ -1,6 +1,5 @@
-"""Add isolated diagnostic records to SQLite or PostgreSQL; no tutor data changes.
-Run inside api: python -m migrations.diagnostic_learning
-"""
+# SQLite 또는 PostgreSQL에 튜터 기록과 분리한 진단 기록 추가
+# API 컨테이너에서 실행하는 명령은 python -m migrations.diagnostic_learning
 from pathlib import Path
 from app.db.solution_records import solution_connection
 from app.db.student_store import configured_student_database

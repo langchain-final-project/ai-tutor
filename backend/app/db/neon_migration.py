@@ -1,4 +1,4 @@
-"""Explicit, all-or-nothing import of an existing student SQLite snapshot."""
+# 기존 학생 SQLite 자료를 한 트랜잭션에서 일괄 이전
 
 from datetime import datetime, timezone
 from contextlib import closing
@@ -67,8 +67,7 @@ def migrate(source, database, *, apply=False, bank_seed=None):
                     if cursor.fetchone()[0]:
                         raise ValueError('Destination student tables are not empty; refusing to overwrite or merge account IDs.')
                 cursor.execute('SET CONSTRAINTS ALL DEFERRED')
-                # Historical immutable records and cyclic learning references are
-                # imported together; constraints are checked before commit.
+                # 변경 불가 이력과 순환 참조된 학습 자료를 함께 복사한 뒤 커밋 전 제약 조건 검사
                 for table in RECORD_TABLES:
                     cursor.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(sql.Identifier(table)))
                 for table in TABLES:
@@ -83,8 +82,7 @@ def migrate(source, database, *, apply=False, bank_seed=None):
                             sql.Identifier(table), sql.SQL(',').join(map(sql.Identifier, columns)))) as copy:
                         for row in source_cursor:
                             copy.write_row(tuple(_value(v, types[c]) for c, v in zip(columns, row)))
-                    # Compare every imported column, including password hashes,
-                    # cookies, photo bytes, JSON history and existing IDs.
+                    # 비밀번호 해시, 쿠키, 사진 원본, JSON 이력과 기존 ID를 포함한 모든 열 대조
                     cursor.execute(sql.SQL('SELECT {} FROM {}').format(
                         sql.SQL(',').join(map(sql.Identifier, columns)), sql.Identifier(table)))
                     actual = set(tuple(_value(v, types[c]) for c, v in zip(columns, row)) for row in cursor)

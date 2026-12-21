@@ -1,4 +1,4 @@
-# 개인 설정, 로컬 DB, 파이썬·노드 실행 결과는 저장소에서 제외한다.
+# 개인 설정, 로컬 DB, Python과 Node.js 실행 결과 제외
 .env
 .env.*
 !.env.example
@@ -25,10 +25,20 @@ ocr_job_api.md
 파인튜닝 작업
 수학문제.zip
 raw_problem_data.md
-docs/
-DATABASE.md
+# 루트의 문서와 시연 자료는 버전 관리, 개인 작업 문서는 제외
+/DATABASE.md
+**/docs/
+!/docs/
 omniedu_local_comparison_2026-11-25.md
 
-# Generated OCR packages and credentials for private model distribution.
+# 자동 생성 OCR 패키지와 비공개 모델 배포용 인증 파일
 outputs/
 team-download-*.json
+
+# 개발 초기 검수 산출물과 팀 내부 인수인계 자료
+/data/problem_bank/evaluations/unit03-review-v1-20261119/
+/data/finetune/middle_school_v1/
+/data/finetune/pilot_*
+/DIDGO_INTEGRATION_REVIEW_2026-12-13.md
+/backend/LEVEL_TEST_HANDOFF.md
+/backend/experiments/*HANDOFF_20261129.txt

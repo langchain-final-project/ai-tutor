@@ -1,4 +1,4 @@
-"""Compare math models on paired PNG and human-transcribed inputs."""
+# 같은 문제의 원본 이미지와 사람이 옮긴 텍스트를 한 쌍으로 비교
 
 import argparse
 import hashlib
@@ -168,7 +168,7 @@ def build_requests(case):
         yield Request(case.id, "handwriting_feedback", problem, case.handwriting_png)
     if case.handwriting_text.strip():
         yield Request(case.id, "gold_feedback", f"{problem}\n{case.handwriting_text}")
-        # 해석에는 학생 풀이만 사용해 모델이 문제를 대신 풀어 빈 줄을 채울 가능성을 줄인다.
+        # 모델이 빈칸을 임의로 풀어 채우지 않도록 학생의 풀이만 해석에 사용
         yield Request(case.id, "interpret_work", case.handwriting_text, confirmed_problem=case.problem_text)
     if case.hint_scope.strip():
         yield Request(case.id, "render_hint", case.hint_scope)
@@ -215,7 +215,7 @@ def _replay_verification(problem_text, lines):
 
 
 def replay_interpretation(request, reply_text):
-    """Compare the same verifier on source lines and literal model excerpts, for review only."""
+    # 원본 풀이와 모델이 발췌한 풀이에 같은 검산기를 적용해 검토용으로 비교
     lines = request.text.splitlines()
     baseline = _replay_verification(request.confirmed_problem, lines)
     result = {"baseline": baseline, "always": baseline, "selective": baseline, "accepted_lines": []}
@@ -238,7 +238,7 @@ def replay_interpretation(request, reply_text):
             continue
         if not any(symbol in equation for symbol in "=＝") or equation not in lines[index - 1]:
             continue
-        # Only strip common reporting words. Unrecognized claims, alternative answers and negation stay in the original line.
+        # 흔한 전달 표현만 제거하고 인식하지 못한 주장, 다른 답과 부정 표현은 원문 유지
         prefix, _, suffix = lines[index - 1].partition(equation)
         if operation is not None:
             if (not isinstance(operation, str) or not operation.strip()
@@ -303,7 +303,7 @@ def run_requests(requests, models, keys, args, output, generate, model_error):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="PNG와 수동 전사문을 입력해 수학 모델별 결과 비교")
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--run", action="store_true", help="Enable actual model requests")
     parser.add_argument("--model", choices=[*PRESETS, "local"], action="append")

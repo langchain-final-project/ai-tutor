@@ -1,4 +1,4 @@
-"""Local inference server; training and external image URLs forbidden."""
+# 로컬 추론 서버. 학습과 외부 이미지 URL 사용 차단
 
 import argparse
 import base64
@@ -146,7 +146,7 @@ class Inference:
         self.activate("qwen")
 
     def activate(self, name):
-        """Called under the request lock. Release the old model before loading the next."""
+        # 요청 잠금 안에서 기존 모델을 해제한 뒤 다음 모델 로드
         if self.active_name == name and self.model is not None:
             return
         if name not in self.checkpoints:
@@ -198,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format, *args):
-        # No request bodies, photo contents, credentials, or generated text.
+        # 요청 본문, 사진 내용, 인증 정보와 생성 문장은 로그에서 제외
         print("HTTP", self.address_string(), format % args, flush=True)
 
     def json_response(self, status, value):
@@ -357,7 +357,7 @@ class Handler(BaseHTTPRequestHandler):
                   "seconds=" + str(round(time.monotonic()-started, 2)), "finish=" + result["finish"], flush=True)
         finally:
             cancelled.set()
-            # Do not allow another request to use the model until this worker exits.
+            # 작업이 끝날 때까지 다른 요청의 모델 사용 차단
             thread.join()
             del inputs
 
@@ -422,8 +422,8 @@ def main(argv=None):
     server.inference = inference
     server.api_key = api_key
     server.trainer = NeonAutoTrainer(inference)
-    # The existing automatic trainer requires BOTH model checkpoints.
-    # Keep it available for explicit legacy hybrid serving, not crop-only OCR.
+    # 두 모델의 체크포인트가 모두 필요한 기존 자동 학습기
+    # 이전 하이브리드 방식을 명시한 경우에만 활성화하고 영역 전용 OCR에서는 제외
     if args.enable_omniedu:
         server.trainer.start()
     else:

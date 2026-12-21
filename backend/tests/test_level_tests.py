@@ -1,4 +1,4 @@
-"""Regression coverage for real bank rounds plus web/app request replay."""
+# 실제 문제은행의 회차 구성과 웹·앱 요청 재전송 회귀 검사
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -182,6 +182,6 @@ def test_two_devices_can_commit_only_one_distinct_submission(tutor):
     published = responses[winner].json()
     assert [item['answer'] for item in published['items']] == [item['answer'] for item in sheets[winner]]
     assert web.get(url).json() == published
-    # Legacy clients retry without sending already-saved answers.
+    # 이전 클라이언트에서 저장된 답을 제외하고 재전송하는 상황 재현
     assert web.post(f'{url}/submit', json={'request_id': 'legacy-client'}).json() == published
     assert web.post(f'{url}/submit', json={'request_id': 'same-sheet', 'answers': sheets[winner]}).json() == published

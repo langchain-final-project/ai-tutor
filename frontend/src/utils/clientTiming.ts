@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 type Flow = "ocr" | "work-photo" | "submit" | "hint" | "more_help" | "answer";
 type Stage = "upload" | "ocr" | "fetch" | "handwriting" | "prepare" | "turn" | "render";
 
-// Local development measurements only. Never include API bodies, response text or identifiers.
+// 개발 환경에서만 요청 본문·응답 내용·식별자를 제외한 시간 측정
 export function startTiming(flow: Flow, report?: (ms: Record<string, number>) => void) {
   if (!import.meta.env?.DEV && !report) return { step() {}, resume() {}, afterCommit() {} };
   let previous = performance.now();
@@ -16,10 +16,10 @@ export function startTiming(flow: Flow, report?: (ms: Record<string, number>) =>
   }
   return {
     step,
-    // Pause during manual photo quality confirmation, then resume at the OCR request.
+    // 사진 품질 확인 대기 시간을 빼고 OCR 요청부터 측정 재개
     resume() { previous = performance.now(); },
     afterCommit() {
-      // The first frame callback runs before paint. The next one approximates its completion.
+      // 첫 콜백은 화면 표시 전이므로 다음 프레임을 표시 완료 시점으로 추정
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           if (finished) return;
@@ -37,7 +37,7 @@ export function startTiming(flow: Flow, report?: (ms: Record<string, number>) =>
 
 export type ClientTiming = ReturnType<typeof startTiming>;
 
-// Bind timing to the React update that contains the result, including asynchronous recovery.
+// 비동기 복구를 포함해 결과가 화면에 반영되는 시점에 맞춰 측정
 export function useDisplayTiming<T>(displayed: T) {
   const pending = useRef<{ expected: T; timing: ClientTiming } | null>(null);
   useLayoutEffect(() => {

@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from app.terra_client import read_visual
 
 
-# 프로젝트 최상위 .env를 읽습니다.
+# 실행 위치에 관계없이 프로젝트 최상위 .env에서 설정 로드
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 image_path = Path(sys.argv[1])

@@ -1,4 +1,4 @@
-"""Verify student-created displays and the conclusions drawn from given data."""
+# 학생이 만든 자료 표현과 주어진 자료에서 도출한 결론 검증
 
 import re
 from collections import Counter
@@ -141,7 +141,7 @@ def _bound_passes(value, bound, limit):
 
 
 def _association(points):
-    # Ties supply no directional pair. Keep weak or irregular patterns out of automatic scoring.
+    # 동점은 방향 비교에서 제외하고 약하거나 불규칙한 패턴은 자동 채점 보류
     moves = Counter((right[0] - left[0]) * (right[1] - left[1]) > 0
                     for left, right in combinations(points, 2) if left[0] != right[0] and left[1] != right[1])
     xs = sorted({x for x, _ in points})
@@ -151,8 +151,8 @@ def _association(points):
     if 5 * max(moves.values()) >= 4 * total:
         return '양' if moves[True] > moves[False] else '음'
     if len(set(points)) >= 8 and len(xs) >= 6 and 5 * abs(moves[True] - moves[False]) <= total:
-        # Each of three x bands must show a meaningful spread on both sides of the middle y.
-        # This excludes examples with directional changes, such as an evident U-shape.
+        # 세 x 구간마다 y 중앙값 양쪽에 충분한 퍼짐 필요
+        # 뚜렷한 U자형처럼 방향이 바뀌는 사례 제외
         ys = [y for _, y in points]
         middle, spread = median(ys), max(ys) - min(ys)
         first, last = xs[len(xs) // 3], xs[2 * len(xs) // 3]
@@ -181,7 +181,7 @@ def _five_number_summary(values):
 
 
 def _spread_evidence(pieces, units, lower, upper):
-    """Verify written quartile operands as well as the final difference."""
+    # 사분위수의 실제 계산 항과 최종 차이 모두 검증
     has_value = False
     for piece in pieces:
         written = _without_units(piece, units)
@@ -626,7 +626,7 @@ def read_data_investigation(text):
 
 
 def prepare_data_investigation_photo(body, notes):
-    """Keep the confirmed request and combine its data rows with checked photo notes."""
+    # 확정한 질문은 유지하고 자료 행과 사진에서 확인한 메모 결합
     prompt, _, body_rows = body.strip().partition('\n')
     try:
         code = _heading_type(_compact(prompt))
@@ -641,7 +641,7 @@ def prepare_data_investigation_photo(body, notes):
             key = ''.join(line.replace('：', ':').split())
             unique.setdefault(key, line.strip())
     target = '\n'.join((prompt, *unique.values()))
-    # Keep conflicting rows so the exact parser can reject two values for one field.
+    # 같은 필드에 다른 값이 들어오면 검증기가 거부할 수 있도록 충돌 행 보존
     if read_data_investigation(target) is not None:
         return target, None
     fields = {

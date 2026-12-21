@@ -1,4 +1,4 @@
-"""학습과 같은 전체 이미지·지시문·TXT 출력의 웹 연결을 검사한다."""
+# 학습과 같은 전체 이미지·지시문·TXT 출력의 웹 연동 검사
 
 from contextlib import contextmanager, closing
 from io import BytesIO

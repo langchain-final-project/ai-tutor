@@ -1,9 +1,8 @@
-# Python 3.12: API, CPU OCR, PDF preparation, and bank classification tools.
-# From the repository root:
+# Python 3.12 기반 학생 API, CPU 문서 인식, PDF 전처리와 문제 유형 분류
+# 모델 학습 환경과 분리한 가상환경에서 저장소 루트 기준으로 설치
 # python -X utf8 -m pip install -e "./backend[test]" -r backend/requirements-api.txt
-# Keep this environment separate from requirements-finetune.txt.
 
-# API and database (also declared by pyproject.toml).
+# API와 데이터베이스 연결에 필요한 패키지
 fastapi==0.115.12
 uvicorn==0.34.3
 SQLAlchemy==2.0.48
@@ -12,8 +11,8 @@ pydantic==2.11.5
 python-multipart==0.0.34
 langgraph==1.2.24
 
-# CPU orientation/layout detection for the hybrid OCR pipeline.
-# NumPy matches the existing Paddle API environment and beta requirements.
+# 하이브리드 OCR에서 CPU로 문서 방향과 영역 검출
+# 기존 Paddle 실행 환경과 호환되도록 NumPy 버전 고정
 Pillow==13.0.0
 numpy==2.3.5
 paddlepaddle==3.3.1
@@ -23,7 +22,7 @@ tokenizers==0.23.3
 ftfy==6.3.1
 safetensors==0.8.0
 
-# PDF/image preparation and the existing scikit-learn classification tools.
+# PDF·이미지 전처리와 scikit-learn 기반 문제 유형 분류
 pypdfium2==5.15.2
 scikit-learn==1.6.1
 scipy==1.15.2

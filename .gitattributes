@@ -1,2 +1,2 @@
-# Preserve exact bytes for OCR labels, datasets and their SHA-256 metadata.
+# OCR 라벨과 데이터셋, SHA-256 메타데이터의 원본 바이트 보존
 data/finetune/** -text

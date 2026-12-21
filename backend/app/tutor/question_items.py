@@ -1,4 +1,4 @@
-"""Recognize tasks inside one exercise without splitting its learning session."""
+# 같은 학습 세션에서 한 문항 내부의 여러 과제 식별
 
 import re
 
@@ -11,7 +11,7 @@ _TASK_HEADER = re.compile(r'(?:다음|각각|물음).*(?:풀어|풀으|계산하
 
 
 def item_parts(text, items):
-    """Only remove leading labels belonging to this exercise. Preserve factors like (2)*3."""
+    # 해당 문항의 앞 번호만 제거하고 (2)*3 같은 인수 보존
     labels = {item['label']: item['id'] for item in items}
     if not labels:
         return [(None, text)]
@@ -30,7 +30,7 @@ def item_parts(text, items):
 
 
 def question_items(text):
-    """Return only a sequential set of explicit tasks, never a list of conditions/options."""
+    # 조건·보기 목록을 제외하고 명시된 연속 과제만 반환
     if not isinstance(text, str) or len(text) > 24000:
         return []
     text = text.translate(_NUMBERED)

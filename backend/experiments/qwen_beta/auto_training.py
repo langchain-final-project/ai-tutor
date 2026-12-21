@@ -1,4 +1,4 @@
-"""유휴 GPU에서 후보를 학습·평가하고 검증된 어댑터만 적용하는 로컬 제어기."""
+# 유휴 GPU로 후보 어댑터를 학습하고 평가를 통과한 후보만 적용
 
 from contextlib import contextmanager
 import gc
@@ -57,7 +57,7 @@ def selection_current(connection, review_ids, manifest):
 
 
 def build_snapshot(connection, selected, manifest_path, active_checkpoint, run):
-    """정답·이미지 사본을 고정한다. test/excluded 정답을 평가 입력으로 읽지 않는다."""
+    # 학습용 정답과 이미지 사본 고정. 시험 및 제외 자료의 정답은 평가 입력에서 제외
     manifest_path=Path(manifest_path).resolve()
     manifest=data.read_json(manifest_path)
     parent=data.read_json(Path(active_checkpoint).parent/'run_config.json')
@@ -89,7 +89,7 @@ def build_snapshot(connection, selected, manifest_path, active_checkpoint, run):
     all_groups=reviews.collected_groups(connection,manifest=manifest_path,include_used=True)
     existing_groups={r['problem_group_key'] for g in all_groups for r in g}
     selected_ids={r['review_id'] for g in selected for r in g}
-    # 최근에 학습한 사용자 수정본도 복습한다. 신규 수량 집계와는 별개다.
+    # 최근 학습한 사용자 수정본을 복습에 포함하되 신규 건수에서는 제외
     prior=[g for g in all_groups if not any(r['review_id'] in selected_ids for r in g)][-20:]
     for index,group in enumerate(selected+prior):
         item=max(group,key=lambda r:r['input_version_id'])
@@ -111,14 +111,14 @@ def build_snapshot(connection, selected, manifest_path, active_checkpoint, run):
                 corrected.save(output,format='PNG')
                 image_bytes=output.getvalue()
         reference='[본문과 선택지]\n'+item['content_text']+'\n\n[표]\n없음\n\n[그림에 표시된 정보]\n없음\n\n[판독 불가]\n없음'
-        # 아래 세 항목은 미검수 자리 표시자이며 학습 손실에서 완전히 제외한다.
+        # 검수 전 임시 값 세 개는 학습 손실 계산에서 제외
         add(f'correction-{item["input_version_id"]}',image_bytes,reference,'train','correction',item['problem_group_key'],True)
     source_checks=[]
     for row in manifest['samples']:
         if row['split'] not in {'train','validation'}:
             continue
         if row['split']=='train' and row['group_id'] in existing_groups:
-            continue  # 수정된 원본문제에 과거 정답을 다시 가르치지 않는다.
+            continue  # 수정한 문제에 과거 정답을 다시 학습하는 상황 방지
         image=data.resolve_asset(row['image']); label=data.resolve_asset(row['label'])
         for path,expected in ((image,row['image_sha256']),(label,row['label_sha256'])):
             if data.digest(path)!=expected:
@@ -276,7 +276,7 @@ class AutoTrainer:
                 config=data.read_json(candidate.parent/'run_config.json')
                 info,_=training.checkpoint_info(candidate,'qwen',config['manifest_sha256'],require_training=True)
                 inference.checkpoints['qwen']=candidate; inference.configs['qwen']=config
-                inference.activate('qwen')  # 실제 서비스 환경의 로딩 성공 후에만 활성 포인터를 쓴다.
+                inference.activate('qwen')  # 실제 서비스에서 로딩에 성공한 뒤에만 활성 어댑터 경로 갱신
                 runtime.write_result(ACTIVE_POINTER,{'schema_version':'ocr-active-adapter-v1','run_id':run_id,
                     'checkpoint':data.relative(candidate),'previous_checkpoint':data.relative(old_checkpoint),
                     'adapter_sha256':info['adapter_sha256'],'gate_passed':True})

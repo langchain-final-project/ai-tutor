@@ -1,4 +1,4 @@
-"""Prepare a shared OCR data inventory without loading or training models."""
+# 모델 로딩이나 학습 없이 공통 OCR 자료 목록 준비
 
 import argparse
 import csv
@@ -38,8 +38,8 @@ def main():
         unit, topic, number = match.groups()
         number = int(number)
 
-        # 준비된 컬러 PNG가 있으면 우선 연결합니다.
-        # 경로가 대응한다는 이유만으로 이미지 검수를 완료 처리하지 않습니다.
+        # 준비된 컬러 PNG가 있으면 우선 연결
+        # 파일 경로의 일치 여부와 이미지 검수 완료 여부 구분
         color = ROOT / "data/finetune/images/중1" / f"{label.stem}.png"
         original = ROOT / "파인튜닝 작업/중1" / f"{topic}_{number}.jpg"
         image = color if color.is_file() else original
@@ -60,7 +60,7 @@ def main():
             "label": label.relative_to(ROOT).as_posix(),
             "image_sha256": sha256(image),
             "label_sha256": sha256(label),
-            # 그룹 검수 전 임시 ID입니다. 숫자 변형 문제는 함께 묶어야 합니다.
+            # 그룹 검수 전 임시 ID 사용. 숫자만 달라진 변형 문항은 같은 그룹으로 분류
             "group_id": f"m1_u{unit}_q{number:02d}",
             "group_review_status": "pending",
             "image_pair_review_status": "pending",

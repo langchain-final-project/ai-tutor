@@ -1,4 +1,4 @@
-"""Authenticated answer-only diagnostics; isolated from existing tutor APIs."""
+# 로그인 학생용 답안 기반 진단 API. 튜터 API와 분리
 import sqlite3
 from uuid import UUID
 from typing import Annotated

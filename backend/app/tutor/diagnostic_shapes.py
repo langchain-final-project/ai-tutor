@@ -1,9 +1,6 @@
-"""Reviewed answer-only diagnostic forms. Inputs are frozen typed specs, not prose.
-
-These forms do not change the tutor's readers, step verification, or review policy.
-Each draw constructs conditions and an exact answer together, then checks the
-conditions before returning it. No student answer is used to build a question.
-"""
+# 검수된 단답 진단 문항의 고정 조건 사용
+# 학생 답안과 무관하게 조건과 정확한 답을 함께 생성한 뒤 조건 재검증
+# 기존 튜터의 입력 해석·단계 검증·복습 정책 유지
 from fractions import Fraction as F
 from math import gcd, lcm, isqrt, ceil, floor
 import random
@@ -17,7 +14,7 @@ NUMBER = re.compile(r'(?<![A-Za-z0-9])\d+(?:\.\d+)?')
 
 
 def number(rng, literal):
-    """Preserve sign and integer/decimal/fraction representation of an operand."""
+    # 피연산자의 부호와 정수·소수·분수 표기 유지
     s = str(literal); original = F(s); sign = -1 if original < 0 else 1
     if not original:
         return '0'

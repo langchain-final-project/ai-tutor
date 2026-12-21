@@ -34,7 +34,7 @@ def test_budget_import_idempotent_cache_writes_and_unknown_failures(tmp_path):
 
 def test_reservations_are_atomic_and_never_exceed_limit(tmp_path):
     budget = TerraBudget(tmp_path / "budget.sqlite", limit_nanos=2 * RESERVATION_NANOS)
-    budget.snapshot()  # Initialize before concurrent workers.
+    budget.snapshot()  # 동시 작업자 실행 전 초기화
 
     def reserve(_):
         try:

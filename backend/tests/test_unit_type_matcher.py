@@ -1,4 +1,4 @@
-"""학기·단원 제한, 숫자 보존, 후보 근거, 확인된 입력 버전과의 연결을 검사한다."""
+# 학기·단원 제한과 숫자 보존, 후보 근거 및 확정 입력 버전과의 연결 검사
 
 from contextlib import closing
 from pathlib import Path

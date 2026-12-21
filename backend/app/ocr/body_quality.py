@@ -1,4 +1,4 @@
-"""Detect missing question stems without solving or rewriting the transcription."""
+# 원문 수정이나 풀이 없이 문제 본문 누락 여부 점검
 
 import re
 
@@ -7,11 +7,7 @@ CHOICE = re.compile(r"[①②③④⑤]|\\textcircled\s*\{[1-5]\}")
 
 
 def missing_question_stem(body: str) -> bool:
-    """A question number followed only by choices is not a complete problem.
-
-    Standalone formulas, short questions and erroneous answer choices remain valid
-    transcription targets. This deliberately does not guess semantic correctness.
-    """
+    # 번호와 선택지만 남은 경우 본문 누락으로 분류. 단독 수식과 짧은 질문은 허용
     match = CHOICE.search(body)
     if match is None:
         return False
@@ -24,7 +20,7 @@ def missing_question_stem(body: str) -> bool:
 
 
 def transcription_warnings(body):
-    """Structural review flags only; never repair a number or solve an option."""
+    # 숫자 보정이나 선택지 풀이 없이 구조상 검토할 지점만 표시
     from .checks import text_issues
     warnings = []
     labels = [str("①②③④⑤".index(m[0]) + 1) if m[0] in "①②③④⑤" else m[1] for m in re.finditer(

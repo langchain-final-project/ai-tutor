@@ -1,4 +1,4 @@
-"""Exercise the ordinary student flow for the four geometry reasoning additions."""
+# 추가한 네 가지 도형 추론의 학생 학습 과정 검증
 
 import json
 from collections import Counter

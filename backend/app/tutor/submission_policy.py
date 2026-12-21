@@ -1,4 +1,4 @@
-"""풀이 확인 결과를 학생에게 보일 행동으로 변환한다. 모델은 판정을 변경할 수 없다."""
+# 풀이 확인 결과를 학생에게 보일 행동으로 변환하고 모델의 판정 변경 차단
 
 from dataclasses import dataclass
 import re
@@ -22,14 +22,14 @@ def is_submitted_question(text):
 
 
 def question_only_submission(intent, text, *, assessment, has_steps, help_comment=False):
-    """A practice question sent via the submit button is still a help request."""
+    # 제출 버튼으로 보낸 연습 질문도 도움 요청으로 처리
     if intent != 'submit' or assessment or has_steps:
         return False
     return is_submitted_question(text) or (help_comment and not re.search(r'[\d=＝]', text))
 
 
 def can_explain_equation(observed):
-    """확인한 등식 자체만으로 해와 대입 검산을 제시할 수 있는지 판정한다."""
+    # 확정된 등식만으로 해와 대입 검산을 제시할 수 있는지 판정
     return (observed['problem_supported'] and not observed['table'] and observed['solution'] is not None
             and observed['target_analysis']['status'] == 'single_equation')
 
@@ -43,7 +43,7 @@ class Decision:
 
 
 def input_check_message(observed, *, neutral=False):
-    """채점에 앞서 확인할 줄과 표기만 안내한다."""
+    # 채점 전에 확인할 줄과 표기만 안내
     result = observed["verification"]
     unresolved = result["earliest_unresolved_step_id"]
     if unresolved is None and result["reason_code"] == "word_setup_unreadable":
@@ -110,7 +110,7 @@ def _completion_message(observed):
 
 
 def decide_verification(observed, *, intent, assessment, requires_submission, concept_help, has_work):
-    """입력 확인과 명시적인 답 요청을 처리한 뒤, 도움 생성 전에 적용하는 공통 규칙."""
+    # 입력 확인·명시적 답 요청 처리 후 도움 생성 전에 적용하는 공통 규칙
     if concept_help:
         return None
     verification = observed['verification']
@@ -141,7 +141,7 @@ def decide_verification(observed, *, intent, assessment, requires_submission, co
                         or '이 문제는 자동 판정 범위 밖이라 이번 독립 수행은 판정을 보류했어요.')
     if correct and has_work:
         message = '여기까지 입력한 풀이가 맞아요. 다음 풀이를 입력해 주세요.'
-        # 연습에서도 문제 자체가 특정 풀이 과정을 요구할 수 있다.
+        # 일반 연습에서도 문제 자체가 특정 풀이 과정을 요구할 수 있음
         last = next((row for row in reversed(verification['steps']) if not row.get('skipped')), None)
         if (last and last['reason_code'].endswith(('_reasoning_required', '_reason_needed', '_proof_needed'))
                 and last.get('reason')):

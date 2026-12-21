@@ -108,7 +108,7 @@ test('the real draft provider consumes a pending camera result once and persists
   const scoped = exports.QuestionProvider({ children: null });
   const render = () => { index = 0; return scoped.type(scoped.props).props.value; };
   assert.equal(render().hydrated, false);
-  effects[0]()(); // Strict Mode cleanup before the first native result resolves.
+  effects[0]()(); // 첫 기기 응답이 도착하기 전 Strict Mode의 정리 단계 재현
   const cleanup = effects[0]();
   await new Promise(resolve => setImmediate(resolve));
   const restored = render();

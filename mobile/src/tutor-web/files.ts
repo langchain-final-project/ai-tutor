@@ -15,6 +15,6 @@ export async function nativeMultipart(parts:WebFilePart[]){
       if(!file.exists||file.size!==bytes.length)throw new Error('전송할 파일을 완전히 저장하지 못했어요. 다시 시도해 주세요.');
       body.append(part.field,file);
     }
-    return {body,dispose(){try{directory.delete();}catch{/* Cache cleanup can be retried by Android. */}}};
+    return {body,dispose(){try{directory.delete();}catch{/* Android에서 캐시 정리 재시도 가능 */}}};
   }catch(error){try{directory.delete();}catch{}throw error;}
 }

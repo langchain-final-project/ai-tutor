@@ -1,4 +1,4 @@
-// One read-only interpretation of saved evidence for the browser and the native app.
+// 웹과 앱에서 저장된 학습 근거를 같은 기준으로 해석
 import type { LearningPath as WebPath } from './api/learningPath';
 import type { TutorEvent as WebEvent, TutorSnapshot as WebSession } from './api/tutorSession';
 import { continueStudy, isReviewFinished, questionFrequency, todayStudy, type HomeStudyItem as StudyItem } from './student-home-model.ts';
@@ -33,8 +33,8 @@ type Activity = Path['history'][number];
 const time = (value?: string|null) => studyTimestamp(value) || 0;
 const ordered = (s: Session) => [...s.events].sort((a,b) => time(a.created_at)-time(b.created_at) || a.id-b.id);
 const complete = (e: TutorEvent) => {
-  // The current summary API projects the same verdict used to advance the path.
-  // Legacy records and full snapshots still carry the original proof.
+  // 현재 요약 API는 학습 경로 진행에 쓰인 판정 사용
+  // 이전 기록과 전체 응답은 원래의 검증 근거 참조
   if (typeof e.verified_complete === 'boolean') return e.intent === 'submit' && e.verified_complete;
   const proof = e.response.verification;
   return e.intent === 'submit' && e.state_after?.solved === true && e.response.tool_supported !== false
@@ -92,8 +92,7 @@ function helpBadge(session?: Session, activity?: Activity) {
 const solvedStates = new Set(['solved_with_help', 'solved_without_recorded_help', 'independent_verified', 'review_verified']);
 function recordCompletion(session: Session) {
   const result = tutoringStatus(session);
-  // The home projection omits turns. Require a saved outcome in addition
-  // to the solved flag and never override an explicit server status.
+  // 대화가 생략된 홈 요약에서는 서버 상태가 우선이며 풀이 완료 추론 시 저장된 결과도 확인
   if (!session.tutoring_status && !session.events.length && result.status !== 'completed' &&
       session.state.solved && solvedStates.has(session.state.learning_status ?? '')) {
     return {status:'completed' as const, reason:'solved' as const};
@@ -109,7 +108,7 @@ export function sessionResultLabel(session: Session) {
     const events = ordered(session);
     const solved = events.find(complete);
     if (!solved && state.visual_tutoring?.status === 'completed') return learningCopy.reviewed;
-    // Reading the answer after solving does not change how the work was solved.
+    // 풀이 완료 후 정답 열람은 기존 해결 방식 판정에서 제외
     const assisted = solved ? !withoutHelp(solveOutcome(events, solved))
       : solvedStates.has(state.learning_status ?? '') ? state.learning_status === 'solved_with_help' : !!helpBadge(session);
     return assisted ? learningCopy.assisted : learningCopy.solo;
@@ -165,8 +164,8 @@ export function createLearningReport<S extends Session, P extends Path>() {
     ].sort((left,right) => time(right.at)-time(left.at));
   }
   function pathType(s: S, path?: P) {
-    // Only a usable, current learning path can supply a missing display label.
-    // A legacy or disputed type must still be rechecked against the original.
+    // 유효한 최신 학습 경로에서만 누락된 표시명 보완
+    // 이전 유형이나 이견이 있는 유형은 원문 기준 재확인
     if (!s.is_current || !path || path.source_session_id !== s.id
         || ['source_changed','activity_changed','needs_type','unavailable'].includes(path.status)
         || (s.type_match?.crosscheck && !['agreed','corrected'].includes(s.type_match.crosscheck.status))) return undefined;

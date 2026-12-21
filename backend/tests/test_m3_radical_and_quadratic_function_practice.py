@@ -1,4 +1,4 @@
-"""원본·정답과 검증용 조건을 대조하고 독립 풀이의 근거를 확인한다."""
+# 원본·정답과 검증 조건 대조 및 독립 풀이 근거 확인
 
 import json
 from collections import Counter

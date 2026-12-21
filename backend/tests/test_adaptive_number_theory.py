@@ -1,4 +1,4 @@
-"""Exact unit-1 generation plus real shared-session progression and DB fallback."""
+# 1단원 문항 생성과 실제 공통 세션의 진행 및 DB 대체 출제 검증
 from datetime import timedelta
 from math import gcd, lcm, prod
 
@@ -31,7 +31,7 @@ def test_generation_is_exact_distinct_bounded_and_same_profile(text,code):
         item=gen.generate(code=code,origin=origin,previous=origin,result='self_corrected',
             mode='practice',review_round=1,seen=seen,seed=str(index))
         if item is None:
-            # Exhaustion is an intentional bounded DB fallback, never a bad question.
+            # 생성 후보 소진 시 잘못된 문항 대신 DB 문항으로 전환
             break
         parsed=gen.read_problem(item['target_text'])
         assert parsed.key not in {gen.signature(t) for t in seen}

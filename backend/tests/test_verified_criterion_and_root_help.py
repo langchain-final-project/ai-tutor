@@ -1,4 +1,4 @@
-"""Verified help must explain the result, while scaffold stops one step earlier."""
+# 검증된 도움은 결과까지 설명하고 단계별 단서는 한 단계 앞에서 중단
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""PostgreSQL에 사진 저장 경로와 문제 제출 기록을 저장한다."""
+# PostgreSQL에 사진 저장 경로와 문제 제출 기록 저장
 
 import hashlib
 
@@ -16,7 +16,7 @@ def create_r2_photo_submission(
     r2_bucket: str,
     r2_key: str,
 ) -> dict[str, int]:
-    """R2 업로드가 성공한 사진의 메타데이터와 제출 기록을 저장한다."""
+    # R2 업로드에 성공한 사진의 메타데이터와 제출 기록 저장
 
     if engine.dialect.name != "postgresql":
         raise ValueError("PostgreSQL 연결이 필요합니다.")
@@ -56,7 +56,7 @@ def create_r2_photo_submission(
         "r2_byte_count": len(image_content),
     }
 
-    # 두 기록 모두 성공하면 저장하고, 하나라도 실패하면 함께 취소한다.
+    # 사진과 제출 기록 중 하나라도 실패하면 두 작업 모두 취소
     with engine.begin() as connection:
         uploaded_problem_id = connection.execute(
             text("""

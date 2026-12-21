@@ -1,4 +1,4 @@
-"""Verify student-plotted reciprocal graphs and parabolas with exact coordinates."""
+# 학생이 그린 반비례 그래프와 포물선의 좌표를 정확한 값으로 검증
 
 import hashlib
 import re
@@ -180,7 +180,7 @@ class CurveDrawing(DrawingProblem):
         return super().check_work(text, resolved)
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        # Preserve the independent-assessment reason used by the shared tutor policy.
+        # 공통 튜터 정책의 독립 평가 사유 유지
         ok, complete, code, message = super().check_step(text, resolved, require_reasoning=require_reasoning)
         if code == 'drawing_reason_needed':
             code = 'curve_reasoning_required'
@@ -200,7 +200,7 @@ class CurveDrawing(DrawingProblem):
         return super().help(verification, action)
 
     def matches_stored(self, answer):
-        return False  # A stored answer must include the student drawing and its connection.
+        return False  # 저장된 답에는 학생 그림과 연결 정보 필요
 
     def answer_help(self):
         if self.reciprocal:
@@ -229,7 +229,7 @@ def read_curve_drawing(text):
 
 
 def curated_curve_target(row, entry):
-    """Check a reviewed model graph against the formula in its original numbered task."""
+    # 검수된 예시 그래프와 원래 소문항 식의 일치 여부 검증
     target, part = entry['target_text'], entry.get('subquestion')
     if (row['question_type'] != '단답형' or row['subquestion_number'] is not None
             or entry.get('source_choice') is not None or type(part) is not int or not 1 <= part <= 9

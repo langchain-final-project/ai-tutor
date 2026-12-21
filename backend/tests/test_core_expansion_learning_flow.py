@@ -1,4 +1,4 @@
-"""새 기본 유형의 원본과 학생 학습 경로를 확인한다."""
+# 추가된 기본 유형의 원본과 학생 학습 경로 확인
 
 from datetime import timedelta
 from itertools import combinations

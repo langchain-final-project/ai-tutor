@@ -1,4 +1,4 @@
-"""Check original rotation/centroid problems and their student learning cycles."""
+# 회전·무게중심 원문과 학생 학습 과정 검증
 
 from fractions import Fraction
 from hashlib import sha256

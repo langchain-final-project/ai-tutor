@@ -1,4 +1,4 @@
-"""Guard public hints against equivalent disclosures of Terra's private answer."""
+# Terra 비공개 정답이 같은 값의 다른 표현으로 공개 힌트에 노출되는 상황 방지
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""Compatibility entry point: all activities use the unified learning cycle."""
+# 모든 활동에서 공통 학습 과정을 사용하는 기존 호출부 호환 진입점
 from app.db.solution_records import solution_connection
 from app.db import learning_paths
 

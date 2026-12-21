@@ -1,4 +1,4 @@
-"""Release deployment checks without contacting a daemon, database or model server."""
+# 데몬·DB·모델 서버 접속 없이 배포 구성 검사
 import json
 import os
 from pathlib import Path
@@ -19,7 +19,7 @@ def compose(tmp_path, *files, **settings):
         pytest.skip('Docker Compose is unavailable')
     empty = tmp_path / 'empty.env'
     empty.touch()
-    # Even a checkout with a real .env must only interpolate these test fixtures.
+    # 실제 .env가 있어도 테스트용 값만 환경 변수로 치환
     environment.update(DIDGO_MODEL_SERVER_API_KEY='fixture', DIDGO_TUTOR_URL='http://localhost:11434',
                        DIDGO_OCR_PIPELINE='qwen-omniedu', DIDGO_TUTOR_PROVIDER='ollama',
                        DIDGO_QWEN_CHECKPOINT='legacy', DIDGO_QWEN_MODEL='legacy')

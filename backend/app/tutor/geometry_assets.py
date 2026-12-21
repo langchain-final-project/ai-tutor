@@ -1,4 +1,4 @@
-"""검수 목록에 등록된 문제 그림을 원본 파일과 대조한다."""
+# 검수 목록의 문제 그림과 원본 파일 대조
 
 from functools import lru_cache
 import hashlib

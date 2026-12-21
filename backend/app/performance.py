@@ -1,4 +1,4 @@
-"""Opt-in performance events shared by recognition and tutoring. No content or user IDs."""
+# OCR과 튜터에서 선택적으로 수집하는 성능 정보. 본문 및 사용자 ID 제외
 
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -13,7 +13,7 @@ _LOG = logging.getLogger(__name__)
 
 @dataclass
 class GenerationDispatch:
-    """Direct clients send one generation. Budgeted clients opt into preflight."""
+    # 직접 호출은 한 번 생성하고 예산 제한이 있는 호출은 사전 검사 선택 가능
     sent: bool = True
     token_count: bool = False
 
@@ -39,7 +39,7 @@ def start_preflight():
 
 def emit(sample):
     if os.getenv('DIDGO_PERF_LOG') == '1':
-        # The default ASGI log level must not hide explicitly enabled measurements.
+        # 기본 ASGI 로그 수준에서도 사용자가 켠 측정값 표시
         _LOG.warning('[didgo.timing] %s', json.dumps(sample, separators=(',', ':')))
 
 
@@ -61,7 +61,7 @@ class StageTimer:
 
 @contextmanager
 def recognition_call(provider):
-    """Count OCR generation attempts, including retries, without inspecting the image."""
+    # 이미지 내용을 읽지 않고 재시도를 포함한 OCR 생성 시도 횟수 집계
     entry = {}
     if os.getenv('DIDGO_PERF_LOG') != '1':
         yield entry

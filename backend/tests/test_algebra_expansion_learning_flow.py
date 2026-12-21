@@ -1,4 +1,4 @@
-"""검수한 새 유형, 별도 작성 문항, 보충 후 원래 학습 목표로 돌아오는 흐름을 확인한다."""
+# 검수 유형과 별도 작성 문항의 보충 학습 후 원래 목표로 복귀하는 과정 검증
 
 import json
 from collections import defaultdict

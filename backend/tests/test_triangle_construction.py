@@ -1,4 +1,4 @@
-"""Verify SSS construction operations, alternate orientations, and independent review."""
+# 세 변이 주어진 삼각형의 작도 조작·다른 방향·독립 복습 검증
 
 import json
 from datetime import timedelta

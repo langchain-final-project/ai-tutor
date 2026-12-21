@@ -9,7 +9,7 @@ export function selectedProblemPhoto(previous: QuestionDraft, photo: PhotoAsset)
 }
 
 export async function recoverProblemPhoto(draft: QuestionDraft, pending: () => Promise<PickerResult>, now = Date.now()) {
-  // Only consume a native pending result for this signed-in account's own problem picker.
+  // 로그인한 계정이 문제 사진을 선택한 경우에만 앱의 대기 결과 복구
   if (draft.photoRequestedAt === undefined) return draft;
   const recovered = { ...draft, photoRequestedAt: undefined, photoRecovered: true };
   if (now - draft.photoRequestedAt > 15 * 60 * 1000 || now < draft.photoRequestedAt) {

@@ -8,7 +8,7 @@ export type ConceptVisualData = {
   solution_ray?: { from: number; direction: "positive" | "negative"; include_endpoint: boolean };
 };
 
-// Return separate visible branches so an inverse graph never crosses x=0.
+// 반비례 그래프가 x=0을 가로지르지 않도록 양쪽 곡선 분리
 export function sampleRelation(series: GraphSeries, xRange: number[], yRange: number[], steps = 480): GraphPoint[][] {
   if (series.relation === "vertical_line") {
     const x = series.x;

@@ -1,4 +1,4 @@
-"""곱셈공식과 통계의 풀이 판정부터 독립 풀이·복습까지 확인한다."""
+# 곱셈공식과 통계의 풀이 판정부터 독립 풀이와 복습까지 검증
 
 from collections import Counter
 import json

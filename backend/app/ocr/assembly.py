@@ -1,4 +1,4 @@
-"""검출 좌표와 읽기 순서를 보존해 본문과 FormulaNet 전사를 결합한다."""
+# 검출 좌표와 읽기 순서에 맞춰 본문과 FormulaNet 판독 결과 결합
 
 from collections import defaultdict
 from dataclasses import replace
@@ -60,11 +60,11 @@ def plan_regions(detection):
             if kind == "group":
                 collect(node["id"])
             else:
-                # 본문을 포함했던 부모 박스는 자식 사이의 글자도 함께 전사한다.
+                # 본문을 포함한 부모 영역에서 자식 영역 사이의 글자까지 판독
                 units.append({**node, "kind": kind, "formula_ids": []})
 
     collect(None)
-    # 검출기의 겹친 본문 후보는 한 번만 읽어 같은 문장을 중복 삽입하지 않는다.
+    # 같은 문장 중복 삽입을 막기 위해 겹친 본문 후보는 한 번만 판독
     for unit in units:
         unit["source_region_ids"] = [unit["id"]]
     changed = True
@@ -102,7 +102,7 @@ def plan_regions(detection):
 
 
 def merge_formulas(text, formulas):
-    """순서·본문 앵커가 확인된 수식만 바꾸고 충돌하는 원문은 유지한다."""
+    # 읽기 순서와 본문 위치가 확인된 수식만 교체하고 충돌 시 원문 유지
     spans = list(MATH.finditer(text))
     replacements, used, warnings = [], set(), []
     for position, formula in enumerate(formulas):
@@ -121,7 +121,7 @@ def merge_formulas(text, formulas):
         span = spans[index]
         original = latex_body(span.group())
         used.add(index)
-        # 선택지 번호를 수식에 중복해서 붙이지 않는다.
+        # 선택지 번호의 수식 중복 삽입 방지
         leading = re.match(r"^\\textcircled\s*\{([1-5])\}\s*", body)
         if leading and not original.lstrip().startswith(r"\textcircled"):
             label = "①②③④⑤"[int(leading.group(1)) - 1]
@@ -182,7 +182,7 @@ def recognize_layout(source, detection, baseline, primary, formula_backend, read
     }
     try:
         units, formulas, ambiguous = plan_regions(detection)
-        # 그림은 본문 전사로 읽지 않는다. 본문 결합과 독립적인 도형 전용 판독에서 보존한다.
+        # 그림은 본문에서 제외하고 도형 전용 판독으로 별도 보존
         units = [node for node in units if node["kind"] != "figure"]
         if formulas:
             yield {"type": "stage", "stage": "formula"}

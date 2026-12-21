@@ -1,4 +1,4 @@
-"""Export only finalized, version-bound learning observations from tutor turns."""
+# 입력 버전과 연결된 확정 학습 기록만 내보내기
 
 from hashlib import sha256
 import json
@@ -30,8 +30,7 @@ def _verified_outcome(response, *, expose_diagnostics):
     if completion not in ('complete', 'incomplete', 'no_work', 'unknown'):
         completion = 'unknown'
     if judgement == 'correct' and (proof.get('first_error_step_id') or proof.get('earliest_unresolved_step_id')):
-        # Reject an inconsistent historical result even if the public projection
-        # omits its diagnostic fields.
+        # 공개 응답에 진단 필드가 없어도 일관성이 깨진 과거 결과 제외
         judgement, completion = 'undetermined', 'unknown'
     first_error = (_identifier(proof.get('first_error_step_id'))
                    if expose_diagnostics and judgement == 'incorrect' else None)
@@ -47,7 +46,7 @@ def _verified_outcome(response, *, expose_diagnostics):
 
 
 def completed_events(connection, *, session_id, owner_id, after_turn_id=0, limit=100, expose_assessment_diagnostics=False):
-    """Return the owner-scoped v1 cursor page."""
+    # 소유자별 v1 학습 기록을 커서 기준으로 조회
     return _completed_events(
         connection, session_id=session_id, owner_id=owner_id, after_turn_id=after_turn_id, limit=limit,
         expose_assessment_diagnostics=expose_assessment_diagnostics,
@@ -55,7 +54,7 @@ def completed_events(connection, *, session_id, owner_id, after_turn_id=0, limit
 
 
 def _visual_observation(response):
-    """Export only public AI observations, never cached solutions or mastery claims."""
+    # 공개 가능한 AI 관찰만 제공하고 풀이 캐시와 숙달 판정 제외
     review = response.get('visual_review')
     if not isinstance(review, dict):
         return None
@@ -85,7 +84,7 @@ def _visual_observation(response):
 
 
 def completed_graph_events(connection, *, session_id, owner_id, after_turn_id=0, limit=100):
-    """Return a graph v2 cursor page for trusted server-side callers."""
+    # 신뢰할 수 있는 서버 호출용 그래프 v2 커서 조회
     return _completed_events(
         connection, session_id=session_id, owner_id=owner_id, after_turn_id=after_turn_id, limit=limit,
         expose_assessment_diagnostics=True, graph=True,
@@ -211,7 +210,7 @@ class _GraphHistory:
                              and not verification.get('earliest_unresolved_step_id'))
         verified_complete = (verified_progress and verification['completion'] == 'complete' and solved)
         submit_count = event['attempt']['submit_count']
-        # Unchanged work keeps its attempt number even when submitted with a new request ID.
+        # 요청 ID가 달라도 풀이가 같으면 기존 시도 번호 유지
         if verified_error and submit_count > self.last_counted_error_attempt:
             self.verified_error_count += 1
             self.last_counted_error_attempt = submit_count

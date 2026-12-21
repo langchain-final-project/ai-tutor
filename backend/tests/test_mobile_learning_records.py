@@ -1,4 +1,4 @@
-"""History pagination is read-only, complete, and restricted to the signed-in owner."""
+# 로그인한 학생의 전체 이력만 페이지별로 읽기 전용 조회
 import sqlite3
 import json
 import pytest
@@ -22,7 +22,7 @@ def test_rechecked_type_rebinds_detail_and_history_without_rewriting_saved_work(
         value['type_match'] = {'method': 'retrieval', 'status': 'candidates', 'selected_type': None}
         if visual:
             value['geometry_image'] = {'question_id': 'original-figure', 'sha256': 'a' * 64}
-        # Model an older frozen session without disabling the immutability trigger.
+        # 변경 금지 트리거를 유지한 채 이전 형식의 확정 세션 재현
         legacy = connection.execute('''INSERT INTO tutor_sessions
             (submission_id,input_version_id,subject,target_text,target_sha256,problem_json,state_json)
             SELECT submission_id,input_version_id,subject,target_text,?, ?,state_json
@@ -108,8 +108,7 @@ def test_fifty_sessions_match_individual_snapshots_without_per_row_sql(tutor):
     endpoint = f"/tutor-sessions/{first['id']}/turns"
     assert client.post(endpoint, json=turn()).status_code == 200
     with solution_connection(database, write=True) as connection:
-        # One source with many distinct session keys makes the query budget
-        # independent of the amount of test setup and the number of devices.
+        # 기기 수와 준비 데이터량에 따른 쿼리 수 차이를 없애기 위해 한 원본에 서로 다른 세션 키 사용
         connection.executemany('''INSERT INTO tutor_sessions
             (submission_id,input_version_id,subject,target_text,target_sha256,problem_json,state_json)
             SELECT submission_id,input_version_id,subject,target_text,?,problem_json,state_json

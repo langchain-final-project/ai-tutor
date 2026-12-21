@@ -1,4 +1,4 @@
-"""Check foundational geometry conclusions with the reasons that support them."""
+# 기초 도형 문제의 결론과 이를 뒷받침하는 근거 검증
 
 from dataclasses import dataclass
 import re

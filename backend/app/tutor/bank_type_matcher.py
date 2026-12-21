@@ -1,4 +1,4 @@
-"""전체 문제은행 검색 → 기존 유형 비교 알고리즘으로 후보 재정렬. CPU 전용."""
+# CPU에서 문제은행 전체 검색 후 기존 유형 비교 기준으로 후보 재정렬
 
 import hashlib
 import json
@@ -88,11 +88,10 @@ def _legacy_requested_scope(text):
             return key
     if read_proportion_focus(text):
         return PROPORTION_UNIT
-    # 요구 문장이 같더라도 선택지의 수 자체에 제곱근이 있으면
-    # 중1 유리수 비교 규칙으로 범위를 좁히지 않는다.
+    # 보기에 제곱근이 있으면 중학교 1학년 유리수 비교로 범위 제한 보류
     if re.search(r"대소관계|대소비교", body) and re.search(r"\\sqrt|√", text):
         return (3, 1, "01")
-    # 숫자 계산과 문자식 계산을 같은 연산 기호만으로 묶지 않는다.
+    # 같은 연산 기호라도 숫자 계산과 문자식 계산 구분
     without_commands = re.sub(r"\\[A-Za-z]+", "", stem(text))
     variables = re.search(r"[a-z]", without_commands)
     nonlinear = re.search(r"[a-z]\s*\^\s*\{?\s*(?:[2-9]|\d{2,})|[a-z]{2,}", without_commands)
@@ -165,7 +164,7 @@ def question_focus(text):
         return equation_focus(text)
     without_commands = re.sub(r"\\[A-Za-z]+", "", text)
     if re.search(r"[a-zA-Z]\s*\^\s*\{?\s*(?:[2-9]|\d{2,})|[a-z]{2,}|다항식|단항식", without_commands):
-        # 기존 일차식 규칙을 이차식·단항식의 곱셈에 강제로 적용하지 않는다.
+        # 이차식·단항식 곱셈에 일차식 규칙 적용 방지
         return None, None
     if re.search(r"[a-zA-Z]", without_commands):
         return equation_focus(text)
@@ -225,7 +224,7 @@ class BankTypeMatcher:
     @classmethod
     def load(cls, path):
         with bank_connection(path) as connection:
-            # 정답·해설 열은 검색 입력이나 결과에 포함하지 않는다.
+            # 검색 입력과 결과에서 정답·해설 열 제외
             if is_postgres(path):
                 has_units = connection.execute("SELECT to_regclass('public.units')").fetchone()[0]
             else:
@@ -244,12 +243,11 @@ class BankTypeMatcher:
 
     def _retrieve(self, text, focus, requested=None):
         primary, confirmed = question_parts(text)
-        # Retrieve by the task first. A rare noun inside an answer choice must
-        # not evict all questions about the actual mathematical relation.
+        # 보기의 드문 명사 때문에 실제 수학 관계가 밀리지 않도록 질문 우선 검색
         search_text = primary + "\n" + confirmed
         substance = re.sub(r"다음|중|옳지않은|옳은|것은|것을|모두|고르면|바른|계산하여라|[\W_]", "", primary)
         if len(substance) < 3:
-            # With a generic stem, choices contain the actual comparison.
+            # 본문이 일반적인 지시문이면 보기에서 비교 대상 확인
             search_text = text
         value = query_text(search_text)
         shaped = template(normalize_search(search_text)).lower()
@@ -273,7 +271,7 @@ class BankTypeMatcher:
                 "SELECT rowid FROM docs WHERE docs MATCH ?" + scope_sql +
                 " ORDER BY bm25(docs,1.0,0.7,0.4),rowid LIMIT 180", (expression, *scope_values)
             )]
-        # 명시적인 요구가 있으면 해당 유형의 실제 참고 문항도 함께 비교한다.
+        # 명시적인 요구가 있으면 해당 유형의 실제 참고 문항도 비교
         if focus in self.by_code:
             indices.extend(self.by_code[focus][:20])
         profile = analyze_question(text)
@@ -348,8 +346,8 @@ class BankTypeMatcher:
         if exact and requested == COORDINATE_UNIT:
             requested = None
         if not exact and not scope_candidates and focus in self.scopes:
-            # 요구를 통해 단원을 찾았다면 보조 후보도 동일 범위에서 검색한다.
-            # 본문에 '유리수'가 없는 대소 비교 등에서도 다른 학년이 섞이지 않는다.
+            # 질문에서 단원 확인 시 보조 후보도 같은 범위로 제한
+            # 유리수 언급이 없는 대소 비교에서도 다른 학년의 혼입 방지
             requested = self.scope_key(self.scopes[focus])
             scope_candidates = (requested,)
         indices = exact or self._retrieve(text, focus, scope_candidates)
@@ -415,8 +413,7 @@ class BankTypeMatcher:
                 "fractional_part", "quadrant", "inverse_proportion", "cuboid_surface_path",
                 "capacity_system",
             })
-            # Topic-wide support alone can rank a type whose nearest references
-            # ask a different question. Check the references actually displayed.
+            # 유형 전체가 유사해도 가장 가까운 예시의 질문은 다를 수 있어 실제 표시 문항 확인
             reference_texts = [normalize_search(ref["question_text"]) for ref in candidate["reference_questions"]]
             candidate["task_evidence"] = {
                 "required": sorted(required_goals),
@@ -494,7 +491,7 @@ class BankTypeMatcher:
                               "topic_invented": False, "incompatible_references": len(incompatible),
                               "missing_reference_concepts": missing_concepts,
                               "missing_topic_concepts": ["reciprocal"] if "reciprocal" in profile.concepts and not any("역수" in name for name in self.catalog.values()) else []}
-        # Apply the same checks to rule-prioritized and exact candidates too.
+        # 규칙 우선 후보와 완전 일치 후보에도 같은 검사 적용
         if result["candidates"]:
             first = result["candidates"][0]
             unsupported_goals = sorted(set(first["task_evidence"]["required"]) - set(first["task_evidence"]["supported"]))

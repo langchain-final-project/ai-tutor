@@ -1,4 +1,4 @@
-"""Correct line-by-line submissions must not become implicit hints."""
+# 올바른 단계별 제출이 힌트 사용으로 기록되는 오류 방지
 import pytest
 from app.tutor.session_service import run_turn
 

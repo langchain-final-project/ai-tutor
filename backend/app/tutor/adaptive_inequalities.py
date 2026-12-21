@@ -1,4 +1,4 @@
-"""Typed inequality generation with exact proof checks and reviewed fallback."""
+# 부등식 문항 생성과 풀이 검증, 실패 시 검수 문항 사용
 from copy import deepcopy
 from fractions import Fraction
 from functools import lru_cache

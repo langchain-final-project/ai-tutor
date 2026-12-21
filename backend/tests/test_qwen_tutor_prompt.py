@@ -1,4 +1,4 @@
-"""Check the text tutor request without an OCR worker, network or model server."""
+# OCR 작업자·네트워크·모델 서버 없이 텍스트 튜터 요청 검증
 
 from copy import deepcopy
 from io import BytesIO
@@ -144,7 +144,7 @@ def test_followup_keeps_the_error_and_grounding_once_with_less_input_than_qwen_v
     context = _review_context()
     original = deepcopy(context)
     messages = _messages(PROBLEM, context, 'scaffold', qwen=True)
-    # Identical fixture passed to didgo-tutor-qwen3vl-4b-v2, counting both message bodies.
+    # didgo-tutor-qwen3vl-4b-v2에 전달한 동일한 입력으로 두 메시지 본문 모두 집계
     assert sum(len(m['content']) for m in messages) < 1987 * 0.8
     assert context == original
     raw = messages[1]['content']

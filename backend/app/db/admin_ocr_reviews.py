@@ -1,4 +1,4 @@
-"""Administrator views and corrections; student input versions stay intact."""
+# 학생의 입력 버전을 유지하는 관리자용 OCR 조회 및 교정
 
 import json
 from copy import deepcopy
@@ -100,7 +100,7 @@ def list_ocr_reviews(connection, *, modified=None, cursor=None, page_size, statu
         conditions.append('is_modified = ?')
         parameters.append(int(modified))
     if q.strip():
-        # Treat SQL LIKE metacharacters as literal name characters.
+        # 이름에 포함된 LIKE 와일드카드를 일반 문자로 검색
         escaped = q.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
         conditions.append("LOWER(student_name) LIKE LOWER(?) ESCAPE '\\'")
         parameters.append('%' + escaped + '%')
@@ -220,7 +220,7 @@ def get_ocr_review_detail(connection, review_id):
     result['admin_ocr_source_stale'] = bool(history and history[0]['document'] is not None
         and history[0]['source_ocr_result_id'] != (selected['id'] if selected else None))
 
-    # Before the explicit v2 migration (and in SQLite previews), comparison still works.
+    # v2 이전 DB와 SQLite 미리보기에서도 비교 지원
     if isinstance(connection, PostgresStore):
         ready = connection.execute("""SELECT 1 FROM information_schema.columns
             WHERE table_schema='didgo_app' AND table_name='ocr_training_samples'
@@ -263,7 +263,7 @@ class AdminCorrectionConflict(ValueError):
 def save_ocr_correction(connection, *, review_id, content_text, reviewer_id,
                         expected_version_number, expected_admin_revision,
                         correction_document=None, expected_ocr_result_id=None):
-    """Call inside a write transaction; append a revision without changing student data."""
+    # 쓰기 트랜잭션 안에서 학생 원본을 유지하고 교정 이력 추가
     current = get_ocr_review_detail(connection, review_id)
     if (current['version_number'] != expected_version_number
             or current['admin_revision'] != expected_admin_revision):
@@ -274,8 +274,7 @@ def save_ocr_correction(connection, *, review_id, content_text, reviewer_id,
     if correction_document is None and current['admin_correction_document'] is not None:
         if current['admin_ocr_source_stale']:
             raise AdminCorrectionConflict('기준 OCR이 변경되었습니다. 전체 교정 문서를 다시 확인해 주세요.')
-        # An older text-only client must not silently discard a newer admin's
-        # table/figure/graph corrections. Preserve those blocks in the revision.
+        # 텍스트 전용 구버전에서 저장해도 기존 표, 그림, 그래프 교정본 유지
         correction_document = deepcopy(current['admin_correction_document'])
         correction_document['body'] = content_text
     if not content_text.strip():

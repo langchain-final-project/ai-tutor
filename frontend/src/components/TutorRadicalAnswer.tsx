@@ -28,7 +28,7 @@ function readDistance(text: string) {
   const denominator = Number(radical[5] ?? 1);
   const value = radicand !== null && radicand > 0 && coefficient > 0 && denominator > 0
     ? coefficient * Math.sqrt(radicand) / denominator : null;
-  // Explicit grouping keeps the full radicand in e.g. √12 and √(3/4).
+  // 여러 자리 숫자와 분수 전체가 근호 안에 들어가도록 묶음 처리
   const expression = `${radical[1] ?? ""}sqrt(${argument})${radical[5] ? `/${radical[5]}` : ""}`;
   return { value, expression };
 }

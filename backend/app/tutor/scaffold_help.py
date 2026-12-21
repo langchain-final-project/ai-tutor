@@ -1,4 +1,4 @@
-"""학생이 다시 도움을 요청하면 검증된 현재 식에서 다음 한 걸음을 고른다."""
+# 추가 도움 요청 시 검증된 현재 식에서 다음 한 단계 선택
 
 from fractions import Fraction
 from math import lcm
@@ -12,7 +12,7 @@ from .word_problem import ConsecutiveSum
 
 
 def product_help(text, *, detailed=False):
-    """확인된 첫 두 수에서 부호·약분·역수 중 다음 계산을 안내한다."""
+    # 확인된 첫 두 수에서 부호·약분·역수 중 다음 계산 안내
     operation = product_operation(text)
     if operation is None:
         return f"‘{text}’에서 아직 계산하지 않은 곱셈이나 나눗셈 한 곳을 골라 볼까요?"
@@ -52,12 +52,12 @@ def _arithmetic_step(text):
 
 
 def denominator_scale(sides):
-    """양변을 전개한 뒤 각 계수와 상수 분모의 최소공배수를 계산한다."""
+    # 양변 전개 후 각 계수와 상수 분모의 최소공배수 계산
     return lcm(*(term.denominator for side in sides for term in side))
 
 
 def decimal_scale(source):
-    """괄호를 전개한 양변의 모든 계수와 상수를 정수로 만드는 10의 거듭제곱을 찾는다."""
+    # 괄호 전개 후 양변의 모든 계수와 상수를 정수로 만드는 10의 거듭제곱 탐색
     if '.' not in source['equation'] or '/' in source['equation']:
         return None
     sides = _sides(source['equation'], source['variable'])
@@ -68,7 +68,7 @@ def decimal_scale(source):
 
 
 def arithmetic_concept_help(source, question):
-    """연산의 이유를 묻는 질문에만 원리를 설명한다. 특정 계산의 정오를 추측하지 않는다."""
+    # 연산의 이유를 물을 때만 원리를 설명하고 특정 계산의 정오 추측 방지
     text = ''.join(question.split())
     if re.search(r'[\d=]|맞나요|틀렸|오류', text):
         return None
@@ -89,7 +89,7 @@ def arithmetic_concept_help(source, question):
 
 
 def equation_term_help(source, question):
-    """원래 등식과 질문에서 같은 항을 하나로 특정할 수 있을 때만 설명한다."""
+    # 원래 등식과 질문에서 같은 항 하나를 특정할 수 있을 때만 설명
     equation = re.sub(r'\s+', '', source['equation']).replace('−', '-')
     question = re.sub(r'\s+', '', question).replace('−', '-')
     if '이항' in question and '부호' in question and not re.search(r'[\d=]', question):
@@ -119,7 +119,7 @@ def equation_term_help(source, question):
                 value = int(factor) * int(constant)
                 return (f'괄호 안의 각 항에 괄호 앞의 수({factor})를 곱해요. '
                         f'상수항은 음수끼리 곱하므로 양수예요. ({factor}) × ({constant}) = {value}입니다.')
-    # A multiplier applies to each summand, not only to the left-hand side.
+    # 곱하는 수를 좌변에만 적용하지 않도록 모든 항 확인
     match = re.search(r'양변에([1-9]\d{0,5})[을를]곱할때(왼쪽|오른쪽)마지막(?:항인)?(\d{1,6}/[1-9]\d{0,5})에도곱', question)
     if match:
         multiplier, label, term = match.groups()
@@ -148,7 +148,7 @@ def equation_step(text, variable):
 
 
 def additional_scaffold(observed):
-    """확인·완료 여부를 공통 정책에서 결정한 뒤, 지원하는 유형에만 구체적인 안내를 돌려준다."""
+    # 공통 정책에서 확인·완료 여부 결정 후 지원 유형에만 구체적 안내 제공
     if not observed["tool_supported"]:
         return None
     result, source = observed["verification"], observed["source"]
@@ -176,7 +176,7 @@ def additional_scaffold(observed):
     if number and number.type_code == CORRECTION_TYPE and setup:
         return f"처음 수를 {variable}로 놓으면 잘못 계산한 관계는 {source['equation']}이에요. 양변에 어떤 같은 수를 더하면 처음 수만 남을까요?"
 
-    # 틀린 줄과 그 뒤의 줄을 출발점으로 삼지 않는다.
+    # 틀린 줄과 이후 줄은 풀이 출발점에서 제외
     preceding, _ = verified_hint_steps(result)
     current = preceding["text"] if preceding else source["equation"]
     if status in ARITHMETIC_STATUSES:

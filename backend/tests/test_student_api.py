@@ -1,4 +1,4 @@
-# 같은 SQLite의 실제 세션 쿠키로 학생별 문제·풀이 접근을 검사
+# 같은 SQLite에서 실제 세션 쿠키로 학생별 문제·풀이 접근 범위 검사
 
 from contextlib import closing
 from io import BytesIO
@@ -99,7 +99,7 @@ def test_student_startup_initializes_auth_and_preserves_accounts(tmp_path, legac
 def students(database):
     app = make_app(database)
     with TestClient(app) as first:
-        # 두 클라이언트의 쿠키는 분리하고 앱의 수명 주기는 한 번만 시작한다.
+        # 두 클라이언트의 쿠키를 분리하고 앱은 한 번만 시작
         second = TestClient(app)
         try:
             first_id = register_and_login(first, "first@example.com")
@@ -211,7 +211,7 @@ def test_cookie_type_match_requires_owned_confirmed_current_input(students, monk
 
     app, first, second, _, _ = students
     text = "일차방정식 3(x-2)=12를 풀어라."
-    # 유형 알고리즘 자체는 기존 테스트에서 검사하고 여기서는 학생 세션 연결만 확인한다.
+    # 유형 분류 자체는 별도 테스트에 맡기고 학생 세션 연결만 확인
     matcher = UnitTypeMatcher([{
         "id": "student-type-fixture", "question_text": text, "figure_text": None,
         "source_topic_code": "7103048", "source_topic_name": "괄호가 있는 일차방정식의 풀이",
@@ -256,7 +256,7 @@ def test_other_account_cannot_access_photo_or_ocr_job(database, students):
     })
     assert response.status_code == 201, response.text
     ident = response.json()["id"]
-    # 대기 작업을 기록해 조회 권한만 검사하고 OCR 스레드에는 전달하지 않는다.
+    # 대기 작업은 조회 권한 검증용으로만 기록하고 OCR 스레드 전달 생략
     with closing(sqlite3.connect(database)) as connection:
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("INSERT INTO problem_ocr_jobs(id,submission_id) VALUES (?,?)",

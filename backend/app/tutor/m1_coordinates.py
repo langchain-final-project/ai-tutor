@@ -1,4 +1,4 @@
-"""Bounded coordinate grammars and exact tasks; legacy readers remain intact."""
+# 기존 입력 해석을 유지하면서 지원하는 좌표 문법과 과제만 정확히 검증
 from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import lru_cache
@@ -45,7 +45,7 @@ _MOVE = re.compile(rf'({_SIGNED_TERM})([+-])({_SIGNED_TERM})=({_SIGNED_TERM})')
 
 
 def _matches_displacement(work, origin, destination):
-    """Allow signed offsets with or without parentheses, preserving the givens."""
+    # 주어진 조건을 유지하며 괄호 유무와 관계없이 부호 있는 이동량 허용
     match = _MOVE.fullmatch(work)
     if not match:
         return False

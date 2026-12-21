@@ -16,8 +16,8 @@ export function useLevelRound(id: string) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const snapshot = useRef<LevelRound | undefined>(undefined);
-  const edits = useRef(new Map<string, Edit>());
-  const unconfirmed = useRef(new Map<string, Edit>());
+  const edits = useRef(new Map<string, Edit>()); // 문항별 최신 입력
+  const unconfirmed = useRef(new Map<string, Edit>()); // 서버 반영 여부를 확인할 직전 요청
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saving = useRef<Promise<boolean> | null>(null);
   const live = useRef(true);
@@ -65,7 +65,7 @@ export function useLevelRound(id: string) {
 
   const flush = useCallback((): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
-    if (saving.current) return saving.current;
+    if (saving.current) return saving.current; // 저장 중 화면 이동 시 같은 요청의 완료 대기
     if (conflict.current) return Promise.resolve(false);
     if (!edits.current.size) return Promise.resolve(true);
     if (live.current) setSaveState('saving');
@@ -75,8 +75,7 @@ export function useLevelRound(id: string) {
         const first = edits.current.entries().next().value;
         if (!first) break;
         const [itemId, latest] = first;
-        // Replay the earlier write first if its response was lost. A later local
-        // edit can then use the true server version rather than clobbering it.
+        // 응답 유실 시 이전 요청을 그대로 재전송한 뒤 확인된 버전으로 새 답안 저장
         const edit = unconfirmed.current.get(itemId) ?? latest;
         try {
           const fresh = await levelApi.save(id, { item_id: itemId, answer: edit.answer, expected_version: edit.version });
@@ -85,7 +84,7 @@ export function useLevelRound(id: string) {
           const saved = fresh.items.find(item => item.id === itemId);
           if (newer === edit) edits.current.delete(itemId);
           else if (newer && saved) edits.current.set(itemId, { ...newer, version: saved.version });
-          // This acknowledgement must not silently replace unrelated answers.
+          // 저장 확인을 받은 문항만 갱신하고 다른 문항의 답은 유지
           const seen = snapshot.current;
           publish(seen && saved ? { ...seen, items: seen.items.map(item => item.id === itemId ? saved : item) } : fresh);
         } catch (failure) {
@@ -95,7 +94,9 @@ export function useLevelRound(id: string) {
               reconcile(fresh);
               if (conflict.current) return false;
               continue;
-            } catch { /* Keep the typed answer for a retry. */ }
+            } catch {
+              // 같은 화면에서 재시도할 수 있도록 입력한 답안을 메모리에 유지
+            }
           }
           unconfirmed.current.set(itemId, edit);
           if (live.current) setSaveState('failed');
@@ -173,13 +174,14 @@ export function useLevelRound(id: string) {
     setError('');
     try {
       if (!(await flush()) || snapshot.current?.state !== 'in_progress') return;
+      // 다른 기기의 변경을 놓치지 않도록 미응답을 포함한 모든 문항의 버전 제출
       const answers = snapshot.current.items.map(item => ({ item_id: item.id, answer: item.answer, expected_version: item.version }));
       const body = JSON.stringify(answers);
       if (submission.current?.body !== body) submission.current = { body, id: newId() };
       publish(await levelApi.submit(id, submission.current.id, answers));
     } catch (failure) {
       if (isConflict(failure)) {
-        try { reconcile(await levelApi.get(id)); } catch { /* The student can retry. */ }
+        try { reconcile(await levelApi.get(id)); } catch { /* 사용자가 직접 재시도 가능 */ }
         submission.current = undefined;
       }
       if (live.current && !conflict.current && snapshot.current?.state !== 'submitted') setError(levelError(failure));

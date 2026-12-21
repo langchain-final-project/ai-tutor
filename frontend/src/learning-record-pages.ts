@@ -1,5 +1,4 @@
-// Shared by browser and native clients. Data stays local to this request,
-// so a later refresh or account switch never reuses a stale page.
+// 새로고침이나 계정 전환 시 이전 목록이 섞이지 않도록 요청별로 페이지 수집
 export type RecordView = 'home' | 'summary' | 'full';
 type Row = { id: number };
 type Records<S, P> = { sessions: S[]; paths: P[] };
@@ -40,7 +39,7 @@ export async function readRecordPages<S extends Row, P extends Row>(
       page = await get<Page<S,P>>('/mobile/learning-records?limit=' + (view === 'home' ? 40 : 12) + '&view=' + view + cursor);
     } catch (error) {
       check();
-      // Older servers only have the two list routes. Never fall back mid-page.
+      // 구버전 서버의 별도 목록 API는 첫 페이지에서만 대체 사용
       if (session !== null || !error || typeof error !== 'object' || !('status' in error) || error.status !== 404) throw error;
       const [recent, learning] = await Promise.all([
         get<S[] | {sessions:S[]}>('/tutor-sessions?limit=100'), get<P[]>('/learning-paths?limit=100'),

@@ -1,1 +1,1 @@
-"""Local service integration; importing this package does not load models."""
+# 로컬 서비스 연동 모듈. 가져오기 단계에서는 모델 로딩 생략

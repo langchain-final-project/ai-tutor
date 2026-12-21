@@ -1,4 +1,4 @@
-"""새 그리기 및 중3 유형의 판정과 학습 이력을 확인한다."""
+# 그리기와 중3 유형의 판정 및 학습 이력 확인
 
 import json
 from collections import Counter
@@ -40,7 +40,7 @@ def test_new_drawing_and_text_types_have_five_distinct_verified_questions():
             prepared = prepare_target(target)
             assert prepared.learning_type_code == code
             is_authored = item.get('source_kind') == 'authored'
-            # Additional variants can share a drawing type and accept typed answers.
+            # 같은 그리기 유형의 변형 문항에도 텍스트 답안 허용 가능
             if not is_authored or item['source_id'] in original_authored_ids:
                 assert ('drawing' in prepared.analysis) == (code in catalog.DRAWING_TYPES)
             assert 'answer' not in item and 'expected_answer' not in item

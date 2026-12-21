@@ -58,7 +58,7 @@ export function PhotoPicker({
 
   function selectPhoto(event: ChangeEvent<HTMLInputElement>) {
     const nextFile = event.currentTarget.files?.[0]
-    // 같은 사진을 다시 골라도 change 이벤트가 발생하게 합니다.
+    // 같은 사진을 다시 선택해도 변경 이벤트가 발생하도록 입력 초기화
     event.currentTarget.value = ""
     acceptPhoto(nextFile)
   }

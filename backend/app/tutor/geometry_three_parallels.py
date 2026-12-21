@@ -1,4 +1,4 @@
-"""Verify corresponding lengths across three confirmed parallel lines."""
+# 확인된 세 평행선 사이의 대응 선분 길이 검증
 
 from dataclasses import dataclass
 from itertools import combinations, product
@@ -77,7 +77,7 @@ class ThreeParallelsProblem:
                 options += tuple(f'({whole}-{part})' for whole, part in product(forms(totals[other]), forms(rest)))
             return options
 
-        # The unknown whole can appear as “whole − given part” in the adjacent-span ratio.
+        # 이웃 구간의 비에서 ‘전체 − 주어진 부분’으로 나타난 미지의 전체량 고려
         own_shown = forms(shown[own])
         own_remaining = tuple(f'({self.goal}-{part})' for part in own_shown)
         other_shown = opposite_forms(shown[other], remaining[other])

@@ -1,4 +1,4 @@
-"""Owned, revisioned diagnostic aggregates; separate from tutor and review tables."""
+# 학생별 진단 결과와 버전 관리. 튜터 및 복습 기록과 분리
 from contextlib import closing
 from copy import deepcopy
 import json
@@ -19,11 +19,7 @@ def migrate(connection):
 
 
 def _completion_state(state):
-    """Project saved progress using type streaks; retain concept observations.
-
-    Old concept-based completion flags are not the completion authority anymore.
-    Read projection does not rewrite historical answers or reset their counters.
-    """
+    # 레벨테스트 보충 완료는 유형별 3회 연속 정답 기준. 기존 개념별 진도와 답안 이력 유지
     if 'level_test_id' not in state:
         return state
     for node in state['types'].values():
@@ -86,12 +82,8 @@ def snapshot(connection, *, owner_id, assessment_id, **_):
 
 
 def register_results(connection, *, owner_id, assessment_id, grade, semester, results, bank_database=None):
-    """Trusted SERVER integration hook, called after the teammate's grading commits.
-
-    Never expose this function as a student-facing JSON endpoint. Each result:
-    {item: {id,type_code,type_name,target_text,question_text,unit,...}, correct: bool}.
-    Keep the same assessment UUID for retries; corrected results require a new ID.
-    """
+    # 서버 채점 확정 후 내부 호출 전용. 학생용 API로 공개 금지
+    # 재시도에는 기존 평가 UUID 사용, 정정에는 새 UUID 발급
     from uuid import UUID
     ident = str(UUID(str(assessment_id)))
     if type(grade) is not int or grade not in (1,2,3) or type(semester) is not int or semester not in (1,2):
@@ -142,7 +134,7 @@ def _insert(connection, owner_id, state):
 
 
 def register_level_test(connection, *, owner_id, round_state):
-    """Persist the already-graded round as answer-only evidence in the same transaction."""
+    # 같은 트랜잭션에서 채점된 회차를 답안 근거로만 기록
     from app.tutor.level_test_supply import ANSWER_VERSION
     from app.tutor.diagnostic_generation import attach
 
@@ -150,9 +142,10 @@ def register_level_test(connection, *, owner_id, round_state):
     events, types, issues = [], {}, {}
     for source in round_state['items']:
         judgement = round_state['judgements'][source['id']]
-        if judgement == 'pending':
+        if judgement == 'pending':  # 판독이 불확실한 답을 취약 유형으로 집계하지 않도록 제외
             continue
         item = attach({**source, 'concept_ids': [card['concept_id'] for card in source['concepts']]})
+        # 같은 회차와 문항에 같은 이벤트 ID를 부여해 재시도 시 근거 중복 방지
         event_id = f"level-test:{ident}:{item['id']}"
         evidence = policy.answer_evidence(assessment_id=ident, owner_id=owner_id, item=item,
             correct=judgement == 'correct', event_id=event_id, mode='level_test',
@@ -185,7 +178,7 @@ def register_level_test(connection, *, owner_id, round_state):
 
 
 def _blocked_by_type(state):
-    """A shared concept can still have questions from another type."""
+    # 같은 개념에 다른 유형의 문항이 남을 수 있어 유형별로 확인
     if 'blocked_by_type' in state:
         return {code: set(ids) for code, ids in state['blocked_by_type'].items()}
     legacy = set(state.get('blocked_concepts', ()))
@@ -337,15 +330,13 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
             provider = policy.supply
             if 'level_test_id' in state:
                 from app.tutor import diagnostic_generation
-                # Backfill only exact reviewed bindings. Keep all saved progress,
-                # including an already-issued problem, scores and answer evidence.
+                # 정확히 일치하는 검수 연결만 보완하고 출제 문항과 답안 기록 유지
                 previous_binding = node['origin'].get('generation_binding', {})
                 node['origin'] = diagnostic_generation.attach(node['origin'])
                 current_binding = node['origin'].get('generation_binding', {})
                 if (current_binding.get('schema_version') == diagnostic_generation.VERSION
                         and previous_binding.get('schema_version') != diagnostic_generation.VERSION):
-                    # Keep earned progress/streaks, moving its offset to the reviewed
-                    # question-specific start. Never rewrite past answers or scores.
+                    # 기존 진도와 연속 정답 수를 유지하며 검수한 문항별 시작점으로 단계 조정
                     node['level'] = max(1, current_binding['starting_level'] +
                         node['level'] - previous_binding.get('starting_level', 1))
                     level = node['level']
@@ -372,8 +363,7 @@ def next_item(connection, *, owner_id, assessment_id, expected_revision, bank_da
             break
         attempted[node['code']] = needed.keys()
     else:
-        # A candidate skipped in favor of another type is not proof of
-        # depletion. Only record a failed request for the selected scope.
+        # 다른 유형을 선택해 건너뛴 후보는 제외하고 실제 요청한 범위의 출제 실패만 기록
         for code, ids in attempted.items():
             blocked[code].update(ids)
         state['blocked_reason'] = '학습 기록은 그대로 남아 있어요. 나중에 새 문제를 다시 확인해 주세요.'

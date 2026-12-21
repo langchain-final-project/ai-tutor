@@ -1,7 +1,7 @@
 import type { ReviewBlock } from "../types/problemReview"
 import { parseOcrTables, tableSourceParts } from "./ocrTables.ts"
 
-// Filter only the rendered copy. The draft and serialized OCR source stay intact.
+// 초안과 저장 원문은 보존하고 화면 표시용 사본만 정리
 export function reviewDisplayBlocks(blocks: ReviewBlock[]): ReviewBlock[] {
   const seen = new Set<string>()
   const hasTable = blocks.some((block) => block.kind === "paragraph" && block.parts.some((part) => part.kind === "table"))

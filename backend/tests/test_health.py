@@ -1,4 +1,4 @@
-# 개발용 DB와 분리한 임시 SQLite로 API 상태 확인을 테스트
+# 개발 DB와 분리한 임시 SQLite에서 API 상태 확인
 
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from app.main import create_app
 
 
 
-# 데이터베이스 연결 상태를 보고하는 헬스 체크 테스트
+# 헬스 체크의 DB 연결 상태 보고 검증
 def test_health_reports_database_connection(tmp_path: Path) -> None:
     with TestClient(create_app(f"sqlite:///{tmp_path / 'health.db'}")) as client:
         response = client.get("/health")
@@ -18,7 +18,7 @@ def test_health_reports_database_connection(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "sqlite"}
 
-# DB를 준비할 수 없으면 요청을 받기 전에 서버 시작을 중단한다.
+# DB 준비 실패 시 요청 수신 전 서버 시작 중단
 def test_startup_rejects_unavailable_database(tmp_path: Path) -> None:
     with pytest.raises(SQLAlchemyError):
         with TestClient(create_app(f"sqlite:///{tmp_path / 'missing' / 'health.db'}")):

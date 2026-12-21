@@ -1,4 +1,4 @@
-"""Check proof and conclusion boundaries through the shared submission path."""
+# 공통 제출 경로에서 증명 근거와 결론의 인정 범위 검증
 import pytest
 
 from app.tutor.linear_function import read_linear_function

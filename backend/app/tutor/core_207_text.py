@@ -1,4 +1,4 @@
-"""다항식의 항, 등식의 종류, 세로 평행이동, 연립방정식의 해를 검증한다."""
+# 다항식의 항·등식의 종류·세로 평행이동·연립방정식의 해 검증
 
 import re
 from dataclasses import dataclass
@@ -100,7 +100,7 @@ def _same_constraint(first, second):
 
 
 def _split_polynomial(poly, *axes):
-    """x·y 계수와 상수항을 남은 문자에 대한 식으로 분리한다."""
+    # x·y의 계수와 상수항을 나머지 문자에 대한 식으로 분리
     rows = [{} for _ in range(len(axes) + 1)]
     for monomial, coefficient in poly.items():
         names = tuple((letter, power) for letter, power in monomial if letter in axes)
@@ -254,7 +254,7 @@ class PolynomialParts(Core207TextProblem):
         if not self._given_matches(label, value):
             return self._wrong()
         if label != self.goal:
-            # ‘있지 않은 문자의 계수는 0’만 적은 경우에는 실제 항을 구분한 근거가 없다.
+            # 없는 문자의 계수가 0이라는 진술만으로는 실제 항 구분 근거 부족
             if label in {'항', '항의개수'} or self._expected(label) != 0:
                 resolved.add(label)
             return True, False, 'core207_polynomial_step', '항에서 어떤 수나 문자가 쓰였는지 확인했어요.'

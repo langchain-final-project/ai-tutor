@@ -1,4 +1,4 @@
-"""같은 연산의 기호가 달라도 모든 등식과 원문 확인 상태를 유지한다."""
+# 연산 기호가 달라도 모든 등식과 원문 확인 상태 유지
 
 import pytest
 
@@ -80,7 +80,7 @@ def test_normalization_preserves_geometry_labels_and_division_sign_when_requeste
 @pytest.mark.parametrize('line', [r'1. \(\frac{2}{5}\)', r'2. $\frac25$'])
 def test_list_marker_in_prose_is_not_part_of_a_mixed_number(line):
     assert normalize_math_text(line).endswith('. (2/5)')
-    # 수식 한 줄을 읽을 때는 숫자를 목록 번호라고 가정해 지우거나 곱하지 않는다.
+    # 한 줄 수식 앞의 숫자를 목록 번호로 오인한 삭제·곱셈 방지
     result = verify(problem('1/5+1/5', profile=RATIONAL_PROFILE), work(line))
     assert result['judgement'] == 'undetermined'
 

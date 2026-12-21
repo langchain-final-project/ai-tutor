@@ -1,4 +1,4 @@
-"""두 문장 조건을 그대로 나타내는 연립방정식의 두 식을 확인한다."""
+# 두 문장 조건을 그대로 나타내는 연립방정식의 두 식 확인
 
 from dataclasses import dataclass
 import re

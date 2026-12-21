@@ -1,4 +1,4 @@
-"""Question-only ZIP layouts, optional startup checks and full read-only audit."""
+# 문제 전용 ZIP 구조와 선택적 시작 검사, 읽기 전용 전체 점검
 
 from io import BytesIO
 import sqlite3
@@ -47,7 +47,7 @@ def test_relative_root_and_both_layouts_across_grades(tmp_path, monkeypatch, png
                 write_archive(archive_path(root, grade, split, nested=n == 1), ident, png)
                 assert assets.question_image(ident) == png
 
-    # The startup check must not decompress individual images.
+    # 시작 검사에서 개별 이미지 압축 해제 방지
     with monkeypatch.context() as check:
         check.setattr(ZipFile, 'read', lambda *_: pytest.fail('read PNG during preflight'))
         assert assets.archive_status()['status'] == 'ready'
@@ -55,7 +55,7 @@ def test_relative_root_and_both_layouts_across_grades(tmp_path, monkeypatch, png
     assert result['status'] == 'ok'
     assert [grade['linked'] for grade in result['grades'].values()] == [2, 2, 2]
 
-    # Replacing an archive must invalidate its cached directory even without restart.
+    # 재시작 없이도 압축 파일 교체 시 기존 목차 캐시 무효화
     write_archive(archive_path(root, 1, 'Training'), 'M1_1_01_00001_00000.png', b'broken PNG')
     write_archive(archive_path(root, 2, 'Training'), 'M2_1_01_00001_99999.png', png)
     result = audit(bank)

@@ -1,4 +1,4 @@
-"""Evidence-bound visual retrieval for new and previously reviewed photo problems."""
+# 신규·기존 검토 사진 문제에서 근거에 따른 시각 자료 복원 검증
 
 import json
 import sqlite3
@@ -22,7 +22,7 @@ from test_visual_tutor import ocr_result, photo, problem
 TEXT = ('물이 가득 차 있는 원기둥 모양의 그릇에 반지름의 길이가 12 cm인 쇠공을 넣었다가 다시 꺼냈을 때 '
         '남은 물의 높이를 구하시오. 단, 쇠공은 원기둥 모양의 그릇에 꼭 맞게 들어간다.')
 SCOPE = dict(grade=1, semester=2, unit_code='07', unit_name='입체도형')
-CODE = '7207099'  # Synthetic catalog, not the production identifier.
+CODE = '7207099'  # 운영 식별자와 구분한 합성 목록
 NAME = '원기둥에 꼭 맞게 들어가는 구, 원뿔'
 IMAGE = 'M1_2_07_00099_00001.png'
 

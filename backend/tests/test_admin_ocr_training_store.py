@@ -1,8 +1,5 @@
-"""Opt-in real PostgreSQL tests. All records and DDL use temporary tables and rollback.
-
-Set DIDGO_TEST_POSTGRES=1 explicitly to use the configured Neon connection.
-No production user/submission/training records are read or written.
-"""
+# DIDGO_TEST_POSTGRES=1로 명시한 경우에만 설정된 Neon 연결로 PostgreSQL 검사
+# 임시 테이블에서만 데이터·스키마 변경 후 롤백, 운영 사용자·제출·학습 기록 접근 제외
 from contextlib import contextmanager
 import json
 import os
@@ -27,7 +24,7 @@ class TemporaryConnection:
         self.connection = connection
 
     def execute(self, statement, parameters=None):
-        # Only the schema is replaced; PostgreSQL syntax/locks/constraints run unchanged.
+        # 스키마만 교체하고 실제 PostgreSQL 문법·잠금·제약 조건 사용
         return self.connection.execute(text(str(statement).replace('didgo_app.', 'pg_temp.')), parameters or {})
 
     def scalar(self, statement, parameters=None):
@@ -144,7 +141,7 @@ def test_full_review_roundtrip_and_immutable_originals(store):
 def test_duplicate_save_and_queue_do_not_duplicate_rows(store):
     engine, connection = store
     first = save(engine)
-    assert save(engine)['created'] is False  # Idempotent retry after a lost response.
+    assert save(engine)['created'] is False  # 응답 유실 후 같은 요청을 다시 보내도 결과가 같은지 확인
     queued = approve(engine, expected_review_sample_id=first['sample_id'])
     assert queued['sample_id'] == first['sample_id'] and queued['status'] == 'queued'
     assert save(engine, expected_review_sample_id=first['sample_id'])['status'] == 'queued'

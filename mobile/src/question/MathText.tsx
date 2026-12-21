@@ -23,7 +23,7 @@ export const MathText = memo(function MathText({ text, onCellPress }: { text: Ma
       try {
         const cell = JSON.parse(event.nativeEvent.data);
         if (cell.type === 'table-cell' && Number.isInteger(cell.row) && cell.row >= 0 && cell.row < 200 && Number.isInteger(cell.column) && cell.column >= 0 && cell.column < 40) onCellPress?.(cell.row,cell.column);
-      } catch { /* Ignore messages outside the height and table-cell contract. */ }
+      } catch { /* 높이와 표 셀 메시지 외에는 무시 */ }
     }}
     onError={() => setFailed(true)} onContentProcessDidTerminate={() => setFailed(true)}
   /></View>;

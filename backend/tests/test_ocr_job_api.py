@@ -1,4 +1,4 @@
-"""실제 모델 대신 테스트용 OCR로 작업 API와 수명 주기를 검증한다."""
+# 모의 OCR을 이용한 작업 API와 전체 처리 과정 검증
 
 from contextlib import closing, contextmanager
 from io import BytesIO
@@ -91,7 +91,7 @@ def upload(client) -> int:
 
 
 def drain(app):
-    # 같은 작업 스레드의 다음 작업을 기다려 앞선 OCR 완료를 확인한다.
+    # 같은 스레드의 다음 작업을 기다려 앞선 OCR 완료 확인
     app.state.ocr_jobs.executor.submit(lambda: None).result(timeout=10)
 
 

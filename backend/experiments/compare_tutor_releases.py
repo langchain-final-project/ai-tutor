@@ -1,4 +1,5 @@
-"""Paired direct tutor probes on synthetic text. No learner data, rubric or storage."""
+# 학습자 자료 없이 합성 문장을 튜터에 직접 입력
+
 from argparse import ArgumentParser
 import json
 import os
@@ -48,7 +49,7 @@ def compare(names, *, unit=None, include_responses=False):
                     row.update(status='failed', error=type(error).__name__)
                     _measure(row, getattr(error, 'turn_usage', {}), monotonic()-start)
                     rows.append(row)
-                    break  # Avoid repeated requests after an auth, budget or transport failure.
+                    break  # 인증, 예산 또는 통신 오류 발생 시 중복 요청 중단
                 _measure(row, result['usage'], monotonic()-start)
                 message = result['message']
                 topic = TOPICS[ex.unit]
@@ -64,7 +65,7 @@ def compare(names, *, unit=None, include_responses=False):
 
 
 if __name__ == '__main__':
-    parser = ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description="채점 기준과 저장소를 사용하지 않고 두 튜터 릴리스의 응답 비교")
     parser.add_argument('--model', choices=['qwen', 'sol', 'terra'], action='append', required=True)
     parser.add_argument('--unit', choices=sorted(TOPICS))
     parser.add_argument('--output', type=Path, required=True)

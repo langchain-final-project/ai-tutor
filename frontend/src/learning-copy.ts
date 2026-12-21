@@ -1,4 +1,4 @@
-// Shared by the browser, the bundled tutor and native study screens.
+// 웹·앱과 내장 튜터에서 학습 안내 문구 공유
 export const learningCopy = {
   ended: '튜터링 종료',
   solo: '혼자 해결',
@@ -14,8 +14,7 @@ export const learningCopy = {
   learningDetail: '그때 쓴 풀이 보기',
 } as const;
 
-// Older path responses can include a fixed prefix before the actual
-// recommendation. Keep the reason and any qualification about difficulty.
+// 이전 응답의 고정 문구만 제거하고 추천 이유와 난이도 조건 보존
 export function learningReason(text?: string) {
   return text?.replace(/^이번 풀이의 AI 검토는 독립 성공이나 복습 완료로 세지 않아요\.\s*/,
     '이번 풀이는 혼자 푼 문제나 복습 완료 기록에 포함되지 않아요. ').trim();

@@ -1,3 +1,4 @@
+import { send } from "../auth"
 import type {ContentPart, ProblemReview, ReviewBlock, } from "../types/problemReview"
 import type { PhotoRegion } from "../types/photoRegion"
 import type { LayoutDetection } from "../types/problemLayout"
@@ -184,7 +185,7 @@ async function request<T>(
   path: string,
   options: RequestInit,
 ): Promise<T> {
-  const response = await fetch(`/api${path}`, { ...options, credentials: "same-origin" })
+  const response = await send(path, { ...options, credentials: "same-origin" })
   const payload = await response.json().catch(() => null)
 
   if (!response.ok) {
@@ -252,7 +253,7 @@ export function saveReview(
 }
 
 export async function downloadProblemPackage(submissionId: number, signal: AbortSignal): Promise<{ blob: Blob; filename: string }> {
-  const response = await fetch(`/api/submissions/${submissionId}/package`, { signal, credentials: "same-origin" })
+  const response = await send(`/submissions/${submissionId}/package`, { signal, credentials: "same-origin" })
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
     throw new ReviewApiError(response.status,
@@ -298,7 +299,7 @@ export function refreshTypeMatch(submissionId: number, expectedVersionNumber: nu
 }
 
 export async function readReviewPhoto(submissionId: number, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch(`/api/submissions/${submissionId}/photo?corrected=true&selected=true`, { signal, credentials: "same-origin" })
+  const response = await send(`/submissions/${submissionId}/photo?corrected=true&selected=true`, { signal, credentials: "same-origin" })
   if (!response.ok) {
     if (response.status === 401) window.location.replace("/login")
     throw new ReviewApiError(response.status, "문제 사진을 불러오지 못했습니다.")
@@ -447,7 +448,7 @@ export async function recognizeSubmission(
       } catch (error) {
         signal.throwIfAborted()
         if (terminalConnectionError(error)) throw error
-        // A gateway can explicitly disable the event stream. The OCR job is still running.
+        // 게이트웨이가 스트림을 차단해도 진행 중인 OCR 작업 유지
         unsupported = error instanceof OcrStreamHttpError && error.status === 503
       }
       streamFailures = unsupported ? maxStreamAttempts : streamFailures + 1
@@ -460,7 +461,7 @@ export async function recognizeSubmission(
       onProgress(progress)
     }
 
-    // 완료 이벤트를 받지 못한 경우에도 서버에 저장된 상태를 조회합니다.
+    // 완료 이벤트 누락에 대비해 서버의 최종 작업 상태 조회
     await waitForPoll(signal)
     try {
       job = await request<OcrJob>(`/ocr-jobs/${job.id}`, { signal })
@@ -472,7 +473,7 @@ export async function recognizeSubmission(
   }
 }
 
-// 구분 기호가 있는 수식만 분리하고, 나머지 본문과 줄바꿈은 보존합니다.
+// 구분 기호로 감싼 수식만 분리하고 원문과 줄바꿈 보존
 function parseReviewContent(text: string): ReviewBlock[] {
   const chunks = tableSourceParts(text)
   if (chunks.some(chunk => chunk.kind === 'table')) {
@@ -548,8 +549,7 @@ export function serializeReviewContent(blocks: ReviewBlock[]): string {
       throw new Error("도형 조건을 포함한 문제의 저장은 아직 연결되지 않았습니다.")
     }
 
-    // Keep matched LaTeX list boundaries together. Editing a formatted list
-    // part saves readable labels throughout this block.
+    // LaTeX 목록의 시작과 끝을 묶어 편집 시 항목 번호 형식 통일
     const editedList = block.parts.some(part => part.kind === "text" && part.source && part.source.text !== part.text)
     return block.parts.map((part) => {
       if (part.kind === 'table') return part.text

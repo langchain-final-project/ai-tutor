@@ -1,4 +1,4 @@
-"""Typed linear-function generation with checked graph input and reviewed fallback."""
+# 일차함수 문항의 그래프 입력 검증과 검수 문항 대체
 from copy import deepcopy
 from fractions import Fraction as F
 from functools import lru_cache
@@ -171,7 +171,7 @@ def draft(spec,rng):
   elif fmt=='decimal':
    scaled=int(abs(n)*10**places);values[k]=('-' if n<0 else '')+str(scaled//10**places)+'.'+str(scaled%10**places).zfill(places)
   else:values[k]=f'{n.numerator}/{n.denominator}'
- # Repair only dependent factual claims, then independently re-read and validate all bounds.
+ # 종속된 조건만 보정한 뒤 모든 범위 독립 재검증
  v={k:F(n) for k,n in values.items()};code=spec['family']
  repair={}
  if code=='8105076' and spec['shape']==['boolean',True]:repair={'B':v['F']-v['A']*v['E'],'D':v['F']-v['C']*v['E']}

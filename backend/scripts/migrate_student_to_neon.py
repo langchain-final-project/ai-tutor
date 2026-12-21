@@ -1,4 +1,4 @@
-"""Preview a SQLite student snapshot; --apply explicitly imports it into Neon."""
+# 기본 실행은 미리보기로 제한하고 --apply로 요청한 경우에만 Neon에 기록
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from app.db.neon_migration import migrate
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="SQLite 학생 데이터의 이전 범위 확인 또는 Neon으로 가져오기")
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--bank-seed', type=Path)
     parser.add_argument('--apply', action='store_true')
@@ -22,7 +22,7 @@ def main():
     try:
         result = migrate(args.source, database, apply=args.apply, bank_seed=args.bank_seed)
     except Exception as error:
-        # Driver errors can contain connection details; never print them here.
+        # 접속 정보가 포함될 수 있어 DB 드라이버의 오류 원문 출력 제외
         parser.exit(1, f'Migration stopped ({type(error).__name__}); source data was not modified.\n')
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

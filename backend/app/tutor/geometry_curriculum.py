@@ -1,4 +1,4 @@
-"""Registration and source validation for the remaining geometry reasoning tasks."""
+# 나머지 도형 추론 과제의 등록과 원문 검증
 
 import hashlib
 
@@ -53,7 +53,7 @@ def _digest(text):
 
 
 def curated_curriculum_geometry_target(row, entry):
-    """Bind a curated proof to its native question and accepted worksheet answer."""
+    # 검수한 증명과 원문 문항·인정 답안 연결
     code, target = entry['type_code'], entry['target_text']
     reader = CURRICULUM_GEOMETRY_READERS.get(code)
     if (reader is None or code != row['source_topic_code'] or row['id'] != entry.get('question_id')

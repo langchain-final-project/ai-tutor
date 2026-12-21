@@ -1,4 +1,4 @@
-import { ApiError } from "../auth";
+import { ApiError, send } from "../auth";
 
 export type Step = { source?: "handwriting" | "photo" | "keyboard" | "corrected"; id: string; text: string; state: "active" | "deleted" | "uncertain" };
 export type ProblemInput = {
@@ -67,7 +67,7 @@ export type FeedbackView = {
 };
 
 async function request<T>(path: string, signal?: AbortSignal, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(path, {
     method, credentials: "same-origin", signal,
     ...(body !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
@@ -78,6 +78,7 @@ async function request<T>(path: string, signal?: AbortSignal, method = "GET", bo
 }
 
 const base = (id: number) => `/submissions/${id}`;
+// 문제 교정 후 이전 풀이가 검증되지 않도록 문제와 풀이 버전을 함께 전달
 const versions = (problemVersion: number, workVersion: number) => ({
   expected_problem_version_number: problemVersion, expected_work_version_number: workVersion,
 });

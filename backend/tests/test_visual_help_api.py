@@ -1,4 +1,4 @@
-"""Test stored-photo help with synthetic images and a fake provider."""
+# 합성 이미지와 모의 모델로 저장된 사진의 도움 기능 검증
 
 from concurrent.futures import ThreadPoolExecutor
 import json

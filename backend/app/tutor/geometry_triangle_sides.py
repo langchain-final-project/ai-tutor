@@ -1,4 +1,4 @@
-"""세 변과 삼각형의 성립 조건을 확인한다."""
+# 세 변과 삼각형 성립 조건 확인
 
 import re
 from dataclasses import dataclass

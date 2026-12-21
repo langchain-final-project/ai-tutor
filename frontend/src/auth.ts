@@ -1,3 +1,6 @@
+import { send } from "./web-session";
+export { send };
+
 type Credentials = { email: string; password: string };
 type Signup = Credentials & { name: string; password_confirmation: string };
 type Login = Credentials & { remember_me: boolean };
@@ -18,10 +21,6 @@ export class ApiError extends Error {
   constructor(public status: number, public detail: unknown) {
     super(`API responded with ${status}`);
   }
-}
-
-export function send(path: string, options: RequestInit) {
-  return fetch(`/api${path}`, { ...options, credentials: "same-origin" });
 }
 
 async function request<T>(path: string, body?: Login | Signup | InquirySubmission, signal?: AbortSignal) {

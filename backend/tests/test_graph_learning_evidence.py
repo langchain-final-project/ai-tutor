@@ -1,4 +1,4 @@
-"""Verify the internal graph export against completed tutor turns."""
+# 완료된 튜터 대화와 내부 그래프 내보내기 결과 대조
 
 from datetime import timedelta
 

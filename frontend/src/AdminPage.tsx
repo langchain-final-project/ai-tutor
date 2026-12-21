@@ -3,6 +3,7 @@ import { AdminInquiries, AdminMembers } from "./AdminMemberManagement";
 import { AdminOcrReview } from "./AdminOcrReview";
 import { AdminProblemManagement } from "./AdminProblemManagement";
 import { ApiError, auth } from "./auth";
+import { watchWebSession } from "./web-session";
 import logo from "./assets/didgo.svg";
 import "./admin.css";
 
@@ -54,7 +55,17 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
 
   useEffect(() => {
     const controller = new AbortController();
-    auth.adminSession(controller.signal).then(() => {
+    let stop: (() => void) | undefined;
+    auth.profile(controller.signal).then((profile) => {
+      if (controller.signal.aborted) return;
+      stop = watchWebSession(profile.user_id, () => {
+        controller.abort();
+        setSession("checking");
+        location.replace(loginUrl);
+      });
+      // 로그인 확인과 별도로 서버에서 관리자 권한 검증
+      return auth.adminSession(controller.signal);
+    }).then(() => {
       if (!controller.signal.aborted) setSession("admin");
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -64,7 +75,7 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
         setSession(error instanceof ApiError && error.status === 403 ? "forbidden" : "unavailable");
       }
     });
-    return () => controller.abort();
+    return () => { controller.abort(); stop?.(); };
   }, [loginUrl]);
 
   if (session !== "admin") {

@@ -1,4 +1,4 @@
-"""표 판독의 셀 구조와 원본을 다시 확인할 단서를 읽는다."""
+# 표의 셀 구조 판독 및 원본 재확인 단서 추출
 
 from decimal import Decimal
 import re
@@ -12,7 +12,7 @@ _MINUS_SIGNS = str.maketrans("−－", "--")
 
 
 def find_invalid_frequency_class(table: str, body: str) -> str | None:
-    """Return the first clearly non-increasing class label in a frequency table."""
+    # 도수분포표에서 경계값이 증가하지 않는 첫 계급 표시 탐색
     named_in_body = bool(re.search(r"도수\s*분포\s*표", body))
     has_frequency_column = named_in_body
     for line in table.splitlines():
@@ -35,7 +35,7 @@ def find_invalid_frequency_class(table: str, body: str) -> str | None:
 
 
 def parse_table(text: str) -> dict:
-    """SOTSL(fcel/ecel/lcel/ucel/xcel/nl)을 rows와 병합 정보를 가진 cells로 반환."""
+    # SOTSL 토큰을 행 목록과 병합 정보를 담은 셀 목록으로 변환
     text = re.sub(r"^```[^\n]*\n|\n```\s*$", "", text.strip())
     rows, cells, owners = [], [], []
     for raw in text.split("<nl>"):
@@ -75,7 +75,7 @@ def parse_table(text: str) -> dict:
         owners.append(owner_row)
     if not rows or any(len(row) != len(rows[0]) for row in rows):
         raise ValueError("표가 비어 있거나 행마다 열 수가 다릅니다.")
-    # 잘못된 L자 병합을 정상적인 사각형 병합으로 바꾸지 않는다.
+    # 잘못된 L자 병합을 사각형 병합으로 임의 보정하지 않도록 유지
     for index, cell in enumerate(cells):
         for r in range(cell["row"], cell["row"] + cell["rowspan"]):
             for c in range(cell["col"], cell["col"] + cell["colspan"]):

@@ -1,4 +1,4 @@
-"""일반 연습의 줄별 표시 정책. 학습 성취나 도움 사용 여부는 변경하지 않는다."""
+# 학습 성취와 도움 사용 여부를 유지하는 연습 풀이의 줄별 표시 정책
 
 from collections import defaultdict
 
@@ -11,13 +11,13 @@ def _by_step(rows):
     indexed = {}
     for row in rows or ():
         if key := row.get('step_id'):
-            # 중복된 판정에서 마지막 한 건을 임의로 채택하지 않는다.
+            # 중복된 판정에서 마지막 한 건의 임의 채택 방지
             indexed[key] = row if key not in indexed else {'judgement': 'undetermined'}
     return indexed
 
 
 def _item_groups(review):
-    # 여러 소문항에 걸친 줄은 해당 소문항 모두에 영향을 준다.
+    # 여러 소문항에 걸친 줄은 관련된 모든 소문항에 반영
     groups = defaultdict(set)
     for index, item in enumerate(review.get('item_reviews') or ()):
         for key in item.get('step_ids') or ():
@@ -26,7 +26,7 @@ def _item_groups(review):
 
 
 def _numeric_results(response):
-    # 한 줄에 등식이 여러 개라면 마지막 계산이 앞선 반례를 덮어쓰지 않게 한다.
+    # 한 줄에 여러 등식이 있으면 앞선 반례가 마지막 계산에 가려지지 않도록 보존
     results = defaultdict(set)
     for check in response.get('numeric_checks') or ():
         if (check.get('verified') is True and check.get('scope') == 'numeric_equality_only'
@@ -63,14 +63,14 @@ def _line(step, proof, row, review, calculations, *, blocked, scope, unconfirmed
     if verdict == 'incorrect' and key == proof.get('first_error_step_id'):
         return 'first_error', '처음 틀린 줄'
     if verdict == 'correct' and key != proof.get('first_error_step_id'):
-        # 추가 그림 조건을 놓쳤을 수 있다. 모델 의견만으로 오답 처리하지 않는다.
+        # 그림의 추가 조건 누락 가능성이 있어 모델 의견만으로 오답 확정 보류
         if scope and review.get('judgement') in {'undetermined', 'incorrect'}:
             return 'uncertain', '식은 맞음 · 조건 확인 필요'
         return 'correct', '확인한 식은 맞음' if scope else '여기까지 맞음'
     has_opinion = ai_review and review.get('role') in {'work', 'final_answer'}
     if 'correct' in calculations and not handwriting:
-        # 검산만으로 식이 문제에 맞는지는 알 수 없다. 완료된 현재 풀이의 같은 줄에
-        # 긍정 의견도 있을 때만 검토 표시(✓)를 유지하고 검증 정답(O)으로 올리지 않는다.
+        # 검산만으로 문제와 식의 일치 여부 확인 불가
+        # 완료된 현재 풀이의 같은 줄에 긍정 의견이 있어도 검토 표시(✓)만 유지하고 검증 정답(O) 승격 제외
         if not (review_complete and has_opinion and review.get('judgement') == 'correct'
                 and calculations == {'correct'} and not row and key != proof.get('first_error_step_id')):
             return 'uncertain', '계산은 맞음 · 조건 확인 필요'
@@ -83,7 +83,7 @@ def _line(step, proof, row, review, calculations, *, blocked, scope, unconfirmed
 
 
 def attach_step_feedback(response, steps, *, mode=None):
-    """저장된 수학 검증 근거를 제출 순서대로 표시한다. 모델의 긍정 판정은 증명이 아니다."""
+    # 수학적 검증 근거를 제출 순서대로 표시하고 모델의 긍정 판정은 증명에서 제외
     proof = response.get('verification') or {}
     scope = None
     if proof.get('action') == 'unsupported' or not proof.get('steps'):
@@ -95,12 +95,12 @@ def attach_step_feedback(response, steps, *, mode=None):
     rows = _by_step(proof.get('steps'))
     review = response.get('visual_review') or {}
     opinions = _by_step(review.get('steps'))
-    # Display the saved current-work opinion without promoting it to mathematical proof.
+    # 현재 풀이에 저장한 의견을 수학적 증명과 구분해 표시
     ai_review = (review.get('verified') is False and response.get('action') != 'ask_confirmation'
                  and (response.get('verification') or {}).get('action') == 'unsupported'
                  and not (response.get('verification') or {}).get('steps')
                  and response.get('reason') not in {'transcription_conflict', 'calculation_scope_conflict'})
-    # 교정 이전의 오답이 포함된 검토에서는 현재 적용되는 판정을 우선한다.
+    # 교정 이전 오답이 포함된 검토에서는 현재 적용되는 판정 우선
     review_complete = (response.get('action') == 'tutor_complete'
                        and response.get('reason') == 'visual_tutoring_complete'
                        and review.get('current_judgement', review.get('judgement')) == 'correct'
@@ -108,7 +108,7 @@ def attach_step_feedback(response, steps, *, mode=None):
                        and not review.get('current_first_error_step_id', review.get('first_error_step_id')))
     groups = _item_groups(review)
     numeric = _numeric_results(response)
-    # unconfirmed_input은 문제 자체가 불확실할 때와 특정 줄이 모호할 때 모두 쓰인다.
+    # unconfirmed_input은 문제 자체의 불확실성과 특정 줄의 모호함에 공통 사용
     unconfirmed = (response.get('reason') in {'visual_input_uncertain', 'visual_conditions_missing'}
                    or response.get('reason') == 'unconfirmed_input' and not proof.get('earliest_unresolved_step_id'))
     blocked = set()

@@ -1,4 +1,4 @@
-"""확인된 다각형의 각과 부채꼴의 호·넓이를 검증한다."""
+# 확인된 다각형의 각과 부채꼴의 호·넓이 검증
 
 import re
 from dataclasses import dataclass
@@ -139,7 +139,7 @@ def _count(name):
 
 
 def _terms(text):
-    """합의 항만 순서를 무시하고, 수와 연산 기호는 그대로 비교한다."""
+    # 덧셈 항의 순서만 무시하고 수와 연산 기호는 그대로 비교
     text = unwrap_parentheses(text)
     start, depth, parts = 0, 0, []
     for index, character in enumerate(text):
@@ -158,7 +158,7 @@ def _shape(text):
 
 def _value(text, values):
     text = re.sub(r'[a-z]', lambda m: f'({values[m[0]]})' if m[0] in values else m[0], text)
-    # π를 남긴 채 양변을 계산해 정확한 분수 계수를 비교한다.
+    # π 기호를 유지한 채 양변의 분수 계수 비교
     text = text.replace('π', 'p')
     try:
         constant, coefficient, squared = _polynomial(text, 'p').coefficients
@@ -268,8 +268,8 @@ class PlaneProblem:
         proofs = _equations(self.proofs)
         evidence = {name for left, right in zip(parts, parts[1:]) for name, pairs in proofs.items()
                     if frozenset((_shape(left), _shape(right))) in pairs}
-        # A student can put the calculation and its value on separate lines.
-        # Accept only a known formula for this goal, never a bare result.
+        # 계산식과 계산값이 서로 다른 줄에 있는 경우 허용
+        # 단독 결과값을 제외하고 해당 목표에 맞는 공식만 허용
         if len(parts) == 1 and re.search(r'[+*/^-]', parts[0]):
             evidence.update(name for name, pairs in self.proofs
                             if any(left == self.goal and _shape(right) == _shape(parts[0]) for left, right in pairs))
@@ -280,8 +280,8 @@ class PlaneProblem:
         dimensions = dict(_DIMENSIONS)
         if self.unit == '°':
             dimensions[self.goal] = 0
-        # An exact partly substituted expression, e.g. r*16/2 with a known
-        # arc of 16, can omit one length unit. Do not exempt its neighbours.
+        # 호의 길이가 16인 r*16/2처럼 정확한 부분 대입식은 길이 단위 하나 생략 가능
+        # 인접한 다른 식의 단위 검사는 유지
         forms = {_shape(right) for _, pairs in self.proofs for _, right in pairs}
         implicit = {part for part in parts if part not in dimensions and _shape(part) in forms}
         if inconsistent_dimensions(written, dimensions, expected=dimensions.get(self.goal) if final else None,
@@ -629,7 +629,7 @@ def _sector(body, text):
         proofs.append(_proof('center', ('t', str(t)), (f'360-{omitted}',)))
         required.add('center')
     if circle := re.search(rf'원([A-Z])에서([A-Z]{{2}})는지름이고∠([A-Z]{{3}})=({_NUMBER})°', text):
-        # 두 반지름으로 이루는 삼각형과 지름 위의 이웃한 중심각을 차례로 확인한다.
+        # 두 반지름이 이루는 삼각형과 지름 위 이웃한 중심각을 차례로 확인
         center, diameter, angle, given = circle[1], circle[2], circle[3], Fraction(circle[4])
         named = re.search(r'부채꼴([A-Z]{3})호|부채꼴([A-Z]{3})의호', text)
         sector = next((group for group in named.groups() if group), '') if named else ''
@@ -693,7 +693,7 @@ def _sector(body, text):
 
 
 def prepare_plane(target, notes=''):
-    """문제와 원본에서 확인한 조건으로 답이 정해지는 경우에만 검증한다."""
+    # 문제와 원본에서 확인한 조건으로 답이 결정될 때만 검증
     if not isinstance(target, str) or not isinstance(notes, str) or len(target) + len(notes) > 2400:
         return None, None
     try:
@@ -722,7 +722,7 @@ def prepare_plane(target, notes=''):
 
 
 def matches_catalog_answer(problem, answer):
-    # 라벨에 정답과 풀이가 함께 있는 경우 첫 번째 정답만 대조한다.
+    # 정답과 풀이가 함께 있는 라벨은 첫 정답만 대조
     if not isinstance(answer, str):
         return False
     answer = re.sub(r'^(?:\s*\(해답\)|\s*\(정답\))\s*', '', answer.strip())

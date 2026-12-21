@@ -1,4 +1,4 @@
-"""Bounded exact arithmetic for geometry steps with radicals and π."""
+# 근호와 π를 포함한 도형 풀이의 제한된 정확 연산
 
 import ast
 from fractions import Fraction
@@ -27,7 +27,7 @@ def length_unit(unit):
 
 
 def written_unit(text):
-    """Read the unit on a numeric result rather than a unit inside a formula."""
+    # 식 내부의 단위와 구분해 수치 결과에 붙은 단위 추출
     suffix = _WRITTEN_UNIT.search(text)
     if suffix and re.fullmatch(r'[\d.+*/()\-√π^]+', text[:suffix.start()]):
         return ('angle', 1) if suffix[1] in {'°', '도'} else ('length', int(suffix[2] or '1'))
@@ -40,7 +40,7 @@ RATIO = 'ratio'
 
 
 def _convert_factors(side, target):
-    """Convert a product or quotient only when each factor has an explicit unit."""
+    # 모든 인수의 단위가 명시된 곱셈·나눗셈만 단위 변환
     factors = re.split(r'([*/])', side)
     if len(factors) == 1:
         return normalize_measurements(side, target)
@@ -49,17 +49,14 @@ def _convert_factors(side, target):
         if not _MEASURED_ATOM.fullmatch(atom) or not atom[0].isdigit():
             return normalize_measurements(side, target)
         converted = normalize_measurements(atom, target)
-        # In a denominator, a converted fraction must remain a single operand.
+        # 분모의 환산 분수는 한 피연산자로 유지
         factors[i] = re.sub(r'^(\d+/\d+)(.+)$', r'((\1)\2)', converted)
     return ''.join(factors)
 
 
 def geometry_measurements(text, target, resolved):
-    """Return normalized work and provisional scale evidence for this solution.
-
-    With no unit in the givens, only a successfully verified row may establish
-    a common length scale. Never let an invalid row change later conversions.
-    """
+    # 정규화한 풀이와 길이 단위의 임시 근거 반환
+    # 문제에 단위가 없으면 검증을 통과한 줄만 이후 단위 변환의 기준으로 채택
     evidence = set()
     text = canonical_measurements(text)
     if not target:
@@ -73,7 +70,7 @@ def geometry_measurements(text, target, resolved):
     try:
         return normalize_measurements(text, target), evidence
     except ValueError:
-        # Keep the usual deferral for mixed-unit sums and compound factors.
+        # 혼합 단위의 합과 복합 인수는 기존대로 판정 보류
         return '='.join(_convert_factors(side, target) for side in text.split('=')), evidence
 
 
@@ -82,7 +79,7 @@ class _DimensionMismatch(ValueError):
 
 
 def _mark_measurement(match):
-    # Keep a divisor such as 8cm together instead of turning AO/8cm into (AO/8)*cm.
+    # AO/8cm가 (AO/8)*cm로 바뀌지 않도록 제수의 단위 유지
     unit = '각도단위' if match[2] in {'°', '˚', '도'} else {
         '2': '넓이단위', '3': '부피단위', None: '길이단위',
     }[match[3]]
@@ -90,20 +87,17 @@ def _mark_measurement(match):
 
 
 def _dimension(power):
-    # Existing verifiers use 0 for an angle. Keep it distinct from a pure ratio.
+    # 기존 검증기의 각도 표시 0과 순수 비율 구분
     if power == RATIO:
         return (0, 0)
     return (0, 1) if power == 0 else (power, 0)
 
 
 def _expression_dimension(text, dimensions, literals=None):
-    """Track exponents of length and angle on the bounded formula syntax tree.
-
-    A bare number has no asserted unit. It can be a coefficient or a value
-    written without units, but cannot erase another operand's dimension.
-    """
+    # 수식 구문 트리에서 길이·각도의 지수 추적
+    # 단위 없는 수는 계수나 생략된 값으로 취급해 다른 항의 차원 보존
     if not literals and (suffix := written_unit(text)) and suffix[0] == 'length':
-        return _dimension(suffix[1])  # e.g. 25π/3 cm²
+        return _dimension(suffix[1])  # 예시 25π/3 cm²
     names = {**dimensions, **_UNIT_NAMES}
     text = re.sub(r'\((\d+(?:\.\d+)?)\)(?=(?:mm|cm|dm|km|m|°))', r'\1', text)
     parsed = _formula_tree(_MEASURED_ATOM.sub(_mark_measurement, text), names)
@@ -138,7 +132,7 @@ def _expression_dimension(text, dimensions, literals=None):
         if not left and not right:
             return None
         divide = isinstance(node.op, ast.Div)
-        # A central angle divided by a full turn gives a fraction of a circle.
+        # 중심각을 한 바퀴로 나눈 원의 비율
         if divide and left and left[1] and isinstance(node.right, ast.Constant) and node.right.value in (180, 360):
             right = (0, 1)
         return tuple(a + (-b if divide else b) for a, b in zip(left or (0, 0), right or (0, 0)))
@@ -147,7 +141,7 @@ def _expression_dimension(text, dimensions, literals=None):
 
 
 def _valid_substitution(part, dimensions, values, expected, measured):
-    """Restore omitted units only inside an already matched problem formula."""
+    # 이미 일치한 문제 공식 내부에서만 생략된 단위 복원
     options = {}
     for label, value in values.items():
         if label in dimensions and re.fullmatch(r'\d+(?:/\d+|\.\d+)?', str(value)):
@@ -163,7 +157,7 @@ def _valid_substitution(part, dimensions, values, expected, measured):
             return False
     if measured == _dimension(expected):
         return True
-    # Equal givens can denote distinct measures. Keep the search bounded.
+    # 같은 값이 서로 다른 측정량을 가리킬 수 있어 탐색 범위 제한
     if sum(len(powers) > 1 for powers in options.values()) > 3:
         raise ValueError('Ambiguous substituted measurements')
     for powers in product(*options.values()):
@@ -176,18 +170,14 @@ def _valid_substitution(part, dimensions, values, expected, measured):
 
 
 def inconsistent_dimensions(parts, dimensions, *, expected=None, implicit=(), values=None, allow_ratio=False):
-    """Check each equality operand, including intermediate formulas.
-
-    The caller may supply exact matches for formulas with partially substituted
-    unitless numbers (e.g. base area × 4). Explicit units are always checked.
-    """
+    # 중간식을 포함해 등식의 모든 항 검사
+    # 밑넓이 × 4처럼 일부 단위가 생략된 대입식은 정확히 일치할 때만 허용하고 명시된 단위는 항상 검증
     found = set()
     implicit = {unwrap_parentheses(part) for part in implicit}
     for part in parts:
         part = unwrap_parentheses(part)
         if part.endswith('개'):
-            # A count has no length or angle dimension. Preserve the claim
-            # even when the corresponding numeric operand has no variable.
+            # 개수는 길이·각도 차원이 없으므로 문자 없는 수치 항에서도 개수 정보 유지
             found.add(_dimension(RATIO))
             part = unwrap_parentheses(part.removesuffix('개'))
         if not _MEASURED_ATOM.search(part) and (part in implicit or not any(name in part for name in dimensions)):
@@ -309,7 +299,7 @@ def spelling(value):
 
 
 def expression(text, names=None):
-    """Evaluate a small arithmetic grammar and return its exact value and used names."""
+    # 제한된 산술 문법에 따른 정확한 계산값과 사용한 기호 반환
     if len(text) > MAX_TEXT:
         raise ValueError('Expression too long')
     text = _UNIT.sub('', text)
@@ -346,7 +336,7 @@ def expression(text, names=None):
             source.append('**' if token == '^' else token)
         bare_root = token == '√'
         previous = token if not named else token + ')'
-    # The original degree signs have been removed between tokens by _UNIT.
+    # 토큰 사이 각도 기호는 _UNIT에서 이미 제거
     try:
         tree = ast.parse(''.join(source), mode='eval').body
     except SyntaxError as error:
@@ -392,7 +382,7 @@ def rational(text):
 
 
 def _formula_tree(text, names):
-    """Parse only the existing bounded geometry grammar, without evaluating Python."""
+    # 파이썬 코드 실행 없이 허용한 도형 수식 문법만 해석
     pattern = '|'.join([*(re.escape(name) for name in sorted(set(names), key=lambda name: (-len(name), name))),
                         r'\d+(?:\.\d+)?', r'[A-Za-zπ√]', r'[+*/^().-]'])
     tokens = re.findall(pattern, text)
@@ -422,7 +412,7 @@ def _formula_tree(text, names):
 
 
 def formula_key(text, names=(), *, identities=False, reduce_fractions=True):
-    """Compare written formulas without replacing their mathematical operands."""
+    # 수학적 피연산자 대체 없이 작성된 식 비교
     parsed = _formula_tree(text, names)
     if not parsed:
         return None
@@ -477,7 +467,7 @@ def work_text(text):
 
 
 def uses_given_number(formula, given_numbers):
-    """Check that a calculation uses a known operand and more than one number."""
+    # 알려진 피연산자와 둘 이상의 수를 사용한 계산인지 확인
     key = formula_key(formula, identities=True, reduce_fractions=False)
     return (key is not None and key[0] not in {'num', 'name'}
             and len(re.findall(r'\d+', formula)) >= 2

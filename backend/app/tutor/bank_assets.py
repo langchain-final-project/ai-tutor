@@ -1,4 +1,4 @@
-"""Read question PNGs from the original question archives, never answer archives."""
+# 정답 자료를 제외한 원본 문제 압축 파일에서 PNG 읽기
 
 from functools import lru_cache
 import os
@@ -15,7 +15,7 @@ SPLITS = ('Training', 'Validation')
 
 
 def _archive_path(grade, split):
-    # Keep relative paths stable when started from backend/ or a service manager.
+    # 실행 위치가 달라도 동일한 상대 경로 유지
     configured = os.getenv('DIDGO_DATASET_ROOT', '').strip()
     root = ROOT / Path(configured).expanduser() if configured else DEFAULT_DATASET_ROOT
     folder = root / '3.개방데이터/1.데이터' / split / '01.원천데이터'
@@ -37,7 +37,7 @@ def _members(path, version, grade):
 
 
 def archive_index(grade, split):
-    """Only the central directory is read at startup. Never scan answer or label ZIPs."""
+    # 시작 시 문제 ZIP의 중앙 디렉터리만 읽고 정답·라벨 ZIP 탐색 제외
     if grade not in GRADES or split not in SPLITS:
         raise ValueError('지원하지 않는 학년 또는 원본 구분입니다.')
     path = _archive_path(grade, split)

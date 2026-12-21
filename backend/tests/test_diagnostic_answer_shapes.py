@@ -1,4 +1,4 @@
-"""Answer-only completion checks, with real exam and remediation storage."""
+# 실제 시험·보충 학습 저장소를 사용해 답만으로 완료하는 조건 검증
 from contextlib import closing
 import sqlite3
 

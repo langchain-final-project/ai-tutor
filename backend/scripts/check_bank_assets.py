@@ -1,4 +1,4 @@
-"""Read-only audit of student practice images, including images outside the active bank."""
+# 현재 출제 대상 밖의 이미지까지 읽기 전용으로 점검
 
 import argparse
 from io import BytesIO
@@ -20,7 +20,7 @@ from app.tutor.bank_assets import GRADES, SPLITS, archive_index, archive_status,
 
 
 def audit(database):
-    # Release the read transaction before decompressing any files.
+    # 압축을 풀기 전에 읽기 트랜잭션 종료
     with bank_connection(database) as bank:
         rows = bank.execute('SELECT grade, id FROM questions').fetchall()
     archives = archive_status()
@@ -35,7 +35,7 @@ def audit(database):
             if key in archives['issues']:
                 continue
             path, members = archive_index(grade, split)
-            # Open each ZIP once, with the same ID/size checks as the recommendation API.
+            # ZIP은 파일마다 한 번만 열고 추천 API와 같은 기준으로 ID와 크기 확인
             with ZipFile(path) as archive:
                 for ident, member in members.items():
                     try:
@@ -59,7 +59,7 @@ def audit(database):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="문제은행의 학생 연습용 이미지 검사")
     parser.add_argument('--configured', action='store_true',
                         help='Read the actual student API bank instead of the offline SQLite seed')
     args = parser.parse_args()
@@ -68,7 +68,7 @@ def main():
     try:
         result = audit(database)
     except Exception as exc:
-        # Database connection errors can contain credentials or private hostnames.
+        # 접속 정보와 내부 호스트 이름이 포함될 수 있어 DB 오류 원문 출력 제외
         print(json.dumps({'status': 'error', 'error': type(exc).__name__}))
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2))

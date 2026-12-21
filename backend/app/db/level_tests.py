@@ -1,4 +1,4 @@
-"""Server-owned level-test rounds, drafts and results."""
+# 서버에서 레벨테스트 회차, 작성 중인 답안과 결과 관리
 
 from collections import Counter
 from contextlib import closing
@@ -55,7 +55,8 @@ _REASONS = {
 
 
 class SupplyUnavailable(ValueError):
-    """The inventory cannot safely supply an entire round."""
+    # 한 회차를 채울 만큼 검증된 문항이 부족한 경우
+    pass
 
 
 def migrate(connection):
@@ -66,7 +67,7 @@ def migrate(connection):
 
 
 def link_submitted_evidence(connection):
-    """Link older submitted rounds once without changing their recorded judgements."""
+    # 기존 제출 회차의 판정을 유지하고 진단 기록이 없는 회차만 한 번 연결
     rows = query_all(connection, """SELECT rounds.owner_id,rounds.snapshot_json
         FROM level_test_rounds AS rounds
         LEFT JOIN diagnostic_assessments AS assessments ON assessments.id=rounds.id
@@ -108,7 +109,7 @@ def _table_exists(connection, name):
 
 
 def exposed_items(connection, owner_id):
-    """Allow remediation to exclude level-test items even in an unsubmitted round."""
+    # 제출 전이라도 학생이 본 레벨테스트 문항은 보충 문제 후보에서 제외
     if not _table_exists(connection, "level_test_rounds"):
         return []
     return [item for record in _list(connection, owner_id) for item in record["items"]]
@@ -141,7 +142,7 @@ def _summary(state, remediation=None):
 
 
 def _display_question(text):
-    # The source bank separates displayed lists with spaces that TeX would collapse.
+    # TeX에서 연속 공백이 사라져 목록 항목이 붙는 현상 방지
     return _INLINE_MATH.sub(lambda match: "$" + _MATH_LIST_GAP.sub(r"\\quad ", match[1]) + "$", text)
 
 
@@ -156,6 +157,7 @@ def _public(state, remediation=None):
             "image_url": f"/level-tests/{state['id']}/items/{ident}/image" if item.get("geometry_image") else None,
             **state["answers"][ident],
         }
+        # 제출 전 정답과 해설 노출을 막기 위해 서버에서 공개 항목 구분
         if submitted:
             info.update(
                 type_name=item["type_name"],
@@ -270,6 +272,7 @@ def start(connection, *, owner_id, unit_id, request_id, bank_database):
             raise ConflictError("같은 요청으로 다른 시험을 시작할 수 없어요.")
         return _round_response(connection, owner_id, state)
     rounds = _list(connection, owner_id)
+    # 다른 기기에서 시험을 시작해도 같은 단원의 진행 중인 회차와 답안 재사용
     if active := next((record for record in rounds if record["state"] == "in_progress"), None):
         if active["scope"]["unit_id"] != unit_id:
             raise ConflictError("진행 중인 레벨테스트를 먼저 완료해 주세요.")
@@ -320,6 +323,7 @@ def next_round(connection, *, owner_id, round_id, request_id, chosen):
         return existing
     parent = context["parent"]
     items = [item for item, _ in chosen]
+    # 문항 생성 중 다른 화면에서 열어 본 문제가 있는지 저장 직전에 재확인
     if len(policy.fresh_items(items, context["seen"])) != len(items):
         raise ConflictError("새 문항을 준비하는 동안 다른 문제를 열었어요. 다시 시도해 주세요.")
     return _create(connection, owner_id, request_id, parent["scope"], chosen, parent)
@@ -337,9 +341,9 @@ def _put(state, item_id, answer, expected_version):
     saved = state["answers"].get(item_id)
     if saved is None:
         raise LookupError("이 회차에 없는 문항이에요.")
-    if saved["answer"] == answer:
+    if saved["answer"] == answer:  # 응답 유실 후 같은 답을 다시 보내도 버전 유지
         return
-    if saved["version"] != expected_version:
+    if saved["version"] != expected_version:  # 다른 기기에서 먼저 수정한 답 보호
         raise ConflictError("다른 기기에서 답안이 바뀌었어요. 저장된 답을 확인하고 다시 시도해 주세요.")
     saved.update(answer=answer, version=saved["version"] + 1)
 
@@ -357,6 +361,7 @@ def submit(connection, *, owner_id, round_id, request_id, answers):
     state = _owned(connection, owner_id, round_id)
     if len({entry["item_id"] for entry in answers}) != len(answers):
         raise ValueError("같은 문항의 답안이 중복되었어요.")
+    # 제출이 끝난 회차는 재채점 없이 기존 결과를 돌려주고 답안 변경은 거부
     if state["state"] == "submitted":
         if state["submit_request"]["id"] == request_id and state["submit_request"]["answers"] != answers:
             raise ConflictError("이미 처리한 제출 요청의 답안을 바꿀 수 없어요.")
@@ -365,17 +370,19 @@ def submit(connection, *, owner_id, round_id, request_id, answers):
             raise ConflictError("다른 기기에서 다른 답안으로 이미 제출했어요. 제출 결과를 확인해 주세요.")
         return _round_response(connection, owner_id, state)
     for answer in answers:
-        _put(state, **answer)
+        _put(state, **answer)  # 한 문항이라도 충돌하면 채점과 회차 저장 전 중단
     judgements = {item["id"]: supply.judge(item, state["answers"][item["id"]]["answer"]) for item in state["items"]}
     tally = Counter(judgements.values())
     state.update(
         state="submitted",
         submitted_at=_now(),
         judgements=judgements,
+        # 미응답은 오답 수에 포함하고 판정 보류는 별도 집계
         score={"correct": tally["correct"], "incorrect": tally["incorrect"] + tally["unanswered"],
                "unanswered": tally["unanswered"], "pending": tally["pending"], "total": len(judgements)},
         submit_request={"id": request_id, "answers": answers},
     )
+    # 시험 결과와 추천 연습의 근거를 같은 트랜잭션에서 저장해 누락 방지
     _save(connection, owner_id, state)
     remediation = diagnostics.register_level_test(connection, owner_id=owner_id, round_state=state)
     return _public(state, remediation)

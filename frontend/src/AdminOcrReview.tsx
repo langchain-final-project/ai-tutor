@@ -46,6 +46,7 @@ export function AdminOcrReview({ candidatesOnly = false }: { candidatesOnly?: bo
   }, [selectedId, retry]);
 
   useEffect(() => {
+    // 원본 사진만 다시 불러올 수 있도록 검토 내용과 사진 요청 분리
     setImageUrl(null); setPhotoError("");
     if (!selectedId) return;
     const controller = new AbortController();

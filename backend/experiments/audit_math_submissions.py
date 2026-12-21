@@ -1,9 +1,5 @@
-"""Fixed independent-mode submissions, separate from generated and bank examples.
+# 생성 문항이나 문제은행과 분리한 독립 풀이 회귀 표본으로 문항별 정답·오답 풀이 대조
 
-The key is a pair of solutions for each problem. No production solver,
-answer generator, expected-answer field, OCR or model is used to make the key.
-This is a regression sample, not a blinded teacher assessment.
-"""
 from argparse import ArgumentParser
 from collections import Counter
 import json
@@ -16,7 +12,7 @@ from app.tutor.telemetry import verdict
 from .evaluate_tutor import NoProvider
 
 
-# Unit, prompt, shared valid reasoning, correct last line, erroneous last line.
+# 단원, 문제, 공통 풀이, 올바른 마지막 줄과 잘못된 마지막 줄 순서
 PAIRS = (
     ('m1-s1-numbers', '다음 수 중 절댓값이 가장 큰 수와 가장 작은 수의 합을 구하시오. -1.7, 1/4, -6, 2, 5',
      ('절댓값의 크기는 1/4<1.7<2<5<6',), '-6+1/4=-5.75', '-6+1/4=-6.25'),
@@ -58,7 +54,7 @@ PAIRS = (
 
 def submissions(independent):
     if independent:
-        # Separately authored without seeing the verifier, templates or answer bank.
+        # 검산기, 문항 틀, 정답표를 참조하지 않고 별도 작성한 표본
         path = Path(__file__).with_name('fixtures') / 'independent_math.json'
         for case in json.loads(path.read_text(encoding='utf-8')):
             yield case['unit'], case['question'], case['correct'], case['incorrect']
@@ -84,7 +80,7 @@ def audit(*, independent=False):
                 credit = bool(state['independent_verified'])
                 ok = observed == expected and credit == (expected == 'correct') and state['solved'] == credit
                 if expected == 'incorrect' and not independent:
-                    # Only the regression pairs have a known, shared valid prefix.
+                    # 중간 풀이가 같고 정확한 것으로 확인된 회귀 검사 쌍에만 적용
                     ok = ok and check.get('first_error_step_id') == steps[-1]['id']
                 rows.append(dict(unit=unit, expected=expected, observed=observed, credit=credit,
                                  solved=state['solved'], ok=ok, reason=reason or check.get('reason_code')))
@@ -102,7 +98,12 @@ def audit(*, independent=False):
 
 
 if __name__ == '__main__':
-    parser = ArgumentParser(description=__doc__)
+    parser = ArgumentParser(
+        description=(
+            "미리 작성한 풀이 쌍으로 독립 풀이 판정 검사. 서비스 풀이기·정답 생성기·정답 필드·OCR·모델을 "
+            "사용하지 않으며 교사의 블라인드 평가에서 제외"
+        ),
+    )
     parser.add_argument('--independent', action='store_true', help='Replay the separately written 19 problems')
     report = audit(independent=parser.parse_args().independent)
     print(json.dumps(report, ensure_ascii=False, indent=2))

@@ -1,4 +1,4 @@
-"""Verify Garfield's dissection proof without assuming the identity being proved."""
+# 증명할 등식을 미리 가정하지 않고 가필드의 도형 분할 증명 검증
 
 import re
 from dataclasses import dataclass

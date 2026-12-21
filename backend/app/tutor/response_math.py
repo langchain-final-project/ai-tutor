@@ -1,4 +1,4 @@
-"""Read mathematical claims from generated tutor output for exact checks and disclosure rules."""
+# 튜터 응답의 수학적 주장을 추출해 검산과 답 공개 규칙에 활용
 
 import re
 
@@ -10,7 +10,7 @@ def output_notation(message):
     value = re.sub(r"\\(?:left|right|displaystyle|textstyle)\b", "", value)
     for old, new in ((r"\times", "*"), (r"\cdot", "*"), (r"\div", "/")):
         value = value.replace(old, new)
-    # 중첩 분수도 횟수를 제한해 처리하며 알 수 없는 LaTeX는 검증 완료로 취급하지 않는다.
+    # 중첩 분수 처리 횟수를 제한하고 알 수 없는 LaTeX는 검증 완료에서 제외
     for _ in range(12):
         converted = re.sub(r"\\(?:dfrac|tfrac|frac)\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"((\1)/(\2))", value)
         if converted == value:
@@ -18,7 +18,7 @@ def output_notation(message):
         value = converted
     value = re.sub(r"\\boxed\s*\{([^{}]+)\}", r"\1", value)
     value = re.sub(r"\\[()\[\]]|[$`]", "", value)
-    # "w=-7/5 (또는 -1.4)"를 연쇄 등식으로 읽어 괄호 안의 값까지 정확히 검산한다.
+    # ‘w=-7/5 (또는 -1.4)’를 연쇄 등식으로 읽어 괄호 안까지 검산
     return re.sub(
         r"(=[0-9()+*/. \t-]{1,128})\([ \t]*또는[ \t]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))[ \t]*\)"
         r"(?=[ \t]*(?:[가-힣,.!?。\n]|$))",
@@ -27,7 +27,7 @@ def output_notation(message):
 
 
 def preliminary_question(text):
-    """해를 모르는 상태에서는 계산 결론 없이 접근을 묻는 한 문장만 보여 준다."""
+    # 해가 확인되지 않으면 계산 결론 없이 접근을 묻는 한 문장만 표시
     return (re.fullmatch(r'[^\n.!?。！？\d①-⑳%=<>≤≥≈≠]+[?？]', text.strip()) is not None
             and not re.search(r'정답|최종\s*답|분의\s*[영공일이삼사오육칠팔구십백천만]', text))
 
@@ -103,7 +103,7 @@ _COUNT_SUBSET = re.compile(r'(?:만족하는|만족할|되는|될|만드는|만�
 
 
 def substitution_claims(text):
-    """검산에서 양변을 한 값, 두 값 또는 등호 연결식으로 적은 경우를 읽는다."""
+    # 양변을 한 값·두 값·등호 연결식으로 적은 검산 해석
     marker = re.search(r'검산|대입|넣으면|넣어\s*보면', text)
     if marker is None:
         return text, []
@@ -113,13 +113,13 @@ def substitution_claims(text):
         side = match['side']
         first = tuple(part.strip().rstrip('.') for part in match['first'].split('='))
         if second := match['second']:
-            # 쉼표와 조사로 두 값을 나열하면 좌변, 우변 차례로 읽는다.
+            # 쉼표와 조사로 나열한 두 값은 좌변·우변 순서로 해석
             values.extend(((0, first), (1, (second.strip().rstrip('.'),))))
         else:
             values.extend((index, first) for index in (
                 (0,) if side in {'좌변', '왼쪽'} else (1,) if side in {'우변', '오른쪽'} else (0, 1)
             ))
-        # '좌변=식=값'의 첫 등호를 선형 등식으로 다시 읽지 않는다.
+        # ‘좌변=식=값’의 첫 등호를 선형 등식으로 오인하는 오류 방지
         return ' '
 
     prefix, check = text[:marker.start()], text[marker.start():]
@@ -138,7 +138,7 @@ def substitution_mismatch(claims, observed):
 
 
 def scaling_checks(text, observed):
-    """등식의 소수·분모가 모두 없어진다는 주장만 정확한 전개 결과와 대조한다."""
+    # 등식의 소수·분모가 모두 사라진다는 주장만 정확한 전개 결과와 대조
     if not _SCALE_EFFECT.search(text):
         return False, False
     source, solution = observed['source'], observed['solution']
@@ -147,7 +147,7 @@ def scaling_checks(text, observed):
     current = previous['text'] if previous else source['equation']
     checked = False
     for sentence in _OUTPUT_SENTENCE.split(text):
-        # 눈으로 확인해 보라는 질문, 부분 제거, 부정 표현은 전부 없어진다는 주장과 다르다.
+        # 확인 질문·부분 제거·부정 표현과 전체 제거 주장 구분
         effects = [effect for effect in _SCALE_EFFECT.finditer(sentence)
                    if not re.search(r'는지|(?:지|진|지는)\s*(?:않|못)', sentence[effect.start():effect.end() + 6])]
         steps = [step for step in _SCALE_STEP.finditer(sentence) if step['operation'] or step['marked']]
@@ -162,14 +162,14 @@ def scaling_checks(text, observed):
                 return True, True
             if step['marked'] == '/' or step['operation'] in {'나누', '나눠'}:
                 factor = 1 / factor
-            # 소수와 분수가 섞인 원문에서 분모만 없앤 결과에는 여전히 소수 항이 있을 수 있다.
+            # 소수와 분수가 섞인 식에서 분모만 없앤 뒤에도 소수 항이 남을 가능성 고려
             decimal = re.search(r'(?<![\d.])\d*\.\d+', current)
             mixed = bool(decimal and '/' in current)
             if not mixed:
                 checked = True
                 if any((value * factor).denominator != 1 for side in sides for value in side):
                     return True, True
-        # 해설에 먼저 쓴 유효한 중간식이 있으면 그 다음 연산의 기준으로 삼는다.
+        # 해설의 유효한 중간식을 다음 연산의 기준으로 사용
         equations, _, _ = read_output_math(sentence)
         for equation in equations:
             try:
@@ -200,7 +200,7 @@ def _quantity_part(sentence, end, key):
 
 
 def _target_value_exposed(text, target):
-    """확인한 문제에서 요구한 양을 단정하는 수치 결론과 중간 양을 구분한다."""
+    # 문제에서 요구한 양의 수치 결론과 중간값 구분
     goals = {}
     for sentence in _OUTPUT_SENTENCE.split(output_notation(target)):
         for goal in _QUANTITY_GOAL.finditer(sentence):
@@ -221,7 +221,7 @@ def _target_value_exposed(text, target):
 
 
 def _without_given_conditions(value, target):
-    """확인된 문제에서 가져온 조건을 질문이나 정보 확인에 쓴 경우만 제외한다."""
+    # 확인된 문제의 조건을 질문이나 정보 확인에 사용한 경우만 제외
     stem = output_notation(re.split(r"[①-⑳]", target, maxsplit=1)[0])
 
     def key(match):
@@ -231,7 +231,7 @@ def _without_given_conditions(value, target):
             return None
 
     given = {assignment for match in _GIVEN_CONDITION.finditer(stem) if (assignment := key(match)) is not None}
-    # 새 수치나 정답을 제시하는 응답은 기존 공개 검사에 그대로 맡긴다.
+    # 새 수치나 정답을 제시한 응답은 기존 공개 검사에 위임
     if not given or _NUMERIC_CONCLUSION.search(value):
         return value
 
@@ -252,7 +252,7 @@ def _output_equations(value):
 
 
 def read_output_math(value, *, given_target=None):
-    """정규화한 사본에서 검사할 수식과 수치 주장을 읽는다."""
+    # 정규화한 사본에서 검사할 수식과 수치 주장 추출
     if given_target and _GIVEN_CONDITION.search(value):
         value = _without_given_conditions(value, given_target)
     equations = [equation for _, _, equation in _output_equations(value)]
@@ -264,7 +264,7 @@ def read_output_math(value, *, given_target=None):
 
 
 def conflicting_conclusions(text):
-    """같은 양의 결론끼리, 또는 결론에 적힌 단순 계산과 그 결과를 대조한다."""
+    # 같은 양의 결론끼리 또는 결론에 적힌 단순 계산과 그 결과 대조
     claims = {}
     for match in re.finditer(
         r'(?P<label>(?:구하는|남은|전체|색칠한)\s*(?:넓이|길이|부피)|정답|최종\s*답|최종\s*결과)\s*(?:은|는|[:：=])[ \t]*'
@@ -334,7 +334,7 @@ def _spoken_integer_pattern(value):
 
 
 def linear_answer_in_prose(text, solution, variable):
-    """Recognize the known solution when it is asserted or supplied for substitution."""
+    # 해를 단정하거나 대입할 값으로 알려 주는 경우 탐지
     numerator, denominator = abs(solution.numerator), solution.denominator
     numerator_words = _spoken_integer_pattern(numerator)
     values = rf'(?:{numerator_words})'
@@ -352,7 +352,7 @@ def linear_answer_in_prose(text, solution, variable):
                              rf'{insertion_context}(?:대입|넣어|넣으면)', text)
     spoken_variable = {'x': '엑스', 'y': '와이', 'z': '제트'}.get(variable, '')
     variable_names = '|'.join(filter(None, (re.escape(variable), spoken_variable, '미지수', '문자')))
-    # This value follows a Korean particle, so its leading boundary is supplied by the label.
+    # 한국어 조사 뒤의 값은 라벨로 시작 경계 판별
     claiming = re.search(rf'(?:{variable_names})(?:의\s*값)?\s*(?:은|는|이|가)'
                          rf'\s*{value}\s*(?:입니다|이에요|예요|이죠|이다|이므로|이고|이야|[.!?]|$)', text)
     setting = re.search(rf'(?:{variable_names})(?:의\s*값)?\s*[을를]\s*{value}\s*(?:으)?로\s*(?:놓|두|둬|정하|잡)', text)
@@ -360,7 +360,7 @@ def linear_answer_in_prose(text, solution, variable):
 
 
 def is_zero_form_of_solution(sides):
-    """A unit-coefficient term plus a constant set to zero gives away the isolated solution."""
+    # 계수가 1인 항과 상수의 합을 0으로 놓는 형태의 해 노출 탐지
     return any(side.coefficient in (-1, 1) and not other.contains_variable and not other.constant
                for side, other in (sides, sides[::-1]))
 
@@ -376,7 +376,7 @@ _ADDITIVE_END = re.compile(r'\s*(?:면|여|서|요|어요|니다|습니다|주�
 
 
 def _asserted_additive_shift(prose, variable):
-    # 앞뒤 등식 사이의 명시적인 덧셈·뺄셈만 읽는다. 다른 연산을 생략한 설명은 건드리지 않는다.
+    # 앞뒤 등식 사이의 명시적 덧셈·뺄셈만 읽고 다른 연산을 생략한 설명은 유지
     if len(prose) > 300:
         return None
     step = min((found for pattern in _ADDITIVE_OPERATIONS if (found := pattern.search(prose))),
@@ -403,7 +403,7 @@ def _asserted_additive_shift(prose, variable):
 
 
 def _stated_scale_mismatch(prose, current, following):
-    """같은 해라도 바로 앞에서 말한 곱셈·나눗셈과 맞지 않는 식을 걸러낸다."""
+    # 같은 해라도 직전의 곱셈·나눗셈 설명과 맞지 않는 식 제외
     matches = [m for m in _SCALE_STEP.finditer(prose) if m['operation'] or m['marked']]
     if len(matches) != 1:
         return False
@@ -418,14 +418,14 @@ def _stated_scale_mismatch(prose, current, following):
         return True
     if step['marked'] == '/' or step['operation'] in {'나누', '나눠'}:
         factor = 1 / factor
-    # 양변을 바꾸거나 같은 항을 이항한 형태도 허용한다.
+    # 양변 교환이나 같은 항의 이항 허용
     old = current[0][0] - current[1][0]
     new = following[0][0] - following[1][0]
     return abs(old * factor) != abs(new)
 
 
 def equation_transition_mismatch(text, observed):
-    """Check a stated operation against the next displayed equality."""
+    # 설명한 연산과 다음 등식의 일치 여부 확인
     if not re.search(_BOTH_SIDES, text) and not _SCALE_STEP.search(text) and not re.search(r'대입|계산하면', text):
         return False
     source, root = observed['source'], observed['solution']
@@ -441,10 +441,10 @@ def equation_transition_mismatch(text, observed):
         if parsed['root'] == root:
             next_sides = tuple((side.coefficient, side.constant) for side in sides)
             prose = text[preceding_end:start]
-            # 한 변수의 해를 대입한 결과는 수치여야 한다. 해가 같은 중간식도 이 주장을 증명하지 못한다.
+            # 해를 대입한 결과는 수치여야 하므로 같은 해를 갖는 중간식은 근거에서 제외
             if re.search(r'대입(?:하면|해서|해\s*보면|하여)\s*[,，:]?\s*$', prose):
                 return True
-            # 한쪽 식만 계산했다고 설명한 경우 그 식의 계수와 상수가 유지되어야 한다.
+            # 한쪽만 계산했다는 설명은 해당 식의 계수와 상수 유지 여부 확인
             part = re.search(r'([\dA-Za-z()+*/. \t-]+)[을를]\s*계산하면\s*[,，:]?\s*$', prose)
             if part and variable in part[1]:
                 try:
@@ -465,7 +465,7 @@ def equation_transition_mismatch(text, observed):
                 current = next_sides
             preceding_end = end
         elif not any(side.contains_variable for side in sides):
-            # 같은 항을 양변에 더하거나 빼도 유일해를 가진 등식이 수치 항등식으로 바뀌지 않는다.
+            # 양변에 같은 항을 더하거나 빼도 유일해 등식이 수치 항등식으로 바뀌지 않는 성질 활용
             if _asserted_additive_shift(text[preceding_end:start], variable) is not None:
                 return True
     return False

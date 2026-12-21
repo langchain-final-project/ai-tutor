@@ -47,7 +47,7 @@ def test_one_overview_call_preserves_raw_observations_and_conflicts_in_one_json(
     client = Client()
     original = result()
     enriched = read_problem_visuals(photo(), original, package_id="one", client_factory=lambda: client)
-    assert len(client.bundles) == 1  # No repeated calls for overlapping crops.
+    assert len(client.bundles) == 1  # 겹치는 영역의 중복 호출 방지
     assert client.bundles[0].manifest['source_image_size'] == [200, 100]
     assert len(client.bundles[0].images) == 1
     assert all(original["text"] not in b.prompt for b in client.bundles)

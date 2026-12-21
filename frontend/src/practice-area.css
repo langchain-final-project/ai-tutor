@@ -25,7 +25,7 @@
 .practice-loading,.practice-invalid{padding:25px;border:1px solid #E2E7F2;border-radius:17px;background:white;font-size:13px;line-height:25px}
 .practice-invalid a{display:inline-flex;min-height:40px;align-items:center;margin-top:9px}
 .practice-tutor-return{display:inline-flex;align-items:center;min-height:40px;font-size:12px;margin-bottom:12px}
-/* Content, IDs, diagrams, exercise answers and exam grading stay with the original renderers. */
+/* 개념·도형·예제 정답 표시와 시험 채점은 기존 화면에 위임 */
 .practice-shell .concept-browser,.practice-shell .exam-practice{max-width:none}
 .practice-shell .concept-breadcrumbs,.practice-shell .exam-breadcrumb{margin:6px 0 24px;font-size:11px;line-height:22px}
 .practice-shell .concept-page-intro h2,.practice-shell .exam-practice>h2{font-size:22px;line-height:34px}
@@ -48,7 +48,7 @@
 .practice-shell .exam-back{font-size:12px;line-height:24px}
 .practice-shell .exam-question h3{font-size:18px;line-height:29px}
 .practice-shell .exam-paper .exam-header h2{font-size:25px;line-height:38px}
-/* Both bars share the content scroll container: term above, question numbers immediately below. */
+/* 같은 스크롤 영역에서 학기 표시줄 바로 아래에 문항 번호 고정 */
 .practice-shell .exam-navigation{top:calc(var(--practice-toolbar-height,71px) + var(--practice-scroll-inset,-24px));z-index:25;background:#F6F8FC}
 .practice-shell .exam-paper .exam-question{scroll-margin-top:calc(var(--practice-toolbar-height,71px) + var(--exam-navigation-offset,144px) + 12px)}
 .practice-shell .concept-card{scroll-margin-top:calc(var(--practice-toolbar-height,71px) + 16px)}
@@ -67,7 +67,7 @@
 .practice-shell .concept-unit-option h3{font-size:15px}
 .practice-shell .exam-paper .exam-header h2{font-size:22px;line-height:34px}
 }
-/* Semester selection is available in the shared dropdown. */
+/* 공통 드롭다운에서 학기 선택 */
 .practice-shell .exam-practice > .exam-back { display: none; }
 
 .practice-semester-bar:has(.practice-tutor-return) {display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between}

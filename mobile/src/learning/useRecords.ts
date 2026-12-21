@@ -14,8 +14,7 @@ type Result = {
   loading?: boolean;
 };
 
-// Never show a partial page as a complete learning summary. Keep the last
-// successful result visible while refreshing, scoped to the signed-in owner.
+// 일부 페이지만으로 요약하지 않도록 새로고침 중에는 같은 계정의 마지막 성공 결과 유지
 export function useRecords(view: 'home'|'summary' = 'summary') {
   const owner = useSession().profile?.user_id;
   const [result, setResult] = useState<Result>({});

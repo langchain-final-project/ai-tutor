@@ -1,4 +1,4 @@
-"""Inspect the learning-path policy or migrate explicitly in a single transaction."""
+# 복습 정책 전환은 명시적으로 요청한 경우에만 단일 트랜잭션으로 처리
 
 import argparse
 import json
@@ -22,13 +22,14 @@ def migrate(database, *, apply=False):
         if apply:
             changed = unify_review_policy(connection)
             after = review_policy_counts(connection)
+            # 대상 건수와 실제 변경 건수가 다르면 전체 정책 이전을 롤백
             if changed != pending or after.get(POLICY_VERSION, 0) != sum(counts.values()) or set(after) - {POLICY_VERSION}:
                 raise RuntimeError('복습 정책 전환 건수 불일치로 전체 작업을 취소합니다.')
     return {'target': POLICY_VERSION, 'before': counts, 'pending_before': pending, 'changed': changed}
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="학습 경로의 복습 정책 점검 또는 --apply로 지정한 버전으로 전환")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument('--sqlite', type=Path, help='Existing local student database')
     target.add_argument('--neon', action='store_true', help='Use NEON_DATABASE_URL from the process environment')

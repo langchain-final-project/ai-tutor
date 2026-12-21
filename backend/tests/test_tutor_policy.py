@@ -1,4 +1,4 @@
-"""교육 행동·도움 이력·검증 경계를 작은 가짜 모델로 확인한다."""
+# 모의 모델로 튜터의 교육 행동과 도움 이력, 검증 범위 확인
 
 from copy import deepcopy
 from io import BytesIO
@@ -38,7 +38,7 @@ def request(intent="submit", *lines):
 
 
 def guarded_answer(problem, message):
-    """정답 버튼은 자체 해설을 쓰므로 생성 문장 검산을 별도로 실행한다."""
+    # 정답 버튼의 자체 해설과 분리해 생성 문장 검산 실행
     observed = _evidence({'problem': problem, 'request': request('answer'), 'state': {}})['observation']
     return _guard_output({'message': message, 'action': 'answer', 'source': 'model'},
                          observed, target_text=problem['target_text'])
@@ -1091,7 +1091,7 @@ class TutorPolicyTests(unittest.TestCase):
                 self.assertIn("괄호 앞의 2", result["response"]["message"])
                 self.assertFalse(result["state"]["answer_revealed"])
 
-        # 학생이 적은 식이라도 답 형태라면 답 공개 검사에 남긴다.
+        # 학생이 입력한 식도 정답 형태라면 답 공개 검사에 포함
         model = Model("현재 식 `x=8`을 확인해 보세요.")
         result = run_turn(PROBLEM, {}, [], request("hint", "x=8"), model_client=model)
         self.assertEqual(model.calls, 1)

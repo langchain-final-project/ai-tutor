@@ -1,4 +1,4 @@
-"""Exercise real admin/student sessions without calling OCR or production R2."""
+# OCR과 운영 R2 호출 없이 실제 관리자·학생 세션으로 검증
 
 from contextlib import closing
 from io import BytesIO
@@ -41,7 +41,7 @@ def seed_photo(database, owner, *, modified=False, reverted=False, pending=False
         sid = ids['submission_id']
         if pending:
             return sid, content
-        # The first attempt is deliberately different from the selected result.
+        # 선택 결과와 다른 첫 시도로 이력 구분 확인
         for text in ('incorrect earlier attempt', '2x - 3 = 11'):
             ocr_id = record_ocr_attempt(connection, submission_id=sid, owner_id=owner,
                 model_name='test', pipeline_version='test', result={'status': 'needs_review', 'text': text})
@@ -186,7 +186,7 @@ def test_name_and_korean_calendar_date_filters_combine(database, review_clients)
     changed = admin.get('/admin/ocr-reviews', params={**params, 'modified': 'true'}).json()['items']
     assert [item['review_id'] for item in changed] == [str(ids[1])]
     assert admin.get('/admin/ocr-reviews?q=없는이름').json()['items'] == []
-    # LIKE wildcards are not allowed to turn a name search into "match all".
+    # LIKE 와일드카드로 이름 검색이 전체 조회로 바뀌는 상황 방지
     assert admin.get('/admin/ocr-reviews', params={'q': '%'}).json()['items'] == []
     with submission_connection(database) as connection:
         connection.execute('UPDATE users SET name = ? WHERE id = ?', ('김%민_수', owner))
@@ -248,7 +248,7 @@ def test_admin_corrections_persist_with_audit_and_preserve_student_history(datab
         audit = connection.execute('SELECT revision, content_text, reviewer_id FROM admin_ocr_corrections ORDER BY revision').fetchall()
         assert audit == [(1, '2x + 3 = 11', admin.get('/me').json()['user_id']),
                          (2, '2x + 4 = 12', admin.get('/me').json()['user_id'])]
-    # A new app startup reruns the schema preparation safely and restores edits.
+    # 앱 재시작 시 스키마 재적용과 편집 내용 복원 확인
     with TestClient(make_app(database)) as restarted:
         restarted.cookies.update(admin.cookies)
         restored = restarted.get(f'/admin/ocr-reviews/{sid}').json()

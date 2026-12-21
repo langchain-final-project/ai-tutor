@@ -29,13 +29,12 @@ export function normalizeStorage(input: unknown, exams: ExamRecord[]): StorageVa
         if (typeof value === 'string' && value.length <= 500 && (!q.choices.length || /^\d$/.test(value) && Number(value) < q.choices.length)) answers[q.id] = value;
       }
       result[key] = JSON.stringify(answers);
-    } catch { /* A corrupt saved attempt must not prevent practice. */ }
+    } catch { /* 손상된 답안이 있어도 연습 계속 */ }
   }
   return result;
 }
 
-/** Validate a bridge update atomically. A partial or invalid snapshot must not
- * erase an unrelated paper, a saved answer or the grade flag. */
+/** 일부 시험지나 채점 상태의 유실을 막기 위해 브리지에서 받은 변경 내용 전체를 한 번에 검증 */
 export function mergePracticeUpdate(previous: StorageValues, input: unknown, exams: ExamRecord[]): StorageValues | null {
   const update = normalizeStorage(input, exams);
   const keys = Object.keys(update);
@@ -46,7 +45,7 @@ export function mergePracticeUpdate(previous: StorageValues, input: unknown, exa
     const valid = JSON.parse(update[key]);
     if (Object.keys(submitted).length !== Object.keys(valid).length) return null;
     const old = JSON.parse(previous[key] ?? '{}');
-    // An explicit empty answer is allowed. Missing keys keep the saved value.
+    // 직접 지운 답은 빈 값으로 반영하고 누락된 항목은 기존 값 유지
     update[key] = JSON.stringify({ ...old, ...valid });
   }
   return { ...previous, ...update };

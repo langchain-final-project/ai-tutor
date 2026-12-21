@@ -1,4 +1,4 @@
-"""학생 API의 오답 판정부터 독립 풀이와 복습 기록까지 확인한다."""
+# 학생 API에서 오답 판정부터 독립 풀이와 복습 기록까지 검증
 
 from collections import Counter
 from datetime import timedelta
@@ -129,7 +129,7 @@ def test_new_type_reaches_independent_work_and_review(learner, code, target, wro
     assert failed['events'][-1]['response']['action'] == 'retry'
     assert not failed['state']['assisted'] and failed['state']['hint_count'] == 0
     fixed, _ = turn(client, source['id'], lines=_work(prepare_target(target).problem))
-    # 오답을 스스로 고친 경우에는 힌트를 받은 것으로 기록하지 않는다.
+    # 학생이 스스로 고친 오답은 힌트 사용 기록에서 제외
     assert fixed['state']['solved'] and not fixed['state']['assisted']
     assert fixed['state']['hint_count'] == 0
 

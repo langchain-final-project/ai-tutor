@@ -1,4 +1,4 @@
-"""하이브리드의 각 모델이 공유하는 전체 문제 전사·네 항목 파싱 구현."""
+# 하이브리드 모델에서 공유하는 전체 문제 전사 및 네 항목 파싱
 
 from io import BytesIO
 import json
@@ -49,7 +49,7 @@ def parse_transcription(text, *, allow_missing_body=False):
         content = sections[heading]
         if content in ABSENT:
             continue
-        # 원문을 재해석하거나 숫자를 보정하지 않는다. 긴 항목은 표시 한도만 나눈다.
+        # 원문과 숫자를 유지하고 긴 항목은 표시 길이에 맞춰 분할
         for start in range(0, len(content), 900):
             part = content[start:start + 900]
             conditions.append({"id": f"condition-{len(conditions) + 1:03d}", "kind": "note",
@@ -63,7 +63,7 @@ def parse_transcription(text, *, allow_missing_body=False):
 
 
 def read_transcription(text, *, allow_missing_body=False):
-    """Recover cosmetic headers only when all four nonempty sections exist."""
+    # 네 구역 모두 내용이 있을 때만 제목의 표기 차이 보정
     try:
         return (*parse_transcription(text, allow_missing_body=allow_missing_body), False)
     except ValueError:
@@ -104,7 +104,7 @@ def failure_category(record, sections):
 
 
 class TrainingAlignedOCRPipeline(OCRPipeline):
-    """모델에는 전체 이미지와 학습 지시만 전달한다. 영역별 재인식은 하지 않는다."""
+    # 학습 때와 같은 전체 이미지와 지시만 전달하고 영역별 재인식 생략
 
     def __init__(self, *args, allow_missing_body=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -129,7 +129,7 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
         yield {"type": "conditions_complete", "status": extraction["status"], "count": len(extraction["conditions"])}
 
     def verify_candidates(self, image, results):
-        # 별도의 JSON 판정 작업으로 바꾸지 않는다. 차이는 기존 확인 UI에 남긴다.
+        # 별도 JSON 판정 없이 차이를 기존 확인 화면에 표시
         return None
 
     def stream(self, image, regions=None, *, check_text=False):
@@ -178,7 +178,7 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                 ):
                     warnings.append({"code": "layout_unavailable", "message": "영역 표시는 준비하지 못했지만 문제 전체 사진으로 전사를 진행했어요."})
                 yield {"type": "layout_complete", "status": detection["status"], "image_size": list(source.size)}
-            # 학습 때처럼 processor가 해상도를 결정하도록 여백 제거·확대·축소를 하지 않는다.
+            # 학습 때처럼 처리기가 해상도를 결정하도록 원본의 여백과 크기 유지
             with self.transcription_image(source, detection) as body_image, BytesIO() as output:
                 body_image.save(output, "PNG")
                 content = output.getvalue()
@@ -218,8 +218,8 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
                 attempts.append(dict(record))
                 remaining = self.deadline - monotonic() if self.deadline is not None else float("inf")
                 reserve = getattr(self, "format_retry_reserve", 0)
-                # One bounded reread of the image for malformed completed
-                # sections. Repetition/truncation goes to the other model.
+                # 완성된 구역의 형식 오류에만 한 번 재판독 허용
+                # 반복되거나 잘린 응답은 다른 모델에서 판독
                 if (record["usable"] or attempt or record["finish_reason"] != "stop"
                         or not any(heading in record["text"] for heading in HEADINGS)
                         or failure_category(record, sections) in {'empty_body', 'diagram_codegen'}
@@ -250,7 +250,7 @@ class TrainingAlignedOCRPipeline(OCRPipeline):
             source.close()
 
 
-# Body is required; tables and unreadable notes are optional in text/image OCR.
+# 텍스트와 이미지 OCR에서 본문은 필수, 표와 판독 불가 메모는 선택
 TEXT_IMAGE_PROMPT = r"""OCR 전사만 하세요. 그림을 그리는 코드는 절대로 출력하지 마세요.
 TikZ, tikzpicture, \draw, SVG, 그림 좌표 생성은 금지합니다. 도형 모양은 전사 대상이 아닙니다.
 시각 자료는 입력 복사본에서 가려져 있습니다. 가려진 곳에 [그림]이나 설명·번호를 생성하지 마세요.
@@ -291,7 +291,7 @@ TikZ, tikzpicture, \draw, SVG, 그림 좌표는 절대 출력하지 마세요.
 
 
 class TextImageOCRPipeline(TrainingAlignedOCRPipeline):
-    """Qwen body/formulas only; original visual crops are retained for the solver."""
+    # Qwen은 본문과 수식만 판독하고 시각 영역 원본은 풀이용으로 보존
 
     prompt = TEXT_IMAGE_PROMPT
     prompt_version = "qwen-full-content-v6"
@@ -311,7 +311,7 @@ class TextImageOCRPipeline(TrainingAlignedOCRPipeline):
             from .visual_routing import mask_qwen_image
             self.visual_routing = self.visual_router.plan(source, detection)
             return mask_qwen_image(source, self.visual_routing)
-        # Historical experiments without a router retain their input unchanged.
+        # 분기 기능이 없는 이전 실험에서는 원래 입력 유지
         return source.copy()
 
     def parse_output(self, text):
@@ -336,8 +336,8 @@ class TextImageOCRPipeline(TrainingAlignedOCRPipeline):
         if names != sorted(names, key=HEADINGS.index):
             raise ValueError("OCR 항목의 순서가 잘못되었습니다.")
 
-        # Retain the legacy storage shape without requiring optional headings
-        # from Qwen. Raw output and content_accuracy_verified remain separate.
+        # Qwen에 선택 제목을 강제하지 않고 기존 저장 형식 유지
+        # 원문 응답과 정확도 검증 여부를 별도 관리
         sections = dict.fromkeys(HEADINGS, "없음")
         for index, match in enumerate(matches):
             end = matches[index + 1].start() if index + 1 < len(matches) else len(normalized)
@@ -345,11 +345,10 @@ class TextImageOCRPipeline(TrainingAlignedOCRPipeline):
             if not content:
                 if match.group(1) == HEADINGS[0]:
                     raise ValueError("비어 있는 OCR 본문 항목이 있습니다.")
-                # Completed responses may emit optional headings without
-                # content. Keep raw output; do not discard a usable body.
+                # 선택 항목에 제목만 있어도 원문과 사용 가능한 본문 보존
                 continue
             sections[match.group(1)] = content
-        # Older adapters may still emit this section; visual crops go to Terra.
+        # 구버전에서 출력할 수 있는 항목으로 시각 영역 판독은 Terra에 위임
         sections[HEADINGS[2]] = "없음"
         canonical = "\n\n".join(h + "\n" + sections[h] for h in HEADINGS)
         sections, _, warnings = parse_transcription(canonical)

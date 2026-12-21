@@ -1,4 +1,4 @@
-"""도형 공식과 보기별 풀이 근거를 정확한 식으로 확인한다."""
+# 도형 공식과 보기별 풀이 근거를 정확한 식으로 검증
 
 import pytest
 from app.tutor.geometry_problem import read_geometry

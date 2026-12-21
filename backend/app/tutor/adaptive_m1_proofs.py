@@ -1,4 +1,4 @@
-"""Explicit exact-work adapters; unknown classes are never guessed or sent to a model."""
+# 풀이 근거가 명확한 유형만 검증하고 미지원 유형의 추측과 모델 호출 방지
 from collections import Counter
 from fractions import Fraction
 import re
@@ -75,7 +75,7 @@ def semantic(prepared):
         result.append(['one_way_shape',number_shape(p.one_way)])
     if name=='LinearTransform' and p.given:
         result.append(['given_number_shape',number_shape(p.given[1])])
-    # JSON makes tuple/list representation identical after persistence.
+    # 저장 후 튜플과 목록이 같은 JSON 배열로 표현되는 점 반영
     import json
     return json.loads(json.dumps(result,ensure_ascii=False))
 
@@ -95,7 +95,7 @@ def solution(target):
         a,b=expression_value(equation,variable)
         return [f'{equation}={_linear_text(a,b,variable)}']
     if name=='SystemSetupProblem':
-        # The original task asks for the two conditions, not their solution.
+        # 원문 요구는 두 조건의 제시이므로 해 구하기 제외
         return list(p.equations)
     if name=='WeightedCountProblem':
         indices=range(2) if p.asked is None else (p.asked,)
