@@ -54,7 +54,7 @@ export function ProblemPackageDownload({ submission, disabled, hasEdits }: {
       <p className="review-help">
         {submission.problem_package.status === "source_only"
           ? "전체 문제 사진과 인식한 내용을 함께 보관했어요. 그림·표는 원본에서 확인해 주세요."
-          : `전체 문제 사진, 인식한 내용과 그림·표 ${submission.problem_package.visuals.length}개를 함께 보관했어요.`}
+          : `본문·수식과 그림에서 읽은 후보 조건을 담은 JSON, 원본에서 자른 그림·표 ${submission.problem_package.visuals.length}개를 함께 내려받아요.`}
       </p>
       <button type="button" onClick={() => void download()} disabled={disabled || hasEdits || loading}>
         {loading ? "문제 자료 준비 중…" : "문제 자료 다운로드"}

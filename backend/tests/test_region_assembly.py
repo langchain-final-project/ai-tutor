@@ -1,4 +1,4 @@
-"""자동 수식 영역 인식과 위치·읽기 순서에 따른 결합·보존을 검증한다."""
+# 자동 수식 영역 인식과 위치·읽기 순서에 따른 결합 및 원문 보존 검증
 
 from contextlib import closing, contextmanager
 from io import BytesIO
@@ -179,7 +179,7 @@ def test_prose_coverage_and_recovered_assembly_affect_selection():
 
 def test_hybrid_factory_has_no_standalone_formula_stage():
     assert build_qwen_pipeline().formula is None
-    assert build_qwen_pipeline().omni_backend.model_name == "omniedu-4b-ocr-lora"
+    assert not hasattr(build_qwen_pipeline(), "omni_backend")
 
 
 def test_assembly_coordinates_and_results_survive_student_edit_and_reload(tmp_path):

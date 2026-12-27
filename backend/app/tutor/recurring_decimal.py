@@ -1,4 +1,4 @@
-"""순환마디가 확인된 소수의 분수 변환을 정확한 유리수로 검증한다."""
+# 순환마디가 확인된 소수의 분수 변환을 정확한 유리수로 검증
 
 import re
 from dataclasses import dataclass
@@ -40,7 +40,7 @@ def _compact(text):
     text = re.sub(r'\\[()[\]]|\\(?:therefore|left|right|displaystyle|textstyle|quad|qquad)\b|\\[,;! ]|[∴$]', '', text)
     text = re.sub(r'\\(?:ldots|cdots)\b|\.{3,}', '…', text)
     text = text.translate(str.maketrans({'－': '-', '−': '-', '‒': '-', '（': '(', '）': ')', '＝': '='}))
-    # 붙어 있지 않은 숫자를 OCR 원문의 한 자리 수열로 합치지 않는다.
+    # OCR 원문에서 떨어진 숫자를 한 수로 합치는 오류 방지
     text = re.sub(r'(?<=[0-9])\s+(?=[0-9])', '?', text)
     text = re.sub(_DOT, lambda mark: (mark[1] or mark[2]) + '\u0307', text)
     text = re.sub(_OVERLINE, r'(\1)', text)
@@ -64,7 +64,7 @@ def _decimal_parts(text):
         return match.groups()
     if match := _ELLIPSIS.fullmatch(text):
         whole, digits = match.groups()
-        # 말줄임표는 뒤에서 같은 마디가 두 번 이상 드러날 때 해석한다.
+        # 말줄임표 뒤쪽에 같은 순환마디가 두 번 이상 드러날 때만 해석
         candidates = {}
         for length in range(1, len(digits) // 2 + 1):
             if digits[-length:] == digits[-2 * length:-length]:
@@ -118,7 +118,7 @@ class RecurringDecimalProblem:
 
     @property
     def key(self):
-        # 점, 윗줄, 괄호 등 표기만 바꾼 경우에도 이미 본 값으로 센다.
+        # 점·윗줄·괄호 표기만 다르면 이미 본 값으로 집계
         return self.type_code, self.answer
 
     def is_work(self, text):
@@ -425,7 +425,7 @@ class RecurringDigitProblem:
         if len(parts) > 2 or _decimal_value(parts[-1]) != self.value:
             return False, False, 'recurring_digit_period_changed', '나눗셈에서 어떤 숫자 묶음이 반복되고 어디에서 시작하는지 확인해 보세요.'
         _, prefix, period = _decimal_parts(parts[-1].lstrip('+-'))
-        # The expansion is checked as an exact fraction. Any equivalent repeat length is valid for indexing.
+        # 정확한 분수로 전개를 확인하므로 동치인 순환마디 길이는 색인에 허용
         resolved.add(('recurring_digit_period', len(prefix), len(period)))
         return True, False, 'recurring_digit_period', '순환소수를 확인했어요. 반복하지 않는 자리를 빼고 남은 자리 수를 순환마디 길이로 나눠 보세요.'
 

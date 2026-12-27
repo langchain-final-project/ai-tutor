@@ -5,7 +5,7 @@ import { AccountInquiryHistory } from './AccountInquiryHistory';
 import { PasswordField } from './PasswordField';
 import { StudentIcon } from './StudentIcon';
 import { AccountModal } from './AccountModal';
-import { accountPasswordError, clearWithdrawnDrafts, teacherNameError, webAccountApi, webAccountMessage } from './web-account-api';
+import { accountPasswordError, clearWithdrawnDeviceData, teacherNameError, webAccountApi, webAccountMessage } from './web-account-api';
 import './account-settings.css';
 import './web-account.css';
 
@@ -42,7 +42,7 @@ function TeacherEditor({value,disabled,save}:{value:string;disabled:boolean;save
     finally{lock.current=false;setBusy(false);}
   }
   return <form className="web-account-stack" onSubmit={e=>{void submit(e);}}>
-    <label className="field"><span>나의 AI 선생님 이름</span><input name="teacher_name" value={name} disabled={disabled||busy} maxLength={20} placeholder={disabled?'이름을 불러오고 있어요…':'선생님 이름을 입력해 주세요'} onChange={e=>{setName(e.target.value);setSaved(false);setError('');}}/></label>
+    <label className="field"><span>선생님 이름</span><input name="teacher_name" value={name} disabled={disabled||busy} maxLength={20} placeholder={disabled?'이름을 불러오고 있어요…':'선생님 이름을 입력해 주세요'} onChange={e=>{setName(e.target.value);setSaved(false);setError('');}}/></label>
     <p className="web-account-caption">변경하면 질문과 풀이 화면에 적용돼요.</p>
     {(name.trim()!==value||busy)&&<button type="submit" className="web-account-button" disabled={disabled||busy}>{busy?'저장 중…':'이름 저장'}</button>}
     {saved&&<p className="web-account-success" role="status">저장했어요.</p>}{!!error&&<p className="web-account-error" role="alert">{error}</p>}
@@ -67,7 +67,13 @@ export function AccountSettings({loginUrl,email,userId}:{loginUrl:string;email:s
     if(lock.current||action==='withdrawal'&&!password)return;lock.current=true;setPending(action);setError('');const c=new AbortController();mutation.current=c;
     try{
       if(action==='logout'){await webAccountApi.logout(c.signal);if(!c.signal.aborted)location.replace(loginUrl);}
-      else{await webAccountApi.withdraw(password,c.signal);if(c.signal.aborted)return;setPassword('');let cleared=false;try{cleared=clearWithdrawnDrafts(sessionStorage,userId);}catch{/* Withdrawal has already succeeded on the server. */}location.replace(`${loginUrl}?account=${cleared?'withdrawn':'withdrawn-storage'}`);}
+      else {
+        await webAccountApi.withdraw(password,c.signal);
+        const cleared = clearWithdrawnDeviceData(userId);
+        if(c.signal.aborted)return;
+        setPassword('');
+        location.replace(`${loginUrl}?account=${cleared?'withdrawn':'withdrawn-storage'}`);
+      }
     }catch(e){if(!c.signal.aborted){if(e instanceof ApiError&&e.status===401)location.replace(loginUrl);else setError(webAccountMessage(e));}}
     finally{lock.current=false;if(alive.current)setPending('');}
   }

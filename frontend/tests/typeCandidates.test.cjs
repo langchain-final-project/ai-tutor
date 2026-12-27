@@ -15,7 +15,7 @@ function load(file) {
   new Function('exports', 'require', code)(module.exports, (name) => {
     if (!name.startsWith('.')) return require(name);
     const relative = path.resolve(path.dirname(file), name);
-    return load(fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
+    return load(fs.existsSync(relative) ? relative : fs.existsSync(relative + '.ts') ? relative + '.ts' : relative + '.tsx');
   });
   return module.exports;
 }
@@ -40,6 +40,16 @@ test('legacy missing candidate metadata is not replaced by another candidate uni
   const html = renderToStaticMarkup(React.createElement(TypeCandidateList, { candidates: [
     { source_topic_code: 'unknown', source_topic_name: '알 수 없는 유형' }] }));
   assert.ok(html.includes('이 후보의 소속 단원 정보가 없습니다.'));
+});
+
+test('candidate explains mathematical evidence without presenting a similarity as probability', () => {
+  const html = renderToStaticMarkup(React.createElement(TypeCandidateList, { candidates: [
+    { source_topic_code: '7208020', source_topic_name: '히스토그램의 이해 종합', score: 0.32,
+      semantic_reasons: ['문제에 명시된 통계 자료 형태가 일치합니다.', '<script>임의 지시문</script>'] }
+  ] }));
+  assert.ok(html.includes('통계 자료 형태가 일치합니다.'));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('32%'));
 });
 
 test('refresh uses saved input version and session without starting OCR', async () => {

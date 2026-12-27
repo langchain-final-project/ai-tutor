@@ -1,4 +1,4 @@
-/* Figma's login form and tokens, with an optional wide-screen introduction. */
+/* Figma 로그인 폼과 디자인 변수 적용, 넓은 화면에서만 소개 영역 표시 */
 .login { background: #F8F9FF; color: #182C50; }
 .login .desktop-strip, .login .learning-message, .login .continue-note { display: none; }
 .login .site-header { min-height: 72px; background: #12254C; padding-inline: 24px; }

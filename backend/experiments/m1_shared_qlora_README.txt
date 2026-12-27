@@ -1,25 +1,27 @@
-중1 공통 검수 정답으로 Qwen / OmniEdu OCR QLoRA 실행
-=================================================
+중1 공통 검수 자료로 Qwen·OmniEdu OCR 추가 학습
+============================================
 
-이 문서의 GPU 명령은 사용자가 직접 실행합니다.
-prepare/check는 학습하지 않습니다. smoke는 실제로 3단계 학습합니다.
-train은 실제 본 학습과 검증 비교를 실행합니다. 설치 명령은 없습니다.
+모델 서버를 실행하는 방법은 docs/setup/OCR_TEAM_SETUP.md에 있습니다.
+이 문서는 기존 모델로 인식한 결과와 QLoRA 학습 후 결과를 비교할 때 사용합니다.
+prepare와 check는 학습하지 않습니다. smoke는 실제로 3단계를 학습합니다.
 
-1. 현재 준비된 데이터
---------------------
-공통 manifest:
-  data/finetune/experiments/m1_shared_v1/manifest.json
-확정 분할:
-  data/finetune/experiments/m1_shared_v1/split_final.csv
-이전 초안 split_plan.csv와 split_plan_before_label_fix.csv는 보존합니다.
+1. 검수 자료와 분할
+------------------
+PowerShell에서 저장소 루트로 이동한 뒤 같은 창에서 아래 변수를 설정합니다.
 
-정답은 data/finetune/labels/중1/의 최신 사용자 검수 TXT만 사용합니다.
-middle_school_v1/labels의 Qwen 초안은 사용하지 않습니다.
-TXT의 문장, 수식, 숫자, 표는 자동으로 수정하지 않았습니다.
-추가 대조에서 확인된 6개 차이는 label_quality_flags.json과
-review_training_data.html에 기록했습니다. 질문의 옳은/틀린 반전, 숫자,
-지수 등의 차이입니다. 기술 검사 통과는 정답 내용의 정확성 보장이 아닙니다.
-시범 학습은 실행 검사용이며, 본 학습·성능 비교 전 이 차이를 확인해야 합니다.
+$manifest = 'data/finetune/experiments/m1_shared_v2/manifest.json'
+$selection = 'data/finetune/experiments/m1_shared_v2/final_selection.json'
+
+기본 목록인 m1_shared_v1은 정답 6개를 수정하기 전의 해시를 보존합니다.
+현재 정답과 일치하는 v2 목록을 --manifest로 지정합니다. 분할 기준은 같은 폴더의
+split_final.csv에 있습니다. v2는 정답 6건의 해시를 갱신하고 v1의 분할을 유지합니다.
+환경과 입력을 검증한 뒤 5절에서 본 학습을 시작합니다. 재개는 6절, 검증용 비교와
+최종 평가는 7~8절의 순서를 따릅니다.
+기존 실행의 체크포인트를 이어 쓰려면 당시 목록과 파일 해시가 모두 일치해야 합니다.
+
+정답은 data/finetune/labels/중1/의 검수한 TXT를 사용합니다. 해시 검사는
+목록과 파일의 일치 여부만 확인합니다. 문항의 숫자, 지수, 옳고 그름을 묻는 표현은
+label_quality_flags.json과 review_training_data.html에서 원본과 대조합니다.
 
 01~04: train 48, validation 12
 05: test 20 (학습, 설정 조정, 모델 선택에 사용하지 않음)
@@ -31,14 +33,14 @@ review_training_data.html에 기록했습니다. 질문의 옳은/틀린 반전,
 01~05 입력은 같은 PDF에서 추출한 300dpi 컬러 문제 PNG입니다.
 위치: data/finetune/images/중1/
 05의 정답 내용은 준비 검사, 토큰 검사, 모듈 검사에서 해석하지 않습니다.
-단, 과거 2026-11-26 개발 실험에서 05의 16번이 사용된 기록이 있으므로
-05 전체를 역사적으로 완전히 미사용한 최종 시험이라고 주장하지 않습니다.
+05의 16번은 초기 개발 실험에도 사용했습니다.
+최종 시험 결과를 해석할 때 이 문항이 이전 실험과 겹친다는 점을 고려합니다.
 
 2. 실행 위치와 환경
 ------------------
 PowerShell의 프로젝트 루트에서 아래 명령을 실행합니다.
 학습 Python: .\.venv\finetune\Scripts\python.exe
-현재 설치된 torch/transformers/peft/bitsandbytes 조합을 사용합니다.
+학습 환경의 패키지와 버전은 backend/requirements-finetune.txt에 있습니다.
 GPU는 CUDA와 BF16을 지원해야 합니다. 두 모델은 순서대로 실행합니다.
 GGUF, llama.cpp, FormulaNet, 웹앱 서버는 이 학습에서 사용하지 않습니다.
 
@@ -48,29 +50,29 @@ GGUF, llama.cpp, FormulaNet, 웹앱 서버는 이 학습에서 사용하지 않�
 기준 revision은 코드의 MODELS와 각 실행의 run_config.json에 기록합니다.
 네트워크 다운로드와 외부 업로드를 자동으로 하지 않습니다.
 
-다른 집 PC로 옮긴다면 저장소 코드 외에 다음 자료도 필요합니다.
-  - 최종 검수 labels/중1/의 01~05 TXT
-  - images/중1/의 01~05 컬러 PNG
-  - experiments/m1_shared_v1/manifest.json 및 split_final.csv
+다른 환경에서 재현할 때 아래 입력 자료와 모델 폴더를 확인합니다.
+  - data/finetune/labels/중1/의 01~05 TXT
+  - data/finetune/images/중1/의 01~05 컬러 PNG
+  - data/finetune/experiments/m1_shared_v2/manifest.json 및 split_final.csv
   - 위 두 Hugging Face 모델 폴더 (설치된 가상환경 자체는 새 PC에서 재구성)
 manifest의 학습 입력 경로는 프로젝트 기준 상대 경로입니다.
 
 3. CPU 검사 (GPU 모델을 올리지 않음)
 ----------------------------------
-.\.venv\finetune\Scripts\python.exe -X utf8 -B backend/experiments/run_m1_qlora.py check --processors --modules
+.\.venv\finetune\Scripts\python.exe -X utf8 -B backend/experiments/run_m1_qlora.py check --processors --modules --manifest $manifest
 
 파일 존재·SHA256·그룹 누출·분할 수량·모델 revision을 검사합니다.
 --processors: CPU에서 01~04 정답 길이를 검사합니다.
 --modules: 실제 가중치 없이 meta 모델로 LoRA 모듈 이름을 검사합니다.
 이 검사 통과는 GPU forward/backward 성공을 의미하지 않습니다.
 
-4. 반드시 먼저: 실제 3단계 시범 학습
+4. 본 학습 전 3단계 시범 학습
 -----------------------------------
 먼저 Qwen:
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py smoke --model qwen
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py smoke --model qwen --manifest $manifest
 
 Qwen 프로세스가 종료된 다음 OmniEdu:
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py smoke --model omniedu
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py smoke --model omniedu --manifest $manifest
 
 학습용 48개 안에서 긴 정답·큰 이미지 등을 포함해 3개를 고릅니다.
 forward/backward, 유한한 손실, 기울기, 실제 어댑터 갱신, 저장을 검사합니다.
@@ -81,10 +83,10 @@ smoke 결과는 본 학습이나 최종 평가의 초기 어댑터로 재사용�
 
 5. 본 학습 (두 smoke를 모두 확인한 뒤)
 -------------------------------------
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py train --model qwen
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py train --model qwen --manifest $manifest
 
 프로세스 종료 후:
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py train --model omniedu
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py train --model omniedu --manifest $manifest
 
 각 명령은 새 기본 모델 + 새 LoRA에서 시작합니다.
 기본 설정: NF4 4비트, double quantization, BF16, batch 1, r=4, alpha=8,
@@ -102,7 +104,7 @@ OmniEdu는 일반 attention과 linear attention을 구분해 LoRA를 적용합�
 길이에 따라 메모리가 다르므로 smoke부터 실제 측정해야 합니다.
 OOM 시 자동으로 해상도를 낮추거나 정답을 잘라 학습하지 않습니다.
 다른 설정이 필요하면 글씨 판독을 확인하고 새 실험으로 시작하세요.
-예: train --model qwen --epochs 3 --max-pixels 1048576 --learning-rate 0.0001
+train에서 바꿀 수 있는 옵션 예시는 --epochs 3 --max-pixels 1048576 --learning-rate 0.0001입니다.
 
 본 학습 명령에는 다음이 포함됩니다.
   1) 검증용 12문제의 학습 전 OCR
@@ -133,16 +135,17 @@ OOM 시 자동으로 해상도를 낮추거나 정답을 잘라 학습하지 않
 
 optimizer, RNG와 진행 단계도 checkpoint의 training_state.pt에 저장합니다.
 재개 예시 (아래 경로를 실제 체크포인트 경로로 바꿉니다):
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py train --model qwen --resume ".venv/finetune-runs/실제실행폴더/checkpoint-000048"
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py train --model qwen --resume ".venv/finetune-runs/실제실행폴더/checkpoint-000048" --manifest $manifest
 
 재개 결과는 새 continuation 폴더에 저장하며 이전 실행을 덮어쓰지 않습니다.
 원본 TXT/이미지/manifest/학습 설정이 바뀌면 동일 실험 재개를 거부합니다.
 
 7. 검증용 체크포인트 추가 비교
 ----------------------------
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py compare --model qwen --checkpoint ".venv/finetune-runs/실제실행폴더/checkpoint-000048"
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py compare --model qwen --checkpoint ".venv/finetune-runs/실제실행폴더/checkpoint-000048" --manifest $manifest
 
-compare는 01~04의 검증용 12문제만 사용합니다.
+compare는 01~04의 검증용 12문제만 사용합니다. 기본 설정의 본 학습을 마친 뒤에는
+위 예시의 checkpoint-000048을 같은 실행의 checkpoint-000144로 바꿔 비교합니다.
 CER은 표현 차이에도 영향을 받습니다. 숫자/부호 편집 거리는 진단용이며
 수식의 수학적 동일성이나 그림 조건의 사실성을 자동 검증한 점수가 아닙니다.
 comparison.html과 review.csv에서 누락·오인식·근거 없는 추가를 비교하세요.
@@ -154,11 +157,11 @@ comparison.html과 review.csv에서 누락·오인식·근거 없는 추가를 �
 검증 결과로 두 모델의 체크포인트와 설정을 선택한 뒤 실행합니다.
 아래 실제실행폴더 부분을 각각의 실제 경로로 바꿔야 합니다.
 
-.\.venv\finetune\Scripts\python.exe -X utf8 backend/experiments/run_m1_qlora.py lock-final --qwen-checkpoint ".venv/finetune-runs/Qwen실제실행폴더/checkpoint-000144" --omniedu-checkpoint ".venv/finetune-runs/OmniEdu실제실행폴더/checkpoint-000144"
+.\.venv\finetune\Scripts\python.exe -X utf8 backend/experiments/run_m1_qlora.py lock-final --qwen-checkpoint ".venv/finetune-runs/Qwen실제실행폴더/checkpoint-000144" --omniedu-checkpoint ".venv/finetune-runs/OmniEdu실제실행폴더/checkpoint-000144" --manifest $manifest --output $selection
 
 고정한 다음에만:
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py final --model qwen
-.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py final --model omniedu
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py final --model qwen --manifest $manifest --selection $selection
+.\.venv\finetune\Scripts\python.exe -X utf8 -u backend/experiments/run_m1_qlora.py final --model omniedu --manifest $manifest --selection $selection
 
 각 final은 05의 20문제로 해당 모델의 기본/학습 후 출력을 비교합니다.
 둘 모두 final_selection.json의 고정된 어댑터·설정·공통 분할을 사용합니다.
@@ -169,7 +172,7 @@ comparison.html과 review.csv에서 누락·오인식·근거 없는 추가를 �
 ------------------------------------------
 이미 현재 manifest를 준비했다면 이 단계는 다시 실행할 필요가 없습니다.
 다른 데이터나 PDF로 재준비할 때는 새 출력 폴더를 사용하세요.
-현재 PDF 준비용 pypdfium2는 api312 환경에 있습니다.
+PDF 준비에 필요한 pypdfium2는 backend/requirements-api.txt에 포함되어 있습니다.
 
 .\.venv\api312\Scripts\python.exe -X utf8 -B backend/experiments/run_m1_qlora.py prepare --pdf "컬러원본.pdf" --output "새로운실험폴더"
 

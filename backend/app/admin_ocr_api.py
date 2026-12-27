@@ -1,4 +1,4 @@
-"""Administrator-only OCR comparison and corrections; preserves student records."""
+# 학생 원본을 보존하는 관리자 전용 OCR 비교 및 교정 API
 
 import logging
 import sqlite3
@@ -51,6 +51,8 @@ class AdminOcrAttempt(BaseModel):
 
 class AdminOcrReviewSummary(BaseModel):
     review_id: str
+    candidate_status: Literal['unclassified', 'classified'] | None = None
+    type_match: dict | None = None
     created_at: str
     original_filename: str
     student_name: str | None
@@ -86,7 +88,7 @@ class AdminOcrReviewDetail(AdminOcrReviewSummary):
 
 
 class AdminOcrCorrectionBody(InputBody):
-    # Reuse the existing student input text constraints, including its length limit.
+    # 학생 입력과 같은 길이 제한 적용
     expected_version_number: int | None = Field(ge=1, strict=True)
     expected_admin_revision: int = Field(ge=0, strict=True)
     correction_document: OcrCorrectionDocument | None = None
@@ -99,8 +101,7 @@ class AdminOcrCorrectionBody(InputBody):
                 raise ValueError('기준 OCR 결과 ID를 함께 보내 주세요.')
             if self.correction_document.body != self.content_text:
                 raise ValueError('문서 본문과 저장 본문이 일치하지 않습니다.')
-            # Reuse the existing text-field budget without imposing a new total
-            # cap that would force administrators to drop whole OCR sections.
+            # 검수 항목 누락을 막기 위해 전체 분량 대신 필드별 길이 제한 적용
             maximum = next(meta.max_length for meta in InputBody.model_fields['content_text'].metadata if hasattr(meta, 'max_length'))
             def check_strings(value):
                 if isinstance(value, str) and len(value) > maximum:
@@ -206,6 +207,7 @@ def create_admin_ocr_router(*, database, auth_engine):
     @router.get('', response_model=AdminOcrReviewPage)
     def read_reviews(
         modified: bool | None = None,
+        candidate_status: Literal['unclassified', 'classified'] | None = None,
         cursor: int | None = Query(default=None, gt=0, le=9223372036854775807),
         status: Literal['pending', 'failed'] | None = None,
         q: str = '',
@@ -219,7 +221,7 @@ def create_admin_ocr_router(*, database, auth_engine):
             if value is None:
                 return None
             try:
-                # Dates selected by administrators are Korean calendar dates.
+                # 관리자 화면의 날짜를 한국 시간 기준으로 해석
                 local = datetime.combine(value, time.min, tzinfo=timezone(timedelta(hours=9)))
                 local += timedelta(days=int(following))
                 return local.astimezone(UTC).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
@@ -229,6 +231,7 @@ def create_admin_ocr_router(*, database, auth_engine):
         return read_record(lambda connection: list_ocr_reviews(
             connection, modified=modified, cursor=cursor, page_size=page_size,
             status=status,
+            candidate_status=candidate_status,
             q=q, date_from=start, date_until=until, sort=sort,
         ))
 

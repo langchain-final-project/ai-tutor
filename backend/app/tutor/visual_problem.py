@@ -1,10 +1,10 @@
-"""학생이 원본에서 확인한 그림·표를 지원되는 수학 문제로 연결한다."""
+# 학생이 원본에서 확인한 그림·표를 지원하는 수학 문제에 연결
 
 from math import isqrt
 import re
 
 from .frequency_problem import FrequencyTableTotal
-from .frequency_percentage import prepare_frequency_percentage_photo, source_frequency_counts
+from .frequency_percentage import confirmed_class_count, prepare_frequency_percentage_photo, source_frequency_counts
 from .linear_system import EqualAxisTriangleIntersection, _row, read_linear_system, system_row_key
 from .step_verifier import _ExpressionIssue, expression_notation, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
@@ -41,7 +41,7 @@ _TABLE_ROW = re.compile(
 
 
 def _compact(text):
-    # 숫자 두 덩어리 사이의 줄바꿈이나 공백을 이어 붙여 새 수를 만들지 않는다.
+    # 두 수 사이 줄바꿈이나 공백을 제거해 새 수를 만드는 오류 방지
     text = re.sub(r'(?<=\d)\s+(?=\d)', ';', text)
     return re.sub(r'\s+', '', text).translate(str.maketrans('，：＝−－', ',:=--'))
 
@@ -73,7 +73,7 @@ def _axis_coordinate_conflict(text, length):
 
 
 def _axis_claim_conflicts(stem, area):
-    """확인한 조건과 다른 명시적 조건이 있으면 식을 세우지 않는다."""
+    # 확인한 조건과 충돌하는 명시적 조건이 있으면 식 구성 보류
     stem = _LENGTH_NOTATION.sub(r'\1', stem)
     expected_axis = {'A': 'y', 'B': 'x'}
     if any(axis != expected_axis[point] or sign == '음' for point, axis, sign in _axis_positions(stem)):
@@ -81,7 +81,7 @@ def _axis_claim_conflicts(stem, area):
     if (re.search(r'O(?:는|가)원점(?:이아니|은아니|이지않)', stem)
             or any(int(x) or int(y) for x, y in _ORIGIN_COORDINATE.findall(stem))):
         return '본문과 확인란의 원점 위치가 달라요. 그림에서 O의 위치를 다시 확인해 주세요.'
-    # 두 축 방향의 선분 길이가 같을 때만 지원한다. 다른 비율이나 비교가 남으면 확인을 요청한다.
+    # 양축 방향 선분 길이가 같을 때만 지원하고 다른 비율·비교가 남으면 확인 요청
     lengths_left = _EQUAL_LENGTH_FORMULA.sub('', _EQUAL_LENGTH_TEXT.sub('', stem))
     if _LENGTH_MENTION.search(lengths_left):
         return '본문과 확인란에 있는 OA와 OB의 길이 관계를 원본에서 다시 확인해 주세요.'
@@ -100,7 +100,7 @@ def _axis_triangle_notes(notes):
         return None, conflict
     if len(areas) > 1:
         return None, '확인란에 삼각형 AOB의 넓이가 서로 다르게 적혀 있어요. 원본에서 넓이를 다시 확인해 주세요.'
-    # 각 조건을 따로 확인해야 학생이 이미 입력한 위치나 길이를 다시 묻지 않는다.
+    # 이미 입력한 위치나 길이를 다시 묻지 않도록 각 조건을 별도로 확인
     missing = [label for present, label in (
         (_ORIGIN_NOTE.search(notes), 'O가 원점인지'),
         (('A', 'y', '양') in positions, 'A가 놓인 축과 방향'),
@@ -133,11 +133,12 @@ def axis_triangle_has_reasoning(problem, steps):
 
 
 def prepare_visual_problem(target, notes):
-    """지원되는 문제에서 원본 확인란의 조건으로만 검증할 식을 구성한다."""
+    # 지원하는 문제에서 원본 확인란의 조건만으로 검증할 식 구성
     stem = target.partition(VISUAL_CONDITIONS_HEADING)[0]
     compact = _compact(stem)
     if '도수분포표' in compact and (frequency := prepare_frequency_percentage_photo(stem, notes)) != (None, None):
         return frequency
+    original_notes = notes
     notes = _compact(notes)
     axis_triangle = 'AOB' in compact and 'OA' in compact and 'OB' in compact
     if ('선분AB' in compact and _AXIS_ASK.search(compact)
@@ -170,17 +171,20 @@ def prepare_visual_problem(target, notes):
         if len(rates) == 1:
             lower, upper, rate = map(int, rates[0])
             if lower < upper and rate <= 100:
-                row = _TABLE_ROW.fullmatch(notes)
-                if row:
+                if row := _TABLE_ROW.fullmatch(notes):
                     found_lower, found_upper, count = map(int, row.groups())
-                    if (found_lower, found_upper) == (lower, upper) and (100 * count) % rate == 0:
-                        try:
-                            counts = source_frequency_counts(stem, lower, upper, unit='초')
-                        except ValueError:
-                            return None, '본문 표의 해당 행을 읽기 어려워요. 원본에서 계급과 도수를 확인하고 본문의 표를 수정해 주세요.'
-                        if counts and counts != {count}:
-                            return None, '본문 표와 확인란의 도수가 달라요. 원본에서 해당 행의 도수를 다시 확인해 주세요.'
-                        return FrequencyTableTotal(lower, upper, rate, count), None
+                    if (found_lower, found_upper) != (lower, upper):
+                        count = None
+                else:
+                    count = confirmed_class_count(original_notes, lower, upper, rate)
+                if count and (100 * count) % rate == 0:
+                    try:
+                        counts = source_frequency_counts(stem, lower, upper, unit='초')
+                    except ValueError:
+                        return None, '본문 표의 해당 행을 읽기 어려워요. 원본에서 계급과 도수를 확인하고 본문의 표를 수정해 주세요.'
+                    if counts and counts != {count}:
+                        return None, '본문 표와 확인란의 도수가 달라요. 원본에서 해당 행의 도수를 다시 확인해 주세요.'
+                    return FrequencyTableTotal(lower, upper, rate, count), None
                 return None, (f'원본 표에서 {lower}초 이상 {upper}초 미만인 행의 도수를 확인해 주세요. '
                               f'확인란에 “{lower}초 이상 {upper}초 미만인 계급의 도수는 …명”처럼 적어 주세요.')
     return None, None

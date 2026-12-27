@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError } from '../src/api/client.ts';
 import { createStudyApi } from '../src/study/api.ts';
-import { continueItems, dateKey, todayItems } from '../src/study/model.ts';
+import { continueItems, dateKey, newStudyQuestionParams, studyQuestionParams, todayItems } from '../src/study/model.ts';
+import { nativeTutorHash } from '../src/tutor-web/model.ts';
 import { emptyDraft } from '../src/question/state.ts';
 import { readSessionDraft, saveQuestionDraft } from '../src/question/draft-storage.ts';
 
@@ -50,8 +51,23 @@ test('resume uses the current phase once, excludes old path siblings and closed 
   assert.equal(items[0].stage, '힌트 없이 풀기');
 });
 test('a local question in recognition/review is resumable without creating another submission', () => {
-  const items = continueItems([], [], { ...emptyDraft(), stage: 'review', submissionId: 8, reviewText: '2x+3=11' });
+  const draft={...emptyDraft(), stage: 'review', submissionId: 8, reviewText: '2x+3=11'};
+  const items = continueItems([], [], draft);
   assert.equal(items[0].key, 'local-draft'); assert.equal(items[0].pathId, undefined); assert.equal(items[0].sessionId, undefined);
+  assert.deepEqual(studyQuestionParams(items[0],'continue'),{session:'',origin:'continue',resume:'1',fresh:''});
+  assert.equal(nativeTutorHash(draft),'#tutor/from-submission/8');
+  assert.deepEqual(continueItems([],[],{...draft,sessionId:42}),[]);
+  assert.equal(studyQuestionParams(items[0],'continue',42),null);
+});
+test('resume cannot open a local draft instead of a saved question or a missing review',()=>{
+  const saved=continueItems([],[session(33)])[0];
+  assert.deepEqual(studyQuestionParams(saved,'continue',33),{session:'33',origin:'continue',resume:'',fresh:''});
+  assert.equal(studyQuestionParams(saved,'learning',17),null);
+  assert.deepEqual(studyQuestionParams(saved,'learning',33),{session:'33',origin:'learning',resume:'',fresh:''});
+  assert.deepEqual(newStudyQuestionParams('continue'),{session:'',origin:'continue',resume:'',fresh:'1'});
+  const review=todayItems([path()],now)[0];
+  assert.equal(studyQuestionParams(review,'today',undefined),null);
+  assert.deepEqual(studyQuestionParams(review,'today',22),{session:'22',origin:'today',resume:'',fresh:''});
 });
 test('opening an in-progress review reuses its session without requesting next', async () => {
   const calls = []; const p = path({ mobile_review: { status: 'review_active' }, phase: 'review', active_session_id: 42, history: [history(42, 'review')] });

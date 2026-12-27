@@ -1,19 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "./auth";
 import { bankApi, bankError, initialBankSearch } from "./adminProblemApi";
 import type { BankOptions, BankSearch, Difficulty, ProblemChanges, ProblemDetail, ProblemPage } from "./adminProblemApi";
 import { MathFormula } from "./components/MathFormula";
-import { createReviewProblem } from "./api/problemOcr";
-import { displayLatexSpacing } from "./utils/reviewLatex";
+import { ReadableContent } from './components/ReadableContent';
 import "./admin-problems.css";
 
 function BankText({ text }: { text: string }) {
-  const blocks = useMemo(() => createReviewProblem({ id: 0, review_status: "awaiting_input",
-    latest_input: { content_text: text, version_number: 1, confirmed_at: null } }).draft, [text]);
-  return <div className="bank-problem-text">{blocks.map(block => block.kind === "paragraph" && <p key={block.id}>
-    {block.parts.map(part => part.kind === "math" ? <MathFormula key={part.id} latex={part.latex} />
-      : <span key={part.id}>{displayLatexSpacing(part.text)}</span>)}
-  </p>)}</div>;
+  return <ReadableContent text={text} className="bank-problem-text" />;
 }
 
 function ClassificationFields({ problem, options, disabled, onChange }: {
@@ -197,7 +191,7 @@ export function AdminProblemManagement({ classification = false }: { classificat
           <thead><tr><th scope="col">문제 ID</th><th scope="col">문제 본문·수식</th><th scope="col">단원·유형</th><th scope="col">난이도</th><th scope="col">검수</th><th scope="col">작업</th></tr></thead>
           <tbody>{page.items.map(problem => <tr key={problem.problem_id}>
             <td className="bank-id">{problem.problem_id}</td>
-            <td><p className="bank-text-excerpt">{problem.question_text}</p>{problem.equation && <div className="bank-table-formula"><MathFormula latex={problem.equation} /></div>}</td>
+            <td><div className="bank-text-excerpt"><BankText text={problem.question_text}/></div>{problem.equation && <div className="bank-table-formula"><MathFormula latex={problem.equation} /></div>}</td>
             <td><p>중{problem.grade} · {problem.semester}학기 · {problem.unit_name}</p><p className="bank-muted">{problem.topic_name}</p></td>
             <td><span className={`bank-badge bank-difficulty-${problem.difficulty}`}>{difficultyLabel(problem.difficulty)}</span></td>
             <td><span className={`bank-badge ${problem.review_status === "verified" ? "bank-reviewed" : "bank-pending"}`}>{problem.review_status === "verified" ? "검수 완료" : "검수 필요"}</span></td>

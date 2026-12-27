@@ -1,4 +1,4 @@
-"""실행 중인 llama.cpp 서버 또는 지정한 GGUF 모델에 연결한다."""
+# 실행 중인 llama.cpp 서버 또는 지정한 GGUF 모델에 연결
 
 import base64
 from collections import Counter
@@ -17,9 +17,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from app.performance import recognition_call
+
 
 class OCRError(RuntimeError):
-    """모델 연결 또는 응답 오류."""
+    # 모델 연결 또는 응답 오류
 
     def __init__(self, message, *, retryable=True):
         super().__init__(message)
@@ -34,7 +36,7 @@ def _repeating(text: str) -> bool:
 
 
 def _events(response):
-    """SSE의 여러 data 행도 하나의 이벤트로 합친다."""
+    # SSE의 여러 data 행을 하나의 이벤트로 결합
     lines = []
     for raw in response:
         line = raw.decode("utf-8").rstrip("\r\n")
@@ -71,7 +73,7 @@ class LlamaClient:
         self.api_key = api_key.strip() if api_key else None
 
     def stream(self, image: bytes, prompt: str, max_tokens: int = 1024, *, repetition_check=_repeating):
-        """delta 이벤트 뒤에 complete 이벤트를 반환한다. 중단한 출력은 stop이 아니다."""
+        # delta 이후 complete 이벤트 반환. 중단된 출력은 정상 종료와 구분
         payload = {
             "messages": [{"role": "user", "content": [
                 {"type": "image_url", "image_url": {
@@ -91,7 +93,7 @@ class LlamaClient:
         text, finish, usage = "", "incomplete", None
         started = time.monotonic()
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with recognition_call("ocr") as metric, urlopen(request, timeout=self.timeout) as response:
                 for data in _events(response):
                     if data == "[DONE]":
                         break
@@ -101,6 +103,7 @@ class LlamaClient:
                     if "error" in event:
                         raise OCRError("모델 서버가 오류 응답을 반환했습니다.")
                     usage = event.get("usage") or usage
+                    metric['usage'] = usage
                     for choice in event.get("choices", []):
                         if not isinstance(choice, dict) or not isinstance(choice.get("delta", {}), dict):
                             raise OCRError("모델 스트림의 토큰 형식이 올바르지 않습니다.")
@@ -117,6 +120,7 @@ class LlamaClient:
                     if len(text) > 24000 or time.monotonic() - started > self.timeout:
                         finish = "limit"
                         break
+                metric['complete'] = finish == 'stop'
         except HTTPError as error:
             raise OCRError(
                 "OCR 서버의 응답을 확인해 주세요.",
@@ -137,7 +141,7 @@ class LlamaClient:
 
 @dataclass(frozen=True)
 class Backend:
-    """url 또는 model+mmproj 중 하나를 지정한다. 두 로컬 모델은 순서대로 실행한다."""
+    # URL 또는 model과 mmproj 조합 중 하나를 사용하고 두 로컬 모델은 순차 실행
 
     url: str | None = None
     model: Path | None = None

@@ -1,4 +1,4 @@
-"""수정 후 확인 완료한 자료의 자동 수집·집계. 학습·모델 교체는 실행하지 않는다."""
+# 수정 후 확인한 자료의 자동 수집과 집계 전용. 학습과 모델 교체는 별도 실행
 
 from functools import lru_cache
 import hashlib
@@ -19,7 +19,7 @@ MANIFEST_RELATIVE = Path('data/finetune/experiments/m1_shared_v2/manifest.json')
 
 def default_manifest():
     candidate = ROOT / MANIFEST_RELATIVE
-    # beta Git worktree는 기본 작업 폴더의 공통 검수 분할을 사용한다.
+    # 베타 작업 트리에서도 기본 작업 폴더의 검수용 데이터 분할 기준 공유
     marker = ROOT / '.git'
     if not candidate.is_file() and marker.is_file():
         gitdir = Path(marker.read_text(encoding='utf-8').strip().split('gitdir: ', 1)[1])
@@ -68,7 +68,7 @@ def manifest_samples(path=DEFAULT_MANIFEST):
 
 
 def reserved_shapes(manifest):
-    """이름을 바꾼 재촬영본도 평가 문제와 같은 본문 형태이면 보수적으로 제외한다."""
+    # 이름을 바꾼 재촬영본도 평가 문항과 본문 형태가 같으면 학습 대상에서 제외
     shapes = set()
     for sample in manifest_samples(manifest):
         if sample['split'] == 'train':
@@ -134,7 +134,7 @@ def eligibility(row, samples, group_key='', reserved=frozenset()):
 
 
 def collected_groups(connection, *, manifest=DEFAULT_MANIFEST, include_used=False):
-    # 최신 버전에서 승인됐고 아직 학습에 사용하지 않은 그룹만 센다.
+    # 최신 버전에서 승인된 그룹 중 학습에 쓰지 않은 항목만 집계
     cursor = connection.execute('''SELECT r.id AS review_id,v.id AS input_version_id,s.id AS submission_id,
         r.problem_group_key,r.body_sha256,r.image_context_sha256,
         v.origin,v.confirmed_at,v.content_text,o.ocr_text,o.status AS ocr_status,o.raw_response_json,
@@ -259,7 +259,7 @@ def collect_confirmed(connection, submission_id, owner_id, *, expected_version, 
 
 
 def try_collect_confirmed(connection, submission_id, owner_id, *, expected_version, threshold=10, manifest=DEFAULT_MANIFEST):
-    # 수집 설정 오류가 학생의 본문 수정·확인 저장을 취소하지 않도록 격리한다.
+    # 수집 설정 오류로 학생의 수정 및 확인 저장이 취소되지 않도록 격리
     connection.execute('SAVEPOINT ocr_collection')
     try:
         collect_confirmed(connection, submission_id, owner_id, expected_version=expected_version, threshold=threshold, manifest=manifest)

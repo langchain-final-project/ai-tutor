@@ -1,4 +1,4 @@
-"""빈칸과 바른 계산에서 같은 일차식 역산을 사용한다."""
+# 빈칸과 바른 계산 문제에 같은 일차식 역산 적용
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -36,7 +36,7 @@ def _notation(text):
 def _isolate(equation, variable):
     if equation.count('□') != 1:
         raise _ExpressionIssue('recovery_blank_count', '빈칸이 하나인 등식을 확인해 주세요.')
-    # 같은 문자로 읽어 곱에 문자가 둘이거나 분모에 빈칸이 있는 식을 걸러낸다.
+    # 같은 문자로 읽어 문자끼리의 곱과 분모에 빈칸이 있는 식 제외
     combined = _equation(equation.replace('□', f'({variable})'), variable)['coefficient']
     left, right = (expression_value(side, variable) for side in equation.replace('□', '(0)').split('='))
     factor = combined - (left[0] - right[0])
@@ -96,7 +96,7 @@ def read_expression_recovery(text):
 
 
 def _simplified(text, variable):
-    # 분수 표기에서 생긴 숫자 괄호와 완성된 식 전체의 괄호는 허용한다.
+    # 분수 표기용 숫자 괄호와 완성된 식 전체를 감싼 괄호 허용
     text = re.sub(r'\((\d+/\d+)\)(?!\s*\*?\s*[A-Za-z])', r'\1', text.strip())
     if match := re.fullmatch(r'\(([^()]*)\)', text):
         text = match[1]
@@ -104,7 +104,7 @@ def _simplified(text, variable):
 
 
 def check_recovery_step(problem, text, applying):
-    """등식의 빈칸 또는 식의 계수·상수로 역산과 바른 연산을 확인한다."""
+    # 등식 빈칸 또는 식의 계수·상수로 역산과 바른 연산 확인
     text = _notation(re.sub(r'^\s*답\s*[:：]\s*', '', text))
     correction = problem.corrected_template is not None
     if '□' in text:

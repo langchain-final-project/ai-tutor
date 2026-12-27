@@ -38,3 +38,54 @@ test('optional units must agree with the unit requested in the question',()=>{
  assert.equal(equivalentShortAnswer('50m²','50','(단위: cm²)'),false);
  assert.equal(equivalentShortAnswer('50개','50','합을 구하여라.'),false);
 });
+
+test('typed and pasted TeX expressions preserve groups, powers, operators and dimensions',()=>{
+ for (const v of [String.raw`\frac{40}{2}`, String.raw`\(\left(2+3\right)\times 4\)`, String.raw`$\dfrac{2}{\frac{1}{10}}$`, '２²⋅５']) assert.ok(equivalentShortAnswer(v,20),v);
+ assert.ok(equivalentShortAnswer(String.raw`7x^{2} - 5\cdot x + 1`,'7x²−5x+1'));
+ assert.ok(equivalentShortAnswer(String.raw`50\,\mathrm{cm}^{2}`,50,'(단위: cm²)'));
+ assert.ok(equivalentShortAnswer(String.raw`110^{\circ}`,110,'단위: °'));
+ assert.ok(equivalentShortAnswer('50 cm³',50,'단위: cm^3'));
+ assert.equal(equivalentShortAnswer('50 cm²',50,'단위: cm³'),false);
+});
+
+test('ambiguous or invalid notation never becomes a different valid value when normalized',()=>{
+ for (const [input,answer] of [['2 0','20'],['2\\,0','20'],['2 1/2','10.5'],['1½','5.5'],['(2)3','6'],['x2','2x'],['2³','23'],['0^0','1'],['1.2,000','1.2'],['1,2,000','12000'],['²³','23'],['1\\frac{1}{2}','0.5'],['2.0.0','2']]) {
+  assert.equal(equivalentShortAnswer(input,answer),false,input);
+ }
+});
+
+test('a grade flag is saved only after the latest answer sheet, with an account-specific key', async () => {
+  const { saveExamAnswers, webExamStorageId } = await import('./src/web-exam-storage.ts');
+  const writes = [];
+  const key = webExamStorageId('exam-1', 'student');
+  assert.throws(() => saveExamAnswers({ getItem:()=>null, setItem(k){ writes.push(k); throw Error('full'); } },key,{a:'1'},true));
+  assert.deepEqual(writes, ['didgo-exam-v1-account:student:exam-1']);
+  saveExamAnswers({ getItem:()=>null, setItem(k,v){ writes.push([k,v]); } },key,{a:'2'},true);
+  assert.deepEqual(writes.slice(-2), [['didgo-exam-v1-account:student:exam-1','{"a":"2"}'],['didgo-exam-graded-v1-account:student:exam-1','true']]);
+});
+
+test('an unreadable saved exam is never replaced if creating a recovery copy failed', async () => {
+  const { saveExamAnswers } = await import('./src/web-exam-storage.ts');
+  const key = 'didgo-exam-v1-account:me:test';
+  const values = new Map([[key, '{broken']]);
+  let fail = true;
+  const store = {
+    getItem:k=>values.get(k)??null,
+    setItem(k,v) { if(fail && k.endsWith(':recovery')) throw Error('full'); values.set(k,v); },
+  };
+  assert.throws(() => saveExamAnswers(store, 'account:me:test', {a:'1'}, true));
+  assert.equal(values.get(key), '{broken');
+  fail = false;
+  saveExamAnswers(store, 'account:me:test', {a:'1'}, true);
+  assert.equal(values.get(key+':recovery'), '{broken');
+  assert.deepEqual(JSON.parse(values.get(key)), { a:'1' });
+});
+
+test('recovering from an initially unreadable exam keeps omitted answers and explicit clears', async () => {
+  const {saveExamAnswers} = await import('./src/web-exam-storage.ts');
+  const values = new Map([['didgo-exam-v1-paper', JSON.stringify({a:'3', b:'6'})]]);
+  const store = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
+  const sheet = saveExamAnswers(store, 'paper', { b:'', c:'2' }, false);
+  assert.deepEqual(sheet,{a:'3', b:'', c:'2'});
+  assert.deepEqual(JSON.parse(values.get('didgo-exam-v1-paper')),sheet);
+});

@@ -1,4 +1,4 @@
-"""확인한 원본 사진에서 풀이 교정, 새 문제의 독립 풀이와 복습까지 확인한다."""
+# 확정된 원본 사진의 풀이 교정부터 새 문제의 독립 풀이와 복습까지 확인
 
 from pathlib import Path
 
@@ -7,6 +7,7 @@ import pytest
 from app.tutor.geometry_circle import CIRCLE_EQUAL_CHORDS
 from app.tutor.geometry_exact import spelling
 from app.tutor.geometry_solids import PYRAMID_AREA
+from app.db.tutor_sessions import _prepared_type_reference
 from app.tutor.geometry_three_parallels import THREE_PARALLELS
 from app.tutor.problem_target import prepare_session_target
 from app.tutor.visual_context import VISUAL_CONDITIONS_HEADING
@@ -57,10 +58,26 @@ PHOTO_CASES = (
 )
 
 
+def test_confirmed_geometry_can_refine_the_topic_without_discarding_explicit_choices():
+    code, _, body, notes, *_ = PHOTO_CASES[0]
+    target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+    prior = {'selected_type': {'source_topic_code': '7206051'}}
+    problem = dict(input_kind='photo', target_text=target, source_text=target, target_confirmed=True,
+                   visual_context={'confirmed_conditions': notes}, type_match=prior)
+    prepared = prepare_session_target(problem)
+    reference = _prepared_type_reference(prepared, problem)
+    assert reference['method'] == 'verified_geometry'
+    assert reference['selected_type']['source_topic_code'] == code
+    for extra in ({'target_confirmed': False}, {'visual_context': {}}, {'bank_reference': {'type_code': '7206051'}},
+                  {'type_match': dict(prior, method='manual')}, {'type_match': dict(prior, crosscheck={'status': 'conflict'})}):
+        candidate = dict(problem, **extra)
+        assert _prepared_type_reference(prepared, candidate) == candidate['type_match']
+
+
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'wrong', 'work', 'work_for'), PHOTO_CASES,
                          ids=[row[0] for row in PHOTO_CASES])
 def test_new_original_geometry_photo_requires_confirmation_and_reaches_review(
-        learner, code, file, body, notes, wrong, work, work_for):
+        learner, approved_visual_type, code, file, body, notes, wrong, work, work_for):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, file, body, content=(_ASSETS / file).read_bytes())
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
@@ -70,6 +87,7 @@ def test_new_original_geometry_photo_requires_confirmation_and_reaches_review(
     target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
     unconfirmed = prepare_session_target(dict(incomplete, target_text=target))
     assert unconfirmed.problem is None and unconfirmed.clarification
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, target, version)
     assert source['type_match']['selected_type']['source_topic_code'] == code
     _check_cycle(client, clock, source, code, wrong, work, work_for)

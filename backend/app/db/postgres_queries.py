@@ -1,4 +1,4 @@
-"""웹 화면에 필요한 문제 제출 정보를 PostgreSQL에서 조회한다."""
+# 웹 화면용 문제 제출 정보의 PostgreSQL 조회
 
 import json
 
@@ -22,7 +22,7 @@ def get_postgres_submission(
     submission_id: int,
     owner_id: str,
 ) -> dict:
-    """소유자의 문제 정보, 최신 입력, OCR 부가 정보를 반환한다."""
+    # 소유자의 문제 정보와 최신 입력, OCR 부가 정보 반환
     if engine.dialect.name != "postgresql":
         raise ValueError("PostgreSQL 연결이 필요합니다.")
 

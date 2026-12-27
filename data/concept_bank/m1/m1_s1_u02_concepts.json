@@ -442,7 +442,7 @@
                 },
                 {
                   "description": "음수가 하나, 둘, 셋인 유리수의 곱.",
-                  "latex": "\\left(+\\frac12\\right)\\times\\left(-\\frac13\\right)\\times\\left(+\\frac14\\right)=-\\frac1{12},\\quad \\left(-\\frac12\\right)\\times\\left(+\\frac13\\right)\\times\\left(-\\frac14\\right)=+\\frac1{12},\\quad \\left(-\\frac12\\right)\\times\\left(-\\frac13\\right)\\times\\left(-\\frac14\\right)=-\\frac1{12}"
+                  "latex": "\\left(+\\frac12\\right)\\times\\left(-\\frac13\\right)\\times\\left(+\\frac14\\right)=-\\frac1{24},\\quad \\left(-\\frac12\\right)\\times\\left(+\\frac13\\right)\\times\\left(-\\frac14\\right)=+\\frac1{24},\\quad \\left(-\\frac12\\right)\\times\\left(-\\frac13\\right)\\times\\left(-\\frac14\\right)=-\\frac1{24}"
                 }
               ]
             }

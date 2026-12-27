@@ -3,6 +3,7 @@ import { AdminInquiries, AdminMembers } from "./AdminMemberManagement";
 import { AdminOcrReview } from "./AdminOcrReview";
 import { AdminProblemManagement } from "./AdminProblemManagement";
 import { ApiError, auth } from "./auth";
+import { watchWebSession } from "./web-session";
 import logo from "./assets/didgo.svg";
 import "./admin.css";
 
@@ -16,6 +17,7 @@ const groups = [
   {
     id: "problem-management", label: "문제 관리", items: [
       { id: "problems", label: "문제 목록" },
+      { id: "problem-candidates", label: "업로드 문제 후보" },
       { id: "problem-types", label: "유형·난이도 관리" },
     ],
   },
@@ -53,7 +55,17 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
 
   useEffect(() => {
     const controller = new AbortController();
-    auth.adminSession(controller.signal).then(() => {
+    let stop: (() => void) | undefined;
+    auth.profile(controller.signal).then((profile) => {
+      if (controller.signal.aborted) return;
+      stop = watchWebSession(profile.user_id, () => {
+        controller.abort();
+        setSession("checking");
+        location.replace(loginUrl);
+      });
+      // 로그인 확인과 별도로 서버에서 관리자 권한 검증
+      return auth.adminSession(controller.signal);
+    }).then(() => {
       if (!controller.signal.aborted) setSession("admin");
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -63,7 +75,7 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
         setSession(error instanceof ApiError && error.status === 403 ? "forbidden" : "unavailable");
       }
     });
-    return () => controller.abort();
+    return () => { controller.abort(); stop?.(); };
   }, [loginUrl]);
 
   if (session !== "admin") {
@@ -134,6 +146,7 @@ export function AdminPage({ loginUrl, homeUrl }: { loginUrl: string; homeUrl: st
         {selection.category.id === "inquiries" && <AdminInquiries />}
         {selection.category.id === "member-edit" && <AdminMembers />}
         {selection.category.id === "ocr-failures" && <AdminOcrReview />}
+        {selection.category.id === "problem-candidates" && <AdminOcrReview key="candidates" candidatesOnly />}
         {selection.category.id === "problems" && <AdminProblemManagement key="problems" />}
         {selection.category.id === "problem-types" && <AdminProblemManagement key="problem-types" classification />}
       </main>

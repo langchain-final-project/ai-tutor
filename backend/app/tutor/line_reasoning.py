@@ -1,4 +1,4 @@
-"""일차방정식의 그래프와 교점 뒤의 풀이를 정확한 계수로 확인한다."""
+# 일차방정식의 그래프와 교점 이후 풀이를 정확한 계수로 확인
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -112,7 +112,7 @@ class ExtendedLineProblem:
     @property
     def key(self):
         if self.intersection:
-            # 다른 직선의 조건으로 이어지는 과정을 구분하고 식의 단순 배수는 합친다.
+            # 서로 다른 직선의 조건으로 이어지는 과정은 구분하고 단순 배수식은 통합
             return self.type_code, self.intersection.key, self.answers
         return self.type_code, system_row_key(_row(self.equation)), self.fields
 
@@ -181,7 +181,7 @@ def _through_problem(source, body):
         return None
     c = a * x + b * y
     if not points and conditions[4] and base_constant == c:
-        return None  # 한 점에서 만나거나 일치하는 직선은 평행 조건과 맞지 않는다.
+        return None  # 한 점에서 만나거나 일치하는 직선은 평행 조건에서 제외
     answer = system_row_key((a, b, c))
     equation = f'({a})x+({b})y={c}'
     return ExtendedLineProblem(source, LINE_THROUGH_INTERSECTION, answer, equation,
@@ -241,7 +241,7 @@ def _simplified_y(text):
     expression = _isolated_y(text)
     if expression is None:
         return False
-    # 계수·상수의 숫자 괄호는 부호와 분수를 나타낼 때도 그대로 허용한다.
+    # 계수·상수의 부호와 분수를 표시하는 숫자 괄호 허용
     number = r'(?:\d+(?:\.\d*)?|\.\d+)'
     expression = re.sub(rf'\(([+-]?{number}(?:/{number})?)\)', r'\1', ''.join(expression.split()))
     expression = expression.replace('+-', '-').replace('-+', '-').replace('--', '+').replace('++', '+')

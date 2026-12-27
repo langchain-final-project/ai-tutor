@@ -1,4 +1,4 @@
-"""원본을 보존하면서 문서의 90도 단위 방향을 보수적으로 판별한다."""
+# 원본을 보존하며 90도 단위로 문서 방향 판별
 
 from functools import lru_cache
 import json
@@ -17,10 +17,7 @@ ANGLES = (0, 90, 180, 270)
 
 
 def combine_predictions(predictions, *, threshold=0.8, min_margin=0.25):
-    """4개 입력 방향의 예측을 같은 원본 좌표로 환산해 일관성을 검사한다.
-
-    점수는 보정된 정확도 확률이 아니다. 임계값과 전원 일치 조건은 초기 운용 규칙이다.
-    """
+    # 네 방향의 예측을 원본 좌표로 환산해 일치 여부 확인. 판별 점수는 정확도 확률과 구분
     if len(predictions) != 4:
         raise ValueError("방향 판별 결과가 4개여야 합니다.")
 

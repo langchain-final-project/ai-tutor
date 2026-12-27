@@ -1,4 +1,4 @@
-"""실제 원본 전체와의 대조 및 DB 생성 실패 시 데이터 보존 검사."""
+# 전체 원본 대조와 DB 생성 실패 시 기존 데이터 보존 검사
 
 import hashlib
 from contextlib import closing

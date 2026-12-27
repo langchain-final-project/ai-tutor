@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="252" viewBox="0 0 840 252" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">튜터 정책이 모델 호출과 학생에게 표시되는 설명에 미친 영향</title>
+  <desc id="desc">첫 실험은 같은 18개 상황을 세 번씩 요청했습니다. 모델 호출은 기존 45회, 1차 42회, 2차 27회였습니다. 별도 실험은 6개 구성에서 얻은 응답 54건을 대조했습니다. 중대한 오류가 있는 응답은 모델 원문 11건, 정책 적용 후 학생 화면 2건이었습니다.</desc>
+  <style>
+    text { font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 19px; font-weight: 600; fill: #14294d }
+    .title { font-size: 23px; font-weight: 700 }
+    .sample { font-size: 17px; font-weight: 500; fill: #435976 }
+    .value { font-size: 20px; font-weight: 700 }
+  </style>
+  <g>
+    <rect width="413" height="252" rx="16" fill="#f5f8fc"/>
+    <text class="title" x="24" y="39">모델 호출 횟수</text>
+    <text class="sample" x="24" y="68">같은 상황 18개 × 3회 반복</text>
+    <path d="M24 87H389" stroke="#d1dbea"/>
+    <!-- 모델 호출 1회당 5px -->
+    <g transform="translate(24 106)">
+      <text y="21">기존</text>
+      <rect x="68" width="225" height="28" fill="#244c82"/>
+      <text class="value" x="305" y="21">45회</text>
+    </g>
+    <g transform="translate(24 152)">
+      <text y="21">1차</text>
+      <rect x="68" width="210" height="28" fill="#244c82"/>
+      <text class="value" x="290" y="21">42회</text>
+    </g>
+    <g transform="translate(24 198)">
+      <text y="21">2차</text>
+      <rect x="68" width="135" height="28" fill="#00736c"/>
+      <text class="value" x="215" y="21">27회</text>
+    </g>
+  </g>
+  <g transform="translate(427 0)">
+    <rect width="413" height="252" rx="16" fill="#f5f8fc"/>
+    <text class="title" x="24" y="39">중대한 오류가 있는 응답</text>
+    <text class="sample" x="24" y="68">로컬 모델 6개 구성 × 9개 상황</text>
+    <path d="M24 87H389" stroke="#d1dbea"/>
+    <!-- 중대한 오류가 포함된 응답 1건당 18px -->
+    <g transform="translate(24 117)">
+      <text y="22">모델 원문</text>
+      <rect x="100" width="198" height="30" fill="#244c82"/>
+      <text class="value" x="310" y="22">11건</text>
+    </g>
+    <g transform="translate(24 182)">
+      <text y="22">학생 화면</text>
+      <rect x="100" width="36" height="30" fill="#00736c"/>
+      <text class="value" x="148" y="22">2건</text>
+    </g>
+  </g>
+</svg>

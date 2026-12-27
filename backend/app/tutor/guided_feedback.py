@@ -1,10 +1,10 @@
 # 관찰된 식 변화로 재확인 안내와 후속 모델 작업 계획
 
-# 현재 입력과 지문이 일치하는 새 검증 결과를 사용한다. 지문은 승인 증거가 아님
-# 좌변·우변 근거는 관찰된 식의 차이이며 학생의 의도·오개념을 설명하지 않음
-# route는 호출 계획일 뿐 모델을 실행하거나 자유 힌트 공개를 승인하지 않음
-# 학생 출력은 고정 템플릿이며 입력 변경·외부 호출은 하지 않음
-# 공통 입출력과 full/compact 문맥 계약은 solution_service.py를 따름
+# 현재 입력과 지문이 일치하는 새 검증 결과만 사용, 지문은 승인 근거에서 제외
+# 좌변·우변의 관찰 차이만 기록하고 의도·오개념 추론 제외
+# route는 호출 계획 전용, 모델 실행·자유 힌트 공개 승인 제외
+# 학생 출력은 고정 문구로 제한하고 입력 변경·외부 호출 제외
+# 공통 입출력과 full·compact 문맥 규칙은 solution_service.py 참조
 
 import re
 
@@ -22,13 +22,16 @@ SIDE_HINTS = {
 
 
 def verified_hint_steps(result):
-    """풀이의 확인된 구간과 처음 수정할 줄을 찾는다."""
+    # 풀이에서 확인한 구간과 처음 수정할 줄 탐색
     rows = {row['step_id']: row for row in result['steps']}
-    return rows.get(result.get('valid_prefix_until_step_id')), rows.get(result.get('first_error_step_id'))
+    preceding = rows.get(result.get('valid_prefix_until_step_id'))
+    while preceding and preceding['reason_code'] == 'verified_auxiliary_calculation':
+        preceding = rows.get(preceding['previous_step_id'])
+    return preceding, rows.get(result.get('first_error_step_id'))
 
 
 def _validate_pair(problem, work, result):
-    """현재 문제·풀이·버전과 결과의 입력 지문이 일치하는지 확인한다."""
+    # 현재 문제·풀이·버전과 결과의 입력 지문 일치 확인
     verifier._validate(problem, work)
     previous_policy._validate_result(result)
     if (result.get("verifier_version") != verifier.VERIFIER_VERSION
@@ -45,20 +48,21 @@ def _validate_pair(problem, work, result):
 
 
 def _sides(text, variable):
-    """지원 제한을 적용한 좌변·우변의 선형 계수·상수쌍을 반환한다."""
-    left, right = verifier._equation_sides(text, variable)
+    # 지원 범위 안에서 좌변·우변의 일차항 계수와 상수 쌍 반환
+    equation, _ = verifier.split_linear_work(text, variable)
+    left, right = verifier._equation_sides(equation, variable)
     return ((left.coefficient, left.constant), (right.coefficient, right.constant))
 
 
 def distribution_product(text, variable):
-    """한쪽 식이 수와 괄호의 단일 곱이면 두 부분을 반환한다."""
+    # 한쪽 식이 수와 괄호의 단일 곱일 때만 두 부분 반환
     normalized = "".join(token.value for token in verifier._tokens(text, variable))
     product = _DISTRIBUTIVE_PRODUCT.fullmatch(normalized)
     return product.groups() if product else None
 
 
 def expression_error_evidence(preceding, current, variable):
-    """일차식에서 바뀐 항과 정확히 확인한 음수 곱 오류만 기록한다."""
+    # 일차식에서 바뀐 항과 정확히 확인한 음수 곱 오류만 기록
     try:
         before = verifier.expression_parts(preceding, variable)[-1][1]
         after_text, after = next((text, value) for text, value in verifier.expression_parts(current, variable)
@@ -94,7 +98,7 @@ def expression_error_evidence(preceding, current, variable):
 
 
 def negative_distribution_error(target, response):
-    """확인된 첫 오류에서 음수 곱의 상수항만 반대 부호가 됐는지 확인한다."""
+    # 첫 오류에서 음수 곱의 상수항만 반대 부호로 바뀌었는지 확인
     result = response.get("verification") or {}
     evidence = response.get("evidence") or {}
     side_name = evidence.get("target_side")
@@ -117,13 +121,15 @@ def negative_distribution_error(target, response):
     variable = next(iter(letters))
     side = 0 if side_name == "lhs" else 1
     try:
+        preceding, _ = verifier.split_linear_work(preceding, variable)
+        current, _ = verifier.split_linear_work(error["text"], variable)
         before = _sides(preceding, variable)
-        after = _sides(error["text"], variable)
+        after = _sides(current, variable)
         coefficient, constant = before[side]
         if (before[1 - side] != after[1 - side] or not coefficient or constant <= 0
                 or after[side] != (coefficient, -constant)):
             return False
-        if re.search(r"[()（）]", error["text"].replace("＝", "=").split("=")[side]):
+        if re.search(r"[()（）]", current.split("=")[side]):
             return False
         product = distribution_product(preceding.replace("＝", "=").split("=")[side], variable)
         if product is None:
@@ -135,7 +141,7 @@ def negative_distribution_error(target, response):
 
 
 def error_evidence(problem: dict, work: dict, result: dict) -> dict:
-    """관찰된 식 차이만으로 재확인 대상을 정하며 연산 의도는 추론하지 않는다."""
+    # 연산 의도 추측 없이 관찰된 식의 차이로 재확인 대상 선정
     _validate_pair(problem, work, result)
     evidence = {
         "schema_version": "error-side-evidence-v1", "target_side": "unknown",
@@ -165,8 +171,13 @@ def error_evidence(problem: dict, work: dict, result: dict) -> dict:
             continue
         if step["id"] == result["first_error_step_id"]:
             if row["judgement"] == "incorrect" and step["confirmed"] is True and step["state"] == "active":
+                if row["reason_code"] == "auxiliary_calculation_mismatch":
+                    evidence["reason_code"] = row["reason_code"]
+                    return evidence
                 current = step
             break
+        if row["reason_code"] == "verified_auxiliary_calculation":
+            continue
         if (row["judgement"] != "correct" or step["confirmed"] is not True
                 or step["state"] != "active"):
             evidence["reason_code"] = "previous_observation_unresolved"
@@ -203,7 +214,7 @@ def error_evidence(problem: dict, work: dict, result: dict) -> dict:
 
 
 def route(result: dict) -> dict:
-    """현재 검증 결과의 후속 모델 작업 계획만 반환하며 호출·공개는 수행하지 않는다."""
+    # 현재 검증 결과의 후속 모델 작업 계획만 반환하고 호출·공개 생략
     previous_policy._validate_result(result)
     active = [step for step in result["steps"] if step.get("skipped") is not True]
     completed = (
@@ -232,7 +243,7 @@ def route(result: dict) -> dict:
 
 
 def context(problem: dict, work: dict, result: dict, mode="compact") -> dict:
-    """full에는 상세 근거를, compact에는 판정·위치·행동 요약만 복사한다."""
+    # full에는 상세 근거를, compact에는 판정·위치·행동 요약만 복사
     if mode not in ("full", "compact"):
         raise ValueError("context mode는 full 또는 compact여야 합니다.")
     evidence = error_evidence(problem, work, result)
@@ -251,7 +262,7 @@ def context(problem: dict, work: dict, result: dict, mode="compact") -> dict:
 
 
 def student_feedback(problem: dict, work: dict, result: dict) -> dict:
-    """관찰 근거에 맞는 고정 재확인 안내를 선택한다."""
+    # 관찰 근거에 맞는 고정 재확인 안내 선택
     evidence = error_evidence(problem, work, result)
     output = previous_policy.student_feedback(result)
     output.update(policy_version=GUIDED_POLICY_VERSION, source="guided_verifier_template",

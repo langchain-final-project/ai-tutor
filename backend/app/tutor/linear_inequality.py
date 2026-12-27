@@ -1,10 +1,13 @@
-"""일차부등식에서 경계값과 범위를 정확한 분수로 비교한다."""
+# 일차부등식의 경계값과 범위를 정확한 분수로 비교
 
 from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .step_verifier import MAX_TEXT, _ExpressionIssue, _Linear, _equation_result, _equation_sides, expression_notation, normalize_math_text
+from .step_verifier import (
+    MAX_TEXT, _ExpressionIssue, _Linear, _equation_result, _equation_sides,
+    ambiguous_divisor, expression_notation, normalize_linear_work, normalize_math_text,
+)
 
 
 INEQUALITY_STATUS = 'linear_inequality'
@@ -20,8 +23,9 @@ INEQUALITY_HEADER = re.compile(
     r'^\s*(?:(?:다음|각)\s*)?(?:일차\s*)?부등식(?:을|들을)\s*(?:풀어\s*(?:라|보세요)|풀으시오|푸시오)\s*[.。:：]?\s*'
 )
 _QUESTION = re.compile(
-    r'(?:일차\s*)?부등식\s*(.+?)\s*'
-    r'(?:의\s*해를\s*구(?:하여라|하시오|해\s*보세요|하면)|[을를]\s*풀어(?:라|\s*보세요))\s*[.。?]?'
+    r'(?:(?:다음\s*)?(?:일차\s*)?부등식\s*)?([^가-힣]+?)'
+    r'(?:의\s*해(?:를\s*구(?:하여라|하시오|해\s*보세요|하면)|는\s*[?？])'
+    r'|[을를]\s*(?:풀어(?:라|\s*보세요)|푸시오))\s*[.。?]?'
 )
 _RELATION = re.compile(r'(<=|>=|<|>)')
 _REVERSED = {'<': '>', '>': '<', '<=': '>=', '>=': '<='}
@@ -69,9 +73,13 @@ def _normalize_relations(text):
                   text.translate(_RELATION_SYMBOLS))
 
 
-def _notation(text):
+def _notation(text, *, work=False):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
+    if work:
+        return expression_notation(normalize_linear_work(_normalize_relations(text)))
+    if ambiguous_divisor(text):
+        raise _ExpressionIssue('ambiguous_divisor', '나누는 수가 분수라면 분수 전체를 괄호로 묶어 주세요.')
     return expression_notation(normalize_math_text(_normalize_relations(text)))
 
 
@@ -92,6 +100,10 @@ def _parse(expression, variable):
 
 def read_linear_inequality(text):
     text = source_text = text.strip()
+    number = re.match(r'^[1-9]\d?(?:[.)]|번)?[ \t]*\n', text)
+    if number and INEQUALITY_HEADER.match(text[number.end():]):
+        # 선택한 소문항의 번호를 저장 원문에 유지
+        text = text[number.end():].lstrip()
     if not any(symbol in text for symbol in ('<', '>', '≤', '≥', '＜', '＞', '≦', '≧', r'\le', r'\ge', r'\lt', r'\gt')):
         return None
     if question := _QUESTION.fullmatch(text):
@@ -117,11 +129,11 @@ def read_linear_inequality(text):
 
 
 def read_inequality_step(text, variable):
-    return _parse(_notation(re.sub(r'^\s*답\s*[:：]\s*', '', text)), variable)
+    return _parse(_notation(text, work=True), variable)
 
 
 def inequality_answer_exposed(text, problem):
-    """Read a final range in model output with the same notation as student work."""
+    # 학생 풀이와 같은 표기 규칙으로 모델 응답의 최종 범위 해석
     if _UNBOUNDED_INTERVAL.search(text):
         return True
     text = re.sub(r'(?m)^[ \t]*\d{1,3}\.[ \t]+(?=\S)', '', _normalize_relations(text))
@@ -148,7 +160,7 @@ def check_stored_inequality_answer(problem, answer):
     if not answer:
         return False
     answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
-    # 수식 끝의 LaTeX 줄바꿈만 버리고 나머지 설명이나 복수 답은 그대로 확인한다.
+    # 수식 끝의 LaTeX 줄바꿈만 제거하고 설명·복수 답은 그대로 확인
     answer = re.sub(r'\\\\(?=\s*(?:\$|\\[)\]]|$))', ' ', answer)
     try:
         step = read_inequality_step(answer, problem.variable)

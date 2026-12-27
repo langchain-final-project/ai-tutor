@@ -1,4 +1,4 @@
-// 인식된 내용에 LaTeX 명령어 사용자에게 노출되지 않게끔
+// 인식문의 LaTeX 명령을 읽기 쉬운 표기로 변환
 
 type LatexPiece =
   | { kind: "text"; text: string }
@@ -16,7 +16,7 @@ export function displayLatexSpacing(text: string): string {
     .replace(/\\ /g, " ")
 }
 
-// 중첩된 분수·루트의 중괄호까지 함께 읽습니다.
+// 중첩된 분수와 근호의 중괄호까지 한 번에 해석
 function groupEnd(text: string, start: number): number {
   let depth = 0
 

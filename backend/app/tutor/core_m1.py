@@ -1,4 +1,4 @@
-"""Check signed quantities, rational-number classes, and expressions from words."""
+# 부호가 있는 양·유리수 분류·문장의 식 변환 검증
 
 import re
 from dataclasses import dataclass
@@ -124,7 +124,7 @@ def _polynomial(text):
 
 
 def _matches_model_value(text, expected, unit):
-    # An unseparated m or cm can be a legitimate algebraic variable or product.
+    # 붙여 쓴 m·cm은 문자나 문자의 곱일 가능성 고려
     choices = (text, text.removesuffix(f'({unit})'), text.removesuffix(unit))
     for variant in dict.fromkeys(choices):
         try:

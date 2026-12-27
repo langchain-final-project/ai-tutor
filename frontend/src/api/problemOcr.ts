@@ -1,8 +1,10 @@
+import { send } from "../auth"
 import type {ContentPart, ProblemReview, ReviewBlock, } from "../types/problemReview"
 import type { PhotoRegion } from "../types/photoRegion"
 import type { LayoutDetection } from "../types/problemLayout"
 import type { ConditionExtraction, VisualSection, VisualSources } from "../types/problemCondition"
-import { splitLooseLatex } from "../utils/reviewLatex"
+import { createLatexListFormatter, splitLooseLatex } from "../utils/reviewLatex"
+import { tableSourceParts } from "../utils/ocrTables"
 import { connectOcrStream, OcrStreamHttpError } from "./ocrStream"
 import { initialOcrProgress, updateOcrProgress } from "../utils/ocrProgress"
 import type { OcrProgress } from "../utils/ocrProgress"
@@ -47,19 +49,36 @@ export type Submission = {
     visual_sources?: Record<string, string>
     qwen?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
     omniedu?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
+    terra?: { model?: string; status?: string; transcription?: { sections?: Record<string, string> | null; format_valid?: boolean } | null }
   } | null
   visual_selection?: {
     choices: VisualSources
     source_ocr_result_id: number
     sections: Record<string, string>
   } | null
-  trained_transcription?: { sections?: Record<string, string> | null } | null
+  trained_transcription?: { prompt_version?: string; sections?: Record<string, string> | null } | null
   training_collection_available?: boolean
   problem_package?: {
     schema_version: "web-problem-package-v1"
     status: "ready" | "source_only"
     input_version_number: number
-    visuals: { id: string; kind: "figure" | "graph" | "table"; asset_id: string }[]
+    coordinate_space?: { name: "ocr_image"; image_size: [number, number] }
+    visuals: { id: string; kind: "figure" | "graph" | "table"; asset_id: string; bbox?: [number, number, number, number] }[]
+    visual_facts?: unknown[]
+    visual_conditions?: { id: string; image_id: string; image_ref: string; kind: string; target: string;
+      value: string | null; unit: string | null; status: "candidate" | "uncertain"; evidence: string;
+      evidence_region: { image_id: string; coordinate_space: "normalized_crop_0_1"; bbox: number[] } | null;
+      content_accuracy_verified: false }[]
+    visual_condition_extraction?: { schema_version: "visual-condition-extraction-v1"; status: string;
+      condition_count: number; review_status: string; content_accuracy_verified: false }
+    visual_readings?: { asset_id: string; status: string; message?: string }[]
+    visual_review_status?: "needs_review" | "not_applicable"
+    validation?: {
+      status: string
+      content_accuracy_verified: false
+      solver_ready: false
+      issues: { code: string; message: string; asset_id?: string }[]
+    }
   } | null
   photo_quality?: PhotoQuality
   type_match?: UnitTypeMatch | null
@@ -111,12 +130,19 @@ export type Submission = {
 }
 
 export type UnitTypeMatch = {
+  coverage?: { status: string; missing_reference_concepts?: string[] }
   selection_policy_version?: string
   purpose?: "tutoring_reference"
   is_provisional?: boolean
+  input_context?: {
+    confirmed: boolean
+    selected_visual_sources: Record<string, string>
+    classification_text_sha256: string
+  }
   error_code?: string
   status: "classified" | "candidates" | "needs_review" | "unsupported"
-  method: "exact_match" | "retrieval" | "hybrid" | "manual"
+  method: "exact_match" | "retrieval" | "hybrid" | "manual" | "terra_visual_crosscheck" | "confirmed_problem_rule"
+  crosscheck?: { status: string; observation?: { concept_name: string; task: string } }
   scope: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
   bank_question_count: number
   bank_type_count: number
@@ -130,6 +156,8 @@ export type UnitTypeMatch = {
     scope?: { grade: number | null; semester: number | null; unit_code: string; unit_name: string }
     score: number
     score_name: string
+    semantic_reasons?: string[]
+    semantic_compatible?: boolean
     reasons: string[]
     reference_questions: { id: string; question_text: string }[]
   }[]
@@ -157,7 +185,7 @@ async function request<T>(
   path: string,
   options: RequestInit,
 ): Promise<T> {
-  const response = await fetch(`/api${path}`, { ...options, credentials: "same-origin" })
+  const response = await send(path, { ...options, credentials: "same-origin" })
   const payload = await response.json().catch(() => null)
 
   if (!response.ok) {
@@ -179,6 +207,26 @@ async function request<T>(
   }
 
   return payload as T
+}
+
+export type VisualHelpMode = "hint" | "explain"
+
+export function requestVisualHelp(
+  submissionId: number,
+  version: number | null,
+  choiceId: string | null,
+  mode: VisualHelpMode,
+  signal: AbortSignal,
+) {
+  return request<{ message: string; mode: VisualHelpMode; source: "visual_reference" }>(
+    "/submissions/" + submissionId + "/visual-help",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, expected_input_version_number: version, target_choice_id: choiceId }),
+      signal,
+    },
+  )
 }
 
 export function saveReview(
@@ -205,7 +253,7 @@ export function saveReview(
 }
 
 export async function downloadProblemPackage(submissionId: number, signal: AbortSignal): Promise<{ blob: Blob; filename: string }> {
-  const response = await fetch(`/api/submissions/${submissionId}/package`, { signal, credentials: "same-origin" })
+  const response = await send(`/submissions/${submissionId}/package`, { signal, credentials: "same-origin" })
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
     throw new ReviewApiError(response.status,
@@ -251,7 +299,7 @@ export function refreshTypeMatch(submissionId: number, expectedVersionNumber: nu
 }
 
 export async function readReviewPhoto(submissionId: number, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch(`/api/submissions/${submissionId}/photo?corrected=true&selected=true`, { signal, credentials: "same-origin" })
+  const response = await send(`/submissions/${submissionId}/photo?corrected=true&selected=true`, { signal, credentials: "same-origin" })
   if (!response.ok) {
     if (response.status === 401) window.location.replace("/login")
     throw new ReviewApiError(response.status, "문제 사진을 불러오지 못했습니다.")
@@ -297,6 +345,7 @@ export async function recognizeSubmission(
   onStatus: (phase: OcrPhase) => void,
   region: PhotoRegion,
   onProgress: (progress: OcrProgress) => void = () => {},
+  onJobCompleted?: () => void,
 ): Promise<Submission> {
   onStatus("queued")
   let progress = initialOcrProgress()
@@ -317,6 +366,7 @@ export async function recognizeSubmission(
   }
 
   let afterId = "0"
+  const maxStreamAttempts = 3
   let streamFailures = 0
   let pollFailures = 0
 
@@ -333,6 +383,11 @@ export async function recognizeSubmission(
     }
 
     if (job.status === "completed") {
+      if (progress.stage !== "finalizing") {
+        progress = { ...progress, stage: "finalizing" }
+        onProgress(progress)
+      }
+      onJobCompleted?.()
       const result = await request<Submission>(
         `/submissions/${submission.id}`,
         { signal },
@@ -350,8 +405,13 @@ export async function recognizeSubmission(
     }
 
     onStatus(job.status)
+    if (progress.connection === "polling" && progress.stage !== job.status) {
+      progress = { ...progress, stage: job.status }
+      onProgress(progress)
+    }
 
-    if (streamFailures < 3) {
+    if (streamFailures < maxStreamAttempts) {
+      let unsupported = false
       try {
         await connectOcrStream(job.id, afterId, signal, (event) => {
           if (event.event === "stream_error") throw new Error("진행 이벤트를 다시 연결해야 합니다.")
@@ -388,16 +448,20 @@ export async function recognizeSubmission(
       } catch (error) {
         signal.throwIfAborted()
         if (terminalConnectionError(error)) throw error
+        // 게이트웨이가 스트림을 차단해도 진행 중인 OCR 작업 유지
+        unsupported = error instanceof OcrStreamHttpError && error.status === 503
       }
-      streamFailures++
+      streamFailures = unsupported ? maxStreamAttempts : streamFailures + 1
+      const polling = streamFailures >= maxStreamAttempts
       progress = {
         ...progress,
-        connection: streamFailures < 3 ? "reconnecting" : "polling",
+        connection: polling ? "polling" : "reconnecting",
+        stage: polling ? job.status : progress.stage,
       }
       onProgress(progress)
     }
 
-    // 완료 이벤트를 받지 못한 경우에도 서버에 저장된 상태를 조회합니다.
+    // 완료 이벤트 누락에 대비해 서버의 최종 작업 상태 조회
     await waitForPoll(signal)
     try {
       job = await request<OcrJob>(`/ocr-jobs/${job.id}`, { signal })
@@ -409,9 +473,20 @@ export async function recognizeSubmission(
   }
 }
 
-// 구분 기호가 있는 수식만 분리하고, 나머지 본문과 줄바꿈은 보존합니다.
+// 구분 기호로 감싼 수식만 분리하고 원문과 줄바꿈 보존
 function parseReviewContent(text: string): ReviewBlock[] {
+  const chunks = tableSourceParts(text)
+  if (chunks.some(chunk => chunk.kind === 'table')) {
+    const parts: ContentPart[] = []
+    for (const chunk of chunks) {
+      if (chunk.kind === 'table') parts.push({id:`part-${parts.length}`,kind:'table',text:chunk.text})
+      else for (const block of parseReviewContent(chunk.text)) if (block.kind === 'paragraph')
+        for (const part of block.parts) parts.push({...part,id:`part-${parts.length}`})
+    }
+    return [{id:'paragraph-1',kind:'paragraph',parts}]
+  }
   const parts: ContentPart[] = []
+  const formatListText = createLatexListFormatter()
   const mathPattern =
     /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$|(?<!\\)\$([^$\n]+)(?<!\\)\$/g
   let cursor = 0
@@ -421,10 +496,12 @@ function parseReviewContent(text: string): ReviewBlock[] {
       const id = `part-${parts.length}`
 
       if (piece.kind === "text") {
+        const displayed = formatListText(piece.text)
         parts.push({
           id,
           kind: "text",
-          text: piece.text,
+          text: displayed,
+          ...(displayed !== piece.text ? { source: { text: displayed, raw: piece.text } } : {}),
         })
       } else {
         parts.push({
@@ -472,8 +549,11 @@ export function serializeReviewContent(blocks: ReviewBlock[]): string {
       throw new Error("도형 조건을 포함한 문제의 저장은 아직 연결되지 않았습니다.")
     }
 
+    // LaTeX 목록의 시작과 끝을 묶어 편집 시 항목 번호 형식 통일
+    const editedList = block.parts.some(part => part.kind === "text" && part.source && part.source.text !== part.text)
     return block.parts.map((part) => {
-      if (part.kind === "text") return part.text
+      if (part.kind === 'table') return part.text
+      if (part.kind === "text") return !editedList && part.source?.text === part.text ? part.source.raw : part.text
       if (part.source?.latex === part.latex) return part.source.raw
       return `\\(${part.latex}\\)`
     }).join("")

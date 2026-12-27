@@ -1,4 +1,4 @@
-"""로컬 llama.cpp 기반 문제 OCR. 모델 실행 및 API 연결은 호출자가 선택한다."""
+# 로컬 llama.cpp 기반 문제 OCR. 모델 실행과 API 연결은 호출부에서 선택
 
 from .images import Region
 from .llama import Backend, OCRError

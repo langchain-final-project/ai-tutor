@@ -1,4 +1,4 @@
-"""검수된 2단원 본문으로 전체 문제은행 유형 검색을 점검한다. GPU·학습 없음."""
+# 검수된 2단원 본문으로 전체 문제은행의 유형 검색 검증
 
 import argparse
 import csv
@@ -16,7 +16,7 @@ from app.tutor.unit_type_matcher import DEFAULT_BANK, classify_for_tutoring, get
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="GPU와 추가 학습 없이 2단원 문제 유형 검색 점검")
     parser.add_argument("--bank", type=Path, default=DEFAULT_BANK)
     parser.add_argument("--labels", type=Path, default=ROOT / "data/finetune/labels/중1")
     parser.add_argument("--output", type=Path)
@@ -42,6 +42,7 @@ def main():
         records.append(record)
         best = result["selected_type"] or (result["candidates"][0] if result["candidates"] else {})
         print(f"{path.name}: {result['scope']['unit_name']} / {best.get('source_topic_name', '판단 보류')} / {result['status']}", flush=True)
+    # 검색 점검에서 원본 문제은행이 변경되지 않았는지 실행 전후 해시 대조
     after = hashlib.sha256(args.bank.read_bytes()).hexdigest()
     if before != after:
         raise RuntimeError("실행 전후 문제은행 파일 해시가 달라졌습니다.")

@@ -1,4 +1,4 @@
-"""Bank administration with real sessions and isolated bank/student databases."""
+# 실제 세션과 분리된 문제은행·학생 DB로 관리자 기능 검증
 
 from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
@@ -83,7 +83,7 @@ def test_read_only_views_filters_and_pagination(bank, clients):
     assert admin.get('/admin/problems/p1').json()['version'] == 1
     assert admin.get('/admin/problems/p4').json()['editable'] is False
     assert admin.get('/admin/problems/absent').status_code == 404
-    assert dump(bank) == before  # No migration or writes when viewing.
+    assert dump(bank) == before  # 조회 시 마이그레이션과 쓰기 미실행 확인
 
 
 def test_auth_for_every_endpoint(clients):
@@ -118,7 +118,7 @@ def test_updates_are_atomic_audited_and_leave_student_database_untouched(databas
     stale = admin.patch('/admin/problems/p1', json={'version': 1, 'difficulty': 'low'})
     assert stale.status_code == 409
     assert admin.get('/admin/problems/p1').json() == value
-    # A no-op does not create a second audit version.
+    # 변경 내용이 없으면 감사 이력의 새 버전 생성 생략
     assert admin.patch('/admin/problems/p1', json={'version': 2, 'difficulty': 'high'}).json()['version'] == 2
 
 
@@ -174,7 +174,7 @@ def test_cursor_is_bound_to_filters(clients):
 
 
 def test_postgres_jsonb_atomic_versions_and_concurrent_first_save(bank):
-    """Optional integration test: requires a NEW, empty localhost test database."""
+    # 새로 만든 빈 로컬호스트 테스트 DB가 필요한 선택적 통합 검사
     url = os.getenv('DIDGO_TEST_POSTGRES_URL')
     if not url:
         pytest.skip('DIDGO_TEST_POSTGRES_URL is not configured')

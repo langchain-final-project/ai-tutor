@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, auth } from "./auth";
+import { watchWebSession } from "./web-session";
 import type { Profile } from "./auth";
 import { AccountSettings } from "./AccountSettings";
 import { SolutionWorkspace } from "./SolutionWorkspace";
 import { TutorWorkspace } from "./TutorWorkspace";
 import { PracticeArea } from "./PracticeArea";
+import { DiagnosticLearning } from "./DiagnosticLearning";
 import { WebLearning } from "./WebLearning";
+import { LevelTestScreen } from "./LevelTestScreen";
+import { levelTestReturnHref } from "./conceptLinks";
+import { levelTestItemToken, levelTestRouteToken, readLevelTestPractice } from "./level-test-api";
 import logo from "./assets/didgo.svg";
 import "./home.css";
 import "./solution-workspace.css";
@@ -15,7 +20,7 @@ import { studyOrigin } from "./web-study-navigation";
 import { StudentHome, type HomeView } from "./StudentHome";
 
 type Category = {
-  id: "home" | "tutor" | "practice" | "history" | "settings";
+  id: "home" | "tutor" | "practice" | "history" | "settings" | "level-test" | "diagnostic";
   label: string;
   title?: string;
   children?: readonly { id: string; label: string }[];
@@ -32,12 +37,16 @@ const categories: readonly Category[] = [
   },
   {
     id: "history", label: "내 학습", children: [
-      { id: "analysis", label: "학습 분석" },
+      { id: "analysis", label: "학습 기록" },
       { id: "notes", label: "복습 노트" },
+      { id: "tests", label: "테스트 결과" },
     ],
   },
+  { id: "diagnostic", label: "틀린 유형 연습하기", title: "틀린 유형 연습하기" },
   { id: "settings", label: "설정" },
+  { id: "level-test", label: "레벨 테스트" },
 ];
+const mainNavigation = categories.filter((entry): entry is Category & { id: "home" | "tutor" | "practice" | "history" } => entry.id === "home" || entry.id === "tutor" || entry.id === "practice" || entry.id === "history");
 
 function getSelection() {
   if (/^#history\/questions(?:\/|$)/.test(location.hash)) {
@@ -48,19 +57,25 @@ function getSelection() {
   const item = category.children?.find(({ id }) => id === itemId);
   const inHistory = category.id === "history" && itemId === "solutions";
   const fromTutor = category.id === "practice" && item?.id === "concepts" && !!conceptId;
+  const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
   const homeView: HomeView = category.id === "home" && ["today", "continue", "types"].includes(itemId) ? itemId as HomeView : "overview";
-  const tutorOrigin = category.id === "tutor" || fromTutor ? studyOrigin(new URLSearchParams(location.hash.split("?")[1] ?? "").get("origin")) : undefined;
+  const tutorOrigin = category.id === "tutor" || fromTutor ? studyOrigin(params.get("origin")) : undefined;
   return { category, item, legacyHistory: inHistory, homeView, tutorOrigin, homeType: homeView === "types" ? submissionId : undefined,
     submissionId: inHistory && submissionId !== "from-photo" ? submissionId ?? null : null,
     sourcePhotoId: inHistory && submissionId === "from-photo" ? sourceId ?? "" : null,
     tutorSessionId: category.id === "tutor" && itemId && !["new", "from-photo", "from-submission"].includes(itemId) ? itemId : null,
     tutorSourceId: category.id === "tutor" && (itemId === "from-photo" || itemId === "from-submission") ? submissionId ?? "" : null,
     returnTutorId: fromTutor && /^[1-9]\d*$/.test(previousId ?? "") && Number.isSafeInteger(Number(previousId)) ? previousId : undefined,
+    levelTestId: category.id === "level-test" ? levelTestRouteToken(itemId) : undefined,
+    levelTestItem: category.id === "level-test" ? levelTestItemToken(params.get("item")) : undefined,
+    returnLevelTest: fromTutor && previousId === "level-test" ? levelTestReturnHref(params) : undefined,
+    diagnostic: category.id === "diagnostic" ? readLevelTestPractice(itemId, params) : undefined,
   };
 }
 
 export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: string }) {
   const content = useRef<HTMLElement | null>(null);
+  const canLeaveLevelTest = useRef<(() => boolean) | null>(null);
   const [selection, setSelection] = useState(getSelection);
   const [expanded, setExpanded] = useState<Category["id"] | null>(
     () => selection.category.children ? selection.category.id : null,
@@ -70,13 +85,20 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
 
   useEffect(() => {
     const controller = new AbortController();
+    let stop: (() => void) | undefined;
     auth.profile(controller.signal).then((profile) => {
       if (controller.signal.aborted) return;
+      stop = watchWebSession(profile.user_id, () => {
+        controller.abort();
+        setSession("checking");
+        setCanOpenAdmin(false);
+        location.replace(loginUrl);
+      });
       setSession(profile);
       auth.adminSession(controller.signal).then(() => {
         if (!controller.signal.aborted) setCanOpenAdmin(true);
       }).catch(() => {
-        // The admin link stays hidden until the server confirms access.
+        // 서버 권한 확인 전 관리자 링크 숨김
       });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -86,11 +108,16 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         setSession("unavailable");
       }
     });
-    return () => controller.abort();
+    return () => { controller.abort(); stop?.(); };
   }, [loginUrl]);
 
   useEffect(() => {
-    function syncSelection() {
+    function syncSelection(event: HashChangeEvent) {
+      // 미저장 답안의 이탈을 취소하면 시험 화면을 유지하고 주소만 복원
+      if (canLeaveLevelTest.current?.() === false) {
+        history.replaceState(history.state, "", event.oldURL);
+        return;
+      }
       const next = getSelection();
       setSelection(next);
       if (next.category.children) setExpanded(next.category.id);
@@ -100,7 +127,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
   }, []);
 
   const { category, item } = selection;
-  const homeTitles = { overview: "오늘은 무엇을 풀어볼까요?", today: "오늘 할 학습", continue: "이어서 풀기", types: "자주 질문한 유형" };
+  const homeTitles = { overview: "오늘은 무엇을 공부할까요?", today: "오늘 할 학습", continue: "이어서 풀기", types: "자주 질문한 유형" };
   const title = category.id === "home" ? homeTitles[selection.homeView] : selection.legacyHistory ? "학습 풀이 기록" : category.id === "history" ? "내 학습" : item?.label ?? category.title ?? category.label;
   useEffect(() => { content.current?.scrollTo({ top: 0 }); }, [category.id, item?.id, selection.homeView]);
   const profile = typeof session === "object" ? session : null;
@@ -124,7 +151,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         <>
           <nav className="student-sidebar" aria-label="웹 주요 메뉴">
             <ul>
-              {categories.filter(entry => entry.id !== "settings").map((entry) => (
+              {mainNavigation.map((entry) => (
                 <li key={entry.id}>
                   {entry.children ? (
                     <>
@@ -156,7 +183,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
             </ul>
           </nav>
           <nav className="student-tabs" aria-label="앱 주요 메뉴">
-            {categories.filter(entry => entry.id !== "settings").map((entry) => (
+            {mainNavigation.map((entry) => (
               <a key={entry.id} href={`#${entry.id}`} aria-current={category.id === entry.id ? "page" : undefined}>
                 <Icon name={entry.id} />{entry.label}
               </a>
@@ -165,7 +192,8 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
         </>
       )}
 
-      <main ref={content} className={`student-content${inSettings ? " student-content--settings" : ""}${category.id === "history" && !selection.legacyHistory ? " student-content--learning" : ""}${category.id === "tutor" ? " student-content--question" : ""}${category.id === "practice" ? " student-content--practice" : ""}${category.id === "home" && (selection.homeView === "today" || selection.homeView === "continue") ? " student-content--study" : ""}`} aria-labelledby="student-title">
+      <main ref={content} className={`student-content${category.id === "home" && selection.homeView === "overview" ? " student-content--home" : ""}${inSettings ? " student-content--settings" : ""}${category.id === "history" && !selection.legacyHistory ? " student-content--learning" : ""}${category.id === "tutor" ? " student-content--question" : ""}${category.id === "practice" ? " student-content--practice" : ""}${category.id === "home" && (selection.homeView === "today" || selection.homeView === "continue") ? " student-content--study" : ""}`} aria-labelledby="student-title">
+        {category.id === "home" && selection.homeView === "overview" && <p className="home-overview-eyebrow">학습 홈</p>}
         <h1 id="student-title" tabIndex={-1}>{title}</h1>
         {session === "checking" && <p role="status">로그인 상태를 확인하고 있어요.</p>}
         {session === "unavailable" && (
@@ -185,6 +213,14 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
                 ))}
               </nav>
             )}
+            {category.id === "diagnostic" && <DiagnosticLearning
+              key={`${profile.user_id}:${selection.diagnostic?.assessmentId ?? "list"}:${selection.diagnostic?.roundId ?? ""}:${selection.diagnostic?.typeCode ?? ""}:${selection.diagnostic?.conceptId ?? ""}`}
+              entry={selection.diagnostic}
+            />}
+            {category.id === "level-test" && <LevelTestScreen
+              key={profile.user_id} userId={profile.user_id} id={selection.levelTestId}
+              returnItem={selection.levelTestItem} loginUrl={loginUrl} canLeave={canLeaveLevelTest}
+            />}
             {category.id === "home" && <StudentHome key={`${profile.user_id}:${selection.homeView}`} view={selection.homeView} typeCode={selection.homeType} loginUrl={loginUrl} userId={profile.user_id} />}
             {workspaceView && <SolutionWorkspace
               key={`${profile.user_id}:${workspaceView}:${selection.submissionId ?? "list"}:${selection.sourcePhotoId ?? ""}`}
@@ -196,7 +232,7 @@ export function HomePage({ loginUrl, adminUrl }: { loginUrl: string; adminUrl: s
               sessionId={selection.tutorSessionId} sourceSubmissionId={selection.tutorSourceId}
               loginUrl={loginUrl} userId={profile.user_id} origin={selection.tutorOrigin} freshStart={new URLSearchParams(location.hash.split("?")[1] ?? "").get("fresh") === "1"}
             />}
-            {category.id === "practice" && <PracticeArea key={profile.user_id} userId={profile.user_id} returnTutorId={selection.returnTutorId} returnTutorOrigin={selection.tutorOrigin} />}
+            {category.id === "practice" && <PracticeArea key={profile.user_id} userId={profile.user_id} returnTutorId={selection.returnTutorId} returnTutorOrigin={selection.tutorOrigin} returnLevelTest={selection.returnLevelTest} />}
             {category.id === "history" && !selection.legacyHistory && <WebLearning key={profile.user_id} userId={profile.user_id} loginUrl={loginUrl} />}
             {inSettings && <AccountSettings key={profile.user_id} loginUrl={loginUrl} email={profile.email} userId={profile.user_id} />}
           </>

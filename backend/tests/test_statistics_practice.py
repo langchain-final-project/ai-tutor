@@ -164,7 +164,7 @@ def problem_key_for_reordered_deviations(first):
 
 
 def test_unworkable_standard_deviation_is_not_routed_as_supported():
-    # The exact radical arithmetic cannot represent a nonsquare radicand this large.
+    # 정밀 근호 연산의 범위를 벗어난 큰 비제곱수 사례
     assert read_statistics('다음 자료의 표준편차를 구하여라. 0, 999999, 1') is None
 
 

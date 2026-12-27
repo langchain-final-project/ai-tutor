@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import type { FormEvent } from "react"
+import type { FormEvent, ReactNode } from "react"
 import { MathFormula } from "./components/MathFormula"
 import type { ContentPart, ProblemReview } from "./types/problemReview"
 import {
@@ -22,19 +22,28 @@ import type { PhotoRegion } from "./types/photoRegion"
 import { isFullPhotoRegion, createPhotoRegionPreviewUrl } from "./utils/photoRegion"
 import "./problem-review.css"
 import { ProblemConditions } from "./components/ProblemConditions"
-import { DiagramPreview } from "./components/DiagramPreview"
+import { VisualConditionConfirmation } from "./components/VisualConditionConfirmation"
 import { displayLatexSpacing } from "./utils/reviewLatex"
+import { OperationProgress } from "./components/OperationProgress"
 import { OcrLivePreview } from "./components/OcrLivePreview"
 import type { OcrProgress } from "./utils/ocrProgress"
-import { OcrTrainingReview } from "./components/OcrTrainingReview"
-//import { ProblemPackageDownload } from "./components/ProblemPackageDownload"
 import { RecognitionTiming, useRecognitionTiming } from "./RecognitionTiming"
+import { startTiming, useDisplayTiming, type ClientTiming } from "./utils/clientTiming"
 import { TypeCandidateList, typeCandidateLabel } from "./components/TypeCandidateList"
 import { VisualSourceComparison } from "./components/VisualSourceComparison"
-import { candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
+import { bodyCandidateText, candidateText, comparisonSection, previewVisualSources, sameVisualSources } from "./utils/visualSourceChoices"
 import type { VisualSection, VisualSource, VisualSources } from "./types/problemCondition"
+import { tutorApi, tutorMessage } from "./api/tutorSession"
+import { ApiError } from "./auth"
+import type { TutorSnapshot, TutorTargetPreview, TutorTypeOption } from "./api/tutorSession"
+import { openReviewedTutor } from "./review-tutor"
+import { TutorText } from "./components/TutorText"
+import { ReadableContent } from './components/ReadableContent'
+import { OcrTableContent } from "./components/OcrTableContent"
+import { reviewDisplayBlocks } from "./utils/reviewDisplay"
 
 function PartContent({ part }: { part: ContentPart }) {
+  if (part.kind === 'table') return <OcrTableContent value={part.text} />
   if (part.kind === "math") {
     return <MathFormula latex={part.latex} />
   }
@@ -58,7 +67,7 @@ function ReviewText({ text }: { text: string }) {
               {part}
             </mark>
           ) : (
-            part
+            <ReadableContent key={index} text={part} inline />
           ),
       )}
     </>
@@ -91,13 +100,16 @@ function rememberSubmission(id: number | null) {
   window.history.replaceState(null, "", url)
 }
 
-export function ProblemReviewPage({ onConfirmed, onTutor, embedded = false, storageKey, restoreSaved = true, onBusyChange }: {
+export function ProblemReviewPage({ onConfirmed, onTutor, embedded = false, storageKey, restoreSaved = true, onBusyChange, initialSubmissionId, tutorType = null, tutorOptions }: {
   embedded?: boolean
   storageKey?: string
   restoreSaved?: boolean
   onBusyChange?: (busy: boolean) => void
   onConfirmed?: (submission: Submission) => void
-  onTutor?: (submission: Submission) => void
+  onTutor?: (session: TutorSnapshot) => void
+  initialSubmissionId?: number | null
+  tutorType?: TutorTypeOption | null
+  tutorOptions?: ReactNode
 }) {
 const [problem, setProblem] = useState(() => createEmptyProblem())
 const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -121,6 +133,8 @@ const timing = useRecognitionTiming()
 const [ocrError, setOcrError] = useState("")
 const ocrControllerRef = useRef<AbortController | null>(null)
 const [submission, setSubmission] = useState<Submission | null>(null)
+const uploadTiming = useRef<ClientTiming | null>(null)
+const measureReview = useDisplayTiming(phase === "completed" ? submission?.id : undefined)
 const [pendingPhoto, setPendingPhoto] = useState<{
   file: File
   submission: Submission | null
@@ -136,19 +150,28 @@ const [visualNotes, setVisualNotes] = useState("")
 const [visualSources, setVisualSources] = useState<VisualSources>({})
 const saveControllerRef = useRef<AbortController | null>(null)
 const originalTextRef = useRef("")
+const [targetPreview, setTargetPreview] = useState<{ key: string; value: TutorTargetPreview } | null>(null)
+const [targetError, setTargetError] = useState("")
+const [targetRetry, setTargetRetry] = useState(0)
+const [targetChoiceId, setTargetChoiceId] = useState<string | null>(null)
+const [startingTutor, setStartingTutor] = useState(false)
+const tutorControllerRef = useRef<AbortController | null>(null)
 
 const busy =
   phase === "restoring" || phase === "uploading" ||
   phase === "queued" || phase === "running"
-const locked = busy || saving !== null
+const locked = busy || saving !== null || startingTutor
 useEffect(() => { onBusyChange?.(locked) }, [locked, onBusyChange])
 function remember(id: number | null) {
   if (!embedded) { rememberSubmission(id); return }
   if (!storageKey) return
-  try { if (id === null) sessionStorage.removeItem(storageKey); else sessionStorage.setItem(storageKey,String(id)) } catch { /* Server records remain available. */ }
+  try { if (id === null) sessionStorage.removeItem(storageKey); else sessionStorage.setItem(storageKey,String(id)) } catch { /* 로컬 복구 실패 시 서버 기록으로 재개 */ }
 }
 const liveReading = phase === "queued" || phase === "running"
 const retakeRequired = phase === "quality_review" && photoQuality?.retake_required === true
+const visibleReviewWarnings = (submission?.ocr_review?.review_warnings ?? []).filter(
+  warning => !["orientation_uncertain", "orientation_unavailable"].includes(warning.code),
+)
 const showComparison = liveReading || phase === "restoring" || !!submission?.latest_input
 const currentStep = submission?.latest_input ? 2 : liveReading || phase === "restoring" ? 1 : 0
 
@@ -174,9 +197,34 @@ const hasEdits = !!submission &&
   (!!draftError || draftText !== submission.latest_input?.content_text ||
     !sameVisualSources(visualSources, savedVisualSources))
 const confirmed = submission?.review_status === "confirmed" && !hasEdits
+const targetPreviewKey = `${submission?.id}:${submission?.latest_input?.version_number}:${draftText}`
+const targetOptions = targetPreview?.key === targetPreviewKey ? targetPreview.value : null
+const targetSelectionRequired = targetOptions?.status === "selection_required"
+const selectedTarget = targetSelectionRequired ? targetOptions.choices.find(choice => choice.id === targetChoiceId) ?? null : null
+useEffect(() => {
+  setTargetPreview(null)
+  setTargetChoiceId(null)
+  setTargetError("")
+  if (!onTutor || !submission?.latest_input || phase !== "completed" || draftError) return
+  const controller = new AbortController()
+  const submissionId = submission.id
+  const version = submission.latest_input.version_number
+  const timeout = window.setTimeout(() => {
+    void tutorApi.previewTargets(submissionId, version, draftText, controller.signal).then(value => {
+      if (!controller.signal.aborted) setTargetPreview({ key: targetPreviewKey, value })
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        if (error instanceof ApiError && error.status === 409) setNeedsReload(true)
+        setTargetError(error instanceof ApiError ? tutorMessage(error) : error instanceof Error ? error.message : "풀 문제를 확인하지 못했어요. 다시 확인해 주세요.")
+      }
+    })
+  }, 300)
+  return () => { window.clearTimeout(timeout); controller.abort() }
+}, [submission?.id, submission?.latest_input?.version_number, draftText, draftError, phase, !!onTutor, targetRetry])
 const typeMatch = submission?.type_match
 const currentTypeMatch = !hasEdits && typeMatch?.input_version_number === submission?.latest_input?.version_number
 const visualPreview = previewVisualSources(submission, visualSources)
+const hasBodyTable = problem.draft.some((block) => block.kind === "paragraph" && block.parts.some((part) => part.kind === "table"))
 const clearedTable = savedVisualSources.table !== undefined && visualSources.table === undefined
 const clearedFigure = savedVisualSources.visual !== undefined && visualSources.visual === undefined
 const visibleExtraction = visualPreview.extraction && (clearedTable || clearedFigure)
@@ -196,6 +244,20 @@ function chooseVisualSource(section: VisualSection, source: VisualSource | null)
   const label = section === "table" ? "표" : "그림"
   setSaveNotice(source ? `${source === "qwen" ? "Qwen" : "OmniEdu"}의 ${label} 설명을 선택했어요. 저장하면 풀이에도 반영됩니다.`
     : `${label} 설명 선택을 해제했어요. 원본에서 직접 확인한 조건을 적고 변경 사항을 저장해 주세요.`)
+}
+
+function chooseBodySource(source: VisualSource) {
+  const latest = submission?.latest_input
+  const candidate = bodyCandidateText(submission, source)
+  if (!submission || !latest || locked || needsReload || candidate === null) return
+  const bodyEdited = serializeReviewContent(problem.draft) !== latest.content_text.split(visualNotesSeparator)[0]
+  if (bodyEdited && !window.confirm("현재 수정 중인 본문을 선택한 모델의 본문으로 교체할까요?")) return
+  setProblem(createReviewProblem({
+    ...submission, latest_input: { ...latest, content_text: candidate },
+  }, originalTextRef.current, problem.imageUrl))
+  setSelectedId(null)
+  setSaveError("")
+  setSaveNotice("선택한 본문을 원본과 비교한 뒤 저장·확인 완료해 주세요.")
 }
 
 async function refreshClassification() {
@@ -233,7 +295,7 @@ useEffect(() => {
   const viewport = window.visualViewport
   if (!viewport) return
 
-  // 모바일 기본 키보드가 올라와도 편집창과 적용 버튼을 볼 수 있게 합니다.
+  // 모바일 키보드 위에 편집창과 적용 버튼이 보이도록 위치 조정
   const syncViewport = () => {
     const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
     for (const dialog of [textDialogRef.current, mathDialogRef.current]) {
@@ -252,8 +314,8 @@ useEffect(() => {
 }, [])
 
 useEffect(() => {
-  let savedId: string | null = null
-  try { savedId = embedded ? storageKey && restoreSaved ? sessionStorage.getItem(storageKey) : null : new URL(window.location.href).searchParams.get("submission") } catch { /* Continue without local restoration. */ }
+  let savedId: string | null = initialSubmissionId ? String(initialSubmissionId) : null
+  try { if (savedId === null) savedId = embedded ? storageKey && restoreSaved ? sessionStorage.getItem(storageKey) : null : new URL(window.location.href).searchParams.get("submission") } catch { /* 임시 저장 없이 편집 계속 */ }
   if (savedId !== null) {
     const id = Number(savedId)
     if (/^[1-9]\d*$/.test(savedId) && Number.isSafeInteger(id)) {
@@ -271,8 +333,11 @@ useEffect(() => {
     const saveController = saveControllerRef.current
     saveControllerRef.current = null
     saveController?.abort()
+    const tutorController = tutorControllerRef.current
+    tutorControllerRef.current = null
+    tutorController?.abort()
   }
-}, [])
+}, [initialSubmissionId])
 
 async function restoreSubmission(id: number) {
   ocrControllerRef.current?.abort()
@@ -318,6 +383,7 @@ function startPhotoRecognition(file: File, imageUrl: string, selectedAt: number)
   ocrControllerRef.current?.abort()
   ocrControllerRef.current = null
   timing.mark("photo-selected", selectedAt)
+  uploadTiming.current = null
   setPhase("region_review")
   setOcrProgress(null)
   setPendingPhoto({ file, submission: null, imageUrl })
@@ -345,11 +411,11 @@ async function recognizeUploadedPhoto(
   region: PhotoRegion,
 ) {
   const timeout = window.setTimeout(() => controller.abort(), 600_000)
+  const trace = uploadTiming.current ?? startTiming("ocr")
+  trace.resume()
   setPhase("queued")
   setOcrProgress(null)
   setOcrError("")
-
-  //let displayedUrl = imageUrl
 
   try {
     if (!isFullPhotoRegion(region)) {
@@ -364,19 +430,18 @@ async function recognizeUploadedPhoto(
         return
       }
 
-      // displayedUrl = previewUrl
-
       setProblem((current) => ({
         ...current,
         imageUrl: previewUrl,
       }))
     }
     timing.mark("ocr-started")
+    trace.step("prepare")
     const result = await recognizeSubmission(uploaded, controller.signal, (nextPhase) => {
       if (ocrControllerRef.current === controller) setPhase(nextPhase)
     }, region, (progress) => {
       if (ocrControllerRef.current === controller) setOcrProgress(progress)
-    })
+    }, () => trace.step("ocr"))
     if (ocrControllerRef.current !== controller) return
 
     timing.mark("ocr-finished")
@@ -388,6 +453,8 @@ async function recognizeUploadedPhoto(
     }
     if (ocrControllerRef.current !== controller) return
     originalTextRef.current = result.latest_input!.content_text
+    trace.step("fetch")
+    measureReview(result.id, trace)
     setProblem(createReviewProblem(result, originalTextRef.current, displayedUrl))
     setSubmission(result)
     setVisualSources(result.visual_selection?.choices ?? {})
@@ -431,11 +498,14 @@ async function continuePhotoRecognition() {
   try {
     let uploaded = pending.submission
 
-    // 범위를 확정한 뒤 업로드하고, 품질 경고 확인 후에는 업로드를 재사용합니다.
+    // 선택 영역 확정 후 업로드하고 품질 경고 확인 시 같은 사진 재사용
     if (!uploaded) {
       timing.mark("upload-started")
+      const trace = startTiming("ocr")
       uploaded = await uploadPhoto(pending.file, controller.signal)
       if (ocrControllerRef.current !== controller) return
+      trace.step("upload")
+      uploadTiming.current = trace
       timing.mark("upload-finished")
 
       const quality = uploaded.photo_quality
@@ -498,7 +568,8 @@ function choosePhoto(file: File): boolean {
 async function persistReview(confirm: boolean) {
   const latest = submission?.latest_input
   if (!submission || !latest || locked || saveControllerRef.current || needsReload) return
-  if ((!confirm && !hasEdits) || (confirm && confirmed)) return
+  if (confirm && confirmed) return submission
+  if (!confirm && !hasEdits) return submission
   if (draftError) { setSaveError(draftError); return }
 
   const controller = new AbortController()
@@ -525,6 +596,7 @@ async function persistReview(confirm: boolean) {
     setVisualSources(updated.visual_selection?.choices ?? {})
     setSelectedId(null)
     setSaveNotice(confirm ? "문제 내용 확인을 완료하고 저장했습니다." : "수정본을 저장했습니다.")
+    return updated
   } catch (error) {
     if (saveControllerRef.current !== controller) return
     if (error instanceof ReviewApiError && error.status === 409) {
@@ -541,6 +613,29 @@ async function persistReview(confirm: boolean) {
       saveControllerRef.current = null
       setSaving(null)
     }
+  }
+}
+
+async function startReviewedProblem() {
+  if (!onTutor || locked || tutorControllerRef.current || !targetOptions || (targetSelectionRequired && !selectedTarget) || needsReload || draftError) return
+  const selected = selectedTarget
+  const controller = new AbortController()
+  tutorControllerRef.current = controller
+  setStartingTutor(true)
+  setSaveError("")
+  const timeout = window.setTimeout(() => controller.abort(), 60_000)
+  try {
+    const saved = await persistReview(true)
+    if (!saved || tutorControllerRef.current !== controller || controller.signal.aborted) return
+    const session = await openReviewedTutor(saved, selected, controller.signal, tutorApi, tutorType)
+    if (!controller.signal.aborted && tutorControllerRef.current === controller) onTutor(session)
+  } catch (error) {
+    if (tutorControllerRef.current === controller) setSaveError(controller.signal.aborted
+      ? "튜터 시작 응답을 확인하지 못했어요. 저장한 내용으로 다시 시도해 주세요."
+      : error instanceof ApiError ? tutorMessage(error) : error instanceof Error ? error.message : "튜터를 시작하지 못했어요. 다시 시도해 주세요.")
+  } finally {
+    window.clearTimeout(timeout)
+    if (tutorControllerRef.current === controller) { tutorControllerRef.current = null; setStartingTutor(false) }
   }
 }
 
@@ -568,7 +663,7 @@ function selectPart(part: ContentPart) {
   if (locked) return
   setSelectedId(part.id)
 
-  if (part.kind === "text") {
+  if (part.kind !== "math") {
     setTextEdit({
       partId: part.id,
       value: displayLatexSpacing(part.text),
@@ -599,7 +694,7 @@ function applyTextEdit(event: FormEvent<HTMLFormElement>) {
       return {
         ...block,
         parts: block.parts.map((part) => {
-          if (part.id === partId && part.kind === "text") {
+          if (part.id === partId && part.kind !== "math") {
             return { ...part, text: value }
           }
 
@@ -693,12 +788,13 @@ function applyMathEdit(latex: string) {
         <div className="review-workspace">
         <section
           className="review-section review-photo-panel"
+          data-scanning={phase === "running" && ocrProgress?.stage !== "finalizing"}
           aria-labelledby="review-photo-title"
         >
           <h2 id="review-photo-title">
             {displayedPhotoRegion && !isFullPhotoRegion(displayedPhotoRegion)
               ? "선택한 문제 사진"
-              : embedded ? "문제 사진을 올려주세요" : "원본 사진"}
+              : embedded ? "문제 사진" : "원본 사진"}
           </h2>
 
           <PhotoPicker
@@ -757,15 +853,10 @@ function applyMathEdit(latex: string) {
           {submission?.image_orientation?.status === "corrected" && (
             <p className="review-help">사진 방향을 자동으로 보정했어요.</p>
           )}
-          {(submission?.image_orientation?.status === "uncertain" ||
-            submission?.image_orientation?.status === "unavailable") && (
-            <p className="review-error" role="status">
-              사진 방향을 확인해주세요. 인식된 내용과 맞으면 그대로 진행하세요.
-            </p>
-          )}
           {!showComparison && (
             <div className="review-photo-status">
-              <p className="review-help" role="status">{phaseMessage[phase]}</p>
+              {phase === "uploading" ? <OperationProgress label="문제 사진을 올리고 있어요" detail="업로드와 사진 상태 확인이 끝나면 인식을 시작해요." /> :
+                <p className="review-help" role="status">{phaseMessage[phase]}</p>}
               {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
             </div>
           )}
@@ -779,26 +870,21 @@ function applyMathEdit(latex: string) {
         >
           <div className="review-section-heading">
             <h2 id="review-content-title">인식한 내용</h2>
-            <p>
-              {phase === "completed"
-                ? "문장이나 수식을 눌러 수정해 주세요."
-                : liveReading ? "읽힌 내용이 실시간으로 표시돼요."
-                  : "문제 범위를 선택한 뒤 인식을 시작해 주세요."}
-            </p>
           </div>
 
-          <p className="review-help" role="status">
-            {confirmed && phase === "completed" ? "문제 내용 확인이 완료됐어요."
+          {!liveReading && <p className="review-help" role="status">
+            {embedded && phase === "completed" ? "문제 내용이 맞는지 확인하고, 잘못 읽은 부분을 고쳐 주세요."
+              : confirmed && phase === "completed" ? "문제 내용 확인이 완료됐어요."
               : phase === "completed" && hasEdits ? "수정한 내용을 저장하거나 확인을 완료해 주세요."
                 : phaseMessage[phase]}
-          </p>
+          </p>}
           {ocrError && <p className="review-error" role="alert">{ocrError}</p>}
 
-          {phase === "completed" && !!submission?.ocr_review?.review_warnings.length && (
-            <div className="review-quality-warning" role="region" aria-labelledby="review-ocr-title">
+          {phase === "completed" && submission !== null && visibleReviewWarnings.length > 0 && (
+            <div hidden className="review-quality-warning" role="region" aria-labelledby="review-ocr-title">
               <h3 id="review-ocr-title">원본과 비교해서 확인할 부분이 있어요</h3>
               <ul>
-                {submission.ocr_review.review_warnings.map((warning, index) => (
+                {visibleReviewWarnings.map((warning, index) => (
                   <li key={`${warning.code}-${index}`}>
                     {warning.message}
                     {comparisonSection(warning) !== null ? (
@@ -812,6 +898,14 @@ function applyMathEdit(latex: string) {
                         <pre className="review-candidate-text">{warning.first_text}</pre>
                         <p>{warning.second_label ?? "두 번째 인식"}</p>
                         <pre className="review-candidate-text">{warning.second_text}</pre>
+                        {warning.code === "hybrid_body_difference" && (
+                          <div className="review-actions">
+                            <button type="button" disabled={locked || needsReload || bodyCandidateText(submission, "qwen") === null}
+                              onClick={() => chooseBodySource("qwen")}>Qwen 본문 사용</button>
+                            <button type="button" disabled={locked || needsReload || bodyCandidateText(submission, "omniedu") === null}
+                              onClick={() => chooseBodySource("omniedu")}>OmniEdu 본문 사용</button>
+                          </div>
+                        )}
                       </details>
                     )}
                   </li>
@@ -820,7 +914,7 @@ function applyMathEdit(latex: string) {
             </div>
           )}
 
-          <div className="review-content" aria-busy={busy}>
+          <div className="review-content" aria-busy={busy && !liveReading}>
             {liveReading ? <OcrLivePreview progress={ocrProgress} /> : (
               <>
             {problem.draft.length === 0 && (
@@ -828,12 +922,15 @@ function applyMathEdit(latex: string) {
                 {busy ? "인식 결과를 기다리고 있어요." : "인식한 내용이 아직 없습니다."}
               </p>
             )}
-            {problem.draft.map((block) => {
+            {reviewDisplayBlocks(problem.draft).map((block) => {
               if (block.kind !== "paragraph") return null
 
               return (
-                <p key={block.id} className="review-paragraph">
-                  {block.parts.map((part) => part.kind === "text" ? (
+                <div key={block.id} className="review-paragraph">
+                  {block.parts.map((part) => part.kind === 'table' ? (
+                    <div key={part.id} className="review-table-part"><OcrTableContent value={part.text}/>
+                    </div>
+                  ) : part.kind === "text" ? (
                     <span
                       key={part.id}
                       role="button"
@@ -863,7 +960,7 @@ function applyMathEdit(latex: string) {
                       <PartContent part={part} />
                     </button>
                   ))}
-                </p>
+                </div>
               )
             })}
               </>
@@ -871,35 +968,32 @@ function applyMathEdit(latex: string) {
           </div>
         </section>
 
+        {phase === "completed" && onTutor && targetSelectionRequired && (
+          <section className="review-section" aria-labelledby="review-target-title">
+            <h2 id="review-target-title">이번에 풀 문제 선택</h2>
+            <p className="review-help">공통 표·그림·조건은 함께 사용해요. 풀 문제만 골라 주세요.</p>
+            <div className="tutor-target-options" role="group" aria-label="이번에 풀 소문항 선택">
+              {targetOptions.choices.map(choice => <button key={choice.id} type="button" className="solution-button is-secondary"
+                disabled={locked} aria-pressed={targetChoiceId === choice.id} onClick={() => setTargetChoiceId(choice.id)}>
+                <strong>{choice.label}</strong><TutorText text={choice.display_text} />
+              </button>)}
+            </div>
+            {!targetOptions.choices.length && <p className="review-error">{targetOptions.message}</p>}
+          </section>
+        )}
         {phase === "completed" && (
-          <ProblemConditions
+          <>
+          {(!!visibleExtraction?.conditions.length || !!visualPreview.tableText?.trim() && !/^(?:해당\s*)?없음\.?$/.test(visualPreview.tableText.trim())) && <ProblemConditions
             extraction={visibleExtraction}
             tableText={clearedTable ? undefined : visualPreview.tableText}
-          />
+            hideTables={hasBodyTable}
+          />}
+          <VisualConditionConfirmation submission={submission} choices={visualSources}
+            disabled={locked || needsReload} onConfirm={chooseVisualSource} />
+          </>
         )}
-        {phase === "completed" && <details className="review-section">
-          <summary>그림·그래프·표에서 확인한 조건 추가</summary>
-          <label htmlFor="visual-notes">원본 사진에서 확인한 조건</label>
-          <p id="visual-notes-help" className="review-help">
-            그림의 각도·길이와 그래프의 축 눈금을 표시 이름과 함께 적어 주세요.
-            직각·평행은 원본에서 보이는 표식과 위치를 확인한 뒤 적어 주세요.
-          </p>
-          <p id="visual-notes-statistics-help" className="review-help">
-            통계 그림은 맨 위에 그림 이름을 쓰고 한 행씩 적어 주세요.
-            줄기와 잎은 <code>2 | 3 5 5</code>처럼 적고, 실제 값을 구하는 문제는 줄기의 단위도 써 주세요.
-            도수분포표·히스토그램·도수분포다각형은 <code>5~10 | 3</code>처럼 계급과 도수를 적어요.
-            상대도수 그래프는 <code>계급 | A반 | B반</code>처럼 범례의 이름을 쓰고 <code>5~10 | 0.2 | 0.3</code>처럼 두 값을 나란히 적어요.
-          </p>
-          <textarea id="visual-notes" aria-describedby="visual-notes-help visual-notes-statistics-help" rows={3} maxLength={2000} disabled={locked || needsReload}
-            value={visualNotes} onChange={(event) => setVisualNotes(event.target.value)} />
-        </details>}
-        {phase === "completed" && !draftError && <DiagramPreview
-          key={submission?.id}
-          sourceText={draftText}
-          extraction={submission?.condition_extraction}
-        />}
         {phase === "completed" && typeMatch && (
-          <section className="review-section" aria-labelledby="review-type-title">
+          <section hidden className="review-section" aria-labelledby="review-type-title">
             <div className="review-section-heading">
               <h2 id="review-type-title">유형 후보 · 확인 필요</h2>
               <button type="button" disabled={locked || hasEdits || needsReload || !submission?.latest_input?.confirmed_at}
@@ -912,15 +1006,19 @@ function applyMathEdit(latex: string) {
             ) : (
               <>
                 <p className="review-help">
-                  {typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
-                  {typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
+                  {typeMatch.selected_type && typeMatch.scope && `${typeMatch.scope.grade ? `중${typeMatch.scope.grade} · ` : ""}${typeMatch.scope.unit_name}. `}
+                  {typeMatch.crosscheck?.observation ? "본문과 자료를 보고 문제의 개념을 확인했어요."
+                    : typeMatch.coverage?.status === "no_compatible_reference" ? "문제은행에서 이 조건에 맞는 유형의 참고 문항을 찾지 못했어요."
+                    : typeMatch.status === "unsupported" ? "현재 유형 분류 범위를 벗어난 문제예요."
                     : typeMatch.status === "needs_review" ? "유형을 정하기 전에 문제 내용을 확인해 주세요."
                       : "학습 참고용 후보예요. 유형이나 풀이의 정확성이 확정된 결과는 아니에요."}
                 </p>
                 {typeMatch.selected_type && (
                   <p className="review-help">학습 참고 유형: {typeCandidateLabel(typeMatch.selected_type)}</p>
                 )}
-                {!typeMatch.selected_type && <p className="review-help">유형 자동 선택을 보류했어요. 문제 내용을 확인하고 AI 튜터를 시작하면 ‘단원과 유형 직접 선택’에서 고를 수 있어요. 유형 선택 없이도 시작할 수 있어요.</p>}
+                {!typeMatch.selected_type && <p className="review-help">{typeMatch.crosscheck?.observation
+                  ? `문제에서 확인한 개념: ${typeMatch.crosscheck.observation.concept_name}. 현재 대응하는 문제은행 유형을 연결하지 못해 추천 연결을 보류했어요.`
+                  : '유형 자동 선택을 보류했어요. 유형 다시 확인으로 재시도하거나, 유형 선택 없이 풀이를 시작할 수 있어요.'}</p>}
                 {!!typeMatch.candidates?.length && (
                   <TypeCandidateList candidates={typeMatch.candidates} />
                 )}
@@ -947,39 +1045,40 @@ function applyMathEdit(latex: string) {
           </div>
         </section>}
 
-        {submission?.latest_input && submission.training_collection_available !== false && <OcrTrainingReview
-          key={`${submission.id}:${submission.latest_input.version_number}`}
-          submissionId={submission.id} version={submission.latest_input.version_number}
-          confirmed={!!confirmed} blocked={locked || hasEdits || !confirmed || needsReload}
-        />}
+        {submission?.latest_input && tutorOptions && <details className="review-section">
+          <summary>단원과 유형 직접 선택 (선택)</summary>{tutorOptions}
+        </details>}
         {submission?.latest_input && (
-          <section className="review-completion" aria-label="수정본 저장과 확인 완료" aria-busy={saving !== null}>
-            <p className="review-help">
+          <section className={`review-completion${onTutor ? " is-tutor-entry" : ""}`} aria-label={onTutor ? "문제 확인과 풀이 시작" : "수정본 저장과 확인 완료"} aria-busy={saving !== null || startingTutor}>
+            {!onTutor && <p className="review-help">
               {hasEdits ? "아직 저장하지 않은 수정 내용이 있어요."
                 : confirmed ? "확인 완료한 내용이 저장되어 있어요."
-                  : "원본과 비교한 뒤 문제 내용 확인을 완료해 주세요."}
-            </p>
+                  : "문제 내용이 맞는지 확인하고, 잘못 읽은 부분을 고쳐 주세요."}
+            </p>}
             {draftError && <p className="review-error" role="alert">{draftError}</p>}
             {saveError && <p className="review-error" role="alert">{saveError}</p>}
+            {startingTutor && <OperationProgress label="풀이를 준비하고 있어요" />}
             {saveNotice && <p className="review-help" role="status">{saveNotice}</p>}
+            {onTutor && !targetOptions && !targetError && <p className="review-help" role="status">풀 문제를 확인하고 있어요…</p>}
+            {targetError && <p className="review-error" role="alert">{targetError} <button type="button" disabled={locked || needsReload} onClick={() => setTargetRetry(value => value + 1)}>다시 확인하기</button></p>}
             {needsReload && (
               <button type="button" className="review-reload" disabled={locked} onClick={reloadLatest}>
                 최신 내용 불러오기
               </button>
             )}
-            <button type="button" className="review-save"
+            {!onTutor && <button type="button" className="review-save"
               disabled={locked || !hasEdits || !!draftError || needsReload}
               onClick={() => void persistReview(false)}>
               {saving === "save" ? "저장 중…" : "수정본 저장"}
-            </button>
-            <button type="button" className="review-confirm"
+            </button>}
+            {!onTutor && <button type="button" className="review-confirm"
               disabled={locked || confirmed || !!draftError || needsReload}
               onClick={() => void persistReview(true)}>
               {saving === "confirm" ? "확인 완료 처리 중…" : confirmed ? "확인 완료됨" : "문제 내용 확인 완료"}
-            </button>
-            {confirmed && onTutor && <button type="button" className="review-confirm" disabled={locked}
-              onClick={() => submission && onTutor(submission)}>
-              {embedded ? "이 문제로 풀기" : "이 문제로 AI 튜터 시작"}
+            </button>}
+            {onTutor && <button type="button" className="review-confirm review-start q-button is-navy" disabled={locked || !!draftError || needsReload || !targetOptions || targetSelectionRequired && !selectedTarget}
+              onClick={() => void startReviewedProblem()}>
+              {startingTutor ? "풀이 준비 중…" : "풀이 시작"}
             </button>}
             {confirmed && onConfirmed && <button type="button" className="review-confirm" disabled={locked}
               onClick={() => submission && onConfirmed(submission)}>

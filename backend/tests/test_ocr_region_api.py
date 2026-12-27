@@ -1,4 +1,4 @@
-"""선택 영역·모델 입력·저장 결과가 같은 사진 범위를 가리키는지 검증한다."""
+# 선택 영역과 모델 입력, 저장 결과의 사진 범위 일치 확인
 
 from contextlib import closing
 from copy import deepcopy

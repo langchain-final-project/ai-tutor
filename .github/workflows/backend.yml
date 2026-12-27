@@ -8,7 +8,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -16,11 +20,30 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: python -m pip install './backend[test]' -r backend/requirements-api.txt
-      - name: Check syntax and run tests
+      - name: Check syntax
+        if: matrix.shard == 1
+        run: python -m compileall -q backend/app backend/scripts
+      - name: Run backend tests
+        shell: python
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_COUNT: ${{ strategy.job-total }}
         run: |
-          python -m compileall -q backend/app backend/scripts
-          python -m pytest -q --durations=20 backend/tests
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          # 이름이 비슷한 장시간 테스트를 여러 작업에 분산하고 같은 파일의 테스트는 함께 실행
+          root = Path("backend/tests")
+          files = sorted(set(root.rglob("test_*.py")) | set(root.rglob("*_test.py")))
+          index = int(os.environ["SHARD"]) - 1
+          selected = files[index::int(os.environ["SHARD_COUNT"])]
+          if not selected:
+              sys.exit("배정된 백엔드 테스트 파일 없음")
+          subprocess.run([sys.executable, "-m", "pytest", "-q", "--durations=20", *selected], check=True)
       - name: Verify HTTP flow and restart persistence
+        if: matrix.shard == 1
         env:
           DIDGO_DATABASE: ${{ runner.temp }}/solution-flow.sqlite3
           DIDGO_API_TOKEN: ci-local-token
@@ -62,3 +85,31 @@ jobs:
           start_api
           snapshot >"$RUNNER_TEMP/after-restart.snapshot"
           cmp "$RUNNER_TEMP/before-restart.snapshot" "$RUNNER_TEMP/after-restart.snapshot"
+
+  clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm --prefix frontend ci
+          npm --prefix mobile ci
+      - name: Verify student web
+        run: |
+          node --test frontend/*.test.mjs frontend/tests/*.test.cjs frontend/tests/*.test.mjs
+          npm --prefix frontend run build
+      - name: Verify mobile client
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npm --prefix mobile test
+          npm --prefix mobile run typecheck
+          npm --prefix mobile run lint

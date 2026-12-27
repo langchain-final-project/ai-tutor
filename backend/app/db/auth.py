@@ -19,6 +19,7 @@ users = Table(
     CheckConstraint(USER_ROLE_CHECK, name="ck_users_role"),
 )
 
+# 세션 토큰은 해시로만 저장하고 계정 삭제 시 연결된 세션도 함께 제거
 auth_sessions = Table(
     "auth_sessions",
     metadata,

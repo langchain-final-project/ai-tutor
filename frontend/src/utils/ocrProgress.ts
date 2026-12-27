@@ -27,8 +27,8 @@ export function updateOcrProgress(
   if (event === "attempt_complete") return { ...next, stage: "checking" }
   if (event === "completed") return { ...next, stage: "finalizing" }
 
-  // 재시도나 보조 영역의 결과를 한 문장에 이어 붙이지 않습니다.
-  // 전체 문제의 임시 본문만 표시하고 결합 결과는 완료 후 조회합니다.
+  // 재시도나 보조 영역의 결과가 섞이지 않도록 전체 문제의 임시 본문만 표시
+  // 최종 결합 결과는 작업 완료 후 조회
   const wholeProblem = data.region_id === undefined || data.region_id === "problem"
   if (!wholeProblem) return next
   if (event === "region_start") return { ...next, text: "" }
@@ -42,7 +42,8 @@ export function updateOcrProgress(
 }
 
 const stageLabels: Record<string, string> = {
-  queued: "문제를 읽을 순서를 기다리고 있어요.",
+  visual_routing: "보기·선택지의 글과 그림을 구분하고 있어요.",
+  terra: "잘라낸 도형·그래프·표에서 조건을 읽어 문제 자료에 저장하고 있어요.",
   running: "문제 인식을 시작하고 있어요.",
   orientation: "사진 방향을 확인하고 있어요.",
   layout: "글·수식·그림의 위치를 확인하고 있어요.",
@@ -60,12 +61,42 @@ const stageLabels: Record<string, string> = {
 }
 
 export function ocrProgressMessage(progress: OcrProgress): string {
+  if (progress.stage === "finalizing") return stageLabels.finalizing
   if (progress.connection === "reconnecting") return "진행 상황을 다시 연결하고 있어요."
-  if (progress.connection === "polling") return "진행 상태를 확인하고 있어요. 완료되면 결과를 보여드릴게요."
+  if (progress.connection === "polling") return progress.stage === "queued" ? stageLabels.queued : "문제와 수식을 읽고 있어요."
   return stageLabels[progress.stage] ?? "문제 인식을 진행하고 있어요."
 }
 
-// 아직 닫히지 않은 수식 구분 기호는 다음 토큰을 기다립니다.
+// 학생용 미리보기만 정리하고 원본 스트림과 판독 오류 기록 보존
+export function studentOcrPreviewText(raw: string): string {
+  const headings = ["[본문과선택지]", "[표]", "[그림에표시된정보]", "[그림에서읽은조건]", "[판독불가]"]
+  const normalized = raw.replace(/\r\n?/g, "\n")
+  const lastLine = normalized.lastIndexOf("\n") + 1
+  const tail = normalized.slice(lastLine).trim().replace(/\s/g, "")
+  // 여러 조각에 걸친 제목은 닫는 괄호가 도착할 때까지 표시 보류
+  const text = tail.startsWith("[") && !tail.includes("]") && headings.some(heading => heading.startsWith(tail))
+    ? normalized.slice(0, lastLine) : normalized
+  const marker = /(?:^|\n)[\t ]*\[(본문\s*과\s*선택지|표|그림(?:에\s*표시된\s*정보|에서\s*읽은\s*조건)|판독\s*불가)\][\t ]*/g
+  const matches = [...text.matchAll(marker)]
+  if (!matches.length) return text.trim()
+  const visible = [text.slice(0, matches[0].index).trim()]
+  for (let index = 0; index < matches.length; index++) {
+    const match = matches[index]
+    const heading = match[1].replace(/\s/g, "")
+    const value = text.slice(match.index! + match[0].length, matches[index + 1]?.index ?? text.length).trim()
+    if (heading === "본문과선택지") visible.push(value)
+    if (heading === "표") {
+      const plain = value.replace(/[*_`]/g, "").trim()
+      const placeholder = plain.replace(/[\s.!。]/g, "").toLowerCase()
+      const pendingEmpty = ["없음", "없습니다", "없다", "해당없음", "해당사항없음", "표가없습니다", "표는없음", "n/a", "none"].some(value => value.startsWith(placeholder))
+      const empty = !plain || pendingEmpty || /^[\s\-–—]+$/.test(plain) || /^(?:(?:해당\s*사항|해당|표가|표는)\s*)?(?:없음|없습니다|없다|N\/A|none)[.!。]?$/i.test(plain)
+      if (!empty) visible.push(`[표]\n${value}`)
+    }
+  }
+  return visible.filter(Boolean).join("\n\n")
+}
+
+// 미완성 수식은 닫는 구분 기호가 도착할 때까지 대기
 export function completeMathPrefix(text: string): string {
   let closing = ""
   let start = -1

@@ -1,4 +1,4 @@
-"""Bounded exact arithmetic and proof checks for middle-school algebra practice."""
+# 중학교 대수 연습의 수치 범위 제한과 풀이 근거 검증
 
 import re
 from dataclasses import dataclass
@@ -320,14 +320,16 @@ def _proof_cost(expression, factoring):
     nodes = tuple(_nodes(expression))
     if factoring:
         return expression.op in ('+', '-'), len(nodes)
-    # Distributing a sign, factor or divisor can add operations before terms combine.
+    # 부호·인수·제수 분배로 항을 합치기 전 연산 수 증가 가능
     grouped_sums = sum(
         child is not None and child.op in ('+', '-') and any(part.op == 'symbol' for part in _nodes(child))
         for node in nodes
         for child in ((node.a, node.b) if node.op in ('neg', '*', '/', '÷') else
                       (node.b,) if node.op == '-' else ())
     )
-    return grouped_sums, len(nodes)
+    # 곱에 거듭제곱을 분배하면 구문 트리 노드 증가 가능
+    grouped_powers = sum(node.op == '^' and node.a.op == '*' for node in nodes)
+    return grouped_sums, grouped_powers, len(nodes)
 
 
 def _degree(poly):
@@ -540,6 +542,9 @@ def _math_families(expression, poly):
     families = []
     if any(part.op == '^' and part.a.op == '^' for part in operations):
         families.append(POWER_POWER)
+    if (op == '^' and expression.a.op == '*' and symbols and len(poly) == 1
+            and expression.b.op == 'number' and expression.b.a > 1):
+        families.append(MONOMIAL)
     for part in operations:
         if part.op in ('/', '÷') and _same_power_bases(part, part.op):
             families.append(POWER_QUOTIENT)
@@ -583,7 +588,7 @@ def _goal(text):
 
 
 def algebra_target(type_code, expression):
-    """Give a confirmed bank subquestion its individual learner-facing task."""
+    # 문제은행에서 확정한 소문항별 학생용 과제 연결
     action = '인수분해하여라' if type_code in _FACTOR_TYPES else '간단히 하여라'
     return f'{_CUE_BY_TYPE[type_code]} 다음 식을 {action}. ${expression}$'
 
@@ -686,7 +691,7 @@ class AlgebraPractice:
 
     @property
     def key(self):
-        # 같은 수식의 다른 문제 지시문도 새 원본으로 세지 않는다.
+        # 지시문만 다른 같은 수식은 새 원본에서 제외
         if self.type_code in _FACTOR_TYPES or self.type_code in (POLY_ADD, QUADRATIC_ADD):
             return 'algebra', self.type_code in _FACTOR_TYPES, self.terms, self.excluded
         return 'algebra', _proof_shape(self.expression), self.excluded
@@ -745,7 +750,7 @@ class AlgebraPractice:
             elif complete and shapes[-1] != original_shape and (proved or original_shape in shapes[:-1]):
                 resolved.add(_PROVED)
             elif not complete and shapes[-1] != original_shape:
-                # Cosmetic padding around a finished answer is still only an answer.
+                # 완성된 답에 장식만 더한 경우도 단답 처리
                 intermediate = _proof_expression(shapes[-1])
                 if (not checker(intermediate, code)
                         and _proof_cost(intermediate, factoring)
@@ -798,7 +803,7 @@ def read_algebra_practice(text):
 
 
 def algebra_choices(text):
-    """Keep confirmed numbered algebra items distinct from a single expression."""
+    # 번호가 있는 여러 대수 문항과 단일 식의 구분
     numbered = text.translate(_NUMBER_MARKS)
     marks = list(_PART.finditer(numbered))
     if len(marks) < 2 or [int(mark[1]) for mark in marks] != list(range(1, len(marks) + 1)):
@@ -821,7 +826,7 @@ def algebra_choices(text):
 
 def matches_algebra_answer(problem, answer):
     options = [answer.strip()]
-    # Some short-answer rows follow their first mathematical line with worked solutions.
+    # 첫 수식 뒤에 풀이가 붙는 단답 자료 고려
     for pattern in (r'^[.\s$]*(?:\\)?\[?\s*\\begin\{array\}\{[lcr]+\}\s*(.+?)\\\\',
                     r'^\s*\$(.+?)\$\s*(?=[가-힣$]|\\\[)'):
         if match := re.match(pattern, answer, re.DOTALL):

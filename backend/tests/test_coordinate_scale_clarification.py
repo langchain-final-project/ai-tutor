@@ -1,4 +1,4 @@
-"""A grid displacement needs the value of each cell on the requested axis."""
+# 격자 이동량 계산에 필요한 해당 축의 한 칸 값 확인
 
 import pytest
 

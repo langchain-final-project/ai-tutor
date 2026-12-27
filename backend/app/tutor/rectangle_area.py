@@ -1,4 +1,4 @@
-"""Model rectangle word problems and filter quadratic roots by actual side lengths."""
+# 직사각형 문제를 이차식으로 나타내고 실제 변의 길이가 될 수 있는 해만 선택
 
 import re
 from dataclasses import dataclass

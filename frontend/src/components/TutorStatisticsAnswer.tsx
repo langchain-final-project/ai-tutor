@@ -6,6 +6,7 @@ import { coordinateNumber, pointInSvg, readDrawingPayload } from "../tutor-drawi
 import type { TutorAnswerProps } from "../tutor-drawing";
 import { BoxWhiskerMarks } from "./BoxWhiskerMarks";
 import type { BoxSummary } from "./BoxWhiskerMarks";
+import { TutorText } from "./TutorText";
 import "./tutor-statistics-answer.css";
 
 type Drawing = {
@@ -257,6 +258,6 @@ export function TutorStatisticsAnswer({ drawing, text, disabled, feedback, wrong
         apply(statisticsRows(options, null));
       }}>모두 지우기</button>}
     </div>
-    {feedback && <p className={`solution-notice${wrong ? " is-error" : ""}`} role="status">{feedback}</p>}
+    {feedback && <div className={`solution-notice${wrong ? " is-error" : ""}`} role="status"><TutorText text={feedback} generated /></div>}
   </fieldset>;
 }

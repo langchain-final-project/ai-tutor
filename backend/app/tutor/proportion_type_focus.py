@@ -1,4 +1,4 @@
-"""Classify stated proportional relations; never solve or fill missing table cells."""
+# 명시된 비례 관계만 분류하고 표의 빈칸 풀이·채우기 제외
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -65,10 +65,10 @@ def _table_kind(text):
     for row in rows:
         if row and (match := axis(row[0])):
             cells = [cell for cell in row[1:] if canonical(cell) not in {"...", "…", "⋯"}]
-            # Two cells alone may just be the x/y header of a vertical table.
+            # 셀 두 개만 있으면 세로 표의 x·y 머리글일 가능성 고려
             if cells and not axis(cells[0]):
                 if match[1] in values:
-                    return None  # Do not combine different tables into one relation.
+                    return None  # 서로 다른 표를 하나의 관계로 합치는 오류 방지
                 values[match[1]] = cells
     if set(values) != {"x", "y"} or len(values["x"]) != len(values["y"]) or len(values["x"]) < 3:
         return None
@@ -89,14 +89,14 @@ def _table_kind(text):
 
 def read_proportion_focus(text):
     body = canonical(stem(text)).lower()
-    # A relationship in an explicitly named later unit belongs to that unit.
+    # 이후 단원이 명시된 관계는 해당 단원으로 분류
     if re.search(r"일차함수|이차함수|일차방정식|이차방정식|연립|부등식|기울기|절편", body):
         return None
     if not ("x" in body and "y" in body and re.search(r"관계|비례", body)):
         return None
     if not re.search(r"(?:\d|[xy])원|금액|가격|요금|수량|개수|거리|시간|넓이|부피|물통|기름|열량|톱니|기계|기압|타일|실생활", body):
         return None
-    # Fixed charges and discounts need a different model than constant unit price.
+    # 고정 요금과 할인은 일정한 단가의 모형과 구분
     if re.search(r"기본요금|가입비|배송비|할인|추가요금|거스름돈|비례(?:하지|하지는|가아닌)", body):
         return None
     if re.search(r"y=[^가-힣,;。?]*x[+-]\d", body):
@@ -115,13 +115,13 @@ def read_proportion_focus(text):
         for match in re.finditer(pattern, body):
             if _number(match[1]) != 0:
                 kinds.add("inverse")
-    # Constant unit price, variable quantity, variable total: same structure for any item/price.
+    # 단가가 고정되고 수량·총액이 변하면 품목과 가격에 관계없이 동일 구조
     price = re.search(rf"(?:(?P<tag>{number})원짜리|(?:한개에|개당|1개에)(?P<unit>{number})원)", body)
     quantity = re.search(r"(?:개수|갯수|수량)(?:를|을|는|은|가|이)?([xy])", body)
     total = re.search(r"(?:금액|가격|요금|대금)(?:를|을|는|은|가|이)?([xy])", body)
     if price and quantity and total and quantity[1] != total[1] and _number(price['tag'] or price['unit']) != 0:
         kinds.add("direct")
-    # Variable unit price and quantity, explicitly fixed total price.
+    # 총액이 명시적으로 고정되고 단가·수량이 변하는 구조
     unit_price = re.search(r"(?:한개에|개당)([xy])원", body)
     count = re.search(r"([xy])개", body)
     fixed_total = re.search(rf"(?:가격|금액|총액|대금)(?:이|가|은|는)?({number})원", body)

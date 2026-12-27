@@ -13,6 +13,9 @@ export function TypeCandidateList({ candidates }: { candidates: UnitTypeMatch["c
       <p className="review-help">{candidate.scope
         ? `${candidate.scope.grade ? `중${candidate.scope.grade} · ` : ""}${candidate.scope.semester ? `${candidate.scope.semester}학기 · ` : ""}${candidate.scope.unit_name}`
         : "이 후보의 소속 단원 정보가 없습니다."}</p>
+      {!!candidate.semantic_reasons?.length && <p className="review-help">
+        {candidate.semantic_reasons.slice(0, 2).join(" ")}
+      </p>}
     </li>)}
   </ul>;
 }

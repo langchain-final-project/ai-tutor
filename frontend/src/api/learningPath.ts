@@ -1,15 +1,25 @@
-import { ApiError } from "../auth";
+import { ApiError, send } from "../auth";
+import type { ReviewGoal } from "./tutorSession";
 
-export type LearningAvailability = { available: boolean; reason: string; remediation_suggestion?: string };
+type ConceptLink = {concept_id:string; title:string};
+export type LearningAvailability = { concept_links?:ConceptLink[]; available: boolean; reason: string; remediation_suggestion?: string;
+  bank_recommendations?: { type_code: string; type_name: string; source: "problem_bank";
+    type_is_provisional: boolean; mastery_claim: false; requires_input_confirmation: true;
+    items: { question_id: string; question_text: string; type_code: string; type_name: string; selection_reason: string }[] } };
+
+export type BankPracticeOpening = { submission_id: number; session_id?: number; review_required?: boolean };
 
 export type LearningPath = {
+  policy_version?: string;
+  concept_links?: ConceptLink[];
+  review_goal?: ReviewGoal | null;
   id: number;
   revision: number;
   source_session_id: number;
   type: { code: string; name: string };
   phase: string;
   status: string;
-  next_action: { label: string; reason: string; available: boolean; available_at?: string | null };
+  next_action: { alternative_practice?: boolean; label: string; reason: string; available: boolean; available_at?: string | null };
   active_session_id: number | null;
   review_count?: number;
   review_due_at?: string | null;
@@ -34,8 +44,8 @@ export type LearningPath = {
 };
 
 async function request<T = LearningPath>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    signal, credentials: "same-origin",
+  const response = await send(path, {
+    signal, cache: 'no-store', credentials: "same-origin",
     ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
   const payload = await response.json().catch(() => null);
@@ -44,9 +54,22 @@ async function request<T = LearningPath>(path: string, signal?: AbortSignal, bod
   return payload as T;
 }
 
+export type LearningState = {path: LearningPath | null; availability: LearningAvailability | null};
+export async function readLearningState(sessionId: number, signal?: AbortSignal): Promise<LearningState> {
+  const root = "/tutor-sessions/" + sessionId;
+  try {
+    const result = await request<LearningState | LearningPath>(root + "/learning-path?include_availability=true", signal);
+    // 쿼리 옵션을 무시하고 경로를 바로 반환하는 v1.0.2 응답 지원
+    return "path" in result ? result : {path: result, availability: null};
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof ApiError) || error.status !== 404) throw error;
+    return {path: null, availability: await request<LearningAvailability>(root + "/learning-availability", signal)};
+  }
+}
+
 export const learningPathApi = {
   async list(signal?: AbortSignal): Promise<LearningPath[]> {
-    const response = await fetch("/api/learning-paths", { signal, credentials: "same-origin" });
+    const response = await send("/learning-paths", { signal, credentials: "same-origin" });
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(response.status, payload?.detail);
     if (!Array.isArray(payload)) throw new Error("학습 경로 목록을 읽을 수 없어요.");
@@ -55,6 +78,9 @@ export const learningPathApi = {
   forSession: (sessionId: number, signal?: AbortSignal) => request(`/tutor-sessions/${sessionId}/learning-path`, signal),
   availability: (sessionId: number, signal?: AbortSignal) =>
     request<LearningAvailability>(`/tutor-sessions/${sessionId}/learning-availability`, signal),
+  openBankRecommendation: (sessionId: number, questionId: string, signal?: AbortSignal, startTutor = false) =>
+    request<BankPracticeOpening>(`/tutor-sessions/${sessionId}/bank-recommendations/${encodeURIComponent(questionId)}/open`, signal,
+      startTutor ? {start_tutor: true} : {}),
   start: (sessionId: number, signal?: AbortSignal) => request(`/tutor-sessions/${sessionId}/learning-path`, signal, {}),
   adopt: (id: number, signal?: AbortSignal) => request(`/mobile/learning-paths/${id}/adopt`, signal, {}),
   complete: (id: number, revision: number, sessionId: number, signal?: AbortSignal) => request(`/mobile/learning-paths/${id}/complete`, signal, {expected_revision:revision, expected_session_id:sessionId}),

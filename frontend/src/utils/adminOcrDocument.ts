@@ -1,4 +1,4 @@
-import type { OcrCorrectionDocument, OcrDocumentBlock } from "../types/adminOcrDocument";
+import type { OcrCorrectionDocument } from "../types/adminOcrDocument";
 
 export function cloneOcrDocument(document: OcrCorrectionDocument): OcrCorrectionDocument {
   return structuredClone(document);
@@ -17,8 +17,7 @@ export function replaceFormula(document: OcrCorrectionDocument, index: number, l
   return next;
 }
 
-// Conversion is explicit. Uneven rows, HTML, or a merged table are left as
-// original transcription rather than silently flattened or padded.
+// 열 수가 다른 표·HTML·병합 셀은 강제 변환 없이 인식 원문 유지
 export function readEditableRows(text: string): string[][] | null {
   if (text.trim().startsWith("[")) {
     try {
@@ -42,12 +41,6 @@ export function readEditableRows(text: string): string[][] | null {
 export function tableText(rows: string[][]): string {
   if (rows[0]?.length === 1 || rows.some((row) => row.some((cell) => /[\t\r\n|]/.test(cell)))) return JSON.stringify(rows, null, 2);
   return rows.map((row) => row.join("\t")).join("\n");
-}
-
-export function diagramConditions(block: OcrDocumentBlock): string {
-  // Descriptions may contain several questions/uncertainties. Preview only the
-  // administrator's explicit drawing fields, not guessed natural-language data.
-  return [...block.conditions, ...block.formulas].join("\n");
 }
 
 export function modelTranscriptions(rawText: string | null): { label: string; text: string }[] {

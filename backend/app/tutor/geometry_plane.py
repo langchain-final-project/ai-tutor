@@ -1,4 +1,4 @@
-"""확인된 다각형의 각과 부채꼴의 호·넓이를 검증한다."""
+# 확인된 다각형의 각과 부채꼴의 호·넓이 검증
 
 import re
 from dataclasses import dataclass
@@ -6,7 +6,7 @@ from fractions import Fraction
 from math import pi
 
 from .formula_text import unwrap_parentheses
-from .geometry_exact import formula_key, length_unit, rational_square_root
+from .geometry_exact import RATIO, formula_key, geometry_measurements, inconsistent_dimensions, length_unit, rational_square_root
 from .quadratic import _polynomial
 from .step_verifier import MAX_TEXT, normalize_math_text
 
@@ -42,6 +42,8 @@ PLANE_EXPANSION_TYPES = {
 
 _ASK = r'(?:을|를)?(?:구하여라|구하세요|구하시오|구하라|구해줘|구해보세요|얼마[인가요]*)'
 _LENGTH = r'(?:cm|mm|m|km|㎝|㎜|센티미터|밀리미터|미터)'
+_DIMENSIONS = {'i': 0, 'a': 0, 'e': 0, 't': 0, 'r': 1, 'd': 1, 'l': 1, 'c': 1, 's': 2,
+               'n': RATIO, 'j': RATIO, 'k': RATIO}
 _NUMBER = r'\d{1,6}(?:\.\d{1,6})?(?:/\d{1,6})?'
 _ANGLE_FORM = r'[0-9a-z()+.*/-]{1,24}'
 _ANGLE_LIST = re.compile(rf'(?P<kind>[내외])각의크기(?:는|가|이|=)(?:각각)?'
@@ -137,7 +139,7 @@ def _count(name):
 
 
 def _terms(text):
-    """합의 항만 순서를 무시하고, 수와 연산 기호는 그대로 비교한다."""
+    # 덧셈 항의 순서만 무시하고 수와 연산 기호는 그대로 비교
     text = unwrap_parentheses(text)
     start, depth, parts = 0, 0, []
     for index, character in enumerate(text):
@@ -150,12 +152,13 @@ def _terms(text):
 
 
 def _shape(text):
+    text = re.sub(r'(?<![\d.])\((\d+(?:\.\d+)?|[a-z])\)(?=\^)', r'\1', text)
     return _terms(re.sub(r'(?<=[0-9a-zπ)])\*(?=[a-zπ(])', '', text))
 
 
 def _value(text, values):
     text = re.sub(r'[a-z]', lambda m: f'({values[m[0]]})' if m[0] in values else m[0], text)
-    # π를 남긴 채 양변을 계산해 정확한 분수 계수를 비교한다.
+    # π 기호를 유지한 채 양변의 분수 계수 비교
     text = text.replace('π', 'p')
     try:
         constant, coefficient, squared = _polynomial(text, 'p').coefficients
@@ -247,13 +250,15 @@ class PlaneProblem:
             if _count(named[2]) != self.answer[0] or bool(named[1]) != self.regular_name:
                 return False, False, 'geometry_plane_wrong_answer', self.instruction
             return self._complete(resolved, require_reasoning)
-        math = math.replace('°', '')
+        math, unit_evidence = geometry_measurements(math, self.unit, resolved)
         for label, variable in _LABELS.items():
             math = re.sub(rf'(?:{label})(?=[=+*/)-]|$)', variable, math)
         math = math.translate(str.maketrans('θℓSLC', 'tlslc'))
-        units = re.findall(rf'({_LENGTH})(\^2)?(?=[=+*/(),.-]|$)', math)
-        math = re.sub(rf'{_LENGTH}(?:\^2)?(?=[=+*/(),.-]|$)', '', math)
-        parts = tuple(map(unwrap_parentheses, math.rstrip('개').split('=')))
+        written = math.split('=')
+        math = math.replace('°', '')
+        units = re.findall(rf'({_LENGTH})(?:\^[23])?(?==|$)', math)
+        math = re.sub(rf'{_LENGTH}(?:\^[23])?(?=[=+*/(),.-]|$)', '', math)
+        parts = tuple(unwrap_parentheses(part.removesuffix('개')) for part in math.split('='))
         if not all(parts) or len(parts) > 7:
             raise ValueError('Unsupported equality chain')
         facts = dict(self.facts)
@@ -263,16 +268,30 @@ class PlaneProblem:
         proofs = _equations(self.proofs)
         evidence = {name for left, right in zip(parts, parts[1:]) for name, pairs in proofs.items()
                     if frozenset((_shape(left), _shape(right))) in pairs}
+        # 계산식과 계산값이 서로 다른 줄에 있는 경우 허용
+        # 단독 결과값을 제외하고 해당 목표에 맞는 공식만 허용
+        if len(parts) == 1 and re.search(r'[+*/^-]', parts[0]):
+            evidence.update(name for name, pairs in self.proofs
+                            if any(left == self.goal and _shape(right) == _shape(parts[0]) for left, right in pairs))
         identity = all(formula_key(part, identities=True) == ('name', self.goal) for part in parts)
         final = (evaluated[0] == self.answer and not self.polygon_name and
                  not identity and (self.goal in parts or len(parts) == 1
                                    or not any(re.search(r'[a-zθ]', part) for part in parts)))
+        dimensions = dict(_DIMENSIONS)
+        if self.unit == '°':
+            dimensions[self.goal] = 0
+        # 호의 길이가 16인 r*16/2처럼 정확한 부분 대입식은 길이 단위 하나 생략 가능
+        # 인접한 다른 식의 단위 검사는 유지
+        forms = {_shape(right) for _, pairs in self.proofs for _, right in pairs}
+        implicit = {part for part in parts if part not in dimensions and _shape(part) in forms}
+        if inconsistent_dimensions(written, dimensions, expected=dimensions.get(self.goal) if final else None,
+                                   implicit=implicit, values=facts):
+            return False, False, 'geometry_plane_unit_changed', '개수, 각도, 길이, 넓이에 맞는 단위를 확인해 보세요.'
         if final and units and self.unit:
             expected_length = self.unit.removesuffix('²')
-            length, power = units[-1]
-            if length_unit(length) != length_unit(expected_length) or bool(power) != self.unit.endswith('²'):
+            if any(length_unit(length) != length_unit(expected_length) for length in units):
                 return False, False, 'geometry_plane_unit_changed', '길이와 넓이에서 사용하는 단위를 다시 확인해 보세요.'
-        resolved.update(evidence)
+        resolved.update(evidence, unit_evidence)
         if final:
             return self._complete(resolved, require_reasoning)
         return True, False, 'geometry_plane_equivalent_step', '이 등식을 확인했어요. 이어서 구하는 값을 적어 주세요.'
@@ -476,7 +495,8 @@ def _polygon_total(n, from_one=None, diagonals=None, interior=None, goal='i', re
     results = {'n': str(n), 'i': str(total), 'a': str(angle), 'e': str(outside)}
     total_forms = (f'({n}-2)*180', f'180*({n}-2)', f'{n}*180-360')
     formula = {'i': (*total_forms, '(n-2)*180', '180*(n-2)', 'n*180-360'),
-               'a': (f'({total})/{n}', f'180-360/{n}', *(f'({form})/{n}' for form in total_forms),
+               'a': (f'({total})/{n}', f'{total}/{n}', f'180-360/{n}', *(f'({form})/{n}' for form in total_forms),
+                     f'({n}-2)*180/{n}', f'180*({n}-2)/{n}',
                      '(n-2)*180/n', 'i/n', '180-360/n'),
                'n': (f'360/(180-{interior})', f'360/{outside}', '360/e')}
     proofs = [_proof('answer', (goal, results[goal]), formula[goal])]
@@ -609,7 +629,7 @@ def _sector(body, text):
         proofs.append(_proof('center', ('t', str(t)), (f'360-{omitted}',)))
         required.add('center')
     if circle := re.search(rf'원([A-Z])에서([A-Z]{{2}})는지름이고∠([A-Z]{{3}})=({_NUMBER})°', text):
-        # 두 반지름으로 이루는 삼각형과 지름 위의 이웃한 중심각을 차례로 확인한다.
+        # 두 반지름이 이루는 삼각형과 지름 위 이웃한 중심각을 차례로 확인
         center, diameter, angle, given = circle[1], circle[2], circle[3], Fraction(circle[4])
         named = re.search(r'부채꼴([A-Z]{3})호|부채꼴([A-Z]{3})의호', text)
         sector = next((group for group in named.groups() if group), '') if named else ''
@@ -673,7 +693,7 @@ def _sector(body, text):
 
 
 def prepare_plane(target, notes=''):
-    """문제와 원본에서 확인한 조건으로 답이 정해지는 경우에만 검증한다."""
+    # 문제와 원본에서 확인한 조건으로 답이 결정될 때만 검증
     if not isinstance(target, str) or not isinstance(notes, str) or len(target) + len(notes) > 2400:
         return None, None
     try:
@@ -702,7 +722,7 @@ def prepare_plane(target, notes=''):
 
 
 def matches_catalog_answer(problem, answer):
-    # 라벨에 정답과 풀이가 함께 있는 경우 첫 번째 정답만 대조한다.
+    # 정답과 풀이가 함께 있는 라벨은 첫 정답만 대조
     if not isinstance(answer, str):
         return False
     answer = re.sub(r'^(?:\s*\(해답\)|\s*\(정답\))\s*', '', answer.strip())

@@ -1,4 +1,4 @@
-"""Exercise the new number, counting, real-triangle and personalization routes."""
+# 수와 경우의 수, 실제 삼각형 및 개인화 경로 검증
 
 from datetime import timedelta
 
@@ -84,21 +84,23 @@ def test_trig_application_rejects_wrong_ratio_even_when_the_values_match():
     assert problem.check_step('x=3√2*sin45°=3m', set(), require_reasoning=True)[:2] == (True, True)
 
 
-def test_trig_application_photo_requires_confirmed_right_angle_and_reaches_review(learner):
+def test_trig_application_photo_requires_confirmed_right_angle_and_reaches_review(learner, approved_visual_type):
     _, app, client, _, clock = learner
     code, filename, body, notes, wrong, correct = TRIG_PHOTO
     endpoint, version = _upload_with_transcription(app, client, filename, body)
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     attempt, _ = turn(client, incomplete['id'], lines=correct)
     assert attempt['events'][-1]['response']['action'] == 'ask_confirmation'
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}', version)
     _check_cycle(client, clock, source, code, wrong, correct,
                  lambda problem: (f'x={problem.calculation}={spelling(problem.answer)}m',))
 
 
-def test_repeated_trig_application_ratio_errors_offer_basic_trig_practice(learner):
+def test_repeated_trig_application_ratio_errors_offer_basic_trig_practice(learner, approved_visual_type):
     _, app, client, _, _ = learner
     _, filename, body, notes, wrong, _ = TRIG_PHOTO
+    approved_visual_type(TRIG_APPLICATION)
     for distance in ('90', '100'):
         question = body.replace('100', distance)
         endpoint, version = _upload_with_transcription(app, client, filename, question)
@@ -153,7 +155,8 @@ def test_all_twelve_types_have_five_distinct_originals_and_four_fresh_alternativ
     geometry = {PYRAMID_AREA, CIRCLE_EQUAL_CHORDS, THREE_PARALLELS, TRIG_APPLICATION}
     text_types = {COPRIME_COUNT, GCD_LCM_PRODUCT, DIGIT_CARD_COUNT, '7103040', '8101012', '8103004', '9102047', '9103012'}
     for code in geometry | text_types:
-        stock = [item for item in items if item['type_code'] == code]
+        stock = [item for item in items
+                 if item['type_code'] == code and item.get('source_kind') != 'authored']
         assert len(stock) == len({item['source_id'] for item in stock}) == 5, code
         keys = {problem_key(item['target_text']) for item in stock}
         assert len(keys) == 5 and None not in keys and concept_cards(code), code

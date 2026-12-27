@@ -19,18 +19,23 @@ export function createApi(origin: string, vault: Vault, transport: typeof fetch 
   const base = origin.replace(/\/$/, '');
   let session: Session | null = null;
   let invalidated = () => {};
-  async function forget() { session = null; await vault.clear(); }
+  let lastRecordsRead: number | undefined;
+  async function forget() { session = null; lastRecordsRead = undefined; await vault.clear(); }
+  async function invalidate() {
+    try { await forget(); } finally { invalidated(); }
+  }
   async function request<T>(path: string, init: RequestInit = {}, authenticated = true, timeoutMs = 15000, binary = false): Promise<{ data: T; response: Response }> {
     if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path');
     if (authenticated && session && session.expiresAt <= Date.now()) {
-      await forget(); invalidated(); throw new ApiError(401, 'Session expired');
+      await invalidate(); throw new ApiError(401, 'Session expired');
     }
     const requestingSession = session;
     const controller = new AbortController();
     const abort = () => controller.abort();
     init.signal?.addEventListener('abort', abort, { once: true });
     if (init.signal?.aborted) controller.abort();
-    const timer = setTimeout(abort, timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; abort(); }, timeoutMs);
     let response: Response;
     try {
       response = await transport(`${base}${path}`, {
@@ -40,18 +45,37 @@ export function createApi(origin: string, vault: Vault, transport: typeof fetch 
       });
     } catch {
       if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      if (timedOut) throw new ConnectionError('서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.');
       throw new ConnectionError('서버에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.');
     } finally { clearTimeout(timer); init.signal?.removeEventListener('abort', abort); }
     const data = response.ok && binary ? await response.blob() : response.status === 204 ? null : await response.json().catch(() => null);
     if (authenticated && requestingSession !== session) throw new ConnectionError('로그인 계정이 변경되어 이전 응답을 표시하지 않았어요.');
     if (!response.ok) {
-      if (response.status === 401 && authenticated) { await forget(); invalidated(); }
+      if (response.status === 401 && authenticated) { await invalidate(); }
+      if (response.status === 530) throw new ConnectionError('서버 연결이 잠시 끊겼어요. 잠시 후 다시 연결해 주세요. 계속되면 팀 서버 주소를 확인해 주세요.');
       throw new ApiError(response.status, data?.detail);
+    }
+    if (requestingSession && (init.method ?? 'GET') === 'GET' && path.split('?')[0] === '/mobile/learning-records' && data) {
+      lastRecordsRead = Date.now();
     }
     return { data: data as T, response };
   }
   return {
-    async endSession() { await forget(); invalidated(); },
+    lastRecordsRead: () => lastRecordsRead,
+    // 내장 학습 화면의 통신을 앱에서 처리해 세션 쿠키의 WebView 노출 방지
+    async webResponse(path: string, init: RequestInit = {}) {
+      if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path');
+      if (session && session.expiresAt <= Date.now()) { await invalidate(); throw new ApiError(401,'Session expired'); }
+      const requestingSession = session;
+      const headers: Record<string,string> = {};
+      new Headers(init.headers).forEach((value,key) => { if (key === 'accept' || key === 'content-type') headers[key] = value; });
+      const response = await transport(`${base}${path}`, { ...init, credentials: 'omit', redirect: 'error',
+        headers: { ...headers, ...(requestingSession ? { Cookie: `didgo_session=${requestingSession.token}` } : {}) } });
+      if (requestingSession !== session) throw new ConnectionError('로그인 계정이 변경되어 이전 응답을 표시하지 않았어요.');
+      if (response.status === 401) { await invalidate(); }
+      return response;
+    },
+    async endSession() { await invalidate(); },
     async patch<T>(path: string, body: unknown, signal?: AbortSignal) { return (await request<T>(path, {method:'PATCH',body:JSON.stringify(body),signal})).data; },
     async publicPost<T>(path: string, body: unknown, signal?: AbortSignal) { return (await request<T>(path, {method:'POST',body:JSON.stringify(body),signal},false,30000)).data; },
     onInvalidated(fn: () => void) { invalidated = fn; return () => { invalidated = () => {}; }; },
@@ -91,11 +115,13 @@ export function createApi(origin: string, vault: Vault, transport: typeof fetch 
       } catch (error) { await forget(); throw error; }
     },
     async logout() {
-      // Keep the session if the server could not revoke it, so the user can retry.
+      // 서버 로그아웃 실패 시 재시도를 위해 세션 유지
       await request('/auth/logout', { method: 'POST' });
-      await forget(); invalidated();
+      await invalidate();
     },
-    async get<T>(path: string, signal?: AbortSignal) { return (await request<T>(path, { signal })).data; },
+    async get<T>(path: string, signal?: AbortSignal, timeoutMs?: number) {
+      return (await request<T>(path, { signal }, true, timeoutMs)).data;
+    },
     async post<T>(path: string, body: unknown, signal?: AbortSignal, timeoutMs = 180000) {
       return (await request<T>(path, { method: 'POST', body: JSON.stringify(body), signal }, true, timeoutMs)).data;
     },

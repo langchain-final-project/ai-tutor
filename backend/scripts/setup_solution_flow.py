@@ -1,7 +1,7 @@
 # 별도 SQLite 개발 DB를 준비하거나 기존 DB에 풀이 저장 구조를 추가
 
-# 실행: python backend/scripts/setup_solution_flow.py --create-empty
-# 새 DB는 문제은행 문항이 없는 개발용으로 기존 파일은 덮어쓰지 않는 형태
+# python backend/scripts/setup_solution_flow.py --create-empty
+# 기존 파일을 유지하고 문제은행 문항이 없는 개발용 DB 생성
 
 import argparse
 from contextlib import closing
@@ -125,7 +125,7 @@ def _has_region_schema(connection):
 
 
 def _has_type_match_schema(connection):
-    """팀원 API가 먼저 만든 유형 저장소도 구조를 확인한 뒤 이력에 포함한다."""
+    # 기존 API가 먼저 만든 유형 저장소는 구조를 검증한 뒤 이력에 포함
     with closing(sqlite3.connect(":memory:")) as reference:
         reference.executescript(_schema(TYPE_SCHEMA_FILE))
         expected = _objects(reference)
@@ -146,7 +146,7 @@ def _has_type_match_schema(connection):
 
 
 def _has_strict_schema(connection, schema_file, label, *, upgrade=None):
-    """부분 적용·변조 상태를 먼저 검사해 기존 기록을 덮어쓰지 않는다."""
+    # 기존 기록을 보호하기 위해 부분 적용이나 스키마 변경 여부부터 검사
     with closing(sqlite3.connect(":memory:")) as reference:
         reference.executescript(_schema(schema_file))
         if upgrade is not None:
@@ -170,7 +170,7 @@ def _has_tutor_schema(connection):
 
 
 def apply_migration(connection):
-    """풀이·OCR 영역·사진 출처·유형 저장소를 원자적으로 적용한다."""
+    # 풀이, OCR 영역, 사진 출처와 유형 저장소를 한 트랜잭션에서 적용
     if connection.in_transaction:
         raise ValueError("진행 중인 저장 작업을 마친 뒤 마이그레이션해 주세요.")
     if connection.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
@@ -267,8 +267,8 @@ def apply_migration(connection):
         pending_schema += "\n" + learning_schema
     if learning_types_row is None:
         pending_schema += "\n" + learning_types_schema
-        # 경로와 활동의 순환 외래키를 유지하며 경로 테이블을 교체한다.
-        # 커밋 전에 참조를 전부 검사하고 이 연결의 외래키 검사를 복구한다.
+        # 경로와 활동의 순환 외래키를 유지하며 경로 테이블 교체
+        # 커밋 전 모든 참조 관계 검증 후 현재 연결의 외래키 검사 설정 복원
         connection.execute("PRAGMA foreign_keys = OFF")
     try:
         connection.executescript("BEGIN IMMEDIATE;\n" + pending_schema)
@@ -332,7 +332,7 @@ def _build_empty(path):
 
 
 def prepare(database, *, create_empty=False):
-    """새 파일은 완성 후 등록하고, 기존 DB의 풀이·OCR·사진 출처·유형 구조를 준비한다."""
+    # 새 DB는 준비 완료 후 등록하고 기존 DB에는 풀이, OCR, 사진 출처와 유형 저장 구조 추가
     database = Path(database).resolve()
     if database.exists():
         if not database.is_file():
@@ -349,7 +349,7 @@ def prepare(database, *, create_empty=False):
     temporary = Path(temporary)
     try:
         _build_empty(temporary)
-        # 경합 중 생성된 파일도 덮어쓰지 않는다.
+        # 준비 중 다른 실행에서 생성한 파일도 덮어쓰기 방지
         os.link(temporary, database)
     finally:
         temporary.unlink(missing_ok=True)
@@ -360,7 +360,11 @@ def prepare(database, *, create_empty=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=(
+            "SQLite 개발 DB에 풀이 저장 구조 준비. 새 파일을 만들 때만 --create-empty 사용"
+        ),
+    )
     parser.add_argument("--database", type=Path, default=DATABASE)
     parser.add_argument("--create-empty", action="store_true", help="파일이 없을 때만 빈 개발 DB 생성")
     parser.add_argument("--with-auth", action="store_true", help="같은 개발 DB에 회원·세션 테이블도 준비")

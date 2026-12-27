@@ -1,15 +1,18 @@
 import { MathFormula } from "./MathFormula"
+import { ReadableContent } from './ReadableContent'
 import type { ConditionExtraction } from "../types/problemCondition"
 import { OcrTableContent } from "./OcrTableContent"
 
 type ProblemConditionsProps = {
   extraction?: ConditionExtraction | null
   tableText?: string | null
+  hideTables?: boolean
 }
 
 export function ProblemConditions({
   extraction,
   tableText,
+  hideTables = false,
 }: ProblemConditionsProps) {
   if (!extraction || extraction.status === "not_run") {
     return null
@@ -22,7 +25,8 @@ export function ProblemConditions({
       ? { ...condition, value: condition.value.slice(legacyWarning.length) }
       : condition
   )
-  if (typeof tableText === "string" && tableText.trim() && !/^(?:해당\s*)?없음\.?$/.test(tableText.trim())) {
+  if (hideTables) conditions = conditions.filter((condition) => !isTable(condition.label))
+  if (!hideTables && typeof tableText === "string" && tableText.trim() && !/^(?:해당\s*)?없음\.?$/.test(tableText.trim())) {
     const originals = conditions.filter((condition) => isTable(condition.label))
     const first = originals[0]
     const prefix = originals.map((condition) => /^\s*미확정\s*[（(][^\n)）]*[)）]\s*[:：]\s*/.exec(condition.value)?.[0]).find(Boolean) ?? ""
@@ -31,6 +35,8 @@ export function ProblemConditions({
     if (!first) conditions = [combined, ...conditions]
     else conditions = conditions.flatMap((condition) => !isTable(condition.label) ? [condition] : condition === first ? [combined] : [])
   }
+
+  if (hideTables && conditions.length === 0) return null
 
   return (
     <section
@@ -67,7 +73,7 @@ export function ProblemConditions({
                 {isTable(condition.label) ? <OcrTableContent value={condition.value} /> : condition.value_format === "latex" ? (
                   <MathFormula latex={condition.value} />
                 ) : (
-                  condition.value
+                  <ReadableContent text={condition.value} />
                 )}
               </div>
             </li>

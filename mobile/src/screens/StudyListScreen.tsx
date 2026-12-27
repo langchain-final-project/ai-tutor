@@ -1,33 +1,29 @@
+import { learningCopy } from '../../../frontend/src/learning-copy';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { StudyHeader } from '../components/StudyHeader';
+import { readablePlainText } from '../question/math-html';
 import { MathText } from '../question/MathText';
 import { questionMessage } from '../question/api';
 import { useQuestionDraft } from '../question/QuestionProvider';
 import { colors, fonts } from '../theme';
 import { studyApi } from '../study/client';
-import { continueItems, formatStudyDate, todayItems, type StudyItem } from '../study/model';
-import type { LearningPath, TutorSnapshot } from '../question/types';
+import { continueItems, formatStudyDate, newStudyQuestionParams, studyQuestionParams, todayItems, type StudyItem } from '../study/model';
+import { useRecords } from '../learning/useRecords';
 
 export function StudyListScreen({ kind }: { kind: 'today' | 'continue' }) {
   const { draft, hydrated } = useQuestionDraft();
-  const [data, setData] = useState<{ paths: LearningPath[]; sessions: TutorSnapshot[]; limited?: boolean } | null>(null);
-  const [error, setError] = useState(''); const [refreshing, setRefreshing] = useState(false);
+  const { data, error: recordsError, refresh, refreshing, progress } = useRecords('home');
+  const [openError, setError] = useState('');
+  const error = openError || recordsError;
   const [opening, setOpening] = useState(''); const lock = useRef(false);
-  const controller = useRef<AbortController | null>(null); const request = useRef(0);
-  const load = useCallback(async (signal?: AbortSignal) => {
-    const ticket = ++request.current;
-    try { const value = await studyApi.list(signal); if (!signal?.aborted && ticket === request.current) { setData(value); setError(''); } }
-    catch (e) { if (!signal?.aborted && ticket === request.current) setError(questionMessage(e)); }
-    finally { if (!signal?.aborted && ticket === request.current) setRefreshing(false); }
-  }, []);
+  const controller = useRef<AbortController | null>(null);
   useFocusEffect(useCallback(() => {
-    const c = new AbortController(); controller.current = c; void load(c.signal);
-    const subscription = AppState.addEventListener('change', state => { if (state === 'active') void load(c.signal); });
-    return () => { subscription.remove(); c.abort(); if (controller.current === c) controller.current = null; };
-  }, [load]));
-  const reload = () => { if (lock.current) return; setRefreshing(true); setError(''); void load(controller.current?.signal); };
+    const c = new AbortController(); controller.current = c; setError('');
+    return () => { c.abort(); if (controller.current === c) controller.current = null; };
+  }, []));
+  const reload = () => { if (lock.current) return; setError(''); void refresh(); };
   async function open(item: StudyItem) {
     if (lock.current || item.disabled) return;
     lock.current = true; setOpening(item.key); setError('');
@@ -35,7 +31,9 @@ export function StudyListScreen({ kind }: { kind: 'today' | 'continue' }) {
     try {
       const id = item.pathId ? (await studyApi.openPath(item.pathId, signal)).sessionId : item.sessionId;
       if (signal?.aborted) return;
-      router.navigate({ pathname: '/(tabs)/question', params: { ...(id && { session: String(id) }), origin: kind } });
+      const params = studyQuestionParams(item,kind,id);
+      if (!params) { setError('풀던 문제를 찾지 못했어요. 목록을 다시 불러와 주세요.'); return; }
+      router.navigate({ pathname: '/(tabs)/question', params });
     } catch (e) { if (!signal?.aborted) { setError(questionMessage(e)); } }
     finally { lock.current = false; setOpening(''); }
   }
@@ -44,8 +42,8 @@ export function StudyListScreen({ kind }: { kind: 'today' | 'continue' }) {
   const loading = !data && !error || !hydrated;
   return <View style={styles.page}><StudyHeader title={title} back={() => router.navigate('/(tabs)')} />
     <ScrollView contentContainerStyle={[styles.content, !items.length && styles.grow]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={colors.navy} />}>
-      {data?.limited&&<Text style={styles.caption}>서버가 제공하는 최근 100개 기록을 표시해요.</Text>}
-      {loading ? <View style={styles.center}><ActivityIndicator color={colors.navy} /><Text style={styles.body}>저장된 학습을 불러오고 있어요…</Text></View> : <>
+      {data?.limited&&<Text style={styles.caption}>{learningCopy.limited}</Text>}
+      {loading ? <View style={styles.center}><ActivityIndicator color={colors.navy} /><Text style={styles.body}>{progress}</Text></View> : <>
         {!!error && <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Button label="다시 불러오기" onPress={reload} disabled={!!opening} /></View>}
         {!error && !items.length ? <Empty today={kind === 'today'} /> : !!items.length && <>
           <Text style={styles.eyebrow}>{kind === 'today' ? '오늘의 복습' : '저장된 학습'}</Text>
@@ -53,12 +51,12 @@ export function StudyListScreen({ kind }: { kind: 'today' | 'continue' }) {
           <Text style={styles.body}>{kind === 'today' ? `복습할 문제 ${items.length}개가 있어요.` : '중단했던 문제와 풀이 단계에서 계속할 수 있어요.'}</Text>
           {items.map((item, index) => <View key={item.key} style={styles.card}>
             <View style={styles.number}><Text style={styles.numberText}>{String(index + 1).padStart(2, '0')}</Text></View>
-            <View style={styles.cardHeading}><Text style={styles.cardTitle}>{kind === 'today' ? '오늘 복습할 문제' : item.title}</Text><Text style={[styles.pill, item.overdue && styles.overdue]}>{item.overdue ? '지난 복습' : item.stage}</Text></View>
-            {kind === 'today' && <Text style={styles.body}>{item.title}</Text>}
+            <View style={styles.cardHeading}><Text style={styles.cardTitle}>{kind === 'today' ? '오늘 복습할 문제' : readablePlainText(item.title)}</Text><Text style={[styles.pill, item.overdue && styles.overdue]}>{item.overdue ? '지난 복습' : item.stage}</Text></View>
+            {kind === 'today' && <Text style={styles.body}>{readablePlainText(item.title)}</Text>}
             {!!item.text && <View style={styles.math}><MathText text={item.text} /></View>}
             {item.reviewRound && <View style={styles.rounds}>{[1, 2, 3].map(round => <View key={round} style={[styles.round, round === item.reviewRound && styles.currentRound]}><Text style={styles.roundText}>{round}차{round < item.reviewRound! ? ' 완료' : ''}</Text></View>)}</View>}
             {!!item.dueAt && <Text style={styles.caption}>복습 예정일 · {formatStudyDate(item.dueAt)}</Text>}
-            {item.disabled && <Text style={styles.body}>{item.reason}</Text>}
+            {item.disabled && <Text style={styles.body}>{readablePlainText(item.reason || '')}</Text>}
             <Button label={opening === item.key ? '문제를 불러오고 있어요…' : kind === 'today' ? item.sessionId ? '복습 이어서 풀기' : '복습 시작하기' : '이어서 풀기'} disabled={!!opening || item.disabled} onPress={() => { void open(item); }} />
           </View>)}
         </>}
@@ -68,7 +66,7 @@ export function StudyListScreen({ kind }: { kind: 'today' | 'continue' }) {
 }
 function Empty({ today }: { today: boolean }) {
   return <View style={styles.empty}><Text style={styles.emptyTitle}>{today ? '복습할 문제가 없어요' : '이어서 풀 문제가 없어요'}</Text><Text style={styles.emptyText}>{today ? '복습할 차례가 되면 여기에서 만나요.' : '새 문제를 질문하고 학습을 시작해 보세요.'}</Text>
-    {!today && <Button label="새 문제 질문하기" onPress={() => router.navigate('/(tabs)/question')} />}
+    {!today && <Button label="새 문제 질문하기" onPress={() => router.navigate({pathname:'/(tabs)/question', params:newStudyQuestionParams('continue')})} />}
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.bars}><View style={[styles.bar, { height: 145, backgroundColor: '#FFF7CC' }]} /><View style={[styles.bar, { height: 190, backgroundColor: '#C7D7F0' }]} /><View style={[styles.bar, { height: 235, backgroundColor: '#E1DCF5' }]} /></View>
   </View>;
 }

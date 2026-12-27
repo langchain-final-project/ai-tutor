@@ -1,4 +1,4 @@
-"""자동 학습 실행 기록과 일일 제한. GPU 코드는 이 모듈에서 실행하지 않는다."""
+# 자동 학습 실행 기록과 일일 제한 관리. GPU 작업은 별도 실행
 
 import json
 from pathlib import Path
@@ -37,6 +37,7 @@ def run_block_reason(connection, batch_hash, *, now=None):
     now=time.time() if now is None else now
     latest=connection.execute('SELECT started_epoch,status,batch_sha256 FROM ocr_auto_training_runs ORDER BY started_epoch DESC LIMIT 1').fetchone()
     if latest:
+        # 24시간 내 중복 실행과 같은 자료로 실패한 학습의 반복 실행 차단
         if now-latest[0]<24*60*60:
             return '하루 최대 1회 제한으로 다음 실행을 기다립니다.'
         if latest[1]=='failed' and latest[2]==batch_hash:

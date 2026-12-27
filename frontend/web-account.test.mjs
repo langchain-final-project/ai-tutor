@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 const bundle=await build({stdin:{contents:'export * from "./src/web-account-api";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'esm',platform:'node'});
-const {createWebAccountApi,cleanAccountEmail,emailError,accountPasswordError,teacherNameError,webAccountMessage,currentAccountStorageKeys,clearWithdrawnDrafts,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {createWebAccountApi,cleanAccountEmail,emailError,accountPasswordError,teacherNameError,webAccountMessage,currentAccountStorageKeys,clearWithdrawnDrafts,clearWithdrawnDeviceData,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const views=await build({stdin:{contents:'export {AccountSettings,SettingsOverview,PasswordSettings,readSettingsView} from "./src/AccountSettings";export {AccountRecovery,recoveryTitle,recoverySeconds} from "./src/AccountRecovery";export {AccountInquiry} from "./src/AccountInquiry";export {AccountInquiryHistory} from "./src/AccountInquiryHistory";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty','.svg':'dataurl'}});
 const compiled={exports:{}};const require=createRequire(import.meta.url);
 new Function('require','module','exports',views.outputFiles[0].text)(require,compiled,compiled.exports);
@@ -100,6 +100,17 @@ test('withdrawal cleanup selects only the current account drafts and never clear
   assert.equal(clearWithdrawnDrafts(storage,'alice'),true);assert.equal(map.size,5);assert.ok(map.has(keys[3]));assert.ok(map.has('unrelated'));
   assert.equal(clearWithdrawnDrafts({get length(){throw new Error('blocked');}},'alice'),false);
 });
+test('탈퇴하면 현재 계정의 브라우저 필기와 세션 임시 저장을 모두 정리한다',()=>{
+  const store=keys=>({keys,get length(){return this.keys.length;},key(i){return this.keys[i];},removeItem(key){this.keys=this.keys.filter(k=>k!==key);}});
+  const tab=store(['didgo.learning.answer.v1:a:1','didgo:tutor:a:new:entry','didgo:tutor:b:new:entry']);
+  const device=store(['didgo:tutor:a:1:notebook','didgo:tutor:a:1:draft','didgo:tutor:ab:1:draft']);
+  assert.equal(clearWithdrawnDeviceData('a',[()=>tab,()=>device]),true);
+  assert.deepEqual(tab.keys,['didgo:tutor:b:new:entry']);
+  assert.deepEqual(device.keys,['didgo:tutor:ab:1:draft']);
+  device.keys.push('didgo:tutor:a:2:draft');
+  assert.equal(clearWithdrawnDeviceData('a',[()=>{throw Error('blocked');},()=>device]),false);
+  assert.deepEqual(device.keys,['didgo:tutor:ab:1:draft']);
+});
 test('settings and recovery navigation recover safely from unsupported subpages',()=>{
   assert.equal(readSettingsView('#settings/password'),'password');assert.equal(readSettingsView('#settings/inquiry?anything=1'),'inquiry');assert.equal(readSettingsView('#settings/unknown'),'overview');
   assert.equal(recoveryTitle(false,'email'),'아이디를 확인해요');assert.equal(recoveryTitle(true,'verify'),'이메일 인증');assert.equal(recoveryTitle(true,'reset'),'새 비밀번호를 입력해 주세요');
@@ -109,7 +120,8 @@ test('recovery cooldown and expiration stop at zero and do not depend on the loc
 });
 test('settings overview includes the saved teacher name and all account actions',()=>{
   const html=render(SettingsOverview,{email:'student@example.com',teacher:'디딤',loading:false,loadError:'',busy:false,refresh(){},save:async()=>{},onLogout(){},onWithdraw(){}});
-  for(const text of ['student@example.com','나의 AI 선생님 이름','비밀번호 변경','문의하기','로그아웃','회원 탈퇴'])assert.ok(html.includes(text));
+  for(const text of ['student@example.com','선생님 이름','비밀번호 변경','문의하기','로그아웃','회원 탈퇴'])assert.ok(html.includes(text));
+  assert.doesNotMatch(html,/AI 선생님 이름/);
   assert.ok(html.includes('value="디딤"'));assert.ok(html.includes('href="#settings/password"'));assert.ok(html.includes('href="#settings/inquiry"'));
 });
 test('password change form has current, new and confirmation password fields with visibility controls',()=>{

@@ -1,0 +1,1963 @@
+{
+  "version": "inequalities-adaptive-v1",
+  "scope": "m2-s1-u03",
+  "concepts": [
+    {
+      "concept_id": "m1.s1.u03.c016",
+      "title": "등식의 성질",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m1.s1.u03.c019",
+      "title": "일차방정식의 풀이",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m2.s1.u03.c001",
+      "title": "부등식의 뜻과 표현",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c002",
+      "title": "부등식의 해",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c003",
+      "title": "부등식의 성질",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c004",
+      "title": "일차부등식의 뜻",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c005",
+      "title": "일차부등식 풀기",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c006",
+      "title": "부등식의 해를 수직선에 나타내기",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c007",
+      "title": "일차부등식 활용 문제의 풀이 순서",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c008",
+      "title": "연속하는 정수",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c009",
+      "title": "유리한 방법의 선택",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c010",
+      "title": "정가, 원가, 할인가",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c011",
+      "title": "거리, 시간, 속력",
+      "role": "inequality"
+    },
+    {
+      "concept_id": "m2.s1.u03.c012",
+      "title": "소금물의 농도",
+      "role": "inequality"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m2.s1.u03.c001",
+      "to": "m2.s1.u03.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c001",
+      "to": "m2.s1.u03.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c001",
+      "to": "m2.s1.u03.c004",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c002",
+      "to": "m2.s1.u03.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c003",
+      "to": "m2.s1.u03.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c004",
+      "to": "m2.s1.u03.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c005",
+      "to": "m2.s1.u03.c006",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c005",
+      "to": "m2.s1.u03.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c007",
+      "to": "m2.s1.u03.c008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c007",
+      "to": "m2.s1.u03.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c007",
+      "to": "m2.s1.u03.c010",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c007",
+      "to": "m2.s1.u03.c011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u03.c007",
+      "to": "m2.s1.u03.c012",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u03.c016",
+      "to": "m2.s1.u03.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u03.c019",
+      "to": "m2.s1.u03.c005",
+      "kind": "prerequisite"
+    }
+  ],
+  "types": {
+    "8103001": {
+      "concept_ids": [
+        "m2.s1.u03.c001"
+      ],
+      "template_ids": [
+        "IQ-8103001-01",
+        "IQ-8103001-02"
+      ]
+    },
+    "8103002": {
+      "concept_ids": [
+        "m2.s1.u03.c001"
+      ],
+      "template_ids": [
+        "IQ-8103002-01",
+        "IQ-8103002-02"
+      ]
+    },
+    "8103003": {
+      "concept_ids": [
+        "m2.s1.u03.c002"
+      ],
+      "template_ids": [
+        "IQ-8103003-01",
+        "IQ-8103003-02"
+      ]
+    },
+    "8103004": {
+      "concept_ids": [
+        "m2.s1.u03.c002"
+      ],
+      "template_ids": [
+        "IQ-8103004-01",
+        "IQ-8103004-02"
+      ]
+    },
+    "8103005": {
+      "concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "template_ids": [
+        "IQ-8103005-01",
+        "IQ-8103005-02"
+      ]
+    },
+    "8103006": {
+      "concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "template_ids": [
+        "IQ-8103006-01",
+        "IQ-8103006-02"
+      ]
+    },
+    "8103007": {
+      "concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "template_ids": [
+        "IQ-8103007-01",
+        "IQ-8103007-02"
+      ]
+    },
+    "8103008": {
+      "concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "template_ids": [
+        "IQ-8103008-01",
+        "IQ-8103008-02"
+      ]
+    },
+    "8103010": {
+      "concept_ids": [
+        "m2.s1.u03.c004"
+      ],
+      "template_ids": [
+        "IQ-8103010-01",
+        "IQ-8103010-02"
+      ]
+    },
+    "8103011": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103011-01",
+        "IQ-8103011-02",
+        "IQ-8103011-03",
+        "IQ-8103011-04",
+        "IQ-8103011-05",
+        "IQ-8103011-06",
+        "IQ-8103011-07",
+        "IQ-8103011-08",
+        "IQ-8103011-09",
+        "IQ-8103011-10",
+        "IQ-8103011-11",
+        "IQ-8103011-12"
+      ]
+    },
+    "8103012": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103012-01",
+        "IQ-8103012-02"
+      ]
+    },
+    "8103013": {
+      "concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "template_ids": [
+        "IQ-8103013-01",
+        "IQ-8103013-02",
+        "IQ-8103013-03",
+        "IQ-8103013-04",
+        "IQ-8103013-05",
+        "IQ-8103013-06",
+        "IQ-8103013-07",
+        "IQ-8103013-08"
+      ]
+    },
+    "8103014": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103014-01",
+        "IQ-8103014-02",
+        "IQ-8103014-03",
+        "IQ-8103014-04",
+        "IQ-8103014-05",
+        "IQ-8103014-06",
+        "IQ-8103014-07",
+        "IQ-8103014-08",
+        "IQ-8103014-09",
+        "IQ-8103014-10",
+        "IQ-8103014-11",
+        "IQ-8103014-12"
+      ]
+    },
+    "8103015": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103015-01",
+        "IQ-8103015-02",
+        "IQ-8103015-03",
+        "IQ-8103015-04",
+        "IQ-8103015-05",
+        "IQ-8103015-06",
+        "IQ-8103015-07",
+        "IQ-8103015-08",
+        "IQ-8103015-09",
+        "IQ-8103015-10",
+        "IQ-8103015-11",
+        "IQ-8103015-12"
+      ]
+    },
+    "8103016": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103016-01",
+        "IQ-8103016-02",
+        "IQ-8103016-03",
+        "IQ-8103016-04",
+        "IQ-8103016-05",
+        "IQ-8103016-06",
+        "IQ-8103016-07",
+        "IQ-8103016-08",
+        "IQ-8103016-09",
+        "IQ-8103016-10",
+        "IQ-8103016-11",
+        "IQ-8103016-12"
+      ]
+    },
+    "8103017": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103017-01",
+        "IQ-8103017-02",
+        "IQ-8103017-03",
+        "IQ-8103017-04",
+        "IQ-8103017-05",
+        "IQ-8103017-06",
+        "IQ-8103017-07",
+        "IQ-8103017-08",
+        "IQ-8103017-09",
+        "IQ-8103017-10",
+        "IQ-8103017-11",
+        "IQ-8103017-12"
+      ]
+    },
+    "8103018": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103018-01",
+        "IQ-8103018-02"
+      ]
+    },
+    "8103019": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103019-01",
+        "IQ-8103019-02"
+      ]
+    },
+    "8103020": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103020-01",
+        "IQ-8103020-02"
+      ]
+    },
+    "8103021": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103021-01",
+        "IQ-8103021-02"
+      ]
+    },
+    "8103022": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103022-01",
+        "IQ-8103022-02"
+      ]
+    },
+    "8103023": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103023-01",
+        "IQ-8103023-02"
+      ]
+    },
+    "8103024": {
+      "concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "template_ids": [
+        "IQ-8103024-01",
+        "IQ-8103024-02"
+      ]
+    },
+    "8103026": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103026-01",
+        "IQ-8103026-02"
+      ]
+    },
+    "8103027": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c008"
+      ],
+      "template_ids": [
+        "IQ-8103027-01",
+        "IQ-8103027-02"
+      ]
+    },
+    "8103028": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103028-01",
+        "IQ-8103028-02"
+      ]
+    },
+    "8103029": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103029-01",
+        "IQ-8103029-02"
+      ]
+    },
+    "8103030": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103030-01",
+        "IQ-8103030-02"
+      ]
+    },
+    "8103031": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103031-01",
+        "IQ-8103031-02"
+      ]
+    },
+    "8103032": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103032-01",
+        "IQ-8103032-02"
+      ]
+    },
+    "8103033": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c009"
+      ],
+      "template_ids": [
+        "IQ-8103033-01",
+        "IQ-8103033-02"
+      ]
+    },
+    "8103034": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c009"
+      ],
+      "template_ids": [
+        "IQ-8103034-01",
+        "IQ-8103034-02"
+      ]
+    },
+    "8103035": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c010"
+      ],
+      "template_ids": [
+        "IQ-8103035-01",
+        "IQ-8103035-02"
+      ]
+    },
+    "8103036": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "template_ids": [
+        "IQ-8103036-01",
+        "IQ-8103036-02"
+      ]
+    },
+    "8103037": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "template_ids": [
+        "IQ-8103037-01",
+        "IQ-8103037-02"
+      ]
+    },
+    "8103039": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "template_ids": [
+        "IQ-8103039-01",
+        "IQ-8103039-02"
+      ]
+    },
+    "8103040": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "template_ids": [
+        "IQ-8103040-01",
+        "IQ-8103040-02"
+      ]
+    },
+    "8103041": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c012"
+      ],
+      "template_ids": [
+        "IQ-8103041-01",
+        "IQ-8103041-02"
+      ]
+    },
+    "8103042": {
+      "concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c012"
+      ],
+      "template_ids": [
+        "IQ-8103042-01",
+        "IQ-8103042-02"
+      ]
+    },
+    "8103043": {
+      "concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "template_ids": [
+        "IQ-8103043-01",
+        "IQ-8103043-02"
+      ]
+    }
+  },
+  "templates": {
+    "IQ-8103001-01": {
+      "type_code": "8103001",
+      "source_template": "부등식 구별: ① {A}x+{B}={C}, ② {A}x+{B}<{C}. 부등식인 것의 번호를 적어라.",
+      "source_text": "부등식 구별: ① 3x+2=11, ② 3x+2<11. 부등식인 것의 번호를 적어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c001"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103001-02": {
+      "type_code": "8103001",
+      "source_template": "구별 표: ①은 {A}x+{B}={C} / ②는 {A}x+{B}<{C}. 부등식의 번호를 적어라.",
+      "source_text": "구별 표: ①은 3x+2=11 / ②는 3x+2<11. 부등식의 번호를 적어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c001"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103002-01": {
+      "type_code": "8103002",
+      "source_template": "문장 표현: x의 {A}배에 {B}를 더한 수는 {C} 이하이다. 부등식으로 나타내어라.",
+      "source_text": "문장 표현: x의 3배에 2를 더한 수는 11 이하이다. 부등식으로 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c001"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103002-02": {
+      "type_code": "8103002",
+      "source_template": "수량 표: x의 배수 {A} / 더하는 수 {B} / 최댓값 {C}. 부등식으로 나타내어라.",
+      "source_text": "수량 표: x의 배수 3 / 더하는 수 2 / 최댓값 11. 부등식으로 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c001"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103003-01": {
+      "type_code": "8103003",
+      "source_template": "해 조건: 해가 x<{A}인 부등식 한 개를 써라.",
+      "source_text": "해 조건: 해가 x<5인 부등식 한 개를 써라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103003-02": {
+      "type_code": "8103003",
+      "source_template": "해의 범위 표: x<{A}. 이 해를 갖는 부등식 한 개를 써라.",
+      "source_text": "해의 범위 표: x<5. 이 해를 갖는 부등식 한 개를 써라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c002"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103004-01": {
+      "type_code": "8103004",
+      "source_template": "해 판정: 부등식 ({A})x+{B}<{C}에서 x={D}는 해인지 판단하여라.",
+      "source_text": "해 판정: 부등식 (3)x+2<11에서 x=2는 해인지 판단하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c002"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103004-02": {
+      "type_code": "8103004",
+      "source_template": "대입 표: 부등식 ({A})x+{B}<{C} / 후보 x={D}. 후보가 해인지 판단하여라.",
+      "source_text": "대입 표: 부등식 (3)x+2<11 / 후보 x=2. 후보가 해인지 판단하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c002"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103005-01": {
+      "type_code": "8103005",
+      "source_template": "성질 적용: a<b일 때 양변에 -{A}을 곱한 부등식을 적어라.",
+      "source_text": "성질 적용: a<b일 때 양변에 -3을 곱한 부등식을 적어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103005-02": {
+      "type_code": "8103005",
+      "source_template": "성질 표: 조건 a<b / 곱하는 수 -{A}. 변환한 부등식을 적어라.",
+      "source_text": "성질 표: 조건 a<b / 곱하는 수 -3. 변환한 부등식을 적어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103006-01": {
+      "type_code": "8103006",
+      "source_template": "성질 해석: a+{A}<b+{A}일 때 양변에서 {A}를 빼고 양수 {B}를 곱한 부등식을 적어라.",
+      "source_text": "성질 해석: a+3<b+3일 때 양변에서 3를 빼고 양수 2를 곱한 부등식을 적어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103006-02": {
+      "type_code": "8103006",
+      "source_template": "성질 표: 조건 a+{A}<b+{A} / 양변에서 {A}를 빼고 / 양수 {B}를 곱함. 변환한 부등식을 적어라.",
+      "source_text": "성질 표: 조건 a+3<b+3 / 양변에서 3를 빼고 / 양수 2를 곱함. 변환한 부등식을 적어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103007-01": {
+      "type_code": "8103007",
+      "source_template": "식의 범위: a<{A}이고 y=({B})a+{C}일 때 y의 범위를 구하여라.",
+      "source_text": "식의 범위: a<3이고 y=(2)a+1일 때 y의 범위를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103007-02": {
+      "type_code": "8103007",
+      "source_template": "범위 표: a<{A} / y=({B})a+{C}. y의 범위를 구하여라.",
+      "source_text": "범위 표: a<3 / y=(2)a+1. y의 범위를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103008-01": {
+      "type_code": "8103008",
+      "source_template": "두 문자 범위: a<{A}, b<{B}, y=a+b일 때 y의 범위를 구하여라.",
+      "source_text": "두 문자 범위: a<3, b<5, y=a+b일 때 y의 범위를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103008-02": {
+      "type_code": "8103008",
+      "source_template": "합의 범위 표: a<{A} / b<{B} / y=a+b. y의 범위를 구하여라.",
+      "source_text": "합의 범위 표: a<3 / b<5 / y=a+b. y의 범위를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c003"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103010-01": {
+      "type_code": "8103010",
+      "source_template": "일차부등식 조건: (a-({A}))x+{B}<{C}가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+      "source_text": "일차부등식 조건: (a-(3))x+2<11가 x에 대한 일차부등식이 되도록 a의 조건을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c004"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103010-02": {
+      "type_code": "8103010",
+      "source_template": "차수 표: x의 계수 a-({A}) / 좌변 상수 {B} / 우변 {C} / 부등호 <. 일차부등식이 될 a의 조건을 구하여라.",
+      "source_text": "차수 표: x의 계수 a-(3) / 좌변 상수 2 / 우변 11 / 부등호 <. 일차부등식이 될 a의 조건을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c004"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-01": {
+      "type_code": "8103011",
+      "source_template": "{A}x+{B}<{C}",
+      "source_text": "3x+5<20",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-02": {
+      "type_code": "8103011",
+      "source_template": "일차부등식 {A}x+{B}<{C}의 해를 구하여라.",
+      "source_text": "일차부등식 3x+5<20의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-03": {
+      "type_code": "8103011",
+      "source_template": "{A}x+{B}<={C}",
+      "source_text": "3x+5<=20",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-04": {
+      "type_code": "8103011",
+      "source_template": "일차부등식 {A}x+{B}<={C}의 해를 구하여라.",
+      "source_text": "일차부등식 3x+5<=20의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-05": {
+      "type_code": "8103011",
+      "source_template": "{A}x+{B}>{C}",
+      "source_text": "3x+5>20",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-06": {
+      "type_code": "8103011",
+      "source_template": "일차부등식 {A}x+{B}>{C}의 해를 구하여라.",
+      "source_text": "일차부등식 3x+5>20의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-07": {
+      "type_code": "8103011",
+      "source_template": "{A}x+{B}>={C}",
+      "source_text": "3x+5>=20",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-08": {
+      "type_code": "8103011",
+      "source_template": "일차부등식 {A}x+{B}>={C}의 해를 구하여라.",
+      "source_text": "일차부등식 3x+5>=20의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-09": {
+      "type_code": "8103011",
+      "source_template": "{C}>{A}x+{B}",
+      "source_text": "20>3x+5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-10": {
+      "type_code": "8103011",
+      "source_template": "{C}>={A}x+{B}",
+      "source_text": "20>=3x+5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-11": {
+      "type_code": "8103011",
+      "source_template": "{C}<{A}x+{B}",
+      "source_text": "20<3x+5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103011-12": {
+      "type_code": "8103011",
+      "source_template": "{C}<={A}x+{B}",
+      "source_text": "20<=3x+5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103012-01": {
+      "type_code": "8103012",
+      "source_template": "정수 범위: {A} 이상 {B} 이하인 정수 x 중 x<{C}를 만족하는 정수를 모두 구하여라.",
+      "source_text": "정수 범위: 1 이상 7 이하인 정수 x 중 x<5를 만족하는 정수를 모두 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103012-02": {
+      "type_code": "8103012",
+      "source_template": "정수 선택 표: {A}<=x<={B} / x<{C}. 두 조건을 만족하는 정수 x를 모두 구하여라.",
+      "source_text": "정수 선택 표: 1<=x<=7 / x<5. 두 조건을 만족하는 정수 x를 모두 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-01": {
+      "type_code": "8103014",
+      "source_template": "{A}(x+{B})<{C}",
+      "source_text": "2(x+3)<10",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-02": {
+      "type_code": "8103014",
+      "source_template": "일차부등식 {A}(x+{B})<{C}의 해를 구하여라.",
+      "source_text": "일차부등식 2(x+3)<10의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-03": {
+      "type_code": "8103014",
+      "source_template": "{A}(x+{B})<={C}",
+      "source_text": "2(x+3)<=10",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-04": {
+      "type_code": "8103014",
+      "source_template": "일차부등식 {A}(x+{B})<={C}의 해를 구하여라.",
+      "source_text": "일차부등식 2(x+3)<=10의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-05": {
+      "type_code": "8103014",
+      "source_template": "{A}(x+{B})>{C}",
+      "source_text": "2(x+3)>10",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-06": {
+      "type_code": "8103014",
+      "source_template": "일차부등식 {A}(x+{B})>{C}의 해를 구하여라.",
+      "source_text": "일차부등식 2(x+3)>10의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-07": {
+      "type_code": "8103014",
+      "source_template": "{A}(x+{B})>={C}",
+      "source_text": "2(x+3)>=10",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-08": {
+      "type_code": "8103014",
+      "source_template": "일차부등식 {A}(x+{B})>={C}의 해를 구하여라.",
+      "source_text": "일차부등식 2(x+3)>=10의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-09": {
+      "type_code": "8103014",
+      "source_template": "{C}>{A}(x+{B})",
+      "source_text": "10>2(x+3)",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-10": {
+      "type_code": "8103014",
+      "source_template": "{C}>={A}(x+{B})",
+      "source_text": "10>=2(x+3)",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-11": {
+      "type_code": "8103014",
+      "source_template": "{C}<{A}(x+{B})",
+      "source_text": "10<2(x+3)",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103014-12": {
+      "type_code": "8103014",
+      "source_template": "{C}<={A}(x+{B})",
+      "source_text": "10<=2(x+3)",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-01": {
+      "type_code": "8103015",
+      "source_template": "{A}x+{B}<{C}",
+      "source_text": "0.3x+0.6<2.4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-02": {
+      "type_code": "8103015",
+      "source_template": "일차부등식 {A}x+{B}<{C}의 해를 구하여라.",
+      "source_text": "일차부등식 0.3x+0.6<2.4의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-03": {
+      "type_code": "8103015",
+      "source_template": "{A}x+{B}<={C}",
+      "source_text": "0.3x+0.6<=2.4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-04": {
+      "type_code": "8103015",
+      "source_template": "일차부등식 {A}x+{B}<={C}의 해를 구하여라.",
+      "source_text": "일차부등식 0.3x+0.6<=2.4의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-05": {
+      "type_code": "8103015",
+      "source_template": "{A}x+{B}>{C}",
+      "source_text": "0.3x+0.6>2.4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-06": {
+      "type_code": "8103015",
+      "source_template": "일차부등식 {A}x+{B}>{C}의 해를 구하여라.",
+      "source_text": "일차부등식 0.3x+0.6>2.4의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-07": {
+      "type_code": "8103015",
+      "source_template": "{A}x+{B}>={C}",
+      "source_text": "0.3x+0.6>=2.4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-08": {
+      "type_code": "8103015",
+      "source_template": "일차부등식 {A}x+{B}>={C}의 해를 구하여라.",
+      "source_text": "일차부등식 0.3x+0.6>=2.4의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-09": {
+      "type_code": "8103015",
+      "source_template": "{C}>{A}x+{B}",
+      "source_text": "2.4>0.3x+0.6",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-10": {
+      "type_code": "8103015",
+      "source_template": "{C}>={A}x+{B}",
+      "source_text": "2.4>=0.3x+0.6",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-11": {
+      "type_code": "8103015",
+      "source_template": "{C}<{A}x+{B}",
+      "source_text": "2.4<0.3x+0.6",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103015-12": {
+      "type_code": "8103015",
+      "source_template": "{C}<={A}x+{B}",
+      "source_text": "2.4<=0.3x+0.6",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-01": {
+      "type_code": "8103016",
+      "source_template": "({A}x+{B})/{C}<{D}",
+      "source_text": "(3x+2)/4<5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-02": {
+      "type_code": "8103016",
+      "source_template": "일차부등식 ({A}x+{B})/{C}<{D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3x+2)/4<5의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-03": {
+      "type_code": "8103016",
+      "source_template": "({A}x+{B})/{C}<={D}",
+      "source_text": "(3x+2)/4<=5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-04": {
+      "type_code": "8103016",
+      "source_template": "일차부등식 ({A}x+{B})/{C}<={D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3x+2)/4<=5의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-05": {
+      "type_code": "8103016",
+      "source_template": "({A}x+{B})/{C}>{D}",
+      "source_text": "(3x+2)/4>5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-06": {
+      "type_code": "8103016",
+      "source_template": "일차부등식 ({A}x+{B})/{C}>{D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3x+2)/4>5의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-07": {
+      "type_code": "8103016",
+      "source_template": "({A}x+{B})/{C}>={D}",
+      "source_text": "(3x+2)/4>=5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-08": {
+      "type_code": "8103016",
+      "source_template": "일차부등식 ({A}x+{B})/{C}>={D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3x+2)/4>=5의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-09": {
+      "type_code": "8103016",
+      "source_template": "{D}>({A}x+{B})/{C}",
+      "source_text": "5>(3x+2)/4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-10": {
+      "type_code": "8103016",
+      "source_template": "{D}>=({A}x+{B})/{C}",
+      "source_text": "5>=(3x+2)/4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-11": {
+      "type_code": "8103016",
+      "source_template": "{D}<({A}x+{B})/{C}",
+      "source_text": "5<(3x+2)/4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103016-12": {
+      "type_code": "8103016",
+      "source_template": "{D}<=({A}x+{B})/{C}",
+      "source_text": "5<=(3x+2)/4",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-01": {
+      "type_code": "8103017",
+      "source_template": "({A}/{B})x+{C}<{D}",
+      "source_text": "(3/2)x+0.5<5.0",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-02": {
+      "type_code": "8103017",
+      "source_template": "일차부등식 ({A}/{B})x+{C}<{D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3/2)x+0.5<5.0의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-03": {
+      "type_code": "8103017",
+      "source_template": "({A}/{B})x+{C}<={D}",
+      "source_text": "(3/2)x+0.5<=5.0",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-04": {
+      "type_code": "8103017",
+      "source_template": "일차부등식 ({A}/{B})x+{C}<={D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3/2)x+0.5<=5.0의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-05": {
+      "type_code": "8103017",
+      "source_template": "({A}/{B})x+{C}>{D}",
+      "source_text": "(3/2)x+0.5>5.0",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-06": {
+      "type_code": "8103017",
+      "source_template": "일차부등식 ({A}/{B})x+{C}>{D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3/2)x+0.5>5.0의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-07": {
+      "type_code": "8103017",
+      "source_template": "({A}/{B})x+{C}>={D}",
+      "source_text": "(3/2)x+0.5>=5.0",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-08": {
+      "type_code": "8103017",
+      "source_template": "일차부등식 ({A}/{B})x+{C}>={D}의 해를 구하여라.",
+      "source_text": "일차부등식 (3/2)x+0.5>=5.0의 해를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-09": {
+      "type_code": "8103017",
+      "source_template": "{D}>({A}/{B})x+{C}",
+      "source_text": "5.0>(3/2)x+0.5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-10": {
+      "type_code": "8103017",
+      "source_template": "{D}>=({A}/{B})x+{C}",
+      "source_text": "5.0>=(3/2)x+0.5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-11": {
+      "type_code": "8103017",
+      "source_template": "{D}<({A}/{B})x+{C}",
+      "source_text": "5.0<(3/2)x+0.5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103017-12": {
+      "type_code": "8103017",
+      "source_template": "{D}<=({A}/{B})x+{C}",
+      "source_text": "5.0<=(3/2)x+0.5",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "flipped_sides",
+      "source_kind": "authored"
+    },
+    "IQ-8103018-01": {
+      "type_code": "8103018",
+      "source_template": "상수 조건: x+a<{A}의 해가 x<{B}일 때 a를 구하여라.",
+      "source_text": "상수 조건: x+a<11의 해가 x<3일 때 a를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103018-02": {
+      "type_code": "8103018",
+      "source_template": "상수 표: 부등식 x+a<{A} / 해 x<{B}. a를 구하여라.",
+      "source_text": "상수 표: 부등식 x+a<11 / 해 x<3. a를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103019-01": {
+      "type_code": "8103019",
+      "source_template": "문자 계수: a>{A}일 때 (a-({A}))x<{B}의 해를 a를 사용하여 나타내어라.",
+      "source_text": "문자 계수: a>3일 때 (a-(3))x<5의 해를 a를 사용하여 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103019-02": {
+      "type_code": "8103019",
+      "source_template": "문자 계수 표: a>{A} / (a-({A}))x<{B}. a를 사용하여 해를 나타내어라.",
+      "source_text": "문자 계수 표: a>3 / (a-(3))x<5. a를 사용하여 해를 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103020-01": {
+      "type_code": "8103020",
+      "source_template": "계수 조건: ax<{A}의 해가 x<{B}일 때 a를 구하여라.",
+      "source_text": "계수 조건: ax<12의 해가 x<3일 때 a를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103020-02": {
+      "type_code": "8103020",
+      "source_template": "계수 표: ax<{A} / 해 x<{B}. a를 구하여라.",
+      "source_text": "계수 표: ax<12 / 해 x<3. a를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103021-01": {
+      "type_code": "8103021",
+      "source_template": "최댓값 조건: x<a/({A})의 정수인 해 중 최댓값이 {B}이다. 자연수 a의 최솟값을 구하여라.",
+      "source_text": "최댓값 조건: x<a/(3)의 정수인 해 중 최댓값이 4이다. 자연수 a의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103021-02": {
+      "type_code": "8103021",
+      "source_template": "최댓값 표: x<a/({A}) / 정수 해의 최댓값 {B}. 자연수 a의 최솟값을 구하여라.",
+      "source_text": "최댓값 표: x<a/(3) / 정수 해의 최댓값 4. 자연수 a의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103022-01": {
+      "type_code": "8103022",
+      "source_template": "같은 해 조건: x+{A}<{B}와 x+a<{C}의 해가 같을 때 a를 구하여라.",
+      "source_text": "같은 해 조건: x+2<7와 x+a<10의 해가 같을 때 a를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103022-02": {
+      "type_code": "8103022",
+      "source_template": "해 비교 표: x+{A}<{B} / x+a<{C} / 두 해가 같음. a를 구하여라.",
+      "source_text": "해 비교 표: x+2<7 / x+a<10 / 두 해가 같음. a를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103023-01": {
+      "type_code": "8103023",
+      "source_template": "자연수 해 없음: x<({A})a-{B}의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+      "source_text": "자연수 해 없음: x<(2)a-5의 자연수 해가 없도록 하는 정수 a의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103023-02": {
+      "type_code": "8103023",
+      "source_template": "자연수 조건표: x<({A})a-{B} / 자연수 해가 없음. 정수 a의 최댓값을 구하여라.",
+      "source_text": "자연수 조건표: x<(2)a-5 / 자연수 해가 없음. 정수 a의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103024-01": {
+      "type_code": "8103024",
+      "source_template": "자연수 해 개수: x<({A})a-{B}의 자연수인 해가 {C}개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+      "source_text": "자연수 해 개수: x<(3)a-2의 자연수인 해가 3개가 되도록 하는 정수 a의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103024-02": {
+      "type_code": "8103024",
+      "source_template": "개수 조건표: x<({A})a-{B} / 자연수 해 {C}개. 정수 a의 최솟값을 구하여라.",
+      "source_text": "개수 조건표: x<(3)a-2 / 자연수 해 3개. 정수 a의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c005"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103026-01": {
+      "type_code": "8103026",
+      "source_template": "수의 활용: 어떤 수 x의 {A}배에 {B}를 더한 수가 {C}보다 크다. x의 범위를 구하여라.",
+      "source_text": "수의 활용: 어떤 수 x의 3배에 2를 더한 수가 11보다 크다. x의 범위를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103026-02": {
+      "type_code": "8103026",
+      "source_template": "수량 조건표: x의 {A}배에 {B}를 더한 수 / {C}보다 큼. x의 범위를 구하여라.",
+      "source_text": "수량 조건표: x의 3배에 2를 더한 수 / 11보다 큼. x의 범위를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103027-01": {
+      "type_code": "8103027",
+      "source_template": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 {A}보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+      "source_text": "연속 정수: 연속하는 세 정수 x, x+1, x+2의 합이 12보다 클 때 가능한 첫째 정수 x의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c008"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103027-02": {
+      "type_code": "8103027",
+      "source_template": "연속 수 표: x, x+1, x+2 / 합이 {A} 초과. 첫 정수 x의 최솟값을 구하여라.",
+      "source_text": "연속 수 표: x, x+1, x+2 / 합이 12 초과. 첫 정수 x의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c008"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103028-01": {
+      "type_code": "8103028",
+      "source_template": "구매 한도: 개당 {A}원인 물건 x개와 포장비 {B}원을 합하여 {C}원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+      "source_text": "구매 한도: 개당 1000원인 물건 x개와 포장비 200원을 합하여 5200원 이하로 쓴다. 살 수 있는 물건 개수의 최댓값을 구하여라. x는 0 이상의 정수이다.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103028-02": {
+      "type_code": "8103028",
+      "source_template": "구매 표: 단가 {A}원 / 포장비 {B}원 / 예산 {C}원 이하 / 개수 x는 0 이상의 정수. 최대 개수를 구하여라.",
+      "source_text": "구매 표: 단가 1000원 / 포장비 200원 / 예산 5200원 이하 / 개수 x는 0 이상의 정수. 최대 개수를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103029-01": {
+      "type_code": "8103029",
+      "source_template": "두 물건 구매: {A}원 물건 x개와 {B}원 물건을 합하여 {C}개 산다. 총액이 {D}원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+      "source_text": "두 물건 구매: 500원 물건 x개와 300원 물건을 합하여 10개 산다. 총액이 3800원 이하일 때 비싼 물건 x개의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103029-02": {
+      "type_code": "8103029",
+      "source_template": "혼합 구매 표: 비싼 단가 {A}원 / 싼 단가 {B}원 / 총 {C}개 / 총액 {D}원 이하. 비싼 물건의 최대 개수를 구하여라.",
+      "source_text": "혼합 구매 표: 비싼 단가 500원 / 싼 단가 300원 / 총 10개 / 총액 3800원 이하. 비싼 물건의 최대 개수를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103030-01": {
+      "type_code": "8103030",
+      "source_template": "평균 점수: 앞선 {A}회 시험 점수의 합은 {B}점이다. 다음 시험 x점을 포함한 평균이 {C}점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+      "source_text": "평균 점수: 앞선 3회 시험 점수의 합은 210점이다. 다음 시험 x점을 포함한 평균이 75점 이상이 되도록 하는 정수 점수 x의 최솟값을 구하여라. 각 시험은 0점 이상 100점 이하이다.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103030-02": {
+      "type_code": "8103030",
+      "source_template": "성적 표: 앞선 {A}회 합계 {B}점 / 다음 시험 포함 평균 {C}점 이상 / 각 점수는 0~100의 정수. 다음 점수의 최솟값을 구하여라.",
+      "source_text": "성적 표: 앞선 3회 합계 210점 / 다음 시험 포함 평균 75점 이상 / 각 점수는 0~100의 정수. 다음 점수의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103031-01": {
+      "type_code": "8103031",
+      "source_template": "추가 요금: 처음 {B}시간은 {A}원이고 이후 한 시간당 {C}원이다. {D}원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+      "source_text": "추가 요금: 처음 2시간은 3000원이고 이후 한 시간당 1000원이다. 6500원 이하로 쓸 때 이용할 수 있는 정수 시간의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103031-02": {
+      "type_code": "8103031",
+      "source_template": "요금 표: 기본 {B}시간 {A}원 / 이후 시간당 {C}원 / 한도 {D}원. 정수 시간의 최댓값을 구하여라.",
+      "source_text": "요금 표: 기본 2시간 3000원 / 이후 시간당 1000원 / 한도 6500원. 정수 시간의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103032-01": {
+      "type_code": "8103032",
+      "source_template": "예금 목표: 현재 {A}원에서 매주 {B}원씩 저축한다. {C}원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+      "source_text": "예금 목표: 현재 3000원에서 매주 1000원씩 저축한다. 8500원 이상 모으는 데 필요한 최소 주 수를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103032-02": {
+      "type_code": "8103032",
+      "source_template": "예금 표: 현재 {A}원 / 매주 저축 {B}원 / 목표 {C}원 이상. 최소 주 수를 구하여라.",
+      "source_text": "예금 표: 현재 3000원 / 매주 저축 1000원 / 목표 8500원 이상. 최소 주 수를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103033-01": {
+      "type_code": "8103033",
+      "source_template": "방법 비교: 첫 방법은 기본료 {A}원에 1회당 {B}원, 둘째 방법은 1회당 {C}원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+      "source_text": "방법 비교: 첫 방법은 기본료 3000원에 1회당 500원, 둘째 방법은 1회당 1000원이다. 첫 방법이 엄격히 더 저렴해지는 최소 정수 이용 횟수를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c009"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103033-02": {
+      "type_code": "8103033",
+      "source_template": "요금 비교표: 첫 방법 기본료 {A}원과 회당 {B}원 / 둘째 방법 회당 {C}원. 첫 방법이 엄격히 더 저렴한 최소 정수 횟수를 구하여라.",
+      "source_text": "요금 비교표: 첫 방법 기본료 3000원과 회당 500원 / 둘째 방법 회당 1000원. 첫 방법이 엄격히 더 저렴한 최소 정수 횟수를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c009"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103034-01": {
+      "type_code": "8103034",
+      "source_template": "단체 비교: 정상 입장료는 1인당 {C}원이고 {A}명분을 내면 {B}% 할인된다. 실제 인원 x가 1명 이상 {A}명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+      "source_text": "단체 비교: 정상 입장료는 1인당 1000원이고 20명분을 내면 20% 할인된다. 실제 인원 x가 1명 이상 20명 미만일 때 단체 요금이 정상 요금보다 엄격히 저렴해지는 최소 인원을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c009"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103034-02": {
+      "type_code": "8103034",
+      "source_template": "단체 요금표: 기준 {A}명 / 할인 {B}% / 정상 단가 {C}원 / 실제 인원은 기준 미만. 단체 요금이 엄격히 저렴한 최소 실제 인원을 구하여라.",
+      "source_text": "단체 요금표: 기준 20명 / 할인 20% / 정상 단가 1000원 / 실제 인원은 기준 미만. 단체 요금이 엄격히 저렴한 최소 실제 인원을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c009"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103035-01": {
+      "type_code": "8103035",
+      "source_template": "할인 이익: 원가 {A}원에 {B}%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 {C}% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+      "source_text": "할인 이익: 원가 1000원에 50%를 붙여 정가를 정한다. 정가에서 x% 할인하고도 원가의 20% 이상 이익을 남기는 정수 할인율 x의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c010"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103035-02": {
+      "type_code": "8103035",
+      "source_template": "판매 표: 원가 {A}원 / 정가 인상 {B}% / 원가 대비 이익 {C}% 이상. 정가에서 할인 가능한 정수 할인율의 최댓값을 구하여라.",
+      "source_text": "판매 표: 원가 1000원 / 정가 인상 50% / 원가 대비 이익 20% 이상. 정가에서 할인 가능한 정수 할인율의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c010"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103036-01": {
+      "type_code": "8103036",
+      "source_template": "속력 변경: 분속 {A}m로 {B}분 간 뒤 분속 {C}m로 x분 더 간다. 총 {D}m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+      "source_text": "속력 변경: 분속 50m로 10분 간 뒤 분속 80m로 x분 더 간다. 총 1000m 이상 이동하는 데 필요한 0 이상의 정수 x의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103036-02": {
+      "type_code": "8103036",
+      "source_template": "이동 표: 처음 분속 {A}m로 {B}분 / 이후 분속 {C}m로 x분 / 총 {D}m 이상 / x는 0 이상의 정수. 최소 x를 구하여라.",
+      "source_text": "이동 표: 처음 분속 50m로 10분 / 이후 분속 80m로 x분 / 총 1000m 이상 / x는 0 이상의 정수. 최소 x를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103037-01": {
+      "type_code": "8103037",
+      "source_template": "왕복 제한: 갈 때 시속 {A}km, 올 때 시속 {B}km로 이동하며 왕복 시간이 {C}시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+      "source_text": "왕복 제한: 갈 때 시속 3km, 올 때 시속 2km로 이동하며 왕복 시간이 5시간 이하이다. 가능한 편도 거리 x km의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103037-02": {
+      "type_code": "8103037",
+      "source_template": "왕복 표: 갈 때 시속 {A}km / 올 때 시속 {B}km / 총 {C}시간 이하. 최대 편도 거리를 구하여라.",
+      "source_text": "왕복 표: 갈 때 시속 3km / 올 때 시속 2km / 총 5시간 이하. 최대 편도 거리를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103039-01": {
+      "type_code": "8103039",
+      "source_template": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 {A}km, {B}km로 출발한다. 두 사람의 거리가 {C}km 이상이 되는 최소 시간 x를 구하여라.",
+      "source_text": "반대 방향: 같은 지점에서 두 사람이 반대 방향으로 시속 3km, 2km로 출발한다. 두 사람의 거리가 20km 이상이 되는 최소 시간 x를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103039-02": {
+      "type_code": "8103039",
+      "source_template": "반대 방향 표: 동시 출발 / 두 속력은 시속 {A}km와 {B}km / 간격 {C}km 이상. 최소 시간을 구하여라.",
+      "source_text": "반대 방향 표: 동시 출발 / 두 속력은 시속 3km와 2km / 간격 20km 이상. 최소 시간을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103040-01": {
+      "type_code": "8103040",
+      "source_template": "추격 시간: 앞사람과 뒷사람의 간격은 {A}m이고 분속은 각각 {B}m, {C}m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+      "source_text": "추격 시간: 앞사람과 뒷사람의 간격은 6m이고 분속은 각각 3m, 5m이다. 뒷사람이 따라잡는 최소 시간 x를 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103040-02": {
+      "type_code": "8103040",
+      "source_template": "추격 표: 처음 간격 {A}m / 앞사람 분속 {B}m / 뒷사람 분속 {C}m. 최소 추격 시간을 구하여라.",
+      "source_text": "추격 표: 처음 간격 6m / 앞사람 분속 3m / 뒷사람 분속 5m. 최소 추격 시간을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103041-01": {
+      "type_code": "8103041",
+      "source_template": "물 추가: {B}% 소금물 {C}g에 물 x g을 넣어 {A}% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+      "source_text": "물 추가: 10% 소금물 100g에 물 x g을 넣어 5% 이하로 만든다. 넣는 물의 양의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c012"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103041-02": {
+      "type_code": "8103041",
+      "source_template": "희석 표: 처음 {B}%, {C}g / 물 x g 추가 / 목표 {A}% 이하. 추가할 물의 최솟값을 구하여라.",
+      "source_text": "희석 표: 처음 10%, 100g / 물 x g 추가 / 목표 5% 이하. 추가할 물의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c012"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103042-01": {
+      "type_code": "8103042",
+      "source_template": "소금물 혼합: {A}% 소금물 {D}g에 {B}% 소금물 x g을 넣어 {C}% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+      "source_text": "소금물 혼합: 5% 소금물 100g에 15% 소금물 x g을 넣어 10% 이상으로 만든다. 넣는 소금물 양의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c012"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103042-02": {
+      "type_code": "8103042",
+      "source_template": "혼합 표: 처음 {A}%, {D}g / 추가 {B}%, x g / 목표 {C}% 이상. 추가할 소금물의 최솟값을 구하여라.",
+      "source_text": "혼합 표: 처음 5%, 100g / 추가 15%, x g / 목표 10% 이상. 추가할 소금물의 최솟값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007",
+        "m2.s1.u03.c012"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103043-01": {
+      "type_code": "8103043",
+      "source_template": "직사각형 제한: 세로가 {A}cm이고 가로가 x cm인 직사각형의 둘레는 {B}cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+      "source_text": "직사각형 제한: 세로가 3cm이고 가로가 x cm인 직사각형의 둘레는 20cm 이하이다. 가로 길이의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "IQ-8103043-02": {
+      "type_code": "8103043",
+      "source_template": "직사각형 표: 세로 {A}cm / 가로 x cm / 둘레 {B}cm 이하. 가로의 최댓값을 구하여라.",
+      "source_text": "직사각형 표: 세로 3cm / 가로 x cm / 둘레 20cm 이하. 가로의 최댓값을 구하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-01": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}<{C}의 해를 구하고 수직선 위에 나타내어라.",
+      "source_text": "부등식 (3)x+5<20의 해를 구하고 수직선 위에 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-02": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}<{C}의 해를 구하고 수직선 위에 표시하여라.",
+      "source_text": "부등식 (3)x+5<20의 해를 구하고 수직선 위에 표시하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-03": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}<={C}의 해를 구하고 수직선 위에 나타내어라.",
+      "source_text": "부등식 (3)x+5<=20의 해를 구하고 수직선 위에 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-04": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}<={C}의 해를 구하고 수직선 위에 표시하여라.",
+      "source_text": "부등식 (3)x+5<=20의 해를 구하고 수직선 위에 표시하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-05": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}>{C}의 해를 구하고 수직선 위에 나타내어라.",
+      "source_text": "부등식 (3)x+5>20의 해를 구하고 수직선 위에 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-06": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}>{C}의 해를 구하고 수직선 위에 표시하여라.",
+      "source_text": "부등식 (3)x+5>20의 해를 구하고 수직선 위에 표시하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-07": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}>={C}의 해를 구하고 수직선 위에 나타내어라.",
+      "source_text": "부등식 (3)x+5>=20의 해를 구하고 수직선 위에 나타내어라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    },
+    "IQ-8103013-08": {
+      "type_code": "8103013",
+      "source_template": "부등식 ({A})x+{B}>={C}의 해를 구하고 수직선 위에 표시하여라.",
+      "source_text": "부등식 (3)x+5>=20의 해를 구하고 수직선 위에 표시하여라.",
+      "required_concept_ids": [
+        "m2.s1.u03.c006"
+      ],
+      "presentation": "wording_variant",
+      "source_kind": "authored"
+    }
+  }
+}

@@ -14,7 +14,7 @@ type PhotoRegionSelectorProps = {
 
 export function PhotoRegionSelector({ imageUrl, onChange }: PhotoRegionSelectorProps) {
   const imageRef = useRef<HTMLImageElement>(null)
-  // const canvasRef = useRef<HTMLCanvasElement>(null)
+  // 화면 크기가 바뀌어도 선택 범위를 유지하도록 비율로 저장
   const [crop, setCrop] = useState<PercentCrop>(fullCrop)
   const [imageSize, setImageSize] = useState<[number, number]>([0, 0])
   const [error, setError] = useState("")
@@ -27,33 +27,6 @@ export function PhotoRegionSelector({ imageUrl, onChange }: PhotoRegionSelectorP
   useEffect(() => {
     onChange(error ? null : region)
   }, [region, error, onChange])
-
-  // useEffect(() => {
-  //   if (!region || error) return
-  //   const frame = window.requestAnimationFrame(() => {
-  //     const image = imageRef.current
-  //     const canvas = canvasRef.current
-  //     if (!image || !canvas) return
-  //     const [left, top, right, bottom] = region.bbox
-  //     const width = right - left
-  //     const height = bottom - top
-  //     // 미리보기만 축소하고, 저장할 좌표는 원본 해상도를 유지합니다.
-  //     const ratio = Math.min(1, 1024 / width, 1024 / height)
-  //     canvas.width = Math.max(1, Math.round(width * ratio))
-  //     canvas.height = Math.max(1, Math.round(height * ratio))
-  //     const context = canvas.getContext("2d")
-  //     if (!context) {
-  //       setError("선택 영역 미리보기를 표시하지 못했습니다.")
-  //       return
-  //     }
-  //     try {
-  //       context.drawImage(image, left, top, width, height, 0, 0, canvas.width, canvas.height)
-  //     } catch {
-  //       setError("선택 영역 미리보기를 표시하지 못했습니다.")
-  //     }
-  //   })
-  //   return () => window.cancelAnimationFrame(frame)
-  // }, [region, error])
 
   return (
     <section className="review-region-selector" aria-label="문제 범위 선택">
@@ -101,15 +74,7 @@ export function PhotoRegionSelector({ imageUrl, onChange }: PhotoRegionSelectorP
         </ReactCrop>
       </div>
       {error && <p className="review-error" role="alert">{error}</p>}
-      {/* {region && !error && (
-        <div className="review-region-preview" data-photo-region={JSON.stringify(region)}>
-          <h3>선택 영역 미리보기</h3>
-          <p className="review-help">
-            선택 크기: {region.bbox[2] - region.bbox[0]} × {region.bbox[3] - region.bbox[1]} 픽셀
-          </p>
-          <canvas ref={canvasRef} role="img" aria-label="선택한 문제 범위 미리보기" />
-        </div>
-      )} */}
+      {/* 원본을 읽지 못한 경우 선택 범위 대신 오류 표시 */}
     </section>
   )
 }

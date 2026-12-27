@@ -1,14 +1,14 @@
-"""확인 완료한 입력 버전의 유형분류 결과를 PostgreSQL에 저장한다."""
+# 확인 완료한 입력 버전의 유형 분류 결과를 PostgreSQL에 저장
 
 import hashlib
 import json
 import logging
-from pathlib import Path
 
 from sqlalchemy import text
 
 from app.db.postgres_inputs import _lock_submission, _latest_input
 from app.db.postgres_queries import get_postgres_submission
+from app.tutor.classification_input import classification_input
 from app.tutor.unit_type_matcher import (
     AUTOMATIC_POLICY_VERSION,
     DEFAULT_BANK,
@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 
 
 class InputVersionConflict(ValueError):
-    """보고 있던 입력 버전과 현재 상태가 달라졌다."""
+    # 조회한 입력 버전과 현재 상태의 불일치
+    pass
 
 
 def _confirmed_version(latest, expected):
@@ -59,7 +60,7 @@ def classify_postgres_submission(
     expected_version_number,
     type_bank_database=DEFAULT_BANK,
 ):
-    """기존 분류 알고리즘을 사용하고 결과를 같은 입력 버전에 연결한다."""
+    # 기존 분류기로 판정한 결과를 같은 입력 버전에 연결
     if (
         type(expected_version_number) is not int
         or expected_version_number < 1
@@ -81,24 +82,19 @@ def classify_postgres_submission(
         if cached and cached.get("method") == "manual":
             result = cached
         else:
-            matcher = get_unit_matcher(Path(type_bank_database))
+            matcher = get_unit_matcher(type_bank_database)
 
             if _reusable(cached, matcher.data_version):
                 result = cached
             else:
-                layout = (
-                    (current.get("layout_detection") or {}).get("layout")
-                    or {}
-                )
-                has_visuals = any(
-                    region["kind"] in ("figure", "graph", "table")
-                    for region in layout.get("regions", [])
-                )
+                content, has_visuals = classification_input(current)
                 result = classify_for_tutoring(
                     matcher,
-                    latest["content_text"],
+                    content,
                     has_visuals=has_visuals,
                 )
+                from app.tutor.classification_input import classification_input_metadata
+                result["input_context"] = classification_input_metadata(current)
 
     except Exception:
         logger.exception(
@@ -123,7 +119,7 @@ def classify_postgres_submission(
             "error_code": "internal_type_classification_failed",
         }
 
-    # 분류 계산 중 사용자가 내용을 바꿨는지 다시 확인한다.
+    # 분류 도중 학생이 내용을 수정했는지 저장 직전에 재확인
     with engine.begin() as connection:
         _lock_submission(connection, submission_id, owner_id)
 
@@ -147,7 +143,7 @@ def classify_postgres_submission(
             json.loads(saved) if isinstance(saved, str) else saved
         )
 
-        # 관리자 확정값과 동일 설정의 기존 결과를 보존한다.
+        # 관리자 확정값과 동일 설정의 기존 결과 보존
         if existing and (
             existing.get("method") == "manual"
             or _reusable(existing, result.get("data_version"))

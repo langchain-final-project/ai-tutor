@@ -1,4 +1,4 @@
-"""확률 검증이 풀이 근거와 새 독립·복습 기록을 연결하는지 확인한다."""
+# 확률 풀이 근거와 새 독립 풀이·복습 기록의 연결 검증
 
 from collections import Counter
 from datetime import timedelta
@@ -6,7 +6,6 @@ from fractions import Fraction
 
 import pytest
 
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.learning_catalog import load_catalog, problem_key
 from app.tutor.probability import (
     BASIC_PROBABILITY, COMPLEMENT, DICE_OUTCOMES, DIGIT_CARD_COUNT, FAVORABLE_COUNT,
@@ -126,7 +125,7 @@ def test_conflicting_coin_counts_request_a_check_of_the_bound(prompt):
 
 def test_independent_product_and_ordered_enumeration_both_work():
     problem = prepare_target(HOLDOUT).problem
-    assert question_focus(HOLDOUT)[0] == problem.type_code == INDEPENDENT_EVENTS
+    assert problem.type_code == INDEPENDENT_EVENTS
     assert problem.answer == Fraction(1, 4)
     assert problem.check_step('1/4', set(), require_reasoning=True)[2] == 'probability_reasoning_required'
     assert problem.check_step('3/6 * 1/2 = 1/4', set(), require_reasoning=True)[:2] == (True, True)
@@ -188,7 +187,7 @@ def test_probability_requires_counts_that_come_from_the_experiment(mode):
 
 def test_formatting_or_repeating_a_bare_answer_does_not_supply_reasoning():
     problem = prepare_target('공정한 주사위를 두 번 던질 때, 첫 번째 눈이 짝수일 확률을 구하여라.').problem
-    # This event can be counted in 18/36 ways, and writing a reduced fraction is not a count.
+    # 36가지 중 18가지가 해당하므로 약분한 분수만 제시한 경우에는 경우의 수 증명 부족
     assert problem.answer == Fraction(1, 2)
     for work in ('(1/2)', r'\frac{1}{2}', '1/2=01/2'):
         assert problem.check_step(work, set(), require_reasoning=True)[2] == 'probability_reasoning_required'
@@ -310,10 +309,16 @@ def test_zero_winning_tickets_is_a_determinate_probability():
 def test_error_retry_fresh_independent_work_and_review(learner):
     _, _, client, _, clock = learner
     source = new_tutor(client, HOLDOUT)
-    wrong, _ = turn(client, source['id'], lines=('전체 경우의 수=8', '1/4'))
-    verification = wrong['events'][-1]['response']['verification']
-    assert verification['first_error_step_id'] == 'line-1'
-    assert not wrong['state']['solved']
+    lines = ('전체 경우의 수=8', '1/4')
+    wrong, _ = turn(client, source['id'], lines=lines)
+    feedback = wrong['events'][-1]['response']
+    assert feedback['action'] == 'retry'
+    assert feedback['verification']['first_error_step_id'] == 'line-1'
+    assert not wrong['state']['solved'] and not wrong['state']['assisted']
+    hint, _ = turn(client, source['id'], intent='hint', lines=lines)
+    assert hint['events'][-1]['response']['action'] == 'error_hint'
+    assert hint['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    assert hint['state']['assisted'] and not hint['state']['solved']
     fixed, _ = turn(client, source['id'], lines=('3/6 × 1/2 = 1/4',))
     assert fixed['state']['solved'] and fixed['state']['assisted']
 

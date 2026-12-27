@@ -1,4 +1,4 @@
-"""Prepare pinned hybrid OCR models; training is never executed."""
+# 학습 없이 지정된 버전의 하이브리드 OCR 모델 준비
 
 import argparse
 import hashlib
@@ -49,6 +49,7 @@ def safe_target(root, name):
     ):
         raise ValueError("허용하지 않는 배포 파일 경로입니다.")
 
+    # 경로를 해석한 뒤에도 배포 폴더 안에 있는 파일만 허용
     target = root.joinpath(*path.parts).resolve()
     if not target.is_relative_to(root.resolve()):
         raise ValueError("배포 폴더 밖의 경로입니다.")
@@ -86,6 +87,7 @@ def prepare_adapters(ticket):
                 raise ValueError("기본 모델 버전이 코드와 다릅니다.")
 
     deployed = ROOT / ".venv/ocr-deploy" / RELEASE
+    # 기존 배포본도 파일별 해시가 일치할 때만 재사용
     if deployed.exists():
         verify_files(deployed, release)
         print("체크포인트: 기존 검증된 파일 재사용", flush=True)
@@ -127,6 +129,7 @@ def prepare_adapters(ticket):
                         raise ValueError("예상 파일 크기를 초과했습니다.")
                     output.write(chunk)
 
+        # 다운로드가 중단된 파일의 재사용을 막기 위해 크기와 해시 검증 후에만 이름 변경
         if (
             count != release["archive_bytes"]
             or sha256(partial) != ZIP_SHA256

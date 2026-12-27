@@ -1,7 +1,7 @@
 # 문제·풀이 버전에 검증 결과와 안내 표시 확인을 저장
 
-# 현재 텍스트 내용은 실수 일차방정식이고, 문장에서 식을 자동 추출하지 않음
-# confirmed는 DB 확인 시각에서 만들며, 모든 쓰기는 solution_connection(write=True) 안에서 버전 검사와 함께 처리 진행
+# 검증 범위는 직접 입력한 실수 일차방정식으로 한정
+# DB 확인 시각으로 confirmed 판정. 쓰기 트랜잭션 안에서 버전 검사
 
 from contextlib import closing, contextmanager
 import json
@@ -15,11 +15,11 @@ from app.tutor.step_verifier import input_fingerprint
 
 
 class ConflictError(ValueError):
-     # 충돌 오류, 클라이언트가 최신 버전을 다시 조회해야 함
+     # 충돌 시 클라이언트의 최신 버전 재조회 필요
     pass
 
 
-@contextmanager # DB 연결 컨텍스트 관리자, 쓰기 모드일 경우 즉시 트랜잭션 시작
+@contextmanager  # 쓰기 모드에서 즉시 트랜잭션 시작
 def solution_connection(database, *, write=False):
     with record_connection(database, write=write) as connection:
         yield connection
@@ -216,7 +216,7 @@ def list_feedback_views(connection, *, submission_id, owner_id):
 
 
 def list_owned_submissions(connection, *, owner_id, limit=50):
-    """재접속한 학생의 질문 목록을 최대 100개 조회한다."""
+    # 재접속한 학생의 질문 목록을 최대 100건 조회
     if type(owner_id) is not str or not owner_id.strip():
         raise ValueError('학생 ID가 필요합니다.')
     if type(limit) is not int or not 1 <= limit <= 100:

@@ -208,7 +208,8 @@ def _proof_for(problem):
     (CIRCLE_CYCLIC_QUADRILATERAL, 'M3_2_06_00044_13784.png', '맞꼭지각이므로 ∠ADC=105°'),
     (CIRCLE_TANGENT_CHORD, 'M3_2_06_00044_13799.png', '맞꼭지각이므로 ∠BAT=40°'),
 ))
-def test_new_circle_photo_confirms_conditions_checks_proof_and_saves_fresh_review(learner, code, photo_id, wrong):
+def test_new_circle_photo_confirms_conditions_checks_proof_and_saves_fresh_review(
+        learner, approved_visual_type, code, photo_id, wrong):
     _, app, client, _, clock = learner
     items, error = load_catalog()
     assert error is None
@@ -225,6 +226,7 @@ def test_new_circle_photo_confirms_conditions_checks_proof_and_saves_fresh_revie
     assert not response['state']['independent_verified']
 
     confirmed = f'{body}\n\n{VISUAL_CONDITIONS_HEADING}\n{notes.strip()}'
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, confirmed, version)
     problem, _ = prepare_circle(body, notes)
     assert problem.type_code == code

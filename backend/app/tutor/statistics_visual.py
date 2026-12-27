@@ -1,4 +1,4 @@
-"""Interpret only the stem rows, intervals and series checked against the original figure."""
+# 원본 그림과 대조한 줄기 행·구간·자료열만 해석
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -109,7 +109,7 @@ def _rows(notes):
         columns = line.split('|')
         if len(columns) < 2 or not columns[0] or not all(columns[1:]):
             raise ValueError('Missing row or series')
-        # Preserve boundaries between leaves, including repeated digits.
+        # 중복 숫자를 포함해 줄기와 잎 그림의 각 잎 경계 보존
         visible.append((columns[0], *([part.strip() for part in raw.split('|')[1:]])))
     if not 2 <= len(visible) <= 32:
         raise ValueError('Missing graph rows')

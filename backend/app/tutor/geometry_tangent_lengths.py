@@ -1,4 +1,4 @@
-"""Verify lengths from two tangents to a circle and their common external point."""
+# 원 밖의 한 점에서 그은 두 접선의 길이 검증
 
 import re
 from dataclasses import dataclass
@@ -9,11 +9,12 @@ from .geometry_exact import (
     compact,
     expression,
     formula_key,
+    geometry_measurements,
+    inconsistent_dimensions,
     spelling,
     square_root,
     value,
     work_text,
-    written_unit,
 )
 
 TANGENT_LENGTHS = '9206010'
@@ -172,7 +173,7 @@ class TangentLengths:
         return True, True, 'tangent_lengths_verified', '두 접선과 직각삼각형의 길이 관계를 확인했어요.'
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        work = _clean_units(work_text(text))
+        work, unit_evidence = geometry_measurements(_clean_units(work_text(text)), self.unit, resolved)
         work = re.sub(r'^(?:따라서|그러므로|피타고라스정리(?:에따라|에서|로|를이용하면)?|'
                       r'(?:같은점에서그은)?두접선(?:의길이)?가같으므로)[,:]?', '', work)
         arm, other = sorted((self.center, self.external))
@@ -194,16 +195,15 @@ class TangentLengths:
         work = re.sub(r'(?<![A-Za-z])([xy])(?![A-Za-z])', lambda m: aliases.get(m[1], m[1]), work)
         work = _SEGMENT.sub(lambda match: _segment(match[1]), work)
         parts = re.split(r'[,;]', work)
-        if any(unit and unit != ('length', 1) for part in parts for unit in [written_unit(part.split('=')[-1])]):
-            return False, False, 'tangent_lengths_wrong_unit', '길이의 단위를 써 주세요.'
-        if self.unit and any(unit != self.unit for unit in re.findall(r'(?<=\d)(km|mm|cm|m)\b', work)):
-            return False, False, 'tangent_lengths_wrong_unit', '원본의 길이 단위를 확인해 주세요.'
+        dimensions = dict.fromkeys(self.bindings, 1)
         found = set()
         goals = {goal for _, goal in self.goals}
         for index, part in enumerate(parts):
             pieces = part.split('=')
             if not 1 <= len(pieces) <= 6 or any(not piece for piece in pieces):
                 raise ValueError('Unrecognized tangent equation')
+            if '°' in part or inconsistent_dimensions(pieces, dimensions, expected=1 if len(pieces) == 1 else None):
+                return False, False, 'tangent_lengths_wrong_unit', '길이와 그 제곱의 단위를 구분해 적어 주세요.'
             values = [self._arithmetic(piece) for piece in pieces]
             if any(amount != values[0] for amount in values[1:]):
                 return False, False, 'tangent_lengths_wrong_equation', self.instruction
@@ -217,7 +217,7 @@ class TangentLengths:
             elif any(re.search(r'\d', piece) for piece in pieces):
                 found.update(('tangent_goal', _sum(piece)) for piece in pieces if re.fullmatch(r'[A-Z]{2}(?:\+[A-Z]{2})*', piece)
                              and _sum(piece) in goals and len(pieces) >= 2)
-        resolved.update(found)
+        resolved.update(found, unit_evidence)
         return self._finish(resolved, require_reasoning)
 
     def help(self, verification, action):
@@ -269,8 +269,10 @@ def prepare_tangent_lengths(target, notes=''):
             alias_pairs = [(a or d, _segment(b or c)) for a, b, c, d in _ALIAS.findall(confirmed)]
             aliases = dict(alias_pairs)
             requested = re.findall('[xy]', variables[1])
-            if len(aliases) != len(set(alias_pairs)) or not all(alias in aliases for alias in requested):
-                return None, 'x와 y가 적힌 각 선분의 이름을 그림에서 확인해 주세요.'
+            missing = [alias for alias in requested if alias not in aliases]
+            if len(aliases) != len(set(alias_pairs)) or missing:
+                labels = ', '.join(missing or requested)
+                return None, f'그림에서 {labels}가 표시된 선분의 이름을 확인해 주세요.'
             goals = tuple((alias, aliases[alias]) for alias in requested)
         if any(not set(name.split('+')) <= names or (len(name.split('+')) == 1 and name in given) for _, name in goals):
             return None, _CONFIRM

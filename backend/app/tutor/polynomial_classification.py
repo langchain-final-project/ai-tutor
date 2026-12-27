@@ -1,4 +1,4 @@
-"""다항식의 차수와 동류항을 정확한 문자부로 확인한다."""
+# 정확한 문자부를 기준으로 다항식의 차수와 동류항 확인
 
 import re
 from collections import defaultdict

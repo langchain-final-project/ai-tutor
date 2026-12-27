@@ -12,7 +12,7 @@ export type StemAndLeafData = {
 };
 export type StatisticsVisualData = StatisticsChartData | StemAndLeafData;
 
-// Use class midpoints for polygons and class boundaries for histogram bars.
+// 도수분포다각형은 계급값, 히스토그램은 계급 경계 기준
 export function statisticsLayout(data: StatisticsChartData) {
   const edges = data.class_boundaries;
   const midpoints = edges.slice(1).map((right, i) => (edges[i] + right) / 2);

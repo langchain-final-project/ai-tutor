@@ -1,4 +1,4 @@
-"""Explicit separation of data preparation, CPU checks, and GPU execution."""
+# 자료 준비, CPU 검사, GPU 실행을 개별 명령으로 분리
 
 import argparse
 import json

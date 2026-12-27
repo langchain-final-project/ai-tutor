@@ -1,4 +1,4 @@
-"""Check the single parameter appearing in the constant term of a quadratic."""
+# 이차식의 상수항에 나타나는 매개변수 하나 검증
 
 import re
 from dataclasses import dataclass

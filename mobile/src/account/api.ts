@@ -56,7 +56,12 @@ export function createAccountApi(api: Transport) {
         preferences: (signal?: AbortSignal) => api.get<Preferences>('/me/preferences', signal),
         saveTeacher: (teacher_name: string) => api.patch<Preferences>('/me/preferences', { teacher_name: teacher_name.trim() }),
         async changePassword(current_password: string, new_password: string, password_confirmation: string) { await api.patch('/me/password', { current_password, new_password, password_confirmation }); await api.endSession(); },
-        async withdraw(password: string) { await api.post('/me/withdrawal', { password }); await api.endSession(); },
+        async withdraw(password: string) {
+            await api.post('/me/withdrawal', { password });
+            // 서버 탈퇴 완료 후 기기 인증 정보 삭제가 실패해도 탈퇴 재요청 없이 필기 정리 계속
+            try { await api.endSession(); return { sessionCleared: true }; }
+            catch { return { sessionCleared: false }; }
+        },
         async listInquiries(signal?: AbortSignal) { const items: Inquiry[] = []; let cursor: string | null = null; const seen = new Set<string>(); do {
             const page: {
                 items: Inquiry[];

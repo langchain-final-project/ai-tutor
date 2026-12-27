@@ -1,4 +1,4 @@
-"""대입과 교차곱으로 세운 등식을 공통 일차방정식 검증에 연결한다."""
+# 대입과 교차곱으로 세운 등식을 공통 일차방정식 검증에 연결
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -83,7 +83,7 @@ def _notation(text):
 
 
 def _substitute(equation, given, value, variable):
-    # 공백과 생략 곱셈의 의미를 유지한 채 확인된 문자만 바꾼다.
+    # 공백과 생략 곱셈의 의미를 보존하고 확인된 문자만 대체
     return ' '.join(f'({value})' if token.value == given else token.value
                     for token in _tokens(equation, given + variable) if not token.implicit)
 
@@ -132,7 +132,7 @@ def _shared_root_problem(source_text, match):
     problem = LinearTransform.from_equation(source_text, SHARED_ROOT_TYPE, variable, second,
                                              _substitute(second, name, root, variable),
                                              given=(name, root), first_equation=first)
-    # 상수를 되넣었을 때 두 번째 식에도 같은 유일해가 남아야 한다.
+    # 상수 재대입 후 두 번째 식에서도 같은 유일해 유지 필요
     if problem and _equation(_substitute(second, variable, problem.answer, name), name)['root'] == root:
         return problem
     return None
@@ -151,7 +151,7 @@ def _transposition_problem(source, match):
                                             given=('x', root), first_equation=first)
     if problem:
         rearranged = _equation(_substitute(template, variable, problem.answer, 'x'), 'x')
-        # 이항으로 정리할 때 문자항과 상수항의 차는 유지된다. 등식의 양변을 바꾼 경우도 인정한다.
+        # 이항 전후 문자항과 상수항의 차이 보존 여부 확인, 양변 교환도 허용
         terms = original['coefficient'], original['constant']
         if (rearranged['coefficient'], rearranged['constant']) in (terms, tuple(-term for term in terms)):
             return problem
@@ -203,7 +203,7 @@ def _inequality_problem(source, text):
         given=('x', bounds.boundary), reference_inequality=reference,
     )
     if problem:
-        # 경계만 같으면 반대 방향이나 등호가 다른 해가 될 수 있다. 원래 부등식에서 범위까지 대조한다.
+        # 같은 경계값도 부등호 방향이나 등호 포함 여부가 다를 수 있어 원래 해의 범위까지 대조
         substituted = relation.join(_substitute(side, variable, problem.answer, 'x') for side in (left, right))
         if read_inequality_step(substituted, 'x').solution == bounds.solution:
             return problem
@@ -301,7 +301,7 @@ def check_transform_step(problem, text, setup_checked):
     if setup_checked:
         return matches, parsed['complete'], 'transform_solve', True
     observed = tuple((side.coefficient, side.constant) for side in sides)
-    # 분모를 없애기 위해 양변 전체에 같은 수를 곱한 첫 식도 인정한다.
+    # 분모 제거를 위해 양변 전체에 같은 수를 곱한 첫 식 허용
     actual = (*observed[0], *observed[1])
     for expected in (problem.setup_sides, problem.setup_sides[::-1]):
         reference = (*expected[0], *expected[1])

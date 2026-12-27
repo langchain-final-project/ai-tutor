@@ -1,4 +1,4 @@
-"""공식 Validation을 튜닝에 쓰지 않고, 사전에 정한 분류기로 평가한다. OCR 평가는 아니다."""
+# 공식 검증 세트는 평가 전용으로 분리하고 분류기 튜닝에서 제외
 
 import argparse
 from collections import Counter
@@ -40,7 +40,7 @@ def input_text(row: dict, mode: str) -> str:
 
 
 def evaluate(train: list[dict], validation: list[dict], mode: str, output: Path) -> dict:
-    # 선택 의존성은 실제 평가 실행 시에만 불러온다.
+    # 실제 평가 시에만 선택 의존성 로드
     import numpy as np
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics import f1_score
@@ -62,7 +62,7 @@ def evaluate(train: list[dict], validation: list[dict], mode: str, output: Path)
     with threadpool_limits(limits=4):
         x_train = vectorizer.fit_transform(train_texts)
         x_validation = vectorizer.transform(validation_texts)
-        # 이 설정은 이전 그룹 분할 실험에서 정했다. 공식 Validation으로 다시 튜닝하지 않는다.
+        # 이전 그룹 분할 실험에서 선정한 설정 고정. 공식 검증 자료로 재조정 금지
         model = LinearSVC(C=10, class_weight="balanced", dual="auto", max_iter=4000, random_state=42)
         model.fit(x_train, y_train)
         score = model.decision_function(x_validation)
@@ -128,7 +128,7 @@ def evaluate(train: list[dict], validation: list[dict], mode: str, output: Path)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="사전에 정한 분류기로 유형 분류 성능 평가. OCR 성능은 평가 대상에서 제외")
     parser.add_argument("--train", type=Path, default=RAW_DIR / "train.jsonl")
     parser.add_argument("--validation", type=Path, default=RAW_DIR / "validation.jsonl")
     parser.add_argument("--output-dir", type=Path, default=RAW_DIR / "evaluation_v1")

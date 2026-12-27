@@ -1,4 +1,4 @@
-"""조건을 세우는 문항은 원문의 두 식으로 완료한다."""
+# 조건식 작성 문제는 원문에 대응하는 두 식으로 완료 처리
 
 import pytest
 
@@ -64,10 +64,12 @@ def test_correct_setup_hints_and_first_error_while_keeping_accepted_line():
     assert '500x+600y=4200' not in second_hint['message']
 
     wrong = _turn(NOTEBOOKS, 'submit', 'x+y=8', '600x+500y=4200')['response']
-    assert wrong['action'] == 'error_hint'
+    assert wrong['action'] == 'retry'
     assert wrong['verification']['first_error_step_id'] == 'line-2'
     assert wrong['verification']['steps'][0]['judgement'] == 'correct'
-    assert '단가' in wrong['message']
+    assert '단가' not in wrong['message']
+    explicit=_turn(NOTEBOOKS,'hint','x+y=8','600x+500y=4200')['response']
+    assert explicit['action']=='error_hint' and '단가' in explicit['message']
 
     answer = _turn(NOTEBOOKS, 'answer')['response']
     assert 'x+y=8' in answer['message']

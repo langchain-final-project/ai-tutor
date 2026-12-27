@@ -1,4 +1,4 @@
-"""Verify statistics from confirmed numerical data or a complete frequency table."""
+# 확정한 수치 자료 또는 완전한 도수분포표로 통계량 검증
 
 from collections import Counter
 from dataclasses import dataclass
@@ -175,7 +175,7 @@ def _plain_data(text):
     candidates = [span for span in spans if _LIST.fullmatch(span.strip())]
     if len(candidates) == 1:
         return candidates[0], False
-    # A complete inline list may precede "의 평균을 구하여라".
+    # ‘의 평균을 구하여라’ 앞 한 줄에 전체 자료가 나열되는 경우 고려
     seek = re.search(rf'(?:^|[:：(\s])({_LIST_ITEM}(?:\s*[,;]\s*{_LIST_ITEM}){{1,59}})\s*(?:의)?\s*$', before)
     if seek:
         return seek[1], False
@@ -373,7 +373,7 @@ class StatisticsProblem:
         return sorted(evaluated) == sorted(midpoint * frequency for midpoint, frequency in remaining.elements())
 
     def _ratio(self, text, label):
-        """Track formulas after checking source operands and the actual denominator."""
+        # 원자료 항과 실제 분모 확인 후 공식 추적
         if label not in {'mean', 'median', 'variance'}:
             return None
         pieces = split_top_level(unwrap_parentheses(text), '/')
@@ -409,7 +409,7 @@ class StatisticsProblem:
         return True
 
     def _second_moment(self, text):
-        """Check E[X²] − E[X]², an alternative for variance when raw observations are given."""
+        # 원자료가 있을 때 분산의 대체 공식 E[X²] − E[X]² 검증
         parts = split_top_level(unwrap_parentheses(text), '-')
         if self.given_deviations or len(parts) != 2:
             return None
@@ -829,7 +829,7 @@ def _spread_variance(measure, expression):
 
 
 def _spread_mode(text):
-    # The task is in the first line. Numbers and group labels below are data.
+    # 첫 줄은 질문, 아래의 수와 집단 이름은 자료로 처리
     title = ''.join(text.partition('\n')[0].split())
     if _MARK.search(title) or not re.search(r'구하여라|구하시오|구하세요|말하여라|말하시오|나열하여라|나열하시오|쓰시오|써라|어느', title):
         return None
@@ -894,7 +894,7 @@ def _read(source, body, notes=''):
     _stated_count(body, len(numbers))
     problem = StatisticsProblem(source, code, numbers, given_deviations=deviations, missing_index=missing)
     if code == STANDARD_DEVIATION:
-        # Bounds of the exact radical engine must also apply when choosing a verifier.
+        # 검증기 선택 시에도 정확한 근호 연산의 지원 범위 적용
         _ = problem.answer
     return problem
 
@@ -912,7 +912,7 @@ def read_statistics(text):
 
 
 def prepare_statistics_photo(body, notes=''):
-    """Use checked table rows or an explicit data series from the same original photo."""
+    # 같은 원본 사진에서 확인된 표 행이나 명시적 자료열 사용
     if not isinstance(body, str) or not isinstance(notes, str):
         return None, None
     spread = _spread_mode(body)
@@ -925,7 +925,7 @@ def prepare_statistics_photo(body, notes=''):
     hint = _SPREAD_HINT if spread else _REPRESENTATIVE_HINT if representative else _TABLE_HINT if table else _HINT
     if not notes.strip():
         return None, hint
-    # OCR table cells may be misaligned. The confirmed notes define the data.
+    # OCR 표의 셀 정렬 오류에 대비해 확인된 메모를 자료 기준으로 사용
     source = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
     header = _TABLE.sub('', body)
     if table and '도수분포표' not in header and re.search(r'도수', notes):
@@ -950,7 +950,7 @@ def _representative_source_answer(problem, answer):
     if conclusion := _REPRESENTATIVE_CONCLUSION.fullmatch(answer):
         name, shown = conclusion.groups()
         return name == problem.choice and (shown is None or problem.matches_value(shown))
-    # A category code is a complete source answer when the problem asks for the most frequent category.
+    # 최빈 범주를 묻는 문제는 범주 코드만으로 원문 답안 완성 가능
     return problem.purpose == 'frequency' and problem.matches_value(answer)
 
 

@@ -1,4 +1,4 @@
-"""검수한 문항과 같은 단원의 개념 카드를 학생 학습에 연결한다."""
+# 검수 문항과 같은 단원의 개념 카드를 학생 학습에 연결
 
 import hashlib
 import json
@@ -9,6 +9,12 @@ import sqlite3
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import closing
+from .m1_unit2 import UNIT2_TYPES, matches_unit2_answer
+from .m2_functions import EXTENSION_TYPES as M2_FUNCTION_EXTENSION_TYPES, SUPPORTED as M2_FUNCTION_ADAPTIVE_TYPES, FunctionTask, FunctionLineDrawing, FunctionAxisDrawing, matches_function_authored
+from .m2_systems import EXTENSION_TYPES as M2_SYSTEM_EXTENSION_TYPES, SUPPORTED as M2_SYSTEM_ADAPTIVE_TYPES, SystemTask, matches_system_authored
+from .m2_inequalities import EXTENSION_TYPES as M2_INEQUALITY_EXTENSION_TYPES, SUPPORTED as M2_INEQUALITY_ADAPTIVE_TYPES, InequalityTask, LinearInequality, RayDrawing, matches_inequality_authored
+from .m1_proportions import EXTENSION_TYPES as PROPORTION_EXTENSION_TYPES, SUPPORTED as PROPORTION_ADAPTIVE_TYPES, matches_proportion_authored
+from .m1_coordinates import EXTENSION_TYPES as COORDINATE_EXTENSION_TYPES, SUPPORTED as COORDINATE_ADAPTIVE_TYPES, matches_coordinate_authored
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
@@ -278,6 +284,7 @@ from .triangle_construction import (
     matches_triangle_construction_answer,
 )
 from .unit_type_matcher import DEFAULT_BANK, canonical
+from .geometry_review_exercises import REVIEW_TYPES, matches_review_answer
 from .weighted_count_problem import (
     PURCHASE_TOTAL_TYPE,
     WEIGHTED_COUNT_REMEDIATION,
@@ -295,7 +302,7 @@ from .word_problem import (
     integer_answer,
 )
 
-POLICY_VERSION = 'didgo-learning-cycle-v23'
+POLICY_VERSION = 'didgo-learning-cycle-v24'
 
 
 def _matches_completed_step(problem, answer):
@@ -315,6 +322,9 @@ class _AuthoredFamily:
 
 
 _AUTHORED_FAMILIES = (
+    _AuthoredFamily(REVIEW_TYPES, matches_review_answer, 'scheduled_geometry_reviews'),
+    _AuthoredFamily(COORDINATE_EXTENSION_TYPES, matches_coordinate_authored, 'm1_coordinates', authored_codes=COORDINATE_ADAPTIVE_TYPES),
+    _AuthoredFamily(UNIT2_TYPES, matches_unit2_answer, 'm1_unit2'),
     _AuthoredFamily(CURVE_TYPES, matches_graph_drawing_answer, 'curves', concept_ids=(
         (PARABOLA_TRANSLATED_DRAWING, ('m3.s1.u04.c008', 'm3.s1.u04.c009')),
     )),
@@ -345,6 +355,10 @@ _AUTHORED_FAMILIES = (
         (CIRCUMCENTER_LOCATION, ('m2.s2.u06.c007',)),
         (INCENTER_DISTANCE, ('m2.s2.u06.c010',)),
     )),
+    _AuthoredFamily(PROPORTION_EXTENSION_TYPES, matches_proportion_authored, 'm1_proportions', authored_codes=PROPORTION_ADAPTIVE_TYPES),
+    _AuthoredFamily(M2_INEQUALITY_EXTENSION_TYPES, matches_inequality_authored, 'm2_inequalities', authored_codes=M2_INEQUALITY_ADAPTIVE_TYPES),
+    _AuthoredFamily(M2_SYSTEM_EXTENSION_TYPES, matches_system_authored, 'm2_systems', authored_codes=M2_SYSTEM_ADAPTIVE_TYPES),
+    _AuthoredFamily(M2_FUNCTION_EXTENSION_TYPES, matches_function_authored, 'm2_functions', authored_codes=M2_FUNCTION_ADAPTIVE_TYPES),
 )
 _NEW_TEXT_TYPES = {
     **ALGEBRA_TYPES, **NUMBER_PROPERTY_TYPES, **RECURRING_NOTATION_TYPES, **QUADRATIC_METHOD_TYPES,
@@ -424,7 +438,7 @@ _BANK_BATCH = 300
 
 
 def type_options(bank_database, *, grade=None, semester=None, unit_code=None, topic_code=None):
-    """팀 문제은행에서 학년·학기·단원과 유형 코드가 일치하는 목록을 읽는다."""
+    # 문제은행에서 학년·학기·단원·유형 코드가 일치하는 목록 조회
     with bank_connection(bank_database) as connection:
         return [dict(row) for row in connection.execute('''
             SELECT grade, semester, unit_code, unit_name, source_topic_code, source_topic_name
@@ -545,6 +559,7 @@ TYPES = {
 
 
 def _item(row, target, subquestion=None, source_choice=None):
+    source_level = row['source_difficulty'] if 'source_difficulty' in row.keys() else None
     expression = row['source_topic_code'] in EXPRESSION_TYPES
     word_problem = row['source_topic_code'] in (
         WORD_PROBLEM_TYPES | CHECKED_WORD_TYPES | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES
@@ -582,6 +597,7 @@ def _item(row, target, subquestion=None, source_choice=None):
     return {
         'id': row['id'] + ':' + kind, 'source_question_id': row['id'],
         'source_id': row['source_id'], 'question_filename': row['question_filename'],
+        **({'source_difficulty': source_level} if type(source_level) is int and source_level in (1, 2, 3) else {}),
         'source_question_text': row['question_text'], 'type_code': code,
         'type_name': TYPES[code].name if code in CONCEPT_DECISION_TYPES else row['source_topic_name'], 'target_text': target,
         'question_text': target if (word_problem or substitution or order or inequality or function or structured
@@ -606,11 +622,10 @@ def _verified_equation(row):
 
 
 def _selected_target(text, subquestion):
-    parsed = analyze_target(text)
     if subquestion is None:
-        return parsed['normalized_text']
-    return next((choice['target_text'] for choice in parsed['choices']
-                 if choice['id'] == f'subquestion-{subquestion}'), None)
+        return analyze_target(text)['normalized_text']
+    from .problem_target import catalog_subquestion_target
+    return catalog_subquestion_target(text, subquestion)
 
 
 def _numbered_answer(answer, number):
@@ -623,7 +638,7 @@ def _numbered_answer(answer, number):
 
 
 def _first_numbered_answer(answer, number):
-    """뒤에 같은 번호의 해설이 붙은 원자료에서는 앞쪽의 순서대로 답을 고른다."""
+    # 같은 번호의 해설이 뒤에 붙은 원자료는 앞쪽 순서대로 답 선택
     if not 1 <= number <= 20:
         return None
     answer = re.sub(r'^\s*(?:\(해답(?:\)|(?=\s*\$))|\\\[)\s*', '', answer)
@@ -654,7 +669,7 @@ def _question_answer(row, subquestion=None, *, source_choice=None):
     elif row['question_type'] == '단답형':
         if subquestion is not None:
             if row['source_topic_code'] in SYSTEM_TYPES:
-                # 연립방정식의 풀이 방법은 소문항 앞의 공통 지시문에 있다.
+                # 연립방정식의 풀이 방법은 소문항 앞 공통 지시문 참조
                 part = _numbered_answer(target, subquestion)
                 marker = _MARKER.search(target)
                 target = target[:marker.start()] + part if marker and part else None
@@ -732,7 +747,7 @@ def _checked_additional_target(row, entry, *, checked_pair=None):
                 answer = re.sub(r'개(?:이다)?[.。]?\s*$', '', answer.strip())
         else:
             return None
-        # 수식 뒤에 해설이 붙은 원문은 첫 답 수식만 분리하여 대조한다.
+        # 수식 뒤 해설이 붙은 원문은 첫 답 수식만 분리해 대조
         answer = answer.strip()
         if formula := re.match(r'(?:\$([^$]+)\$|\\\[(.+?)\\\])\s+[가-힣\\$]', answer, re.S):
             answer = formula[1] or formula[2]
@@ -752,7 +767,7 @@ def _checked_inequality_target(code, target, answer):
 
 
 def _curated_transcription(row, entry):
-    """원본을 대조해 보기·구분자·해설을 정리한 문항도 같은 풀이 도구로 검산한다."""
+    # 원본을 대조해 보기·구분자·해설을 정리한 문항도 같은 도구로 검산
     if not _matches_source_answer(row, entry):
         return None
     code = entry['type_code']
@@ -772,7 +787,7 @@ def _curated_transcription(row, entry):
             answer = formula[1] or formula[2]
         answer = re.sub(r'절편\s*(?:은|이)\s*', '절편: ', answer)
         if code == LINE_INTERSECTION:
-            # 답에 붙은 점 이름은 좌표의 값과 따로 확인한다.
+            # 답에 붙은 점 이름과 좌표값 별도 확인
             answer = re.sub(r'^(\s*\$?\s*)[A-Z]\s*(?=(?:\\left\s*)?\()', r'\1', answer)
         return _checked_graph_target(row, entry, checked_pair=(target, answer))
     if code in NUMERIC_ORDER_TYPES:
@@ -801,7 +816,7 @@ def _curated_arithmetic(row, entry):
             return None
         excerpt, equal, rhs = parts[choice_number].partition('=')
         if code == PRODUCT_TYPES['*']:
-            # 곱셈은 원문에서 정답으로 표시한 보기의 수식과 우변을 다시 대조한다.
+            # 곱셈은 원문 정답 보기의 수식과 우변 재대조
             mark = normalize_math_text(row['answer'] or '').strip(' \\')
             given_answer = normalize_math_text(rhs).strip(' \\')
             if not equal or mark != chr(ord('①') + choice_number - 1) or expression_value(given_answer, '') != (0, expected):
@@ -818,7 +833,7 @@ def _curated_arithmetic(row, entry):
                     or not re.fullmatch(rf'-?{number}(?:[+-]{number})*-\(-{number}\)(?:[+-]{number})*', extracted)
                     or expression_value(normalize_math_text(row['answer'] or '').strip(' \\'), '') != (0, expected)):
                 return None
-            # 원문의 한 음수 상수를 빼는 연산만 양수 상수를 더하는 꼴로 옮긴다.
+            # 원문의 음수 상수 하나를 빼는 연산만 양수 상수 덧셈으로 변환
             extracted = re.sub(rf'-\(-({number})\)', r'+\1', extracted)
     if (extracted == target and prepare_target(target).learning_type_code == code
             and expression_value(target, 'x')[1] == expected):
@@ -841,7 +856,7 @@ def _curated_target(row, entry):
     if code in _SOURCE_ANSWER_HASH_TYPES and not _matches_source_answer(row, entry):
         return None
     if 'verified_model_answer' in entry:
-        # 직선 그림 자리표시자는 원본 모범답안과 대조해 읽은 좌표식으로 검증한다.
+        # 직선 그림 자리표시자는 모범 답안과 대조한 좌표식으로 검증
         target = entry['target_text']
         if (code != AXIS_PARALLEL_LINE or row['question_type'] != '단답형' or row['subquestion_number'] is not None
                 or entry.get('source_choice') is not None or entry.get('subquestion') is not None
@@ -935,7 +950,7 @@ def _curated_target(row, entry):
     short_answer_types = comparison_types | NUMBER_PROBLEM_TYPES | RECOVERY_TYPES | TRANSFORM_TYPES | WORD_PROBLEM_TYPES | INEQUALITY_TYPES.keys() | {LINEAR_FUNCTION_TYPE}
     if code in short_answer_types - {WORD_PROBLEM_TYPE} and (row['question_type'] != '단답형' or row['subquestion_number'] is not None):
         return None
-    # 예전 일차방정식 항목과 두 문장제 유형은 기존의 원문·정답 검증 규칙을 사용한다.
+    # 기존 일차방정식 항목과 문장제 두 유형의 원문·정답 검증 규칙 유지
     needs_answer_hash = (code in (short_answer_types - WORD_PROBLEM_TYPES) | ARITHMETIC_CODES | EXPRESSION_TYPES
                          or code in GRAPH_CHECKED_TYPES or (code not in WORD_PROBLEM_TYPES and 'expected_answer' in entry))
     if needs_answer_hash and not _matches_source_answer(row, entry):
@@ -1001,13 +1016,13 @@ def _curated_target(row, entry):
         if (isinstance(problem, ConsecutiveSum)
                 and problem.answer == tuple(entry['expected_answer'])
                 and integer_answer(canonical(row['answer'] or '').removesuffix(r'\\')) == problem.answer):
-            # 앱에서는 풀이 줄을 사용하므로 문제은행 끝의 빈 답칸과 여분의 구두점만 정리한다.
+            # 앱에서 풀이 줄을 사용하므로 문항 끝의 빈 답칸과 불필요한 구두점만 정리
             display_text = re.sub(r'\s*\$\s*\\square(?:\s*[,，]\s*\\square)*\s*\$\s*$', '', row['question_text'])
             return display_text.rstrip(' \t\r\n.,。，') + '.'
         return None
     target = entry['target_text']
     if code == WORD_PROBLEM_TYPE:
-        # 문제은행 원문과 답을 다시 대조하고, 학생에게는 식 대신 원문만 전달한다.
+        # 문제은행 원문과 답을 재대조하고 학생에게는 식 대신 원문만 전달
         answer = entry['expected_answer']
         pair = _question_answer(row)
         if not pair:
@@ -1059,8 +1074,15 @@ def _optional_manifests(paths):
             logger.warning('추천 검수 목록을 읽지 못했습니다. %s', path.name)
 
 
+@lru_cache(maxsize=1)
+def reviewed_photo_hashes():
+    # 문제은행을 열기 전에 허용된 파일 해시 확인
+    return frozenset(entry["image_sha256"] for _, _, entry in _optional_manifests(FIGURE_CURATED_DATA)
+                     if isinstance(entry, dict) and isinstance(entry.get("image_sha256"), str))
+
+
 def _bank_rows(connection, entries):
-    """원본은 묶어 조회하고, 출제 순서는 검수 목록으로 정한다."""
+    # 원본은 일괄 조회하고 출제 순서는 검수 목록 기준으로 결정
     ids = list(dict.fromkeys(
         question_id for _, _, entry in entries if isinstance(entry, dict)
         and isinstance(question_id := entry.get('question_id'), str) and question_id.strip()
@@ -1149,12 +1171,16 @@ def _curated_items(entries, rows, *, figure=False):
 
 
 def _authored_items(entries, registered):
-    """문제은행에 원본이 부족한 경우 별도 작성한 문항도 같은 검증기로 확인한다."""
+    # 원본이 부족할 때 별도 작성한 문항도 같은 검증기로 확인
     sources = {item['source_id'] for item in registered}
-    # 풀이 방법이 달라도 같은 이차방정식이면 독립 풀이에 다시 쓰지 않는다.
+    # 풀이 방법이 달라도 같은 이차방정식은 독립 풀이 재출제 제외
     comparable_types = _AUTHORED_TYPES | QUADRATIC_TYPES | QUADRATIC_METHOD_TYPES.keys()
     keys = {_catalog_problem_key(item['target_text']) for item in registered
             if item['type_code'] in comparable_types}
+    function_keys = {}
+    for item in registered:
+        if item['type_code'] in M2_FUNCTION_ADAPTIVE_TYPES:
+            function_keys.setdefault(item['type_code'],set()).add(_catalog_problem_key(item['target_text']))
     for filename, index, entry in entries:
         try:
             code, source, target = entry['type_code'], entry['id'], entry['target_text']
@@ -1165,7 +1191,17 @@ def _authored_items(entries, registered):
             if prepared.learning_type_code != code:
                 continue
             expected = entry['expected_answer']
-            if matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
+            if code in M2_FUNCTION_ADAPTIVE_TYPES and isinstance(prepared.problem,(FunctionTask,FunctionLineDrawing,FunctionAxisDrawing)):
+                correct = matches_function_authored(prepared.problem, expected)
+            elif code in M2_SYSTEM_ADAPTIVE_TYPES and isinstance(prepared.problem,SystemTask):
+                correct = matches_system_authored(prepared.problem, expected)
+            elif code in M2_INEQUALITY_ADAPTIVE_TYPES and isinstance(prepared.problem,(InequalityTask,LinearInequality,RayDrawing)):
+                correct = matches_inequality_authored(prepared.problem, expected)
+            elif code in PROPORTION_ADAPTIVE_TYPES:
+                correct = matches_proportion_authored(prepared.problem, expected)
+            elif code in COORDINATE_ADAPTIVE_TYPES:
+                correct = matches_coordinate_authored(prepared.problem, expected)
+            elif matches_answer := _VERIFIED_SOURCE_ANSWERS.get(code):
                 correct = matches_answer(prepared.problem, expected)
             else:
                 if code == WORD_PROBLEM_TYPE:
@@ -1174,8 +1210,13 @@ def _authored_items(entries, registered):
                     _, computed = expression_value(prepared.analysis['normalized_text'], 'x')
                 correct = computed == Fraction(expected)
             key = _catalog_problem_key(target)
-            if key is None or key in keys or not correct:
+            # 다른 교육과정 과제와 도형 답이 같아도 새 함수 유형별 대표 문항 유지
+            # 선택 단계에서 공통 의미 키로 이미 그린 직선의 반복 출제 방지
+            function_entry = code in M2_FUNCTION_ADAPTIVE_TYPES and isinstance(prepared.problem,(FunctionTask,FunctionLineDrawing,FunctionAxisDrawing))
+            existing_keys = function_keys.setdefault(code,set()) if function_entry else keys
+            if key is None or key in existing_keys or not correct:
                 continue
+            if function_entry:existing_keys.add(key)
             keys.add(key)
             sources.add(source)
             row = {'id': source, 'source_id': source, 'question_filename': None, 'question_text': target,
@@ -1185,8 +1226,41 @@ def _authored_items(entries, registered):
             logger.warning('별도 작성 문항을 제외했습니다. %s:%s', filename, index)
 
 
+def _validated_authored_options(paths, codes):
+    # 개별 검산을 마친 수록 문항이 있는 유형의 메타데이터만 반환
+    entries = (entry for entry in _optional_manifests(paths)
+               if isinstance(entry[2], dict) and entry[2].get('type_code') in codes)
+    available = {item['type_code'] for item in _authored_items(entries, ())}
+    return tuple((code, TYPES[code].name, TYPES[code].unit) for code in sorted(available))
+
+
+@lru_cache(maxsize=64)
+def _authored_type_option(code, generation):
+    paths = tuple(path for path, _ in generation)
+    return next(iter(_validated_authored_options(paths, {code})), None)
+
+
+def authored_type_option(code):
+    # 가져온 문제은행에 없고 분석기가 식별한 유형만 검사
+    if code not in _AUTHORED_TYPES:
+        return None
+    generation = tuple(map(_file_generation, (AUTHORED_DATA, *AUTHORED_EXPANSIONS)))
+    return _authored_type_option(code, generation)
+
+
+@lru_cache(maxsize=4)
+def _scatterplot_type_options(path, generation):
+    return _validated_authored_options((path,), {SCATTER_PLOT, SCATTER_NO_ASSOCIATION})
+
+
+def scatterplot_type_options():
+    # 가져온 문제은행에 없는 기존 검증 완료 산점도 유형 반환
+    path = Path(__file__).with_name('learning_authored_data_investigations.json')
+    return _scatterplot_type_options(path, _file_generation(path))
+
+
 def load_catalog(bank_database=DEFAULT_BANK):
-    """기존 검수 목록을 보존하고 식과 답이 일치하는 검수 문항을 이어 붙인다."""
+    # 기존 검수 목록을 유지하면서 식과 답이 일치하는 검수 문항 추가
     items = []
     try:
         curated = _read_manifest(CURATED_DATA)
@@ -1252,7 +1326,7 @@ def concept_cards(type_code, *, prerequisite_ids=()):
         cards = [by_id[ident][1] for ident in identifiers]
     except (OSError, KeyError, TypeError, ValueError):
         return []
-    # 연습에 앞서 필요한 정의와 규칙부터 보여준다. 문제은행의 답과 해설은 전달하지 않는다.
+    # 연습 전 필요한 정의와 규칙만 제공하고 문제은행 정답·해설 제외
     return [{key: card[key] for key in ('concept_id', 'title', 'definition', 'rules') if key in card}
             for card in cards]
 
@@ -1272,7 +1346,7 @@ def _equation_problem_key(text):
 
 def _weighted_money_problem_key(problem):
     (_, _, count), (first_weight, second_weight, total) = problem.rows
-    # 항목 이름이나 순서를 바꿔도, 가격별 수량과 무엇을 물었는지가 같으면 같은 문제다.
+    # 이름과 순서가 달라도 가격별 수량과 질문이 같으면 동일 문항
     roles = frozenset(
         (weight, index == problem.asked)
         for index, weight in enumerate((first_weight, second_weight))
@@ -1296,7 +1370,7 @@ def problem_key(text):
     if frequency := read_frequency_total(text):
         return _equation_problem_key(frequency.target)
     if function := read_linear_function(text):
-        # 같은 함수에서 같은 입력·출력 쌍을 뒤집어 묻는 경우도 이미 본 대응으로 센다.
+        # 같은 함수의 입력·출력 쌍을 반대로 물어도 이미 본 대응으로 집계
         if isinstance(function, Substitution):
             return 'linear_function', expression_value(function.expression, 'x'), function.values['x']
         return 'linear_function', function.setup_sides[1], function.answer
@@ -1317,7 +1391,7 @@ def problem_key(text):
         if operators[0] in PRODUCT_TYPES:
             factors = (operands[0], *(value if op == '*' else 1 / value for op, value in zip(operators, operands[1:])))
             return 'product', tuple(sorted(factors))
-        # 소수·분수 표기와 항의 순서만 바뀐 식은 같은 연습 문항으로 본다.
+        # 소수·분수 표기와 항 순서만 다르면 동일 연습 문항
         addends = (operands[0], *(value if op == '+' else -value for op, value in zip(operators, operands[1:])))
         return 'arithmetic', tuple(sorted(addends))
     if problem := analyze_number_problem(text):
@@ -1325,7 +1399,7 @@ def problem_key(text):
         return problem.type_code, min(sides, sides[::-1]), problem.adjustment
     word_problem = analyze_word_problem(text)
     if isinstance(word_problem, ConsecutiveSum):
-        # 묻는 수의 순서만 다른 문제도 같은 조건을 푼 기록으로 센다.
+        # 묻는 수의 순서만 달라도 동일 조건의 풀이로 집계
         return 'consecutive_sum', word_problem.kind, len(word_problem.numbers), word_problem.total
     if comparison := word_problem:
         left, right = _equation_key(comparison.left + '=' + comparison.baseline)
@@ -1341,10 +1415,18 @@ def problem_key(text):
     return None
 
 
-@lru_cache(maxsize=2048)
+def _problem_key_or_none(text):
+    try:
+        return problem_key(text)
+    except ValueError:
+        # 동치 판별이 불가능한 표기도 문항 ID와 본문 일치 검사 유지
+        return None
+
+
+# 요청 간 검수 목록과 식별 정보 재사용
+@lru_cache(maxsize=8192)
 def _catalog_problem_key(text):
-    # 문항의 수학적 키는 문항 본문에만 의존한다. 학생의 이력은 요청마다 계산한다.
-    return problem_key(text)
+    return _problem_key_or_none(text)
 
 
 @dataclass(frozen=True)
@@ -1354,20 +1436,26 @@ class _Candidate:
 
 
 class CatalogIndex:
-    """학생 이력 없이 검수 문항으로 만드는 읽기 전용 인덱스."""
+    # 학생 이력 없이 검수 문항만으로 만드는 읽기 전용 인덱스
 
     def __init__(self, items):
         self.keys = {}
+        self.by_image_sha = defaultdict(list)
         candidates = []
         self.by_body, self.by_target = defaultdict(set), defaultdict(set)
         self.by_signature, self.by_type = defaultdict(set), defaultdict(list)
         self.by_id = {}
         for index, item in enumerate(items):
             target = item['target_text']
-            signature = self.keys.setdefault(target, _catalog_problem_key(target))
+            if target not in self.keys:
+                self.keys[target] = _catalog_problem_key(target)
+            signature = self.keys[target]
             candidate = _Candidate(item, signature)
             candidates.append(candidate)
             self.by_id[item['id']] = candidate
+            diagram = item.get("geometry_image") or {}
+            if digest := diagram.get("sha256"):
+                self.by_image_sha[digest].append(candidate)
             self.by_body[canonical(item['source_question_text'])].add(index)
             self.by_target[canonical(target)].add(index)
             self.by_type[item['type_code']].append(index)
@@ -1403,7 +1491,7 @@ def _cached_catalog_index(database, generation, loader):
 
 
 def recommendation_index(bank_database=DEFAULT_BANK):
-    """로컬 은행과 검수 파일이 바뀌면 다음 요청에서 검증을 다시 한다."""
+    # 로컬 문제은행이나 검수 파일 변경 시 다음 요청에서 재검증
     if not is_postgres(bank_database):
         database = Path(bank_database).resolve()
         try:
@@ -1426,7 +1514,7 @@ def warm_recommendation_index(bank_database):
 
 
 def _public_item(item):
-    # 학생 활동에 필요한 필드는 복사해 캐시된 문항을 변경할 수 없게 한다.
+    # 캐시 문항 변경을 막기 위해 학생 활동에 필요한 필드만 복사
     copy = dict(item)
     if image := copy.get('geometry_image'):
         copy['geometry_image'] = dict(image)
@@ -1434,12 +1522,12 @@ def _public_item(item):
 
 
 class CatalogSelection:
-    """공용 검수 인덱스에서 한 계정에 아직 제시하지 않은 문항을 찾는다."""
+    # 공용 검수 인덱스에서 해당 계정에 아직 제시하지 않은 문항 탐색
 
     def __init__(self, items, *, used_ids, seen_questions=()):
         self._index = items if isinstance(items, CatalogIndex) else CatalogIndex(items)
         self._history_keys = {}
-        # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서를 모두 보존한다.
+        # 계정의 세션 순서와 같은 세션에 대응하는 검수 문항 순서 모두 보존
         used_ids = list(used_ids)
         for seen in seen_questions:
             indices = self._matching_indices(seen['source_text'], seen['target_text'], from_history=True)
@@ -1455,7 +1543,7 @@ class CatalogSelection:
             signature = index.keys[target_text]
         else:
             if target_text not in self._history_keys:
-                self._history_keys[target_text] = problem_key(target_text)
+                self._history_keys[target_text] = _problem_key_or_none(target_text)
             signature = self._history_keys[target_text]
         matched = set(index.by_target.get(canonical(target_text), ()))
         matched.update(index.by_signature.get(signature, ()))
@@ -1469,12 +1557,13 @@ class CatalogSelection:
         ambiguous_history = (from_history and signature is None
                              and len({index.candidates[i].signature for i in figures}) > 1)
         if confirmed_figure or ambiguous_history:
-            # 조건을 확인한 그림만 연결하고, 어느 그림인지 확정할 수 없는 과거 기록은 다른 그림까지 제외하지 않는다.
+            # 확인된 그림만 연결하고 과거 기록의 그림이 불명확하면 다른 그림의 일괄 제외 방지
             body_matches = set(body_matches) - figures
         return matched.union(body_matches)
 
-    def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None):
-        """계정 전체에서 새 문항을 고르며 복습만 지연 후 기존 문항을 허용한다."""
+    def choose(self, *, type_code, source_text, source_target, mode, related_types=(), concept_error=None,
+               eligible=None):
+        # 계정 전체에서 새 문항 선택, 복습에 한해 일정 시간 뒤 기존 문항 허용
         source_families = {self._index.candidates[index].item['source_id']
                            for index in self._matching_indices(source_text, source_target)}
         indices = sorted(index for code in {type_code, *related_types} for index in self._index.by_type.get(code, ()))
@@ -1484,9 +1573,16 @@ class CatalogSelection:
             direction = type(read_linear_function(source_target))
             candidates = [candidate for candidate in candidates
                           if type(read_linear_function(candidate.item['target_text'])) is direction]
-        # 직접 입력한 식도 원본에 연결된 뒤에는 같은 원본의 다른 소문항을 독립 문항으로 쓰지 않는다.
+        # 직접 입력한 식도 원본 연결 후에는 같은 원본의 다른 소문항을 독립 출제에서 제외
         fresh = [candidate.item for candidate in candidates if candidate.item['source_id'] not in self._used_families
                  and candidate.signature not in self._used_keys]
+        if eligible is not None:
+            # 요청한 검증기가 지원하는 미출제 문항만 대체 후보로 허용
+            # 미리 보기마다 전체 문제은행을 다시 읽지 않도록 필요할 때만 검사
+            chosen = next((item for item in fresh if item['type_code'] == type_code and eligible(item)), None)
+            if chosen:
+                return _public_item(chosen), True, '같은 유형에서 자동 검산을 지원하는 새 문제를 골랐어요.'
+            return None, False, '같은 유형에서 자동 검산할 수 있는 새 문제가 없어요. 현재 풀이를 수정해 다시 제출할 수 있어요.'
         if type_code in INEQUALITY_TYPES and concept_error and mode == 'independent':
             for item in fresh:
                 if item['type_code'] in related_types:

@@ -28,7 +28,7 @@ export function BookWriting() {
     const app = AppState.addEventListener('change', state => { active = state === 'active'; update(); });
     void AccessibilityInfo.isReduceMotionEnabled().then(value => {
       if (alive) { reduceMotion = value; update(); }
-    }).catch(() => { /* Keep the static illustration when the preference is unavailable. */ });
+    }).catch(() => { /* 설정 조회 실패 시 정적 그림 유지 */ });
     return () => { alive = false; animation.stop(); motion.remove(); app.remove(); };
   }, [progress]));
 
@@ -70,7 +70,7 @@ function ScanArt() { return <Svg width="100%" height="100%" viewBox="0 0 264 56"
 const styles = StyleSheet.create({
   scene: { width: 232, maxWidth: '100%', aspectRatio: 320 / 200, alignSelf: 'center', marginVertical: 4 },
   pencil: { position: 'absolute', left: '53.75%', top: '33%', width: '27.5%', height: '44%' },
-  // The red marks in the reference: top of the first writing row to the last row.
+  // 첫 필기 줄부터 마지막 줄까지 스캔 범위 지정
   scanBounds: { position: 'absolute', left: '8.75%', top: '21%', width: '82.5%', height: '59%', overflow: 'hidden' },
   scan: { position: 'absolute', top: 0, left: 0, width: '100%', aspectRatio: 264 / 56 },
 });

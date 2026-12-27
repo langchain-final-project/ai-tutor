@@ -1,4 +1,4 @@
-"""일차함수의 입력·출력을 기존 대입과 일차방정식 검증에 연결한다."""
+# 일차함수의 입력·출력을 기존 대입과 일차방정식 검증에 연결
 
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -9,7 +9,7 @@ from .guided_feedback import verified_hint_steps
 from .line_reasoning import (EXTENDED_LINE_REMEDIATION, EXTENDED_LINE_TYPES, ExtendedLineProblem, check_extended_line_step,
                              extended_line_help, implicit_line_choice, read_extended_line_problem)
 from .linear_system import LinearSystem, check_system_step, linear_system_choice, read_linear_system, system_help
-from .linear_transform import LinearTransform
+from .linear_transform import LinearTransform, PROPORTIONAL_POINT_TYPE
 from .reciprocal_problem import ReciprocalPointProblem, read_reciprocal_point
 from .step_verifier import MAX_TEXT, _ExpressionIssue, _equation, _equation_sides, _tokens, expression_notation, expression_parts, expression_value, normalize_math_text
 from .substitution_problem import _parse
@@ -58,7 +58,7 @@ GRAPH_REMEDIATION = {
 _EXPRESSION = r'[x0-9.\s()+*/-]+'
 _VALUE = r'[0-9.\s()+*/-]+'
 _STEM = re.compile(
-    rf'(?:다음\s*)?(?:일차\s*)?함수\s*'
+    rf'(?:다음\s*)?(?:(?:일차\s*)?함수|(?P<direct>정비례\s*(?:관계(?:식)?|식)?))\s*'
     rf'(?:y\s*=\s*(?:f\s*\(\s*x\s*\)\s*(?:에서|에\s*대하여)\s*)?(?=f))?'
     rf'(?P<left>y|f\s*\(\s*x\s*\))\s*=\s*(?P<expression>{_EXPRESSION})'
 )
@@ -72,7 +72,7 @@ _INPUT = re.compile(
 
 
 def _prompt(text):
-    if len(text) > MAX_TEXT or '함수' not in text:
+    if len(text) > MAX_TEXT or not ('함수' in text or '정비례' in text):
         return None
     try:
         text = re.sub(r'\s*(?:\\square|□)\s*$', '', normalize_math_text(text)).strip()
@@ -82,9 +82,9 @@ def _prompt(text):
 
 
 def linear_function_choice_stem(text):
-    """함수식 하나를 공유하는 소문항의 공통 조건을 꺼낸다."""
+    # 함수식 하나를 공유하는 소문항의 공통 조건 추출
     prompt = _prompt(text)
-    if prompt and (stem := _STEM.match(prompt)) and re.fullmatch(
+    if prompt and (stem := _STEM.match(prompt)) and not stem['direct'] and re.fullmatch(
         r'\s*(?:일\s*때|에\s*대하여)\s*[,，]?\s*다음(?:을|의\s*값을)\s*구(?:하여라|하시오|하세요)[.。:：]?\s*',
         prompt[stem.end():],
     ):
@@ -105,13 +105,17 @@ def read_linear_function(source_text):
     requested_input = _INPUT.fullmatch(task) if left == 'f(x)' else None
     try:
         if (assigned and assigned['given'] == 'x' and assigned['ask'] == 'y') or requested_output:
-            if not expression_value(expression, 'x')[0]:
+            slope, intercept = expression_value(expression, 'x')
+            if not slope or (stem['direct'] and intercept):
                 return None
             value_text = (assigned or requested_output)['value'].strip()
             value = expression_value(value_text, '')[1]
             problem = _parse({'x': value}, expression)
             label = 'y' if assigned else f"f({''.join(value_text.split())})"
-            return replace(problem, source_text=source_text, result_label=label, learning_type=LINEAR_FUNCTION_TYPE) if problem else None
+            code = PROPORTIONAL_POINT_TYPE if stem['direct'] else LINEAR_FUNCTION_TYPE
+            return replace(problem, source_text=source_text, result_label=label, learning_type=code) if problem else None
+        if stem['direct']:
+            return None
         if (assigned and assigned['given'] == 'y' and assigned['ask'] == 'x') or requested_input:
             value = expression_value((assigned or requested_input)['value'], '')[1]
             unknown = 'x' if assigned else requested_input['unknown']
@@ -299,7 +303,7 @@ def read_graph_problem(text):
 
 
 def graph_choice(prefix, part):
-    """공통 지시문이 있는 소문항을 조건이 완전한 한 문제로 만든다."""
+    # 공통 지시문을 포함해 소문항을 조건이 완전한 한 문제로 구성
     if coordinate := coordinate_choice(prefix, part):
         return coordinate
     if system := linear_system_choice(prefix, part):
@@ -330,7 +334,7 @@ def graph_choice(prefix, part):
 
 
 def graph_choice_stem(text):
-    """선택형 원문에서 문항 본문을 분리한다."""
+    # 선택형 원문에서 문제 본문 분리
     stem = re.split(r'[①-⑳]|(?<![A-Za-z0-9\\])\([1-9]\d?\)', text, 1)[0].strip()
     stem = re.sub(r'^다음\s*중\s*', '', stem)
     return stem.replace('기울기들 구하면?', '기울기를 구하면?')
@@ -393,7 +397,7 @@ def _check_line_equation(problem, text):
         progress = 'line_intercept_known' if parsed['complete'] else 'line_intercept_work'
         return True, False, progress, '상수항을 구하는 풀이를 확인했어요.'
 
-    # 두 문자의 계수를 같은 파서에서 읽어 등식의 양쪽을 한 번에 비교한다.
+    # 두 문자 계수를 같은 분석기로 읽어 등식 양변 동시 비교
     left, right = _equation_sides(text, 'xy')
     y_coefficient = left.second_coefficient - right.second_coefficient
     if not y_coefficient:
@@ -468,7 +472,7 @@ def check_graph_step(problem, text, resolved):
 
 
 def slope_progress(problem, verification):
-    """현재 풀이의 연속된 유효 구간에서 두 변화량과 최종 계산의 근거를 찾는다."""
+    # 현재 풀이의 연속된 유효 구간에서 두 변화량과 최종 계산의 근거 탐색
     dx, dy = problem.change
     point_order_step_id = None
     for row in verification['steps']:
@@ -530,7 +534,7 @@ def _line_help(problem, verification, action):
 
 
 def graph_follow_up(problem, question):
-    """확인된 조건에서 이유를 설명할 수 있는 질문에 계산 결과 없이 답한다."""
+    # 확인된 조건으로 이유를 설명할 수 있는 질문에 계산 결과 없이 답변
     if not re.search(r'왜|이유', question):
         return None
     if problem.type_code == SLOPE_TYPE and re.search(r'순서|반대|부호', question):

@@ -1,4 +1,4 @@
-"""Check method-specific quadratic work with exact rational and radical roots."""
+# 풀이 방법별 이차방정식의 유리수·근호 해 검증
 
 import re
 from dataclasses import dataclass
@@ -107,7 +107,7 @@ def _input_text(text):
 
 
 def _square_equality(left, right):
-    """Check that one side is a perfect square and the other is constant."""
+    # 한쪽은 완전제곱식이고 다른 쪽은 상수인지 확인
     if left.degree == 0:
         left, right = right, left
     if left.degree != 2 or right.degree:
@@ -145,6 +145,7 @@ class QuadraticRootCheck:
     left: _Polynomial
     right: _Polynomial
     type_code = SUBSTITUTE_ROOT_TYPE
+    preserve_answer_prefix = True
     unreadable_step = '예를 들어 x=1: 2(1)²+1=3(1)처럼 후보와 양변 계산을 한 줄에 적어 주세요.'
 
     @property
@@ -214,6 +215,7 @@ class QuadraticMethod:
     original: _Polynomial
     given_sides: frozenset
     roots: frozenset
+    preserve_answer_prefix = True
 
     unreadable_step = '한 줄에는 식 하나를 적어 주세요. 두 해는 쉼표로 나누거나 ±로 나타낼 수 있어요.'
 

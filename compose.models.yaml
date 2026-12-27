@@ -1,0 +1,33 @@
+services:
+  ocr-models:
+    build:
+      context: .
+      dockerfile: Dockerfile.ocr
+
+    ports:
+      - "127.0.0.1:18091:8091"
+
+    environment:
+      DIDGO_MODEL_SERVER_API_KEY: ${DIDGO_MODEL_SERVER_API_KEY:?API key is required}
+
+    volumes:
+      - ./.venv/finetune-models:/app/.venv/finetune-models:ro
+      - ./.venv/finetune-runs:/app/.venv/finetune-runs:ro
+
+    command:
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8091"
+      - --checkpoint
+      - /app/.venv/finetune-runs/m1_shared_qwen_train_20261128T233601_233008_0900/checkpoint-000144
+      - --omniedu-checkpoint
+      - /app/.venv/finetune-runs/m1_shared_omniedu_train_20261128T235026_357313_0900/checkpoint-000144
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

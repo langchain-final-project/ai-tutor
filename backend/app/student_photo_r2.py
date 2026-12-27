@@ -1,16 +1,45 @@
-"""Private student photos; credentials never reach responses or object names."""
+# 비공개 학생 사진 관리. 응답과 객체 이름에서 인증 정보 제외
 
 from dataclasses import dataclass, field
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
+from functools import lru_cache
 import hashlib
 import os
 import re
+from threading import Lock
 from urllib.parse import urlsplit
 from uuid import uuid4
+from weakref import finalize
 
 
 class PhotoStorageError(RuntimeError):
-    """Public, credential-free error for storage failures."""
+    # 인증 정보를 제외한 사용자용 저장 오류
+    pass
+
+
+class _ClientHandle:
+    # 키 교체 중에도 진행 중인 요청이 끝날 때까지 HTTP 연결 풀 유지
+
+    def __init__(self, client):
+        self.client = client
+        finalize(self, client.close)
+
+
+_client_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def _shared_client(store, process_id):
+    # 저장소 인증 정보와 프로세스 ID를 캐시 키에 포함하고 사진 원본은 캐시에서 제외
+    import boto3
+    from botocore.config import Config
+
+    client = boto3.session.Session().client('s3', endpoint_url=store.endpoint, region_name='auto',
+        aws_access_key_id=store.access_key, aws_secret_access_key=store.secret_key,
+        config=Config(signature_version='s3v4', connect_timeout=5, read_timeout=30,
+                      retries={'mode': 'standard', 'total_max_attempts': 2},
+                      s3={'addressing_style': 'path'}))
+    return _ClientHandle(client)
 
 
 @dataclass(frozen=True)
@@ -41,15 +70,10 @@ class R2PhotoStore:
 
     @contextmanager
     def client(self):
-        import boto3
-        from botocore.config import Config
-
-        with closing(boto3.client('s3', endpoint_url=self.endpoint, region_name='auto',
-            aws_access_key_id=self.access_key, aws_secret_access_key=self.secret_key,
-            config=Config(signature_version='s3v4', connect_timeout=5, read_timeout=30,
-                          retries={'mode': 'standard', 'total_max_attempts': 2},
-                          s3={'addressing_style': 'path'}))) as client:
-            yield client
+        # 동시 요청을 지원하는 boto3 클라이언트의 생성 단계만 순차 처리
+        with _client_lock:
+            handle = _shared_client(self, os.getpid())
+        yield handle.client
 
     def put(self, content, mime_type):
         key = 'student-photos/' + str(uuid4())
@@ -58,8 +82,7 @@ class R2PhotoStore:
                 client.put_object(Bucket=self.bucket, Key=key, Body=content,
                                   ContentType=mime_type, IfNoneMatch='*')
         except Exception:
-            # A timed-out PUT might have succeeded. Retain the unique orphan
-            # instead of risking deletion of a committed/retried object.
+            # PUT 시간 초과 후에도 업로드가 완료됐을 수 있어 원격 객체의 임의 삭제 방지
             raise PhotoStorageError('사진 저장소에 업로드하지 못했습니다. 다시 시도해 주세요.') from None
         return {'r2_bucket': self.bucket, 'r2_key': key, 'r2_byte_count': len(content)}
 
@@ -82,7 +105,7 @@ class R2PhotoStore:
 
 
 def read_photo_bytes(photo):
-    """Call only after the database ownership check, outside its transaction."""
+    # DB에서 소유권을 확인하고 트랜잭션을 닫은 뒤 사진 조회
     if photo.get('r2_key'):
         store = R2PhotoStore.from_env()
         if store is None:

@@ -4,7 +4,7 @@
 .dashboard-start { display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 43px; padding: 10px 22px; border-radius: 24px; background: #FEE160; color: #12254C; font-size: 13px; font-weight: 700; }
 .dashboard-start:hover { text-decoration: none; background: #FFDA44; }
 .dashboard-problem .dashboard-start { align-self: flex-end; margin-top: auto; }
-.dashboard-shortcuts { display: grid; align-content: start; gap: 12px; padding-top: 26px; border-top: 1px dashed #CDD4E3; }
+.dashboard-shortcuts { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .dashboard-shortcut { display: flex; align-items: center; gap: 13px; min-height: 53px; padding: 9px 15px; border: 1px solid #E2E7F2; border-radius: 16px; color: #12254C; background: #F8F9FF; }
 .dashboard-shortcut:hover { text-decoration: none; border-color: #AAB8D4; }
 .dashboard-shortcut.is-today { background: #FFFCEE; border-color: #F4E9AE; }
@@ -18,6 +18,12 @@
 .dashboard-heading h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 25px; }
 .dashboard-heading > a { font-size: 12px; }
 .dashboard-frequency { min-width: 0; }
+.dashboard-review { min-width: 0; }
+.dashboard-review .dashboard-frequency-card { display: grid; gap: 12px; min-height: 0; }
+.dashboard-review h3 { margin: 0; font-size: 16px; line-height: 26px; }
+.dashboard-review p { margin: 0; font-size: 13px; line-height: 24px; }
+.dashboard-review button { border: 0; cursor: pointer; }
+.dashboard-review button:disabled { opacity: .6; cursor: default; }
 .dashboard-frequency-card { margin-top: 12px; padding: 16px; background: white; border: 1px solid #E2E7F2; border-radius: 19px; }
 .dashboard-frequency ol { list-style: none; padding: 0; margin: 0; }
 .dashboard-frequency li + li { border-top: 1px solid #F1F3F8; }
@@ -47,13 +53,15 @@ a.dashboard-study-item:hover { text-decoration: none; border-color: #AAB8D4; }
 .dashboard-type-list { display: flex; flex-wrap: wrap; gap: 10px; }
 .dashboard-type-list a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #E2E7F2; border-radius: 12px; background: white; font-size: 12px; }
 .dashboard-type-list .is-selected { background: #FFFCEE; border-color: #DEC76D; }
-.dashboard-type-list span { color: #66738C; font-weight: 400; white-space: nowrap; }
+.dashboard-type-list a > span:last-child { color: #66738C; font-weight: 400; white-space: nowrap; }
 .dashboard-legacy { justify-self: start; padding-block: 10px; font-size: 12px; }
 @media (min-width: 1100px) {
-  .student-dashboard { grid-template-columns: minmax(0,1.45fr) minmax(280px,1fr); grid-template-areas: "problem frequency" "shortcuts frequency"; column-gap: 30px; row-gap: 24px; }
+  .student-dashboard { grid-template-columns: minmax(0,1.45fr) minmax(280px,1fr); grid-template-areas: "shortcuts frequency" "problem frequency"; column-gap: 30px; row-gap: 24px; }
   .dashboard-problem { grid-area: problem; min-height: 235px; padding: 26px; }
   .dashboard-shortcuts { grid-area: shortcuts; }
   .dashboard-frequency { grid-area: frequency; }
+  .student-dashboard.has-review { grid-template-areas: "review review" "shortcuts frequency" "problem frequency"; }
+  .dashboard-review { grid-area: review; }
   .dashboard-frequency-card { min-height: 250px; }
   .dashboard-study-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .dashboard-study-list > h2 { grid-column: 1 / -1; }
@@ -61,7 +69,7 @@ a.dashboard-study-item:hover { text-decoration: none; border-color: #AAB8D4; }
 
 
 
-/* Frontal open book and writing, with a downward-only scan inside the marked area. */
+/* 펼친 책의 표시 영역 안에서 아래 방향으로만 스캔 */
 .book-writing{position:relative;width:232px;max-width:100%;aspect-ratio:320/200;flex-shrink:0;align-self:center;margin:4px 0;pointer-events:none;user-select:none;container-type:inline-size}
 .book-writing-book{display:block;width:100%;height:100%;overflow:visible}
 .book-writing-pencil{position:absolute;left:53.75%;top:33%;width:27.5%;height:44%;overflow:visible;animation:book-writing-stroke 4.8s linear infinite;will-change:transform}

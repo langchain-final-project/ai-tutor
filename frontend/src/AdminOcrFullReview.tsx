@@ -11,6 +11,7 @@ import { OcrRawRecord } from "./components/OcrRawRecord";
 import { diffOcrText } from "./utils/ocrDiff";
 import { cloneOcrDocument } from "./utils/adminOcrDocument";
 import { modificationLabel } from "./AdminOcrReviewList";
+import { AdminCandidateType } from "./AdminCandidateType";
 
 function initialDocument(review: OcrReview): OcrCorrectionDocument {
   if (review.admin_correction_document) return cloneOcrDocument(review.admin_correction_document);
@@ -68,11 +69,13 @@ export function AdminOcrReviewDetail({ review, imageUrl, photoError, onRetryPhot
   return <section aria-label="OCR 전체 결과와 학생 수정본 비교">
     <button type="button" onClick={onBack} disabled={editing || saving}>← 문제 목록으로</button>
     <div className="admin-ocr-detail-heading"><h2>문제 #{review.review_id}</h2>
+      {review.candidate_status === "unclassified" && <span className="admin-ocr-badge">문제은행 등록 후보</span>}
       {review.status === "failed" && <span className="admin-ocr-badge failed">인식 실패</span>}
       <span className="admin-ocr-badge">{modificationLabel(review.is_modified)}</span>
       <span>{review.confirmed_at ? "학생 확인 완료" : "학생 확인 전"}</span>
     </div>
     <p className="admin-ocr-meta">{review.student_name ?? "회원 정보 없음"} · 제출 {new Date(review.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</p>
+    <AdminCandidateType review={review} />
     <div className="admin-ocr-comparison">
       <section className="admin-ocr-panel" aria-labelledby="admin-ocr-photo-title">
         <h3 id="admin-ocr-photo-title">1. 학생이 올린 원본 사진</h3>

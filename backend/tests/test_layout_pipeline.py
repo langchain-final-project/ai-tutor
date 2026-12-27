@@ -1,4 +1,4 @@
-"""영역 분석의 좌표·저장·실패 처리가 주 OCR에 영향을 주지 않는지 검사한다."""
+# 영역 분석의 좌표 처리·저장·실패가 주 OCR에 미치는 영향 점검
 
 from contextlib import closing, contextmanager
 from copy import deepcopy
@@ -124,7 +124,7 @@ def test_layout_failure_still_returns_the_same_primary_ocr(failure, tmp_path):
 
 
 def test_web_hybrid_and_direct_callers_can_run_without_layout():
-    assert build_qwen_pipeline().layout_detector is None
+    assert build_qwen_pipeline().layout_detector is not None
     result = OCRPipeline(TextBackend(), primary_engine="qwen").recognize(photo_bytes())
     assert result["layout_detection"] is None
     assert result["text"] == TEXT

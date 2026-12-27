@@ -1,4 +1,4 @@
-"""Student choices use stored model outputs, versioned independently of the OCR original."""
+# 저장된 모델 결과에 대한 학생 선택을 OCR 원본과 별도 버전으로 관리
 
 from contextlib import closing
 from io import BytesIO
@@ -16,6 +16,7 @@ from app.db.submissions import create_photo_submission, record_ocr_attempt, crea
 from app.ocr.hybrid import merge_transcriptions
 from app.ocr.trained import parse_transcription
 from app.submission_api import create_submission_app
+from app.tutor.classification_input import classification_input
 from app.tutor.visual_context import visual_context
 
 
@@ -103,7 +104,7 @@ def test_table_and_visual_are_selected_independently_and_carried_into_body_edit(
         assert result["visual_selection"]["choices"] == choices
         assert result["hybrid_transcription"]["merged_sections"]["[표]"] == QWEN_TABLE
         assert result["hybrid_transcription"]["merged_sections"]["[그림에 표시된 정보]"] == OMNI_VISUAL
-        # Old clients that omit visual_sources preserve the saved choices.
+        # 이전 앱에서 visual_sources를 생략해도 저장된 선택 유지
         result = client.patch(f"/submissions/{sid}/input", headers=HEADERS, json=payload(2, body=BODY + " 수정")).json()
         assert result["latest_input"]["version_number"] == 3
         assert result["visual_selection"]["choices"] == choices
@@ -146,9 +147,33 @@ def test_invalid_sources_are_rejected_without_new_version(saved, choices):
         assert client.get(f"/submissions/{sid}", headers=HEADERS).json()["latest_input"]["version_number"] == 1
 
 
+def test_confirmed_selected_table_and_figure_reach_type_matcher(saved, monkeypatch):
+    path, sid, oid, original = saved
+    captured = []
+
+    def classify(_matcher, text, **kwargs):
+        captured.append((text, kwargs))
+        return {"status": "needs_review", "method": "retrieval", "scope": {},
+                "candidates": [], "selected_type": None}
+
+    monkeypatch.setattr("app.submission_api.classify_for_tutoring", classify)
+    with client_for(path) as client:
+        response = client.post(f"/submissions/{sid}/confirm", headers=HEADERS,
+                               json=payload(sources={"table": "qwen", "visual": "omniedu"}))
+        assert response.status_code == 200, response.text
+        assert captured
+        text, options = captured[-1]
+        assert BODY in text and QWEN_TABLE in text and OMNI_VISUAL in text
+        assert OMNI_TABLE not in text and QWEN_VISUAL not in text
+        assert options["has_visuals"] is True
+        assert response.json()["latest_input"]["content_text"] == BODY
+    with submission_connection(path) as connection:
+        assert connection.execute("SELECT raw_response_json FROM problem_ocr_results WHERE id=?", (oid,)).fetchone()[0] == original
+
+
 def test_failed_omniedu_cannot_be_chosen(saved):
     path, sid, oid, original = saved
-    # Simulate a stored partial OCR run before a student chooses anything.
+    # 학생 선택 전 일부만 저장된 OCR 작업 재현
     raw = json.loads(original)
     raw["hybrid_transcription"]["omniedu"]["status"] = "failed"
     with submission_connection(path) as connection:
@@ -180,9 +205,50 @@ def test_failed_choice_storage_rolls_back_the_new_input_version(saved, monkeypat
         assert client.get(f"/submissions/{sid}", headers=HEADERS).json()["latest_input"]["version_number"] == 1
 
 
+def test_terra_selection_is_confirmed_before_classification(saved, monkeypatch):
+    path, sid, oid, original = saved
+    raw = json.loads(original)
+    hybrid = raw["hybrid_transcription"]
+    hybrid["pipeline"] = "qwen-terra"
+    hybrid["terra"] = hybrid.pop("omniedu")
+    with submission_connection(path) as connection:
+        connection.execute("UPDATE problem_ocr_results SET raw_response_json=? WHERE id=?",
+                           (json.dumps(raw), oid))
+    inputs = []
+
+    def classify(_matcher, text, *, has_visuals):
+        inputs.append((text, has_visuals))
+        return {"status": "needs_review", "method": "retrieval", "scope": {}, "candidates": [], "selected_type": None}
+
+    monkeypatch.setattr("app.submission_api.classify_for_tutoring", classify)
+    with client_for(path) as client:
+        denied = client.patch(f"/submissions/{sid}/input", headers=HEADERS,
+                              json=payload(sources={"visual": "qwen"}))
+        assert denied.status_code == 422
+        response = client.post(f"/submissions/{sid}/confirm", headers=HEADERS,
+                               json=payload(sources={"visual": "terra", "table": "qwen"}))
+        assert response.status_code == 200, response.text
+        assert response.json()["visual_selection"]["choices"] == {"visual": "terra", "table": "qwen"}
+        assert OMNI_VISUAL in inputs[0][0] and QWEN_TABLE in inputs[0][0] and inputs[0][1]
+        assert QWEN_VISUAL not in inputs[0][0] and OMNI_TABLE not in inputs[0][0]
+
+
+def test_classification_excludes_filtered_formula_box_and_unselected_observations():
+    submission = {
+        "input_kind": "photo", "latest_input": {"content_text": "x+1=2를 풀어라.", "confirmed_at": "now"},
+        "layout_detection": {"layout": {"regions": [{"kind": "figure"}]}},
+        "hybrid_transcription": {"pipeline": "qwen-terra", "terra": {"regions": []}},
+    }
+    assert classification_input(submission) == ("x+1=2를 풀어라.", False)
+    submission["hybrid_transcription"]["terra"]["regions"] = [
+        {"kind": "graph", "observations": [{"text": "자동 확정 금지"}]}
+    ]
+    assert classification_input(submission) == ("x+1=2를 풀어라.", True)
+
+
 @pytest.mark.skipif(os.getenv("DIDGO_TEST_POSTGRES") != "1", reason="Opt-in PostgreSQL temporary-table check")
 def test_postgresql_temporary_choice_storage_and_foreign_keys():
-    """All records/DDL are temporary and rolled back; no production tables are used."""
+    # 운영 테이블 접근 없이 임시 데이터·스키마 변경 후 전부 롤백
     import psycopg
     from dotenv import load_dotenv
     from app.db.student_store import PostgresStore, configured_student_database, driver_dsn
@@ -223,7 +289,7 @@ def test_postgresql_temporary_choice_storage_and_foreign_keys():
             with raw.transaction():
                 with pytest.raises(sqlite3.IntegrityError):
                     save_context(store, 999, context)
-                # Roll back the failed INSERT before releasing the savepoint.
+                # 저장점 해제 전 실패한 INSERT 롤백
                 raise psycopg.Rollback()
         finally:
             raw.rollback()

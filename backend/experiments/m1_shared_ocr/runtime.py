@@ -1,7 +1,5 @@
-"""Model-specific QLoRA, supervised response masking, and OCR comparisons.
-
-Only explicit smoke/train/compare/final commands call load_model().
-"""
+# 모델별 QLoRA 학습, 응답 영역 마스킹과 OCR 비교
+# smoke, train, compare, final 명령을 명시한 경우에만 모델 로드
 
 import contextlib
 import copy
@@ -35,7 +33,7 @@ MODELS = {
         "revision": "bf842b196ea0f91fe98b5464878b78e0c690fdea",
         "model_type": "qwen3_5", "class": "Qwen3_5ForConditionalGeneration",
         "targets": r"model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|v_proj)|linear_attn\.(in_proj_qkv|out_proj))",
-        # Keep visual layers and the small recurrent gate projections unquantized.
+        # 시각 계층과 소형 순환 게이트의 투영 계층은 양자화 대상에서 제외
         "skip_quantization": ["visual", "lm_head", "in_proj_a", "in_proj_b"],
         "frozen_visual_and_embeddings_dtype": "bfloat16",
     },
@@ -55,7 +53,7 @@ def log(value):
 
 
 def write_result(path, value):
-    """Update only files inside a newly created run directory."""
+    # 이번 실행에서 새로 만든 폴더 안의 결과만 갱신
     path = Path(path)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
@@ -73,6 +71,10 @@ def versions():
 
 
 def model_directory(name):
+    configured = os.getenv("DIDGO_" + name.upper() + "_MODEL_DIR", "").strip()
+    if configured:
+        directory = Path(configured).expanduser()
+        return directory if directory.is_absolute() else data.ROOT / directory
     return data.ROOT / ".venv/finetune-models" / MODELS[name]["folder"]
 
 
@@ -107,11 +109,8 @@ def template_options(name):
 
 
 def keep_frozen_modules_bf16(base):
-    """Avoid keeping frozen vision/embedding/head copies in FP32 on an 8GB GPU.
-
-    Text normalization and trainable LoRA parameters are not touched. This same
-    preparation is applied before both baseline and adapter OCR generation.
-    """
+    # 8GB GPU 메모리 절약을 위해 고정된 시각 계층, 임베딩과 출력 계층에 BF16 유지
+    # 텍스트 정규화와 학습 대상 LoRA 매개변수는 유지하고 기준 모델과 어댑터에 같은 준비 절차 적용
     import torch
     modules = (base.model.visual, base.get_input_embeddings(), base.get_output_embeddings())
     for module in modules:
@@ -131,7 +130,7 @@ def processor_for(name, options):
 
 
 def inspect_modules(name):
-    """Meta tensors only: inspect module names without loading real weights/GPU."""
+    # 실제 가중치나 GPU를 불러오지 않고 메타 텐서로 모듈 이름만 확인
     import transformers
     from accelerate import init_empty_weights
     config = transformers.AutoConfig.from_pretrained(model_directory(name), local_files_only=True)
@@ -155,7 +154,7 @@ def check(manifest_path, *, processors=False, modules=False):
         result["label_quality_flag_count"] = len(quality.get("flags", []))
         result["label_content_accuracy_verified"] = False
         result["status_scope"] = "Technical file/split/processor/module checks, not label semantic accuracy."
-    # Never decode or tokenize test answers during check.
+    # 검사 단계에서 시험 정답의 해독과 토큰 변환 생략
     rows = data.selected_rows(manifest, "train") + data.selected_rows(manifest, "validation")
     for name in MODELS:
         info = local_model_info(name)
@@ -194,7 +193,7 @@ def load_model(name, options, checkpoint=None, *, trainable=True):
     targets = [key for key, _ in base.named_modules() if re.fullmatch(MODELS[name]["targets"], key)]
     if not targets:
         raise RuntimeError("학습 대상 모듈을 찾지 못했습니다.")
-    # Apply the same preparation before both base and adapter comparisons.
+    # 기준 모델과 어댑터의 비교 조건을 맞추기 위해 같은 전처리 적용
     base = prepare_model_for_kbit_training(
         base, use_gradient_checkpointing=trainable,
         activation_checkpointing_kwargs={"use_reentrant": False})
@@ -218,7 +217,7 @@ def load_model(name, options, checkpoint=None, *, trainable=True):
 
 
 def messages_for(image, prompt):
-    # No target/reference field is ever included in inference messages.
+    # 정답 노출을 막기 위해 목표값과 참고 답안은 추론 메시지에서 제외
     return [{"role": "user", "content": [
         {"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
 

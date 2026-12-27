@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {build} from 'esbuild';
+import * as mathlive from 'mathlive/ssr';
 import {practiceSemesters,isPracticeSemester,practiceHref,readPracticeLocation,savedPracticeSemester,savePracticeSemester} from './src/practice-navigation.ts';
 
 const bundle=await build({stdin:{contents:`
@@ -15,7 +16,7 @@ const bundle=await build({stdin:{contents:`
 `,resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty'}});
 const compiled={exports:{}};
 const require=createRequire(import.meta.url);
-new Function('require','module','exports',bundle.outputFiles[0].text)(id=>id.endsWith('.css')?{}:require(id),compiled,compiled.exports);
+new Function('require','module','exports',bundle.outputFiles[0].text)(id=>id==='mathlive/ssr'?mathlive:id.endsWith('.css')?{}:require(id),compiled,compiled.exports);
 const {PracticeMenu,PracticeSemesterSelect,ConceptBrowser,ExamPractice,createElement,renderToStaticMarkup}=compiled.exports;
 const render=(Component,props={})=>renderToStaticMarkup(createElement(Component,props));
 const semesters=['m1-s1','m1-s2','m2-s1','m2-s2','m3-s1','m3-s2'];

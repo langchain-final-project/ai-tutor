@@ -1,4 +1,4 @@
-"""Check four-term grouping using the shared exact polynomial evaluator."""
+# 공통 다항식 계산기로 네 항을 묶는 인수분해 검증
 
 import re
 from dataclasses import dataclass

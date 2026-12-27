@@ -28,7 +28,6 @@
   "preparation_scope": "one_image_label_pair_only_not_a_complete_training_manifest",
   "source": {
     "pdf_filename": "중1_1-8단원.pdf",
-    "pdf_local_path_for_provenance_only": "C:\\Users\\gkoh\\Desktop\\수업\\랭체인\\최종프로젝트\\data\\중1_1-8단원.pdf",
     "pdf_sha256": "457fbf572b0d6f011d428f910c2aa1cc21539e9ab3fefdf15ee66679c73a7af9",
     "page_1based": 12,
     "page_size_points": [

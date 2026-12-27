@@ -17,7 +17,7 @@ test('offline content is identical to all 54 web data files, with 12 exams and 3
     const { data, assets } = read(`${term}.json`); const ids = new Set();
     for (const [name, value] of Object.entries(data)) {
       files++; const raw = JSON.parse(readFileSync(new URL('../../frontend/src/data/' + name, import.meta.url), 'utf8'));
-      assert.equal(JSON.stringify(value), JSON.stringify(raw)); // JSON numbers normalize negative zero during bundling.
+      assert.equal(JSON.stringify(value), JSON.stringify(raw)); // 번들 생성 중 JSON에서 음의 0이 0으로 정규화되는 특성 반영
       if (name.endsWith('_concepts.json')) for (const section of value.sections) for (const sub of section.subsections) for (const c of sub.concepts) { assert(!ids.has(c.concept_id)); ids.add(c.concept_id); concepts++; }
       if (name.endsWith('_exams.json')) for (const e of value) { exams++; questions += e.questions.length; assert.equal(e.questions.length, 25); assert.equal(e.questions.reduce((n,q) => n+q.points, 0), 100); assert.equal(e.questions.filter(q => q.choices.length).length, 20); }
     }
@@ -27,6 +27,10 @@ test('offline content is identical to all 54 web data files, with 12 exams and 3
   }
   assert.equal(files,54); assert.equal(exams,12); assert.equal(questions,300);
   assert.equal(concepts,manifest.totals.concepts); assert.equal(examples,manifest.totals.examples);
+});
+test('the offline manifest is ordered by path regardless of module load order', () => {
+  const paths = Object.keys(manifest.sources);
+  assert.deepEqual(paths, [...paths].sort());
 });
 test('every renderer, grader and image matches the web snapshot used by the build', () => {
   for (const [name, digest] of Object.entries(manifest.sources)) {
@@ -80,4 +84,76 @@ test('reader restricts routes and navigation and safely embeds content offline',
   for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(match[1]);
   assert.equal([...html.matchAll(/<\/script>/g)].length,2);
   assert(!/url\((?:https?:|fonts\/)/.test(readerCss));
+});
+
+test('partial updates retain other answers and reject invalid snapshots without erasing a saved sheet', async () => {
+  const { mergePracticeUpdate } = await import('../src/practice/model.ts');
+  const graded = 'didgo-exam-graded-v1-test-revision2';
+  const previous = { [answerKey]: JSON.stringify({a:'0',b:'x=2'}), [graded]:'true' };
+  const merged = mergePracticeUpdate(previous, { [answerKey]: JSON.stringify({b:''}) }, [exam]);
+  assert.deepEqual(merged, { ...previous, [answerKey]: JSON.stringify({a:'0',b:''}) });
+  for (const raw of ['bad json', JSON.stringify({a:'8'}), JSON.stringify({b:'9'.repeat(501)})]) {
+    assert.equal(mergePracticeUpdate(previous, {[answerKey]:raw}, [exam]), null);
+  }
+});
+
+test('before leaving an account, the final queued semester answer is written', async () => {
+  const { flushPracticeWrites } = await import('../src/practice/storage.ts');
+  const disk = new Map(), first = Promise.withResolvers();
+  const store = createPracticeStorage({ getItem:async () => null, setItem: async (key, raw) => { await first.promise; disk.set(key,raw); } });
+  const id = storageKey('https://student.test','a'), semester = id + ':m1-s1';
+  const write = store.write(semester,{answer:'1'});
+  const flush = flushPracticeWrites(id);
+  const newer = store.write(semester,{answer:'2'});
+  first.resolve();
+  await flush;
+  assert.deepEqual(JSON.parse(disk.get(semester)), { answer:'2' });
+  await Promise.all([write,newer]);
+});
+
+test('a settled write failure blocks only the matching account until that semester saves', async () => {
+  const { flushPracticeWrites } = await import('../src/practice/storage.ts');
+  const id = storageKey('https://server.test','a'), semester = id + ':m1-s2';
+  let fail = true;
+  const store = createPracticeStorage({ getItem:async()=>null, setItem:async()=>{ if (fail) throw Error('full'); } });
+  await assert.rejects(store.write(semester,{answer:'4'}));
+  await assert.rejects(flushPracticeWrites(id),/시험 답안/);
+  assert.deepEqual(await store.read(semester), {answer:'4'});
+  assert.equal(store.hasUnsaved(semester),true);
+  await flushPracticeWrites(id + '2');
+  fail = false;
+  await store.write(id + ':m1-s1', {answer:'4'});
+  await assert.rejects(flushPracticeWrites(id),/시험 답안/);
+  await store.write(semester, {answer:'4'});
+  assert.equal(store.hasUnsaved(semester),false);
+  await flushPracticeWrites(id);
+});
+
+test('a corrupt attempt must be backed up under the account before it can be overwritten', async () => {
+  const attempt = 'owner:m1-s2', raw = '{"x":', db = new Map([[attempt,raw]]);
+  let fail = true;
+  const store = createPracticeStorage({getItem:async k=>db.get(k)??null, setItem:async(k,v)=>{if(fail) throw Error('full');db.set(k,v);}});
+  await assert.rejects(store.read(attempt), /full/);
+  assert.equal(db.get(attempt),raw);
+  fail = false;
+  assert.deepEqual(await store.read(attempt),{});
+  await store.write(attempt,{answer:'5'});
+  assert.equal(db.get(attempt+':recovery'),raw);
+  const nested = JSON.stringify({[answerKey]:'{broken'});
+  db.set(attempt,nested);
+  await store.read(attempt, () => false);
+  assert.equal(db.get(attempt+':recovery'),nested);
+});
+
+test('withdrawal drops failed answer buffers for the selected account only', async () => {
+  const { flushPracticeWrites, forgetPracticeWrites } = await import('../src/practice/storage.ts');
+  const a = storageKey('https://server.test','withdraw'), b = a + '2';
+  const storage = createPracticeStorage({ getItem:async()=>null, setItem:async()=>{ throw Error('full'); } });
+  for (const id of [a,b]) await assert.rejects(storage.write(id+':m1-s1',{answer:'1'}));
+  forgetPracticeWrites(a);
+  await flushPracticeWrites(a);
+  assert.deepEqual(await storage.read(a+':m1-s1'),{});
+  await assert.rejects(flushPracticeWrites(b));
+  assert.deepEqual(await storage.read(b+':m1-s1'),{answer:'1'});
+  forgetPracticeWrites(b);
 });

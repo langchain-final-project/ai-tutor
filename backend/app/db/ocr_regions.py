@@ -1,4 +1,4 @@
-"""기존 OCR 작업을 유지하면서 영역 저장 스키마를 준비한다."""
+# 기존 OCR 작업을 유지하며 영역 저장용 스키마 준비
 
 from pathlib import Path
 import sqlite3

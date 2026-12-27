@@ -1,4 +1,4 @@
-"""실제 이미지·스트림을 사용해 내부 재시도, 선택, 이력·학생 버전 경계를 검증한다."""
+# 실제 이미지와 스트림으로 내부 재시도·결과 선택·이력과 학생 수정 버전 구분 검증
 
 from contextlib import closing, contextmanager
 from io import BytesIO
@@ -216,7 +216,7 @@ def test_conflicting_numbers_are_verified_and_restored(database, choice, expecte
         current = client.get(f"/submissions/{sid}", headers=HEADERS).json()
         assert current["ocr_review"]["selected_attempt"] == expected
         assert any(w["code"] == "critical_mismatch" for w in current["ocr_review"]["review_warnings"]) is warning
-        assert len(backend.calls) == 3  # 전사 두 번과 원본 대조 한 번.
+        assert len(backend.calls) == 3  # 전사 두 번과 원본 대조 한 번
         saved = client.patch(f"/submissions/{sid}/input", headers=HEADERS,
                              json={"content_text": "학생 수정", "expected_version_number": 1})
         assert saved.status_code == 200

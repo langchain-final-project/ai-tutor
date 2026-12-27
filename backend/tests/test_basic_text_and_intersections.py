@@ -1,4 +1,4 @@
-"""Focused coverage for the new exact reasoning and figure-confirmation paths."""
+# 정밀 계산과 도형 확인 경로의 주요 사례 검증
 
 import re
 from collections import Counter
@@ -114,13 +114,15 @@ def test_new_text_reasoning_reaches_independent_and_review(learner, code, body, 
     _check_cycle(client, clock, new_tutor(client, body), code, wrong, proof, work_for)
 
 
-def test_intersection_photo_confirms_and_reaches_independent_and_review(learner):
+def test_intersection_photo_confirms_and_reaches_independent_and_review(learner, approved_visual_type):
     _, app, client, _, clock = learner
     filename = 'M1_2_05_00041_96066.png'
     assets = Path(__file__).resolve().parents[2] / 'data' / 'problem_bank' / 'geometry_assets'
-    endpoint, version = _upload_with_transcription(app, client, filename, FIGURE_BODY, content=(assets / filename).read_bytes())
+    endpoint, version = _upload_with_transcription(
+        app, client, filename, FIGURE_BODY, content=(assets / filename).read_bytes(), legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, FIGURE_BODY, version)
     missing, _ = turn(client, incomplete['id'], intent='hint')
     assert missing['events'][-1]['response']['action'] == 'ask_confirmation'
+    approved_visual_type(INTERSECTIONS)
     source, _ = _confirm_and_start(client, endpoint, f'{FIGURE_BODY}\n{VISUAL_CONDITIONS_HEADING}\n{FIGURE_NOTES}', version)
     _check_cycle(client, clock, source, INTERSECTIONS, '선분 CD', ('선분 BC',), _intersection_work)

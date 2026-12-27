@@ -7,7 +7,13 @@ import { studyTutorHref, type StudyOrigin } from "./web-study-navigation";
 const ConceptBrowser=lazy(()=>import("./ConceptBrowser").then(module=>({default:module.ConceptBrowser})));
 const ExamPractice=lazy(()=>import("./ExamPractice").then(module=>({default:module.ExamPractice})));
 function initialSemester(userId:string) {try{return savedPracticeSemester(window.sessionStorage,userId);}catch{return "m1-s1" as const;}}
-export function PracticeArea({userId,returnTutorId,returnTutorOrigin}:{userId:string;returnTutorId?:string;returnTutorOrigin?:StudyOrigin}) {
+export function PracticeArea({userId,returnTutorId,returnTutorOrigin,returnLevelTest}:{userId:string;returnTutorId?:string;returnTutorOrigin?:StudyOrigin;returnLevelTest?:string}) {
+  const [returnLink,setReturnLink]=useState<{href:string;label:string}>();
+  useEffect(()=>{
+    if(returnTutorId) setReturnLink({href:studyTutorHref(Number(returnTutorId),returnTutorOrigin),label:"풀던 문제로 돌아가기"});
+    else if(returnLevelTest) setReturnLink({href:returnLevelTest,label:"레벨테스트 결과로 돌아가기"});
+    else if(!location.hash.startsWith("#practice/concepts/")) setReturnLink(undefined);
+  },[returnTutorId,returnTutorOrigin,returnLevelTest,location.hash]);
   const [hash,setHash]=useState(()=>location.hash);
   const [remembered,setRemembered]=useState<PracticeSemester>(()=>initialSemester(userId));
   const route=readPracticeLocation(hash,remembered);
@@ -15,7 +21,7 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin}:{userId:st
   useEffect(()=>{const sync=()=>setHash(location.hash);window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
   useLayoutEffect(()=>{
     if(route.mode&&route.missingSemester) {
-      // Normalize old menu URLs without adding an extra Back step or changing deep links.
+      // 뒤로 가기 단계를 늘리지 않고 이전 메뉴 주소만 변환
       const target=practiceHref(route.mode,route.semester);
       history.replaceState(history.state,"",location.pathname+location.search+target);
       window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -24,7 +30,7 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin}:{userId:st
   useEffect(()=>{
     if(!route.mode||route.missingSemester||route.invalidSemester)return;
     setRemembered(route.semester);
-    try {savePracticeSemester(window.sessionStorage,userId,route.semester);}catch{/* Keep URL navigation usable. */}
+    try {savePracticeSemester(window.sessionStorage,userId,route.semester);}catch{/* 저장소 오류 시에도 URL 이동 허용 */}
   },[route.mode,route.semester,route.missingSemester,route.invalidSemester,userId]);
   useLayoutEffect(()=>{
     const page=root.current,bar=toolbar.current;
@@ -41,19 +47,18 @@ export function PracticeArea({userId,returnTutorId,returnTutorOrigin}:{userId:st
   function choose(semester:PracticeSemester) {
     if(!route.mode)return;
     setRemembered(semester);
-    try{savePracticeSemester(window.sessionStorage,userId,semester);}catch{/* Answer storage remains independent. */}
+    try{savePracticeSemester(window.sessionStorage,userId,semester);}catch{/* 메뉴 상태와 답안 저장 분리 */}
     location.hash=practiceHref(route.mode,semester);
   }
   if(!route.mode)return <PracticeMenu semester={remembered}/>;
   const title=route.mode==="grades"?"중간·기말고사 대비하기":"개념과 예제 익히기";
   return <section ref={root} className={`practice-shell is-${route.mode}`} aria-label={title}>
     <header className="practice-heading"><a href="#practice">← 단원 연습</a><h2>{title}</h2></header>
-    <div ref={toolbar} className="practice-semester-bar"><PracticeSemesterSelect value={route.semester} onChange={choose}/></div>
+    <div ref={toolbar} className="practice-semester-bar"><PracticeSemesterSelect value={route.semester} onChange={choose}/>{route.mode==="concepts" && returnLink && <a className="practice-tutor-return" href={returnLink.href}>← {returnLink.label}</a>}</div>
     {route.invalidSemester?<div className="practice-invalid"><p>학기를 다시 선택해 주세요.</p><a href={practiceHref(route.mode,route.semester)}>선택한 학기로 이동 →</a></div>
       :route.missingSemester?<p role="status" className="practice-loading">학습 자료를 준비하고 있어요…</p>
       :<div className="practice-existing-content"><Suspense fallback={<p role="status" className="practice-loading">학습 자료를 불러오고 있어요…</p>}>
         {route.mode==="grades"?<ExamPractice userId={userId}/>:<>
-          {returnTutorId&&<a className="practice-tutor-return" href={studyTutorHref(Number(returnTutorId),returnTutorOrigin)}>← 튜터 문제로 돌아가기</a>}
           <ConceptBrowser/>
         </>}
       </Suspense></div>}

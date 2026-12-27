@@ -1,4 +1,4 @@
-// CLI-only rendering checks; does not open the emulator or a browser.
+// 브라우저나 에뮬레이터 없이 명령줄에서 단원 연습과 시험 화면 렌더링 검증
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';

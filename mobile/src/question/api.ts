@@ -1,6 +1,6 @@
 import { createLearningRecordsApi } from '../learning/api.ts';
 import { ApiError, ConnectionError, type createApi } from '../api/client.ts';
-import type { LearningAvailability, LearningPath, TutorSnapshot, TutorTargetPreview, TutorTurn, TutorWorkPhoto } from './types';
+import type { BankPracticeOpening, LearningAvailability, LearningPath, TutorSnapshot, TutorTargetPreview, TutorTurn, TutorWorkPhoto } from './types';
 
 export type PhotoAsset = { uri: string; width: number; height: number; fileName?: string | null; mimeType?: string | null; fileSize?: number };
 export type Submission = {
@@ -14,16 +14,51 @@ const idPath = (id: number) => {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid record ID');
   return String(id);
 };
-export function photoBody(asset: PhotoAsset, field: 'files' | 'file') {
+type PhotoFileReader = (asset: PhotoAsset) => Blob | Promise<Blob>;
+async function readPhotoFile(asset: PhotoAsset): Promise<Blob> {
+  const { File } = await import('expo-file-system');
+  const file = new File(asset.uri);
+  if (!file.exists) throw new Error('선택한 사진을 읽을 수 없어요. 사진을 다시 선택해 주세요.');
+  if (file.size > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
+  return file;
+}
+export async function photoBody(asset: PhotoAsset, field: 'files' | 'file', readFile: PhotoFileReader = readPhotoFile) {
   if (!asset.uri || (asset.fileSize ?? 0) > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
+  const file = await readFile(asset);
+  if ('exists' in file && file.exists === false) throw new Error('사진 파일을 찾지 못했어요. 다시 선택하거나 촬영해 주세요.');
+  if (file.size > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');
   const form = new FormData();
-  form.append(field, { uri: asset.uri, name: asset.fileName || 'problem.jpg', type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
+  form.append(field, file, asset.fileName || 'problem.jpg');
   return form;
 }
-export function createQuestionApi(api: Transport) {
+// 소문항이나 생성 문제를 제외하고 서버가 입력 키를 검증한 전체 확정본만 검토
+export function canRetryType(snapshot: TutorSnapshot | null) {
+  const status = snapshot?.type_match?.crosscheck?.status;
+  if (!snapshot?.is_current || !status || status === 'agreed' || status === 'corrected' ||
+      snapshot.input_kind !== 'photo' || snapshot.learning_context || snapshot.pending_request ||
+      snapshot.attempt_mode === 'independent' || snapshot.attempt_mode === 'review' ||
+      snapshot.target_selection?.status === 'selection_required') return false;
+  const source = snapshot.source_text.trim();
+  const target = (snapshot.target_input_text ?? snapshot.target_text).trim();
+  return !!target && (target === source || target === source.split('[사진에서 확인한 조건]')[0].trim());
+}
+
+export function createQuestionApi(api: Transport, readFile: PhotoFileReader = readPhotoFile) {
   return {
+    async retryType(snapshot: TutorSnapshot, signal?: AbortSignal) {
+      if (!canRetryType(snapshot)) throw new ApiError(409, null);
+      const session = () => api.get<TutorSnapshot>(`/tutor-sessions/${idPath(snapshot.id)}`, signal);
+      // 다른 기기에서 이미 재분류했을 수 있어 모델의 중복 호출 방지
+      const current = await session();
+      if (current.submission_id !== snapshot.submission_id || current.input_version_number !== snapshot.input_version_number ||
+          !current.is_current || current.revision !== snapshot.revision) throw new ApiError(409, null);
+      if (!canRetryType(current)) return current;
+      await api.post(`/submissions/${idPath(current.submission_id)}/type-match`,
+        { expected_version_number: current.input_version_number }, signal);
+      return session();
+    },
     createText: (text: string, signal?: AbortSignal) => api.post<Submission>('/submissions/text', { content_text: text }, signal, 30000),
-    upload: (asset: PhotoAsset, signal?: AbortSignal) => api.upload<Submission>('/submissions/photo', photoBody(asset, 'files'), signal),
+    upload: async (asset: PhotoAsset, signal?: AbortSignal) => api.upload<Submission>('/submissions/photo', await photoBody(asset, 'files', readFile), signal),
     submission: (id: number, signal?: AbortSignal) => api.get<Submission>(`/submissions/${idPath(id)}`, signal),
     confirm: (submission: Submission, text: string, signal?: AbortSignal) => {
       if (!submission.latest_input) throw new Error('먼저 문제를 인식하거나 입력해 주세요.');
@@ -46,14 +81,30 @@ export function createQuestionApi(api: Transport) {
     },
     session: (id: number, signal?: AbortSignal) => api.get<TutorSnapshot>(`/tutor-sessions/${idPath(id)}`, signal),
     turn: (id: number, body: TutorTurn, signal?: AbortSignal) => api.post<TutorSnapshot>(`/tutor-sessions/${idPath(id)}/turns`, body, signal),
-    async workPhoto(id: number, asset: PhotoAsset, signal?: AbortSignal) {
-      const data = await api.upload<TutorWorkPhoto>(`/tutor-sessions/${idPath(id)}/work-photo`, photoBody(asset, 'file'), signal);
+    async workPhoto(id: number, asset: PhotoAsset, revision: number, signal?: AbortSignal) {
+      const data = await api.upload<TutorWorkPhoto>(`/tutor-sessions/${idPath(id)}/work-photo?expected_revision=${revision}`, await photoBody(asset, 'file', readFile), signal);
       if (!Array.isArray(data?.lines) || !data.lines.length) throw new ConnectionError('읽을 풀이를 찾지 못했어요. 다른 사진을 선택하거나 직접 입력해 주세요.');
+      if ((data.session_revision ?? revision) !== revision) throw new ApiError(409, '풀이 상태가 바뀌었어요. 최신 상태에서 다시 읽어 주세요.');
       return data;
     },
     photo: (id: number, signal?: AbortSignal) => api.photo(`/submissions/${idPath(id)}/photo?corrected=true&selected=true`, signal),
     path: (id: number, signal?: AbortSignal) => api.get<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, signal),
     availability: (id: number, signal?: AbortSignal) => api.get<LearningAvailability>(`/tutor-sessions/${idPath(id)}/learning-availability`, signal),
+    openBank: (id: number, questionId: string, signal?: AbortSignal) =>
+      api.post<{submission_id: number; session_id?: number; review_required?: boolean}>(
+        `/tutor-sessions/${idPath(id)}/bank-recommendations/${encodeURIComponent(questionId)}/open`, {start_tutor: true}, signal),
+    async learning(id: number, signal?: AbortSignal) {
+      const [path, availability] = await Promise.all([
+        api.get<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, signal).catch(error => {
+          if (error instanceof ApiError && error.status === 404) return null;
+          throw error;
+        }),
+        api.get<LearningAvailability>(`/tutor-sessions/${idPath(id)}/learning-availability`, signal),
+      ]);
+      return { path, availability };
+    },
+    openBankRecommendation: (id: number, questionId: string, signal?: AbortSignal) =>
+      api.post<BankPracticeOpening>(`/tutor-sessions/${idPath(id)}/bank-recommendations/${encodeURIComponent(questionId)}/open`, { start_tutor: true }, signal),
     startPath: (id: number, signal?: AbortSignal) => api.post<LearningPath>(`/tutor-sessions/${idPath(id)}/learning-path`, {}, signal),
     next: (path: LearningPath, signal?: AbortSignal) => api.post<LearningPath>(`/learning-paths/${idPath(path.id)}/next`, { expected_revision: path.revision }, signal),
   };

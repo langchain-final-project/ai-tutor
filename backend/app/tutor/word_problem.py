@@ -1,4 +1,4 @@
-"""중1 문장제의 조건과 학생이 세운 첫 식을 대조한다."""
+# 중학교 1학년 문장제의 조건과 학생이 세운 첫 식 대조
 
 from dataclasses import dataclass
 import re
@@ -133,7 +133,7 @@ def _consecutive_sum(text):
 
 
 def analyze_word_problem(text):
-    """조건과 요구한 답을 모두 읽을 수 있는 단일 문장제만 인식한다."""
+    # 조건과 요구한 답을 모두 읽을 수 있는 단일 문장제만 인식
     if len(text) > 512 or re.search(r'\d(?:\s|\$|\\[()[\]])+\d', text):
         return None
     normalized = canonical(text)
@@ -146,7 +146,7 @@ def integer_answer(text):
 
 
 def _sum_terms(text):
-    """괄호 안의 이동량을 보존하며 바깥쪽 덧셈만 항으로 나눈다."""
+    # 괄호 안의 이동량을 보존하고 바깥쪽 덧셈만 항으로 분리
     terms, depth, start = [], 0, 0
     enclosed = text.startswith('(') and text.endswith(')')
     for index, symbol in enumerate(text):
@@ -163,7 +163,7 @@ def _sum_terms(text):
 
 
 def consecutive_setup(problem, text, variable):
-    """첫 등식에서 미지수로 놓은 수의 위치와 인접 간격을 확인한다."""
+    # 첫 등식에서 미지수로 놓은 수의 위치와 인접 간격 확인
     if integer_answer(text) is not None:
         return None, 'word_setup_required'
     try:
@@ -190,7 +190,7 @@ def consecutive_setup(problem, text, variable):
 
 
 def check_setup(comparison, variable, verification):
-    """첫 활성 줄은 문장의 양을 보존해야 한다. 이후 줄은 기존 풀이 검증 결과를 쓴다."""
+    # 첫 활성 줄은 문장의 양 보존 여부 확인, 이후 줄은 기존 풀이 검증 결과 사용
     first = next((row for row in verification['steps'] if not row['skipped']), None)
     if first is None or first['state'] == 'uncertain':
         return
@@ -201,7 +201,7 @@ def check_setup(comparison, variable, verification):
         reason = 'word_setup_unreadable'
     else:
         left, baseline, amount = comparison.left, comparison.baseline, comparison.difference
-        # 차이를 어느 쪽에 더하거나 빼도 되고, 두 양의 차를 등식으로 써도 된다.
+        # 차이를 어느 쪽에 더하거나 빼는 식과 두 양의 차를 나타낸 등식 모두 허용
         forms = (comparison.equation, f'{left}{-amount:+d}={baseline}',
                  f'({left})-({baseline})={amount}', f'({baseline})-({left})={-amount}')
         expected = [_sides(form.replace('x', variable), variable) for form in forms]
@@ -229,7 +229,7 @@ def mark_setup_issue(verification, reason, message):
 
 
 def check_consecutive_answer(problem, anchor, verification):
-    """검증된 식과 문제에서 묻는 수의 판정을 모두 충족해야 완료 처리한다."""
+    # 식 검증과 문제에서 묻는 수의 판정을 모두 통과해야 완료 처리
     active = [row for row in verification['steps'] if not row['skipped']]
     last = active[-1]
     values = integer_answer(last['text']) if len(active) > 1 and last['state'] == 'active' else None

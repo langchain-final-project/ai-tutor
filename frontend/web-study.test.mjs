@@ -9,7 +9,8 @@ import { readQuestionEntry } from './src/web-question-state.ts';
 const apiBundle=await build({stdin:{contents:'export {createHomeApi} from "./src/student-home-api";export {ApiError} from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'esm',platform:'node'});
 const {createHomeApi,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(apiBundle.outputFiles[0].text).toString('base64'));
 const viewBundle=await build({stdin:{contents:'export {WebStudyList} from "./src/WebStudyList";export {createElement} from "react";export {renderToStaticMarkup} from "react-dom/server";',resolveDir:import.meta.dirname},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',loader:{'.css':'empty'}});
-const module={exports:{}};new Function('require','module','exports',viewBundle.outputFiles[0].text)(createRequire(import.meta.url),module,module.exports);
+const mathlive=await import('mathlive/ssr'), require=createRequire(import.meta.url);
+const module={exports:{}};new Function('require','module','exports',viewBundle.outputFiles[0].text)(id=>id==='mathlive/ssr'?mathlive:id.endsWith('.css')?{}:require(id),module,module.exports);
 const {WebStudyList,createElement,renderToStaticMarkup}=module.exports;
 const now=Date.parse('2026-12-07T12:00:00+09:00');
 const p=(extra={})=>({id:1,revision:3,source_session_id:10,type:{code:'7103047',name:'일차방정식의 풀이'},phase:'review_due',status:'review_scheduled',review_count:0,review_due_at:'2026-12-07T00:00:00Z',active_session_id:null,history:[],next_action:{available:true,reason:'복습할 차례예요',label:'복습 시작'},...extra});
@@ -74,6 +75,16 @@ test('review conflict recovery still validates that the recovered question is a 
   let count=0;const api=createHomeApi(async(url,signal,body)=>{count++;if(body)throw new ApiError(409,'changed');return count===1?p():p({phase:'independent',active_session_id:55,history:[{session_id:55,mode:'independent',status:'active'}]});});await assert.rejects(api.openPath(1,undefined,true),e=>e.status===409);assert.equal(count,3);
 });
 const markup=(items=[],extra={})=>renderToStaticMarkup(createElement(WebStudyList,{kind:'today',items,loading:false,error:'',opening:null,openError:'',onRefresh:()=>{},onOpen:()=>{},...extra}));
+test('복습 및 이어 풀기 카드에서 유형명, 목표, 문제의 수식을 읽을 수 있다',()=>{
+  const item={key:'session-4',title:'원주율 \\pi',reviewGoal:'\\frac{4}{3} 배 확인하기',
+    text:'원기둥의 부피 = \\pi \\cdot r^2 \\cdot h',stage:'풀이 중'};
+  for(const kind of ['today','continue']){
+    const html=markup([item],{kind});
+    assert.match(html,/class="mfrac"/);
+    assert.match(html,/<msup>/);
+    assert.doesNotMatch(html.replace(/<annotation\b[^>]*>.*?<\/annotation>/gs,''),/\\(?:pi|frac|cdot)|r\^2/);
+  }
+});
 test('empty or failed review lists never create sample questions',()=>{
   const empty=markup();assert.match(empty,/복습할 문제가 없는 날이에요/);assert.ok(!empty.includes('study-card-number'));
   const failed=markup([],{error:'연결 실패'});assert.match(failed,/role="alert"/);assert.ok(!failed.includes('복습할 문제가 없는 날이에요'));

@@ -6,6 +6,8 @@ import { ExamPractice } from '../../frontend/src/ExamPractice';
 const send = (message) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
 function reportRoute() { send({ type: 'route', hash: location.hash }); }
 window.didgoPracticeBack = () => {
+  const zoom = document.querySelector('dialog.concept-zoom[open]');
+  if (zoom) { zoom.close(); return; }
   const parts = location.hash.slice(1).split('/');
   if (parts[1] === 'grades' && parts[3]) {
     location.hash = parts[4] === 'answers' ? parts.slice(0, 4).join('/') : parts.slice(0, 3).join('/');
@@ -33,7 +35,7 @@ function Reader() {
     return () => window.removeEventListener('hashchange', changed);
   }, []);
   useEffect(() => {
-    // Scroll only when the lesson/paper changes. Number anchors use the web's exact scrolling code.
+    // 단원·시험지 변경 시에만 스크롤 초기화, 문항 번호 이동은 웹 동작 재사용
     const parts = hash.split('/');
     if (parts.length <= 4 || parts[4] === 'answers' && !parts[5]) window.scrollTo(0, 0);
     send({ type: 'ready' });

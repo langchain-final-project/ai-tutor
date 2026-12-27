@@ -1,4 +1,4 @@
-"""학생 API의 오답 판정부터 독립 풀이와 복습 기록까지 확인한다."""
+# 학생 API에서 오답 판정부터 독립 풀이와 복습 기록까지 검증
 
 from collections import Counter
 from datetime import timedelta
@@ -6,7 +6,6 @@ from datetime import timedelta
 import pytest
 from app.db.student_store import bank_connection
 from app.tutor import learning_catalog as catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.geometry_exact import spelling
 from app.tutor.geometry_plane import PlaneProblem
 from app.tutor.geometry_pythagorean import RightTriangleChoices
@@ -96,7 +95,8 @@ def test_each_new_type_has_five_distinct_eligible_originals_with_verified_answer
     items, error = catalog.load_catalog()
     assert error is None
     codes = {code for code, *_ in _CASES}
-    selected = [item for item in items if item['type_code'] in codes]
+    selected = [item for item in items
+                if item['type_code'] in codes and item.get('source_kind') != 'authored']
     assert len(codes) == 15
     assert Counter(item['type_code'] for item in selected) == dict.fromkeys(codes, 5)
     assert len({item['source_id'] for item in selected}) == len(selected) == 75
@@ -110,7 +110,7 @@ def test_each_new_type_has_five_distinct_eligible_originals_with_verified_answer
             assert 'answer' not in item and 'expected_answer' not in item
             target = item['target_text']
             problem = prepare_target(target).problem
-            assert problem.type_code == question_focus(target)[0] == item['type_code']
+            assert problem.type_code == item['type_code']
             *evidence, answer = _work(problem, item['source_question_id'])
             assert problem.check_step(answer, set(), require_reasoning=True)[:2] == (True, False)
             resolved = set()
@@ -126,8 +126,12 @@ def test_new_type_reaches_independent_work_and_review(learner, code, target, wro
     verdict = failed['events'][-1]['response']['verification']
     assert verdict['first_error_step_id'] == 'line-1' and verdict['steps'][0]['reason_code'] == reason
     assert not failed['state']['solved']
+    assert failed['events'][-1]['response']['action'] == 'retry'
+    assert not failed['state']['assisted'] and failed['state']['hint_count'] == 0
     fixed, _ = turn(client, source['id'], lines=_work(prepare_target(target).problem))
-    assert fixed['state']['solved'] and fixed['state']['assisted']
+    # 학생이 스스로 고친 오답은 힌트 사용 기록에서 제외
+    assert fixed['state']['solved'] and not fixed['state']['assisted']
+    assert fixed['state']['hint_count'] == 0
 
     path = start(client, source)
     assert path['type']['code'] == code

@@ -1,4 +1,4 @@
-"""Create a new administrator in the configured database."""
+# 앱과 동일한 DB 설정으로 관리자 계정 등록
 
 import argparse
 import os
@@ -34,11 +34,12 @@ def create_admin(engine: Engine, account: SignupRequest) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="설정된 데이터베이스에 새 관리자 계정 생성")
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", required=True)
     args = parser.parse_args()
     try:
+        # 명령 이력에 비밀번호가 남지 않도록 실행 중 별도 입력
         account = SignupRequest(
             email=args.email, name=args.name,
             password=getpass("Password: "), password_confirmation=getpass("Confirm password: "),

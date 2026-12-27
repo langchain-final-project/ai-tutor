@@ -1,4 +1,4 @@
-"""문제 내용으로 학년과 유형 후보를 예측한다. --text는 도형·표 없는 문제 입력에 사용한다."""
+# 도형과 표가 없는 문제에만 --text 입력 사용
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from app.tutor.type_classifier import DEFAULT_MODELS_DIR, MiddleSchoolTypeClassi
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="문제 내용으로 학년과 유형 후보 예측")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--input", type=Path, help="1번 단계 ClassificationRequest 형식의 JSON 파일")
     source.add_argument("--text", help="도형·표 없는 문제의 확인할 본문")
@@ -25,6 +25,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.input:
+            # JSON으로 받은 확인 상태를 명령줄 옵션으로 덮어쓰는 상황 방지
             if args.confirmed:
                 raise ValueError("--input은 JSON의 user_confirmed 값을 사용합니다.")
             payload = json.loads(args.input.read_text(encoding="utf-8-sig"))

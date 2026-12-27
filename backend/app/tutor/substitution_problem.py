@@ -1,4 +1,4 @@
-"""주어진 유리수를 한 식에 대입하는 문제와 학생의 계산 줄을 읽는다."""
+# 주어진 유리수를 한 식에 대입하는 문제와 학생 계산 줄 해석
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -6,7 +6,7 @@ import re
 
 from .step_verifier import (
     MAX_TEXT, _ExpressionIssue, _RATIONAL_ANSWER, _expression_value_from_tokens,
-    _tokens, expression_notation, expression_value, normalize_math_text as _math,
+    _tokens, expression_notation, expression_value, normalize_linear_work, normalize_math_text as _math,
 )
 
 
@@ -68,7 +68,7 @@ def _parse(values, expression):
         return None
     replace = {name: _tokens(f'({value})', '') for name, value in values.items()}
     substituted = [part for token in original for part in (replace[token.value] if token.value in replace else (token,))]
-    # 원식의 생략 곱셈 표시를 보존해 a/bc 같은 식이 대입으로 뜻이 바뀌지 않게 한다.
+    # a/bc가 대입으로 다르게 해석되지 않도록 원식의 생략 곱셈 표기 보존
     answer = _expression_value_from_tokens(substituted, '')[1]
     return Substitution(values, tokens, ''.join(tokens), ''.join(token.value for token in substituted), answer)
 
@@ -95,10 +95,10 @@ def read_substitution(text):
 
 
 def substitution_choices(text):
-    """명시된 소문항 번호와 주어진 대입값을 함께 보존한다."""
+    # 명시된 소문항 번호와 주어진 대입값 동시 보존
     if len(text) > 2000 or not re.search(r'일\s*때', text) or not re.search(_HEAD, text):
         return []
-    # '(정수)'는 식에도 나오므로 문제 머리말 뒤 연속 번호일 때만 소문항을 고른다.
+    # 식 안에도 ‘(정수)’가 등장하므로 머리말 뒤 연속 번호인 경우에만 소문항 선택
     text = text.translate(_LABELS)
     numbered = re.sub(r'\(\s*\$\s*(\d+)\s*\$\s*\)', r'(\1)', text)
     matches = list(_LABEL.finditer(numbered))
@@ -131,7 +131,7 @@ def substitution_choices(text):
 
 
 def _applied_values(problem, text):
-    """원래 식의 연산 순서가 보이는 대입 줄에서 넣은 값을 읽는다."""
+    # 원래 식의 연산 순서가 보이는 대입 줄에서 값 추출
     numeric = ''.join(token.value for token in _tokens(expression_notation(text), ''))
     if re.fullmatch(_NUMBER, numeric):
         return None
@@ -144,7 +144,7 @@ def _applied_values(problem, text):
 def check_step(problem, text, *, resolved=None):
     if len(text) > MAX_TEXT:
         raise _ExpressionIssue('expression_limit', '한 줄의 수식이 너무 깁니다.')
-    text = _math(text)
+    text = normalize_linear_work(text)
     if values := _values(text):
         if values.keys() <= problem.values.keys():
             correct = all(problem.values[name] == value for name, value in values.items())

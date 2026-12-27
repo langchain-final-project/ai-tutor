@@ -1,4 +1,4 @@
-# API 실행, DB 연결, 기본 테스트에 쓰는 직접 의존성 버전을 정의합니다.
+# API 실행, DB 연결, 기본 테스트에 필요한 직접 의존성 버전
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
@@ -25,6 +25,10 @@ test = [
 
 [tool.setuptools.packages.find]
 include = ["app*", "scripts*", "migrations*"]
+
+[tool.setuptools.package-data]
+"app.tutor" = ["*.json"]
+migrations = ["*.sql"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -1,4 +1,4 @@
-"""전체 은행 연결, 2·3단원 확장, 범위별 저장과 유형 라벨 문제를 검사한다."""
+# 전체 문제은행 연결과 2·3단원 확장, 범위별 저장 및 유형명 검증
 
 from contextlib import closing
 from pathlib import Path

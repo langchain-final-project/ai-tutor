@@ -1,4 +1,4 @@
-"""Versioned PostgreSQL schema preparation, without replacing the problem bank."""
+# 문제은행을 유지하면서 PostgreSQL 스키마를 버전별로 준비
 
 import hashlib
 from pathlib import Path
@@ -15,7 +15,7 @@ VERSION = 'student-postgres-v1'
 
 
 def prepare(database):
-    # Create the namespace before SQLAlchemy discovers its default schema.
+    # SQLAlchemy가 기본 스키마를 조회하기 전에 대상 네임스페이스 생성
     with psycopg.connect(driver_dsn(database)) as connection:
         connection.execute('CREATE SCHEMA IF NOT EXISTS didgo_app')
     engine = build_student_engine(database)

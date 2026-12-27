@@ -25,7 +25,7 @@ def test_confirmed_equation_stays_bound_and_obsolete_mismatched_target_cannot_su
     assert started.json()['target_text'] == source['target_text'] == '2x+3=17'
 
     with submission_connection(database, write=True) as connection:
-        # Before target binding, a caller could store a different equation for this input version.
+        # 대상 연결 전에는 같은 입력 버전에 다른 방정식을 저장할 수 있었던 사례
         saved = connection.execute('SELECT problem_json FROM tutor_sessions WHERE id=?', (source['id'],)).fetchone()
         problem = json.loads(saved[0])
         problem.update(target_text='x=7', target_input_text='x=7')
@@ -44,7 +44,7 @@ def test_confirmed_equation_stays_bound_and_obsolete_mismatched_target_cannot_su
 
 def test_unknown_subquestion_cannot_be_sent_without_a_choice_id(learner):
     _, _, client, _, _ = learner
-    text = '다음 방정식들을 풀어라.\n(1) 2x+3=17\n(2) x+2=5'
+    text = '1\n다음 방정식을 풀어라. 2x+3=17\n2\n다음 방정식을 풀어라. x+2=5'
     source = client.post('/submissions/text', json={'content_text': text}).json()
     endpoint = f"/submissions/{source['id']}"
     assert client.post(endpoint + '/confirm', json={'content_text': text, 'expected_version_number': 1}).status_code == 200
@@ -56,7 +56,8 @@ def test_unknown_subquestion_cannot_be_sent_without_a_choice_id(learner):
         'expected_input_version_number': 1, 'target_text': choices[1]['display_text'],
     })
     assert allowed.status_code == 201
-    assert allowed.json()['target_text'] == choices[1]['target_text']
+    assert allowed.json()['target_text'] == 'x+2=5'
+    assert allowed.json()['target_selection']['status'] == 'single_equation'
 
 
 def test_public_independent_session_hides_strategy_and_certifies_input_without_help(learner):

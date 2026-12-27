@@ -1,9 +1,9 @@
 # 검증 결과에서 학생용 고정 안내와 모델용 제한 문맥 생성
 
-# 수학 판정은 step_verifier가 담당하며 현재 입력을 새로 검증한 결과만 받음
-# 이 파일은 결과 형식을 검사하고 고정 템플릿을 선택하며 자유 힌트를 승인하지 않음
-# 입력을 변경하거나 모델·파일·네트워크를 호출하지 않음
-# 공통 입출력과 확인 책임은 solution_service.py의 계약을 따름
+# 수학 판정은 step_verifier 담당, 현재 입력의 새 검증 결과만 사용
+# 결과 형식 검사와 고정 문구 선택만 담당하고 자유 힌트 승인 제외
+# 입력 변경·모델·파일·네트워크 호출 제외
+# 공통 입출력과 확인 책임은 solution_service.py 참조
 
 POLICY_VERSION = "feedback-policy-v1.0.1"
 
@@ -19,7 +19,7 @@ TEMPLATES = {
 
 
 def _validate_result(result):
-    """결과 구조만 검사하며 수학을 재계산하거나 출처를 인증하지 않는다."""
+    # 수학 재계산과 출처 인증을 제외한 결과 구조 검사
     if not isinstance(result, dict) or result.get("schema_version") != "verification-result-v1":
         raise ValueError("verification-result-v1 검증 결과가 필요합니다.")
     if result.get("judgement") not in JUDGEMENTS:
@@ -46,7 +46,7 @@ def _validate_result(result):
 
 
 def verifier_context(result: dict) -> dict:
-    """허용된 검증 사실만 복사하고 참조 답안·해는 제외한다."""
+    # 허용된 검증 사실만 복사하고 참조 답안·해 제외
     _validate_result(result)
     output = {"schema_version": "verifier-context-v1", "policy_version": POLICY_VERSION}
     for key in ("verifier_version", "judgement", "first_error_step_id",
@@ -59,7 +59,7 @@ def verifier_context(result: dict) -> dict:
 
 
 def student_feedback(result: dict) -> dict:
-    """검증기 판정과 고정 안내만 반환한다."""
+    # 검증기 판정과 고정 안내만 반환
     _validate_result(result)
     if result["action"] == "unsupported":
         template = "unsupported"

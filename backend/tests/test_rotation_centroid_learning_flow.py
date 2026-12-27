@@ -1,4 +1,4 @@
-"""Check original rotation/centroid problems and their student learning cycles."""
+# 회전·무게중심 원문과 학생 학습 과정 검증
 
 from fractions import Fraction
 from hashlib import sha256
@@ -105,9 +105,11 @@ PHOTO_CASES = (
 
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'wrong', 'work', 'work_for'), PHOTO_CASES,
                          ids=[row[0] for row in PHOTO_CASES])
-def test_new_original_photo_needs_confirmation_and_reaches_review(learner, code, file, body, notes, wrong, work, work_for):
+def test_new_original_photo_needs_confirmation_and_reaches_review(
+        learner, approved_visual_type, code, file, body, notes, wrong, work, work_for):
     _, app, client, _, clock = learner
-    endpoint, version = _upload_with_transcription(app, client, file, body, content=(_ASSETS / file).read_bytes())
+    endpoint, version = _upload_with_transcription(app, client, file, body, content=(_ASSETS / file).read_bytes(),
+                                                   legacy_thumbnail=True)
     incomplete, version = _confirm_and_start(client, endpoint, body, version)
     pending, _ = turn(client, incomplete['id'], lines=work)
     assert pending['events'][-1]['response']['action'] == 'ask_confirmation'
@@ -115,6 +117,7 @@ def test_new_original_photo_needs_confirmation_and_reaches_review(learner, code,
     target = f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
     unconfirmed = prepare_session_target(dict(incomplete, target_text=target))
     assert unconfirmed.problem is None and unconfirmed.clarification
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, target, version)
     assert source['type_match']['selected_type']['source_topic_code'] == code
     _check_cycle(client, clock, source, code, wrong, work, work_for)

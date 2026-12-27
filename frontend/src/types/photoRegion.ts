@@ -1,5 +1,5 @@
-// EXIF 방향을 반영한 업로드 사진 기준입니다. OCR의 추가 회전 전 좌표입니다.
-// bbox는 [왼쪽, 위, 오른쪽, 아래]이며 오른쪽·아래 경계는 포함하지 않습니다.
+// EXIF 방향 보정 후 OCR 추가 회전 전의 사진 좌표 사용
+// 경계 상자는 왼쪽·위·오른쪽·아래 순서로 오른쪽과 아래 경계 제외
 export type PhotoRegion = {
   coordinate_space: "exif_transposed"
   image_size: [number, number]

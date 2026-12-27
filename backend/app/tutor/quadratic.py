@@ -1,4 +1,4 @@
-"""Exact checks for one-variable factorization and factorable quadratic equations."""
+# 문자 하나의 인수분해와 인수분해 가능한 이차방정식 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -155,8 +155,15 @@ def _branches(text):
     return re.split(r'또는|이거나|(?<![A-Za-z])or(?![A-Za-z])|[,，;]', text)
 
 
+_FINAL_LABEL = re.compile(r'^(?:최종)?(?:정답|답|해)(?:은|는)?[:：=]?')
+
+
 def _work_text(text):
-    return re.sub(r'^(?:답|해)(?:은)?[:：]?', '', _compact(text))
+    # 해 하나의 풀이와 전체 해집합 선언 구분
+    body, declared = _FINAL_LABEL.subn('', _compact(text))
+    if declared:
+        body = re.sub(r'(?:입니다|이에요|예요|이다)$', '', body)
+    return body, bool(declared)
 
 
 def _factor_text(a, roots, variable):
@@ -181,11 +188,12 @@ class QuadraticProblem:
     source_zero_form: bool = False
     factoring_required: bool = False
 
+    preserve_answer_prefix = True
     unreadable_step = '이 줄의 식과 등호를 확인해 주세요. 두 해는 각각 적거나 ‘또는’으로 이어서 적을 수 있어요.'
 
     @property
     def key(self):
-        # 인수분해에서 본 같은 식을 방정식의 독립 풀이 문항으로 다시 제시하지 않는다.
+        # 인수분해에서 이미 본 식은 방정식 독립 풀이 재출제 제외
         return 'quadratic', self.original.monic()
 
     @property
@@ -214,7 +222,7 @@ class QuadraticProblem:
         return (True, False, 'quadratic_factorization_incomplete',
                 '원래 식과 같아요. 두 일차식의 곱으로 나타내 보세요.')
 
-    def _check_roots(self, text, resolved, *, require_reasoning, require_factoring):
+    def _check_roots(self, text, resolved, *, require_reasoning, require_factoring, declared=False):
         roots = set()
         answers_only = True
         for branch in _branches(text):
@@ -240,6 +248,8 @@ class QuadraticProblem:
                     raise ValueError('Expected a single equality')
         if roots - self.roots:
             return False, False, 'quadratic_wrong_root', '적은 값을 원래 식에 넣었을 때 양변이 같은지 확인해 보세요.'
+        if declared and roots != self.roots:
+            return False, False, 'quadratic_missing_root', '최종 답에서 빠진 해가 있어요. 각 인수가 0이 되는 값을 모두 적어 보세요.'
         if not answers_only:
             return True, False, 'quadratic_root_branch', '이 조건에서 문자를 혼자 남기고, 나머지 해도 확인해 보세요.'
         resolved.update(('root', root) for root in roots)
@@ -252,7 +262,10 @@ class QuadraticProblem:
         return True, True, 'quadratic_roots', '원래 방정식의 해를 모두 확인했어요.'
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        text = _work_text(text)
+        # 전체 해집합 뒤의 결론은 해당 집합의 재진술로 처리
+        # 그 전까지는 각 해를 별도 줄에서 유도 가능
+        conclusion = text.startswith('∴') and all(('root', root) in resolved for root in self.roots)
+        text, declared = _work_text(text.removeprefix('∴'))
         if self.type_code == QUADRATIC_FACTOR_TYPE:
             return self._verify_factorization(text)
         ready_to_factor = self.source_zero_form or 'zero_form' in resolved
@@ -292,13 +305,13 @@ class QuadraticProblem:
                                     '인수를 전개해서 일차항과 상수항의 부호와 계수를 확인해 보세요.')
                 return False, False, 'quadratic_equation_changed', '양변에 적용한 계산을 확인해서 해를 유지해 보세요.'
         result = self._check_roots(text, resolved, require_reasoning=require_reasoning,
-                                   require_factoring=self.factoring_required)
+                                   require_factoring=self.factoring_required, declared=declared or conclusion)
         if result is None:
             raise ValueError('A quadratic equation must be entered on its own line')
         return result
 
     def matches_answer(self, text):
-        text = _work_text(text)
+        text, _ = _work_text(text)
         if self.type_code == QUADRATIC_FACTOR_TYPE:
             return self._verify_factorization(text)[:2] == (True, True)
         result = self._check_roots(text, set(), require_reasoning=False, require_factoring=False)
@@ -365,7 +378,7 @@ def read_quadratic(text):
 
 
 def quadratic_choices(text):
-    """소문항의 조건을 원문 그대로 유지하고, 확인 가능한 항목만 선택하도록 한다."""
+    # 소문항의 원문 조건을 유지하고 확인 가능한 항목만 선택 허용
     from .quadratic_methods import read_quadratic_method
 
     numbered = text.translate(_NUMBER_MARKS)
@@ -387,7 +400,7 @@ def quadratic_choices(text):
 
 
 def quadratic_bank_choice(text, marked, type_code, choice):
-    """정답으로 표시된 원문 보기에서 단독 풀이가 가능한 식만 꺼낸다."""
+    # 정답으로 표시된 원문 보기에서 단독 풀이가 가능한 식만 추출
     if type(choice) is not int or not 1 <= choice <= 20:
         return None
     if not re.fullmatch(r'[①-⑳](?:\s*,\s*[①-⑳])*', marked.strip()):

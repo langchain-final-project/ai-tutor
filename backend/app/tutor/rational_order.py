@@ -1,4 +1,4 @@
-"""유리수의 비교·정렬과 직접 제시된 범위의 부등호를 검증한다."""
+# 유리수 비교·정렬과 직접 제시된 범위의 부등호 검증
 
 from collections import Counter
 from dataclasses import dataclass, replace
@@ -142,7 +142,7 @@ def _pair(text):
 
 
 def _range(text):
-    # 문장에 명시된 양쪽 경계만 읽는다. 일차부등식 풀이와 조건식 해석은 별도 범위다.
+    # 문장에 명시된 양쪽 경계만 읽고 일차부등식 풀이·조건식 해석은 별도 처리
     body = re.sub(r"""[.'’"”]+\s*(?:을|를)?\s*$""", '', text.strip())
     body = body.lstrip(""" '‘"“""")
     if re.match(r'다음(?:을)?[.。:：]?\s+', body):
@@ -164,7 +164,7 @@ def _range(text):
     high, right = values['upper']
     if low > high or (low == high and (left, right) != ('<=', '<=')):
         return None
-    # '작지 않다'를 '이상'으로 고쳐 쓰면 학생이 해석해야 할 표현을 미리 알려주게 된다.
+    # ‘작지 않다’를 ‘이상’으로 바꾸면 해석할 내용을 알려 주므로 원문 유지
     target = body + '. 부등호를 사용하여 나타내어라.'
     return OrderProblem(RANGE_TYPE, target, (low, high), variable=variable[1], inclusions=(left, right))
 
@@ -290,7 +290,7 @@ def _sort_check(problem, text):
             if (sign in {'<', '=', '>'} and _relation(left, right) != sign
                     or sign == '<=' and left > right or sign == '>=' and left < right):
                 return False, False, 'order_direction', f'부등호로 이은 {parts[index]}와 {parts[index+1]}를 다시 비교해 볼까요?'
-        # 순서가 맞는 부등식은 적은 방향을 뒤집어도 같은 관계를 나타낸다.
+        # 부등호와 양변의 순서를 함께 뒤집어도 동일 관계로 인정
         directions = {sign[0] for sign in links if sign != '='}
         if directions == ({'>'} if problem.ascending else {'<'}):
             values = values[::-1]

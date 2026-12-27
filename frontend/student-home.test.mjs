@@ -6,6 +6,29 @@ import { todayStudy, continueStudy, questionFrequency } from './src/student-home
 const bundled = await build({stdin:{contents:'export { createHomeApi } from "./src/student-home-api"; export { ApiError } from "./src/auth";',resolveDir:import.meta.dirname},bundle:true,format:'esm',platform:'node',write:false});
 const { createHomeApi, ApiError } = await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].text).toString('base64'));
 const now = Date.parse('2026-12-07T12:00:00+09:00');
+
+test('overview keeps both the new learning cards and live study shortcuts available during loading', async () => {
+  const { outputFiles } = await build({
+    stdin: { resolveDir: import.meta.dirname, contents: `
+      import { createElement } from 'react';
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import { StudentHome } from './src/StudentHome';
+      export const html = renderToStaticMarkup(createElement(StudentHome, {
+        view: 'overview', userId: 'learner', loginUrl: '/login'
+      }));
+    ` },
+    bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
+    loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' },
+  });
+  const module = { exports: {} };
+  const { createRequire } = await import('node:module');
+  new Function('module', 'exports', 'require', outputFiles[0].text)(module, module.exports, createRequire(import.meta.url));
+  const links = [...module.exports.html.matchAll(/href="(#[^"]+)"/g)].map(match => match[1]);
+  for (const href of ['#history/notes', '#practice/concepts/m1-s1', '#level-test', '#home/today',
+    '#home/continue', '#home/types', '#tutor/new?fresh=1', '#practice']) {
+    assert.equal(links.filter(link => link === href).length, 1, href);
+  }
+});
 function session(id, extra={}) { return {id,submission_id:id,input_version_number:1,subject:'math',source_text:'2x=8',target_text:'2x=8',input_kind:'text',revision:1,is_current:true,state:{solved:false},events:[],created_at:'2026-12-07T00:00:00Z',...extra}; }
 function path(id, extra={}) { return {id,revision:1,source_session_id:100+id,type:{name:'일차방정식의 풀이',code:'7103047'},phase:'review_due',status:'review_scheduled',active_session_id:null,history:[],remediation:null,mastery_claim:false,review_count:0,review_due_at:'2026-12-06T00:00:00Z',next_action:{available:true,label:'복습하기',reason:'복습할 차례예요'},...extra}; }
 

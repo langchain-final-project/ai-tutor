@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import katex from "katex";
+import { MathFormula } from './components/MathFormula';
 import { MathText } from "./MathText";
 import "katex/dist/katex.min.css";
 import numberConcepts from "./data/m1_s1_u01_concepts.json";
@@ -165,15 +165,7 @@ const lessons = {
 type LessonKey = keyof typeof lessons;
 
 function MathExpression({ latex }: { latex: string }) {
-  const element = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!element.current) return;
-    // One source string contains JSON's form-feed escape instead of \\frac.
-    // Restore only its display spelling; retain the original data file unchanged.
-    const display = latex.replace(/\u000crac/g, "\\frac");
-    katex.render(display, element.current, { displayMode: true, throwOnError: false, trust: false });
-  }, [latex]);
-  return <div ref={element} className="concept-math" />;
+  return <div className="concept-math"><MathFormula latex={latex} displayMode /></div>;
 }
 
 function ConceptTable({ table }: { table: TableVisualData }) {
@@ -181,6 +173,27 @@ function ConceptTable({ table }: { table: TableVisualData }) {
     <caption><MathText text={String(table.caption)} /></caption><thead><tr>{table.headers.map((header,index)=><th scope="col" key={index}><MathText text={String(header)} /></th>)}</tr></thead>
     <tbody>{table.rows.map((row,r)=><tr key={r}>{row.map((cell,c)=>c===0?<th scope="row" key={c}><MathText text={String(cell)} /></th>:<td key={c}><MathText text={String(cell)} /></td>)}</tr>)}</tbody>
   </table></div>;
+}
+
+function ExpandableFigure({children}: {children: React.ReactNode}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoom, setZoom] = useState(0);
+  return <div className="concept-expand">
+    {children}
+    <button type="button" className="concept-expand-open" onClick={() => {
+      setZoom(1);
+      dialog.current?.showModal();
+    }}>그림 크게 보기</button>
+    <dialog ref={dialog} className="concept-zoom" aria-label="그림 확대" onClose={() => setZoom(0)}>
+      <div className="concept-zoom-controls">
+        <button type="button" aria-label="축소" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>−</button>
+        <span aria-live="polite">{zoom * 100}%</span>
+        <button type="button" aria-label="확대" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>＋</button>
+        <button type="button" onClick={() => dialog.current?.close()}>닫기</button>
+      </div>
+      <div className="concept-zoom-scroll">{zoom > 0 && <div style={{width: String(zoom * 100) + "%"}}>{children}</div>}</div>
+    </dialog>
+  </div>;
 }
 
 function ExplanationContent({ content }: { content: Explanation }) {
@@ -194,26 +207,25 @@ function ExplanationContent({ content }: { content: Explanation }) {
         <p><MathText text={example.description} /></p>{example.latex && <MathExpression latex={example.latex} />}
       </div>)}
     </div>}
-    {content.visuals?.map((visual, index) => visual.type === "table"
+    {content.visuals?.map((visual, index) => <ExpandableFigure key={index}>{visual.type === "table"
       ? <ConceptTable table={visual as TableVisualData} key={index} />
       : visual.type === "stem_and_leaf" || visual.type === "statistics_chart"
       ? <StatisticsVisual visual={visual as StatisticsVisualData} key={index} />
       : visual.type.startsWith("geometry_")
       ? <GeometryVisual visual={visual as GeometryData} context={{title: content.title, index}} key={index} />
-      : <ConceptVisual visual={visual as ConceptVisualData} key={index} />)}
+      : <ConceptVisual visual={visual as ConceptVisualData} key={index} />}</ExpandableFigure>)}
     {content.notes?.map((note, index) => <p key={index} className="concept-note">참고 · <MathText text={note} /></p>)}
   </>;
 }
 
 function ExerciseImages({ images }: { images?: ExerciseImage[] }) {
-  return images?.map((image) => <figure className="concept-source-figure" key={image.src}>
+  return images?.map((image) => <ExpandableFigure key={image.src}><figure className="concept-source-figure">
     {image.crop_bottom_percent ? <div className="concept-source-crop" style={{ width: 550, aspectRatio: `550 / ${245 * (1-image.crop_bottom_percent/100)}` }}>
       <img src={image.src} alt={image.alt} decoding="async" />
     </div> : <img src={image.src} alt={image.alt} decoding="async" />}
     <figcaption>{image.caption && <span><MathText text={image.caption} /></span>}
-      {!image.crop_bottom_percent && <a href={image.src} target="_blank" rel="noreferrer">그림 크게 보기 ↗</a>}
     </figcaption>
-  </figure>);
+  </figure></ExpandableFigure>);
 }
 
 function ExerciseCard({ exercise, number }: { exercise: Exercise; number: number | undefined }) {
@@ -326,50 +338,50 @@ export function ConceptBrowser() {
       <div className="concept-unit-list">
         {semester === "m3-s2" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-trigonometry`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 삼각비</h3><p>삼각비 · 삼각비의 활용</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>삼각비</h3><p>삼각비 · 삼각비의 활용</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-circles`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 원의 성질</h3><p>원과 직선 · 원주각</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>원의 성질</h3><p>원과 직선 · 원주각</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-statistics`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 통계</h3><p>대푯값과 산포도 · 산점도</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>통계</h3><p>대푯값과 산포도 · 산점도</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m3-s1" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-real`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 실수와 그 연산</h3><p>제곱근과 실수 · 근호를 포함한 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>실수와 그 연산</h3><p>제곱근과 실수 · 근호를 포함한 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-equations`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 인수분해와 이차방정식</h3><p>다항식의 곱셈과 인수분해 · 이차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>인수분해와 이차방정식</h3><p>다항식의 곱셈과 인수분해 · 이차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m3-u04`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 이차함수</h3><p>이차함수와 그래프 · 평행이동 · 이차함수의 식 구하기</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>이차함수</h3><p>이차함수와 그래프 · 평행이동 · 이차함수의 식 구하기</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m2-s2" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-shapes`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 도형의 성질</h3><p>삼각형의 성질 · 사각형의 성질</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>도형의 성질</h3><p>삼각형의 성질 · 사각형의 성질</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-similarity`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 도형의 닮음과 피타고라스 정리</h3><p>도형의 닮음 · 피타고라스 정리</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>도형의 닮음과 피타고라스 정리</h3><p>도형의 닮음 · 피타고라스 정리</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-probability`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 확률</h3><p>경우의 수 · 확률</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>확률</h3><p>경우의 수 · 확률</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m2-s1" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-numbers`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 수와 계산</h3><p>유리수와 순환소수 · 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>수와 계산</h3><p>유리수와 순환소수 · 식의 계산</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-equations`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 부등식과 연립방정식</h3><p>일차부등식 · 연립일차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>부등식과 연립방정식</h3><p>일차부등식 · 연립일차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/m2-u05`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 일차함수</h3><p>함수와 그래프 · 일차함수의 식과 활용 · 일차방정식과의 관계</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>일차함수</h3><p>함수와 그래프 · 일차함수의 식과 활용 · 일차방정식과의 관계</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : semester === "m1-s2" ? <>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/geometry`}>
-            <span className="concept-unit-number">01</span><div><h3>1. 기본 도형</h3><p>기본 도형 · 작도와 합동</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">01</span><div><h3>기본 도형</h3><p>기본 도형 · 작도와 합동</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/plane`}>
-            <span className="concept-unit-number">02</span><div><h3>2. 평면도형</h3><p>다각형 · 원과 부채꼴</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">02</span><div><h3>평면도형</h3><p>다각형 · 원과 부채꼴</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/solid`}>
-            <span className="concept-unit-number">03</span><div><h3>3. 입체도형</h3><p>다면체와 회전체 · 겉넓이와 부피</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">03</span><div><h3>입체도형</h3><p>다면체와 회전체 · 겉넓이와 부피</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
           <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/u08`}>
-            <span className="concept-unit-number">04</span><div><h3>4. 통계</h3><p>대푯값 · 자료의 정리와 해석 · 상대도수</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
+            <span className="concept-unit-number">04</span><div><h3>통계</h3><p>대푯값 · 자료의 정리와 해석 · 상대도수</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </> : <>
         <a className="concept-unit-option concept-unit-option--ready" href={numbersUrl}>
-          <span className="concept-unit-number">01</span><div><h3>1. 수와 계산</h3>
+          <span className="concept-unit-number">01</span><div><h3>수와 계산</h3>
             <p>소인수분해 · 정수와 유리수</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         <a className="concept-unit-option concept-unit-option--ready" href={`${semesterUrl}/u03`}>
           <span className="concept-unit-number">02</span><div><h3>문자와 식</h3>
             <p>문자의 사용과 식 · 일차방정식</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         <a className="concept-unit-option concept-unit-option--ready" href={coordinatesUrl}>
-          <span className="concept-unit-number">03</span><div><h3>3. 좌표평면과 그래프</h3>
+          <span className="concept-unit-number">03</span><div><h3>좌표평면과 그래프</h3>
             <p>좌표평면과 그래프 · 정비례와 반비례</p></div><span className="concept-unit-count" aria-hidden="true">&gt;</span></a>
         </>}
       </div>
@@ -404,13 +416,13 @@ export function ConceptBrowser() {
           <h3>{subsection.title}</h3>
           {subsection.concepts.map((concept) => <article className="concept-card" id={concept.concept_id} key={concept.concept_id}>
             <header className="concept-card-heading"><span className="concept-label">개념</span>
-              <h4>{concept.title}</h4></header>
+              <h4><MathText text={concept.title} /></h4></header>
             <ExplanationContent content={concept} />
             {(lesson.exerciseDocument.by_concept_id[concept.concept_id] ?? []).map((exercise) =>
               <ExerciseCard key={exercise.id} exercise={exercise} number={lesson.exampleNumbers.get(exercise.id)} />)}
           </article>)}
           {"references" in subsection && subsection.references?.map((reference, index) => <aside className="concept-reference" key={index}>
-            <h4>함께 알아두기 · {reference.title}</h4><ExplanationContent content={reference} />
+            <h4>함께 알아두기 · <MathText text={reference.title} /></h4><ExplanationContent content={reference} />
           </aside>)}
         </section>)}
       </section>)}</div>

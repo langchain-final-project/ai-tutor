@@ -1,4 +1,4 @@
-"""Verify common vertices and edges using named boundaries or a confirmed solid."""
+# 이름이 있는 경계 또는 확정된 입체도형으로 공통 꼭짓점과 모서리 검증
 
 import re
 from dataclasses import dataclass

@@ -1,4 +1,4 @@
-"""한 계급표에서 경계가 확인된 구간의 백분율을 검증한다."""
+# 하나의 계급표에서 경계가 확인된 구간의 백분율 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -57,7 +57,7 @@ def _compact(text):
 
 
 class _Rows(HTMLParser):
-    """두 열로 내보낸 표의 셀을 읽고 병합된 행과 중첩 구조를 보류한다."""
+    # 두 열로 내보낸 표의 셀만 읽고 병합 행·중첩 구조는 보류
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -147,7 +147,7 @@ def _row(interval, value, unit):
 
 
 def _cells(text):
-    """Plain two-column confirmation or a bank's original HTML table."""
+    # 일반 두 열 입력 또는 문제은행 원본 HTML 표 처리
     if text.lstrip().lower().startswith('<table'):
         return _Rows().read(text)
     pairs = []
@@ -448,15 +448,59 @@ def _table_parts(text):
     return '\n'.join(lines[:first_row]), _cells('\n'.join(lines[first_row:])), False
 
 
+def confirmed_class_count(notes, lower, upper, rate):
+    # 학생이 선택한 표에서 시간과 도수가 명시된 계급 하나만 사용
+    if not notes.startswith('[표]\n'):
+        return None
+    try:
+        pairs = _cells(notes[4:].strip())
+        if not 2 <= len(pairs) <= 22:
+            return None
+        header, frequency = map(_compact, pairs[0])
+        if header not in {'기록(초)', '계급(초)'} or frequency not in {'도수(명)', '학생수(명)'}:
+            return None
+        count = total = previous = None
+        known = 0
+        blanks = False
+        for pair in pairs[1:]:
+            interval, cell = map(_compact, pair)
+            if total is not None or cell.endswith('개'):
+                return None
+            if interval == '합계':
+                total = _freq(cell)
+                continue
+            row = _row(interval, cell, '초')
+            if (row.lower is None or row.lower >= row.upper
+                    or previous is not None and previous != row.lower):
+                return None
+            previous = row.upper
+            if isinstance(row.count, int):
+                known += row.count
+                if (row.lower, row.upper) == (lower, upper):
+                    count = row.count
+            else:
+                blanks = True
+        if not count or count > 9999 or (count * 100) % rate:
+            return None
+        inferred = count * 100 // rate
+        if isinstance(total, int) and total != inferred or known > inferred:
+            return None
+        if total is not None and not blanks and known != inferred:
+            return None
+        return count
+    except ValueError:
+        return None
+
+
 def source_frequency_counts(text, lower, upper, *, unit):
-    """선택한 행에 적힌 도수만 비교한다. 빈 칸은 학생이 원본에서 확인할 수 있다."""
+    # 선택 행에 기록된 도수만 비교하고 빈칸은 학생의 원본 확인 대상
     counts = set()
     while text:
         text, pairs, _ = _table_parts(text)
         if not pairs:
             break
         for pair in pairs:
-            # 잘못 붙은 숫자가 선택한 계급의 범위를 지워 버리지 않도록 분리한다.
+            # 잘못 붙은 숫자 때문에 선택 계급 범위가 사라지지 않도록 분리
             interval = _compact(re.sub(r'(?<=\d)\s+(?=\d)', ';', pair[0]))
             bounds = _INTERVAL.match(interval)
             if (not bounds or bounds['lower'] == '?' or
@@ -475,7 +519,7 @@ def source_frequency_counts(text, lower, upper, *, unit):
 
 
 def read_frequency_percentage(text):
-    """입력받은 두 열과 하나의 백분율 물음에서만 표 전체를 읽는다."""
+    # 두 열과 하나의 백분율 질문이 있는 경우에만 표 전체 분석
     if len(text) > 10000 or not _TOPIC.search(text) or VISUAL_CONDITIONS_HEADING in text:
         return None
     try:
@@ -490,12 +534,12 @@ def read_frequency_percentage(text):
 
 
 def prepare_frequency_percentage_photo(stem, notes):
-    """사진 표에서는 학생이 확인한 행만 사용하며 필요한 범위가 없으면 확인을 요청한다."""
+    # 사진 표에서 학생이 확인한 행만 사용하고 필요한 범위가 빠지면 확인 요청
     try:
         question_text, original, latex = _table_parts(stem.split('①', 1)[0].strip())
         question = _ask(question_text)
     except ValueError:
-        # 표를 읽지 못해도 확인할 물음이 선명하다면 모델 풀이로 넘기지 않는다.
+        # 표를 읽지 못해도 질문이 명확하면 모델 풀이로의 전환 방지
         without_table = _TABLE.sub('', stem.split('①', 1)[0]).strip()
         try:
             if _ask(without_table):

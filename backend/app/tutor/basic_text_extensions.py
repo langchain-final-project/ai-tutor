@@ -1,4 +1,4 @@
-"""Exact reasoning for three real-number comparisons and rectangle area problems."""
+# 세 실수의 대소 비교와 직사각형 넓이 문제의 근거 검증
 
 import re
 from dataclasses import dataclass

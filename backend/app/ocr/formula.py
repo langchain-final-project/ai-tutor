@@ -1,4 +1,4 @@
-"""PP-FormulaNet_plus-M 수식 인식 연결."""
+# PP-FormulaNet_plus-M 수식 인식 연결
 
 from contextlib import contextmanager
 from functools import lru_cache

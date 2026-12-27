@@ -1,7 +1,6 @@
-# 실행 중인 로컬 API에 새 개발 질문을 만들고 저장·확인·검증·복원을 확인
+# 실제 모델 없이 로컬 API의 풀이 저장과 피드백 기록 검증
 
-# 실행: python backend/scripts/demo_solution_flow.py --token 개발용토큰
-# 모델은 호출하지 않지만 새 질문과 검증·표시 확인 기록을 실제로 저장
+# python backend/scripts/demo_solution_flow.py --token 개발용토큰
 
 import argparse
 import json
@@ -82,7 +81,7 @@ def run_flow(request, *, output=print):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="개발용 로컬 API에서 질문 등록부터 풀이 저장·검증·피드백 조회까지 확인")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--token", required=True, help="서버와 같은 개발용 토큰")
     args = parser.parse_args()

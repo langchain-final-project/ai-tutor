@@ -1,0 +1,781 @@
+{
+  "version": "proportions-adaptive-v1",
+  "scope": "m1-s1-u04-proportions",
+  "concepts": [
+    {
+      "concept_id": "m1.s1.u04.c001",
+      "title": "수직선 위의 점의 좌표",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m1.s1.u04.c002",
+      "title": "좌표평면 위의 점의 좌표",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m1.s1.u04.c003",
+      "title": "좌표평면에서 사분면",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m1.s1.u04.c004",
+      "title": "그래프의 정의",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m1.s1.u04.c005",
+      "title": "그래프의 해석",
+      "role": "prior_foundation"
+    },
+    {
+      "concept_id": "m1.s1.u04.c006",
+      "title": "정비례 관계의 정의",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c007",
+      "title": "정비례 관계식",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c008",
+      "title": "정비례 관계의 활용",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c009",
+      "title": "정비례 그래프",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c010",
+      "title": "반비례 관계의 정의",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c011",
+      "title": "반비례 관계식",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c012",
+      "title": "반비례 관계의 활용",
+      "role": "proportion_concept"
+    },
+    {
+      "concept_id": "m1.s1.u04.c013",
+      "title": "반비례 그래프",
+      "role": "proportion_concept"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m1.s1.u04.c001",
+      "to": "m1.s1.u04.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c002",
+      "to": "m1.s1.u04.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c002",
+      "to": "m1.s1.u04.c004",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c004",
+      "to": "m1.s1.u04.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c006",
+      "to": "m1.s1.u04.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c007",
+      "to": "m1.s1.u04.c008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c007",
+      "to": "m1.s1.u04.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c005",
+      "to": "m1.s1.u04.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c010",
+      "to": "m1.s1.u04.c011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c011",
+      "to": "m1.s1.u04.c012",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c011",
+      "to": "m1.s1.u04.c013",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c005",
+      "to": "m1.s1.u04.c013",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c003",
+      "to": "m1.s1.u04.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c003",
+      "to": "m1.s1.u04.c013",
+      "kind": "prerequisite"
+    }
+  ],
+  "types": {
+    "7104014": {
+      "concept_ids": [
+        "m1.s1.u04.c006",
+        "m1.s1.u04.c007"
+      ],
+      "template_ids": [
+        "PR-7104014-01",
+        "PR-7104014-02"
+      ]
+    },
+    "7104015": {
+      "concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "template_ids": [
+        "PR-7104015-01",
+        "PR-7104015-02"
+      ]
+    },
+    "7104016": {
+      "concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "template_ids": [
+        "PR-7104016-01",
+        "PR-7104016-02"
+      ]
+    },
+    "7104018": {
+      "concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c008"
+      ],
+      "template_ids": [
+        "PR-7104018-01",
+        "PR-7104018-02"
+      ]
+    },
+    "7104020": {
+      "concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "template_ids": [
+        "PR-7104020-01",
+        "PR-7104020-02"
+      ]
+    },
+    "7104021": {
+      "concept_ids": [
+        "m1.s1.u04.c007",
+        "m1.s1.u04.c009"
+      ],
+      "template_ids": [
+        "PR-7104021-01",
+        "PR-7104021-02"
+      ]
+    },
+    "7104022": {
+      "concept_ids": [
+        "m1.s1.u04.c007",
+        "m1.s1.u04.c009"
+      ],
+      "template_ids": [
+        "PR-7104022-01",
+        "PR-7104022-02"
+      ]
+    },
+    "7104023": {
+      "concept_ids": [
+        "m1.s1.u04.c009"
+      ],
+      "template_ids": [
+        "PR-7104023-01",
+        "PR-7104023-02"
+      ]
+    },
+    "7104024": {
+      "concept_ids": [
+        "m1.s1.u04.c008"
+      ],
+      "template_ids": [
+        "PR-7104024-01",
+        "PR-7104024-02"
+      ]
+    },
+    "7104026": {
+      "concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c011"
+      ],
+      "template_ids": [
+        "PR-7104026-01",
+        "PR-7104026-02"
+      ]
+    },
+    "7104027": {
+      "concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c011"
+      ],
+      "template_ids": [
+        "PR-7104027-01",
+        "PR-7104027-02"
+      ]
+    },
+    "7104030": {
+      "concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c013"
+      ],
+      "template_ids": [
+        "PR-7104030-01",
+        "PR-7104030-02"
+      ]
+    },
+    "7104031": {
+      "concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c012",
+        "m1.s1.u04.c011"
+      ],
+      "template_ids": [
+        "PR-7104031-01",
+        "PR-7104031-02"
+      ]
+    },
+    "7104032": {
+      "concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c012",
+        "m1.s1.u04.c011"
+      ],
+      "template_ids": [
+        "PR-7104032-01",
+        "PR-7104032-02"
+      ]
+    },
+    "7104033": {
+      "concept_ids": [
+        "m1.s1.u04.c012"
+      ],
+      "template_ids": [
+        "PR-7104033-01",
+        "PR-7104033-02"
+      ]
+    },
+    "7104034": {
+      "concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "template_ids": [
+        "PR-7104034-01",
+        "PR-7104034-02"
+      ]
+    },
+    "7104035": {
+      "concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "template_ids": [
+        "PR-7104035-01",
+        "PR-7104035-02"
+      ]
+    },
+    "7104037": {
+      "concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "template_ids": [
+        "PR-7104037-01",
+        "PR-7104037-02"
+      ]
+    },
+    "7104038": {
+      "concept_ids": [
+        "m1.s1.u04.c012"
+      ],
+      "template_ids": [
+        "PR-7104038-01",
+        "PR-7104038-02"
+      ]
+    },
+    "7104040": {
+      "concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c008"
+      ],
+      "template_ids": [
+        "PR-7104040-01",
+        "PR-7104040-02"
+      ]
+    }
+  },
+  "templates": {
+    "PR-7104014-01": {
+      "type_code": "7104014",
+      "source_template": "y가 x에 정비례한다. x가 {A}에서 {B}로 바뀌면 y는 처음의 몇 배가 되는가?",
+      "source_text": "y가 x에 정비례한다. x가 2에서 6로 바뀌면 y는 처음의 몇 배가 되는가?",
+      "required_concept_ids": [
+        "m1.s1.u04.c006",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104014-02": {
+      "type_code": "7104014",
+      "source_template": "정비례 변화표: 처음 x={A} / 나중 x={B}. y가 처음의 몇 배인지 구하여라.",
+      "source_text": "정비례 변화표: 처음 x=2 / 나중 x=6. y가 처음의 몇 배인지 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c006",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104015-01": {
+      "type_code": "7104015",
+      "source_template": "정비례 y=({A})x의 그래프를 그려라.",
+      "source_text": "정비례 y=(3)x의 그래프를 그려라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104015-02": {
+      "type_code": "7104015",
+      "source_template": "정비례 그래프 조건표: 비례상수 {A} / 원점을 지남. 그래프를 직접 그려라.",
+      "source_text": "정비례 그래프 조건표: 비례상수 3 / 원점을 지남. 그래프를 직접 그려라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104016-01": {
+      "type_code": "7104016",
+      "source_template": "그래프 특징: y=({A})x가 지나는 사분면의 번호를 모두 구하여라.",
+      "source_text": "그래프 특징: y=(3)x가 지나는 사분면의 번호를 모두 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104016-02": {
+      "type_code": "7104016",
+      "source_template": "정비례 그래프 성질표: y=({A})x. 이 그래프가 지나는 사분면 번호를 모두 적어라.",
+      "source_text": "정비례 그래프 성질표: y=(3)x. 이 그래프가 지나는 사분면 번호를 모두 적어라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104018-01": {
+      "type_code": "7104018",
+      "source_template": "정비례 그래프 활용: y=({A})x와 직선 x={B}가 만나는 점의 좌표를 구하여라.",
+      "source_text": "정비례 그래프 활용: y=(3)x와 직선 x=4가 만나는 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c008"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104018-02": {
+      "type_code": "7104018",
+      "source_template": "그래프 교차 조건표: 정비례식 y=({A})x / 세로선 x={B}. 만나는 점의 좌표를 구하여라.",
+      "source_text": "그래프 교차 조건표: 정비례식 y=(3)x / 세로선 x=4. 만나는 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c008"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104020-01": {
+      "type_code": "7104020",
+      "source_template": "정비례 그래프의 점: y=({A})x 위의 점 P의 x좌표가 {B}이다. P의 y좌표를 구하여라.",
+      "source_text": "정비례 그래프의 점: y=(3)x 위의 점 P의 x좌표가 4이다. P의 y좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104020-02": {
+      "type_code": "7104020",
+      "source_template": "정비례 점 조건표: y=({A})x / P의 x좌표 {B}. P의 y좌표를 구하여라.",
+      "source_text": "정비례 점 조건표: y=(3)x / P의 x좌표 4. P의 y좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c007"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104021-01": {
+      "type_code": "7104021",
+      "source_template": "정비례 상수: y=ax의 그래프가 점 ({A}, {B})를 지난다. a를 구하여라.",
+      "source_text": "정비례 상수: y=ax의 그래프가 점 (3, 12)를 지난다. a를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c007",
+        "m1.s1.u04.c009"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104021-02": {
+      "type_code": "7104021",
+      "source_template": "정비례 상수 조건표: 식 y=ax / 지나는 점 ({A}, {B}). a를 구하여라.",
+      "source_text": "정비례 상수 조건표: 식 y=ax / 지나는 점 (3, 12). a를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c007",
+        "m1.s1.u04.c009"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104022-01": {
+      "type_code": "7104022",
+      "source_template": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 ({A}, {B})를 지난다. 관계식을 구하여라.",
+      "source_text": "정비례 식 세우기: 원점을 지나는 정비례 그래프가 점 (3, 12)를 지난다. 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c007",
+        "m1.s1.u04.c009"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104022-02": {
+      "type_code": "7104022",
+      "source_template": "정비례 관계식 조건표: 지나는 점 ({A}, {B}) / 원점을 지나는 정비례. 관계식을 구하여라.",
+      "source_text": "정비례 관계식 조건표: 지나는 점 (3, 12) / 원점을 지나는 정비례. 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c007",
+        "m1.s1.u04.c009"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104023-01": {
+      "type_code": "7104023",
+      "source_template": "정비례 넓이: y=({A})x 위의 점 P의 y좌표는 {B}이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+      "source_text": "정비례 넓이: y=(3)x 위의 점 P의 y좌표는 6이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104023-02": {
+      "type_code": "7104023",
+      "source_template": "삼각형 넓이 조건표: y=({A})x / P의 y좌표 {B} / H는 P에서 x축에 내린 수선의 발 / O는 원점. 삼각형 OPH의 넓이를 구하여라.",
+      "source_text": "삼각형 넓이 조건표: y=(3)x / P의 y좌표 6 / H는 P에서 x축에 내린 수선의 발 / O는 원점. 삼각형 OPH의 넓이를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104024-01": {
+      "type_code": "7104024",
+      "source_template": "비례 상황: 분속 {A} m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+      "source_text": "비례 상황: 분속 3 m로 일정하게 이동한다. x분 동안 이동한 거리를 y m라 할 때 정비례 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c008"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104024-02": {
+      "type_code": "7104024",
+      "source_template": "이동 관계표: 속력 {A} m/분 / 시간 x분 / 거리 y m. 정비례 관계식을 구하여라.",
+      "source_text": "이동 관계표: 속력 3 m/분 / 시간 x분 / 거리 y m. 정비례 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c008"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104026-01": {
+      "type_code": "7104026",
+      "source_template": "반비례 y=({A})/x의 그래프를 그려라.",
+      "source_text": "반비례 y=(12)/x의 그래프를 그려라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104026-02": {
+      "type_code": "7104026",
+      "source_template": "반비례 그래프 조건표: xy={A} / x는 0이 아님. 그래프를 직접 그려라.",
+      "source_text": "반비례 그래프 조건표: xy=12 / x는 0이 아님. 그래프를 직접 그려라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104027-01": {
+      "type_code": "7104027",
+      "source_template": "그래프 특징: y=({A})/x가 지나는 사분면의 번호를 모두 구하여라.",
+      "source_text": "그래프 특징: y=(12)/x가 지나는 사분면의 번호를 모두 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104027-02": {
+      "type_code": "7104027",
+      "source_template": "반비례 그래프 성질표: y=({A})/x. 이 그래프가 지나는 사분면 번호를 모두 적어라.",
+      "source_text": "반비례 그래프 성질표: y=(12)/x. 이 그래프가 지나는 사분면 번호를 모두 적어라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104030-01": {
+      "type_code": "7104030",
+      "source_template": "정비례와 반비례 교점: y=({A})x와 y=({B})/x의 모든 교점을 구하여라.",
+      "source_text": "정비례와 반비례 교점: y=(3)x와 y=(12)/x의 모든 교점을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104030-02": {
+      "type_code": "7104030",
+      "source_template": "두 그래프 조건표: 정비례 y=({A})x / 반비례 y=({B})/x. 모든 교점을 구하여라.",
+      "source_text": "두 그래프 조건표: 정비례 y=(3)x / 반비례 y=(12)/x. 모든 교점을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104031-01": {
+      "type_code": "7104031",
+      "source_template": "반비례 그래프 활용: y=({A})/x 위의 점 P의 x좌표가 {B}이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+      "source_text": "반비례 그래프 활용: y=(12)/x 위의 점 P의 x좌표가 3이다. O를 원점이라 할 때 O와 P를 마주 보는 꼭짓점으로 하고 변이 축에 평행한 직사각형의 넓이를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c012",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104031-02": {
+      "type_code": "7104031",
+      "source_template": "직사각형 조건표: y=({A})/x / P의 x좌표 {B} / O는 원점 / O와 P는 마주 보는 꼭짓점 / 변은 축에 평행. 넓이를 구하여라.",
+      "source_text": "직사각형 조건표: y=(12)/x / P의 x좌표 3 / O는 원점 / O와 P는 마주 보는 꼭짓점 / 변은 축에 평행. 넓이를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c012",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104032-01": {
+      "type_code": "7104032",
+      "source_template": "반비례 그래프 읽기: xy={A}인 그래프 위에서 x좌표가 {B}인 점의 좌표를 구하여라.",
+      "source_text": "반비례 그래프 읽기: xy=12인 그래프 위에서 x좌표가 3인 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c012",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104032-02": {
+      "type_code": "7104032",
+      "source_template": "반비례 좌표 조건표: xy={A} / x좌표 {B}. 점의 좌표를 구하여라.",
+      "source_text": "반비례 좌표 조건표: xy=12 / x좌표 3. 점의 좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c013",
+        "m1.s1.u04.c012",
+        "m1.s1.u04.c011"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104033-01": {
+      "type_code": "7104033",
+      "source_template": "반비례 넓이: y=({A})/x 위의 점 P의 x좌표가 {B}이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+      "source_text": "반비례 넓이: y=(12)/x 위의 점 P의 x좌표가 3이다. P에서 x축에 내린 수선의 발을 H라 할 때 삼각형 OPH의 넓이를 구하여라. O는 원점이다.",
+      "required_concept_ids": [
+        "m1.s1.u04.c012"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104033-02": {
+      "type_code": "7104033",
+      "source_template": "반비례 삼각형 조건표: xy={A} / P의 x좌표 {B} / H는 P에서 x축에 내린 수선의 발 / O는 원점. 삼각형 OPH의 넓이를 구하여라.",
+      "source_text": "반비례 삼각형 조건표: xy=12 / P의 x좌표 3 / H는 P에서 x축에 내린 수선의 발 / O는 원점. 삼각형 OPH의 넓이를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c012"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104034-01": {
+      "type_code": "7104034",
+      "source_template": "반비례 그래프의 점: y=({A})/x 위의 점 P의 x좌표가 {B}이다. P의 y좌표를 구하여라.",
+      "source_text": "반비례 그래프의 점: y=(12)/x 위의 점 P의 x좌표가 3이다. P의 y좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104034-02": {
+      "type_code": "7104034",
+      "source_template": "반비례 점 조건표: y=({A})/x / P의 x좌표 {B}. P의 y좌표를 구하여라.",
+      "source_text": "반비례 점 조건표: y=(12)/x / P의 x좌표 3. P의 y좌표를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104035-01": {
+      "type_code": "7104035",
+      "source_template": "반비례 상수: y=a/x의 그래프가 점 ({A}, {B})를 지난다. a를 구하여라.",
+      "source_text": "반비례 상수: y=a/x의 그래프가 점 (3, 4)를 지난다. a를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104035-02": {
+      "type_code": "7104035",
+      "source_template": "반비례 상수 조건표: 식 y=a/x / 지나는 점 ({A}, {B}). a를 구하여라.",
+      "source_text": "반비례 상수 조건표: 식 y=a/x / 지나는 점 (3, 4). a를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104037-01": {
+      "type_code": "7104037",
+      "source_template": "반비례 식 세우기: 반비례 그래프가 점 ({A}, {B})를 지난다. 관계식을 구하여라.",
+      "source_text": "반비례 식 세우기: 반비례 그래프가 점 (3, 4)를 지난다. 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104037-02": {
+      "type_code": "7104037",
+      "source_template": "반비례 관계식 조건표: 지나는 점 ({A}, {B}) / 반비례. 관계식을 구하여라.",
+      "source_text": "반비례 관계식 조건표: 지나는 점 (3, 4) / 반비례. 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c011",
+        "m1.s1.u04.c013"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104038-01": {
+      "type_code": "7104038",
+      "source_template": "비례 상황: 넓이가 {A} cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+      "source_text": "비례 상황: 넓이가 12 cm^2로 일정한 직사각형의 가로를 x cm, 세로를 y cm라 한다. x와 y가 양수일 때 반비례 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c012"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104038-02": {
+      "type_code": "7104038",
+      "source_template": "직사각형 관계표: 넓이 {A} cm^2 / 가로 x cm / 세로 y cm / x와 y는 양수. 반비례 관계식을 구하여라.",
+      "source_text": "직사각형 관계표: 넓이 12 cm^2 / 가로 x cm / 세로 y cm / x와 y는 양수. 반비례 관계식을 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c012"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    },
+    "PR-7104040-01": {
+      "type_code": "7104040",
+      "source_template": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=({A})x이다. {B}시간 동안 이동한 거리를 구하여라.",
+      "source_text": "정비례 그래프의 실생활 활용: x시간 동안 이동한 거리 y km의 그래프는 y=(3)x이다. 4시간 동안 이동한 거리를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c008"
+      ],
+      "presentation": "prose",
+      "source_kind": "authored"
+    },
+    "PR-7104040-02": {
+      "type_code": "7104040",
+      "source_template": "이동 그래프 조건표: 거리 y km / 시간 x시간 / y=({A})x. {B}시간 동안 이동한 거리를 구하여라.",
+      "source_text": "이동 그래프 조건표: 거리 y km / 시간 x시간 / y=(3)x. 4시간 동안 이동한 거리를 구하여라.",
+      "required_concept_ids": [
+        "m1.s1.u04.c009",
+        "m1.s1.u04.c008"
+      ],
+      "presentation": "condition_table",
+      "source_kind": "authored"
+    }
+  }
+}

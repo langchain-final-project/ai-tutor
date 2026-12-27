@@ -1,4 +1,4 @@
-"""Add member edit versions and inquiry tables."""
+# 회원 정보 수정 버전과 문의 및 답변 테이블 추가
 
 import os
 from contextlib import nullcontext

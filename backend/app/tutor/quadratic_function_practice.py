@@ -1,11 +1,11 @@
-"""Exact reasoning for text-defined parabolas and their graph properties."""
+# 글로 주어진 포물선과 그래프 성질의 정확한 근거 검증
 
 import re
 from dataclasses import dataclass
 from fractions import Fraction
 
 from .formula_text import MATH_SPAN, top_level_separators, unwrap_parentheses
-from .geometry_exact import compact
+from .geometry_exact import compact, formula_key
 from .quadratic import _polynomial
 from .radical_practice import has_numbered_practice_parts
 from .step_verifier import MAX_TEXT
@@ -37,6 +37,9 @@ _COORDINATE_PAIR = re.compile(rf'\(({_EXPRESSION}),({_EXPRESSION})\)')
 _VERTEX_COORDINATE = re.compile(rf'꼭짓점(?:의좌표)?(?:가|이|는)?\(({_NUM}),({_NUM})\)')
 _VERTEX_ANSWER = re.compile(rf'\(?({_NUM}),({_NUM})\)?(?:,x=({_NUM}))?')
 _TASK = r'구(?:하여라|하라|하시오|하세요|해줘|해보세요|해라|해)'
+_OUTPUT_AT = re.compile(
+    rf'(?:에서|에대하여|일때),?(?:x=({_NUM})일때,?y|f\(({_NUM})\))의?값(?:을{_TASK}|은)'
+)
 _EXTREMUM_LABEL = r'최댓값|최솟값'
 _EXTREMUM_TASK = re.compile(
     rf'(?:의(?:그래프의)?|일때[,，]?)(?:(?:정의역이실수전체|실수전체)에서)?'
@@ -184,8 +187,8 @@ def _axis_calculation(expression, a, b):
 
 def _expanded_for_completion(expression, prompt):
     candidate = unwrap_parentheses(expression)
-    # The source is sometimes restated with a multiplication symbol or harmless
-    # parentheses around coefficients. The grouped x term is also valid work.
+    # 곱셈 기호나 계수 괄호만 달리 쓴 원식도 고려
+    # x항을 묶은 식도 유효한 풀이로 인정
     def display(text):
         return re.sub(r'\((\d+)\)', r'\1', unwrap_parentheses(text.replace('*', '')))
 
@@ -283,7 +286,7 @@ class ParabolaPractice:
         a = self.coefficients[2]
         if opening := _PARABOLA_OPENING.fullmatch(work):
             direction = opening[1]
-            # 위로 볼록한 포물선은 아래 방향으로 열린다.
+            # 위로 볼록한 포물선의 열린 방향은 아래쪽
             opens_up = (direction == '위') != ('볼록' in work)
             if opens_up != (a > 0):
                 return False, False, 'parabola_wrong_opening', '이차항의 계수 부호와 그래프가 열리는 방향을 확인해 보세요.'
@@ -398,7 +401,7 @@ class ParabolaPractice:
         if wrong:
             return False, False, 'parabola_wrong_substitution', '점의 x좌표와 y좌표를 각각 대입했는지 확인해 보세요.'
         if evidence:
-            # A naked final assignment does not establish how the point was used.
+            # 최종값만으로 점의 사용 과정 입증 불가
             meaningful = any(side not in (symbol, str(self.answer[0])) for side in sides)
             if meaningful:
                 lesson = 'parabola_parameter' if self.goal in ('axis', 'vertex', 'vertex_axis') else 'parabola_setup'
@@ -450,10 +453,33 @@ class ParabolaPractice:
                 return True, True, 'parabola_verified', '함수식에 값을 대입해 답을 확인했어요.'
         return True, False, 'parabola_numeric_step', '계산 결과가 맞아요. 문제의 조건과 답을 연결해 보세요.'
 
+    def _check_output(self, work, resolved, require_reasoning):
+        x, = self.inputs
+        if match := re.fullmatch(rf'x=({_NUM})', work):
+            return (_number(match[1]) == x, False, 'parabola_input', '문제에서 주어진 x값을 확인해 보세요.')
+        if call := re.match(rf'f\(({_NUM})\)=', work):
+            if _number(call[1]) != x:
+                return False, False, 'parabola_wrong_input', '함수에 넣을 x값을 확인해 보세요.'
+            work = work[call.end():]
+        parts = work.removeprefix('y=').split('=')
+        if len(parts) > 6 or any(not part for part in parts):
+            raise ValueError('Expected a short chain of numeric expressions')
+        if any(_number(part) != self.answer[0] for part in parts):
+            return False, False, 'parabola_value_changed', '함수식에 넣은 값과 제곱 및 부호를 확인해 보세요.'
+        # 일치하는 숫자만으로 입력값 대입 방법 입증 불가
+        setup = formula_key(_substitute(self.formula, {'x': x}))
+        if setup and any(formula_key(part) == setup for part in parts):
+            resolved.add('parabola_setup')
+        if not re.fullmatch(_NUM, parts[-1]) or (require_reasoning and 'parabola_setup' not in resolved):
+            return True, False, 'parabola_output_work', 'x값을 대입한 식과 계산한 함숫값을 모두 적어 주세요.'
+        return True, True, 'parabola_verified', '주어진 x에서의 함숫값을 확인했어요.'
+
     def check_step(self, text, resolved, *, require_reasoning=False):
         work = _normalize(text).lstrip('=')
         work = re.sub(r'^(?:정답|답|꼭짓점의좌표|꼭짓점|축의방정식|대칭축)(?:은|는)?[:：=]?', '', work)
         work = re.sub(r',(?:축의방정식|대칭축)(?:은|는)?[:：=]?(?=x=)', ',', work)
+        if self.goal == 'output':
+            return self._check_output(work, resolved, require_reasoning)
         if (self.goal == 'formula' and self.type_code == FIT_VERTEX and work.startswith('y=')
                 and 'a' in work):
             return self._check_function(work, resolved)
@@ -475,6 +501,18 @@ class ParabolaPractice:
         raise ValueError('Unreadable quadratic-function step')
 
     def help(self, verification, action):
+        if self.goal == 'output' and action == 'answer':
+            x, = self.inputs
+            substitution = _substitute(self.formula, {'x': x})
+            return f'x={x}을 대입하면 y={substitution}={self.answer[0]}이에요.'
+        if self.type_code == FUNCTION_VALUE and len(self.inputs) == 2 and self.coefficients:
+            first, second = self.inputs
+            if action == 'answer':
+                before, after = (_evaluate(self.coefficients, x) for x in self.inputs)
+                return (f'y={self.formula}에 대입하면 f({first})={before}, f({second})={after}예요. '
+                        f'y의 증가량은 나중 값에서 처음 값을 뺀 {after}-({before})={after-before}예요.')
+            if action == 'scaffold' and verification.get('completion') == 'no_work':
+                return f'x에 {first}와 {second}를 각각 대입해 보세요. f({second})에서 f({first})를 빼면 어떤 값이 될까요?'
         if action == 'answer':
             if self.goal == 'formula':
                 h, k = _vertex(self.answer)
@@ -524,6 +562,11 @@ def _build(source, body, formula):
         return None
     if fixed and (function := _FUNCTION.search(body)):
         if (re.fullmatch(r'(?:다음)?(?:이차함수|함수)?', body[:function.start()])
+                and (output := _OUTPUT_AT.fullmatch(body[function.end():]))):
+            x = _number(output[1] or output[2])
+            return ParabolaPractice(source, FUNCTION_VALUE, formula, fixed, 'output',
+                                    (_evaluate(fixed, x),), inputs=(x,))
+        if (re.fullmatch(r'(?:다음)?(?:이차함수|함수)?', body[:function.start()])
                 and (extrema := _EXTREMUM_TASK.fullmatch(body[function.end():]))):
             label, link, other = extrema.groups()
             if other == label:
@@ -543,8 +586,7 @@ def _build(source, body, formula):
     point_count = len(_COORDINATE_PAIR.findall(body))
     if point_count > (2 if vertex_point and named_point and task_equation else 1):
         return None
-    # A given vertex and a second point fit the parabola even if the prompt also
-    # shows the requested symbolic form.
+    # 요청한 기호식이 있어도 주어진 꼭짓점과 다른 한 점으로 포물선 결정 가능
     if task_equation and vertex_point and named_point and '지나' in body:
         h, k = _coordinates(*vertex_point.groups())
         x, y = _coordinates(*named_point.groups())
@@ -598,7 +640,7 @@ def _build(source, body, formula):
         return ParabolaPractice(source, AXIS, formula, fixed, 'axis', (h,), setup=setup)
     if ask and (axis := _axis_value(body)):
         h = _number(axis[1])
-        # At a vertex 2ax+b is zero. A finite difference has the same linear relation.
+        # 꼭짓점에서 2ax+b는 0이므로 유한차분에도 같은 일차 관계 적용
         centered = _substitute(formula, {'x': h + 1})
         reflected = _substitute(formula, {'x': h - 1})
         values = _solve(centered, reflected, ask)

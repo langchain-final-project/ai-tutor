@@ -1,4 +1,4 @@
-"""웹·모바일이 같은 검증, 자동 복습 예약과 기존 기록을 사용하는지 확인한다."""
+# 웹과 앱의 검증 방식·자동 복습 예약·기존 기록 공유 확인
 
 from datetime import UTC, datetime, timedelta
 import json
@@ -48,8 +48,9 @@ def submit(client, path):
     session_id = path['active_session_id']
     target = client.get(f'/tutor-sessions/{session_id}').json()['target_text']
     answer = _equation(target, 'x')['root']
-    result, payload = turn(client, session_id, lines=equation_work(target, answer))
-    assert result['state']['solved'] is True
+    lines = equation_work(target, answer)
+    result, payload = turn(client, session_id, lines=lines)
+    assert result['state']['solved'] is True, (target, lines, result['events'][-1]['response']['verification'])
     return read(client, path), payload
 
 
@@ -104,7 +105,7 @@ def test_three_reviews_follow_submission_dates_and_end(study):
 
 
 @pytest.mark.parametrize('mode', ['independent', 'review'])
-def test_assisted_submission_returns_to_practice_without_a_review(study, mode):
+def test_assisted_completion_keeps_help_evidence_and_schedules_review(study, mode):
     client, path, clock, _ = study
     active = independent(client, path)
     if mode == 'review':
@@ -118,12 +119,18 @@ def test_assisted_submission_returns_to_practice_without_a_review(study, mode):
     path, _ = submit(client, active)
     outcome = path['history'][-1]['outcome']
     assert outcome['assisted'] is True and outcome['independent_verified'] is False
-    assert outcome['code'] == 'assisted_complete'
-    assert path['phase'] == 'remediation'
-    assert path['review_count'] == (1 if mode == 'review' else 0)
-    assert path['review_due_at'] is path['mobile_review']['due_at'] is None
-    assert path['next_action']['available']
-    assert complete(client, path, sid).status_code == 409
+    if mode == 'review':
+        assert outcome['code'] == 'review_assisted_complete'
+        assert path['phase'] == 'review_due' and path['review_count'] == 2
+        assert path['review_due_at'] == path['mobile_review']['due_at']
+        assert complete(client,path,sid).status_code == 200
+        return
+    assert outcome['code'] == 'independent_assisted_complete'
+    assert path['phase'] == 'review_due' and path['review_count'] == 0
+    assert learning_paths._time(path['review_due_at']) == clock['now'] + timedelta(days=1)
+    assert path['review_due_at'] == path['mobile_review']['due_at']
+    assert not path['next_action']['available']
+    assert complete(client, path, sid).status_code == 200
 
 
 def test_answer_view_and_incorrect_work_cannot_schedule(study):
@@ -145,7 +152,14 @@ def test_adoption_is_read_only_and_record_ownership_is_required(study):
     assert adopt(client, path) == path
     records = client.get('/mobile/learning-records').json()
     assert records['paths'] == [path]
+    # 학습 경로 내부에 진단 상태가 있어도 공개 이력에는 개별 조회와 같은 정보만 노출
+    assert records['sessions'] == [client.get(f"/tutor-sessions/{s['id']}").json()
+                                   for s in records['sessions']]
+    assert client.get('/mobile/learning-records?before_session_id=0').json() == dict(records, sessions=[])
+    assert client.get('/mobile/learning-records?before_path_id=0').json() == dict(records, paths=[])
     login(client, 'different-mobile-student@example.test')
+    assert client.get('/mobile/learning-records').json() == {
+        'sessions': [], 'paths': [], 'next_session_id': None, 'next_path_id': None}
     assert client.post(f"/mobile/learning-paths/{path['id']}/adopt", json={}).status_code == 404
     assert complete(client, path, active['active_session_id']).status_code == 404
     assert client.get('/learning-paths').json() == []
@@ -196,8 +210,9 @@ def test_startup_recovers_only_active_previously_verified_submissions(study, leg
         assert recovered['review_due_at'] == learning_paths._stamp(verified_at + timedelta(days=days))
         assert recovered['history'][-1]['completed_at'] == learning_paths._stamp(verified_at)
     elif legacy_result == 'assisted':
-        assert recovered['phase'] == 'remediation'
-        assert recovered['review_due_at'] is None
+        assert recovered['phase'] == 'review_due'
+        assert recovered['review_due_at'] == learning_paths._stamp(verified_at + timedelta(days=1))
+        assert recovered['history'][-1]['outcome']['independent_verified'] is False
     else:
         assert recovered['phase'] == 'independent'
         assert recovered['review_due_at'] is None

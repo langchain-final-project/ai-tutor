@@ -1,10 +1,12 @@
-"""실제 원본과 검수 그림으로 도형 입력·숙련 확인·복습 연결을 검증한다."""
+# 실제 원본과 검수 그림을 이용한 도형 입력·숙련도 확인·복습 연결 검증
 
 from collections import Counter
 from datetime import timedelta
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from app.ocr.hybrid import HybridOCRPipeline
 from app.tutor.geometry_angles import PARALLEL_TRIANGLE_ANGLE_TYPE, STRAIGHT_RIGHT_ANGLE_TYPE, _ANGLE_TOTALS, _RULE_NAMES
@@ -13,6 +15,7 @@ from app.tutor.geometry_circle import CIRCLE_CYCLIC_EXTERIOR
 from app.tutor.geometry_curriculum import BASIC_GEOMETRY_REASONING_TYPES
 from app.tutor.geometry_diagonals import QUADRILATERAL_DIAGONALS
 from app.tutor.geometry_problem import GEOMETRY_TYPES, read_geometry
+from app.tutor.geometry_review_exercises import REVIEW_TYPES
 from app.tutor.geometry_plane import PLANE_EXPANSION_TYPES, POLYGON_DIAGONALS
 from app.tutor.geometry_triangle_sides import TRIANGLE_SIDES
 from app.tutor.geometry_triangles import SIMILAR_LENGTH_TYPES
@@ -131,10 +134,16 @@ def _confirm_and_start(client, endpoint, text, version):
     return session.json(), version
 
 
-def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None, content=None):
+def _upload_with_transcription(app, client, file, body, *, pipeline_factory=None, content=None, legacy_thumbnail=False):
     if content is None:
         content = (PHOTOS / file).read_bytes()
     media_type = 'image/jpeg' if file.endswith('.jpg') else 'image/png'
+    if legacy_thumbnail:
+        # 별도 그림 영역이 없는 원본 섬네일은 확정 본문 검증기 사용
+        with Image.open(BytesIO(content)) as image, BytesIO() as output:
+            image.thumbnail((192, 192))
+            image.save(output, format='JPEG' if media_type == 'image/jpeg' else 'PNG')
+            content = output.getvalue()
 
     class Transcription:
         def stream(self, image):
@@ -158,7 +167,8 @@ def test_geometry_catalog_has_five_distinct_checked_figures_per_type():
     items, error = load_catalog()
     assert error is None
     figures = [item for item in items if item.get('geometry_image') and item['type_code'] in GEOMETRY_TYPES]
-    mixed_sources = NEW_GEOMETRY_TYPES | {SPATIAL_RELATIONS, RIGHT_TRIANGLE_CONGRUENCE} | BASIC_GEOMETRY_REASONING_TYPES.keys()
+    mixed_sources = (NEW_GEOMETRY_TYPES | {SPATIAL_RELATIONS, RIGHT_TRIANGLE_CONGRUENCE}
+                     | BASIC_GEOMETRY_REASONING_TYPES.keys() | REVIEW_TYPES.keys())
     image_types = GEOMETRY_TYPES.keys() - {POLYGON_DIAGONALS, TRIANGLE_SIDES, TRIG_AXIS_VALUES,
                                          RIGHT_TRIANGLE_CHOICES, QUADRILATERAL_DIAGONALS,
                                          *PLANE_EXPANSION_TYPES, *mixed_sources}
@@ -192,10 +202,15 @@ def test_reinforced_geometry_keeps_six_fresh_candidates_after_any_catalog_source
                 used_ids.append(item['id'])
 
 
-def test_multiple_geometry_subquestions_require_a_single_target():
+def test_shared_geometry_diagram_preserves_distinct_questions_without_picking_one_as_verified():
     prepared = prepare_target('다음 삼각형의 내각 문제를 풀어라. (1) x의 값을 구하여라. (2) y의 값을 구하여라.')
-    assert prepared.problem is None
-    assert prepared.clarification and '소문항 하나' in prepared.clarification
+    assert prepared.problem is None and prepared.verification_target is None
+    assert prepared.analysis['status'] == 'open_problem'
+    assert prepared.analysis['choices'] == []
+    assert prepared.analysis['question_items'] == [
+        {'id': 'item-1', 'label': '(1)', 'question_text': 'x의 값을 구하여라.'},
+        {'id': 'item-2', 'label': '(2)', 'question_text': 'y의 값을 구하여라.'},
+    ]
 
 
 def test_geometry_asks_for_clarification_on_ambiguous_mixed_fraction():
@@ -212,7 +227,7 @@ def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner, hy
     pipeline_factory = None
     if hybrid_candidate:
         qwen = Backend(transcription(body), 'qwen')
-        omni = Backend(transcription('없음', figure='각 C는 직각이다.'), 'omniedu')
+        omni = Backend(transcription(body, figure='각 C는 직각이다.'), 'omniedu')
 
         def pipeline_factory():
             return HybridOCRPipeline(qwen, omni, primary_engine='qwen')
@@ -223,7 +238,7 @@ def test_photo_with_two_lengths_asks_where_the_right_angle_is_marked(learner, hy
     if hybrid_candidate:
         recognized = client.get(endpoint).json()
         candidates = recognized['condition_extraction']['conditions']
-        assert recognized['hybrid_transcription']['status'] == 'partial'
+        assert recognized['hybrid_transcription']['status'] == 'completed'
         assert any('OmniEdu' in item['label'] and '각 C는 직각이다.' in item['value'] for item in candidates)
     source, _ = _confirm_and_start(client, endpoint, f'{body}\n{VISUAL_CONDITIONS_HEADING}\n{notes}', version)
     response, _ = turn(client, source['id'], lines=('AB=15',))
@@ -287,7 +302,7 @@ def _expanded_angle_work(problem):
 
 
 @pytest.mark.parametrize('code', (STRAIGHT_RIGHT_ANGLE_TYPE, PARALLEL_TRIANGLE_ANGLE_TYPE))
-def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code):
+def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, approved_visual_type, code):
     _, app, client, _, clock = learner
     source_item = next(item for item in load_catalog()[0] if item['type_code'] == code)
     image = source_item['geometry_image']
@@ -303,6 +318,7 @@ def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code
     assert not response['state']['independent_verified']
 
     confirmed = f"{body}\n\n{VISUAL_CONDITIONS_HEADING}\n{source_item['target_text']}"
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, confirmed, version)
     result, _ = turn(client, source['id'], lines=(f'{problem.target}=0',))
     assert result['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
@@ -333,9 +349,10 @@ def test_new_angle_photo_uses_verified_conditions_and_fresh_review(learner, code
 
 
 @pytest.mark.parametrize(('code', 'file', 'body', 'notes', 'valid_work', 'wrong_line'), HOLDOUTS)
-def test_photo_error_then_new_figure_independent_and_review(learner, code, file, body, notes, valid_work, wrong_line):
+def test_photo_error_then_new_figure_independent_and_review(
+        learner, approved_visual_type, code, file, body, notes, valid_work, wrong_line):
     _, app, client, _, clock = learner
-    endpoint, version = _upload_with_transcription(app, client, file, body)
+    endpoint, version = _upload_with_transcription(app, client, file, body, legacy_thumbnail=True)
     unconfirmed, version = _confirm_and_start(client, endpoint, body, version)
     needs_details, _ = turn(client, unconfirmed['id'], intent='hint')
     assert needs_details['events'][-1]['response']['action'] == 'ask_confirmation'
@@ -343,6 +360,7 @@ def test_photo_error_then_new_figure_independent_and_review(learner, code, file,
     assert not client.get(f"/tutor-sessions/{unconfirmed['id']}/learning-availability").json()['available']
 
     checked_photo = f'{body}\n\n{VISUAL_CONDITIONS_HEADING}\n{notes}'
+    approved_visual_type(code)
     source, _ = _confirm_and_start(client, endpoint, checked_photo, version)
     assert source['id'] != unconfirmed['id'] and source['input_kind'] == 'photo'
     assert source['target_selection']['status'] == 'structured_reasoning'
@@ -354,7 +372,7 @@ def test_photo_error_then_new_figure_independent_and_review(learner, code, file,
     assert feedback['first_error_step_id'] == 'line-1', feedback
     assert not wrong['state']['solved']
     solved, _ = turn(client, source['id'], lines=valid_work)
-    assert solved['state']['solved'] and solved['state']['assisted']
+    assert solved['state']['solved'] and not solved['state']['assisted']
 
     original_source_ids = set()
     signatures = {problem_key(checked_photo)}

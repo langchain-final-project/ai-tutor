@@ -1,4 +1,4 @@
-"""Exact checks for expanding two middle-school linear factors."""
+# 중학교 수준의 두 일차인수 전개 검증
 
 import re
 from collections import Counter, defaultdict

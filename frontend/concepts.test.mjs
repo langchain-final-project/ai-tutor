@@ -172,7 +172,7 @@ test('circle example answers satisfy chord, tangent, arc and cyclic quadrilatera
   assert.equal(numeric(15),2*((180-(180-100))/2));
   assert.deepEqual(answer(16),'③ 마름모, ④ 평행사변형');
   assert.equal(numeric(17),70);assert.equal(numeric(17,1),70);
-  // A non-square rhombus/parallelogram is a counterexample to always being cyclic.
+  // 원에 항상 내접한다는 주장의 반례로 정사각형이 아닌 마름모와 평행사변형 사용
   assert.notEqual(60+60,180);assert.equal(90+90,180);
 });
 
@@ -200,7 +200,7 @@ test('m3 trigonometry partitions at the source subsections and links only existi
     }
   }
   assert.equal(exampleIds.size,20);assert.equal(images.size,15);
-  // Referenced examples 14 and 16 have no actual problem statement in their HWP.
+  // 참조 예제 14번과 16번은 한글 문서 원본에 문제 본문이 없는 사례
   assert.ok(!exampleIds.has('hwp-m3-s2-u05-1-1-14'));
   assert.ok(!exampleIds.has('hwp-m3-s2-u05-1-2-16'));
   let figures=0,tables=0;
@@ -235,7 +235,7 @@ test('trigonometric approximations, heights and areas satisfy the original condi
   const answer=(c,i=0)=>data[`m3.s2.u05.c${String(c).padStart(3,'0')}`][i].answer_text;
   const radians=x=>x*Math.PI/180;
   const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} differs from ${b}`);
-  // Parse only the integer/radical sums used in these generated answers.
+  // 생성 답안에 쓰인 정수와 근호의 합만 해석
   const radical=text=>{
     const normalized=text.replace(/−/g,'-'),terms=normalized.match(/[+-]?\d+(?:√\d+)?/g);
     assert.equal(terms.join(''),normalized);
@@ -281,7 +281,7 @@ test('m3 quadratic functions retain 18 concepts and link 17 HWP examples without
     }
   }
   assert.equal(images.size,7);
-  // Completed translations/reflections belong inside the solution, not in the question.
+  // 평행이동과 대칭이동의 완성 그림은 해설에만 표시
   for(const id of ['c006','c007']){
     const example=data.by_concept_id[`m3.s1.u04.${id}`][0];
     assert.equal(example.images,undefined);assert.equal(example.solution_images.length,1);
@@ -324,7 +324,7 @@ test('quadratic plots preserve shifted vertices, reflection, width and axis cros
   for(const [x,y] of [[0,2],[1,0],[2,0]])assert.deepEqual(intercepts.find(point=>point.x===x),{x,y});
   const axis=sampleRelation({relation:'vertical_line',x:1.5,label:''},[-1,3],[-2,5]);
   assert.deepEqual(axis,[[{x:1.5,y:-2},{x:1.5,y:5}]]);
-  // A viewport below a parabola's vertex must not show an invented graph.
+  // 화면이 포물선의 꼭짓점 아래에 있을 때 실제로 없는 곡선의 표시 방지
   assert.deepEqual(sampleRelation({relation:'quadratic',a:1,p:0,q:3,label:''},[-2,2],[-2,2]),[]);
 });
 
@@ -446,6 +446,27 @@ test("all original concept formulas, reference formulas, and HWP solutions rende
   }
 });
 
+test("문제은행과 웹에서 같은 단원별 개념과 예시를 사용한다", () => {
+  const bank = new URL("../data/concept_bank/", import.meta.url);
+  const conceptFiles = dir => readdirSync(dir).filter(name => name.endsWith("_concepts.json"));
+  const files = ["m1", "m2", "m3"].flatMap(grade => conceptFiles(new URL(grade + "/", bank)));
+  assert.deepEqual(files.sort(), conceptFiles(new URL("./src/data/", import.meta.url)).sort());
+  for (const name of files) {
+    const grade = name.split("_")[0];
+    const source = JSON.parse(readFileSync(new URL(`${grade}/${name}`, bank), "utf8"));
+    assert.deepEqual(read(name), source, name);
+  }
+});
+
+test("음수가 한 개, 두 개, 세 개인 단위분수의 곱은 각각 -1/24, +1/24, -1/24", () => {
+  const lesson = read("m1_s1_u02_concepts.json");
+  const cards = lesson.sections.flatMap(section => section.subsections.flatMap(part => part.concepts));
+  const card = cards.find(item => item.concept_id === "m1.s1.u02.c017");
+  const example = card.examples.find(item => item.latex?.includes("\\frac12"));
+  const products = example.latex.split(",\\quad ").map(equation => equation.split("=")[1]);
+  assert.deepEqual(products, ["-\\frac1{24}", "+\\frac1{24}", "-\\frac1{24}"]);
+});
+
 for (const [code, conceptCount, exerciseCount, withoutExamples] of [
   ["u01", 21, 21, ["c001", "c003", "c007", "c011"]],
   ["u02", 24, 28, ["c001", "c005", "c009"]],
@@ -529,7 +550,7 @@ test('factorization identities and quadratic formula answers satisfy the origina
   const factors=read('m3_s1_u02_exercises.json').by_concept_id;
   const equations=read('m3_s1_u03_exercises.json').by_concept_id;
   const answer=(c,i=0)=>factors[`m3.s1.u02.c${String(c).padStart(3,'0')}`][i].answer_text;
-  // Evaluate only the arithmetic grammar of these generated polynomial answers.
+  // 생성된 다항식 답안에 쓰인 산술 문법만 계산
   const polynomial=text=>{
     const expression=text.replace(/−/g,'-').replace(/[²³⁴]/g,c=>`**${'²³⁴'.indexOf(c)+2}`)
       .replace(/([xy])\*\*(\d+)/g,'($1**$2)').replace(/([0-9xy)])(?=[xy(])/g,'$1*');

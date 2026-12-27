@@ -1,4 +1,4 @@
-"""원본 문제/답안 조회 및 선택한 영역 PNG 내보내기."""
+# 원본 문제와 답안을 확인하고 선택한 영역만 이미지로 분리
 
 import argparse
 import json
@@ -13,7 +13,7 @@ from app.db.raw_problem_data import DEFAULT_DATASET_ROOT, DEFAULT_RAW_DB, RawPro
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="문제·답안 조회 및 선택 영역 PNG 내보내기")
     parser.add_argument("--id", required=True, dest="question_id")
     parser.add_argument("--split", choices=("Training", "Validation"), default="Training")
     parser.add_argument("--kind", choices=("question", "answer"), default="question")
@@ -34,6 +34,7 @@ def main() -> int:
         elif args.output:
             content = store.read_image(args.question_id, args.kind, args.split)
             args.output.parent.mkdir(parents=True, exist_ok=True)
+            # 내보낸 원본 이미지의 덮어쓰기를 막기 위해 새 파일만 생성
             with args.output.open("xb") as stream:
                 stream.write(content)
             result = {"output": str(args.output), "bytes": len(content)}

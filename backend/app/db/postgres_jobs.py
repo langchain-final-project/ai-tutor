@@ -1,4 +1,4 @@
-"""PostgreSQL에 OCR 작업과 진행 이벤트를 저장하고 조회한다."""
+# PostgreSQL의 OCR 작업과 진행 이벤트 저장 및 조회
 
 import json
 from uuid import uuid4
@@ -17,7 +17,7 @@ def _check_access_arguments(engine, owner_id):
 
 
 def _get_job(connection, job_id, owner_id=None, *, lock=False):
-    """내부 조회 함수. 웹 요청에서는 반드시 owner_id를 전달한다."""
+    # 내부 작업 조회용. 웹 요청에서는 소유자 구분을 위해 owner_id 필수
     sql = """
         SELECT j.*, s.owner_id
         FROM didgo_app.problem_ocr_jobs j
@@ -51,7 +51,7 @@ def _get_job(connection, job_id, owner_id=None, *, lock=False):
 
 
 def _append_event(connection, job_id, event_type, payload):
-    """같은 작업의 이벤트가 저장 순서대로 확정되도록 잠근다."""
+    # 같은 작업의 이벤트가 저장 순서대로 확정되도록 행 잠금
     if (
         not isinstance(event_type, str)
         or not event_type.strip()
@@ -83,7 +83,7 @@ def _append_event(connection, job_id, event_type, payload):
 
 
 def get_postgres_job(engine, *, job_id, owner_id):
-    """소유자의 OCR 작업 상태를 조회한다."""
+    # 소유자의 OCR 작업 상태 조회
     _check_access_arguments(engine, owner_id)
 
     with engine.connect() as connection:
@@ -93,7 +93,7 @@ def get_postgres_job(engine, *, job_id, owner_id):
 def read_postgres_events(
     engine, *, job_id, owner_id, after_id=0
 ):
-    """마지막으로 받은 이벤트 이후의 기록을 최대 200개 조회한다."""
+    # 마지막 수신 이벤트 이후의 이력을 최대 200건 조회
     _check_access_arguments(engine, owner_id)
 
     if type(after_id) is not int or not 0 <= after_id <= 2**63 - 1:
@@ -132,10 +132,10 @@ def read_postgres_events(
 def enqueue_postgres_job(
     engine, *, submission_id, owner_id, selected_region=None
 ):
-    """대기 작업을 등록하고 (작업 정보, 새로 등록했는지)를 반환한다."""
+    # 대기 작업 등록 후 작업 정보와 신규 등록 여부 반환
     _check_access_arguments(engine, owner_id)
 
-    # 실제 이미지와 범위가 맞는지 검사는 작업 관리자가 먼저 수행한다.
+    # 이미지 크기와 선택 범위의 일치 여부는 작업 관리자에서 먼저 검사
     if selected_region is not None and not isinstance(selected_region, dict):
         raise ValueError("선택 범위는 객체여야 합니다.")
 

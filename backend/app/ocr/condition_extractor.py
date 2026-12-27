@@ -1,4 +1,4 @@
-"""사진에 직접 표시된 조건만 Qwen으로 추출한다."""
+# 사진에 직접 표시된 조건만 Qwen으로 추출
 
 from contextlib import closing
 from io import BytesIO
@@ -97,7 +97,7 @@ class ConditionExtractor:
 
             text = complete["text"].strip()
 
-            # 모델이 코드 블록으로 응답한 경우 바깥 표시만 제거합니다.
+            # 코드 블록으로 감싼 응답은 바깥 구분 기호만 제거
             if text.startswith("```"):
                 text = re.sub(
                     r"^```(?:json)?\s*",

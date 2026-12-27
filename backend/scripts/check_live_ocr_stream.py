@@ -1,7 +1,8 @@
-"""임시 DB와 실제 Qwen·OmniEdu 서버로 하이브리드 OCR·SSE를 확인한다."""
+# 임시 DB를 사용해 실제 모델의 처리 상태와 이벤트 수신 확인
 
 import argparse
 from contextlib import closing
+from html import parser
 from io import BytesIO
 import json
 import os
@@ -38,7 +39,7 @@ def parse_events(text):
 
 
 def sample_image():
-    # 개인 사진 대신 검증용 수식 이미지를 메모리에서 만든다.
+    # 개인 사진 없이 수식 검증용 이미지를 메모리에서 생성
     image = Image.new("RGB", (640, 160), "white")
     ImageDraw.Draw(image).text(
         (20, 45), "Solve: 3x + 1 = 10", fill="black",
@@ -51,7 +52,7 @@ def sample_image():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR과 서버 전송 이벤트(SSE) 점검")
     parser.add_argument("--qwen-url", help="실행 중인 하이브리드 서버의 Qwen 주소")
     parser.add_argument("--omniedu-url", help="OmniEdu 주소; 기본은 Qwen과 같은 서버")
     parser.add_argument("--image", type=Path, help="생략하면 검증용 이미지를 사용한다.")

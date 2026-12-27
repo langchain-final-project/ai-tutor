@@ -1,4 +1,4 @@
-"""문제 내부 영역의 종류·좌표·읽기 순서·소속 관계."""
+# 문제 내부 영역의 종류, 좌표, 읽기 순서와 소속 관계
 
 from typing import Annotated, Literal, Self
 
@@ -30,7 +30,7 @@ class LayoutRegion(BaseModel):
 
     id: Identifier
 
-    # group은 여러 영역을 포함하는 묶음입니다.
+    # 여러 영역을 한데 묶는 그룹
     kind: Literal[
         "group",
         "text",
@@ -41,7 +41,7 @@ class LayoutRegion(BaseModel):
         "unknown",
     ]
 
-    # 수식도 문제 본문이나 학생 풀이에 속할 수 있습니다.
+    # 수식이 문제 본문 또는 학생 풀이에 속하는 경우 지원
     role: Literal[
         "statement",
         "choice",
@@ -52,12 +52,12 @@ class LayoutRegion(BaseModel):
     ] = "unknown"
 
     # [왼쪽, 위, 오른쪽, 아래]
-    # 오른쪽·아래 경계는 포함하지 않습니다.
+    # 오른쪽과 아래 경계는 범위에서 제외
     bbox: tuple[Pixel, Pixel, Pixel, Pixel]
 
     parent_id: Identifier | None = None
 
-    # 같은 부모를 가진 영역끼리 순서를 비교합니다.
+    # 같은 부모를 가진 영역끼리 읽기 순서 비교
     reading_order: Annotated[int, Field(strict=True, ge=0)]
 
 
@@ -66,8 +66,7 @@ class ProblemLayout(BaseModel):
 
     schema_version: Literal["layout-v1"] = "layout-v1"
 
-    # 선택 영역 자르기와 방향 보정이 끝난 이미지 기준입니다.
-    # 영역별 확대·여백 추가 등의 전처리 전 좌표입니다.
+    # 선택 영역 자르기와 방향 보정 후, 영역별 확대와 여백 추가 전의 좌표 기준
     coordinate_space: Literal["ocr_image"] = "ocr_image"
 
     image_size: tuple[PositivePixel, PositivePixel]
@@ -125,7 +124,7 @@ class ProblemLayout(BaseModel):
                         f"{region.id}: 상위 영역 안에 있어야 합니다."
                     )
 
-            # 자기 자신이나 하위 영역을 부모로 지정하지 못하게 합니다.
+            # 자신이나 하위 영역을 부모로 지정하는 순환 참조 방지
             seen = {region.id}
             parent_id = region.parent_id
 

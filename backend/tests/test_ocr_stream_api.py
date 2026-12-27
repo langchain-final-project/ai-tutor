@@ -1,4 +1,4 @@
-"""SSE 전송 순서·재연결·실시간 전송·연결 종료를 검증한다."""
+# SSE 전송 순서와 재연결·실시간 전송·연결 종료 검증
 
 import asyncio
 from contextlib import closing
@@ -160,7 +160,7 @@ def test_stream_resume_with_query_or_last_event_header(database):
         assert parse_events(client.get(
             url, headers=HEADERS, params={"after_id": cursor}
         ).text) == expected
-        # 재연결 헤더가 최초 연결에 사용한 쿼리보다 우선한다.
+        # 최초 연결의 쿼리 값보다 재연결 헤더 우선
         assert parse_events(client.get(
             url,
             headers={**HEADERS, "Last-Event-ID": str(cursor)},

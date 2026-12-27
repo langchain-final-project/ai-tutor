@@ -5,13 +5,9 @@ import { colors, fonts } from '../theme';
 import type { PhotoAsset } from './api';
 import { questionApi } from './useQuestionFlow';
 
-export async function pickPhoto(camera = false): Promise<PhotoAsset | null> {
-  if (camera) {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) throw new Error('사진을 촬영하려면 카메라 권한이 필요해요. 사진 선택으로도 올릴 수 있어요.');
-  }
+export async function pickPhoto(): Promise<PhotoAsset | null> {
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, quality: 1, base64: false, exif: false };
-  const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const result = await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled || !result.assets?.length) return null;
   const asset = result.assets[0];
   if ((asset.fileSize ?? 0) > 30 * 1024 * 1024) throw new Error('사진은 30MB 이하로 선택해 주세요.');

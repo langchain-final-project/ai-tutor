@@ -1,6 +1,6 @@
-# 입력 지문의 합성 회귀 테스트로, 승인·인증이나 서비스 정확도를 검증하지 않음.
+# 합성 입력 지문의 회귀 검사, 승인·인증과 서비스 정확도는 검증 범위에서 제외
 # 실행: python3 -B -m unittest discover -s backend/tests -p 'test_input_binding.py' -v
-# 원문·확인/삭제 상태·순서·버전 변경과 사전 키 순서의 불변성을 검사
+# 원문·확인 및 삭제 상태·순서·버전에 따른 지문 변화와 사전 키 순서에 대한 불변성 확인
 
 from copy import deepcopy
 from pathlib import Path

@@ -1,0 +1,404 @@
+[
+  {
+    "id": "didgo-authored-7205049-01",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=4cm이고 AB=2cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=2cm",
+    "verified_work": [
+      "XY=AB=2cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-02",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=5cm이고 AB=3cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=3cm",
+    "verified_work": [
+      "XY=AB=3cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-03",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=6cm이고 AB=4cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=4cm",
+    "verified_work": [
+      "XY=AB=4cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-04",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=7cm이고 AB=5cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=5cm",
+    "verified_work": [
+      "XY=AB=5cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-05",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=8cm이고 AB=6cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=6cm",
+    "verified_work": [
+      "XY=AB=6cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-06",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=9cm이고 AB=7cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=7cm",
+    "verified_work": [
+      "XY=AB=7cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-07",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=10cm이고 AB=8cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=8cm",
+    "verified_work": [
+      "XY=AB=8cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-08",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=11cm이고 AB=9cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=9cm",
+    "verified_work": [
+      "XY=AB=9cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-09",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=12cm이고 AB=10cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=10cm",
+    "verified_work": [
+      "XY=AB=10cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-10",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=13cm이고 AB=11cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=11cm",
+    "verified_work": [
+      "XY=AB=11cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-11",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=14cm이고 AB=12cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=12cm",
+    "verified_work": [
+      "XY=AB=12cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-12",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=15cm이고 AB=13cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=13cm",
+    "verified_work": [
+      "XY=AB=13cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-13",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=16cm이고 AB=14cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=14cm",
+    "verified_work": [
+      "XY=AB=14cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-14",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=17cm이고 AB=15cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=15cm",
+    "verified_work": [
+      "XY=AB=15cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-15",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=18cm이고 AB=16cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=16cm",
+    "verified_work": [
+      "XY=AB=16cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-16",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=19cm이고 AB=17cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=17cm",
+    "verified_work": [
+      "XY=AB=17cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-17",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=20cm이고 AB=18cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=18cm",
+    "verified_work": [
+      "XY=AB=18cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7205049-18",
+    "type_code": "7205049",
+    "target_text": "∠AOB와 크기가 같은 ∠XPY를 작도한다. OA=OB=PX=PY=21cm이고 AB=19cm이다. 두 각의 크기가 같아지도록 하는 XY의 길이를 구하여라.",
+    "expected_answer": "XY=AB=19cm",
+    "verified_work": [
+      "XY=AB=19cm"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-01",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 3cm이고 높이가 6cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "36+27π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=36+27π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-02",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 4cm이고 높이가 8cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "64+48π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=64+48π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-03",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 5cm이고 높이가 10cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "100+75π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=100+75π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-04",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 6cm이고 높이가 12cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "144+108π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=144+108π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-05",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 2cm이고 높이가 14cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "56+32π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=56+32π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-06",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 3cm이고 높이가 16cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "96+57π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=96+57π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-07",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 4cm이고 높이가 18cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "144+88π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=144+88π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-08",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 5cm이고 높이가 20cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "200+125π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=200+125π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-09",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 6cm이고 높이가 22cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "264+168π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=264+168π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-10",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 2cm이고 높이가 24cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "96+52π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=96+52π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-11",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 3cm이고 높이가 26cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "156+87π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=156+87π"
+    ]
+  },
+  {
+    "id": "didgo-authored-7207040-12",
+    "type_code": "7207040",
+    "target_text": "밑면의 반지름이 4cm이고 높이가 28cm인 원기둥을 축을 포함하는 평면으로 잘라 같은 크기의 반원기둥 두 개로 나누었다. 그중 한 반원기둥의 겉넓이를 구하여라. (원주율은 π로 나타낸다.)",
+    "expected_answer": "224+128π",
+    "verified_work": [
+      "S=π*r^2+π*r*h+2*r*h=224+128π"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-01",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=3cm, BC=4cm, CG=3cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "3/5",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=5",
+      "tanθ=CG/AC=3/5"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-02",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=5cm, BC=12cm, CG=4cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "4/13",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=13",
+      "tanθ=CG/AC=4/13"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-03",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=6cm, BC=8cm, CG=5cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "1/2",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=10",
+      "tanθ=CG/AC=1/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-04",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=8cm, BC=15cm, CG=6cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "6/17",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=17",
+      "tanθ=CG/AC=6/17"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-05",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=9cm, BC=12cm, CG=7cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "7/15",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=15",
+      "tanθ=CG/AC=7/15"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-06",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=7cm, BC=24cm, CG=8cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "8/25",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=25",
+      "tanθ=CG/AC=8/25"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-07",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=10cm, BC=24cm, CG=9cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "9/26",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=26",
+      "tanθ=CG/AC=9/26"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-08",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=12cm, BC=16cm, CG=10cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "1/2",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=20",
+      "tanθ=CG/AC=1/2"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-09",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=15cm, BC=20cm, CG=11cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "11/25",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=25",
+      "tanθ=CG/AC=11/25"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-10",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=20cm, BC=21cm, CG=12cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "12/29",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=29",
+      "tanθ=CG/AC=12/29"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-11",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=9cm, BC=40cm, CG=13cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "13/41",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=41",
+      "tanθ=CG/AC=13/41"
+    ]
+  },
+  {
+    "id": "didgo-authored-9205008-12",
+    "type_code": "9205008",
+    "target_text": "밑면이 직사각형 ABCD인 직육면체 ABCD-EFGH에서 AB=12cm, BC=35cm, CG=14cm이다. 꼭짓점 E,F,G,H는 각각 A,B,C,D의 바로 위에 있다. 대각선 AG와 밑면의 대각선 AC가 이루는 예각을 θ라 하자. tanθ의 값을 구하여라.",
+    "expected_answer": "14/37",
+    "verified_work": [
+      "AC^2=AB^2+BC^2",
+      "AC=37",
+      "tanθ=CG/AC=14/37"
+    ]
+  }
+]

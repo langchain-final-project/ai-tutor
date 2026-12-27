@@ -1,4 +1,4 @@
-"""기존 웹 OCR 요청을 R2·PostgreSQL 저장소에 연결한다."""
+# 기존 웹 OCR 요청을 R2 및 PostgreSQL 저장소에 연결
 
 from contextlib import asynccontextmanager
 from io import BytesIO
@@ -6,7 +6,7 @@ import json
 import logging
 from pathlib import Path
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -17,14 +17,15 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app.auth import SESSION_COOKIE, active_session, token_digest
+from app.auth import SESSION_COOKIE, active_session, check_expected_user, token_digest
 from app.cloud_photos import get_cloud_photo
 from app.cloud_submissions import create_cloud_photo_submission
 from app.db.auth import STUDENT_ROLE, users
 from app.db.postgres_inputs import save_student_input
 from app.db.postgres_queries import get_postgres_submission
+from app.db.problem_bank_candidates import prepare_engine_candidates
 from app.ocr.images import open_image
-from app.ocr.problem_package import package_archive
+from app.ocr.problem_package import package_archive, two_file_package_archive
 from app.ocr.quality import check_photo_quality, requires_photo_retake
 from app.ocr.selection import crop_photo_region
 from app.ocr_api import create_ocr_router
@@ -64,7 +65,7 @@ def create_postgres_submission_app(
 
     @asynccontextmanager
     async def lifespan(_app):
-        # 테이블 생성이나 기존 SQLite 데이터 복사는 실행하지 않는다.
+        # 기존 저장 구조 확인 후 업로드 후보 저장소만 추가
         with engine.connect() as connection:
             for statement in (
                 "SELECT id, r2_bucket, r2_key FROM didgo_app.uploaded_problems LIMIT 0",
@@ -76,6 +77,7 @@ def create_postgres_submission_app(
                 "SELECT input_version_id, result_json FROM didgo_app.problem_input_type_matches LIMIT 0",
             ):
                 connection.execute(text(statement))
+        await run_in_threadpool(prepare_engine_candidates, engine)
         await run_in_threadpool(manager.start)
         try:
             yield
@@ -98,7 +100,7 @@ def create_postgres_submission_app(
             HTTPAuthorizationCredentials | None, Depends(bearer)
         ],
     ) -> str:
-        # 개발용 고정 계정은 실행 스크립트에서 명시한 경우에만 사용한다.
+        # 실행 스크립트에서 명시한 경우에만 개발용 고정 계정 허용
         if dev_token is not None:
             if credentials is None or not secrets.compare_digest(
                 credentials.credentials.encode("utf-8"), dev_token.encode("utf-8")
@@ -117,6 +119,8 @@ def create_postgres_submission_app(
             ).one_or_none()
         if user is None:
             raise HTTPException(401, "인증이 필요합니다.")
+        # 다른 탭에서 계정을 바꾼 뒤 이전 화면이 새 계정으로 자료를 요청하는 상황 차단
+        check_expected_user(request, user.id)
         if user.role != STUDENT_ROLE:
             raise HTTPException(403, "학생 계정이 필요합니다.")
         return user.id
@@ -152,7 +156,7 @@ def create_postgres_submission_app(
         current = get_postgres_submission(
             engine, submission_id=submission_id, owner_id=student_id
         )
-        # 관리자 승인 방식의 학습 수집 기능은 별도로 연결한다.
+        # 관리자 승인 기반 학습 자료 수집은 별도 연결
         return {**current, "training_collection_available": False}
 
     def classify(submission_id, student_id, version):
@@ -227,14 +231,18 @@ def create_postgres_submission_app(
         })
 
     @app.get("/submissions/{submission_id}/package")
-    def download_package(submission_id: int, student_id: Annotated[str, Depends(current_owner)]):
+    def download_package(submission_id: int, student_id: Annotated[str, Depends(current_owner)],
+                         format: Literal["web", "handoff"] | None = None):
         current = read(submission_id, student_id)
         package = current.get("problem_package")
         if package is None:
             raise HTTPException(409, "문제 자료가 준비되지 않았습니다. 사진 인식 후 다시 시도해 주세요.")
         photo = get_cloud_photo(engine, submission_id=submission_id, owner_id=student_id)
         try:
-            content = package_archive(photo["image_content"], package)
+            archive = (two_file_package_archive if format == "handoff" or (
+                format is None and package.get("ocr_pipeline") == "qwen-terra"
+            ) else package_archive)
+            content = archive(photo["image_content"], package)
         except ValueError:
             raise HTTPException(409, "문제 자료와 원본 사진을 대조하지 못했습니다.") from None
         return Response(content=content, media_type="application/zip", headers={

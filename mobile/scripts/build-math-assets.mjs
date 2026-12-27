@@ -1,4 +1,4 @@
-// Bundle KaTeX's fonts and CSS locally. Mathematical content never loads a CDN.
+// 외부 다운로드 없이 수식을 표시하도록 KaTeX 글꼴과 CSS 내장
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';

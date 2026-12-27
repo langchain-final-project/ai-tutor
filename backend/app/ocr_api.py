@@ -1,4 +1,4 @@
-"""OCR 작업 시작·상태 조회·진행 이벤트 스트리밍 API."""
+# OCR 작업 시작, 상태 조회 및 진행 이벤트 스트리밍 API
 
 import asyncio
 import json
@@ -33,7 +33,7 @@ def _encode_event(event) -> str:
 
 
 async def _stream_events(request, manager, job_id, owner_id, after_id):
-    # 연결이 끊겨도 OCR 작업은 계속된다. 재연결 시 저장된 이벤트를 재생한다.
+    # 연결이 끊겨도 OCR 작업을 계속하고 재연결 시 저장한 이벤트 재생
     cursor = after_id
     last_sent = monotonic()
     yield "retry: 1000\n\n"
@@ -56,11 +56,11 @@ async def _stream_events(request, manager, job_id, owner_id, after_id):
                 },
                 ensure_ascii=False,
             )
-            # 재연결 커서가 이동하지 않도록 이 알림에는 id를 붙이지 않는다.
+            # 재연결 커서가 이동하지 않도록 알림의 ID 생략
             yield f"event: stream_error\ndata: {payload}\n\n"
             return
 
-        # 한 번에 최대 200개를 읽으므로, 완료 상태여도 남은 기록을 먼저 보낸다.
+        # 한 번에 최대 200건만 조회하므로 완료 후에도 남은 기록부터 전송
         if events:
             continue
         if job["status"] in {"completed", "failed"}:
@@ -70,7 +70,7 @@ async def _stream_events(request, manager, job_id, owner_id, after_id):
             yield ": keep-alive\n\n"
             last_sent = monotonic()
 
-        # DB 연결은 read_events 안에서 이미 닫혔으며, 대기 중에는 잡고 있지 않다.
+        # read_events에서 DB 연결을 닫은 뒤 대기
         await asyncio.sleep(SSE_POLL_SECONDS)
 
 
@@ -174,7 +174,7 @@ def create_ocr_router(manager: OCRJobManager, current_owner) -> APIRouter:
             if not 0 <= cursor <= MAX_EVENT_ID:
                 raise HTTPException(400, "Last-Event-ID의 범위가 올바르지 않습니다.")
 
-        # 스트리밍 응답 헤더를 보내기 전에 작업 존재 여부와 소유자를 확인한다.
+        # 스트리밍 응답 헤더를 보내기 전 작업 존재 여부와 소유권 확인
         await run_in_threadpool(manager.get_job, job_id, student_id)
         return StreamingResponse(
             _stream_events(request, manager, job_id, student_id, cursor),

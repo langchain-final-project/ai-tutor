@@ -1,4 +1,4 @@
-"""확인한 반비례식과 두 점에 직접 대입한 풀이를 검증한다."""
+# 확인한 반비례식에 두 점을 직접 대입한 풀이 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -206,7 +206,7 @@ def _from_values(text, readings):
 
 
 def prepare_reciprocal_photo(text, notes):
-    """원본을 보고 직접 확인한 좌표가 있을 때만 사진 문제를 구성한다."""
+    # 원본에서 직접 확인한 좌표가 있을 때만 사진 문제 구성
     if '그림' not in text or '반비례' not in text or not re.search(r'a\s*[+\-−‒]\s*b', text):
         return None, None
     try:
@@ -221,7 +221,7 @@ def prepare_reciprocal_photo(text, notes):
         unknown = [match.groupdict() for row in rows if (match := _OTHER_NOTE.fullmatch(row))]
         if len(rows) == 2 and len(known) == len(unknown) == 1:
             values = {**known[0], **unknown[0], **question.groupdict()}
-            # 입력 사진과 같은 조건을 가진 텍스트 문제의 추천 키를 공유한다.
+            # 사진과 조건이 같은 텍스트 문제의 추천 키 공유
             derived = (f'함수 y=a/x의 그래프가 두 점 ({values["x"]},{values["y"]}),'
                        f'({values["other"]},b)를 지날 때, a{values["op"]}b의 값을 구하여라.')
             if problem := _from_values(derived, values):

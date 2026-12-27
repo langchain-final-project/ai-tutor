@@ -1,4 +1,4 @@
-"""Verify area and volume ratios derived from confirmed similar shapes."""
+# 확인된 닮은 도형의 넓이비와 부피비 검증
 
 import re
 from dataclasses import dataclass
@@ -6,6 +6,7 @@ from fractions import Fraction
 from itertools import permutations
 
 from .geometry_exact import compact, formula_key, rational
+from .measurement_units import normalize_measurements
 from .geometry_triangles import (
     _criteria,
     _described_pair,
@@ -157,6 +158,7 @@ class SimilarMeasure:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         work = re.sub(r'^(?:정답|답|따라서|그러므로|∴)(?:은|는)?[:=]?', '', _measure_text(text)).rstrip('.。\\')
+        work = normalize_measurements(work, self.unit)
         if similarity := _RELATION.search(work):
             if not self.mapping or not _same_mapping(self.mapping, *similarity.groups()):
                 return False, False, 'similar_measure_wrong_correspondence', '두 삼각형의 대응 꼭짓점 순서를 다시 확인해 보세요.'
@@ -235,7 +237,7 @@ class SimilarMeasure:
 
 
 def _outside_region(outer, inner, lines):
-    """Return the unsplit region when inner uses two rays from an outer vertex."""
+    # 안쪽 영역이 바깥 꼭짓점의 두 반직선을 사용할 때 분할 전 영역 반환
     for pivot in set(outer) & set(inner):
         endpoints = [v for v in outer if v != pivot]
         for first, second in permutations(v for v in inner if v != pivot):

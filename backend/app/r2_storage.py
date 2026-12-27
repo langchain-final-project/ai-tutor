@@ -1,4 +1,4 @@
-"""원본 사진을 Cloudflare R2에 저장한다."""
+# Cloudflare R2에 사진 원본 저장
 
 from contextlib import closing
 import hashlib
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def create_r2_client():
-    """프로젝트의 .env와 환경변수에서 R2 연결 정보를 읽는다."""
+    # 프로젝트의 .env와 환경변수에서 R2 연결 정보 로드
     settings = {
         **dotenv_values(ROOT / ".env"),
         **os.environ,
@@ -65,7 +65,7 @@ def upload_original_photo(
     image_content: bytes,
     mime_type: str,
 ) -> dict[str, str | int]:
-    """사진을 업로드하고 Neon에 기록할 저장 정보를 반환한다."""
+    # 사진 업로드 후 Neon에 기록할 저장 정보 반환
     extensions = {
         "image/jpeg": ".jpg",
         "image/png": ".png",
@@ -83,7 +83,7 @@ def upload_original_photo(
     if not 0 < len(image_content) <= 30 * 1024 * 1024:
         raise ValueError("사진은 비어 있지 않은 30MB 이하 파일이어야 합니다.")
 
-    # 원래 파일명 대신 매번 새로운 식별자로 저장한다.
+    # 원래 파일명이 노출되거나 겹치지 않도록 매번 새 식별자 발급
     key = (
         f"student-originals/{uuid4().hex}"
         f"{extensions[mime_type]}"

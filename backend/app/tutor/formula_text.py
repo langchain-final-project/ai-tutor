@@ -1,4 +1,4 @@
-"""Text operations for already normalized arithmetic formulas."""
+# 정규화된 산술식의 문자열 처리
 
 import re
 

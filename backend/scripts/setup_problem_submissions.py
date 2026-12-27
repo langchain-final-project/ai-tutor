@@ -1,4 +1,4 @@
-"""개인 작업용 DB에 문제 제출·입력 버전 스키마를 적용한다."""
+# 개인 작업 DB에 문제 제출 및 입력 버전 저장 구조 적용
 
 from contextlib import closing
 import hashlib
@@ -56,6 +56,7 @@ def apply_migration(connection, schema):
         (MIGRATION_ID,),
     ).fetchone()
 
+    # 기존 제출 이력을 보존하기 위해 이미 적용한 SQL의 체크섬과 DB 구조만 확인
     if row is not None:
         if row[0] != checksum:
             raise ValueError("이미 적용한 SQL의 내용이 변경되었습니다.")

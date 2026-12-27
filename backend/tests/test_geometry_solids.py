@@ -8,6 +8,7 @@ import pytest
 from app.db.student_store import bank_connection
 from app.tutor.geometry_assets import geometry_image
 from app.tutor.geometry_exact import spelling
+from app.tutor.geometry_review_exercises import REVIEW_TYPES
 from app.tutor.geometry_solids import (
     CONE_AREA, CONE_VOLUME, CYLINDER_AREA, CYLINDER_VOLUME, PLATONIC, POLYHEDRON, PRISM_AREA, PRISM_VOLUME,
     PYRAMID_AREA, PYRAMID_VOLUME, SOLID_TYPES, SPHERE_MEASURES, matches_catalog_answer, prepare_solids,
@@ -80,7 +81,9 @@ WORK = {
 
 
 def test_original_solid_questions_match_the_labels_and_image_hashes():
-    assert Counter(entry['type_code'] for entry in ENTRIES) == dict.fromkeys(SOLID_TYPES, 5)
+    # 자체 제작 복습 문항은 test_scheduled_geometry_reviews.py에서 별도 검증
+    image_types = SOLID_TYPES.keys() - REVIEW_TYPES.keys()
+    assert Counter(entry['type_code'] for entry in ENTRIES) == dict.fromkeys(image_types, 5)
     sources, signatures, image_hashes = set(), set(), set()
     with bank_connection(DEFAULT_BANK) as bank:
         for entry in ENTRIES:

@@ -1,4 +1,4 @@
-"""문제 사진 → OCR → 수학 유형 연결과 잘못된 결과 저장 방지 검증."""
+# 사진 OCR과 수학 유형 연결 및 잘못된 분류 결과 저장 방지 검증
 
 from contextlib import closing
 import importlib.util
@@ -42,7 +42,7 @@ class ProblemClassificationTests(unittest.TestCase):
         self.connection.close()
 
     def photo_and_ocr(self, status="completed"):
-        # 실제 모델을 호출하지 않고 원본 비교용 이미지를 테스트 사진으로 사용한다.
+        # 실제 모델 호출 없이 원본 비교용 이미지를 테스트 사진으로 사용
         asset = self.data["assets"][self.data["items"][0]["question_asset"]]
         upload_id = self.connection.execute(
             "INSERT INTO uploaded_problems (original_filename, mime_type, image_sha256, image_content) VALUES (?, ?, ?, ?)",
@@ -146,7 +146,7 @@ class ProblemClassificationTests(unittest.TestCase):
 
     def test_reapplying_extension_preserves_uploads(self):
         self.photo_and_ocr()
-        # 커밋 없이도 재적용 경로가 기존 데이터를 건드리지 않는지 검사한다.
+        # 커밋 전 재적용 시에도 기존 데이터 보존 확인
         report = classification.apply_extension(self.connection)
         self.assertEqual(report["uploaded_problems"], 1)
         self.assertEqual(self.connection.execute("SELECT COUNT(*) FROM problem_schema_migrations").fetchone()[0], 1)

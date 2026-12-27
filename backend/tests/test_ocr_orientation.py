@@ -1,4 +1,4 @@
-"""모델 다운로드 없이 방향 합의·회전·EXIF·불확실성 처리를 검증한다."""
+# 모델 다운로드 없이 방향 합의·회전·EXIF·불확실성 처리 검증
 
 from contextlib import contextmanager
 import importlib.util

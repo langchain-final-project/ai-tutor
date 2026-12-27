@@ -1,4 +1,4 @@
-"""Verify an exact geometric length transfer on the number line."""
+# 수직선 위 도형의 길이 이동 검증
 
 import re
 from dataclasses import dataclass

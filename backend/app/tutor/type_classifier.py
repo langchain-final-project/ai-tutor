@@ -1,4 +1,4 @@
-"""학년별 TF-IDF/LinearSVC를 선택해 중학교 유형 후보를 반환한다. 최종 확정은 하지 않는다."""
+# 학년별 TF-IDF와 LinearSVC로 중학교 유형 후보만 제시하고 최종 확정 보류
 
 from dataclasses import dataclass
 import hashlib
@@ -19,7 +19,7 @@ from .classification_contract import (
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_MODELS_DIR = ROOT / "data/problem_bank/type_models"
-# 단일 학년 로더의 이전 기본 경로는 보존한다. 전체 학년은 MiddleSchoolTypeClassifier를 사용한다.
+# 단일 학년의 기존 기본 경로 유지, 전체 학년은 MiddleSchoolTypeClassifier 사용
 DEFAULT_MODEL_DIR = DEFAULT_MODELS_DIR / "middle1-v1"
 MODES = ("body", "body_figure")
 FORMAT_VERSION = 1
@@ -64,14 +64,14 @@ def _pending_input(request: ClassificationRequest, *, include_grade: bool = True
 
 
 def normalize_input(text: str) -> str:
-    """학습과 예측에 공통 적용한다. 원본 입력을 수정하거나 숫자를 가리지 않는다."""
+    # 원문과 숫자를 보존하는 학습·예측 공통 전처리
     text = html.unescape(text).replace("−", "-").replace("‒", "-")
     text = re.sub(r"</?(?:table|tbody|thead|tr|td|th|caption|br|p|span)\b[^>]*>", " ", text, flags=re.I)
     return re.sub(r"\s+", "", text).replace("$", "")
 
 
 def encode_request(request: ClassificationRequest) -> tuple[str, str]:
-    """본문 밖에 분리된 수식·조건·표도 사용한다. 유형 이름·정답·학생 풀이는 넣지 않는다."""
+    # 본문 밖의 수식·조건·표도 사용하고 유형명·정답·학생 풀이는 제외
     main = [request.question_text, *request.equations, *request.conditions, *request.targets]
     for table in request.tables:
         main.extend(" ".join(row) for row in table.rows)
@@ -80,7 +80,7 @@ def encode_request(request: ClassificationRequest) -> tuple[str, str]:
         figures.extend([figure.description, *figure.conditions])
 
     def combine(parts):
-        # 완전히 같은 필드만 중복 제거한다. 'x=1'을 'x=10'의 일부라고 버리지 않는다.
+        # 완전히 같은 필드만 중복 제거해 x=1과 x=10 구분
         return "".join(dict.fromkeys(normalize_input(part) for part in parts if part.strip()))
 
     return combine(main), combine(figures)
@@ -104,7 +104,7 @@ class ModelHead:
 
 
 def load_head(directory: Path, mode: str, info: dict, class_count: int) -> ModelHead:
-    """유형 모델과 학년 모델이 동일한 방식으로 숫자 계수·전처리 사전을 복원한다."""
+    # 유형 모델과 학년 모델의 수치 계수·전처리 사전 복원 방식 통일
     if not isinstance(info, dict):
         raise ValueError("모델별 전처리 정보가 올바르지 않습니다.")
     vocabulary = info.get("vocabulary")
@@ -130,7 +130,7 @@ def load_head(directory: Path, mode: str, info: dict, class_count: int) -> Model
 
 
 class TypeClassifier:
-    """manifest에 기록된 단일 학년만 분류한다. 다른 학년을 이 모델로 예측하지 않는다."""
+    # 모델 명세에 기록된 학년 하나로 예측 범위 제한
 
     def __init__(self, classes: list[dict], heads: dict[str, ModelHead], metadata: dict):
         self.classes, self.heads, self.metadata = classes, heads, metadata
@@ -138,7 +138,7 @@ class TypeClassifier:
 
     @classmethod
     def load(cls, directory: Path = DEFAULT_MODEL_DIR) -> "TypeClassifier":
-        """전처리 사전·IDF·모델 계수·유형 목록을 함께 검증하고 불러온다."""
+        # 전처리 사전·IDF·모델 계수·유형 목록을 함께 검증한 뒤 불러오기
         directory = Path(directory)
         metadata = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         if not isinstance(metadata, dict):
@@ -168,7 +168,7 @@ class TypeClassifier:
         return cls(classes, heads, metadata)
 
     def predict(self, payload: ClassificationRequest | dict, *, top_k: int = 5):
-        """확인된 입력에는 후보만 제시한다. 점수는 확률·확신도가 아닌 SVC 결정값이다."""
+        # 확정 입력에도 후보만 제시하고 점수는 SVC 결정값으로만 해석
         _check_top_k(top_k)
         request = ClassificationRequest.model_validate(payload)
         if request.grade is not None and request.grade != self.grade:
@@ -200,7 +200,7 @@ class TypeClassifier:
 
 
 class MiddleSchoolTypeClassifier:
-    """학년을 생략하면 먼저 추정한다. 점수 차이가 불충분하면 학년만 추가 확인한다."""
+    # 학년 생략 시 먼저 추정하고 점수 차이가 부족하면 학년만 추가 확인
 
     def __init__(self, model_root: Path = DEFAULT_MODELS_DIR):
         self.model_root = Path(model_root)

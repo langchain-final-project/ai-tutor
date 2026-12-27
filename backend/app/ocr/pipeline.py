@@ -1,4 +1,4 @@
-"""문제 한 개의 OCR. 학생 확인 전에는 유형 분류·풀이를 확정하지 않는다."""
+# 한 문제의 OCR 처리. 학생 확인 전까지 유형 분류와 풀이 확정 보류
 
 from contextlib import closing
 from io import BytesIO
@@ -103,7 +103,7 @@ class OCRPipeline:
         self.deadline = None
 
     def verify_candidates(self, image: bytes, results: list[dict]) -> int | None:
-        """핵심 표현이 다를 때만 사진과 두 전사 후보를 대조한다."""
+        # 핵심 표현이 다를 때만 사진과 두 전사 후보 대조
         prompt = (
             "Compare the two OCR transcriptions against the visible math photograph. "
             "Do not solve, calculate, correct, or reconstruct hidden content. "
@@ -151,7 +151,7 @@ class OCRPipeline:
         return result
 
     def complete_conditions(self, image: bytes, result: dict):
-        """웹 작업에서는 최종 본문을 선택한 뒤 부가 조건을 한 번 추출한다."""
+        # 웹에서는 최종 본문 선택 후 부가 조건을 한 번만 추출
         with open_image(image) as original:
             source = original.rotate(result.get("rotation_ccw", 0), expand=True)
             try:
@@ -162,7 +162,7 @@ class OCRPipeline:
             result["issues"].append("그림 조건을 읽지 못했습니다. 원본 사진과 본문을 확인해 주세요.")
 
     def read_visual_conditions(self, source, result):
-        """본문 조건과 도형 관찰을 합치되 본문 결합 실패로 도형 정보를 버리지 않는다."""
+        # 본문 결합에 실패해도 도형 관찰 정보 보존
         from .conditions import ConditionExtraction
 
         extraction = yield from self.read_conditions(source)
@@ -210,20 +210,16 @@ class OCRPipeline:
         return extraction
 
     def recognize(self, image: bytes, regions: list[Region] | None = None, *, check_text: bool = False) -> dict:
-        """최종 결과만 반환한다. 증분 출력은 stream()을 사용한다."""
+        # 최종 결과만 반환. 증분 출력은 stream에서 제공
         for event in self.stream(image, regions, check_text=check_text):
             if event["type"] == "result":
                 return event["result"]
         raise OCRError("OCR 결과를 받지 못했습니다.")
 
     def stream(self, image: bytes, regions: list[Region] | None = None, *, check_text: bool = False):
-        """stage/delta/region_complete/result 이벤트. delta는 검수 전의 임시 문자열이다.
-
-        영역을 생략하면 전체 본문을 먼저 읽는다. layout_detector와 formula를
-        함께 지정하면 자동 수식·본문을 별도 인식하고 좌표·읽기 순서로 결합한다.
-        본문 누락이나 수식 충돌을 확정하지 못하면 전체 전사를 보존한다.
-        영역 좌표는 EXIF 보정과 추가 반시계 회전까지 적용된 이미지 기준이다.
-        """
+        # delta는 검수 전 임시 문자열이며 영역 좌표는 EXIF 보정과 추가 회전 후 기준
+        # 영역 미지정 시 전체 본문부터 판독하고 별도 판독한 수식은 좌표와 읽기 순서로 결합
+        # 본문 누락이나 수식 충돌이 불확실하면 전체 전사 유지
         if check_text and self.qwen is None:
             raise ValueError("보조 판독에는 Qwen 모델 또는 서버 설정이 필요합니다.")
         source = open_image(image)
@@ -254,7 +250,7 @@ class OCRPipeline:
                     raise ValueError("영역 검출 결과 형식이 올바르지 않습니다.")
                 layout_detection = dict(candidate)
                 if candidate["status"] in {"detected", "not_detected"}:
-                    # 영역 기능을 사용하지 않는 기존 CLI에는 추가 의존성을 요구하지 않는다.
+                    # 영역 기능을 사용하지 않는 CLI에서는 추가 의존성 로딩 생략
                     from .layout import ProblemLayout
 
                     layout = ProblemLayout.model_validate(candidate.get("layout"))
@@ -263,7 +259,7 @@ class OCRPipeline:
                     layout_detection["layout"] = layout.model_dump(mode="json")
                 else:
                     layout_detection["layout"] = None
-                # 부가 분석의 잘못된 값 때문에 OCR 원문 저장이 실패하지 않게 한다.
+                # 부가 분석의 잘못된 값이 OCR 원문 저장을 막지 않도록 격리
                 json.dumps(layout_detection, allow_nan=False)
             except Exception:
                 logger.exception("영역 검출 결과를 처리하지 못했습니다.")
@@ -297,7 +293,7 @@ class OCRPipeline:
         for region in selected:
             prepared[region.id], downscaled = prepare(source, region)
             if self.retry_preprocess:
-                # 재시도용 사본만 대비를 보정한다. 원본과 문제 범위는 유지한다.
+                # 원본과 문제 범위는 그대로 두고 재시도용 사본의 대비만 보정
                 with Image.open(BytesIO(prepared[region.id])) as retry_image:
                     adjusted = ImageEnhance.Contrast(ImageOps.autocontrast(retry_image.convert("RGB"))).enhance(1.3)
                     try:
@@ -311,7 +307,7 @@ class OCRPipeline:
             results[region.id] = {"id": region.id, "kind": region.kind, "bbox": region.bbox,
                                   "text": "", "finish_reason": "not_processed", "usable": False, "issues": []}
 
-        # 주 OCR 단계를 끝낸 뒤 보조 판독을 실행한다.
+        # 주 OCR 완료 후 보조 판독 실행
         paddle_regions = [r for r in selected if r.kind != "figure" and not (self.formula is not None and r.kind == "formula")]
         if paddle_regions:
             yield {"type": "stage", "stage": self.primary_engine}
@@ -429,8 +425,8 @@ class OCRPipeline:
             text = region_assembly["text"]
             issues.extend(warning["message"] for warning in region_assembly["warnings"])
 
-        # 웹에서는 선택한 범위를 먼저 자른 뒤 이 파이프라인을 호출합니다.
-        # 명시적인 영역 목록을 사용하는 CLI에서는 범위 밖을 읽지 않습니다.
+        # 웹에서는 사용자가 선택한 범위를 잘라서 전달
+        # 영역을 직접 지정한 CLI에서는 지정 범위만 판독
         visual_result = {"text": text, "layout_detection": layout_detection, "issues": issues}
         if (
             self.condition_extractor is not None

@@ -1,16 +1,23 @@
-"""학생용 API에서 입력부터 서로 다른 보충과 간격 복습까지 확인한다."""
+# 학생 API에서 문제 입력부터 서로 다른 보충 문항과 간격 복습까지 검증
 
 from datetime import datetime, timedelta
 from io import BytesIO
 
+from app.db.learning_evidence import completed_graph_events
+from app.db.solution_records import solution_connection
+from app.ocr.llama import OCRError
+from app.student_api import create_student_app
+from app.tutor.learning_catalog import problem_key
 from app.tutor.linear_system import ELIMINATION_SYSTEM
 from app.tutor.problem_target import prepare_target
+from app.tutor.step_verifier import _equation
 from app.tutor.system_setup_problem import SYSTEM_SETUP_TYPE
 from app.tutor.weighted_count_problem import PURCHASE_TOTAL_TYPE, WeightedCountProblem
+from app.tutor.work_photo import WorkPhotoLine
 from fastapi.testclient import TestClient
 from PIL import Image
 from test_learning_paths import learner as _learner_fixture
-from test_learning_paths import login, new_tutor, next_activity, read, start, turn
+from test_learning_paths import equation_work, login, new_tutor, next_activity, no_pipeline, read, runner, start, turn
 
 learner = _learner_fixture
 
@@ -54,11 +61,23 @@ def photo_tutor(app, client, text):
     return tutor.json()
 
 
+def request_error_hint(client, submitted, *, step):
+    response = submitted['events'][-1]['response']
+    assert response['action'] == 'retry'
+    assert response['verification']['first_error_step_id'] == step
+    hinted, _ = turn(client, submitted['id'], intent='hint')
+    feedback = hinted['events'][-1]['response']
+    assert feedback['action'] == 'error_hint'
+    assert feedback['verification']['first_error_step_id'] == step
+    assert hinted['state']['hint_count'] == submitted['state']['hint_count'] + 1
+    assert hinted['state']['assisted'] and not hinted['state']['answer_revealed']
+    return feedback
+
+
 def record_error(client, source, lines, *, step, reason):
     result, _ = turn(client, source['id'], lines=lines)
-    response = result['events'][-1]['response']
-    assert response['action'] == 'error_hint'
-    assert response['verification']['first_error_step_id'] == step
+    response = request_error_hint(client, result, step=step)
+    assert result['events'][-1]['response']['evidence']['reason_code'] == reason
     assert response['evidence']['reason_code'] == reason
     availability = client.get(f"/tutor-sessions/{source['id']}/learning-availability")
     assert availability.status_code == 200, availability.text
@@ -106,13 +125,101 @@ def practice_and_transfer(client, source, practice_type, support_title):
     return read(client, path)
 
 
+def test_photo_work_to_review_is_restored_in_shared_records(learner, monkeypatch):
+    database, app, client, _, clock = learner
+    source = photo_tutor(app, client, '다음 방정식을 풀어라. 2x+6=12')
+    source_id = source['id']
+    owner_id = client.get('/me').json()['user_id']
+    image = BytesIO()
+    Image.new('RGB', (32, 24), 'white').save(image, format='PNG')
+    calls = []
+
+    def transcribe_work(_backend, content):
+        calls.append(content)
+        if len(calls) == 1:
+            raise OCRError('model timeout')
+        return [WorkPhotoLine(text='2x=6', state='active'), WorkPhotoLine(text='x=5', state='active')]
+
+    monkeypatch.setattr('app.submission_api.build_qwen_backend', lambda: object())
+    monkeypatch.setattr('app.submission_api.read_student_work', transcribe_work)
+    work_photo = f'/tutor-sessions/{source_id}/work-photo'
+    files = {'file': ('work.png', image.getvalue(), 'image/png')}
+    params = {'expected_revision': source['revision']}
+    assert client.post(work_photo, files=files, params=params).status_code == 503
+    recognized = client.post(work_photo, files=files, params=params)
+    assert recognized.status_code == 200, recognized.text
+    assert recognized.json()['session_revision'] == source['revision']
+    assert calls == [image.getvalue(), image.getvalue()]
+    assert client.get(f'/tutor-sessions/{source_id}').json()['events'] == []
+
+    lines = tuple(line['text'] for line in recognized.json()['lines'])
+    first, first_request = turn(client, source_id, lines=lines)
+    assert not first['state']['assisted'] and first['state']['hint_count'] == 0
+    assert client.post(f'/tutor-sessions/{source_id}/turns', json=first_request).json() == first
+    assert client.post(work_photo, files=files, params=params).status_code == 409
+    assert len(calls) == 2
+    request_error_hint(client, first, step='line-2')
+    turn(client, source_id, intent='more_help', lines=lines)
+    fixed = solve(client, source, ('2x=6', 'x=3'))
+    assert fixed['state']['assisted']
+
+    practice = next_activity(client, start(client, source))
+    practice_item = practice['history'][-1]
+    assert practice_item['mode'] == 'practice' and practice_item['selection_reason']
+    practice_target = practice_item['target_text']
+    practice_root = _equation(practice_target, 'x')['root']
+    turn(client, practice_item['session_id'], lines=equation_work(practice_target, practice_root))
+
+    independent = next_activity(client, read(client, practice))
+    independent_item = independent['history'][-1]
+    independent_id = independent_item['session_id']
+    assert independent_item['mode'] == 'independent' and independent_item['is_new_question']
+    assert independent_item['source_question_id'] != practice_item['source_question_id']
+    independent_target = independent_item['target_text']
+    assert problem_key(independent_target) not in {problem_key('2x+6=12'), problem_key(practice_target)}
+    independent_root = _equation(independent_target, 'x')['root']
+    result, request = turn(client, independent_id, lines=equation_work(independent_target, independent_root))
+    assert result['state']['independent_verified'] and not result['state']['assisted']
+
+    scheduled = read(client, independent)
+    assert scheduled['status'] == 'review_scheduled' and scheduled['review_count'] == 0
+    assert datetime.fromisoformat(scheduled['review_due_at']) == clock['now'] + timedelta(days=1)
+    assert not scheduled['next_action']['available']
+    assert scheduled['mobile_review']['last_completed_session_id'] == independent_id
+    assert client.post(f'/tutor-sessions/{independent_id}/turns', json=request).status_code == 200
+    assert read(client, independent) == scheduled
+
+    with solution_connection(database) as connection:
+        error, hint, help_event, corrected = completed_graph_events(
+            connection, session_id=source_id, owner_id=owner_id)['events']
+        unaided, = completed_graph_events(connection, session_id=independent_id, owner_id=owner_id)['events']
+    assert error['verification']['first_error_step_id'] == 'line-2'
+    assert error['help']['hint_request_count'] == 0 and error['help']['hint_response_count'] == 0
+    assert hint['help']['hint_request_count'] == 1 and hint['help']['hint_response_count'] == 1
+    assert help_event['help']['more_help_request_count'] == 1 and help_event['help']['hint_response_count'] == 2
+    assert corrected['attempt_history']['verified_error_count'] == 1 and corrected['performance'] == 'assisted'
+    assert unaided['performance'] == 'independent' and unaided['help']['hint_response_count'] == 0
+
+    assert client.post('/auth/logout').status_code == 204
+    reopened = create_student_app(database, pipeline_factory=no_pipeline, tutor_runner=runner)
+    with TestClient(reopened) as other_device:
+        assert other_device.get('/mobile/learning-records').status_code == 401
+        login(other_device, register=False)
+        history = other_device.get('/mobile/learning-records').json()
+        assert history['paths'] == [scheduled]
+        sessions = {entry['id']: entry for entry in history['sessions']}
+        assert sessions[source_id]['input_version_number'] == source['input_version_number']
+        assert sessions[practice_item['session_id']]['state']['solved']
+        assert sessions[independent_id]['state']['independent_verified']
+
+
 def test_two_accounts_follow_different_support_and_restore_spaced_reviews(learner):
     _, app, setup_client, _, clock = learner
     with TestClient(app) as calculation_client:
         calculation_email = 'learning-calculation@example.com'
         login(calculation_client, calculation_email)
 
-        # 같은 문항을 텍스트와 사진으로 제출해도 한 문항의 오류로 센다.
+        # 같은 문항을 텍스트와 사진으로 제출한 경우 한 문항의 오류로 집계
         original = new_tutor(setup_client, PENCIL_PROBLEM)
         duplicate = photo_tutor(app, setup_client, PENCIL_PROBLEM)
         for source in (original, duplicate):
@@ -123,7 +230,7 @@ def test_two_accounts_follow_different_support_and_restore_spaced_reviews(learne
                                         step='line-2', reason='weighted_setup_total')
         assert '식 세우기' in setup_suggestion
 
-        # 다른 계정에서 한 번 등장한 같은 식 세우기 오류는 반복으로 이어지지 않는다.
+        # 다른 계정의 같은 식 세우기 오류는 반복 횟수에서 제외
         calculation_source = new_tutor(calculation_client, ZOO_PROBLEM)
         assert record_error(calculation_client, calculation_source, ('x+y=23',),
                             step='line-1', reason='weighted_setup_count') is None

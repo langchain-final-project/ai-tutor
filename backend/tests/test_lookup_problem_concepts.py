@@ -1,4 +1,4 @@
-"""개념 카드 전체 범위와 문제별 예외 연결을 검증한다."""
+# 전체 개념 카드 범위와 문제별 예외 연결 검증
 
 import importlib.util
 import json

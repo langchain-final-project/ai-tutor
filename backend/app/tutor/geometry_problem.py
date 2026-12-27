@@ -1,4 +1,4 @@
-"""확인된 그림 조건을 유형별 도형 검증기로 연결한다."""
+# 확정한 그림 조건을 유형별 도형 검증기에 연결
 
 import re
 from typing import Protocol
@@ -14,6 +14,7 @@ from . import (
     geometry_properties,
     geometry_pythagorean,
     geometry_rotation,
+    geometry_review_exercises,
     geometry_similarity_measures,
     geometry_solids,
     geometry_tangent_lengths,
@@ -26,6 +27,7 @@ from .step_verifier import _ExpressionIssue
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
 GEOMETRY_TYPES = {
+    **geometry_review_exercises.REVIEW_TYPES,
     **geometry_curriculum.CURRICULUM_GEOMETRY_TYPES,
     **geometry_curriculum.BASIC_GEOMETRY_REASONING_TYPES,
     **geometry_solids.SOLID_TYPES,
@@ -107,6 +109,7 @@ GEOMETRY_TYPES = {
 
 _GEOMETRY_WORD = re.compile(
     r'공간|평면\s*[A-Z]|가필드|삼각형|사각형|다각형|대각선|평행사변형|평행선|평각|직각|맞꼭지각|엇각|동위각|내각|외각|합동|닮음|피타고라스|빗변|'
+    r'(?:이웃|인접)(?:한|하는)\s*각|'
     r'반지름|부채꼴|중심각|원주각|반원|접선|수직이등분선|삼각비|외심|내심|원의\s*(?:둘레|넓이)|'
     r'기둥|각뿔|원뿔|반구|다면체|입체도형|직육면체|정육면체|사면체|교선|선분\s*[A-Z]{2}|'
     r'겉넓이|부피|사다리|올려다본|그림자의\s*길이|회전|무게중심|'
@@ -114,6 +117,7 @@ _GEOMETRY_WORD = re.compile(
 )
 _NUMBERED_PART = re.compile(r'(?<![\w\^])(?:\(([1-9][0-9]?)\)|([⑴-⒇]))(?=\s|[$∠△□가-힣])')
 _VERIFIERS = (
+    (geometry_review_exercises.prepare_review_exercise, geometry_review_exercises.matches_review_answer),
     *((reader, geometry_curriculum.matches_catalog_answer)
       for reader in geometry_curriculum.BASIC_GEOMETRY_REASONING_READERS),
     *((reader, geometry_curriculum.matches_catalog_answer)
@@ -153,7 +157,7 @@ class GeometryProblem(Protocol):
 
 
 def prepare_geometry(target: str, notes: str = '', *, catalog_answer: str | None = None) -> tuple[GeometryProblem | None, str | None]:
-    """각 검증기에는 문제 본문과 원본에서 확인된 조건만 넘긴다."""
+    # 각 검증기에 문제 본문과 원본에서 확인된 조건만 전달
     if len(target) + len(notes) > 5000 or not (_GEOMETRY_WORD.search(target) or _GEOMETRY_WORD.search(notes)):
         return None, None
     parts = [int(index) if index else ord(mark) - ord('⑴') + 1 for index, mark in _NUMBERED_PART.findall(target)]

@@ -63,7 +63,7 @@ export function PhotoViewer({
     naturalSize.width > 0 &&
     naturalSize.height > 0
 
-  // 사진 전체가 처음에는 영역 안에 들어오도록 크기를 계산합니다.
+  // 처음 열 때 사진 전체가 들어오는 배율 계산
   const fitRatio = ready
     ? Math.min(
         frameWidth / naturalSize.width,
@@ -75,7 +75,7 @@ export function PhotoViewer({
   const imageHeight = ready ? naturalSize.height * fitRatio : 1
   const zoomed = scale > 1.01
 
-  // 표시 중인 사진과 영역 좌표의 기준 이미지가 같은지 확인합니다.
+  // 표시 사진과 선택 좌표의 기준 이미지 일치 여부 확인
   const layoutMatches =
     ready &&
     layout?.coordinate_space === "ocr_image" &&

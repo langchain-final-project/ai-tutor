@@ -1,4 +1,4 @@
-"""Exact counts for bounded, equiprobable middle-school experiments."""
+# 각 결과의 확률이 같은 중학교 실험에서 정확한 경우의 수 계산
 
 import re
 from collections import Counter
@@ -94,6 +94,17 @@ _OUTCOME = r'[\d앞뒤뒷면]+'
 _CONTAINER = r'(?:상자|주머니|봉투)'
 _CONTAINER_LABEL = rf'(?:{_CONTAINER}[A-Z]|[A-Z](?:{_CONTAINER})?)'
 _UNIFORM_CHOICE = r'(?:무작위로|임의로|균등하게|(?:같은|동일한|동등한|똑같은|균등한)확률로)'
+_COLORS = {word: aliases[0] for aliases in (
+    ('빨간', '빨간색', '빨강', '붉은'), ('흰', '흰색', '하얀'), ('검은', '검은색', '검정', '검정색'),
+    ('파란', '파란색', '파랑', '푸른'), ('노란', '노란색', '노랑'), ('초록', '초록색', '녹색'),
+) for word in aliases}
+_COLOR = '|'.join(_COLORS)
+_TWO_COLORS = re.compile(
+    rf'(?P<first>{_COLOR})(?P<item>공|구슬)(?P<a>{_COUNT})개[와과,]'
+    rf'(?P<second>{_COLOR})(?P=item)(?P<b>{_COUNT})개가(?:들어)?있는(?:상자|주머니)에서'
+    rf'(?P<before>{_UNIFORM_CHOICE})?(?P=item)(?:1개|하나)를(?(before)|{_UNIFORM_CHOICE})'
+    rf'(?:뽑을|꺼낼)때,?(?P<target>{_COLOR})(?P=item)[이가](?:나올|나오는|뽑힐)'
+)
 _PICK_ONE = rf'(?:하나|1개|한{_CONTAINER})'
 _CONTAINER_CHOICE = re.compile(
     rf'(?:{_UNIFORM_CHOICE})?(?:먼저)?(?P<count>두|세|네|다섯|여섯|[2-9]개(?:의)?)?'
@@ -123,7 +134,7 @@ _CONDITIONAL_CONTAINER = re.compile(
 
 
 def _normalize(text):
-    # 띄어 쓴 숫자를 이어 붙이면 OCR에서 빠진 기호나 조건을 추측하게 된다.
+    # 공백으로 분리된 숫자를 합쳐 누락된 OCR 기호·조건을 추측하는 오류 방지
     text = re.sub(r'(?<=\d)\s+(?=\d)', '?', text)
     text = re.sub(r'(한|두|세|네|다섯|여섯)\s*(?=개|번(?!째))', lambda m: str(_SIZES[m[1]]), text)
     return canonical(text).strip('.').replace('，', ',').replace('공평한', '공정한')
@@ -311,7 +322,7 @@ def _event(devices, condition):
         return lambda outcome: len(set(outcome)) == 1
     if rule := _event_clause(devices, condition):
         return rule
-    # '이고'의 '이'가 수의 조사인 경우도 있어 전체 절부터 검사한다.
+    # ‘이고’의 ‘이’가 수의 조사일 수 있으므로 절 전체부터 검사
     for match in re.finditer(r'이고동시에|인동시에|이고|나오고|이며', condition):
         first = condition[:match.start()] + ('나올' if match[0] == '나오고' else '인')
         second = condition[match.end():].lstrip(',')
@@ -322,7 +333,7 @@ def _event(devices, condition):
 
 
 def _factorizations(devices, favorable):
-    """Project events onto individual trials and device groups with exact product counts."""
+    # 개별 시행과 도구 묶음으로 사건을 나누어 곱의 법칙 적용
     if not favorable:
         return ()
     by_kind = {}
@@ -364,7 +375,7 @@ class ProbabilityProblem:
 
     @cached_property
     def key(self):
-        # Reordering distinct device kinds preserves the experiment. Trial order within each kind does not.
+        # 서로 다른 도구 종류의 순서 변경은 허용하되 같은 도구의 시행 순서는 보존
         indices = sorted(range(len(self.devices)), key=lambda index: self.devices[index][0])
         devices = tuple(self.devices[index] for index in indices)
         favorable = tuple(sorted(tuple(outcome[index] for index in indices) for outcome in self.favorable))
@@ -374,7 +385,7 @@ class ProbabilityProblem:
         return bool(re.search(r'\d', text) or re.fullmatch(r'\s*[앞뒤뒷면,;()\-\s]+\s*', text))
 
     def _enumerated(self, text):
-        """Ordered tuples are evidence only when exactly the favorable outcomes were listed."""
+        # 조건을 만족하는 결과만 빠짐없이 나열한 순서쌍을 풀이 근거로 인정
         flat = text.strip('{}')
         if self.type_code == DIGIT_CARD_COUNT:
             values = unwrap_parentheses(flat)
@@ -455,7 +466,7 @@ class ProbabilityProblem:
         reduced = self.answer.numerator, self.answer.denominator
         if numerator.isdecimal() and denominator.isdecimal() and (opposite or (count, self.total) != reduced):
             return True
-        # The denominator can show how many outcomes each trial contributes.
+        # 시행별 결과의 수를 분모에서도 확인 가능
         factors = _expand_powers(denominator).replace('(', '').replace(')', '')
         total_factors = _integer_terms(factors, '*')
         return ((total_factors is not None and sorted(total_factors) == sorted(len(values) for _, values in self.devices))
@@ -483,7 +494,11 @@ class ProbabilityProblem:
                 resolved.update({'favorable', 'counting_evidence'})
                 return True, False, 'probability_enumerated', '조건을 만족하는 결과를 빠짐없이 적었어요.'
             return False, False, 'probability_favorable', _COUNT_HINTS['favorable']
-        sides = [side.removesuffix('가지').removesuffix('개') for side in remainder.split('=')]
+        sides = remainder.split('=')
+        if label in _COUNT_LABELS or self.type_code in _COUNTING_TYPES:
+            sides = [re.sub(r'(?:가지|개)$', '', side) for side in sides]
+        elif label == '경우의수':
+            raise ValueError('A probability is not a count')
         if len(sides) > 6:
             raise ValueError('Too many equalities')
         values = [_value(side) for side in sides]
@@ -530,6 +545,59 @@ class ProbabilityProblem:
                for step in (verification or {}).get('steps', [])):
             return _EXPLANATION
         return PROBABILITY_TYPES[self.type_code][1]
+
+
+@dataclass(frozen=True, kw_only=True)
+class SingleBallDraw(ProbabilityProblem):
+    target: str
+    other: str
+
+    def _is_total_sum(self, value):
+        terms = _integer_terms(value, '+')
+        return terms is not None and sorted(terms) == sorted((self.count, self.total - self.count))
+
+    def check_step(self, text, resolved, *, require_reasoning=False):
+        if len(text) > MAX_TEXT or re.search(r'\d\s+\d', text):
+            raise ValueError('Invalid ball draw step')
+        value = normalize_math_text(canonical(text)).replace(':', '=').removesuffix('.')
+        label, equal, rhs = value.partition('=')
+        key = _COUNT_LABELS.get(label) if equal else None
+        if equal and (whole := re.fullmatch('전체(공|구슬)?(?:의?수|의?개수)', label)):
+            if whole[1] and not self.target.endswith(whole[1]):
+                raise ValueError('Count of a different object')
+            key = 'total'
+        if equal and (color := re.fullmatch(rf'({_COLOR})(공|구슬)(?:의?수|의?개수)?', label)):
+            item = _COLORS[color[1]] + color[2]
+            if item not in (self.target, self.other):
+                raise ValueError('Unknown color or object')
+            key = 'favorable' if item == self.target else 'complement'
+        if key is None and _integer_terms(label, '+') is not None:
+            key, rhs = 'total', value
+        if key:
+            # 합이 같아도 임의로 정한 집단 크기는 문제의 경우의 수에서 제외
+            sides = [re.sub(r'(?:개|가지)$', '', side) for side in rhs.split('=')]
+            if any(not side.isdecimal() and not (key == 'total' and self._is_total_sum(side)) for side in sides):
+                raise ValueError('Unverified count calculation')
+            tag = {'total': _WHOLE[0], 'favorable': _FAVORABLE[0], 'complement': _OPPOSITE[0]}[key]
+            return super().check_step(tag + '=' + rhs, resolved, require_reasoning=require_reasoning)
+        if re.search('[,;{}]', value):
+            raise ValueError('The balls have no numbered outcomes')
+        evidence = resolved.copy()
+        for side in (rhs if label in _ANSWER_LABELS else value).split('='):
+            parts = _division_parts(side)
+            if parts and _ratio(parts) == (self.count, self.total):
+                numerator, denominator = map(unwrap_parentheses, parts)
+                if numerator.isdecimal() and self._is_total_sum(denominator):
+                    evidence.update(('total', 'favorable'))
+                elif numerator.isdecimal() and denominator.isdecimal() and 'total' in resolved:
+                    evidence.add('favorable')
+        return super().check_step(value, evidence, require_reasoning=require_reasoning)
+
+    def help(self, verification, action):
+        if action == 'answer':
+            return (f'{self.target} {self.count}개와 {self.other} {self.total - self.count}개를 더하면 '
+                    f'전체 {self.total}개예요. {self.target}을 뽑을 확률은 {self.count}/{self.total}이에요.')
+        return f'두 색의 개수를 더해 분모에 놓고, {self.target}의 개수를 분자에 놓아 볼까요?'
 
 
 def _expand_powers(text):
@@ -617,6 +685,15 @@ def read_probability(text):
         return None
     counting = ending[1] == '경우의수'
     body = stem[:ending.start()]
+    if not counting and (draw := _TWO_COLORS.fullmatch(body)):
+        first, second, target = (_COLORS[draw[key]] + draw['item'] for key in ('first', 'second', 'target'))
+        if first == second or target not in (first, second):
+            return None
+        counts = {first: int(draw['a']), second: int(draw['b'])}
+        total = sum(counts.values())
+        other = first if target == second else second
+        return SingleBallDraw(text, BASIC_PROBABILITY, ((target, tuple(range(total))),),
+                              tuple((n,) for n in range(counts[target])), total, target=target, other=other)
     raffle = re.fullmatch(
         rf'(?:(?:총)?({_COUNT})개(?:의)?제비|제비({_COUNT})개)중'
         rf'(?:당첨제비(?:가|는)?({_NATURAL})개|({_NATURAL})개(?:가|는)당첨제비)'
@@ -732,7 +809,9 @@ def probability_clarification(text):
 
 def matches_probability_answer(problem, answer):
     try:
-        normalized = normalize_math_text(canonical(answer)).strip(' .\\,，').removesuffix('가지').removesuffix('개')
+        normalized = normalize_math_text(canonical(answer)).strip(' .\\,，')
+        if problem.type_code in _COUNTING_TYPES:
+            normalized = normalized.removesuffix('가지').removesuffix('개')
         return _value(normalized) == problem.answer
     except (ValueError, ArithmeticError):
         return False

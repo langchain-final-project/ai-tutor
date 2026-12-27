@@ -1,0 +1,2319 @@
+{
+  "version": "functions-adaptive-v1",
+  "concepts": [
+    {
+      "concept_id": "m2.s1.u05.c001",
+      "title": "함수의 뜻과 기호",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c002",
+      "title": "함숫값과 함수의 그래프",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c003",
+      "title": "일차함수의 뜻",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c004",
+      "title": "일차함수의 그래프와 평행이동",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c005",
+      "title": "x절편과 y절편",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c006",
+      "title": "일차함수의 그래프의 기울기",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c007",
+      "title": "기울기와 y절편을 이용해 그래프 그리기",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c008",
+      "title": "기울기와 절편의 부호, 두 그래프의 위치 관계",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c009",
+      "title": "주어진 조건으로 일차함수의 식 구하기",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c010",
+      "title": "일차함수 활용 문제의 풀이 순서",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c011",
+      "title": "미지수가 2개인 일차방정식의 그래프",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c012",
+      "title": "좌표축에 평행한 직선의 방정식",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c013",
+      "title": "두 그래프의 교점과 연립일차방정식의 해",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u05.c014",
+      "title": "연립일차방정식의 해의 개수와 그래프",
+      "role": "function_concept"
+    },
+    {
+      "concept_id": "m2.s1.u04.c002",
+      "title": "미지수가 2개인 연립일차방정식과 해",
+      "role": "prerequisite"
+    },
+    {
+      "concept_id": "m2.s1.u04.c003",
+      "title": "가감법",
+      "role": "prerequisite"
+    },
+    {
+      "concept_id": "m2.s1.u04.c004",
+      "title": "대입법",
+      "role": "prerequisite"
+    },
+    {
+      "concept_id": "m1.s1.u04.c001",
+      "title": "수직선 위의 점의 좌표",
+      "role": "prerequisite"
+    },
+    {
+      "concept_id": "m1.s1.u04.c006",
+      "title": "정비례 관계의 정의",
+      "role": "prerequisite"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m2.s1.u05.c001",
+      "to": "m2.s1.u05.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c002",
+      "to": "m2.s1.u05.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c003",
+      "to": "m2.s1.u05.c004",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c003",
+      "to": "m2.s1.u05.c005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c003",
+      "to": "m2.s1.u05.c006",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c005",
+      "to": "m2.s1.u05.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c006",
+      "to": "m2.s1.u05.c007",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c007",
+      "to": "m2.s1.u05.c008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c006",
+      "to": "m2.s1.u05.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c008",
+      "to": "m2.s1.u05.c009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c009",
+      "to": "m2.s1.u05.c010",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c003",
+      "to": "m2.s1.u05.c011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c011",
+      "to": "m2.s1.u05.c012",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c011",
+      "to": "m2.s1.u05.c013",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u05.c013",
+      "to": "m2.s1.u05.c014",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c001",
+      "to": "m2.s1.u05.c002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m1.s1.u04.c006",
+      "to": "m2.s1.u05.c003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c002",
+      "to": "m2.s1.u05.c013",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c003",
+      "to": "m2.s1.u05.c013",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "m2.s1.u04.c004",
+      "to": "m2.s1.u05.c013",
+      "kind": "prerequisite"
+    }
+  ],
+  "types": {
+    "8105001": {
+      "name": "함수의 뜻",
+      "concept_ids": [
+        "m2.s1.u05.c001"
+      ],
+      "template_ids": [
+        "FN-8105001-01",
+        "FN-8105001-02"
+      ]
+    },
+    "8105003": {
+      "name": "함숫값 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "template_ids": [
+        "FN-8105003-01",
+        "FN-8105003-02"
+      ]
+    },
+    "8105004": {
+      "name": "함숫값이 주어질 때 미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "template_ids": [
+        "FN-8105004-01",
+        "FN-8105004-02"
+      ]
+    },
+    "8105005": {
+      "name": "함수의 식에 미지수가 있을 때 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "template_ids": [
+        "FN-8105005-01",
+        "FN-8105005-02"
+      ]
+    },
+    "8105006": {
+      "name": "두 함수가 주어질 때 미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "template_ids": [
+        "FN-8105006-01",
+        "FN-8105006-02"
+      ]
+    },
+    "8105008": {
+      "name": "일차함수의 뜻",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105008-01",
+        "FN-8105008-02"
+      ]
+    },
+    "8105009": {
+      "name": "일차함수가 될 조건",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105009-01",
+        "FN-8105009-02"
+      ]
+    },
+    "8105010": {
+      "name": "일차함수의 함숫값 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105010-01",
+        "FN-8105010-02"
+      ]
+    },
+    "8105011": {
+      "name": "함숫값을 이용하여 미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105011-01",
+        "FN-8105011-02"
+      ]
+    },
+    "8105013": {
+      "name": "y=ax(a≠0)의 그래프",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105013-01",
+        "FN-8105013-02"
+      ]
+    },
+    "8105014": {
+      "name": "일차함수 y=ax+b의 그래프 위의 점(1)",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105014-01",
+        "FN-8105014-02"
+      ]
+    },
+    "8105015": {
+      "name": "일차함수 y=ax+b의 그래프 위의 점(2)-미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "template_ids": [
+        "FN-8105015-01",
+        "FN-8105015-02"
+      ]
+    },
+    "8105017": {
+      "name": "평행이동을 이용하여 일차함수의 그래프 그리기",
+      "concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "template_ids": [
+        "FN-8105017-01",
+        "FN-8105017-02"
+      ]
+    },
+    "8105018": {
+      "name": "일차함수의 그래프의 평행이동",
+      "concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "template_ids": [
+        "FN-8105018-01",
+        "FN-8105018-02"
+      ]
+    },
+    "8105019": {
+      "name": "평행이동한 그래프 위의 점",
+      "concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "template_ids": [
+        "FN-8105019-01",
+        "FN-8105019-02"
+      ]
+    },
+    "8105020": {
+      "name": "일차함수의 그래프의 x절편, y절편",
+      "concept_ids": [
+        "m2.s1.u05.c005"
+      ],
+      "template_ids": [
+        "FN-8105020-01",
+        "FN-8105020-02"
+      ]
+    },
+    "8105022": {
+      "name": "x절편, y절편을 이용하여 미지수의 값 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c005"
+      ],
+      "template_ids": [
+        "FN-8105022-01",
+        "FN-8105022-02"
+      ]
+    },
+    "8105024": {
+      "name": "일차함수의 그래프의 기울기",
+      "concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "template_ids": [
+        "FN-8105024-01",
+        "FN-8105024-02"
+      ]
+    },
+    "8105025": {
+      "name": "두 점을 지나는 직선의 기울기",
+      "concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "template_ids": [
+        "FN-8105025-01",
+        "FN-8105025-02"
+      ]
+    },
+    "8105026": {
+      "name": "세 점을 지나는 직선의 기울기",
+      "concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "template_ids": [
+        "FN-8105026-01",
+        "FN-8105026-02"
+      ]
+    },
+    "8105027": {
+      "name": "선분과 만나는 일차함수의 그래프의 기울기",
+      "concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "template_ids": [
+        "FN-8105027-01",
+        "FN-8105027-02"
+      ]
+    },
+    "8105028": {
+      "name": "도형과 만나는 일차함수의 그래프의 기울기",
+      "concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "template_ids": [
+        "FN-8105028-01",
+        "FN-8105028-02"
+      ]
+    },
+    "8105029": {
+      "name": "평행한 그래프의 식 찾기",
+      "concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105029-01",
+        "FN-8105029-02"
+      ]
+    },
+    "8105030": {
+      "name": "일차함수의 그래프의 평행을 이용하여 미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105030-01",
+        "FN-8105030-02"
+      ]
+    },
+    "8105031": {
+      "name": "일차함수의 그래프의 일치",
+      "concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105031-01",
+        "FN-8105031-02"
+      ]
+    },
+    "8105032": {
+      "name": "기울기와 y절편을 이용하여 그래프 그리기",
+      "concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105032-01",
+        "FN-8105032-02"
+      ]
+    },
+    "8105033": {
+      "name": "x절편과 y절편을 이용하여 그래프 그리기",
+      "concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105033-01",
+        "FN-8105033-02"
+      ]
+    },
+    "8105034": {
+      "name": "두 점의 좌표를 이용하여 그래프 그리기",
+      "concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105034-01",
+        "FN-8105034-02"
+      ]
+    },
+    "8105035": {
+      "name": "y=ax+b의 그래프와 좌표축으로 둘러싸인 도형의 넓이(1)-x절편, y절편 이용",
+      "concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c007"
+      ],
+      "template_ids": [
+        "FN-8105035-01",
+        "FN-8105035-02"
+      ]
+    },
+    "8105036": {
+      "name": "y=ax+b의 그래프와 좌표축으로 둘러싸인 도형의 넓이(2)-x절편의 차 이용",
+      "concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c007"
+      ],
+      "template_ids": [
+        "FN-8105036-01",
+        "FN-8105036-02"
+      ]
+    },
+    "8105037": {
+      "name": "일차함수와 도형의 넓이의 활용",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105037-01",
+        "FN-8105037-02"
+      ]
+    },
+    "8105038": {
+      "name": "일차함수 y=ax+b의 그래프와 a, b의 부호(1)- 부호 정하기",
+      "concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105038-01",
+        "FN-8105038-02"
+      ]
+    },
+    "8105039": {
+      "name": "일차함수 y=ax+b의 그래프와 a, b의 부호(2)- 모양 찾기",
+      "concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105039-01",
+        "FN-8105039-02"
+      ]
+    },
+    "8105040": {
+      "name": "일차함수 y=ax+b의 그래프의 성질",
+      "concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105040-01",
+        "FN-8105040-02"
+      ]
+    },
+    "8105041": {
+      "name": "일차함수 y=ax+b의 그래프와 a, b의 부호(3)-범위 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "template_ids": [
+        "FN-8105041-01",
+        "FN-8105041-02"
+      ]
+    },
+    "8105043": {
+      "name": "기울기와 y절편이 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105043-01",
+        "FN-8105043-02"
+      ]
+    },
+    "8105044": {
+      "name": "평행한 직선의 식과 y절편이 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105044-01",
+        "FN-8105044-02"
+      ]
+    },
+    "8105045": {
+      "name": "기울기와 한 점이 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105045-01",
+        "FN-8105045-02"
+      ]
+    },
+    "8105046": {
+      "name": "평행한 직선의 식과 한 점이 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105046-01",
+        "FN-8105046-02"
+      ]
+    },
+    "8105047": {
+      "name": "서로 다른 두 점이 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105047-01",
+        "FN-8105047-02"
+      ]
+    },
+    "8105048": {
+      "name": "그래프로 두 점이 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105048-01",
+        "FN-8105048-02"
+      ]
+    },
+    "8105049": {
+      "name": "최소 길이",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105049-01",
+        "FN-8105049-02"
+      ]
+    },
+    "8105050": {
+      "name": "x절편, y절편이 주어질 때, 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105050-01",
+        "FN-8105050-02"
+      ]
+    },
+    "8105051": {
+      "name": "x절편, y절편이 그래프로 주어질 때 일차함수의 식 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "template_ids": [
+        "FN-8105051-01",
+        "FN-8105051-02"
+      ]
+    },
+    "8105053": {
+      "name": "일차함수의 활용(1)-온도",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105053-01",
+        "FN-8105053-02"
+      ]
+    },
+    "8105054": {
+      "name": "일차함수의 활용(2)-길이",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105054-01",
+        "FN-8105054-02"
+      ]
+    },
+    "8105055": {
+      "name": "일차함수의 활용(3)-양",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105055-01",
+        "FN-8105055-02"
+      ]
+    },
+    "8105056": {
+      "name": "일차함수의 활용(4)-속력",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105056-01",
+        "FN-8105056-02"
+      ]
+    },
+    "8105057": {
+      "name": "일차함수의 활용(5)-도형",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105057-01",
+        "FN-8105057-02"
+      ]
+    },
+    "8105058": {
+      "name": "일차함수의 활용(6)-그래프 이용",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105058-01",
+        "FN-8105058-02"
+      ]
+    },
+    "8105059": {
+      "name": "여러가지 일차함수의 활용",
+      "concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "template_ids": [
+        "FN-8105059-01",
+        "FN-8105059-02"
+      ]
+    },
+    "8105061": {
+      "name": "일차방정식을 y=ax+b의 꼴로 고치기",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105061-01",
+        "FN-8105061-02"
+      ]
+    },
+    "8105062": {
+      "name": "일차방정식의 그래프의 기울기, x절편, y절편",
+      "concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105062-01",
+        "FN-8105062-02"
+      ]
+    },
+    "8105063": {
+      "name": "일차방정식 ax+by+c=0의 해",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105063-01",
+        "FN-8105063-02"
+      ]
+    },
+    "8105064": {
+      "name": "일차방정식의 그래프 그리기",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105064-01",
+        "FN-8105064-02"
+      ]
+    },
+    "8105065": {
+      "name": "일차방정식의 그래프 위의 점",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105065-01",
+        "FN-8105065-02"
+      ]
+    },
+    "8105066": {
+      "name": "일차방정식의 미지수의 값 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105066-01",
+        "FN-8105066-02"
+      ]
+    },
+    "8105067": {
+      "name": "일차방정식 ax+by+c=0의 그래프에서 a, b, c의 부호 정하기",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105067-01",
+        "FN-8105067-02"
+      ]
+    },
+    "8105068": {
+      "name": "a, b, c의 부호를 이용하여 일차방정식 ax+by+c=0의 그래프 모양 찾기",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105068-01",
+        "FN-8105068-02"
+      ]
+    },
+    "8105069": {
+      "name": "일차방정식의 그래프의 성질",
+      "concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "template_ids": [
+        "FN-8105069-01",
+        "FN-8105069-02"
+      ]
+    },
+    "8105070": {
+      "name": "축에 평행한 직선 그리기",
+      "concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "template_ids": [
+        "FN-8105070-01",
+        "FN-8105070-02"
+      ]
+    },
+    "8105071": {
+      "name": "일차방정식 x=p의 그래프",
+      "concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "template_ids": [
+        "FN-8105071-01",
+        "FN-8105071-02"
+      ]
+    },
+    "8105072": {
+      "name": "일차방정식 y=q의 그래프",
+      "concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "template_ids": [
+        "FN-8105072-01",
+        "FN-8105072-02"
+      ]
+    },
+    "8105073": {
+      "name": "좌표축에 평행한 직선의 방정식",
+      "concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "template_ids": [
+        "FN-8105073-01",
+        "FN-8105073-02"
+      ]
+    },
+    "8105074": {
+      "name": "좌표축에 평행한 직선으로 둘러싸인 도형의 넓이",
+      "concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "template_ids": [
+        "FN-8105074-01",
+        "FN-8105074-02"
+      ]
+    },
+    "8105076": {
+      "name": "연립일차방정식의 해와 그래프의 교점",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105076-01",
+        "FN-8105076-02"
+      ]
+    },
+    "8105077": {
+      "name": "두 직선의 교점 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105077-01",
+        "FN-8105077-02"
+      ]
+    },
+    "8105078": {
+      "name": "두 직선의 교점의 좌표를 이용하여 미지수의 값 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105078-01",
+        "FN-8105078-02"
+      ]
+    },
+    "8105079": {
+      "name": "두 직선의 교점을 지나는 직선의 방정식",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105079-01",
+        "FN-8105079-02"
+      ]
+    },
+    "8105080": {
+      "name": "한 점에서 만나는 세 직선",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105080-01",
+        "FN-8105080-02"
+      ]
+    },
+    "8105081": {
+      "name": "세 직선으로 둘러싸인 도형의 넓이",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105081-01",
+        "FN-8105081-02"
+      ]
+    },
+    "8105082": {
+      "name": "넓이를 이등분하는 직선의 방정식",
+      "concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105082-01",
+        "FN-8105082-02"
+      ]
+    },
+    "8105083": {
+      "name": "세 직선이 한 점에서 만나기 위한 조건",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105083-01",
+        "FN-8105083-02"
+      ]
+    },
+    "8105084": {
+      "name": "해가 1개인 연립방정식의 조건",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105084-01",
+        "FN-8105084-02"
+      ]
+    },
+    "8105085": {
+      "name": "두 직선의 교점의 위치",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105085-01",
+        "FN-8105085-02"
+      ]
+    },
+    "8105086": {
+      "name": "해가 없는 연립방정식 찾기",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105086-01",
+        "FN-8105086-02"
+      ]
+    },
+    "8105087": {
+      "name": "연립방정식의 해가 없을 때 미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105087-01",
+        "FN-8105087-02"
+      ]
+    },
+    "8105088": {
+      "name": "해가 무수히 많은 연립방정식 찾기",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105088-01",
+        "FN-8105088-02"
+      ]
+    },
+    "8105089": {
+      "name": "연립방정식의 해가 무수히 많을 때 미지수 구하기",
+      "concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "template_ids": [
+        "FN-8105089-01",
+        "FN-8105089-02"
+      ]
+    },
+    "8105090": {
+      "name": "직선의 방정식의 활용",
+      "concept_ids": [
+        "m2.s1.u05.c010",
+        "m2.s1.u05.c013"
+      ],
+      "template_ids": [
+        "FN-8105090-01",
+        "FN-8105090-02"
+      ]
+    }
+  },
+  "templates": {
+    "FN-8105001-01": {
+      "type_code": "8105001",
+      "source_template": "함수인 대응의 번호를 적어라.\n조건 1: ① 각 x에 y={A}x+{B} 하나를 대응한다.\n조건 2: ② x=1에 y=1과 y=2를 동시에 대응한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c001"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105001-02": {
+      "type_code": "8105001",
+      "source_template": "함수인 대응의 번호를 적어라.\n조건표\n첫째 조건 | ① 각 x에 y={A}x+{B} 하나를 대응한다\n둘째 조건 | ② x=1에 y=1과 y=2를 동시에 대응한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c001"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105003-01": {
+      "type_code": "8105003",
+      "source_template": "함숫값 f({C})를 구하여라.\n조건 1: f(x)={A}x+{B}.\n조건 2: 입력값은 {C}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105003-02": {
+      "type_code": "8105003",
+      "source_template": "함숫값 f({C})를 구하여라.\n조건표\n첫째 조건 | f(x)={A}x+{B}\n둘째 조건 | 입력값은 {C}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105004-01": {
+      "type_code": "8105004",
+      "source_template": "f(x)={C}일 때 x를 구하여라.\n조건 1: f(x)={A}x+{B}.\n조건 2: 출력값은 {C}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105004-02": {
+      "type_code": "8105004",
+      "source_template": "f(x)={C}일 때 x를 구하여라.\n조건표\n첫째 조건 | f(x)={A}x+{B}\n둘째 조건 | 출력값은 {C}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105005-01": {
+      "type_code": "8105005",
+      "source_template": "상수 a를 구하여라.\n조건 1: f(x)=ax+{A}.\n조건 2: f({B})={C}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105005-02": {
+      "type_code": "8105005",
+      "source_template": "상수 a를 구하여라.\n조건표\n첫째 조건 | f(x)=ax+{A}\n둘째 조건 | f({B})={C}",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105006-01": {
+      "type_code": "8105006",
+      "source_template": "f(t)=g(t)일 때 t를 구하여라.\n조건 1: f(x)={A}x+{B}.\n조건 2: g(x)={C}x+{D}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105006-02": {
+      "type_code": "8105006",
+      "source_template": "f(t)=g(t)일 때 t를 구하여라.\n조건표\n첫째 조건 | f(x)={A}x+{B}\n둘째 조건 | g(x)={C}x+{D}",
+      "required_concept_ids": [
+        "m2.s1.u05.c002"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105008-01": {
+      "type_code": "8105008",
+      "source_template": "일차함수인 식의 번호를 적어라.\n조건 1: ① y={A}x+{B}.\n조건 2: ② y=x^2+{B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105008-02": {
+      "type_code": "8105008",
+      "source_template": "일차함수인 식의 번호를 적어라.\n조건표\n첫째 조건 | ① y={A}x+{B}\n둘째 조건 | ② y=x^2+{B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105009-01": {
+      "type_code": "8105009",
+      "source_template": "일차함수가 되는 a의 조건을 적어라.\n조건 1: y=(a-({A}))x+{B}.\n조건 2: x의 계수는 0이 아니어야 한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105009-02": {
+      "type_code": "8105009",
+      "source_template": "일차함수가 되는 a의 조건을 적어라.\n조건표\n첫째 조건 | y=(a-({A}))x+{B}\n둘째 조건 | x의 계수는 0이 아니어야 한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105010-01": {
+      "type_code": "8105010",
+      "source_template": "x={C}일 때 y를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: 입력값은 {C}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105010-02": {
+      "type_code": "8105010",
+      "source_template": "x={C}일 때 y를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | 입력값은 {C}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105011-01": {
+      "type_code": "8105011",
+      "source_template": "상수 a를 구하여라.\n조건 1: y=ax+{A}.\n조건 2: 그래프 위에 ({B},{C})가 있다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105011-02": {
+      "type_code": "8105011",
+      "source_template": "상수 a를 구하여라.\n조건표\n첫째 조건 | y=ax+{A}\n둘째 조건 | 그래프 위에 ({B},{C})가 있다",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105013-01": {
+      "type_code": "8105013",
+      "source_template": "정비례 직선을 좌표평면에 그려라.\n조건 1: y={A}x.\n조건 2: 서로 다른 두 점을 표시하여 직선을 그린다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105013-02": {
+      "type_code": "8105013",
+      "source_template": "정비례 직선을 좌표평면에 그려라.\n조건표\n첫째 조건 | y={A}x\n둘째 조건 | 서로 다른 두 점을 표시하여 직선을 그린다",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105014-01": {
+      "type_code": "8105014",
+      "source_template": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건 1: y={A}x+{B}.\n조건 2: 점 ({C},{D}).",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105014-02": {
+      "type_code": "8105014",
+      "source_template": "점이 그래프 위에 있는지 참 또는 거짓으로 답하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | 점 ({C},{D})",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105015-01": {
+      "type_code": "8105015",
+      "source_template": "점의 y좌표 a를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: 그래프 위의 점은 ({C},a)이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105015-02": {
+      "type_code": "8105015",
+      "source_template": "점의 y좌표 a를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | 그래프 위의 점은 ({C},a)이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c003"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105017-01": {
+      "type_code": "8105017",
+      "source_template": "평행이동한 직선을 좌표평면에 그려라.\n조건 1: 원래 식 y={A}x+{B}.\n조건 2: y축 방향으로 {C}만큼 평행이동한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105017-02": {
+      "type_code": "8105017",
+      "source_template": "평행이동한 직선을 좌표평면에 그려라.\n조건표\n첫째 조건 | 원래 식 y={A}x+{B}\n둘째 조건 | y축 방향으로 {C}만큼 평행이동한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105018-01": {
+      "type_code": "8105018",
+      "source_template": "평행이동한 직선의 식을 적어라.\n조건 1: 원래 식 y={A}x+{B}.\n조건 2: x축 방향으로 {C}, y축 방향으로 {D}만큼 평행이동한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105018-02": {
+      "type_code": "8105018",
+      "source_template": "평행이동한 직선의 식을 적어라.\n조건표\n첫째 조건 | 원래 식 y={A}x+{B}\n둘째 조건 | x축 방향으로 {C}, y축 방향으로 {D}만큼 평행이동한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105019-01": {
+      "type_code": "8105019",
+      "source_template": "평행이동한 그래프에서 x={D}일 때 y를 구하여라.\n조건 1: 원래 식 y={A}x+{B}.\n조건 2: y축 방향으로 {C}만큼 평행이동한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105019-02": {
+      "type_code": "8105019",
+      "source_template": "평행이동한 그래프에서 x={D}일 때 y를 구하여라.\n조건표\n첫째 조건 | 원래 식 y={A}x+{B}\n둘째 조건 | y축 방향으로 {C}만큼 평행이동한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c004"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105020-01": {
+      "type_code": "8105020",
+      "source_template": "x절편과 y절편을 차례로 적어라.\n조건 1: y={A}x+{B}.\n조건 2: x절편은 y=0, y절편은 x=0에서 구한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105020-02": {
+      "type_code": "8105020",
+      "source_template": "x절편과 y절편을 차례로 적어라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | x절편은 y=0, y절편은 x=0에서 구한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105022-01": {
+      "type_code": "8105022",
+      "source_template": "상수 a를 구하여라.\n조건 1: y=ax+{A}.\n조건 2: x절편은 {B}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c005"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105022-02": {
+      "type_code": "8105022",
+      "source_template": "상수 a를 구하여라.\n조건표\n첫째 조건 | y=ax+{A}\n둘째 조건 | x절편은 {B}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c005"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105024-01": {
+      "type_code": "8105024",
+      "source_template": "기울기를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: x가 1 증가할 때 y의 변화량을 본다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105024-02": {
+      "type_code": "8105024",
+      "source_template": "기울기를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | x가 1 증가할 때 y의 변화량을 본다",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105025-01": {
+      "type_code": "8105025",
+      "source_template": "두 점을 지나는 직선의 기울기를 구하여라.\n조건 1: 점 ({A},{B}).\n조건 2: 점 ({C},{D}).",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105025-02": {
+      "type_code": "8105025",
+      "source_template": "두 점을 지나는 직선의 기울기를 구하여라.\n조건표\n첫째 조건 | 점 ({A},{B})\n둘째 조건 | 점 ({C},{D})",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105026-01": {
+      "type_code": "8105026",
+      "source_template": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건 1: 점 (0,{A}), ({B},{C}).\n조건 2: 점 ({D},k).",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105026-02": {
+      "type_code": "8105026",
+      "source_template": "세 점이 한 직선 위에 있을 때 k를 구하여라.\n조건표\n첫째 조건 | 점 (0,{A}), ({B},{C})\n둘째 조건 | 점 ({D},k)",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105027-01": {
+      "type_code": "8105027",
+      "source_template": "선분과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx+{A}.\n조건 2: 양 끝점이 ({B},{C}), ({B},{D})인 선분이며 m은 0이 아니다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105027-02": {
+      "type_code": "8105027",
+      "source_template": "선분과 만나는 기울기 m의 범위를 적어라.\n조건표\n첫째 조건 | 직선 y=mx+{A}\n둘째 조건 | 양 끝점이 ({B},{C}), ({B},{D})인 선분이며 m은 0이 아니다",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105028-01": {
+      "type_code": "8105028",
+      "source_template": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건 1: 직선 y=mx.\n조건 2: 직사각형은 {A}<=x<={B}, {C}<=y<={D}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105028-02": {
+      "type_code": "8105028",
+      "source_template": "직사각형과 만나는 기울기 m의 범위를 적어라.\n조건표\n첫째 조건 | 직선 y=mx\n둘째 조건 | 직사각형은 {A}<=x<={B}, {C}<=y<={D}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c006"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105029-01": {
+      "type_code": "8105029",
+      "source_template": "서로 다른 평행한 직선의 번호를 적어라.\n조건 1: 기준 직선 y={A}x+{B}.\n조건 2: ① y={A}x+{C}, ② y=({A}+1)x+{C}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105029-02": {
+      "type_code": "8105029",
+      "source_template": "서로 다른 평행한 직선의 번호를 적어라.\n조건표\n첫째 조건 | 기준 직선 y={A}x+{B}\n둘째 조건 | ① y={A}x+{C}, ② y=({A}+1)x+{C}",
+      "required_concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105030-01": {
+      "type_code": "8105030",
+      "source_template": "평행한 두 직선에서 a를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: y=(a-({C}))x+{D}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105030-02": {
+      "type_code": "8105030",
+      "source_template": "평행한 두 직선에서 a를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y=(a-({C}))x+{D}",
+      "required_concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105031-01": {
+      "type_code": "8105031",
+      "source_template": "두 직선이 일치할 때 a,b를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: y=ax+b.",
+      "required_concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105031-02": {
+      "type_code": "8105031",
+      "source_template": "두 직선이 일치할 때 a,b를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y=ax+b",
+      "required_concept_ids": [
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105032-01": {
+      "type_code": "8105032",
+      "source_template": "기울기와 y절편을 적고 직선을 그려라.\n조건 1: 기울기 {A}.\n조건 2: y절편 {B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105032-02": {
+      "type_code": "8105032",
+      "source_template": "기울기와 y절편을 적고 직선을 그려라.\n조건표\n첫째 조건 | 기울기 {A}\n둘째 조건 | y절편 {B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105033-01": {
+      "type_code": "8105033",
+      "source_template": "두 절편으로 직선을 그려라.\n조건 1: x절편 {A}.\n조건 2: y절편 {B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105033-02": {
+      "type_code": "8105033",
+      "source_template": "두 절편으로 직선을 그려라.\n조건표\n첫째 조건 | x절편 {A}\n둘째 조건 | y절편 {B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105034-01": {
+      "type_code": "8105034",
+      "source_template": "두 점을 지나는 직선을 그려라.\n조건 1: 점 ({A},{B}).\n조건 2: 점 ({C},{D}).",
+      "required_concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105034-02": {
+      "type_code": "8105034",
+      "source_template": "두 점을 지나는 직선을 그려라.\n조건표\n첫째 조건 | 점 ({A},{B})\n둘째 조건 | 점 ({C},{D})",
+      "required_concept_ids": [
+        "m2.s1.u05.c007",
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105035-01": {
+      "type_code": "8105035",
+      "source_template": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: 두 절편과 원점이 삼각형의 세 꼭짓점이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105035-02": {
+      "type_code": "8105035",
+      "source_template": "그래프와 두 좌표축으로 둘러싸인 삼각형의 넓이를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | 두 절편과 원점이 삼각형의 세 꼭짓점이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105036-01": {
+      "type_code": "8105036",
+      "source_template": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: y={C}x+{B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c007"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105036-02": {
+      "type_code": "8105036",
+      "source_template": "두 직선과 x축이 만드는 삼각형의 넓이를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y={C}x+{B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c007"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105037-01": {
+      "type_code": "8105037",
+      "source_template": "사다리꼴의 넓이를 구하여라.\n조건 1: y={A}x+{B}와 x={C}, x={D}, y=0으로 둘러싸인다.\n조건 2: 두 세로변의 길이는 모두 양수이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105037-02": {
+      "type_code": "8105037",
+      "source_template": "사다리꼴의 넓이를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}와 x={C}, x={D}, y=0으로 둘러싸인다\n둘째 조건 | 두 세로변의 길이는 모두 양수이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105038-01": {
+      "type_code": "8105038",
+      "source_template": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건 1: x=0일 때 y={A}.\n조건 2: x=1일 때 y={B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105038-02": {
+      "type_code": "8105038",
+      "source_template": "기울기와 y절편의 부호를 양수 또는 음수로 차례로 적어라.\n조건표\n첫째 조건 | x=0일 때 y={A}\n둘째 조건 | x=1일 때 y={B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105039-01": {
+      "type_code": "8105039",
+      "source_template": "그래프의 특징에 맞는 번호를 적어라.\n조건 1: y={A}x+{B}.\n조건 2: ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105039-02": {
+      "type_code": "8105039",
+      "source_template": "그래프의 특징에 맞는 번호를 적어라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | ① 오른쪽 위로 향하며 y축 양의 부분을 지난다, ② 오른쪽 아래로 향하며 y축 음의 부분을 지난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105040-01": {
+      "type_code": "8105040",
+      "source_template": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건 1: y={A}x+{B}.\n조건 2: 좌표축 위의 점은 사분면에 속하지 않는다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105040-02": {
+      "type_code": "8105040",
+      "source_template": "그래프가 지나는 사분면 번호를 모두 적어라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | 좌표축 위의 점은 사분면에 속하지 않는다",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105041-01": {
+      "type_code": "8105041",
+      "source_template": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건 1: y=(a-({A}))x+{B}.\n조건 2: x가 증가할수록 y는 감소한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105041-02": {
+      "type_code": "8105041",
+      "source_template": "감소하는 일차함수가 되는 a의 범위를 적어라.\n조건표\n첫째 조건 | y=(a-({A}))x+{B}\n둘째 조건 | x가 증가할수록 y는 감소한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c008"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105043-01": {
+      "type_code": "8105043",
+      "source_template": "직선의 식을 적어라.\n조건 1: 기울기 {A}.\n조건 2: y절편 {B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105043-02": {
+      "type_code": "8105043",
+      "source_template": "직선의 식을 적어라.\n조건표\n첫째 조건 | 기울기 {A}\n둘째 조건 | y절편 {B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105044-01": {
+      "type_code": "8105044",
+      "source_template": "직선의 식을 적어라.\n조건 1: y={A}x+{B}와 서로 다르게 평행하다.\n조건 2: y절편은 {C}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105044-02": {
+      "type_code": "8105044",
+      "source_template": "직선의 식을 적어라.\n조건표\n첫째 조건 | y={A}x+{B}와 서로 다르게 평행하다\n둘째 조건 | y절편은 {C}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105045-01": {
+      "type_code": "8105045",
+      "source_template": "직선의 식을 적어라.\n조건 1: 기울기는 {A}.\n조건 2: 점 ({B},{C})를 지난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105045-02": {
+      "type_code": "8105045",
+      "source_template": "직선의 식을 적어라.\n조건표\n첫째 조건 | 기울기는 {A}\n둘째 조건 | 점 ({B},{C})를 지난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105046-01": {
+      "type_code": "8105046",
+      "source_template": "직선의 식을 적어라.\n조건 1: y={A}x+{B}와 서로 다르게 평행하다.\n조건 2: 점 ({C},{D})를 지난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105046-02": {
+      "type_code": "8105046",
+      "source_template": "직선의 식을 적어라.\n조건표\n첫째 조건 | y={A}x+{B}와 서로 다르게 평행하다\n둘째 조건 | 점 ({C},{D})를 지난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105047-01": {
+      "type_code": "8105047",
+      "source_template": "두 점을 지나는 직선의 식을 적어라.\n조건 1: 점 ({A},{B}).\n조건 2: 점 ({C},{D}).",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105047-02": {
+      "type_code": "8105047",
+      "source_template": "두 점을 지나는 직선의 식을 적어라.\n조건표\n첫째 조건 | 점 ({A},{B})\n둘째 조건 | 점 ({C},{D})",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105048-01": {
+      "type_code": "8105048",
+      "source_template": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건 1: 그래프의 첫 표시점 좌표는 ({A},{B})이다.\n조건 2: 둘째 표시점 좌표는 ({C},{D})이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105048-02": {
+      "type_code": "8105048",
+      "source_template": "확인된 그래프 좌표로 직선의 식을 적어라.\n조건표\n첫째 조건 | 그래프의 첫 표시점 좌표는 ({A},{B})이다\n둘째 조건 | 둘째 표시점 좌표는 ({C},{D})이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105049-01": {
+      "type_code": "8105049",
+      "source_template": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건 1: 직선은 제1사분면의 점 ({A},{B})를 지나며 두 절편이 모두 양수이다.\n조건 2: x절편은 자연수이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105049-02": {
+      "type_code": "8105049",
+      "source_template": "원점부터 양의 x절편까지 길이의 최솟값을 구하여라.\n조건표\n첫째 조건 | 직선은 제1사분면의 점 ({A},{B})를 지나며 두 절편이 모두 양수이다\n둘째 조건 | x절편은 자연수이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105050-01": {
+      "type_code": "8105050",
+      "source_template": "직선의 식을 적어라.\n조건 1: x절편 {A}.\n조건 2: y절편 {B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105050-02": {
+      "type_code": "8105050",
+      "source_template": "직선의 식을 적어라.\n조건표\n첫째 조건 | x절편 {A}\n둘째 조건 | y절편 {B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105051-01": {
+      "type_code": "8105051",
+      "source_template": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건 1: 그래프와 x축의 교점은 ({A},0)이다.\n조건 2: 그래프와 y축의 교점은 (0,{B})이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105051-02": {
+      "type_code": "8105051",
+      "source_template": "확인된 그래프 절편으로 직선의 식을 적어라.\n조건표\n첫째 조건 | 그래프와 x축의 교점은 ({A},0)이다\n둘째 조건 | 그래프와 y축의 교점은 (0,{B})이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c009"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105053-01": {
+      "type_code": "8105053",
+      "source_template": "기온 y를 구하여라.\n조건 1: 고도 x km에서 기온 y도는 y={A}x+{B}이다.\n조건 2: 고도는 {C}km이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105053-02": {
+      "type_code": "8105053",
+      "source_template": "기온 y를 구하여라.\n조건표\n첫째 조건 | 고도 x km에서 기온 y도는 y={A}x+{B}이다\n둘째 조건 | 고도는 {C}km이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105054-01": {
+      "type_code": "8105054",
+      "source_template": "늘어난 후 길이 y를 구하여라.\n조건 1: 추의 수 x와 용수철 길이 y(cm)는 y={A}x+{B}이다.\n조건 2: 추는 {C}개이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105054-02": {
+      "type_code": "8105054",
+      "source_template": "늘어난 후 길이 y를 구하여라.\n조건표\n첫째 조건 | 추의 수 x와 용수철 길이 y(cm)는 y={A}x+{B}이다\n둘째 조건 | 추는 {C}개이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105055-01": {
+      "type_code": "8105055",
+      "source_template": "남은 물의 양 y를 구하여라.\n조건 1: 시간 x(분)과 물의 양 y(L)는 y={A}-{B}x이다.\n조건 2: 시작 후 {C}분 지났다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105055-02": {
+      "type_code": "8105055",
+      "source_template": "남은 물의 양 y를 구하여라.\n조건표\n첫째 조건 | 시간 x(분)과 물의 양 y(L)는 y={A}-{B}x이다\n둘째 조건 | 시작 후 {C}분 지났다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105056-01": {
+      "type_code": "8105056",
+      "source_template": "위치 y를 km로 구하여라.\n조건 1: 일정한 속력으로 움직여 시간 x(시간)에서 y={A}x+{B}이다.\n조건 2: 시작 후 {C}시간이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105056-02": {
+      "type_code": "8105056",
+      "source_template": "위치 y를 km로 구하여라.\n조건표\n첫째 조건 | 일정한 속력으로 움직여 시간 x(시간)에서 y={A}x+{B}이다\n둘째 조건 | 시작 후 {C}시간이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105057-01": {
+      "type_code": "8105057",
+      "source_template": "직사각형의 둘레 y를 구하여라.\n조건 1: 가로 x, 세로 x+{A}인 직사각형이다.\n조건 2: 가로는 {B}cm이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105057-02": {
+      "type_code": "8105057",
+      "source_template": "직사각형의 둘레 y를 구하여라.\n조건표\n첫째 조건 | 가로 x, 세로 x+{A}인 직사각형이다\n둘째 조건 | 가로는 {B}cm이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105058-01": {
+      "type_code": "8105058",
+      "source_template": "확인된 변화 그래프에서 x={D}일 때 y를 구하여라.\n조건 1: 두 표시점 좌표는 (0,{A}), ({B},{C})이다.\n조건 2: 그 사이의 변화는 일차함수이며 0<={D}<={B}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105058-02": {
+      "type_code": "8105058",
+      "source_template": "확인된 변화 그래프에서 x={D}일 때 y를 구하여라.\n조건표\n첫째 조건 | 두 표시점 좌표는 (0,{A}), ({B},{C})이다\n둘째 조건 | 그 사이의 변화는 일차함수이며 0<={D}<={B}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105059-01": {
+      "type_code": "8105059",
+      "source_template": "총요금 y를 구하여라.\n조건 1: 기본요금 {A}원에 이용시간 x분마다 {B}원이 더해진다.\n조건 2: 이용시간은 {C}분이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105059-02": {
+      "type_code": "8105059",
+      "source_template": "총요금 y를 구하여라.\n조건표\n첫째 조건 | 기본요금 {A}원에 이용시간 x분마다 {B}원이 더해진다\n둘째 조건 | 이용시간은 {C}분이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105061-01": {
+      "type_code": "8105061",
+      "source_template": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: y를 한쪽에 남긴다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105061-02": {
+      "type_code": "8105061",
+      "source_template": "일차방정식을 y=ax+b의 꼴로 적어라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | y를 한쪽에 남긴다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105062-01": {
+      "type_code": "8105062",
+      "source_template": "기울기,x절편,y절편을 차례로 적어라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: 세 값을 순서대로 적는다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105062-02": {
+      "type_code": "8105062",
+      "source_template": "기울기,x절편,y절편을 차례로 적어라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | 세 값을 순서대로 적는다",
+      "required_concept_ids": [
+        "m2.s1.u05.c005",
+        "m2.s1.u05.c006",
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105063-01": {
+      "type_code": "8105063",
+      "source_template": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: 순서쌍 ({D},{E}).",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105063-02": {
+      "type_code": "8105063",
+      "source_template": "순서쌍이 해인지 참 또는 거짓으로 답하여라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | 순서쌍 ({D},{E})",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105064-01": {
+      "type_code": "8105064",
+      "source_template": "일차방정식의 직선을 그려라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: 서로 다른 두 점으로 그린다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105064-02": {
+      "type_code": "8105064",
+      "source_template": "일차방정식의 직선을 그려라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | 서로 다른 두 점으로 그린다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105065-01": {
+      "type_code": "8105065",
+      "source_template": "점의 y좌표를 구하여라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: 점의 x좌표는 {D}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105065-02": {
+      "type_code": "8105065",
+      "source_template": "점의 y좌표를 구하여라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | 점의 x좌표는 {D}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105066-01": {
+      "type_code": "8105066",
+      "source_template": "상수 a를 구하여라.\n조건 1: {A}x+ay+({B})=0.\n조건 2: 직선 위의 점은 ({C},{D})이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105066-02": {
+      "type_code": "8105066",
+      "source_template": "상수 a를 구하여라.\n조건표\n첫째 조건 | {A}x+ay+({B})=0\n둘째 조건 | 직선 위의 점은 ({C},{D})이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105067-01": {
+      "type_code": "8105067",
+      "source_template": "계수 a,b,c의 부호를 차례로 적어라.\n조건 1: ax+by+c=0의 x절편은 {A}, y절편은 {B}이다.\n조건 2: c=-({C})이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105067-02": {
+      "type_code": "8105067",
+      "source_template": "계수 a,b,c의 부호를 차례로 적어라.\n조건표\n첫째 조건 | ax+by+c=0의 x절편은 {A}, y절편은 {B}이다\n둘째 조건 | c=-({C})이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105068-01": {
+      "type_code": "8105068",
+      "source_template": "그래프 모양의 번호를 적어라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105068-02": {
+      "type_code": "8105068",
+      "source_template": "그래프 모양의 번호를 적어라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | ① 오른쪽 아래로 향하며 y축 음의 부분을 지난다, ② 오른쪽 위로 향하며 y축 양의 부분을 지난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105069-01": {
+      "type_code": "8105069",
+      "source_template": "직선이 증가하는지 감소하는지 적어라.\n조건 1: {A}x+{B}y+({C})=0.\n조건 2: x가 커질 때 y의 변화를 본다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105069-02": {
+      "type_code": "8105069",
+      "source_template": "직선이 증가하는지 감소하는지 적어라.\n조건표\n첫째 조건 | {A}x+{B}y+({C})=0\n둘째 조건 | x가 커질 때 y의 변화를 본다",
+      "required_concept_ids": [
+        "m2.s1.u05.c011"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105070-01": {
+      "type_code": "8105070",
+      "source_template": "좌표축에 평행한 직선을 그려라.\n조건 1: {A}x={B}.\n조건 2: 어느 좌표가 일정한지 식을 적고 그린다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105070-02": {
+      "type_code": "8105070",
+      "source_template": "좌표축에 평행한 직선을 그려라.\n조건표\n첫째 조건 | {A}x={B}\n둘째 조건 | 어느 좌표가 일정한지 식을 적고 그린다",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105071-01": {
+      "type_code": "8105071",
+      "source_template": "x가 일정한 직선을 그려라.\n조건 1: x={A}.\n조건 2: 서로 다른 두 점을 표시한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105071-02": {
+      "type_code": "8105071",
+      "source_template": "x가 일정한 직선을 그려라.\n조건표\n첫째 조건 | x={A}\n둘째 조건 | 서로 다른 두 점을 표시한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105072-01": {
+      "type_code": "8105072",
+      "source_template": "y가 일정한 직선을 그려라.\n조건 1: y={A}.\n조건 2: 서로 다른 두 점을 표시한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105072-02": {
+      "type_code": "8105072",
+      "source_template": "y가 일정한 직선을 그려라.\n조건표\n첫째 조건 | y={A}\n둘째 조건 | 서로 다른 두 점을 표시한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105073-01": {
+      "type_code": "8105073",
+      "source_template": "y축과 평행한 직선의 식을 적어라.\n조건 1: 직선은 점 ({A},{B})를 지난다.\n조건 2: y축과 평행하므로 모든 점의 x좌표가 같다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105073-02": {
+      "type_code": "8105073",
+      "source_template": "y축과 평행한 직선의 식을 적어라.\n조건표\n첫째 조건 | 직선은 점 ({A},{B})를 지난다\n둘째 조건 | y축과 평행하므로 모든 점의 x좌표가 같다",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105074-01": {
+      "type_code": "8105074",
+      "source_template": "직사각형의 넓이를 구하여라.\n조건 1: 두 세로선 x={A}, x={B}.\n조건 2: 두 가로선 y={C}, y={D}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105074-02": {
+      "type_code": "8105074",
+      "source_template": "직사각형의 넓이를 구하여라.\n조건표\n첫째 조건 | 두 세로선 x={A}, x={B}\n둘째 조건 | 두 가로선 y={C}, y={D}",
+      "required_concept_ids": [
+        "m2.s1.u05.c012"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105076-01": {
+      "type_code": "8105076",
+      "source_template": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건 1: 두 직선은 y={A}x+{B}, y={C}x+{D}이다.\n조건 2: 후보 좌표는 ({E},{F})이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105076-02": {
+      "type_code": "8105076",
+      "source_template": "교점 후보가 공통 해인지 참 또는 거짓으로 답하여라.\n조건표\n첫째 조건 | 두 직선은 y={A}x+{B}, y={C}x+{D}이다\n둘째 조건 | 후보 좌표는 ({E},{F})이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105077-01": {
+      "type_code": "8105077",
+      "source_template": "두 직선의 교점을 (x,y)로 적어라.\n조건 1: y={A}x+{B}.\n조건 2: y={C}x+{D}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105077-02": {
+      "type_code": "8105077",
+      "source_template": "두 직선의 교점을 (x,y)로 적어라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y={C}x+{D}",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105078-01": {
+      "type_code": "8105078",
+      "source_template": "교점을 이용하여 a를 구하여라.\n조건 1: y=ax+{A}와 y={B}x+{C}의 교점은 ({D},{E})이다.\n조건 2: 두 식에 같은 좌표를 대입한다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105078-02": {
+      "type_code": "8105078",
+      "source_template": "교점을 이용하여 a를 구하여라.\n조건표\n첫째 조건 | y=ax+{A}와 y={B}x+{C}의 교점은 ({D},{E})이다\n둘째 조건 | 두 식에 같은 좌표를 대입한다",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105079-01": {
+      "type_code": "8105079",
+      "source_template": "교점을 지나는 직선의 식을 적어라.\n조건 1: 두 직선 y={A}x+{B}, y={C}x+{D}의 교점을 지난다.\n조건 2: 구할 직선의 기울기는 {E}이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105079-02": {
+      "type_code": "8105079",
+      "source_template": "교점을 지나는 직선의 식을 적어라.\n조건표\n첫째 조건 | 두 직선 y={A}x+{B}, y={C}x+{D}의 교점을 지난다\n둘째 조건 | 구할 직선의 기울기는 {E}이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105080-01": {
+      "type_code": "8105080",
+      "source_template": "세 직선의 공통 교점을 구하여라.\n조건 1: y={A}x+{B}, y={C}x+{D}.\n조건 2: y={E}x+{F}도 같은 점을 지난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105080-02": {
+      "type_code": "8105080",
+      "source_template": "세 직선의 공통 교점을 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}, y={C}x+{D}\n둘째 조건 | y={E}x+{F}도 같은 점을 지난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105081-01": {
+      "type_code": "8105081",
+      "source_template": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건 1: 두 직선 y={A}x+{B}, y={C}x+{D}.\n조건 2: 나머지 한 직선은 x축이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105081-02": {
+      "type_code": "8105081",
+      "source_template": "세 직선이 만드는 삼각형의 넓이를 구하여라.\n조건표\n첫째 조건 | 두 직선 y={A}x+{B}, y={C}x+{D}\n둘째 조건 | 나머지 한 직선은 x축이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105082-01": {
+      "type_code": "8105082",
+      "source_template": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건 1: 삼각형의 꼭짓점은 O(0,0), P({A},0), Q(0,{B})이다.\n조건 2: 구할 직선은 O를 지난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105082-02": {
+      "type_code": "8105082",
+      "source_template": "삼각형 넓이를 이등분하는 직선의 식을 적어라.\n조건표\n첫째 조건 | 삼각형의 꼭짓점은 O(0,0), P({A},0), Q(0,{B})이다\n둘째 조건 | 구할 직선은 O를 지난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105083-01": {
+      "type_code": "8105083",
+      "source_template": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건 1: y={A}x+{B}, y={C}x+{D}.\n조건 2: 세 번째 직선은 y={E}x+a이다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105083-02": {
+      "type_code": "8105083",
+      "source_template": "세 직선이 한 점에서 만나도록 a를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}, y={C}x+{D}\n둘째 조건 | 세 번째 직선은 y={E}x+a이다",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105084-01": {
+      "type_code": "8105084",
+      "source_template": "해가 하나가 되는 a의 조건을 적어라.\n조건 1: 두 식은 y={A}x+{B}, y=ax+{C}이다.\n조건 2: 서로 다른 기울기일 때 한 점에서 만난다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105084-02": {
+      "type_code": "8105084",
+      "source_template": "해가 하나가 되는 a의 조건을 적어라.\n조건표\n첫째 조건 | 두 식은 y={A}x+{B}, y=ax+{C}이다\n둘째 조건 | 서로 다른 기울기일 때 한 점에서 만난다",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105085-01": {
+      "type_code": "8105085",
+      "source_template": "교점이 속하는 사분면 번호를 적어라.\n조건 1: y={A}x+{B}.\n조건 2: y={C}x+{D}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105085-02": {
+      "type_code": "8105085",
+      "source_template": "교점이 속하는 사분면 번호를 적어라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y={C}x+{D}",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105086-01": {
+      "type_code": "8105086",
+      "source_template": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y={A}x+{B}.\n조건 2: y={A}x+{C}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105086-02": {
+      "type_code": "8105086",
+      "source_template": "두 평행한 직선의 연립식에서 해의 개수를 판별하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y={A}x+{C}",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105087-01": {
+      "type_code": "8105087",
+      "source_template": "해가 없도록 a를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: y=ax+{C}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105087-02": {
+      "type_code": "8105087",
+      "source_template": "해가 없도록 a를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y=ax+{C}",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105088-01": {
+      "type_code": "8105088",
+      "source_template": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건 1: y={A}x+{B}.\n조건 2: y={A}x+{B}.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105088-02": {
+      "type_code": "8105088",
+      "source_template": "두 일치한 직선의 연립식에서 해의 개수를 판별하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y={A}x+{B}",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105089-01": {
+      "type_code": "8105089",
+      "source_template": "해가 무수히 많도록 a,b를 구하여라.\n조건 1: y={A}x+{B}.\n조건 2: y=ax+b.",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105089-02": {
+      "type_code": "8105089",
+      "source_template": "해가 무수히 많도록 a,b를 구하여라.\n조건표\n첫째 조건 | y={A}x+{B}\n둘째 조건 | y=ax+b",
+      "required_concept_ids": [
+        "m2.s1.u05.c014"
+      ],
+      "presentation": "condition_table"
+    },
+    "FN-8105090-01": {
+      "type_code": "8105090",
+      "source_template": "두 물체가 만나는 시각 x를 구하여라.\n조건 1: 위치는 각각 y={A}x+{B}, y={C}x+{D}이다.\n조건 2: 시각과 위치의 단위는 같다.",
+      "required_concept_ids": [
+        "m2.s1.u05.c010",
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "conditions"
+    },
+    "FN-8105090-02": {
+      "type_code": "8105090",
+      "source_template": "두 물체가 만나는 시각 x를 구하여라.\n조건표\n첫째 조건 | 위치는 각각 y={A}x+{B}, y={C}x+{D}이다\n둘째 조건 | 시각과 위치의 단위는 같다",
+      "required_concept_ids": [
+        "m2.s1.u05.c010",
+        "m2.s1.u05.c013"
+      ],
+      "presentation": "condition_table"
+    }
+  }
+}

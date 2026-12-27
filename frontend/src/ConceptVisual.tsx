@@ -21,7 +21,7 @@ export function ConceptVisual({ visual }: { visual: ConceptVisualData }) {
   const scaleY = visual.equal_scale ? Math.min(sx, sy) : sy;
   const plotWidth = (xRange[1] - xRange[0]) * scaleX;
   const plotHeight = (yRange[1] - yRange[0]) * scaleY;
-  // Tall coordinate diagrams need less horizontal whitespace on a phone.
+  // 휴대폰에서 세로로 긴 좌표 그림의 좌우 여백 축소
   const width = line ? 320 : Math.min(480, plotWidth + 120);
   const left = (width - plotWidth) / 2;
   const top = (height - plotHeight) / 2;

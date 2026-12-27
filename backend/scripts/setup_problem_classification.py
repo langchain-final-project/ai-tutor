@@ -1,4 +1,4 @@
-"""기존 문제은행에 사진 문제/OCR/유형 분류 저장 구조를 추가한다. 기존 코드는 수정하지 않는다."""
+# 기존 문제은행을 유지하며 사진 문제와 유형 분류용 저장 구조 확장
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ TRIGGERS = (
 
 
 def schema_hash() -> str:
-    # 줄바꿈 차이로 운영체제마다 체크섬이 바뀌지 않도록 텍스트로 읽는다.
+    # 운영체제별 줄바꿈에 따른 체크섬 차이를 없애기 위해 텍스트 모드로 로드
     return base.digest(SCHEMA.read_text(encoding="utf-8").encode("utf-8"))
 
 
@@ -71,7 +71,7 @@ def verify_extension(connection: sqlite3.Connection) -> dict:
 def apply_extension(connection: sqlite3.Connection) -> dict:
     existing = {row[0] for row in connection.execute("SELECT name FROM sqlite_master")}
     if "problem_schema_migrations" in existing:
-        # 재실행해도 기존 업로드/분류 데이터를 덮어쓰거나 삭제하지 않는다.
+        # 재실행 시에도 기존 업로드와 분류 기록 보존
         return verify_extension(connection)
     base.require(not (set(TABLES + VIEWS + TRIGGERS) & existing), "이미 존재하는 분류 DB 객체와 충돌")
     try:
@@ -87,7 +87,7 @@ def apply_extension(connection: sqlite3.Connection) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="문제은행에 사진·OCR·유형 분류 저장 구조 추가")
     parser.add_argument("--database", type=Path, default=base.DEFAULT_DB)
     parser.add_argument("--source-dir", type=Path, default=base.SOURCE_DIR)
     parser.add_argument("--verify", action="store_true", help="DB를 읽기 전용으로 검증한다")

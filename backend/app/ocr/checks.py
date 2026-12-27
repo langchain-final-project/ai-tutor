@@ -1,4 +1,4 @@
-"""OCR 검토 지점을 찾는다. 식의 정오나 인식 정확도를 판정하지 않는다."""
+# 식의 정오나 인식 정확도와 별개로 OCR 검토 지점 탐색
 
 import re
 
@@ -9,7 +9,7 @@ def text_issues(text: str) -> list[str]:
         return ["인식된 내용이 없습니다."]
     if re.search(r"\[판독불가\]|\[UNREADABLE\]", text, re.IGNORECASE):
         issues.append("판독하지 못한 부분을 확인해 주세요.")
-    # 수식 구분용 \( \) \[ \]는 괄호 검사에서 제외한다.
+    # 수식 구분 기호 \( \) \[ \]는 괄호 검사에서 제외
     expression = re.sub(r"\\[()\[\]]", "", text)
     stack = []
     for char in expression:
@@ -31,7 +31,7 @@ def text_issues(text: str) -> list[str]:
 
 
 def compare_readings(primary: str, secondary: str) -> list[str]:
-    """표기 차이도 경보를 만들 수 있다. 일치하더라도 올바른 인식이라는 보장은 없다."""
+    # 표기 차이도 경고 대상. 판독 결과가 같아도 정확도 보장 불가
     def normalize(text):
         text = text.translate(str.maketrans({"²": "^2", "³": "^3", "−": "-", "‒": "-"}))
         text = re.sub(r"\\textcircled\s*\{[1-5]\}", "", text)

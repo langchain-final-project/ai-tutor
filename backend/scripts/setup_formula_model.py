@@ -1,4 +1,4 @@
-"""공식 FormulaNet 모델을 프로젝트 캐시에 미리 준비한다."""
+# 공식 FormulaNet 모델을 프로젝트 캐시에 미리 준비
 
 import os
 from pathlib import Path

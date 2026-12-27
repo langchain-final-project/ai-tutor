@@ -1,4 +1,4 @@
-"""원본 ZIP에서 딛고 SQLite 문항 DB 생성/검증. Python 표준 라이브러리만 사용한다."""
+# 외부 패키지 없이 Python 표준 라이브러리로 원본 ZIP 처리
 
 from __future__ import annotations
 
@@ -205,7 +205,7 @@ def verify(connection: sqlite3.Connection, data: dict) -> dict:
 
 def build(database: Path, data: dict) -> dict:
     database.parent.mkdir(parents=True, exist_ok=True)
-    # 배타적으로 생성해 기존 DB는 내용/크기에 관계없이 덮어쓰지 않는다.
+    # 기존 DB의 크기나 내용과 무관하게 새 파일만 생성
     with database.open("xb"):
         pass
     connection = None
@@ -228,7 +228,7 @@ def build(database: Path, data: dict) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="원본 ZIP에서 딛고 SQLite 문제은행 생성 및 검증")
     parser.add_argument("--database", type=Path, default=DEFAULT_DB, help="생성하거나 검증할 SQLite 경로")
     parser.add_argument("--source-dir", type=Path, default=SOURCE_DIR, help="ZIP 2개와 manifest.json이 있는 폴더")
     parser.add_argument("--verify", action="store_true", help="기존 DB를 읽기 전용으로 전체 원본과 대조")

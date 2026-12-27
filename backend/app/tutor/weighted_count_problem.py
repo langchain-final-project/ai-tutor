@@ -1,4 +1,4 @@
-"""개수 합과 가중 합이 명시된 문장제를 연립 검증기에 연결한다."""
+# 개수의 합과 가중합이 명시된 문장제를 연립방정식 검증기에 연결
 
 from dataclasses import dataclass, replace
 import re
@@ -132,7 +132,7 @@ def _asked_quantity(text, labels, unit):
 
 
 def read_weighted_count_problem(text):
-    """두 수량과 가중합, 그리고 묻는 수량을 모두 확인할 수 있는 원문만 읽는다."""
+    # 두 수량과 가중합, 묻는 수량을 모두 확인할 수 있는 원문만 해석
     if (not isinstance(text, str) or len(text) > 700 or not any(word in text for word in ('원', '바퀴', '다리', '팀'))
             or re.search(r'\d(?:\s|\$|\\[()[\]])+\d', text)):
         return None
@@ -186,7 +186,7 @@ def read_weighted_count_problem(text):
 
 
 def _quantity_answer(problem, text):
-    """수량만 묻는 문항의 단독 답, 또는 이름을 붙인 두 수량을 읽는다."""
+    # 수량 하나의 단독 답 또는 이름을 붙인 두 수량 해석
     text = re.sub(r'^답(?:은|[:：=])?', '', canonical(text))
     unit = re.escape(problem.unit)
     labels = tuple(map(canonical, problem.labels))
@@ -211,13 +211,13 @@ def _expected_quantities(problem):
 
 
 def check_stored_weighted_answer(problem, answer):
-    """문제은행 정답은 실제로 묻는 수량 또는 이름이 붙은 수량 쌍과 대조한다."""
+    # 문제은행 정답과 실제로 묻는 수량 또는 이름을 붙인 수량 쌍 대조
     answer = re.sub(r'\\\\\s*$', '', answer.strip())
     return _quantity_answer(problem, answer) == _expected_quantities(problem)
 
 
 def _check_setup(problem, expressions, resolved):
-    # 값만 우연히 같은 등식으로 원문의 두 개 조건을 세웠다고 판단하지 않는다.
+    # 값만 우연히 같은 등식으로 원문의 두 조건을 세웠다고 판단하는 오류 방지
     found = set()
     count, total = map(system_row_key, problem.rows)
     for equation in expressions:

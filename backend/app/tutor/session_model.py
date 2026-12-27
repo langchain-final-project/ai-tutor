@@ -1,4 +1,4 @@
-"""교체 가능한 텍스트 튜터 연결. OCR과 분리하고 학생용 응답만 반환한다."""
+# OCR과 분리하고 학생용 응답만 반환하는 교체 가능한 텍스트 튜터 연결부
 
 import json
 import os
@@ -9,9 +9,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from typing import Protocol
 
-
-class TutorModelError(RuntimeError):
-    """모델 실패를 학생의 오답이나 성공한 힌트로 저장하지 않기 위한 오류."""
+from .inference import TutorModelError, model_slot, record_tokens
+from .qwen_tutor_prompt import QWEN_PROMPT_VERSION, build_qwen_messages
 
 
 PROMPT_VERSION = "didgo-tutor-prompt-v8"
@@ -20,7 +19,7 @@ GATEWAY_VERSION = "didgo-tutor-gateway-v3"
 
 class TutorModelClient(Protocol):
     def generate(self, problem: dict, context: dict, action: str) -> dict:
-        """message·model·usage를 반환하며 교육 상태나 학생 입력은 변경하지 않는다."""
+        # 교육 상태·학생 입력 변경 없이 message·model·usage 반환
         ...
 
 
@@ -105,18 +104,25 @@ verified_work_reference로 확인할 수 있는 범위에서만 답하세요. �
 
 
 def _student_message(value):
-    # 추론 전용 필드와 닫히지 않은 추론 구간도 학생 화면에 노출하지 않는다.
+    # 추론 전용 필드와 닫히지 않은 추론 구간의 학생 화면 노출 방지
     value = re.sub(r"<think\b[^>]*>.*?</think>", "", value, flags=re.S | re.I)
     value = re.sub(r"<think\b[^>]*>.*$", "", value, flags=re.S | re.I)
     return value.strip()
 
 
-def _messages(problem, context, action):
+def _messages(problem, context, action, *, qwen=False):
+    if qwen:
+        return build_qwen_messages(problem, context, action)
     data = {key: problem.get(key) for key in ('target_text', 'subject', 'type_match')}
     if (visual := problem.get('visual_context')) and context.get('problem_evidence', {}).get('confirmed', True):
         data['confirmed_visual_conditions'] = visual['confirmed_conditions']
+    instruction = _action_instruction(action, context)
+    if 'verified_explanation' in context:
+        context = {key: value for key, value in context.items() if key != 'verified_explanation'}
+    if context.get('must_add_support') and action == 'scaffold':
+        instruction += '\n이번은 같은 풀이의 추가 도움입니다. scaffold_strategy에 따라 이전보다 더 작은 단계로 설명하세요. previous_help의 문장을 그대로 반복하거나 표현만 바꾸지 마세요. 학생의 새 질문이 있으면 먼저 답하세요. rejected_repeated_hint가 있으면 그 설명을 재사용하지 마세요.'
     return [
-        {"role": "system", "content": SYSTEM + "\n" + _action_instruction(action, context)},
+        {"role": "system", "content": SYSTEM + "\n" + instruction},
         {"role": "user", "content": json.dumps({
             "action": action,
             "problem": data,
@@ -144,11 +150,11 @@ class _HttpTutorClient:
         if not self.model or not self.url.startswith(("http://", "https://")):
             raise TutorModelError("튜터 모델 이름과 서버 주소를 확인해 주세요.")
 
-    def _generate(self, payload, endpoint, budget):
-        """요청 프로파일을 기록하며 모델을 내려받거나 다른 제공자로 재시도하지 않는다."""
+    def _generate(self, payload, endpoint, budget, *, prompt_version=PROMPT_VERSION):
+        # 요청 설정만 기록하고 모델 다운로드·다른 제공자 재시도 제외
         started = monotonic()
         encoded = json.dumps(payload).encode()
-        # 긴 전체 페이지와 누적 기록을 묵시적으로 잘라 모델에 보내지 않는다.
+        # 긴 전체 페이지·누적 기록의 묵시적 잘림 방지
         if len(encoded) > 48000:
             raise TutorModelError("한 번에 다룰 내용이 너무 길어요. 풀이 대상과 필요한 풀이 줄을 좁혀 주세요.")
         headers = {"Content-Type": "application/json"}
@@ -159,12 +165,14 @@ class _HttpTutorClient:
         chunks, first_token, last, received, finish_reason = [], None, {}, 0, None
         returned_model, token_usage, finished = self.model, {}, False
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with model_slot("tutor", timeout=self.timeout), urlopen(
+                request, timeout=max(0.01, self.timeout - (monotonic() - started))
+            ) as response:
                 while True:
                     remaining = self.timeout - (monotonic() - started)
                     if remaining <= 0:
                         raise TutorModelError("튜터 응답 시간이 초과됐어요. 입력을 보존했으니 다시 요청해 주세요.")
-                    # urllib의 기본 제한은 개별 읽기 기준이므로 다음 읽기에 남은 시간을 적용한다.
+                    # urllib 기본 제한은 읽기마다 적용되므로 다음 읽기에는 남은 시간만 할당
                     stream_socket = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
                     if stream_socket is not None:
                         stream_socket.settimeout(remaining)
@@ -177,7 +185,7 @@ class _HttpTutorClient:
                     if not line.strip():
                         continue
                     if self.provider == "openai-compatible":
-                        # OpenAI 호환 SSE의 주석과 종료 표시는 내용·추론 토큰으로 취급하지 않는다.
+                        # OpenAI 호환 SSE 주석과 종료 표시를 내용·추론 토큰에서 제외
                         if line.startswith(b":") or line.startswith(b"event:"):
                             continue
                         if not line.startswith(b"data:"):
@@ -199,9 +207,11 @@ class _HttpTutorClient:
                         token_usage = event.get("usage") or token_usage
                         if not isinstance(token_usage, dict):
                             raise TutorModelError("튜터 사용량 정보를 읽을 수 없어요.")
+                        if event.get("usage"):
+                            record_tokens(token_usage.get("prompt_tokens"), token_usage.get("completion_tokens"))
                         choices = event.get("choices") or []
                         choice = choices[0] if choices else {}
-                        # reasoning_content 같은 비공개 추론 필드는 학생 출력으로 옮기지 않는다.
+                        # reasoning_content 등 비공개 추론 필드를 학생 출력에서 제외
                         content = (choice.get("delta") or {}).get("content") or ""
                         if choice.get("finish_reason") is not None:
                             finished, finish_reason = True, choice["finish_reason"]
@@ -213,6 +223,7 @@ class _HttpTutorClient:
                         chunks.append(content)
                     if self.provider == "ollama" and event.get("done"):
                         last = event
+                        record_tokens(last.get("prompt_eval_count"), last.get("eval_count"))
                         finished, finish_reason = True, event.get("done_reason", "stop")
                         break
         except HTTPError as error:
@@ -244,11 +255,11 @@ class _HttpTutorClient:
             "load_seconds": seconds("load_duration"),
             "output_budget": budget, "temperature": payload.get("temperature", payload.get("options", {}).get("temperature")),
             "provider": self.provider, "request_profile": self.profile, "finish_reason": finish_reason,
-            # 호환 API의 completion_tokens는 추론을 포함한 보고값이며 Ollama의 분리 여부는 추측하지 않는다.
+            # 호환 API의 completion_tokens는 추론 포함 보고값, Ollama의 분리 여부는 추정 제외
             "output_token_semantics": ("ollama_eval_count_reasoning_inclusion_unspecified" if self.provider == "ollama"
                                        else "openai_completion_tokens_including_reasoning"),
             "requested_model": self.model, "gateway_version": GATEWAY_VERSION,
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": prompt_version,
             "reasoning_tokens": count((token_usage.get("completion_tokens_details") or {}).get("reasoning_tokens"))
                                 if isinstance(token_usage.get("completion_tokens_details") or {}, dict) else None,
         }
@@ -262,7 +273,7 @@ class OllamaTutorClient(_HttpTutorClient):
         budget = 900 if action == "answer" else 480
         payload = {"model": self.model, "stream": True, "messages": _messages(problem, context, action),
                    "options": {"temperature": 0.2, "num_predict": budget, "num_ctx": 8192}}
-        # 이 옵션을 지원하는 모델을 선택했을 때만 명시적으로 보낸다.
+        # 해당 옵션을 지원하는 모델에만 명시적으로 전송
         if self.profile == "ollama-no-think":
             payload["think"] = False
         return self._generate(payload, self.url + "/api/chat", budget)
@@ -273,15 +284,20 @@ class OpenAICompatibleTutorClient(_HttpTutorClient):
 
     def generate(self, problem, context, action):
         budget = 900 if action == "answer" else 480
-        payload = {"model": self.model, "stream": True, "messages": _messages(problem, context, action)}
+        qwen = self.model == "qwen3vl-4b-base-tutor" and problem.get("subject", "mathematics") == "mathematics"
+        payload = {"model": self.model, "stream": True, "messages": _messages(problem, context, action, qwen=qwen)}
         if self.profile == "openai-reasoning":
             payload["max_completion_tokens"] = budget
         else:
             payload.update(max_tokens=budget, temperature=0.2)
-        if self.profile == "openai-usage":
+        # 팀 llama-server에서는 마지막 SSE 조각의 사용량 활용
+        # 다른 호환 게이트웨이는 각자 설정한 통신 방식 유지
+        if self.profile == "openai-usage" or (qwen and self.profile == "standard" and
+                self.url.removesuffix("/v1") in {"http://127.0.0.1:8091", "http://localhost:8091"}):
             payload["stream_options"] = {"include_usage": True}
         base = self.url if self.url.endswith("/v1") else self.url + "/v1"
-        return self._generate(payload, base + "/chat/completions", budget)
+        return self._generate(payload, base + "/chat/completions", budget,
+                              prompt_version=QWEN_PROMPT_VERSION if qwen else PROMPT_VERSION)
 
 
 def create_tutor_client() -> TutorModelClient:
@@ -290,4 +306,8 @@ def create_tutor_client() -> TutorModelClient:
         return OllamaTutorClient()
     if provider == "openai-compatible":
         return OpenAICompatibleTutorClient()
-    raise TutorModelError("지원하는 튜터 제공자는 ollama 또는 openai-compatible이에요.")
+    if provider == 'openai':
+        from .solver_text import SolverTextTutorClient
+
+        return SolverTextTutorClient()
+    raise TutorModelError("지원하는 튜터 제공자는 ollama, openai-compatible 또는 openai예요.")

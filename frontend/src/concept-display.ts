@@ -1,4 +1,4 @@
-// Typeset radicals embedded in prose as mathematics instead of a detached √ glyph.
+// 문장 속 근호와 피제곱수를 하나의 수식으로 표시
 export function radicalParts(text: string) {
   const parts: {text: string; latex?: string}[] = [];
   const pattern = /√\s*(\([^()]+\)|\d+(?:\.\d+)?|[a-zA-Zα-ωπ])/g;
@@ -21,7 +21,7 @@ const dot=(a:Vec,b:Vec)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a:Vec,b:Vec)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=(a:Vec)=>a.map(x=>x/Math.hypot(...a));
 
-// Recover polygonal faces, so back edges can be dashed without changing the solid.
+// 입체의 형태를 유지하면서 뒷모서리를 점선으로 표시하기 위한 면 복원
 export function convexFaces(points:Vec[]) {
   const found=new Map<string,{indices:number[];normal:Vec}>();
   for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++)for(let k=j+1;k<points.length;k++){

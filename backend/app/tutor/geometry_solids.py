@@ -1,10 +1,13 @@
-"""Check named solid properties and exact measurements from confirmed conditions."""
+# 확인된 조건에서 입체도형의 성질과 정확한 측정값 검증
 
 from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .geometry_exact import compact, formula_key, length_unit, rational_square_root, spelling, value, written_unit
+from .geometry_exact import (
+    compact, formula_key, geometry_measurements, inconsistent_dimensions, length_unit, rational_square_root,
+    spelling, value, written_unit,
+)
 from .step_verifier import MAX_TEXT
 
 
@@ -19,8 +22,10 @@ CONE_AREA = '7207047'
 PYRAMID_VOLUME = '7207050'
 CONE_VOLUME = '7207053'
 SPHERE_MEASURES = '7207068'
+CUT_PRISM = '7207040'
 _UNIT = (1, 2, '07')
 SOLID_TYPES = {
+    CUT_PRISM: (_UNIT, '일부분을 잘라 낸 기둥의 겉넓이와 부피', '잘라서 생긴 새 면까지 포함해 밑면, 곡면과 자른 면의 넓이를 더해요.'),
     POLYHEDRON: (_UNIT, '조건을 만족시키는 다면체', '밑면 수와 옆면의 모양으로 각기둥·각뿔·각뿔대를 구분하고, 밑면의 변 수를 찾아요.'),
     PLATONIC: (_UNIT, '정다면체의 면과 꼭짓점', '한 면의 모양과 한 꼭짓점에 모이는 면의 수를 함께 확인해요.'),
     PRISM_AREA: (_UNIT, '각기둥의 겉넓이', '두 밑면의 넓이와 밑면 둘레에 높이를 곱한 옆넓이를 더해요.'),
@@ -111,7 +116,7 @@ def _positive_root(number, order):
     if order == 2:
         root = rational_square_root(number)
     else:
-        # Limits on source numbers keep this search small and exact.
+        # 원본 숫자 범위를 제한해 작은 범위에서 정확히 탐색
         def cube_root(n):
             high = 1 << ((n.bit_length() + 2) // 3)
             low = 0
@@ -255,7 +260,7 @@ def _setup_keys(formula, facts):
 
 
 def _unrelated_formula(terms, rules):
-    """Disambiguate explicit formulas that happen to produce one correct value."""
+    # 같은 정답이 나오는 서로 다른 공식 구별
     for term in terms:
         names = set(re.findall(r'[BCELFPSVdhlrtn]', term))
         if not names or term in names:
@@ -269,14 +274,20 @@ def _unrelated_formula(terms, rules):
     return False
 
 
-def _work(text, labels):
-    text = _clean(text).strip('.;')
+def _work(text, labels, *, keep_units=False):
+    text = text.strip('.;')
     text = re.sub(r'^(?:답|따라서|그러므로|∴)(?:은)?[:=]?', '', text)
     if labels is _MEASURES:
         text = re.sub(r'(?:직육면체|정육면체|원기둥|[삼사]?각기둥|정?[삼사]?각뿔)의'
                       r'(?=밑넓이|옆넓이|겉넓이|부피|높이)', '', text)
     for label in sorted(labels, key=len, reverse=True):
         text = text.replace(label, labels[label])
+    if keep_units:
+        return text
+    return _without_units(text)
+
+
+def _without_units(text):
     return re.sub(r'(?<=[\dπ)])(?:mm|cm|m|km)(?:\^[23])?(?=[+*/=),.-]|$)', '', text)
 
 
@@ -313,12 +324,13 @@ class SolidMeasurement:
         return bool(re.search(r'[0-9=π]|부피|넓이|높이|모선|반지름', text))
 
     def _check_step(self, text, resolved):
-        units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^([23]))?(?=[=.;]|$)', _clean(text))
-        work = _work(text, _MEASURES)
+        text, unit_evidence = geometry_measurements(_clean(text).rstrip('.;'), self.unit, resolved)
+        units = re.findall(rf'(?<=[\dπ)])({_LENGTH})(?:\^[23])?(?=[=.;]|$)', text)
+        written = _work(text, _MEASURES, keep_units=True)
         quantities = self.bindings
-        if 'x' in work and len(self.goals) == 1:
-            work = work.replace('x', self.goals[0])
-        pieces = work.split('=')
+        if 'x' in written and len(self.goals) == 1:
+            written = written.replace('x', self.goals[0])
+        pieces = _without_units(written).split('=')
         if not 1 <= len(pieces) <= 7 or any(not part for part in pieces):
             raise ValueError('Unsupported solid measurement work')
         result = [_eq(part, quantities) for part in pieces]
@@ -333,24 +345,27 @@ class SolidMeasurement:
             main = next((label for label, amount in quantities.items() if amount == result[0]), None)
         if main is None or (len(pieces) == 1 and main not in self.goals):
             return False, 'solid_wrong_value', '원본 조건에 맞게 필요한 양을 다시 계산해 보세요.'
-        if any((self.unit and unit != self.unit) or int(power or 1) != _DIMENSION[main]
-               for unit, power in units):
-            return False, 'solid_wrong_unit', '길이, 넓이, 부피에 맞는 단위를 확인해 보세요.'
         rules = self.formulas.get(main, ())
         if self.type_code == PYRAMID_AREA and main in {'S', 'L'} and any('h' in part for part in pieces):
             return False, 'solid_wrong_formula', SOLID_TYPES[PYRAMID_AREA][2]
         if self.type_code == PYRAMID_AREA and main == 'S' and ('solid_formula', 'L') not in resolved:
             rules = tuple(rule for rule in rules if rule != 'B+L')
-        keys = {key for part in pieces for reduce in (False, True)
-                if (key := formula_key(part, reduce_fractions=reduce)) is not None and key[0] not in {'num', 'name'}}
-        if all(formula_key(part, identities=True) == ('name', main) for part in pieces):
-            return True, 'solid_measure_step', '확인한 길이와 넓이를 넣은 계산식도 적어 주세요.'
-        established = any(keys & _setup_keys(formula, quantities) for formula in rules)
         if _unrelated_formula(pieces, rules):
             return False, 'solid_wrong_formula', SOLID_TYPES[self.type_code][2]
-        if established:
+        setups = set().union(*(_setup_keys(rule, quantities) for rule in rules))
+        implicit = {part for part in pieces for reduce in (False, True)
+                    if (key := formula_key(part, reduce_fractions=reduce)) in setups and key[0] not in {'num', 'name'}}
+        values = {name: spelling(amount) for name, amount in quantities.items()}
+        if (inconsistent_dimensions(written.split('='), _DIMENSION, expected=_DIMENSION[main],
+                                    implicit=implicit, values=values)
+                or any(self.unit and unit != self.unit for unit in units)):
+            return False, 'solid_wrong_unit', '길이, 넓이, 부피에 맞는 단위를 확인해 보세요.'
+        if all(formula_key(part, identities=True) == ('name', main) for part in pieces):
+            return True, 'solid_measure_step', '확인한 길이와 넓이를 넣은 계산식도 적어 주세요.'
+        resolved.update(unit_evidence)
+        if implicit:
             resolved.add(('solid_formula', main))
-            # An equation for a given measure can establish the inverse relationship as well.
+            # 주어진 측정량의 등식으로 역관계도 확인 가능
             if (len(self.goals) == 1 and main in self.facts
                     and any(self.goals[0] in part for part in pieces if part != main)):
                 resolved.add(('solid_formula', self.goals[0]))
@@ -363,7 +378,7 @@ class SolidMeasurement:
             raise ValueError('Solid measurement step too long')
         text = text.strip()
         if len(parts := re.split(r'[,，;]', text)) == len(self.goals) == 2:
-            line_evidence = set()
+            line_evidence = resolved.copy()
             for label, part in zip(self.goals, parts):
                 if not re.search(r'[:=]', part):
                     part = f'{_display_label(label)}={part.strip()}'
@@ -441,7 +456,7 @@ class SolidClassification:
     def check_step(self, text, resolved, *, require_reasoning=False):
         if not isinstance(text, str) or len(text) > MAX_TEXT:
             raise ValueError('Solid classification step too long')
-        raw = _work(text, {})
+        raw = _work(_clean(text), {})
         is_answer = raw.rstrip('개') == self.answer
         if not is_answer:
             valid, fact = self._fact(raw)
@@ -468,7 +483,7 @@ class SolidClassification:
 
 
 def _base_geometry(text, *, check_units=False):
-    """Return formulas for the base measures and any rectangular side lengths."""
+    # 밑면의 측정 공식과 직사각형 변의 길이 반환
     dimension = 1 if check_units else None
     square = bool(re.search(r'정사각형|정육면체', text))
     side = _measure(text, '정사각형인밑면의한변|정사각형의한변|한변|한모서리', dimension=dimension) if square else None
@@ -531,7 +546,7 @@ def _measurement(text, goals):
         (r'(?:구(?:의|가|에대하여)|야구공)', 'sphere'),
     ) if re.search(pattern, text)]
     if 'hemisphere' in round_shapes and 'sphere' in round_shapes:
-        # 반구의 literally contains 구의. A separate sphere name is a different solid.
+        # ‘반구의’ 내부의 ‘구의’와 별도 구를 뜻하는 표현 구분
         if not re.search(r'(?:구(?:의|가|에대하여)|야구공)', text.replace('반구', '')):
             round_shapes.remove('sphere')
     poly_shapes = [shape for pattern, shape in ((_PRISM, 'prism'), ('각뿔', 'pyramid')) if re.search(pattern, text)]
@@ -764,11 +779,11 @@ def matches_catalog_answer(problem, answer):
     if not isinstance(answer, str):
         return False
     if isinstance(problem, SolidClassification):
-        # Some labels include the derivation after the stored answer.
+        # 저장된 정답 뒤에 유도식이 붙는 라벨 고려
         match = re.match(r'^\s*(?:\$\s*)?([가-힣]+|\d+)', answer)
         return bool(match and match[1].removesuffix('개') == problem.answer)
     try:
-        # A single-answer label can be followed by a separate displayed derivation.
+        # 단답 라벨 다음에 별도 유도식이 표시되는 경우 고려
         answer = re.sub(r'^\s*\(해답\)\s*', '', answer)
         if len(problem.goals) == 1 and (first := re.match(r'^\s*\$([^$]+)\$', answer)):
             answer = first[1]

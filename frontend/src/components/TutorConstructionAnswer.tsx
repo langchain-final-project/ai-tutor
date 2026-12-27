@@ -5,6 +5,7 @@ import {
   constructionSides, constructionState, readConstructionActions, serializeConstruction, sideVertices,
 } from "../construction-drawing";
 import type { ConstructionAction, ConstructionOptions, Intersection, Side, Vertex } from "../construction-drawing";
+import { TutorText } from "./TutorText";
 
 type Props = TutorAnswerProps & { drawing: { construction: ConstructionOptions } };
 
@@ -176,7 +177,7 @@ export function TutorConstructionAnswer({ drawing, text, disabled, feedback, wro
       <button type="button" className="solution-button is-quiet" onClick={() => apply(actions.slice(0, -1))}>직전 조작 취소</button>
       <button type="button" className="solution-button is-quiet" onClick={() => apply([], "")}>모두 지우기</button>
     </div>}
-    {feedback && <p className={`solution-notice${wrong ? " is-error" : ""}`} role="status">{feedback}</p>}
+    {feedback && <div className={`solution-notice${wrong ? " is-error" : ""}`} role="status"><TutorText text={feedback} generated /></div>}
   </fieldset>;
 }
 

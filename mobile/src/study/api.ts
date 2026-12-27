@@ -17,7 +17,7 @@ export function createStudyApi(api: Transport) {
       if (!path.next_action.available) throw new Error(path.next_action.reason);
       try { path = await api.post<LearningPath>(`/learning-paths/${safeId(id)}/next`, { expected_revision: path.revision }, signal); }
       catch (error) {
-        // GET before a manual retry recovers a newly created session after a lost POST response.
+        // 생성 응답 유실 시 수동 재시도 전에 기존 세션을 조회해 중복 생성 방지
         if (!(error instanceof ApiError && error.status === 409)) throw error;
         const fresh = await getPath(id, signal);
         if (!fresh.active_session_id) throw error;

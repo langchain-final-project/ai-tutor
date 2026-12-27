@@ -1,4 +1,4 @@
-"""원천 ZIP의 이미지와 라벨을 보조 DB를 통해 읽는다. 기존 DB를 수정하지 않는다."""
+# 보조 DB를 통해 원천 ZIP의 이미지와 라벨 조회. 기존 DB 유지
 
 from contextlib import closing
 import hashlib
@@ -96,7 +96,7 @@ class RawProblemStore:
         self, question_id: str, output: Path, *, kind: str = "question", split: str = "Training",
         block_index: int = 0, region_index: int = 0,
     ) -> dict:
-        # 이미지 연결/라벨 조회에는 Pillow가 필요 없다. 실제 자르기에서만 사용한다.
+        # 이미지 연결과 라벨 조회에는 불필요한 Pillow를 실제 자르기에서만 사용
         try:
             from PIL import Image
         except ImportError as error:

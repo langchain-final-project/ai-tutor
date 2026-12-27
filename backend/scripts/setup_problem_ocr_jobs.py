@@ -1,4 +1,4 @@
-"""개인 작업용 DB에 OCR 작업·스트리밍 이벤트 스키마를 적용한다."""
+# 개인 작업 DB에 OCR 작업 및 스트리밍 이벤트 저장 구조 적용
 
 from contextlib import closing
 import hashlib
@@ -63,6 +63,7 @@ def apply_migration(connection, schema):
         (MIGRATION_ID,),
     ).fetchone()
 
+    # 적용 이력이 있으면 작업과 이벤트 테이블을 다시 만들지 않고 체크섬 및 구조만 검증
     if row is not None:
         if row[0] != checksum:
             raise ValueError("이미 적용한 SQL의 내용이 변경되었습니다.")

@@ -1,4 +1,4 @@
-"""텍스트로 확인한 좌표, 사분면, 대칭을 검증한다."""
+# 텍스트에서 확인한 좌표·사분면·대칭 검증
 
 from dataclasses import dataclass
 import re
@@ -86,7 +86,7 @@ def _numbers(pair):
 
 
 def coordinate_scale_clarification(text, confirmed_conditions=''):
-    """원점에서의 칸 수와 그 축의 눈금 값을 구분한다."""
+    # 원점에서 떨어진 칸 수와 축의 눈금값 구분
     body = '\n'.join(' '.join(line.split()) for line in text.splitlines() if line.strip())
     notes = '\n'.join(' '.join(line.split()) for line in (confirmed_conditions or '').splitlines() if line.strip())
     givens = f'{body}\n{notes}'
@@ -125,7 +125,7 @@ def _quadrant(signs):
 
 
 def _symbolic_sign(expression, signs):
-    """확정할 수 있는 부호만 반환한다. 같은 부호 두 수의 차처럼 모호하면 보류한다."""
+    # 같은 부호인 두 수의 차처럼 부호가 불확실한 경우 판정 보류
     value = re.sub(r'\s+', '', expression)
     if value in signs:
         return signs[value]
@@ -194,7 +194,7 @@ def _reflection(text, body):
     axis = re.sub(r'\s+', '', axis)
     code = REFLECTION_TYPES[axis]
     signs = _REFLECTION_SIGNS[axis]
-    # 두 점 중 한 좌표에 문자 하나가 있을 때 같은 대칭 관계를 등식으로 읽는다.
+    # 두 점 중 한 좌표에 문자 하나가 있으면 같은 대칭 관계를 등식으로 해석
     bindings = {}
     for left, right, sign in zip((x1, y1), (x2, y2), signs):
         letters = set(re.findall('[a-z]', left + right))

@@ -1,11 +1,11 @@
-"""확인한 직각과 변 길이를 바탕으로 피타고라스 풀이를 검증한다."""
+# 확인한 직각과 변의 길이로 피타고라스 풀이 검증
 
 import re
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from .formula_text import unwrap_parentheses
-from .geometry_exact import length_unit, rational_square_root
+from .geometry_exact import geometry_measurements, inconsistent_dimensions, length_unit, rational_square_root
 from .quadratic import _polynomial
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 
@@ -28,7 +28,7 @@ _RADICAL = re.compile(rf'(?P<factor>{_RATIONAL}\*?)?{_ROOT}(?:/(?P<divisor>{_OPT
 _LENGTH_ATOM = rf'(?:{_RATIONAL}\*?)?√(?:\({_RATIONAL}\)|{_OPT_NUM})(?:/{_OPT_NUM})?|{_RATIONAL}'
 _TERM = rf'(?:{_LENGTH_ATOM}|[a-z](?:[+-]{_RATIONAL})?|{_RATIONAL}\*?[a-z](?:[+-]{_RATIONAL})?|{_RATIONAL}[+-][a-z])'
 _TERM_END = r'(?=$|[,.;:!?。！？)]|[가-힣])'
-_UNIT = r'(?:mm|cm|km|m|㎜|㎝|㎞|미터|센티미터|밀리미터|킬로미터)'
+_UNIT = r'(?:mm|cm|dm|km|m|㎜|㎝|㎞|미터|센티미터|밀리미터|데시미터|킬로미터)'
 _RIGHT_MARK = re.compile(
     rf'(?:∠|각)([A-Z]{{1,3}})(?:의크기)?(?:(?:=|이|가|는|은)90(?:°|도)?{_TERM_END}|(?:이|가|는|은)직각)'
     r'|(?:꼭짓점|점)?([A-Z])(?:에서|이|가)직각'
@@ -51,6 +51,10 @@ _CLASSIFICATION = re.compile(r'(예각|직각|둔각)(?:삼각형)?(?:이다|이
 _LEGS = re.compile(
     rf'(?:두직각변의길이|직각을이루는두변의길이|직각을낀두변의길이)(?:는|가|=)(?:각각)?'
     rf'({_TERM})({_UNIT})?[,:과와]({_TERM})({_UNIT})?{_TERM_END}'
+)
+_ASK_HYPOTENUSE = re.compile(
+    rf'직각삼각형(?:의|에서){_LEGS.pattern}(?:이다[.。]|일때,?|인경우,?)'
+    r'(?:이직각삼각형의)?빗변의길이를(?:구하시오|구하여라|구하세요|구하라|구해보세요)[.。]?'
 )
 _HYPOTENUSE = re.compile(rf'빗변(?:의길이)?(?:는|가|=|이|은)({_TERM})({_UNIT})?{_TERM_END}')
 _HYPOTENUSE_LABEL = re.compile(r'빗변(?:은|이|=|인)([A-Z]{2})|([A-Z]{2})(?:이|가)빗변')
@@ -79,7 +83,7 @@ def _compact(text):
                   lambda m: symbols.get(m[0], ''), text)
     text = re.sub(r'\^\s*\{\s*(2|°)\s*\}', r'^\1', text)
     text = text.replace('²', '^2').replace('^°', '°').replace('，', ',')
-    # 공백만으로 떨어진 숫자를 OCR에서 하나의 수로 합치지 않는다.
+    # OCR에서 공백으로 분리된 숫자의 임의 결합 방지
     text = re.sub(r'(?<=[0-9])\s+(?=[0-9])', '?', text)
     text = re.sub(r'\{([A-Z]{2,3}|cm|mm|km|m)\}', r'\1', text)
     return ''.join(text.split()).replace('{', '(').replace('}', ')')
@@ -101,7 +105,7 @@ def _length_square(text):
 
 
 def _polynomial_values(text, variable):
-    # 근호가 남는 경우에는 그 근호를 제곱한 항만 유리수 다항식으로 바꾼다.
+    # 근호가 남으면 해당 근호를 제곱한 항만 유리수 다항식으로 변환
     def squared_root(match):
         return f'({_length_square(match[1])})'
 
@@ -250,7 +254,7 @@ class PythagoreanProblem:
         return leg1, leg2, self.sides[index].polynomial
 
     def _grounded_comparison(self, texts, polynomials):
-        """비교에 쓰인 제곱항마다 주어진 변에 대응하는지 확인한다."""
+        # 비교에 쓰인 각 제곱항과 주어진 변의 대응 여부 확인
         aligned = unsupported_terms = False
         for index in self.hypotenuses:
             leg1, leg2, longest = self._squares(index)
@@ -312,13 +316,27 @@ class PythagoreanProblem:
         grounded, unsupported, _ = self._grounded_comparison(substituted, polynomials)
         return grounded, unsupported
 
+    def _numeric_square_setup(self, parts, polynomials):
+        # 문자 도입 전에도 직각을 낀 두 변의 수치 합·차 허용
+        if len(self.hypotenuses) != 1 or len(self.answers) != 1:
+            return False
+        unknown = [i for i, side in enumerate(self.sides) if side.text == self.variable]
+        if len(unknown) != 1:
+            return False
+        # 연결식에서 변의 이름과 유도식이 떨어진 경우 허용
+        target = self.sides[unknown[0]].polynomial
+        if any(poly not in (target, (self.answers[0], 0, 0)) for poly in polynomials):
+            return False
+        return any(self._grounded_comparison((part, self.variable + '^2'), (poly, target))[0]
+                   for part, poly in zip(parts, polynomials))
+
     def _equation_step(self, text, resolved):
         written = text.split('=')
         if not 2 <= len(written) <= 5:
             raise ValueError('Expected a single equation or an equality chain')
         parts = [self._substitute_sides(part) for part in written]
         polynomials = [_polynomial_values(part, self.variable) for part in parts]
-        checked_relation = False
+        checked_relation = self._numeric_square_setup(parts, polynomials)
         for offset, (left, right) in enumerate(zip(polynomials, polynomials[1:])):
             difference = _plus(left, right, -1)
             if any(difference) and not all(_at_root(difference, value) for value in self.answers):
@@ -359,10 +377,35 @@ class PythagoreanProblem:
             raise ValueError('The step is too long')
         text = re.sub(r'^(?:답|해)(?:은)?[:：]?', '', _compact(text)).rstrip('.。')
         text = re.sub(r'^(?:피타고라스정리(?:로|에따라|에의하여)|가장긴변의제곱과비교하면)[:,]?', '', text)
-        measures = re.findall(rf'(?<=[\d)])({_UNIT})(\^2)?(?=[=+*/^<>,.;)-]|$)', text)
-        if self.unit and any(length_unit(unit) != self.unit for unit, _ in measures):
-            return False, False, 'pythagorean_wrong_unit', '그림에 표시된 길이의 단위를 확인해 보세요.'
-        text = re.sub(rf'{_UNIT}(?:\^2)?(?=[=+*/^<>,.;)-]|$)', '', text)
+        written, evidence = geometry_measurements(text, self.unit, resolved)
+        checked = self._check_normalized(written, resolved, require_reasoning, written != text)
+        if checked[0]:
+            resolved.update(evidence)
+        return checked
+
+    def _check_normalized(self, written, resolved, require_reasoning, converted):
+        text = re.sub(rf'(?<=[\d)]){_UNIT}(?:\^[23])?(?=[=+*/^<>,.;)-]|$)', '', written)
+        if '°' in written:
+            return False, False, 'pythagorean_wrong_unit', '각도와 길이의 단위를 구분해 적어 주세요.'
+        if text != written:
+            dimensions = dict.fromkeys(re.findall(r'[A-Z]{2}|[a-z]', text), 1)
+            parts = re.split(r'[=<>≤≥,;]|또는', written)
+            if self.triangle_kind:
+                expected = 1 if '가장긴변' in text else 2
+                parts[0] = re.sub(r'^가장긴변(?:의길이)?(?:은|는|이|가)', '', parts[0])
+            elif self._answer_values(text) is not None:
+                expected = 1
+            elif not dimensions and '^2' in text and '√' not in text:
+                expected = 2
+            else:
+                expected = None
+                if not dimensions and '=' in text and '√' not in text:
+                    operands = text.split('=')
+                    polynomials = [_polynomial_values(part, self.variable) for part in operands]
+                    if self._numeric_square_setup(operands, polynomials):
+                        expected = 2
+            if inconsistent_dimensions(parts, dimensions, expected=expected):
+                return False, False, 'pythagorean_wrong_unit', '변의 길이와 길이의 제곱에 맞는 단위를 확인해 보세요.'
         if self.triangle_kind:
             return self._classify_step(text, resolved)
         if side := re.fullmatch(r'빗변(?:은|이|=)([A-Z]{2})', text):
@@ -371,9 +414,9 @@ class PythagoreanProblem:
                 return False, False, 'pythagorean_hypotenuse', '직각을 마주 보는 변을 빗변으로 골라 보세요.'
             return True, False, 'pythagorean_hypotenuse', '빗변과 직각을 이루는 두 변의 제곱을 비교해 보세요.'
         if (answers := self._answer_values(text)) is not None:
-            if any(power for _, power in measures):
-                return False, False, 'pythagorean_wrong_unit', '제곱한 값에서 구한 길이는 제곱 단위로 적지 않아요.'
             if answers != self.answers:
+                if converted:
+                    return False, False, 'pythagorean_wrong_unit', '단위를 바꾸어 계산한 길이를 확인해 보세요.'
                 return False, False, 'pythagorean_wrong_length', self.incorrect_length_hint
             if (require_reasoning or self.type_code == PYTHAGOREAN_UNKNOWN) and 'relation' not in resolved:
                 return True, False, 'pythagorean_reasoning_required', self.relation_hint
@@ -678,6 +721,9 @@ def _read_problem(target, raw):
             hypotenuse_matches = {(term, unit) for term, unit in _HYPOTENUSE.findall(raw)}
             if len({tuple(sorted((a, b))) for a, _, b, _ in leg_matches}) > 1 or len(hypotenuse_matches) > 1:
                 return None, _CONFIRM_CONFLICT
+            if not hypotenuse_matches and raw == target + ';' and _ASK_HYPOTENUSE.fullmatch(target):
+                variable = 'x'
+                hypotenuse_matches = {(variable, None)}
             if not leg_matches or not hypotenuse_matches:
                 return None, _CONFIRM_LENGTHS
             a, a_unit, b, b_unit = leg_matches[0]
@@ -696,7 +742,7 @@ def _read_problem(target, raw):
         squares = [side.polynomial[0] for side in sides]
         largest = max(range(3), key=squares.__getitem__)
         rest = [squares[i] for i in range(3) if i != largest]
-        # 비교를 하기 전에 두 짧은 변의 합이 가장 긴 변보다 큰지 정확히 확인한다.
+        # 비교 전에 두 짧은 변의 합이 가장 긴 변보다 큰지 확인
         gap = squares[largest] - sum(rest)
         if gap >= 0 and gap * gap >= 4 * rest[0] * rest[1]:
             return None, _CONFIRM_CONFLICT
@@ -711,7 +757,7 @@ def _read_problem(target, raw):
     if match := re.search(rf'{re.escape(variable)}([>≥])({_LENGTH_ATOM}){_TERM_END}', raw):
         bound = (_ZERO if match[2] == '0' else _length_square(match[2])), match[1] == '≥'
     sides = tuple(_side(text, variable) for text in entries)
-    # 미지수가 길이 자체거나 양수 범위가 주어진 기본형만 자동 판정한다.
+    # 미지수가 길이이거나 양수 범위가 명시된 기본형만 자동 판정
     if not bound and not any(side.linear == 1 and not side.constant for side in sides):
         return None, _CONFIRM_LENGTHS
     if not hypotenuses and not wants_right:
@@ -737,7 +783,7 @@ def _read_problem(target, raw):
 
 
 def prepare_pythagorean(target, notes=''):
-    """본문 또는 학생이 확인한 사진 조건에서만 길이와 직각을 읽는다."""
+    # 문제 본문 또는 학생이 확인한 사진 조건에서만 길이와 직각 추출
     if not isinstance(target, str) or not isinstance(notes, str):
         return None, None
     target = target.strip()

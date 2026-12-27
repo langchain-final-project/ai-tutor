@@ -1,4 +1,4 @@
-"""GPU를 쓰지 않고 모델 해제 순서와 서로 다른 모델 로딩을 검사한다."""
+# GPU 없이 모델 해제 순서와 서로 다른 모델의 로딩 확인
 
 from pathlib import Path
 import sys

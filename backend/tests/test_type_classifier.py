@@ -1,4 +1,4 @@
-"""모델 저장·재로딩의 동등성, 학습 누출 방지, 입력 계약과의 연결을 검사한다."""
+# 모델 저장·재로딩의 동등성과 학습 정보 누출 방지, 입력 규약 연동 검증
 
 import hashlib
 from contextlib import closing
@@ -111,7 +111,7 @@ class TypeClassifierTests(unittest.TestCase):
             reference.fit(features, [r["source_topic_code"] for r in rows])
             scores, _ = self.model.heads[mode].score_texts(texts)
             np.testing.assert_allclose(scores, reference.decision_function(features), atol=1e-10)
-            # 유형 이름과 정답 필드는 입력 특징에 넣지 않는다.
+            # 유형명과 정답 필드를 입력 특징에서 제외
             words = self.model.heads[mode].vectorizer.vocabulary_
             self.assertNotIn("LABEL", words)
             self.assertNotIn("SECRE", words)

@@ -71,5 +71,4 @@
 .admin-ocr-audit details { border-top: 1px solid var(--light-blue); margin-top: 12px; padding-top: 12px; min-width: 0; }
 .admin-ocr-audit summary, .admin-ocr-document summary { cursor: pointer; overflow-wrap: anywhere; padding-block: 6px; }
 .admin-ocr-raw-json { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow: auto; padding: 12px; background: var(--subtle); border-radius: 8px; font: 12px/1.8 ui-monospace, monospace; }
-.admin-ocr-document .diagram-preview { margin-top: 12px; }
 .admin-ocr-audit pre { white-space: pre-wrap; overflow-wrap: anywhere; }

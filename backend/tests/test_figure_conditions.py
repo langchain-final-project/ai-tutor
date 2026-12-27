@@ -1,4 +1,4 @@
-"""도형 자르기·불확실성·본문 결합 실패 시 보존을 모델 없이 검증한다."""
+# 모델 없이 도형 자르기·불확실성 처리·본문 결합 실패 시 원문 보존 검증
 
 from contextlib import contextmanager
 from io import BytesIO
@@ -177,7 +177,7 @@ def test_web_job_persists_figure_notes_and_warnings_after_text_fallback(tmp_path
         assert saved["figure_extraction"]["regions"][0]["targets"] == ["x는 점 C에서의 각"]
         assert len(saved["condition_extraction"]["conditions"]) == 2
         assert any(warning["code"] == "figure_angle_conflict" for warning in saved["ocr_review"]["review_warnings"])
-        assert len(primary.calls) == 2  # 본문 전사 요청에 그림이 섞이지 않는다.
+        assert len(primary.calls) == 2  # 본문 전사 요청에서 그림 제외
 
 
 def test_assembly_skips_diagram_transcription_when_condition_extraction_is_deferred():

@@ -1,0 +1,37 @@
+.level-result-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+.level-result-tabs > button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 6px;
+  margin: 0 0 -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  appearance: none;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+.level-result-tabs > button[aria-selected="true"] { border-bottom-color: var(--navy); font-weight: 700; }
+.level-result-tabs > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+.level-result-concepts .level-practice-item { flex-wrap: nowrap; padding: 16px 18px; gap: 12px; }
+.level-result-concepts .level-practice-item > div { flex: 1; min-width: 0; }
+.level-result-concepts .level-practice-item h3 { font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
+.level-result-concepts .level-practice-item .level-notice { font-size: 12px; }
+.level-result-concepts .level-practice-item .level-button { flex: none; min-height: 44px; padding: 7px 10px; font-size: 12px; }
+@media (max-width: 480px) {
+  .level-result-concepts .level-practice-item { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 360px) {
+  .level-result-concepts .level-practice-item { padding: 14px; gap: 8px; }
+  .level-result-concepts .level-practice-item .level-button { gap: 4px; padding-inline: 7px; }
+}

@@ -1,0 +1,162 @@
+{
+  "version": "linear-adaptive-v1",
+  "description": "Reviewed scope: unique-solution linear equations. Concept relationships guide support; not universal difficulty rankings.",
+  "types": {
+    "7103042": {
+      "concept_ids": [
+        "m1.s1.u03.c016",
+        "m1.s1.u03.c019"
+      ],
+      "family": "integer",
+      "template_ids": [
+        "LE-T01",
+        "LE-T02",
+        "LE-T03"
+      ]
+    },
+    "7103047": {
+      "concept_ids": [
+        "m1.s1.u03.c019",
+        "m1.s1.u03.c017"
+      ],
+      "family": "integer",
+      "template_ids": [
+        "LE-T01",
+        "LE-T02",
+        "LE-T03"
+      ]
+    },
+    "7103048": {
+      "concept_ids": [
+        "m1.s1.u03.c007",
+        "m1.s1.u03.c009",
+        "m1.s1.u03.c019"
+      ],
+      "family": "bracket",
+      "template_ids": [
+        "LE-T04"
+      ]
+    },
+    "7103049": {
+      "concept_ids": [
+        "m1.s1.u03.c020"
+      ],
+      "family": "decimal",
+      "template_ids": [
+        "LE-T05"
+      ]
+    },
+    "7103050": {
+      "concept_ids": [
+        "m1.s1.u03.c021"
+      ],
+      "family": "fraction",
+      "template_ids": [
+        "LE-T06"
+      ]
+    },
+    "7103051": {
+      "concept_ids": [
+        "m1.s1.u03.c022"
+      ],
+      "family": "mixed",
+      "template_ids": [
+        "LE-T07"
+      ]
+    }
+  },
+  "edges": [
+    {
+      "from": "m1.s1.u03.c013",
+      "to": "m1.s1.u03.c016",
+      "relation": "foundation"
+    },
+    {
+      "from": "m1.s1.u03.c016",
+      "to": "m1.s1.u03.c017",
+      "relation": "foundation"
+    },
+    {
+      "from": "m1.s1.u03.c016",
+      "to": "m1.s1.u03.c019",
+      "relation": "used_by"
+    },
+    {
+      "from": "m1.s1.u03.c017",
+      "to": "m1.s1.u03.c019",
+      "relation": "used_by"
+    },
+    {
+      "from": "m1.s1.u03.c007",
+      "to": "m1.s1.u03.c019",
+      "relation": "supports_bracket"
+    },
+    {
+      "from": "m1.s1.u03.c009",
+      "to": "m1.s1.u03.c019",
+      "relation": "supports_collection"
+    },
+    {
+      "from": "m1.s1.u03.c019",
+      "to": "m1.s1.u03.c020",
+      "relation": "extension"
+    },
+    {
+      "from": "m1.s1.u03.c019",
+      "to": "m1.s1.u03.c021",
+      "relation": "extension"
+    },
+    {
+      "from": "m1.s1.u03.c020",
+      "to": "m1.s1.u03.c022",
+      "relation": "extension"
+    },
+    {
+      "from": "m1.s1.u03.c021",
+      "to": "m1.s1.u03.c022",
+      "relation": "extension"
+    }
+  ],
+  "templates": {
+    "LE-T01": {
+      "required_concept_ids": [
+        "m1.s1.u03.c016",
+        "m1.s1.u03.c019"
+      ]
+    },
+    "LE-T02": {
+      "required_concept_ids": [
+        "m1.s1.u03.c017",
+        "m1.s1.u03.c019"
+      ]
+    },
+    "LE-T03": {
+      "required_concept_ids": [
+        "m1.s1.u03.c017",
+        "m1.s1.u03.c019"
+      ]
+    },
+    "LE-T04": {
+      "required_concept_ids": [
+        "m1.s1.u03.c007",
+        "m1.s1.u03.c009",
+        "m1.s1.u03.c019"
+      ]
+    },
+    "LE-T05": {
+      "required_concept_ids": [
+        "m1.s1.u03.c020"
+      ]
+    },
+    "LE-T06": {
+      "required_concept_ids": [
+        "m1.s1.u03.c021"
+      ]
+    },
+    "LE-T07": {
+      "required_concept_ids": [
+        "m1.s1.u03.c022"
+      ]
+    }
+  }
+}

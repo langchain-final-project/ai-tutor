@@ -1,15 +1,14 @@
-"""모델별 역할·전체 이미지·판독 차이·웹 저장의 회귀 검사."""
+# 모델별 역할과 전체 이미지·판독 차이·웹 저장의 회귀 검사
 
 from contextlib import contextmanager, closing
 from io import BytesIO
 from pathlib import Path
 import sqlite3
 from time import monotonic
-import pytest
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-import pytest
 
 from app.ocr.hybrid import HybridOCRPipeline
 from app.ocr.trained import TRAINING_PROMPT
@@ -81,7 +80,7 @@ def test_failed_omniedu_retains_qwen_candidates_and_marks_partial():
 @pytest.mark.parametrize("body", ("없음", "", "해당 없음."))
 def test_missing_omniedu_body_preserves_its_visuals_as_review_candidates(body):
     qwen = Backend(transcription("∠ABC=26°를 확인하세요.", "선분 AB", table="Qwen 표"), "qwen")
-    # 두 모델이 같은 그림을 읽어도 본문이 빠진 OmniEdu 결과는 후보로 남긴다.
+    # 같은 그림을 읽어도 본문이 빠진 OmniEdu 결과는 후보로만 유지
     raw = transcription(body, figure="선분 AB")
     omni = Backend(raw, "omniedu")
     result = HybridOCRPipeline(qwen, omni).recognize(photo())
@@ -219,7 +218,7 @@ def test_web_job_preserves_both_models_and_does_not_repeat_the_failed_pair(tmp_p
     from app.db.admin_ocr_reviews import get_ocr_review_detail
     from migrations.admin_ocr_corrections import prepare
     with submission_connection(path, write=True) as connection:
-        # Standalone OCR API fixtures do not have the student auth table.
+        # 독립 OCR API 테스트 환경에는 학생 인증 테이블 부재
         connection.execute("CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT)")
     prepare(path)
     with submission_connection(path) as connection:
@@ -279,24 +278,25 @@ def test_secondary_gets_the_same_corrected_orientation_once():
     assert qwen.calls[0][0] == omni.calls[0][0] == (80, 120)
 
 
-def test_factory_configures_distinct_models(monkeypatch):
+def test_factory_uses_qwen_body_with_layout(monkeypatch):
+    from app.ocr.trained import TextImageOCRPipeline
     monkeypatch.setenv("DIDGO_QWEN_MODEL", "qwen3vl-4b-ocr-lora")
-    monkeypatch.setenv("DIDGO_QWEN_OCR_MODE", "hybrid")
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, HybridOCRPipeline)
+    assert isinstance(pipeline, TextImageOCRPipeline)
     assert pipeline.paddle.model_name == "qwen3vl-4b-ocr-lora"
-    assert pipeline.omni_backend.model_name == "omniedu-4b-ocr-lora"
+    assert pipeline.layout_detector is not None
+    assert not hasattr(pipeline, "omni_backend")
 
 
-def test_default_factory_and_job_metadata_always_identify_both_models(monkeypatch, tmp_path):
+def test_default_factory_metadata_identifies_new_pipeline(monkeypatch, tmp_path):
+    from app.ocr.trained import TextImageOCRPipeline
     for name in ("DIDGO_QWEN_OCR_MODE", "DIDGO_QWEN_MODEL", "DIDGO_OMNIEDU_MODEL", "DIDGO_QWEN_URL", "DIDGO_OMNIEDU_URL"):
         monkeypatch.delenv(name, raising=False)
     pipeline = build_qwen_pipeline()
-    assert isinstance(pipeline, HybridOCRPipeline)
-    assert pipeline.paddle.url == pipeline.omni_backend.url == "http://127.0.0.1:8091/v1"
+    assert isinstance(pipeline, TextImageOCRPipeline)
     manager = OCRJobManager(tmp_path / "not-opened.sqlite3")
-    assert manager.model_name == "qwen3vl-4b-ocr-lora+omniedu-4b-ocr-lora"
-    assert manager.pipeline_version == "qwen-omniedu-v2-fallback"
+    assert manager.model_name == "qwen3vl-4b-ocr-lora"
+    assert manager.pipeline_version == "qwen-full-problem-terra-overview-v4"
 
 
 def test_web_job_persists_both_model_outputs_and_selected_conditions(tmp_path, monkeypatch):

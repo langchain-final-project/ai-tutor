@@ -1,17 +1,25 @@
-"""Read-only view of the shared learning path for existing mobile clients."""
+# 기존 모바일 앱용 공통 학습 경로 조회
 
 from app.db import learning_paths as paths
 from app.db.solution_records import ConflictError
 
-POLICY = 'mobile-review-1-3-7-v2'
+POLICY = 'mobile-review-1-3-7-v3'
 _VERIFIED_CODES = {'independent_pass', 'review_pass'}
 
 
 def _verified(activity):
     return (
         activity['status'] == 'completed'
-        and activity['outcome'].get('code') in _VERIFIED_CODES
-        and activity['outcome'].get('independent_verified') is True
+        and (
+            (activity['mode'] == 'review' and (activity['outcome'].get('review_passed') is True
+                or (activity['outcome'].get('code') == 'review_tutoring_complete'
+                    and activity['outcome'].get('tutoring_complete') is True)))
+            or (activity['outcome'].get('code') in _VERIFIED_CODES
+             and activity['outcome'].get('independent_verified') is True)
+            or (activity['mode'] in {'review', 'independent'}
+                and activity['outcome'].get('code') in {'review_assisted_complete', 'independent_assisted_complete'}
+                and activity['outcome'].get('verified_complete') is True)
+        )
     )
 
 
@@ -41,8 +49,9 @@ def adopt(connection, *, path_id, owner_id, bank_database):
 
 def finish(connection, *, path_id, owner_id, expected_revision, expected_session_id, bank_database):
     path = paths.snapshot(connection, path_id=path_id, owner_id=owner_id, bank_database=bank_database)
+    # 이미 검증한 세션의 완료 요청은 복습을 중복 예약하지 않고 현재 경로 반환
     if expected_revision <= path['revision'] and any(
         item['session_id'] == expected_session_id and _verified(item) for item in path['history']
     ):
         return path
-    raise ConflictError('도움 없이 푼 현재 풀이가 확인되면 복습이 자동으로 예약돼요.')
+    raise ConflictError('현재 문제의 풀이 완료가 확인되면 복습이 자동으로 예약돼요.')

@@ -1,4 +1,4 @@
-"""출처가 기록된 이미지들을 실제 학생 API·OCR 모델로 검사한다. 개인 DB는 사용하지 않는다."""
+# 개인 DB 대신 출처가 기록된 이미지로 실제 학생 API와 OCR 모델 호출
 
 import argparse
 import hashlib
@@ -58,7 +58,7 @@ def load_cases(manifests):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="출처가 확인된 사진을 실제 학생 API와 OCR 모델로 검사")
     parser.add_argument("--manifest", type=Path, action="append", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--qwen-url", default=os.getenv("DIDGO_QWEN_URL", "http://127.0.0.1:11434/v1"))
@@ -75,7 +75,7 @@ def main():
     os.environ["DIDGO_QWEN_MODEL"] = args.qwen_model_name
     os.environ["DIDGO_OCR_TIMEOUT"] = str(args.timeout)
 
-    # 설치 목록을 읽을 뿐 모델을 내려받지 않는다. 정확한 digest를 결과와 함께 기록한다.
+    # 모델 다운로드 없이 설치 목록만 조회하고 정확한 해시를 결과와 함께 기록
     parsed = urlsplit(args.qwen_url)
     tags_url = f"{parsed.scheme}://{parsed.netloc}/api/tags"
     with urlopen(tags_url, timeout=10) as response:

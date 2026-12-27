@@ -1,7 +1,7 @@
-// Display-only parsing. Values and missing cells are never calculated or filled.
+// 표시는 원문 기준으로 제한하고 값 계산이나 빈칸 채우기 생략
 export type OcrTableCell = { text: string; header: boolean; rowSpan: number; colSpan: number; scope?: "row" | "col" | "rowgroup" | "colgroup" };
 export type OcrTable = { rows: OcrTableCell[][]; columns: number; caption?: string };
-export type OcrTableBlock = { kind: "text"; text: string } | { kind: "table"; table: OcrTable };
+export type OcrTableBlock = { kind: "text"; text: string } | { kind: "table"; table: OcrTable; raw: string };
 const MAX_ROWS = 200, MAX_COLUMNS = 40, MAX_CELLS = 2000;
 
 function cell(text: string, header = false): OcrTableCell {
@@ -90,7 +90,7 @@ function htmlTable(source: string): OcrTable | null {
   return depth === 0 && !row && !entry ? validateTable(rows, caption.trim()) : null;
 }
 
-// A pipe within escaped text, inline code or a delimited formula is not a cell boundary.
+// 이스케이프된 문자·코드·수식 안의 세로줄은 셀 구분에서 제외
 function pipeRow(line: string): string[] | null {
   const cells: string[] = [];
   let value = "", math = "", code = false, separated = false;
@@ -129,6 +129,8 @@ function separator(row: string[] | null): boolean {
 
 function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[] {
   const lines = source.split(/\r?\n/), blocks: OcrTableBlock[] = [];
+  const offsets: number[] = []; let offset = 0;
+  for (const line of source.match(/[^\n]*\n|[^\n]+$/g) ?? []) { offsets.push(offset); offset += line.length; }
   let pending: string[] = [];
   function flush() { if (pending.join("\n").trim()) blocks.push({ kind: "text", text: pending.join("\n") }); pending = []; }
   for (let i = 0; i < lines.length;) {
@@ -144,15 +146,161 @@ function markdownBlocks(source: string, allowBareRows: boolean): OcrTableBlock[]
         break;
       }
       if (separator(next)) break;
-      if (separator(pipeRow(lines[end + 1] ?? ""))) break; // A following table starts here.
+      if (separator(pipeRow(lines[end + 1] ?? ""))) break; // 다음 표의 시작 지점
       rows.push(next.map((value) => cell(value))); end++;
     }
     const table = !brokenRow && (hasDivider || rows.length >= 2) ? validateTable(rows) : null;
     if (!table) { pending.push(...lines.slice(i, end)); i = end; continue; }
-    flush(); blocks.push({ kind: "table", table }); i = end;
+    flush(); blocks.push({ kind: "table", table, raw: source.slice(offsets[i] ?? source.length, offsets[end] ?? source.length) }); i = end;
   }
   flush();
   return blocks;
+}
+
+// 표 배치 명령은 개별 수식으로 분리하지 않고 하나의 표로 해석
+function latexTable(source: string): OcrTable | null {
+  const begin = /\\begin\{(tabular\*?|tabularx|longtable|array)\}/.exec(source);
+  if (!begin) return null;
+  let position = begin.index + begin[0].length;
+  function group(): string | null {
+    while (/\s/.test(source[position] ?? '') && position < source.length) position++;
+    if (source[position] !== '{') return null;
+    const start = ++position; let depth = 1;
+    while (position < source.length) {
+      if (source[position] === '\\') { position += 2; continue; }
+      if (source[position] === '{') depth++;
+      if (source[position] === '}' && --depth === 0) return source.slice(start, position++);
+      position++;
+    }
+    return null;
+  }
+  const optional = /^\s*\[[^\]]*\]/.exec(source.slice(position));
+  if (optional) position += optional[0].length;
+  if ((begin[1] === 'tabular*' || begin[1] === 'tabularx') && group() === null) return null;
+  if (group() === null) return null;
+  const end = source.lastIndexOf('\\end{' + begin[1] + '}');
+  if (end < position) return null;
+  const body = source.slice(position, end);
+  // 숫자·대수식 배열은 자료 표와 구분해 행렬로 처리
+  if (begin[1] === 'array' && !/[가-힣]{2,}|\b(?:Time|Count|Total|Score|Frequency)\b/.test(body)) return null;
+  const rows: OcrTableCell[][] = []; let row: OcrTableCell[] = [], value = '', depth = 0;
+  function clean(text: string) {
+    return text.replace(/\\(?:hline|toprule|midrule|bottomrule)\b/g, '')
+      .replace(/\\(?:cline|cmidrule)(?:\([^)]*\))?\{\d+-\d+\}/g, '').trim();
+  }
+  function flushRow() {
+    row.push(cell(clean(value))); value = '';
+    if (row.some(entry => entry.text)) rows.push(row);
+    row = [];
+  }
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+    if (char === '\\') {
+      if (body[i+1] === '\\' && depth === 0) {
+        flushRow(); i++;
+        // OCR이 행 끝의 역슬래시를 세 번 출력하는 경우 보정
+        if (body[i+1] === '\\' && /^(?:\s|$)/.test(body[i+2] ?? '')) i++;
+        continue;
+      }
+      if (body[i+1] === '&' || body[i+1] === '{' || body[i+1] === '}') { value += body.slice(i,i+2); i++; continue; }
+    }
+    if (char === '{') depth++;
+    if (char === '}') { if (--depth < 0) return null; }
+    if (char === '&' && depth === 0) { row.push(cell(clean(value))); value = ''; }
+    else value += char;
+  }
+  if (depth) return null;
+  if (row.length || clean(value)) flushRow();
+  if (!rows.length) return null;
+  const normalized: OcrTableCell[][] = [], occupied: boolean[][] = Array.from({length:rows.length},()=>[]);
+  for (let r=0;r<rows.length;r++) {
+    let column=0; const entries: OcrTableCell[]=[];
+    for (const sourceCell of rows[r]) {
+      const entry={...sourceCell};
+      for (let depth=0;depth<4;depth++) {
+        const wrapper=/^\\(multicolumn|multirow)(?:\[[^\]]*\])?/.exec(entry.text);
+        if (!wrapper) break;
+        const groups:string[]=[];let at=wrapper[0].length;
+        while(groups.length<3) {
+          while(/\s/.test(entry.text[at]??'') && at<entry.text.length) at++;
+          if(entry.text[at++]!=='{') return null;
+          const start=at;let nesting=1;
+          while(at<entry.text.length && nesting) {
+            if(entry.text[at]==='\\') { at+=2;continue; }
+            if(entry.text[at]==='{') nesting++;
+            if(entry.text[at]==='}') nesting--;
+            if(nesting) at++;
+          }
+          if(nesting) return null;
+          groups.push(entry.text.slice(start,at++));
+        }
+        if(entry.text.slice(at).trim() || !/^[1-9]\d{0,2}$/.test(groups[0])) return null;
+        if(wrapper[1]==='multicolumn') entry.colSpan=Number(groups[0]);else entry.rowSpan=Number(groups[0]);
+        entry.text=groups[2].trim();
+      }
+      if(column+entry.colSpan>MAX_COLUMNS || r+entry.rowSpan>rows.length) return null;
+      if(occupied[r][column]) {
+        if(entry.text || entry.rowSpan!==1 || !Array.from({length:entry.colSpan},(_,i)=>occupied[r][column+i]).every(Boolean)) return null;
+        column+=entry.colSpan;continue;
+      }
+      for(let rr=r;rr<r+entry.rowSpan;rr++) for(let cc=column;cc<column+entry.colSpan;cc++) {
+        if(occupied[rr][cc]) return null;
+        occupied[rr][cc]=true;
+      }
+      entries.push({...entry,header:r===0,...(r===0?{scope:'col' as const}:{})});column+=entry.colSpan;
+    }
+    normalized.push(entries);
+  }
+  const table=validateTable(normalized);
+  return table && table.columns>=2 ? table : null;
+}
+
+export function tableSourceParts(source: string): {kind:'text'|'table'; text:string}[] {
+  const parts: {kind:'text'|'table'; text:string}[] = []; let cursor = 0;
+  for (const block of parseOcrTables(source, true)) {
+    if (block.kind !== 'table') continue;
+    const start = source.indexOf(block.raw, cursor);
+    if (start < 0) continue;
+    if (start > cursor) parts.push({kind:'text',text:source.slice(cursor,start)});
+    parts.push({kind:'table',text:block.raw}); cursor = start + block.raw.length;
+  }
+  if (cursor < source.length) parts.push({kind:'text',text:source.slice(cursor)});
+  return parts;
+}
+
+export function completeTablePreview(text: string): string {
+  const starts = [...text.matchAll(/\\begin\{(tabular\*?|tabularx|longtable)\}/g)];
+  const start = starts.at(-1);
+  if (!start || text.slice(start.index).includes('\\end{'+start[1]+'}')) return text;
+  const rows = [...text.slice(start.index).matchAll(/\\\\(?=\s|$)/g)];
+  const last = rows.at(-1);
+  if (!last) return text.slice(0,start.index);
+  // 완성된 행만 표시하도록 미리보기에만 닫기 명령 추가
+  // 저장할 OCR 원문과 미완성 행은 그대로 유지
+  const preview = text.slice(0,start.index+last.index+2)+'\n\\end{'+start[1]+'}';
+  return parseOcrTables(preview,true).some(block=>block.kind==='table') ? preview : text.slice(0,start.index);
+}
+
+export function replaceOcrTableCell(source: string, tableIndex: number, row: number, column: number, value: string): string {
+  const block = parseOcrTables(source, true).filter(b => b.kind === 'table')[tableIndex];
+  if (!block || block.kind !== 'table' || !block.table.rows[row]?.[column]) return source;
+  const escape = (text: string) => text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const table = block.table;
+  const html = '<table>' + (table.caption ? '<caption>'+escape(table.caption)+'</caption>' : '') + '<tbody>' +
+    table.rows.map((entries,r) => '<tr>'+entries.map((entry,c) => {
+      const tag = entry.header ? 'th' : 'td';
+      return `<${tag} rowspan="${entry.rowSpan}" colspan="${entry.colSpan}">` + escape(r===row && c===column ? value : entry.text) + `</${tag}>`;
+    }).join('')+'</tr>').join('')+'</tbody></table>';
+  // 같은 표가 반복돼도 선택 위치의 표만 교체
+  const tables = parseOcrTables(source,true).filter(b => b.kind === 'table'); let start=0;
+  for (let i=0;i<=tableIndex;i++) {
+    const raw = (tables[i] as Extract<OcrTableBlock,{kind:'table'}>).raw;
+    start=source.indexOf(raw,start);
+    if (start<0) return source;
+    if (i===tableIndex) return source.slice(0,start)+html+(/\r?\n$/.exec(raw)?.[0] ?? '')+source.slice(start+raw.length);
+    start+=raw.length;
+  }
+  return source;
 }
 
 export function parseOcrTables(source: string, allowBareRows = false): OcrTableBlock[] {
@@ -160,10 +308,11 @@ export function parseOcrTables(source: string, allowBareRows = false): OcrTableB
   const fenced = /^\s*```(?:markdown|md|html)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(source);
   const text = fenced?.[1] ?? source, blocks: OcrTableBlock[] = [];
   let cursor = 0;
-  for (const match of text.matchAll(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi)) {
+  const pattern = /<table\b[^>]*>[\s\S]*?<\/table\s*>|(?:\\\[\s*|\$\$\s*)?\\begin\{(tabular\*?|tabularx|longtable|array)\}[\s\S]*?\\end\{\1\}(?:\s*\\\]|\s*\$\$)?/gi;
+  for (const match of text.matchAll(pattern)) {
     blocks.push(...markdownBlocks(text.slice(cursor, match.index), allowBareRows));
-    const table = htmlTable(match[0]);
-    blocks.push(table ? { kind: "table", table } : { kind: "text", text: match[0] });
+    const table = match[0].trimStart().startsWith('<') ? htmlTable(match[0]) : latexTable(match[0]);
+    blocks.push(table ? { kind: "table", table, raw: match[0] } : { kind: "text", text: match[0] });
     cursor = match.index + match[0].length;
   }
   blocks.push(...markdownBlocks(text.slice(cursor), allowBareRows));

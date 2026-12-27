@@ -1,4 +1,4 @@
-"""새 그리기 및 중3 유형의 판정과 학습 이력을 확인한다."""
+# 그리기와 중3 유형의 판정 및 학습 이력 확인
 
 import json
 from collections import Counter
@@ -7,7 +7,6 @@ from datetime import timedelta
 import pytest
 from app.db.student_store import bank_connection
 from app.tutor import learning_catalog as catalog
-from app.tutor.bank_type_matcher import question_focus
 from app.tutor.geometry_exact import expression, spelling
 from app.tutor.geometry_trig import AxisTrig
 from app.tutor.graph_drawing import PointDrawing, RayDrawing
@@ -27,19 +26,25 @@ def test_new_drawing_and_text_types_have_five_distinct_verified_questions():
     items, error = catalog.load_catalog()
     assert error is None
     selected = [item for item in items if item['type_code'] in NEW_CODES]
-    assert Counter(item['type_code'] for item in selected) == dict.fromkeys(NEW_CODES, 5)
+    original_authored_ids = {entry['id'] for entry in json.loads(catalog.AUTHORED_DATA.read_text(encoding='utf-8'))}
+    originals = [item for item in selected
+                 if item.get('source_kind') != 'authored' or item['source_id'] in original_authored_ids]
+    assert Counter(item['type_code'] for item in originals) == dict.fromkeys(NEW_CODES, 5)
     assert len({item['source_id'] for item in selected}) == len(selected)
     assert len({catalog.problem_key(item['target_text']) for item in selected}) == len(selected)
-    authored = [item for item in selected if item.get('source_kind') == 'authored']
+    authored = [item for item in originals if item.get('source_kind') == 'authored']
     assert len(authored) == 15
     with bank_connection(catalog.DEFAULT_BANK) as bank:
         for item in selected:
             target, code = item['target_text'], item['type_code']
             prepared = prepare_target(target)
-            assert prepared.learning_type_code == question_focus(target)[0] == code
-            assert ('drawing' in prepared.analysis) == (code in catalog.DRAWING_TYPES)
+            assert prepared.learning_type_code == code
+            is_authored = item.get('source_kind') == 'authored'
+            # 같은 그리기 유형의 변형 문항에도 텍스트 답안 허용 가능
+            if not is_authored or item['source_id'] in original_authored_ids:
+                assert ('drawing' in prepared.analysis) == (code in catalog.DRAWING_TYPES)
             assert 'answer' not in item and 'expected_answer' not in item
-            if item.get('source_kind') != 'authored':
+            if not is_authored:
                 source = bank.execute(
                     'SELECT source_topic_code, source_id FROM questions q WHERE q.id=? AND NOT EXISTS ('
                     'SELECT 1 FROM benchmark_items b WHERE b.question_id=q.id)',

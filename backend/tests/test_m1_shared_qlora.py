@@ -1,4 +1,4 @@
-"""Data isolation, deterministic grouped splits, and loss-boundary contracts."""
+# 학습 데이터 격리와 재현 가능한 그룹 분할, 손실 계산 범위 검증
 
 import copy
 import hashlib
@@ -66,7 +66,7 @@ class SharedDataTests(unittest.TestCase):
                     path.write_bytes(content)
                     row[kind+"_sha256"] = hashlib.sha256(content).hexdigest()
             self.assertEqual(data.validate_rows(rows, root)["train"], 48)
-            # Excluded 06 is only metadata, not a required input on the home PC.
+            # 제외된 06은 메타데이터에만 기록하고 개인 PC의 필수 입력에서 제외
             for row in rows:
                 if row["split"] == "excluded":
                     (root / row["image"]).unlink()

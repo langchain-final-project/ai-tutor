@@ -9,7 +9,7 @@ const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
 }).outputText;
 const loaded = { exports: {} };
 new Function('exports', 'require', 'module', code)(loaded.exports, require, loaded);
-const { cloneOcrDocument, replaceFormula, readEditableRows, tableText, diagramConditions, modelTranscriptions } = loaded.exports;
+const { cloneOcrDocument, replaceFormula, readEditableRows, tableText, modelTranscriptions } = loaded.exports;
 const block = { id:'f', kind:'formula', label:'수식', text:'x+1', rows:[], conditions:[], formulas:[], body_match:'\\(x+1\\)' };
 
 test('formula changes update a uniquely linked body expression without interpreting dollar replacement tokens', () => {
@@ -35,11 +35,12 @@ test('table conversion preserves empty cells, fractions, Korean text and row ord
 test('uneven, HTML and merged-cell transcriptions are left untouched', () => {
   for (const text of ['|a|b|\n|c|','<table><tr><td rowspan="2">1</td></tr></table>','<fcel>A<lcel><nl>', '줄글 설명']) assert.equal(readEditableRows(text), null);
 });
-test('cloning and drawing never replace raw description with inferred conditions', () => {
+test('cloning preserves raw description and drawing conditions', () => {
   const doc = {schema_version:'ocr-document-v1',body:'본문',blocks:[{...block,kind:'graph',text:'아마 곡선일 수 있음',conditions:['A(1,3)'],formulas:['y=2x+1']}]};
   const next = cloneOcrDocument(doc); next.blocks[0].conditions.push('B(2,5)');
   assert.equal(doc.blocks[0].conditions.length, 1);
-  assert.equal(diagramConditions(doc.blocks[0]), 'A(1,3)\ny=2x+1');
+  assert.equal(next.blocks[0].text, '아마 곡선일 수 있음');
+  assert.deepEqual(next.blocks[0].formulas, ['y=2x+1']);
 });
 test('model transcripts retain every nested raw string including failed and future providers', () => {
   const first = 'Qwen 전체\n표 | 도형', second = 'OmniEdu 전체\n판독 불가', extra = '새 모델 원문'.repeat(10000);

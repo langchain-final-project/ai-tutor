@@ -1,4 +1,4 @@
-"""Check one unknown angle from explicitly confirmed planar angle relationships."""
+# 확인된 평면각 관계로 미지각 하나 검증
 
 import re
 from dataclasses import dataclass, replace
@@ -6,6 +6,7 @@ from fractions import Fraction
 from itertools import permutations
 
 from .formula_text import unwrap_parentheses
+from .geometry_exact import inconsistent_dimensions
 from .step_verifier import MAX_TEXT, expression_value, normalize_math_text
 from .visual_context import VISUAL_CONDITIONS_HEADING
 
@@ -58,6 +59,11 @@ _VALUE = r'[0-9a-z().+*/-]{1,40}'
 _DEGREE = r'°?'
 _ANGLE_PART = rf'(?:∠{_ANGLE_LABEL}|{_VALUE}{_DEGREE})'
 _PARTS = rf'{_ANGLE_PART}(?:[와과,]{_ANGLE_PART}){{1,3}}'
+_LINEAR_PAIR = re.compile(
+    r'두직선이(?:한점에서)?(?:만날때|교차할때|만나|교차하여)(?:생기는|이루는)(?:네|4개(?:의)?)각중(?:에서)?'
+    r'한각(?:의크기)?[이가은는](?P<given>\d{1,3}(?:\.\d{1,6})?)°(?:이다\.|일때,?)'
+    r'(?:이|그)각[과에](?:이웃|인접)(?:한|하는)각(?:의크기)?[을를]구하(?:여라|세요|시오|라)[.?]?'
+)
 _ANGLE_PARTITION = re.compile(
     r'(?P<whole>평각|직각)(?:∠[A-Z]{3})?[을를](?:나눈|이루는)'
     r'(?:이웃한)?(?P<count>두|세|네|[234]개(?:의)?)?각(?:도)?(?:의크기)?[은는이가]?(?:각각|차례로|순서대로|좌측부터|왼쪽부터)?'
@@ -154,7 +160,7 @@ def _angle_label(label):
 
 
 def _found_rules(text):
-    # 동측외각의 '외각'은 삼각형의 외각을 주장한 것이 아니다.
+    # 동측외각과 삼각형의 외각 구분
     standalone = re.sub(_RULE_TERMS['same_side_outside'], '', text)
     return tuple(rule for rule, pattern in _RULE_TERMS.items()
                  if re.search(pattern, standalone if rule == 'exterior' else text))
@@ -185,7 +191,7 @@ def _forms_for_labels(labels, assignments):
 
 def _named_parallel_pair_is_grounded(text, labels):
     first, second = labels
-    # Alternating or corresponding angles are at two distinct intersections.
+    # 엇각·동위각은 서로 다른 두 교점 필요
     if (len(first) != 3 or len(second) != 3 or len(set(first)) != 3 or len(set(second)) != 3
             or first[1] == second[1]):
         return False
@@ -260,8 +266,8 @@ def _addition(parts):
 
 
 def _work_shape(value):
-    # Ignore redundant parentheses, retaining operations and numbers as distinct
-    # evidence. Multiplication by juxtaposition remains accepted in computation.
+    # 불필요한 괄호만 무시하고 연산과 숫자는 독립 근거로 보존
+    # 계산 과정에서 생략한 곱셈 기호 허용
     return re.sub(r'[()]', '', value)
 
 
@@ -340,14 +346,14 @@ class AngleProblem:
         return re.sub(rf'∠({_ANGLE_LABEL})', angle, expression)
 
     def _math_and_reason(self, text):
-        # A recognized theorem can be added before an equation or in a note.
-        # An arbitrary phrase never grants independent reasoning credit.
+        # 확인 가능한 정리는 식 앞이나 메모에도 허용
+        # 임의 문구는 독립 추론 근거에서 제외
         if not re.search(r'[가-힣]', text):
             return text, ()
         reason_head = re.match(
-            r'^(?P<reason>[가-힣]+[가-힣0-9]*?(?:이므로|이라서|이어서|하므로|라서))[:,]?', text,
+            r'^(?P<reason>[가-힣]+[가-힣0-9°]*?(?:이므로|이라서|이어서|하므로|라서))[:,]?', text,
         ) or re.match(r'^(?P<reason>[가-힣]+)(?:[:,]|(?=[∠0-9a-z(]))', text)
-        suffix_pattern = r'(?P<reason>[(（][가-힣][가-힣0-9]*[)）]|(?:이유[:：]?)?[가-힣]+)$'
+        suffix_pattern = r'(?P<reason>[(（][가-힣][가-힣0-9°]*[)）]|(?:이유[:：]?)?[가-힣]+)$'
         reason_tail = re.search(suffix_pattern, text)
         if reason_head:
             text = text[reason_head.end():]
@@ -358,7 +364,7 @@ class AngleProblem:
         for addition in (reason_head, reason_tail):
             if addition is None:
                 continue
-            phrase = addition['reason'].strip('()（）')
+            phrase = addition['reason'].strip('()（）').replace('°', '')
             if phrase in {'따라서', '정리하면', '이므로'}:
                 continue
             claimed = _found_rules(phrase)
@@ -371,9 +377,14 @@ class AngleProblem:
         return math, given_rules
 
     def check_step(self, text, resolved, *, require_reasoning=False):
-        text = re.sub(r'^답(?:은|이)?[:=]?', '', _compact(text)).replace('°', '')
+        text = re.sub(r'^답(?:은|이)?[:=]?', '', _compact(text))
         text = re.sub(rf'^(∠{_ANGLE_LABEL}|[a-z])(?:는|은|이|가)(?=[+\d.-])', r'\1=', text)
         math, claimed = self._math_and_reason(text)
+        if '°' in math:
+            dimensions = dict.fromkeys(re.findall(rf'∠{_ANGLE_LABEL}', math), 0)
+            if inconsistent_dimensions(math.split('='), dimensions, expected=0):
+                return False, False, 'geometry_angle_dimension', '각의 크기와 곱하거나 나누는 수의 단위를 확인해 보세요.'
+            math = math.replace('°', '')
         possible = {self.rule}
         right_parts = list(self.forms)
         if self.rule == 'straight' and '90' in right_parts:
@@ -396,6 +407,10 @@ class AngleProblem:
             return (False, False, 'geometry_angle_calculation_changed',
                     '확인한 각의 관계에 맞게 두 변이나 합을 비교해 보세요.')
         possible_shapes = _proof_shapes(self.rule, self.forms)
+        if self.rule == 'straight' and self.variable in self.forms:
+            # x를 쓰지 않은 뺄셈도 보각 관계의 근거로 인정
+            substituted = tuple(str(self.answer) if form == self.variable else form for form in self.forms)
+            possible_shapes |= _proof_shapes(self.rule, substituted)
         if self.transfer:
             possible_shapes |= _proof_shapes(self.rule, tuple(_numerical_form(form, self.variable) for form in self.forms))
         if 'right' in possible and self.rule == 'straight':
@@ -410,8 +425,8 @@ class AngleProblem:
                             or (self.variable == unwrap_parentheses(second) and not values[index][0]))
             named_relation = all(re.fullmatch(rf'∠{_ANGLE_LABEL}', part)
                                  for part in parts[index:index + 2])
-            # A named relation or an actual theorem can justify a simple equality.
-            # Merely writing x=60 does not justify why the angles are equal.
+            # 명시한 관계나 정리로 단순 등식의 근거 확인
+            # x=60만으로 두 각이 같은 이유는 입증 불가
             if direct_value and self.rule in {'vertical', 'corresponding', 'alternate'} and not (claimed or named_relation):
                 continue
             has_angle_proof = True
@@ -512,7 +527,7 @@ def _triangle_transfers(text, named_target, assignments):
 
 
 def prepare_angles(target, notes=''):
-    """Return a checkable problem or a request for a missing confirmed condition."""
+    # 검증 가능한 문제 반환 또는 누락 조건 확인 요청
     if not isinstance(target, str) or not isinstance(notes, str) or len(target) + len(notes) > 2400:
         return None, None
     source = target.strip()
@@ -523,6 +538,8 @@ def prepare_angles(target, notes=''):
         if re.search(r'∠|\\angle|맞꼭지각|동위각|엇각', target):
             return None, '원본에서 각의 크기와 수식 표기를 확인해 주세요.'
         return None, None
+    if not confirmation and (pair := _LINEAR_PAIR.fullmatch(body)):
+        return _problem(source, 'straight', 'x', (pair['given'], 'x'), {'x': 'x'}, '이웃한 각'), None
     ask = _ASK.search(body)
     if (not ask or (ask.start() and body[ask.start() - 1] in '+-*/')
             or re.search(r'합동|닮음|피타고라스|삼각비|원주각', body)):
@@ -597,7 +614,7 @@ def prepare_angles(target, notes=''):
             return None, '본문과 확인란에서 읽은 각의 크기나 위치가 달라요. 원본과 다시 대조해 주세요.'
         if candidates:
             selected = next(iter(candidates.values()))
-            # The equation may be established before some equivalent names were filled in.
+            # 같은 각의 다른 이름을 채우기 전에 세운 등식도 고려
             named = {**assignments, **dict(selected.named)} if selected.transfer else assignments
             return replace(selected, named=tuple(sorted(named.items()))), None
     except (ValueError, ArithmeticError):

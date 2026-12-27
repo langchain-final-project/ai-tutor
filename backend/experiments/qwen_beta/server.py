@@ -1,4 +1,4 @@
-"""Local inference server; training and external image URLs forbidden."""
+# 로컬 추론 서버. 학습과 외부 이미지 URL 사용 차단
 
 import argparse
 import base64
@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from m1_shared_ocr import data, runtime, training
+from .neon_auto_training import NeonAutoTrainer, active_checkpoint
 
 
 OCR_MODEL = "qwen3vl-4b-ocr-lora"
@@ -25,6 +26,9 @@ MAX_BODY = 42 * 1024 * 1024
 
 
 def latest_checkpoint(name="qwen"):
+    active = active_checkpoint(name)
+    if active is not None:
+        return active
     paths = sorted((data.ROOT / ".venv/finetune-runs").glob(f"m1_shared_{name}_train_*"),
                    key=lambda p: p.stat().st_mtime, reverse=True)
     for path in paths:
@@ -33,6 +37,9 @@ def latest_checkpoint(name="qwen"):
             result = data.read_json(result_path)
             if result.get("status") == "completed" and result.get("purpose") == "train":
                 return (path / Path(result["last_checkpoint"]).name).resolve()
+    deployed = data.ROOT / ".venv/ocr-deploy/hybrid-20261204-v1" / name / "checkpoint-000144"
+    if deployed.is_dir():
+        return deployed.resolve()
     raise FileNotFoundError(f"완료된 {name} 본 학습 체크포인트를 찾지 못했습니다.")
 
 
@@ -107,7 +114,7 @@ def validate_listen_host(host, api_key):
 
 
 class Inference:
-    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=True, omniedu_checkpoint=None):
+    def __init__(self, checkpoint, *, deadline=150, enable_omniedu=False, omniedu_checkpoint=None):
         self.checkpoint = Path(checkpoint).resolve()
         config = data.read_json(self.checkpoint.parent / "run_config.json")
         info, _ = training.checkpoint_info(self.checkpoint, "qwen", config["manifest_sha256"], require_training=True)
@@ -117,7 +124,10 @@ class Inference:
         omni_identity = None
         if enable_omniedu:
             omni_path = Path(omniedu_checkpoint).resolve() if omniedu_checkpoint else latest_checkpoint("omniedu")
-            omni_info, omni_config = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
+            omni_config = data.read_json(omni_path.parent / "run_config.json")
+            omni_info, _ = training.checkpoint_info(omni_path, "omniedu", omni_config["manifest_sha256"], require_training=True)
+            if omni_config.get("shared_manifest_sha256", omni_config["manifest_sha256"]) != config.get("shared_manifest_sha256", config["manifest_sha256"]):
+                raise ValueError("두 모델의 검수 데이터 분할이 다릅니다.")
             self.configs["omniedu"], self.checkpoints["omniedu"] = omni_config, omni_path
             self.model_names.append(OMNI_MODEL)
             omni_identity = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
@@ -136,7 +146,7 @@ class Inference:
         self.activate("qwen")
 
     def activate(self, name):
-        """Called under the request lock. Release the old model before loading the next."""
+        # 요청 잠금 안에서 기존 모델을 해제한 뒤 다음 모델 로드
         if self.active_name == name and self.model is not None:
             return
         if name not in self.checkpoints:
@@ -188,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format, *args):
-        # No request bodies, photo contents, credentials, or generated text.
+        # 요청 본문, 사진 내용, 인증 정보와 생성 문장은 로그에서 제외
         print("HTTP", self.address_string(), format % args, flush=True)
 
     def json_response(self, status, value):
@@ -251,6 +261,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response(500, {"error": {"message": "로컬 모델 요청에 실패했습니다. 서버 로그를 확인하세요."}})
         finally:
             if acquired:
+                if hasattr(self.server, "trainer"):
+                    self.server.trainer.last_request = time.monotonic()
                 inference.lock.release()
 
     def generate(self, payload, name, limit, inputs):
@@ -345,15 +357,16 @@ class Handler(BaseHTTPRequestHandler):
                   "seconds=" + str(round(time.monotonic()-started, 2)), "finish=" + result["finish"], flush=True)
         finally:
             cancelled.set()
-            # Do not allow another request to use the model until this worker exits.
+            # 작업이 끝날 때까지 다른 요청의 모델 사용 차단
             thread.join()
             del inputs
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Qwen·OmniEdu 하이브리드 OCR + 기본 튜터 로컬 서버")
+    parser.add_argument("--release", action="store_true", help="Require the pinned team OCR checkpoint")
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--enable-omniedu", action="store_true", default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--enable-omniedu", action="store_true", default=False, help="Explicit legacy OmniEdu experiment")
     parser.add_argument("--omniedu-checkpoint", type=Path)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8091)
@@ -367,29 +380,61 @@ def main(argv=None):
         validate_listen_host(args.host, api_key)
     except ValueError as error:
         parser.error(str(error))
-    checkpoint = args.checkpoint.resolve() if args.checkpoint else latest_checkpoint()
+    configured_checkpoint = os.getenv("DIDGO_QWEN_CHECKPOINT", "").strip()
+    if args.release:
+        import sys
+        sys.path.insert(0, str(data.ROOT / "backend"))
+        from scripts.check_release import CHECKPOINT, LOCK, verify_base, verify_checkpoint
+        if args.enable_omniedu:
+            parser.error("고정된 OCR 배포에는 기존 이중 모델 자동 학습을 사용할 수 없습니다.")
+        checkpoint = args.checkpoint or (Path(configured_checkpoint) if configured_checkpoint else CHECKPOINT)
+        verify_checkpoint(data.ROOT / checkpoint)
+        if (runtime.MODELS["qwen"]["id"] != LOCK["base_id"]
+                or runtime.MODELS["qwen"]["revision"] != LOCK["base_revision"]
+                or OCR_MODEL != LOCK["model"] or TUTOR_MODEL != LOCK["runtime"]["DIDGO_TUTOR_MODEL"]):
+            parser.error("Qwen 기본 모델 버전이 다릅니다.")
+        verify_base(runtime.model_directory("qwen"))
+    else:
+        checkpoint = args.checkpoint or (Path(configured_checkpoint) if configured_checkpoint else latest_checkpoint())
+    checkpoint = (data.ROOT / checkpoint).resolve() if not checkpoint.is_absolute() else checkpoint.resolve()
     config = data.read_json(checkpoint.parent / "run_config.json")
     info, _ = training.checkpoint_info(checkpoint, "qwen", config["manifest_sha256"], require_training=True)
-    omni_path = args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu")
-    omni_info, _ = training.checkpoint_info(omni_path, "omniedu", config["manifest_sha256"], require_training=True)
-    omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
+    omni_path, omni = None, None
+    if args.enable_omniedu:
+        omni_path = active_checkpoint("omniedu") or (args.omniedu_checkpoint.resolve() if args.omniedu_checkpoint else latest_checkpoint("omniedu"))
+        omni_config = data.read_json(omni_path.parent / "run_config.json")
+        omni_info, _ = training.checkpoint_info(omni_path, "omniedu", omni_config["manifest_sha256"], require_training=True)
+        if omni_config.get("shared_manifest_sha256", omni_config["manifest_sha256"]) != config.get("shared_manifest_sha256", config["manifest_sha256"]):
+            raise ValueError("두 모델의 검수 데이터 분할이 다릅니다.")
+        omni = {"model": OMNI_MODEL, "checkpoint": str(omni_path), "adapter_sha256": omni_info["adapter_sha256"]}
     if args.check_only:
         print(json.dumps({"checkpoint": str(checkpoint), "adapter_sha256": info["adapter_sha256"],
+                          "ocr_release": LOCK["release"] if args.release else "unverified",
                           "ocr_model": OCR_MODEL, "tutor_model": TUTOR_MODEL, "omniedu": omni,
                           "model_loaded": False}, ensure_ascii=False, indent=2))
         return
     inference = Inference(checkpoint, deadline=args.deadline, enable_omniedu=args.enable_omniedu,
-                          omniedu_checkpoint=args.omniedu_checkpoint)
+                          omniedu_checkpoint=omni_path)
+    if args.release:
+        inference.identity["ocr_release"] = LOCK["release"]
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.inference = inference
     server.api_key = api_key
+    server.trainer = NeonAutoTrainer(inference)
+    # 두 모델의 체크포인트가 모두 필요한 기존 자동 학습기
+    # 이전 하이브리드 방식을 명시한 경우에만 활성화하고 영역 전용 OCR에서는 제외
+    if args.enable_omniedu:
+        server.trainer.start()
+    else:
+        print("AUTO_TRAIN_DISABLED: legacy dual-model trainer requires --enable-omniedu", flush=True)
     print(json.dumps({**inference.identity, "url": f"http://{args.host}:{args.port}/v1"}, ensure_ascii=False), flush=True)
     try:
         server.serve_forever(poll_interval=.25)
     except KeyboardInterrupt:
         pass
     finally:
+        server.trainer.stop()
         server.server_close()
 
 

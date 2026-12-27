@@ -1,4 +1,4 @@
-"""OCR 원문과 사용자 수정본을 PostgreSQL에 버전별로 저장한다."""
+# OCR 원문과 사용자 수정본을 PostgreSQL에 버전별로 저장
 
 from datetime import datetime, timezone
 import json
@@ -8,7 +8,7 @@ from sqlalchemy.engine import Connection, Engine
 
 
 def _lock_submission(connection, submission_id, owner_id):
-    """문제 소유자를 확인하고 동시에 수정되지 않도록 잠근다."""
+    # 문제 소유권 확인 후 동시 수정 방지를 위한 행 잠금
     if not isinstance(owner_id, str) or not owner_id.strip():
         raise ValueError("학생 ID가 필요합니다.")
 
@@ -58,7 +58,7 @@ def save_ocr_and_initial_input(
     model_version: str | None = None,
     create_initial: bool = True,
 ) -> dict:
-    """OCR 결과를 저장하고, 요청한 경우 성공 결과의 첫 입력 버전도 만든다."""
+    # OCR 결과 저장. 요청 시 성공한 결과로 첫 입력 버전 생성
     if engine.dialect.name != "postgresql":
         raise ValueError("PostgreSQL 연결이 필요합니다.")
 
@@ -88,7 +88,7 @@ def save_ocr_and_initial_input(
             else "OCR 인식에 실패했습니다."
         )
 
-    # 방향·선택 영역 등 원래 실행 정보도 함께 보존한다.
+    # 방향과 선택 영역 등 원래 실행 정보 보존
     raw_response = json.dumps(
         result,
         ensure_ascii=False,
@@ -168,7 +168,7 @@ def save_student_input(
     expected_version_number: int,
     confirm: bool = False,
 ) -> dict:
-    """수정 내용을 새 버전으로 저장하고, 요청한 경우 확인 완료한다."""
+    # 수정본을 새 버전으로 저장하고 요청 시 확인 완료 처리
     if engine.dialect.name != "postgresql":
         raise ValueError("PostgreSQL 연결이 필요합니다.")
 
@@ -200,7 +200,7 @@ def save_student_input(
                 "내용이 변경되었습니다. 최신 내용을 다시 조회해 주세요."
             )
 
-        # 내용이 달라졌을 때만 새 버전을 추가한다.
+        # 내용이 달라진 경우에만 새 버전 추가
         if content_text != latest["content_text"]:
             latest = connection.execute(
                 text("""
@@ -252,7 +252,7 @@ def create_initial_input_from_ocr(
     owner_id: str,
     ocr_result_id: int,
 ) -> int:
-    """최종 선택한 OCR 결과를 첫 입력 버전으로 연결한다."""
+    # 최종 선택한 OCR 결과를 첫 입력 버전에 연결
     if connection.engine.dialect.name != "postgresql":
         raise ValueError("PostgreSQL 연결이 필요합니다.")
 

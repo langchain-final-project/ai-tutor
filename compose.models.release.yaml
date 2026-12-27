@@ -1,0 +1,44 @@
+# 독립 NVIDIA 모델 서버, 모델 적재 전 이미지에서 고정 릴리스 검증
+services:
+  ocr-models:
+    build:
+      context: .
+      dockerfile: Dockerfile.ocr
+
+    ports:
+      - "127.0.0.1:${DIDGO_DOCKER_MODEL_PORT:-8091}:8091"
+
+    environment:
+      DIDGO_MODEL_SERVER_API_KEY: ${DIDGO_MODEL_SERVER_API_KEY:?API key is required}
+      DIDGO_QWEN_MODEL_DIR: /opt/didgo/qwen-base
+      HF_HUB_OFFLINE: "1"
+
+    volumes:
+      - type: bind
+        source: ${DIDGO_QWEN_MODEL_DIR:-./.venv/finetune-models/Qwen3-VL-4B-Instruct}
+        target: /opt/didgo/qwen-base
+        read_only: true
+        bind:
+          create_host_path: false
+      # 이미지 내부에서 ocr_release.json의 릴리스 ID와 체크포인트 확인
+      - type: bind
+        source: ${DIDGO_OCR_DEPLOY_DIR:-./.venv/ocr-deploy}
+        target: /app/.venv/ocr-deploy
+        read_only: true
+        bind:
+          create_host_path: false
+
+    entrypoint: ["python", "-B", "-u", "backend/experiments/serve_qwen_beta.py", "--release"]
+    command:
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8091"
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

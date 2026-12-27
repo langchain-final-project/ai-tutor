@@ -1,4 +1,4 @@
-"""Verify spatial line and plane relationships from explicitly identified geometry."""
+# 명시된 도형을 근거로 공간의 직선·평면 관계 검증
 
 import re
 from dataclasses import dataclass
@@ -27,7 +27,7 @@ def _difference(first, second):
 
 
 def _prism_edges(top, bottom):
-    # An affine image of the regular base preserves parallelism and skewness.
+    # 정다각형 밑면의 아핀 변환에서 평행·꼬인 위치 관계 보존
     base = ((0, 0), (2, 0), (0, 1)) if len(top) == 3 else ((2, 0), (1, 1), (-1, 1), (-2, 0), (-1, -1), (1, -1))
     points = {name: (*base[index], z) for z, face in enumerate((top, bottom)) for index, name in enumerate(face)}
     edges = {*pairwise(top + top[:1]), *pairwise(bottom + bottom[:1]), *zip(top, bottom)}
@@ -129,7 +129,7 @@ def _statements(body):
     choices = tuple(_OPTIONS.findall(body.partition('<보기>')[2].translate(_OPTION_TRANSLATION)))
     if not choices:
         return None
-    # The two exercises use fixed proposition forms. The labels may be reordered.
+    # 두 문항의 명제 형식은 고정하고 기호 순서 변경 허용
     if '평행한것을모두' in body:
         true = {'한직선에평행한두직선': '같은직선에평행', '한평면에수직인두직선': '같은평면에수직'}
         false = {'한직선에수직인두직선', '한평면에평행한두직선'}

@@ -1,0 +1,12 @@
+# compose.release.yaml과 compose.solution-flow.yaml에서 선택적으로 덮어쓸 설정
+services:
+  api:
+    environment:
+      DIDGO_DATASET_ROOT: /opt/didgo/dataset
+    volumes:
+      - type: bind
+        source: ${DIDGO_DATASET_ROOT:?Set DIDGO_DATASET_ROOT to the local dataset directory}
+        target: /opt/didgo/dataset
+        read_only: true
+        bind:
+          create_host_path: false

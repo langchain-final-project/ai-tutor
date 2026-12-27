@@ -1,4 +1,4 @@
-"""소인수분해와 최대공약수 풀이를 확인한다."""
+# 소인수분해와 최대공약수 풀이 확인
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -26,7 +26,7 @@ def _compact(text):
     text = re.sub(r'\\text\s*\{\s*\}', '', text)
     text = re.sub(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+', lambda match: '^' + match[0].translate(str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹', '0123456789')), text)
     normalized = expression_notation(normalize_math_text(text)).replace('，', ',').replace('·', '*')
-    # 붙어 있던 숫자만 정수로 읽는다. OCR이 떼어 쓴 숫자는 확인이 필요하다.
+    # 붙어 있는 숫자만 정수로 읽고 OCR로 떨어진 숫자는 확인 요청
     normalized = re.sub(r'(?<=[0-9])\s+(?=[0-9])', '?', normalized)
     return ''.join(normalized.split()).strip('.。?!')
 

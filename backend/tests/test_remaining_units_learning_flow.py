@@ -1,4 +1,4 @@
-"""새 단원의 직접 입력·사진 학습과 서로 다른 문제에서 반복된 막힘을 확인한다."""
+# 새 단원의 직접 입력과 사진 학습, 서로 다른 문제에서 반복된 어려움 확인
 
 from collections import Counter
 from datetime import timedelta
@@ -53,9 +53,16 @@ def test_four_units_have_at_least_five_checked_originals_per_type():
 
 
 def _complete_path(client, clock, source, code, wrong, correction):
-    first, _ = turn(client, source['id'], lines=(wrong, *correction))
-    assert first['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
-    assert not first['state']['solved']
+    lines = (wrong, *correction)
+    first, _ = turn(client, source['id'], lines=lines)
+    feedback = first['events'][-1]['response']
+    assert feedback['action'] == 'retry'
+    assert feedback['verification']['first_error_step_id'] == 'line-1'
+    assert not first['state']['solved'] and not first['state']['assisted']
+    hint, _ = turn(client, source['id'], intent='hint', lines=lines)
+    assert hint['events'][-1]['response']['action'] == 'error_hint'
+    assert hint['events'][-1]['response']['verification']['first_error_step_id'] == 'line-1'
+    assert hint['state']['assisted'] and not hint['state']['solved']
     fixed, _ = turn(client, source['id'], lines=correction)
     assert fixed['state']['solved'] and fixed['state']['assisted']
     signatures = {problem_key(source['target_text'])}
@@ -96,7 +103,7 @@ def test_unseen_text_problem_starts_independent_and_review(learner, code, prompt
     _complete_path(client, clock, source, code, wrong, correction)
 
 
-def test_photo_statistics_uses_reviewed_rows_and_starts_learning(learner):
+def test_photo_statistics_uses_reviewed_rows_and_starts_learning(learner, approved_visual_type):
     _, app, client, _, clock = learner
     endpoint, version = _upload_with_transcription(app, client, 'statistics-frequency.png', STAT_BODY)
     initial, version = _confirm_and_start(client, endpoint, STAT_BODY, version)
@@ -105,6 +112,7 @@ def test_photo_statistics_uses_reviewed_rows_and_starts_learning(learner):
     assert not client.get(f"/tutor-sessions/{initial['id']}/learning-availability").json()['available']
 
     text = f'{STAT_BODY}\n\n{VISUAL_CONDITIONS_HEADING}\n{STAT_NOTES}'
+    approved_visual_type(WEIGHTED_MEAN)
     source, _ = _confirm_and_start(client, endpoint, text, version)
     assert source['target_selection']['status'] == 'structured_reasoning'
     assert client.get(f'{endpoint}/tutor-targets').json()['status'] == 'structured_reasoning'

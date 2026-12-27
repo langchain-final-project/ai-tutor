@@ -10,6 +10,7 @@ from app.tutor.geometry_triangles import (
 )
 from app.tutor.learning_catalog import load_catalog
 from app.tutor.problem_target import prepare_session_target
+from app.tutor.session_service import run_turn
 
 
 def test_unseen_congruent_triangle_requires_the_included_angle():
@@ -90,6 +91,39 @@ def test_degenerate_sides_are_held_for_confirmation_before_similarity_check():
     problem, clarification = prepare_triangles(
         '△ABC와 △DEF의 닮음 조건을 구하여라. AB=1, BC=2, AC=3, DE=2, EF=4, DF=6.')
     assert problem is None and '각도·길이 표시' in clarification
+
+
+@pytest.mark.parametrize(('mode', 'reason'), (
+    ('practice', 'submitted_work_not_verified'),
+    ('independent', 'assessment_not_verified'),
+    ('review', 'assessment_not_verified'),
+))
+def test_confirmed_fold_area_is_outside_triangle_verification(mode, reason):
+    body = ('그림의 직사각형 ABCD에서 M은 CD의 중점이다. BM을 접는 선으로 하여 C가 E에 오도록 접었다. '
+            'E에서 AD에 내린 수선의 발이 F일 때 △DEF의 넓이를 구하여라.')
+    facts = 'BC=4, CD=6, BM=5, DM=MC, EF⊥AD.'
+    session = {'target_text': body, 'source_text': body, 'input_kind': 'photo', 'target_confirmed': True,
+               'visual_context': {'kind': '그림', 'confirmed_conditions': facts}, 'attempt_mode': mode}
+    prepared = prepare_session_target(session)
+    assert prepared.problem is None and prepared.clarification is None
+
+    result = run_turn(session, {}, [], {
+        'intent': 'submit', 'student_text': '',
+        'steps': [{'id': 's1', 'text': '넓이=1944/625', 'state': 'active'}],
+    }, model_client=object())
+    response = result['response']
+    assert response['action'] == 'undetermined'
+    assert response['reason'] == reason
+    assert response['verification']['reason_code'] == 'unsupported_scope'
+    assert not result['state']['independent_verified']
+
+
+def test_folded_congruent_triangles_can_still_use_the_given_correspondence():
+    body = ('△ABC를 접어 점 C가 점 D에 오도록 했다. M은 AB의 중점이다. '
+            '△ABC≡△ABD이고 AB=3, BC=4, AC=5일 때 BD의 길이를 구하여라.')
+    problem, clarification = prepare_triangles(body)
+    assert clarification is None and problem.type_code == CONGRUENT_PARTS
+    assert problem.expected == (Fraction(4),)
 
 
 @pytest.mark.parametrize(('given', 'reason'), (

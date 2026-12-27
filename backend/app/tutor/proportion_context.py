@@ -1,4 +1,4 @@
-"""Ground proportional formulas in a known situation or in verified table entries."""
+# 알려진 상황이나 검증된 표 항목을 바탕으로 비례식 확인
 
 import re
 from dataclasses import dataclass
@@ -266,7 +266,7 @@ def prepare_proportion_context_photo(body, notes):
     if not (_FORMULA_TASK.search(heading) and _PROPORTION_TASK.search(heading)
             and ('표' in heading or photo_rows or _INLINE_ROWS.search(heading))):
         return None, None
-    # The confirmation field supplies the actual pairs, even if the OCR body already has a candidate table.
+    # OCR 본문에 표 후보가 있어도 실제 대응값은 확인란 사용
     heading = _INLINE_ROWS.sub('', heading) if _INLINE_ROWS.search(heading) else prompt
     _, rows = _sections(notes)
     target = '\n'.join((heading, *rows))

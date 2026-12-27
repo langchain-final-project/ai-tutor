@@ -1,4 +1,4 @@
-"""Package the two trained OCR adapters without loading models or training."""
+# 학습을 마친 OCR 어댑터 두 개를 모델 로딩이나 추가 학습 없이 배포용 ZIP으로 구성
 
 import hashlib
 import json
@@ -43,7 +43,7 @@ def main():
     models = {}
     manifest_hashes = set()
 
-    # 먼저 모든 원본 파일을 검사합니다.
+    # 배포 파일 생성 전 원본의 실행 설정과 학습 자료, 어댑터 해시 검증
     for name, folder in RUNS.items():
         run = ROOT / ".venv" / "finetune-runs" / folder
         checkpoint = run / CHECKPOINT
@@ -89,7 +89,7 @@ def main():
     if len(manifest_hashes) != 1:
         raise ValueError("두 모델의 공통 학습 데이터 기록이 다릅니다.")
 
-    # 기존 배포 파일을 덮어쓰지 않습니다.
+    # 이전 배포본을 덮어쓰지 않도록 새 폴더에만 저장
     output = ROOT / ".venv" / "ocr-distribution" / RELEASE
     output.mkdir(parents=True, exist_ok=False)
 

@@ -1,6 +1,6 @@
-# 합성 등식으로 서비스 진입점의 새 검증·고정 출력·입력 보호를 확인함
+# 합성 등식으로 서비스 진입점의 검증·고정 출력·입력 보호 확인
 # 저장소 루트: python3 -B -m unittest discover -s backend/tests -p 'test_solution_service.py'
-# 모델·서버를 호출하지 않으며 사진 인식·승인 화면·서비스 통합 성능은 검증하지 않음.
+# 모델·서버 호출 없이 실행하며 사진 인식·승인 화면·통합 성능은 검증 범위에서 제외
 
 import copy
 import json

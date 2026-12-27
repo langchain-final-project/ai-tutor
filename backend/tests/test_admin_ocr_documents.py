@@ -1,4 +1,4 @@
-"""Full OCR payload retention and independent, versioned admin documents."""
+# 전체 OCR 응답 보존과 관리자 문서의 독립 버전 관리 검증
 
 from contextlib import closing
 import copy
@@ -44,7 +44,7 @@ def rich_source(database, owner):
                            result={'status': 'failed', 'text': '', 'issues': ['앞선 실패']})
         source = record_ocr_attempt(connection, submission_id=sid, owner_id=owner,
             model_name='qwen+omniedu', pipeline_version='hybrid', result=result)
-        # The later attempt is made before the student editing stage begins.
+        # 학생이 편집을 시작하기 전 추가 인식 시도
         record_ocr_attempt(connection, submission_id=sid, owner_id=owner, model_name='later', pipeline_version='test',
                            result={'status': 'needs_review', 'text': '다른 최신 결과'})
         create_initial_input_version(connection, submission_id=sid, owner_id=owner, ocr_result_id=source)
@@ -71,7 +71,7 @@ def test_all_raw_model_fields_and_attempts_are_returned_without_truncation(datab
     assert json.loads(detail['ocr_source']['raw_response_json']) == raw
     assert {block['kind'] for block in detail['ocr_document']['blocks']} >= {'formula', 'table', 'figure', 'graph', 'unreadable'}
     assert any(block['rows'] == [['x', '1', '2'], ['y', '', '5']] for block in detail['ocr_document']['blocks'])
-    # Lists remain lightweight; original JSON is detail-only.
+    # 목록 응답의 크기를 줄이기 위해 상세 조회에만 원본 JSON 포함
     assert 'ocr_source' not in admin.get('/admin/ocr-reviews').json()['items'][0]
 
 

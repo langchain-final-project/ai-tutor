@@ -1,4 +1,4 @@
-"""품질 경고 기준, 모델 응답 실패, 업로드 API 연결을 검증한다."""
+# 사진 품질 경고 기준과 모델 응답 실패, 업로드 API 연동 검증
 
 from contextlib import closing
 from io import BytesIO
@@ -92,14 +92,14 @@ def test_basic_warning_skips_model(monkeypatch, normal_metrics, measured_photo):
 )
 def test_content_warnings(monkeypatch, measured_photo, occluded, cropped, expected):
     model_response(monkeypatch, json.dumps({
-        "blur": True,  # 모델의 흐림 추측 대신 측정한 선명도를 사용한다.
+        "blur": True,  # 모델의 흐림 추정보다 실측 선명도 우선
         "content_occluded": occluded,
         "content_cut_off": cropped,
     }))
     result = quality.check_photo_quality(measured_photo)
     assert [warning["code"] for warning in result["warnings"]] == expected
     assert result["status"] == ("warning" if expected else "no_warning")
-    assert result["retake_required"] is bool(expected)
+    assert result["retake_required"] is occluded
     assert result["content_check"] == {
         "status": "checked",
         "content_occluded": occluded,
@@ -150,19 +150,21 @@ def quality_database(tmp_path):
     return database
 
 
-def test_upload_preserves_advisory_warning_and_photo(quality_database, monkeypatch):
+@pytest.mark.parametrize('code', ['quality_check_unavailable', 'possibly_cropped'])
+def test_upload_preserves_advisory_warning_and_photo(quality_database, monkeypatch, code):
     expected = {
         "policy_version": "experimental-v3",
         "status": "warning",
         "retake_required": False,
-        "warnings": [{"code": "quality_check_unavailable", "message": "직접 확인"}],
-        "content_check": {"status": "unavailable"},
+        "warnings": [{"code": code, "message": "직접 확인"}],
+        "content_check": ({"status": "checked", "content_cut_off": True, "content_occluded": False}
+                          if code == "possibly_cropped" else {"status": "unavailable"}),
     }
     content = photo_bytes()
 
     def inspect_uploaded_photo(uploaded):
         assert uploaded == content
-        return expected
+        return {**expected, "retake_required": code == "possibly_cropped"}
 
     monkeypatch.setattr(submission_api, "check_photo_quality", inspect_uploaded_photo)
     app = submission_api.create_submission_app(
@@ -185,7 +187,7 @@ def test_upload_preserves_advisory_warning_and_photo(quality_database, monkeypat
 
 
 @pytest.mark.parametrize(
-    "code", ["possibly_blurred", "possibly_occluded", "possibly_cropped"]
+    "code", ["possibly_blurred", "possibly_occluded"]
 )
 def test_retake_photo_has_no_submission_or_ocr_job(quality_database, monkeypatch, code):
     rejected = {

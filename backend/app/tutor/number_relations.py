@@ -1,4 +1,4 @@
-"""Verify coprime candidates and the product relation for GCD and LCM."""
+# 서로소 후보와 최대공약수·최소공배수의 곱 관계 검증
 
 import re
 from dataclasses import dataclass

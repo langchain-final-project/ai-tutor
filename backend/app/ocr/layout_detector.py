@@ -1,4 +1,4 @@
-"""방향 보정이 끝난 문제 이미지의 영역을 검출한다."""
+# 방향을 보정한 문제 이미지에서 영역 검출
 
 from functools import lru_cache
 import json
@@ -57,15 +57,15 @@ class DocumentLayoutDetector:
         return self._model
 
     def detect(self, image):
-        """선택 범위 자르기·방향 보정 후의 PIL 이미지를 받는다."""
+        # 선택 영역 자르기와 방향 보정을 마친 PIL 이미지 기준
         try:
             import numpy as np
 
-            # Paddle 검출기의 배열 입력은 BGR 순서입니다.
+            # Paddle 검출기의 입력 배열은 BGR 순서
             with image.convert("RGB") as rgb:
                 array = np.asarray(rgb)[:, :, ::-1].copy()
 
-            # 모델 로딩과 실행을 보호하고 같은 모델을 재사용합니다.
+            # 동시 로딩과 실행 충돌을 막고 같은 모델 재사용
             with self._lock:
                 model = self._load()
                 results = list(

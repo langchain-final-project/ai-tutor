@@ -1,4 +1,4 @@
-"""Check short geometry proofs about an isosceles bisector and right triangles."""
+# 이등변삼각형의 이등분선과 직각삼각형에 대한 짧은 증명 검증
 
 import re
 from dataclasses import dataclass
@@ -179,7 +179,7 @@ class IsoscelesBisector:
 
     def check_step(self, text, resolved, *, require_reasoning=False):
         work = re.sub(r'∠([A-Z]{3})', lambda match: '∠' + _angle(match[1]), _finish(text))
-        # Right angle and length submissions also share the exact arithmetic path.
+        # 직각과 길이 제출에도 같은 정확 연산 적용
         proof = self._proof(work, resolved)
         if proof is False:
             return False, False, 'isosceles_relation_wrong', '꼭지각의 이등분선 양쪽에서 실제로 대응하는 변이나 각을 확인해 보세요.'

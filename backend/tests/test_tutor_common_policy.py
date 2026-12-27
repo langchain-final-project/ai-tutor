@@ -1,4 +1,4 @@
-"""Exercise the common policy at the authenticated student endpoint."""
+# 인증된 학생 API에서 공통 튜터 정책 검증
 
 from datetime import datetime, timedelta
 import json
@@ -8,6 +8,7 @@ import pytest
 
 from app import tutor_api
 from app.db.solution_records import solution_connection
+from app.tutor.learning_state import WORK_CONFIRMATION_MESSAGE
 import test_learning_paths as flows
 from test_learning_paths import learner as _learner
 from test_personalized_learning_flow import photo_tutor
@@ -101,7 +102,7 @@ def test_displayed_verified_answer_does_not_increment_hint_count(learner, model)
     assert answered['state']['answer_revealed'] and answered['state']['assisted']
     assert answered['state']['hint_count'] == 0
     assert not (answered['state']['solved'] or answered['state']['independent_verified'])
-    assert model.actions == ['answer']
+    assert response['source'] == 'verified_answer' and not model.actions
 
 
 def test_question_only_submit_preserves_the_previous_completed_work(learner, model):
@@ -190,8 +191,10 @@ def test_switching_hint_buttons_waits_for_new_work_after_one_scaffold(learner, m
         assert result['state']['attempts'] == 0
 
     progressed, _ = flows.turn(client, source['id'], lines=('2x=14',))
-    assert latest_response(progressed)['action'] == 'next_step'
-    assert progressed['state']['hint_count'] == 3
+    assert latest_response(progressed)['action'] == 'work_confirmation'
+    assert latest_response(progressed)['message'] == WORK_CONFIRMATION_MESSAGE
+    assert progressed['state']['hint_count'] == 2
+    assert progressed['state']['assisted'] and not progressed['state']['solved']
     assert progressed['state']['attempts'] == 1
     assert model.actions == ['first_hint']
 
@@ -279,7 +282,7 @@ def test_assessment_uses_corrected_work_and_keeps_equivalent_alternative(learner
 
 
 def test_recorded_hint_in_legacy_state_prevents_independent_success(learner, model):
-    database, _, client, source, _ = learner
+    database, _, client, source, clock = learner
     path = flows.independent(client, source)
     session_id = path['active_session_id']
     model.message = '양변에 할 같은 연산을 한 가지 골라 볼까요?'
@@ -300,6 +303,9 @@ def test_recorded_hint_in_legacy_state_prevents_independent_success(learner, mod
     assert completed['state']['learning_status'] == 'solved_with_help'
     assert completed['state']['hint_count'] == 1
     path = flows.read(client, path)
-    assert path['phase'] == 'remediation' and path['review_due_at'] is None
-    assert path['history'][-1]['outcome']['code'] == 'assisted_complete'
+    assert path['phase'] == 'review_due' and path['status'] == 'review_scheduled'
+    assert datetime.fromisoformat(path['review_due_at']) == clock['now'] + timedelta(days=1)
+    outcome = path['history'][-1]['outcome']
+    assert outcome['code'] == 'independent_assisted_complete'
+    assert outcome['assisted'] and not outcome['independent_verified'] and not outcome['mastery_claim']
     assert model.actions == calls_before_submit

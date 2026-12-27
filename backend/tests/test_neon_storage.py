@@ -1,8 +1,5 @@
-"""PostgreSQL persistence integration tests against an explicitly isolated DB.
-
-Set DIDGO_TEST_POSTGRES_URL to a localhost database named didgo_neon_test*.
-These tests never accept a Neon/production URL and never invoke an AI model.
-"""
+# DIDGO_TEST_POSTGRES_URL에 지정한 localhost의 didgo_neon_test* 전용 DB에서 PostgreSQL 저장 검증
+# Neon·운영 DB 주소 사용 차단 및 AI 모델 호출 제외
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -159,7 +156,7 @@ def test_postgres_photo_ocr_job_events_and_input_confirmation(postgres, monkeypa
         'policy_version': 'test', 'status': 'no_warning', 'retake_required': False, 'warnings': []})
     app = create_student_app(postgres, pipeline_factory=OCR['FixturePipeline'])
     with TestClient(app) as client:
-        STUDENT['register_and_login'](client, 'photo@example.com')
+        owner = STUDENT['register_and_login'](client, 'photo@example.com')
         response = client.post('/submissions/photo', files={'files': ('math.png', OCR['image_bytes'](), 'image/png')})
         assert response.status_code == 201, response.text
         submission_id = response.json()['id']
@@ -170,6 +167,12 @@ def test_postgres_photo_ocr_job_events_and_input_confirmation(postgres, monkeypa
         job = client.get(f'/ocr-jobs/{job_id}')
         assert job.status_code == 200, job.text
         assert job.json()['status'] == 'completed', job.text
+        # 다른 학생의 쓰기 작업이 진행 조회를 지연시키는 상황 방지
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with record_connection(postgres, write=True):
+                future = executor.submit(app.state.ocr_jobs.read_events, job_id, owner)
+                saved, events = future.result(timeout=3)
+        assert saved["status"] == events[-1]["event_type"] == "completed"
         record = client.get(f'/submissions/{submission_id}')
         assert record.json()['latest_input']['content_text'] == '3x = 9'
         result = client.post(f'/submissions/{submission_id}/confirm', json={

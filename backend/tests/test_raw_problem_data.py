@@ -1,4 +1,4 @@
-"""합성 ZIP/DB로 원천 연결, 평가 분리, 훼손 감지와 영역 자르기를 검증한다."""
+# 합성 ZIP과 DB로 원천 연결·평가 분리·훼손 감지·영역 자르기 검증
 
 from contextlib import closing
 import hashlib

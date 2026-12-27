@@ -1,5 +1,6 @@
-"""학생이 다시 도움을 요청하면 검증된 현재 식에서 다음 한 걸음을 고른다."""
+# 추가 도움 요청 시 검증된 현재 식에서 다음 한 단계 선택
 
+from fractions import Fraction
 from math import lcm
 import re
 
@@ -11,7 +12,7 @@ from .word_problem import ConsecutiveSum
 
 
 def product_help(text, *, detailed=False):
-    """확인된 첫 두 수에서 부호·약분·역수 중 다음 계산을 안내한다."""
+    # 확인된 첫 두 수에서 부호·약분·역수 중 다음 계산 안내
     operation = product_operation(text)
     if operation is None:
         return f"‘{text}’에서 아직 계산하지 않은 곱셈이나 나눗셈 한 곳을 골라 볼까요?"
@@ -50,6 +51,86 @@ def _arithmetic_step(text):
     return f"먼저 {first}와 {second}의 부호를 비교해 보세요. 같은 부호면 절댓값을 더하고, 다르면 큰 절댓값에서 작은 절댓값을 빼요. 어느 쪽인가요?"
 
 
+def denominator_scale(sides):
+    # 양변 전개 후 각 계수와 상수 분모의 최소공배수 계산
+    return lcm(*(term.denominator for side in sides for term in side))
+
+
+def decimal_scale(source):
+    # 괄호 전개 후 양변의 모든 계수와 상수를 정수로 만드는 10의 거듭제곱 탐색
+    if '.' not in source['equation'] or '/' in source['equation']:
+        return None
+    sides = _sides(source['equation'], source['variable'])
+    divisor = denominator_scale(sides)
+    if divisor == 1:
+        return None
+    return next((10 ** power for power in range(1, 7) if 10 ** power % divisor == 0), None)
+
+
+def arithmetic_concept_help(source, question):
+    # 연산의 이유를 물을 때만 원리를 설명하고 특정 계산의 정오 추측 방지
+    text = ''.join(question.split())
+    if re.search(r'[\d=]|맞나요|틀렸|오류', text):
+        return None
+    expression = source['equation']
+    if re.search(r'어디부터|무엇부터|뭐부터|어떤순서|계산순서|먼저계산', text):
+        if '(' in expression:
+            return '괄호 안에 또 괄호가 있으면 가장 안쪽부터 계산해요. 그 안에서 곱셈과 나눗셈을 먼저 하고 덧셈과 뺄셈을 해 보세요.'
+        return '곱셈과 나눗셈을 먼저 하고, 그다음 덧셈과 뺄셈을 해요. 같은 순위의 연산은 왼쪽부터 진행해요.'
+    if not re.search(r'왜|이유|무슨뜻|어떻게', text):
+        return None
+    if '역수' in text and ('÷' in expression or '/' in expression):
+        return ('나눗셈은 나누는 수를 곱하면 원래 수가 되는 값을 찾는 계산이에요. '
+                '0이 아닌 수와 그 역수의 곱이 1이므로, 그 역수를 곱하면 같은 값을 얻어요.')
+    if ('통분' in text or '분모' in text and '같' in text) and '/' in expression:
+        return ('분모가 다르면 한 조각의 크기가 달라요. 분수의 덧셈과 뺄셈에서는 분모의 공배수로 통분해 '
+                '조각의 크기를 맞춘 다음 분자끼리 계산해요.')
+    return None
+
+
+def equation_term_help(source, question):
+    # 원래 등식과 질문에서 같은 항 하나를 특정할 수 있을 때만 설명
+    equation = re.sub(r'\s+', '', source['equation']).replace('−', '-')
+    question = re.sub(r'\s+', '', question).replace('−', '-')
+    if '이항' in question and '부호' in question and not re.search(r'[\d=]', question):
+        return ('이항은 양변에서 같은 항을 빼는 과정을 줄여 쓴 거예요. '
+                '한쪽에서 그 항이 사라지고 반대쪽에는 부호가 바뀐 항이 남아요.')
+    if ('/' in equation and '분모' in question and '곱' in question
+            and re.search(r'무엇|얼마|어떤수|몇배|뭘', question) and not re.search(r'[\d=]', question)):
+        sides = _sides(source['equation'], source['variable'])
+        scale = denominator_scale(sides)
+        if scale == 1:
+            return '양변을 각각 전개하고 같은 항끼리 정리하면 계수와 상수가 이미 정수예요. 분모가 남는지 먼저 확인해 보세요.'
+        if scale <= 1_000_000:
+            return (f'괄호를 풀고 양변을 각각 정리한 뒤, 남은 계수와 상수의 분모를 보세요. '
+                    f'분모의 최소공배수는 {scale}이므로 양변의 모든 항에 이 수를 곱하면 분모가 없어져요.')
+    if (re.search(r'소수(?:점|를|가|계수)', question) and '곱' in question
+            and re.search(r'무엇|얼마|어떤수|몇배', question) and not re.search(r'\d', question)
+            and (scale := decimal_scale(source))):
+        return (f'괄호를 풀어 같은 항끼리 정리한 다음 양변에 {scale}을 곱해 보세요. '
+                '양쪽의 모든 항에 똑같이 곱하면 등식의 해는 그대로이고 계수와 상수는 모두 정수가 돼요.')
+    if re.search(r'전개|괄호|곱하|곱해', question):
+        product = re.compile(rf'(?:[+-]?\d+)?(-[1-9]\d*)\*?\((?:\d+\*?)?{re.escape(source["variable"])}(-[1-9]\d*)\)')
+        products = [m.groups() for side in equation.split('=') if (m := product.fullmatch(side))]
+        if len(products) == 1:
+            factor, constant = products[0]
+            if (re.search(rf'{constant}(?![\d./])', question)
+                    and ('괄호' in question or '전개' in question or re.search(rf'{factor}(?![\d./])', question))):
+                value = int(factor) * int(constant)
+                return (f'괄호 안의 각 항에 괄호 앞의 수({factor})를 곱해요. '
+                        f'상수항은 음수끼리 곱하므로 양수예요. ({factor}) × ({constant}) = {value}입니다.')
+    # 곱하는 수를 좌변에만 적용하지 않도록 모든 항 확인
+    match = re.search(r'양변에([1-9]\d{0,5})[을를]곱할때(왼쪽|오른쪽)마지막(?:항인)?(\d{1,6}/[1-9]\d{0,5})에도곱', question)
+    if match:
+        multiplier, label, term = match.groups()
+        side = equation.split('=')[int(label == '오른쪽')]
+        if side.endswith('+' + term):
+            value = int(multiplier) * Fraction(term)
+            return (f'양변의 모든 항에 같은 수를 곱해요. {label} 마지막 항은 '
+                    f'{multiplier} × ({term}) = {value}입니다. 그 앞의 항에도 똑같이 곱해 주세요.')
+    return None
+
+
 def equation_step(text, variable):
     try:
         left, right = _sides(text, variable)
@@ -67,7 +148,7 @@ def equation_step(text, variable):
 
 
 def additional_scaffold(observed):
-    """확인·완료 여부를 공통 정책에서 결정한 뒤, 지원하는 유형에만 구체적인 안내를 돌려준다."""
+    # 공통 정책에서 확인·완료 여부 결정 후 지원 유형에만 구체적 안내 제공
     if not observed["tool_supported"]:
         return None
     result, source = observed["verification"], observed["source"]
@@ -95,7 +176,7 @@ def additional_scaffold(observed):
     if number and number.type_code == CORRECTION_TYPE and setup:
         return f"처음 수를 {variable}로 놓으면 잘못 계산한 관계는 {source['equation']}이에요. 양변에 어떤 같은 수를 더하면 처음 수만 남을까요?"
 
-    # 틀린 줄과 그 뒤의 줄을 출발점으로 삼지 않는다.
+    # 틀린 줄과 이후 줄은 풀이 출발점에서 제외
     preceding, _ = verified_hint_steps(result)
     current = preceding["text"] if preceding else source["equation"]
     if status in ARITHMETIC_STATUSES:

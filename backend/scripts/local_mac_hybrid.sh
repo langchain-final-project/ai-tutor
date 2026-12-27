@@ -11,7 +11,7 @@ compose() {
 
 case "${1:-help}" in
     build)
-        # Grant Buildx read access to both macOS spellings of this checkout path.
+        # macOS에서 같은 경로를 나타내는 두 표기 모두에 Buildx 읽기 권한 부여
         checkout="$(pwd -P)"
         normalized="$(node -p 'process.cwd().normalize("NFC")')"
         compose build --print |

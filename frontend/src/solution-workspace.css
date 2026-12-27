@@ -160,7 +160,7 @@
   .solution-workspace .solution-actions .solution-button { flex: 1 1 auto; }
 }
 
-/* Scope fluid sizing to the home and solution pages. */
+/* 홈과 풀이 화면에만 가변 크기 적용 */
 .solution-page-workspace {
   max-width: none;
   min-width: 0;

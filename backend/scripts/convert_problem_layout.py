@@ -1,4 +1,4 @@
-"""저장된 검출 결과를 변환하고 JSON과 미리보기를 생성한다. 모델은 실행하지 않는다."""
+# 모델 재실행 없이 저장된 영역 검출 결과 재사용
 
 import argparse
 from datetime import datetime
@@ -15,7 +15,7 @@ from app.ocr.layout_conversion import convert_detections
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="영역 검출 결과를 JSON과 미리보기로 변환")
     parser.add_argument("detections", nargs="?", type=Path, help="생략하면 가장 최근 detections.json 사용")
     args = parser.parse_args()
     source = args.detections
@@ -36,7 +36,7 @@ def main():
             json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8",
         )
 
-        # 새 폴더에 저장해 열려 있는 이전 미리보기와 충돌하지 않게 한다.
+        # 이전 미리보기와의 충돌을 피하기 위해 새 폴더에 저장
         with image.convert("RGB") as preview:
             draw = ImageDraw.Draw(preview)
             width = max(2, round(image.width / 500))

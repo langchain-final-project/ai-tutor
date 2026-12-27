@@ -1,4 +1,4 @@
-"""원본을 보존하면서 선명도와 문제 내용의 가림·잘림을 검사한다."""
+# 원본을 유지하며 선명도와 문제 내용의 가림 및 잘림 검사
 
 from io import BytesIO
 import json
@@ -12,12 +12,11 @@ from app.ocr.llama import LlamaClient, OCRError
 
 
 QUALITY_POLICY_VERSION = "experimental-v3"
-# 긴 변 1280 기준: 흔들린사진 19.014, 정상사진 103.207.
-# 같은 문제를 촬영한 초기 샘플로 정했으며 다른 촬영 조건은 추가 검증한다.
+# 긴 변 1280픽셀 기준 초기 측정값은 흔들린 사진 19.014, 정상 사진 103.207
+# 같은 문제를 촬영한 초기 표본 기준으로 다른 촬영 조건은 추가 검증 필요
 BLUR_THRESHOLD = 30
-RETAKE_WARNING_CODES = frozenset({
-    "possibly_blurred", "possibly_occluded", "possibly_cropped",
-})
+# 의도적으로 여백을 좁게 잘랐을 수 있어 OCR 전 검토용 경고만 유지
+RETAKE_WARNING_CODES = frozenset({"possibly_blurred", "possibly_occluded"})
 
 
 QUALITY_PROMPT = (
@@ -40,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 def requires_photo_retake(quality: dict) -> bool:
-    """검사 실패와 구분해서 실제 감지한 품질 문제에만 재촬영을 요구한다."""
+    # 검사 자체의 실패와 구분해 실제 품질 문제가 감지된 경우에만 재촬영 요청
     return any(
         warning["code"] in RETAKE_WARNING_CODES
         for warning in quality["warnings"]
@@ -48,14 +47,13 @@ def requires_photo_retake(quality: dict) -> bool:
 
 
 def inspect_photo_quality(content: bytes) -> dict:
-    # 기존 함수로 EXIF 방향과 투명 배경을 처리합니다.
+    # 공통 이미지 처리 함수로 EXIF 방향과 투명 배경 보정
     with open_image(content) as image:
         width, height = image.size
         gray = image.convert("L")
 
     try:
-        # 큰 사진은 분석용 사본만 줄입니다.
-        # 작은 사진을 확대하지는 않습니다.
+        # 큰 사진의 분석용 사본만 축소하고 작은 사진은 원래 크기 유지
         gray.thumbnail(
             (1280, 1280),
             Image.Resampling.LANCZOS,
@@ -66,7 +64,7 @@ def inspect_photo_quality(content: bytes) -> dict:
         sharpness = None
 
         if min(pixels.shape) >= 3:
-            # 주변 픽셀과의 밝기 차이를 측정합니다.
+            # 중앙 픽셀과 상하좌우의 밝기 차이로 경계의 선명도 추정
             laplacian = (
                 pixels[:-2, 1:-1]
                 + pixels[2:, 1:-1]
@@ -100,7 +98,7 @@ def inspect_photo_quality(content: bytes) -> dict:
 
 
 def evaluate_photo_quality(metrics: dict) -> dict:
-    """초기 실험용 기준으로 품질 경고를 만든다."""
+    # 초기 실험 기준에 따른 품질 경고 생성
     width, height = metrics["image_size"]
     analysis_width, analysis_height = metrics["analysis_size"]
 
@@ -110,7 +108,7 @@ def evaluate_photo_quality(metrics: dict) -> dict:
 
     warnings = []
 
-    # 아래 숫자는 실제 촬영 평가 후 조정할 임시 기준입니다.
+    # 실제 촬영 평가 후 조정할 임시 기준
     low_resolution = min(width, height) < 320
     too_dark = brightness < 60
     too_bright = brightness > 245 and bright_ratio > 0.98
@@ -142,8 +140,7 @@ def evaluate_photo_quality(metrics: dict) -> dict:
             ),
         })
 
-    # 작거나 밝기 문제가 있는 사진에서는
-    # 낮은 선명도를 곧바로 흔들림으로 해석하지 않습니다.
+    # 사진이 작거나 밝기가 부적절하면 선명도 저하만으로 흔들림 판단 보류
     can_check_blur = (
         not low_resolution
         and not too_dark
@@ -172,7 +169,7 @@ def evaluate_photo_quality(metrics: dict) -> dict:
 
 
 def check_photo_quality(content: bytes) -> dict:
-    """기본 품질 경고가 없는 사진에만 문제 내용의 가시성을 추가 검사한다."""
+    # 기본 품질 경고가 없는 사진에만 문제 내용의 가시성 추가 검사
     metrics = inspect_photo_quality(content)
     result = evaluate_photo_quality(metrics)
     result["metrics"] = metrics
@@ -187,7 +184,7 @@ def check_photo_quality(content: bytes) -> dict:
             output = BytesIO()
             image.save(output, format="PNG")
 
-        # 프런트엔드의 업로드 제한 시간(30초) 안에서 실패도 안내한다.
+        # 프런트엔드 업로드 제한 시간 30초 이내에 실패 안내
         client = LlamaClient(
             os.getenv("DIDGO_QWEN_URL", "http://127.0.0.1:8081/v1"),
             timeout=15,
@@ -215,7 +212,7 @@ def check_photo_quality(content: bytes) -> dict:
             "status": "checked",
             **{key: visible[key] for key in keys},
         }
-        # 흔들림은 Qwen의 blur 응답 대신 앞서 측정한 수치로 판단한다.
+        # 흔들림은 Qwen의 blur 응답 대신 앞서 측정한 수치로 판단
         messages = (
             (
                 "content_occluded",
@@ -227,7 +224,7 @@ def check_photo_quality(content: bytes) -> dict:
                 "content_cut_off",
                 "possibly_cropped",
                 "문제의 일부가 사진 밖으로 잘렸을 수 있어요. "
-                "본문·선택지·필요한 그림을 모두 담아 다시 촬영해 주세요.",
+                "본문·선택지·필요한 그림을 확인하고 빠진 부분이 있으면 다시 촬영해 주세요.",
             ),
         )
         for key, code, message in messages:
