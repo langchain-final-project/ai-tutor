@@ -14,7 +14,8 @@ def compose(tmp_path, *files, **settings):
     docker = shutil.which('docker')
     if not docker or not (ROOT / 'compose.yaml').is_file():
         pytest.skip('Run deployment checks from the source checkout with Docker Compose')
-    environment = {key: os.environ[key] for key in ('HOME', 'PATH', 'SystemRoot') if key in os.environ}
+    environment = {key: os.environ[key] for key in ('HOME', 'PATH', 'SystemRoot', 'ProgramFiles')
+                   if key in os.environ}
     if subprocess.run([docker, 'compose', 'version'], env=environment, capture_output=True, timeout=10).returncode:
         pytest.skip('Docker Compose is unavailable')
     empty = tmp_path / 'empty.env'
@@ -89,8 +90,14 @@ def test_release_student_api_uses_team_solver_and_qwen_ocr(tmp_path, url):
 @pytest.mark.parametrize(('overlay', 'pipeline'), [
     ('compose.local-mac.yaml', 'qwen-omniedu'), ('compose.ocr-terra.yaml', 'qwen-terra')])
 def test_legacy_experiments_are_explicit_and_cannot_claim_release_identity(tmp_path, overlay, pipeline):
-    api = compose(tmp_path, 'compose.yaml', 'compose.solution-flow.yaml', overlay,
-                  DIDGO_LAYOUT_MODEL_DIR='./test-doclayout')['api']
+    services = compose(tmp_path, 'compose.yaml', 'compose.solution-flow.yaml', overlay,
+                       DIDGO_LAYOUT_MODEL_DIR='./test-doclayout')
+    api = services['api']
     assert '--release' not in api['command']
     assert api['environment']['DIDGO_OCR_PIPELINE'] == pipeline
     assert 'DIDGO_OCR_RELEASE' not in api['environment']
+    if overlay == 'compose.local-mac.yaml':
+        for name in ('api', 'solution-flow-init'):
+            build = services[name]['build']
+            assert Path(build['context']) == ROOT
+            assert 'dockerfile_inline' in build and 'dockerfile' not in build

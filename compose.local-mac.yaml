@@ -1,6 +1,6 @@
 # Apple Silicon 개발용 설정, Ollama와 OmniEdu는 macOS 호스트에서 실행
 x-local-build: &local-build
-  dockerfile: !reset null
+  context: .
   dockerfile_inline: |
     FROM python:3.12-slim
     WORKDIR /app/backend
@@ -13,9 +13,11 @@ x-local-build: &local-build
 
 services:
   solution-flow-init:
-    build: *local-build
+    build: !override
+      <<: *local-build
   api:
-    build: *local-build
+    build: !override
+      <<: *local-build
     environment:
       NEON_DATABASE_URL: ""
       DIDGO_STUDENT_R2_ENDPOINT: ""
